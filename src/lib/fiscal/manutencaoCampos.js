@@ -1,123 +1,333 @@
 // ════════════════════════════════════════════════════════════
 //  Manutenção fiscal de uma nota (NFC-e / NF-e) que ainda NÃO foi autorizada.
-//  Define QUAIS campos do XML podem ser editados, como cada um é validado e como a alteração é aplicada nos dados da nota.
-//  Usado pela tela (células editáveis) e pelo servidor (que NUNCA confia no navegador: reaplica e revalida cada alteração).
 //
-//  Fica travado (a alteração mudaria a venda ou a chave de acesso): identificação (modelo, série, número, chave, ambiente, datas),
-//  CNPJ do emitente, UF/município, quantidades, valores, descontos, totais e valores dos pagamentos. Para esses, a correção é no pedido/venda.
+//  Este módulo responde a três perguntas:
+//    1. QUAIS campos do XML podem ser editados (celulasDaNota);
+//    2. COMO cada tipo de campo é normalizado e validado (REGRAS_POR_TIPO);
+//    3. COMO a alteração é aplicada sobre os dados da nota (aplicarAlteracoes).
+//
+//  A tela usa as células editáveis; o servidor NUNCA confia no navegador e
+//  reaplica/revalida cada alteração com as mesmas funções.
+//
+//  Ficam travados (mudariam a venda ou a chave de acesso): identificação
+//  (modelo, série, número, chave, ambiente, datas), CNPJ do emitente,
+//  UF/município, quantidades, valores, descontos, totais e valores dos
+//  pagamentos. Para esses, a correção é feita no pedido/venda.
 // ════════════════════════════════════════════════════════════
 
 import { textoFiscal, descricaoProdutoFiscal } from "./nfeXml.js";
 import { grupoPisCofinsPorCst } from "./nfeDaVenda.js";
 import { csosnPermitidosMei, cfopPermitidoMei } from "./validacaoPreEmissao.js";
-import { validarDocumentoFiscal, normalizarDocumentoFiscal, inscricaoEstadualValida, normalizarInscricaoEstadual, cepValido } from "../emitenteFiscalService.js";
+import {
+  validarDocumentoFiscal,
+  normalizarDocumentoFiscal,
+  inscricaoEstadualValida,
+  normalizarInscricaoEstadual,
+  cepValido,
+} from "../emitenteFiscalService.js";
 
-/** Situações em que a nota pode receber manutenção: a SEFAZ ainda não autorizou (e uma "enviada" pode ter sido; consulte antes). */
+// ─── Quando a nota aceita manutenção ─────────────────────────
+
+/** Situações em que a nota pode receber manutenção: a SEFAZ ainda não autorizou (uma "enviada" pode ter sido; consulte antes). */
 export const STATUS_MANUTENCAO = ["reservado", "rejeitado", "erro"];
+
+const TIPO_EMISSAO_NORMAL = 1;
+
 export function podeManutencao(doc) {
   if (!doc) return false;
-  return STATUS_MANUTENCAO.includes(doc.status) && Number(doc.tpEmis ?? doc.tp_emis ?? 1) === 1 && !doc.contingenciaNumero;
+  const statusPermitido = STATUS_MANUTENCAO.includes(doc.status);
+  const emissaoNormal = Number(doc.tpEmis ?? doc.tp_emis ?? TIPO_EMISSAO_NORMAL) === TIPO_EMISSAO_NORMAL;
+  return statusPermitido && emissaoNormal && !doc.contingenciaNumero;
 }
 
-const CSOSN_SEM_CALCULO = ["102", "103", "300", "400"]; // grupo ICMSSN102: só origem + CSOSN
-const dig = (v) => String(v ?? "").replace(/\D/g, "");
-/** CSOSN que podem ser trocados no editor (sem mudar o cálculo); o MEI tem lista própria por modelo. */
-const csosnEditaveis = (crt, modelo) => {
-  const todos = [...CSOSN_SEM_CALCULO, "500"];
-  return String(crt) === "4" ? todos.filter((x) => csosnPermitidosMei(modelo).includes(x)) : todos;
-};
+// ─── Constantes e utilitários de texto ───────────────────────
 
-// Cada campo: normalizar(valor) → valor limpo; validar(valor, ctx) → mensagem de erro ou "".
-const T = (max) => ({ normalizar: (v) => textoFiscal(v, max), validar: () => "" });
-const OBRIG = (max, rot) => ({ normalizar: (v) => textoFiscal(v, max), validar: (v) => (v.length < 1 ? `${rot}: obrigatório.` : "") });
-const TIPOS = {
-  texto60: T(60),
-  texto60Obrig: OBRIG(60, "Campo"),
+const MODELO_NFCE = 65;
+const CRT_REGIME_NORMAL = "3";
+const CRT_MEI = "4";
+/** CSOSN do grupo ICMSSN102: só origem + CSOSN, sem cálculo de imposto. */
+const CSOSN_SEM_CALCULO = ["102", "103", "300", "400"];
+const CSOSN_ST_ANTERIOR = "500";
+
+const somenteDigitos = (valor) => String(valor ?? "").replace(/\D/g, "");
+const textoSimples = (valor) => String(valor ?? "").trim();
+const semErro = () => "";
+
+/** CSOSN que podem ser trocados no editor (sem mudar o cálculo); o MEI tem lista própria por modelo. */
+function csosnEditaveis(crt, modelo) {
+  const todos = [...CSOSN_SEM_CALCULO, CSOSN_ST_ANTERIOR];
+  if (String(crt) !== CRT_MEI) return todos;
+  const permitidosMei = csosnPermitidosMei(modelo);
+  return todos.filter((codigo) => permitidosMei.includes(codigo));
+}
+
+// ─── Regras de cada tipo de campo ────────────────────────────
+// Cada tipo tem normalizar(valor) → valor limpo  e  validar(valor, contexto) → mensagem de erro ("" = ok).
+
+const regraTexto = (maximo) => ({ normalizar: (v) => textoFiscal(v, maximo), validar: semErro });
+
+const regraTextoObrigatorio = (maximo, rotulo) => ({
+  normalizar: (v) => textoFiscal(v, maximo),
+  validar: (v) => (v.length < 1 ? `${rotulo}: obrigatório.` : ""),
+});
+
+/** Campo só de dígitos (limitado a `limite`), vazio ou aprovado pelo teste informado. */
+const regraDigitosOpcional = (limite, regex, mensagem) => ({
+  normalizar: (v) => somenteDigitos(v).slice(0, limite),
+  validar: (v) => (v === "" || regex(v) ? "" : mensagem),
+});
+
+function validarCfop(valor, contexto) {
+  if (!/^[1-7]\d{3}$/.test(valor)) return "CFOP precisa ter 4 números.";
+  if (contexto.modelo === MODELO_NFCE && !valor.startsWith("5")) return "NFC-e só aceita CFOP 5.xxx (venda dentro do estado).";
+  if (contexto.crt === CRT_MEI && !cfopPermitidoMei(valor, { modelo: contexto.modelo })) {
+    return "MEI: use o CFOP 5102 (a SEFAZ rejeita os demais com 337).";
+  }
+  return "";
+}
+
+function validarCsosn(valor, contexto) {
+  const permitidos = csosnEditaveis(contexto.crt, contexto.modelo);
+  if (permitidos.includes(valor)) return "";
+  return `CSOSN permitido aqui: ${permitidos.join(", ")} (os demais mudam o cálculo do imposto: faça pelo cadastro do produto).`;
+}
+
+function validarDocumentoDestinatario(valor) {
+  const resultado = validarDocumentoFiscal(valor);
+  return resultado.valido ? "" : resultado.motivo;
+}
+
+const REGRAS_POR_TIPO = {
+  texto60: regraTexto(60),
+  texto60Obrig: regraTextoObrigatorio(60, "Campo"),
   xProd: { normalizar: (v) => descricaoProdutoFiscal(v), validar: (v) => (v ? "" : "Descrição vazia: use letras ou números.") },
   natOp: { normalizar: (v) => textoFiscal(v, 60), validar: (v) => (v.length >= 1 ? "" : "Natureza da operação obrigatória.") },
-  ncm: { normalizar: dig, validar: (v) => (/^\d{8}$/.test(v) ? "" : "NCM precisa ter 8 números.") },
-  cest: { normalizar: dig, validar: (v) => (v === "" || /^\d{7}$/.test(v) ? "" : "CEST precisa ter 7 números (ou ficar vazio).") },
-  cfop: { normalizar: dig, validar: (v, ctx) => (!/^[1-7]\d{3}$/.test(v) ? "CFOP precisa ter 4 números." : ctx.modelo === 65 && !v.startsWith("5") ? "NFC-e só aceita CFOP 5.xxx (venda dentro do estado)."
-    : ctx.crt === "4" && !cfopPermitidoMei(v, { modelo: ctx.modelo }) ? "MEI: use o CFOP 5102 (a SEFAZ rejeita os demais com 337)." : "") },
-  unidade: { normalizar: (v) => textoFiscal(v, 6).toUpperCase().replace(/[^A-Z]/g, ""), validar: (v) => (/^[A-Z]{1,6}$/.test(v) ? "" : "Unidade: 1 a 6 letras (ex.: UN, KG).") },
-  orig: { normalizar: (v) => String(v ?? "").trim(), validar: (v) => (/^[0-8]$/.test(v) ? "" : "Origem: um número de 0 a 8.") },
-  csosn: { normalizar: (v) => String(v ?? "").trim(), validar: (v, ctx) => (csosnEditaveis(ctx.crt, ctx.modelo).includes(v) ? "" : `CSOSN permitido aqui: ${csosnEditaveis(ctx.crt, ctx.modelo).join(", ")} (os demais mudam o cálculo do imposto: faça pelo cadastro do produto).`) },
-  cstPisCofins: { normalizar: (v) => String(v ?? "").trim(), validar: (v) => (grupoPisCofinsPorCst(v) ? "" : "CST inválido.") },
-  tPag: { normalizar: (v) => String(v ?? "").trim(), validar: (v) => (/^[0-9]{2}$/.test(v) ? "" : "Código de pagamento: 2 números (ex.: 01, 03, 17).") },
-  xPag: { normalizar: (v) => textoFiscal(v, 60), validar: () => "" },
-  infCpl: { normalizar: (v) => textoFiscal(v, 2000), validar: () => "" },
-  ie: { normalizar: (v) => (String(v ?? "").trim() === "" ? "" : normalizarInscricaoEstadual(v)), validar: (v) => (v === "" || inscricaoEstadualValida(v) ? "" : "IE: 2 a 14 números ou ISENTO.") },
-  cep: { normalizar: (v) => dig(v).slice(0, 8), validar: (v) => (v === "" || cepValido(v) ? "" : "CEP precisa ter 8 números.") },
-  fone: { normalizar: (v) => dig(v).slice(0, 14), validar: (v) => (v === "" || /^\d{6,14}$/.test(v) ? "" : "Telefone: 6 a 14 números.") },
-  docDest: { normalizar: (v) => normalizarDocumentoFiscal(v), validar: (v) => (validarDocumentoFiscal(v).valido ? "" : validarDocumentoFiscal(v).motivo) },
-  indIE: { normalizar: (v) => String(v ?? "").trim(), validar: (v) => (["1", "2", "9"].includes(v) ? "" : "Indicador de IE: 1 (contribuinte), 2 (isento) ou 9 (não contribuinte).") },
+  ncm: { normalizar: somenteDigitos, validar: (v) => (/^\d{8}$/.test(v) ? "" : "NCM precisa ter 8 números.") },
+  cest: { normalizar: somenteDigitos, validar: (v) => (v === "" || /^\d{7}$/.test(v) ? "" : "CEST precisa ter 7 números (ou ficar vazio).") },
+  cfop: { normalizar: somenteDigitos, validar: validarCfop },
+  unidade: {
+    normalizar: (v) => textoFiscal(v, 6).toUpperCase().replace(/[^A-Z]/g, ""),
+    validar: (v) => (/^[A-Z]{1,6}$/.test(v) ? "" : "Unidade: 1 a 6 letras (ex.: UN, KG)."),
+  },
+  orig: { normalizar: textoSimples, validar: (v) => (/^[0-8]$/.test(v) ? "" : "Origem: um número de 0 a 8.") },
+  csosn: { normalizar: textoSimples, validar: validarCsosn },
+  cstPisCofins: { normalizar: textoSimples, validar: (v) => (grupoPisCofinsPorCst(v) ? "" : "CST inválido.") },
+  tPag: { normalizar: textoSimples, validar: (v) => (/^[0-9]{2}$/.test(v) ? "" : "Código de pagamento: 2 números (ex.: 01, 03, 17).") },
+  xPag: regraTexto(60),
+  infCpl: regraTexto(2000),
+  ie: {
+    normalizar: (v) => (textoSimples(v) === "" ? "" : normalizarInscricaoEstadual(v)),
+    validar: (v) => (v === "" || inscricaoEstadualValida(v) ? "" : "IE: 2 a 14 números ou ISENTO."),
+  },
+  cep: regraDigitosOpcional(8, cepValido, "CEP precisa ter 8 números."),
+  fone: regraDigitosOpcional(14, (v) => /^\d{6,14}$/.test(v), "Telefone: 6 a 14 números."),
+  docDest: { normalizar: (v) => normalizarDocumentoFiscal(v), validar: validarDocumentoDestinatario },
+  indIE: {
+    normalizar: textoSimples,
+    validar: (v) => (["1", "2", "9"].includes(v) ? "" : "Indicador de IE: 1 (contribuinte), 2 (isento) ou 9 (não contribuinte)."),
+  },
 };
 
-const c = (caminho, secao, grupo, rotulo, tipo, valor, extra = {}) => ({ caminho, secao, grupo, rotulo, tipo, valor: valor ?? "", editavel: true, ...extra });
-const fixo = (caminho, secao, grupo, rotulo, valor, extra = {}) => ({ caminho, secao, grupo, rotulo, tipo: "fixo", valor: valor ?? "", editavel: false, ...extra });
+// ─── Montagem das células da tela ────────────────────────────
+
+/** Célula que o usuário pode editar. */
+function celulaEditavel(caminho, secao, grupo, rotulo, tipo, valor, extra = {}) {
+  return { caminho, secao, grupo, rotulo, tipo, valor: valor ?? "", editavel: true, ...extra };
+}
+
+/** Célula apenas informativa (travada). */
+function celulaTravada(caminho, secao, grupo, rotulo, valor, extra = {}) {
+  return { caminho, secao, grupo, rotulo, tipo: "fixo", valor: valor ?? "", editavel: false, ...extra };
+}
+
+function celulasIdentificacao(dados) {
+  const secao = "Identificação";
+  const ide = dados.ide || {};
+  return [
+    celulaTravada("ide.mod", secao, "Nota", "Modelo", ide.mod),
+    celulaTravada("ide.serie", secao, "Nota", "Série", ide.serie),
+    celulaTravada("ide.nNF", secao, "Nota", "Número", ide.nNF),
+    celulaTravada("chave", secao, "Nota", "Chave de acesso", dados.chave),
+    celulaTravada("ide.tpAmb", secao, "Nota", "Ambiente (1 produção, 2 homologação)", ide.tpAmb),
+    celulaTravada("ide.dhEmi", secao, "Nota", "Data/hora de emissão (renovada no reenvio)", ide.dhEmi),
+    celulaEditavel("ide.natOp", secao, "Nota", "Natureza da operação", "natOp", ide.natOp),
+  ];
+}
+
+function celulasEmitente(dados) {
+  const secao = "Emitente";
+  const emit = dados.emit || {};
+  const ender = emit.ender || {};
+  return [
+    celulaTravada("emit.CNPJ", secao, "Empresa", "CNPJ", emit.CNPJ),
+    celulaEditavel("emit.xNome", secao, "Empresa", "Razão social", "texto60Obrig", emit.xNome),
+    celulaEditavel("emit.xFant", secao, "Empresa", "Nome fantasia", "texto60", emit.xFant),
+    celulaEditavel("emit.IE", secao, "Empresa", "Inscrição Estadual", "ie", emit.IE),
+    celulaTravada("emit.CRT", secao, "Empresa", "Regime (CRT)", emit.CRT),
+    celulaEditavel("emit.ender.xLgr", secao, "Endereço", "Logradouro", "texto60Obrig", ender.xLgr),
+    celulaEditavel("emit.ender.nro", secao, "Endereço", "Número", "texto60Obrig", ender.nro),
+    celulaEditavel("emit.ender.xCpl", secao, "Endereço", "Complemento", "texto60", ender.xCpl),
+    celulaEditavel("emit.ender.xBairro", secao, "Endereço", "Bairro", "texto60Obrig", ender.xBairro),
+    celulaTravada("emit.ender.xMun", secao, "Endereço", "Município", ender.xMun),
+    celulaTravada("emit.ender.UF", secao, "Endereço", "UF", ender.UF),
+    celulaEditavel("emit.ender.CEP", secao, "Endereço", "CEP", "cep", ender.CEP),
+    celulaEditavel("emit.ender.fone", secao, "Endereço", "Telefone", "fone", ender.fone),
+  ];
+}
+
+function celulasEnderecoDestinatario(ender) {
+  const secao = "Destinatário";
+  return [
+    celulaEditavel("dest.ender.xLgr", secao, "Endereço", "Logradouro", "texto60Obrig", ender.xLgr),
+    celulaEditavel("dest.ender.nro", secao, "Endereço", "Número", "texto60Obrig", ender.nro),
+    celulaEditavel("dest.ender.xCpl", secao, "Endereço", "Complemento", "texto60", ender.xCpl),
+    celulaEditavel("dest.ender.xBairro", secao, "Endereço", "Bairro", "texto60Obrig", ender.xBairro),
+    celulaTravada("dest.ender.xMun", secao, "Endereço", "Município", ender.xMun),
+    celulaTravada("dest.ender.UF", secao, "Endereço", "UF", ender.UF),
+    celulaEditavel("dest.ender.CEP", secao, "Endereço", "CEP", "cep", ender.CEP),
+    celulaEditavel("dest.ender.fone", secao, "Endereço", "Telefone", "fone", ender.fone),
+  ];
+}
+
+function celulasDestinatario(dados) {
+  const dest = dados.dest;
+  if (!dest) return [];
+  const secao = "Destinatário";
+  const ehPessoaJuridica = Boolean(dest.CNPJ);
+  const celulas = [
+    celulaEditavel(ehPessoaJuridica ? "dest.CNPJ" : "dest.CPF", secao, "Cliente", ehPessoaJuridica ? "CNPJ" : "CPF", "docDest", dest.CNPJ || dest.CPF),
+    celulaEditavel("dest.xNome", secao, "Cliente", "Nome / razão social", "texto60", dest.xNome),
+    celulaEditavel("dest.indIEDest", secao, "Cliente", "Indicador de IE", "indIE", dest.indIEDest),
+    celulaEditavel("dest.IE", secao, "Cliente", "Inscrição Estadual", "ie", dest.IE),
+  ];
+  if (dest.ender) celulas.push(...celulasEnderecoDestinatario(dest.ender));
+  return celulas;
+}
+
+/** O CSOSN do item só é editável fora do regime normal e nos grupos ICMSSN102/ICMSSN500. */
+function csosnDoItemEhEditavel(dados, icms) {
+  if (dados.emit?.CRT === CRT_REGIME_NORMAL) return false;
+  return icms.grupo === "ICMSSN102" || icms.grupo === "ICMSSN500";
+}
+
+function celulaCsosnDoItem(dados, indice, grupo, icms) {
+  const base = `itens.${indice}.icms`;
+  if (csosnDoItemEhEditavel(dados, icms)) {
+    return celulaEditavel(`${base}.CSOSN`, "Itens", grupo, "CSOSN", "csosn", icms.CSOSN, { opcoes: csosnEditaveis(dados.emit?.CRT, dados.ide?.mod) });
+  }
+  const temCsosn = icms.CSOSN !== undefined;
+  return celulaTravada(`${base}.${temCsosn ? "CSOSN" : "CST"}`, "Itens", grupo, temCsosn ? "CSOSN" : "CST ICMS", icms.CSOSN ?? icms.CST);
+}
+
+/** CST de PIS/COFINS: editável quando existe no item, senão aparece vazio e travado. */
+function celulaCstDoItem(caminho, grupo, rotulo, cst) {
+  return cst !== undefined
+    ? celulaEditavel(caminho, "Itens", grupo, rotulo, "cstPisCofins", cst)
+    : celulaTravada(caminho, "Itens", grupo, rotulo, "");
+}
+
+function celulasDoItem(dados, item, indice) {
+  const secao = "Itens";
+  const grupo = `Item ${indice + 1}`;
+  const prefixo = `itens.${indice}`;
+  const icms = item.icms || {};
+  return [
+    celulaTravada(`${prefixo}.cProd`, secao, grupo, "Código", item.cProd),
+    celulaEditavel(`${prefixo}.xProd`, secao, grupo, "Descrição", "xProd", item.xProd),
+    celulaEditavel(`${prefixo}.NCM`, secao, grupo, "NCM", "ncm", item.NCM),
+    celulaEditavel(`${prefixo}.CEST`, secao, grupo, "CEST", "cest", item.CEST),
+    celulaEditavel(`${prefixo}.CFOP`, secao, grupo, "CFOP", "cfop", item.CFOP),
+    celulaEditavel(`${prefixo}.uCom`, secao, grupo, "Unidade", "unidade", item.uCom),
+    celulaTravada(`${prefixo}.qCom`, secao, grupo, "Quantidade", item.qCom),
+    celulaTravada(`${prefixo}.vUnCom`, secao, grupo, "Valor unitário", item.vUnCom),
+    celulaTravada(`${prefixo}.vProd`, secao, grupo, "Valor do item", item.vProd),
+    icms.orig !== undefined
+      ? celulaEditavel(`${prefixo}.icms.orig`, secao, grupo, "Origem", "orig", icms.orig)
+      : celulaTravada(`${prefixo}.icms.orig`, secao, grupo, "Origem", ""),
+    celulaCsosnDoItem(dados, indice, grupo, icms),
+    celulaCstDoItem(`${prefixo}.pis.CST`, grupo, "CST PIS", item.pis?.CST),
+    celulaCstDoItem(`${prefixo}.cofins.CST`, grupo, "CST COFINS", item.cofins?.CST),
+  ];
+}
+
+function celulasPagamentos(dados) {
+  const secao = "Pagamentos";
+  const celulas = [];
+  (dados.pag?.detPag || []).forEach((pagamento, j) => {
+    const grupo = `Pagamento ${j + 1}`;
+    celulas.push(
+      celulaEditavel(`pag.detPag.${j}.tPag`, secao, grupo, "Forma (tPag)", "tPag", pagamento.tPag),
+      celulaEditavel(`pag.detPag.${j}.xPag`, secao, grupo, "Descrição (xPag)", "xPag", pagamento.xPag),
+      celulaTravada(`pag.detPag.${j}.vPag`, secao, grupo, "Valor pago", pagamento.vPag),
+    );
+  });
+  return celulas;
+}
+
+function celulaInformacoesAdicionais(dados) {
+  return celulaEditavel("infAdic.infCpl", "Informações adicionais", "Complemento", "Informações complementares (infCpl)", "infCpl", dados.infAdic?.infCpl);
+}
 
 /**
  * Lista todas as células da nota (editáveis e travadas), na ordem em que aparecem na tela.
  * @returns {{caminho:string, secao:string, grupo:string, rotulo:string, tipo:string, valor:string, editavel:boolean, opcoes?:string[], motivo?:string}[]}
  */
 export function celulasDaNota(dados) {
-  const d = dados || {};
-  const out = [];
-  const ide = d.ide || {};
-  out.push(fixo("ide.mod", "Identificação", "Nota", "Modelo", ide.mod), fixo("ide.serie", "Identificação", "Nota", "Série", ide.serie), fixo("ide.nNF", "Identificação", "Nota", "Número", ide.nNF),
-    fixo("chave", "Identificação", "Nota", "Chave de acesso", d.chave), fixo("ide.tpAmb", "Identificação", "Nota", "Ambiente (1 produção, 2 homologação)", ide.tpAmb),
-    fixo("ide.dhEmi", "Identificação", "Nota", "Data/hora de emissão (renovada no reenvio)", ide.dhEmi),
-    c("ide.natOp", "Identificação", "Nota", "Natureza da operação", "natOp", ide.natOp));
-
-  const e = d.emit || {};
-  const en = e.ender || {};
-  out.push(fixo("emit.CNPJ", "Emitente", "Empresa", "CNPJ", e.CNPJ), c("emit.xNome", "Emitente", "Empresa", "Razão social", "texto60Obrig", e.xNome), c("emit.xFant", "Emitente", "Empresa", "Nome fantasia", "texto60", e.xFant),
-    c("emit.IE", "Emitente", "Empresa", "Inscrição Estadual", "ie", e.IE), fixo("emit.CRT", "Emitente", "Empresa", "Regime (CRT)", e.CRT),
-    c("emit.ender.xLgr", "Emitente", "Endereço", "Logradouro", "texto60Obrig", en.xLgr), c("emit.ender.nro", "Emitente", "Endereço", "Número", "texto60Obrig", en.nro), c("emit.ender.xCpl", "Emitente", "Endereço", "Complemento", "texto60", en.xCpl),
-    c("emit.ender.xBairro", "Emitente", "Endereço", "Bairro", "texto60Obrig", en.xBairro), fixo("emit.ender.xMun", "Emitente", "Endereço", "Município", en.xMun), fixo("emit.ender.UF", "Emitente", "Endereço", "UF", en.UF),
-    c("emit.ender.CEP", "Emitente", "Endereço", "CEP", "cep", en.CEP), c("emit.ender.fone", "Emitente", "Endereço", "Telefone", "fone", en.fone));
-
-  if (d.dest) {
-    const ds = d.dest;
-    const de = ds.ender || {};
-    const docCampo = ds.CNPJ ? "dest.CNPJ" : "dest.CPF";
-    out.push(c(docCampo, "Destinatário", "Cliente", ds.CNPJ ? "CNPJ" : "CPF", "docDest", ds.CNPJ || ds.CPF), c("dest.xNome", "Destinatário", "Cliente", "Nome / razão social", "texto60", ds.xNome),
-      c("dest.indIEDest", "Destinatário", "Cliente", "Indicador de IE", "indIE", ds.indIEDest), c("dest.IE", "Destinatário", "Cliente", "Inscrição Estadual", "ie", ds.IE));
-    if (ds.ender) {
-      out.push(c("dest.ender.xLgr", "Destinatário", "Endereço", "Logradouro", "texto60Obrig", de.xLgr), c("dest.ender.nro", "Destinatário", "Endereço", "Número", "texto60Obrig", de.nro), c("dest.ender.xCpl", "Destinatário", "Endereço", "Complemento", "texto60", de.xCpl),
-        c("dest.ender.xBairro", "Destinatário", "Endereço", "Bairro", "texto60Obrig", de.xBairro), fixo("dest.ender.xMun", "Destinatário", "Endereço", "Município", de.xMun), fixo("dest.ender.UF", "Destinatário", "Endereço", "UF", de.UF),
-        c("dest.ender.CEP", "Destinatário", "Endereço", "CEP", "cep", de.CEP), c("dest.ender.fone", "Destinatário", "Endereço", "Telefone", "fone", de.fone));
-    }
-  }
-
-  (d.itens || []).forEach((it, i) => {
-    const g = `Item ${i + 1}`;
-    const ic = it.icms || {};
-    const csosnEditavel = d.emit?.CRT !== "3" && (ic.grupo === "ICMSSN102" || ic.grupo === "ICMSSN500");
-    const pisCst = it.pis?.CST, cofCst = it.cofins?.CST;
-    out.push(fixo(`itens.${i}.cProd`, "Itens", g, "Código", it.cProd), c(`itens.${i}.xProd`, "Itens", g, "Descrição", "xProd", it.xProd), c(`itens.${i}.NCM`, "Itens", g, "NCM", "ncm", it.NCM),
-      c(`itens.${i}.CEST`, "Itens", g, "CEST", "cest", it.CEST), c(`itens.${i}.CFOP`, "Itens", g, "CFOP", "cfop", it.CFOP), c(`itens.${i}.uCom`, "Itens", g, "Unidade", "unidade", it.uCom),
-      fixo(`itens.${i}.qCom`, "Itens", g, "Quantidade", it.qCom), fixo(`itens.${i}.vUnCom`, "Itens", g, "Valor unitário", it.vUnCom), fixo(`itens.${i}.vProd`, "Itens", g, "Valor do item", it.vProd),
-      ic.orig !== undefined ? c(`itens.${i}.icms.orig`, "Itens", g, "Origem", "orig", ic.orig) : fixo(`itens.${i}.icms.orig`, "Itens", g, "Origem", ""),
-      csosnEditavel ? c(`itens.${i}.icms.CSOSN`, "Itens", g, "CSOSN", "csosn", ic.CSOSN, { opcoes: csosnEditaveis(d.emit?.CRT, d.ide?.mod) }) : fixo(`itens.${i}.icms.${ic.CSOSN !== undefined ? "CSOSN" : "CST"}`, "Itens", g, ic.CSOSN !== undefined ? "CSOSN" : "CST ICMS", ic.CSOSN ?? ic.CST),
-      pisCst !== undefined ? c(`itens.${i}.pis.CST`, "Itens", g, "CST PIS", "cstPisCofins", pisCst) : fixo(`itens.${i}.pis.CST`, "Itens", g, "CST PIS", ""),
-      cofCst !== undefined ? c(`itens.${i}.cofins.CST`, "Itens", g, "CST COFINS", "cstPisCofins", cofCst) : fixo(`itens.${i}.cofins.CST`, "Itens", g, "CST COFINS", ""));
-  });
-
-  (d.pag?.detPag || []).forEach((p, j) => {
-    const g = `Pagamento ${j + 1}`;
-    out.push(c(`pag.detPag.${j}.tPag`, "Pagamentos", g, "Forma (tPag)", "tPag", p.tPag), c(`pag.detPag.${j}.xPag`, "Pagamentos", g, "Descrição (xPag)", "xPag", p.xPag), fixo(`pag.detPag.${j}.vPag`, "Pagamentos", g, "Valor pago", p.vPag));
-  });
-  out.push(c("infAdic.infCpl", "Informações adicionais", "Complemento", "Informações complementares (infCpl)", "infCpl", d.infAdic?.infCpl));
-  return out;
+  const nota = dados || {};
+  return [
+    ...celulasIdentificacao(nota),
+    ...celulasEmitente(nota),
+    ...celulasDestinatario(nota),
+    ...(nota.itens || []).flatMap((item, indice) => celulasDoItem(nota, item, indice)),
+    ...celulasPagamentos(nota),
+    celulaInformacoesAdicionais(nota),
+  ];
 }
 
-function ler(obj, caminho) { return caminho.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj); }
-function gravar(obj, caminho, valor) {
-  const ks = caminho.split(".");
-  let o = obj;
-  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
-  o[ks[ks.length - 1]] = valor;
+// ─── Leitura/gravação por caminho ("emit.ender.xLgr") ────────
+
+function lerPorCaminho(objeto, caminho) {
+  return caminho.split(".").reduce((atual, chave) => (atual == null ? undefined : atual[chave]), objeto);
+}
+
+function gravarPorCaminho(objeto, caminho, valor) {
+  const chaves = caminho.split(".");
+  const ultima = chaves.pop();
+  let atual = objeto;
+  for (const chave of chaves) {
+    if (atual[chave] == null) atual[chave] = {};
+    atual = atual[chave];
+  }
+  atual[ultima] = valor;
+}
+
+// ─── Aplicação das alterações ────────────────────────────────
+
+const CAMINHO_ITEM_COM_REGRA_PROPRIA = /^itens\.(\d+)\.(icms\.CSOSN|pis\.CST|cofins\.CST)$/;
+const CAMINHO_UNIDADE_DO_ITEM = /\.uCom$/;
+
+/** Trocar o CSOSN muda o grupo do ICMS do item (500 = ST anterior; os demais = sem cálculo). */
+function aplicarCsosn(nota, indiceItem, valor) {
+  const item = nota.itens[indiceItem];
+  item.icms = { grupo: valor === CSOSN_ST_ANTERIOR ? "ICMSSN500" : "ICMSSN102", orig: item.icms.orig, CSOSN: valor };
+}
+
+/** Trocar o CST de PIS/COFINS só vale dentro do mesmo grupo de cálculo; devolve a mensagem de erro, se houver. */
+function aplicarCstPisCofins(nota, indiceItem, campo, valor, antes, celula) {
+  if (grupoPisCofinsPorCst(valor) !== grupoPisCofinsPorCst(antes)) {
+    return `${celula.grupo} › ${celula.rotulo}: trocar ${antes} por ${valor} muda o grupo de cálculo; só vale dentro do mesmo grupo (faça pelo cadastro do produto).`;
+  }
+  const item = nota.itens[indiceItem];
+  item[campo] = { ...item[campo], CST: valor };
+  return "";
+}
+
+/** A unidade tributável acompanha a comercial quando ambas eram iguais (ou a tributável não existia). */
+function aplicarUnidadeComercial(nota, caminho, valor) {
+  const item = nota.itens[Number(caminho.split(".")[1])];
+  const tributavelAcompanha = !item.uTrib || item.uTrib === item.uCom;
+  item.uCom = valor;
+  if (tributavelAcompanha) item.uTrib = valor;
 }
 
 /**
@@ -127,53 +337,73 @@ function gravar(obj, caminho, valor) {
  * @returns {{ dados:object, aplicadas:{caminho:string,rotulo:string,de:string,para:string}[], erros:string[], errosPorCaminho:Record<string,string> }}
  */
 export function aplicarAlteracoes(dados, alteracoes = []) {
-  const novo = JSON.parse(JSON.stringify(dados || {}));
-  const modelo = Number(novo.ide?.mod);
-  const celulas = new Map(celulasDaNota(novo).map((x) => [x.caminho, x]));
-  const aplicadas = [], erros = [], errosPorCaminho = {};
-  const erro = (cel, texto) => { erros.push(texto); if (cel) errosPorCaminho[cel.caminho] = texto.replace(/^.*? › .*?: /, ""); };
-  for (const a of Array.isArray(alteracoes) ? alteracoes : []) {
-    const cel = celulas.get(String(a?.caminho));
-    if (!cel) { erro(null, `Campo desconhecido: ${String(a?.caminho).slice(0, 60)}.`); continue; }
-    if (!cel.editavel) { erro(cel, `${cel.grupo} › ${cel.rotulo}: este campo não pode ser alterado aqui (altere pelo pedido/cadastro).`); continue; }
-    const t = TIPOS[cel.tipo];
-    const valor = t.normalizar(a.valor);
-    const msg = t.validar(valor, { modelo, crt: String(novo.emit?.CRT ?? "") });
-    if (msg) { erro(cel, `${cel.grupo} › ${cel.rotulo}: ${msg}`); continue; }
-    const antes = String(ler(novo, cel.caminho) ?? "");
+  const nota = JSON.parse(JSON.stringify(dados || {}));
+  const modelo = Number(nota.ide?.mod);
+  const contexto = { modelo, crt: String(nota.emit?.CRT ?? "") };
+  const celulasPorCaminho = new Map(celulasDaNota(nota).map((celula) => [celula.caminho, celula]));
+  const aplicadas = [];
+  const erros = [];
+  const errosPorCaminho = {};
+
+  // A mensagem curta (sem "Grupo › Rótulo: ") é a que a tela mostra junto da célula.
+  const registrarErro = (celula, texto) => {
+    erros.push(texto);
+    if (celula) errosPorCaminho[celula.caminho] = texto.replace(/^.*? › .*?: /, "");
+  };
+
+  for (const alteracao of Array.isArray(alteracoes) ? alteracoes : []) {
+    const celula = celulasPorCaminho.get(String(alteracao?.caminho));
+    if (!celula) {
+      registrarErro(null, `Campo desconhecido: ${String(alteracao?.caminho).slice(0, 60)}.`);
+      continue;
+    }
+    if (!celula.editavel) {
+      registrarErro(celula, `${celula.grupo} › ${celula.rotulo}: este campo não pode ser alterado aqui (altere pelo pedido/cadastro).`);
+      continue;
+    }
+
+    const regra = REGRAS_POR_TIPO[celula.tipo];
+    const valor = regra.normalizar(alteracao.valor);
+    const mensagem = regra.validar(valor, contexto);
+    if (mensagem) {
+      registrarErro(celula, `${celula.grupo} › ${celula.rotulo}: ${mensagem}`);
+      continue;
+    }
+
+    const antes = String(lerPorCaminho(nota, celula.caminho) ?? "");
     if (valor === antes) continue;
 
-    const m = /^itens\.(\d+)\.(icms\.CSOSN|pis\.CST|cofins\.CST)$/.exec(cel.caminho);
-    if (m && m[2] === "icms.CSOSN") {
-      const it = novo.itens[Number(m[1])];
-      it.icms = { grupo: valor === "500" ? "ICMSSN500" : "ICMSSN102", orig: it.icms.orig, CSOSN: valor };
-    } else if (m) {
-      const it = novo.itens[Number(m[1])];
-      const campo = m[2].split(".")[0];
-      if (grupoPisCofinsPorCst(valor) !== grupoPisCofinsPorCst(antes)) { erro(cel, `${cel.grupo} › ${cel.rotulo}: trocar ${antes} por ${valor} muda o grupo de cálculo; só vale dentro do mesmo grupo (faça pelo cadastro do produto).`); continue; }
-      it[campo] = { ...it[campo], CST: valor };
-    } else if (cel.tipo === "docDest" ) {
-      gravar(novo, cel.caminho, valor);
-    } else if (cel.caminho.startsWith("itens.") && /\.uCom$/.test(cel.caminho)) {
-      const it = novo.itens[Number(cel.caminho.split(".")[1])];
-      const igual = !it.uTrib || it.uTrib === it.uCom;
-      it.uCom = valor;
-      if (igual) it.uTrib = valor;
+    const itemComRegraPropria = CAMINHO_ITEM_COM_REGRA_PROPRIA.exec(celula.caminho);
+    if (itemComRegraPropria && itemComRegraPropria[2] === "icms.CSOSN") {
+      aplicarCsosn(nota, Number(itemComRegraPropria[1]), valor);
+    } else if (itemComRegraPropria) {
+      const campo = itemComRegraPropria[2].split(".")[0];
+      const erroCst = aplicarCstPisCofins(nota, Number(itemComRegraPropria[1]), campo, valor, antes, celula);
+      if (erroCst) {
+        registrarErro(celula, erroCst);
+        continue;
+      }
+    } else if (celula.tipo === "docDest") {
+      gravarPorCaminho(nota, celula.caminho, valor);
+    } else if (celula.caminho.startsWith("itens.") && CAMINHO_UNIDADE_DO_ITEM.test(celula.caminho)) {
+      aplicarUnidadeComercial(nota, celula.caminho, valor);
     } else {
-      gravar(novo, cel.caminho, valor === "" ? undefined : valor);
+      gravarPorCaminho(nota, celula.caminho, valor === "" ? undefined : valor);
     }
-    aplicadas.push({ caminho: cel.caminho, rotulo: `${cel.grupo} › ${cel.rotulo}`, de: antes, para: valor });
+    aplicadas.push({ caminho: celula.caminho, rotulo: `${celula.grupo} › ${celula.rotulo}`, de: antes, para: valor });
   }
-  return { dados: novo, aplicadas, erros, errosPorCaminho };
+  return { dados: nota, aplicadas, erros, errosPorCaminho };
 }
 
-/** Compara dois conjuntos de dados e lista o que mudou nas células editáveis (usado pela tela para mostrar o "antes → depois"). */
+/** Compara dois conjuntos de dados e lista o que mudou nas células editáveis (a tela mostra o "antes → depois"). */
 export function diferencas(antes, depois) {
-  const a = new Map(celulasDaNota(antes).map((x) => [x.caminho, x]));
-  const out = [];
-  for (const x of celulasDaNota(depois)) {
-    const o = a.get(x.caminho);
-    if (o && String(o.valor) !== String(x.valor)) out.push({ caminho: x.caminho, rotulo: `${x.grupo} › ${x.rotulo}`, de: String(o.valor), para: String(x.valor) });
+  const celulasAntes = new Map(celulasDaNota(antes).map((celula) => [celula.caminho, celula]));
+  const mudancas = [];
+  for (const celula of celulasDaNota(depois)) {
+    const anterior = celulasAntes.get(celula.caminho);
+    if (anterior && String(anterior.valor) !== String(celula.valor)) {
+      mudancas.push({ caminho: celula.caminho, rotulo: `${celula.grupo} › ${celula.rotulo}`, de: String(anterior.valor), para: String(celula.valor) });
+    }
   }
-  return out;
+  return mudancas;
 }

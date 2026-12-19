@@ -1,10 +1,20 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useDadosDoCardapioPublico } from "./hooks/useDadosDoCardapioPublico";
 import {
-  fetchLojaPublica, fetchProdutosPublicos, fetchCategoriasPublicas, fetchGruposOpcoesPublicos, fetchOpcoesPublicas, fetchPromocoesPublicas,
-  escutarLojaPublica, escutarPedidos,
-  upsertCliente, criarChamado,
-  rpcCriarPedidoPublicoV2, rpcSetoresPublico, rpcUpsertClientePublico, rpcPedidosComanda, rpcPedidosCliente, rpcSolicitarContaPublico, rpcSaldoFidelidade, rpcFidelidadeRegra, rpcCriarChamadoPublico,
-  rpcPesquisaSatisfacao, inserirPesquisaSatisfacao, rpcStatusMesa, rpcCancelarPedidoPublico, supabase,
+  // gravações do cliente (caminho legado + RPCs públicas)
+  upsertCliente,
+  criarChamado,
+  rpcCriarPedidoPublicoV2,
+  rpcUpsertClientePublico,
+  rpcSolicitarContaPublico,
+  rpcSaldoFidelidade,
+  rpcFidelidadeRegra,
+  rpcCriarChamadoPublico,
+  rpcPesquisaSatisfacao,
+  inserirPesquisaSatisfacao,
+  rpcStatusMesa,
+  rpcCancelarPedidoPublico,
+  supabase,
 } from "./lib/supabase";
 import { ENDERECO_VAZIO, problemaDoEndereco, enderecoEmLinha, lojaPedeEndereco, criarPedidoEntrega, lerEnderecoSalvo, guardarEnderecoSalvo, apagarEnderecoSalvo } from "./lib/enderecoEntrega";
 import { cardapioViaRpc } from "./lib/authMode";
@@ -13,12 +23,51 @@ import { resumoDosPedidos, textoDoPercentual, valorDaTaxa } from "./lib/parametr
 import { useTaxaPublica } from "./hooks/useTaxaPublica";
 import { pontosPor, reaisDosPontos } from "./lib/fidelidade";
 import { nomeLembrado, lembrarNome } from "./lib/nomeNoAparelho";
-import { CATEGORIA_TODOS, agruparProdutosPorCategoria, montarListaCategorias, escolherCategoriaAtiva, calcularDestinoScroll } from "./lib/cardapioCategorias";
+import {
+  CATEGORIA_TODOS,
+  agruparProdutosPorCategoria,
+  montarListaCategorias,
+} from "./lib/cardapioCategorias";
+import { useCategoriaAtivaNoScroll } from "./hooks/useCategoriaAtivaNoScroll";
+import {
+  CATEGORIA_DESTAQUES,
+  motionOk,
+  parseMoedaBR,
+  semAcento,
+  modoEntregaPedido,
+  pedidoEmRota,
+  statusClienteLabel,
+  lerSetLS,
+  salvarSetLS,
+  SURVEY_PEND_KEY,
+  SURVEY_DONE_KEY,
+  melhorPromocaoDoProduto,
+  montarCombosVigentes,
+  montarItensDoCombo,
+  descreverValidadeOferta,
+  resumoStatusDaConta,
+  traduzirErroDoPedido,
+  mensagemCancelamento,
+} from "./lib/cardapioPublicoRegras";
+import {
+  limparObservacaoDoPedido,
+  montarItensDoPedido,
+  validarPagamentoAgora,
+  validarPedidoExterno,
+  validarPedidoMesa,
+  montarPedidoExterno,
+  montarPedidoMesa,
+  montarPedidoConfirmado,
+} from "./lib/montarPedidoPublico";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import { numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
 import {
-  formatCurrency, isValidCommand,
-  promocaoVigente, promoResumoDesconto, qrMesaEnabled, externalOrderingEnabled,
+  formatCurrency,
+  isValidCommand,
+  promocaoVigente,
+  promoResumoDesconto,
+  qrMesaEnabled,
+  externalOrderingEnabled,
 } from "./App";
 import { fallbackImage } from "./lib/fallbackImage.js";
 import { LogoPP } from "./components/BrandLogo";
@@ -78,13 +127,6 @@ function rotuloDiaConsulta(iso) {
   return rotulo;
 }
 
-// Pesquisa de satisfação: controle por localStorage (sobrevive a reload, evita repetição).
-//  - PEND: pedidos feitos pelo cliente, aguardando CONCLUSÃO (pago + retirado) p/ pesquisar.
-//  - DONE: pedidos já pesquisados/dispensados → nunca mais aparecem.
-const SURVEY_PEND_KEY = "pp_survey_pend";
-const SURVEY_DONE_KEY = "pp_survey_done";
-function lerSetLS(k) { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } }
-function salvarSetLS(k, set) { try { localStorage.setItem(k, JSON.stringify([...set].slice(-200))); } catch { /* Persistência da pesquisa de satisfação é conveniência local, não crítica */ } }
 // Converte o código de motivo (regra central) em mensagem amigável (a UI traduz).
 function mensagemCanalIndisponivel(disp, modoExterno) {
   if (!disp) return "Pedido indisponível no momento.";
@@ -99,19 +141,6 @@ function mensagemCanalIndisponivel(disp, modoExterno) {
   }
   return "Pedido indisponível no momento.";
 }
-// Respeita prefers-reduced-motion nas rolagens programáticas (clique em
-// categoria/"Todos"/oferta e centralização do chip) — usa "auto" (instantâneo)
-// em vez de "smooth" quando o usuário pediu menos movimento no sistema.
-function motionOk() {
-  try { return !window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return true; }
-}
-// Busca do cardápio: compara sem acento e sem diferença de maiúsculas.
-function semAcento(v) {
-  return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-// Seção "Destaques da casa" entra na navegação de categorias com um id próprio
-// (nunca colide: ids reais são numéricos ou começam com "cat-").
-const CATEGORIA_DESTAQUES = "destaques-da-casa";
 // Layout por largura (desktop a partir de 1024px) — só decide QUAIS blocos
 // renderizar; medidas e cores continuam no CSS.
 function useLarguraMinima(px) {
@@ -127,821 +156,529 @@ function useLarguraMinima(px) {
   }, [consulta]);
   return atende;
 }
-// Converte o pedido mínimo salvo ("20,00" / "20" / "20.00") em número de reais.
-function parseMoedaBR(v) {
-  if (v == null || v === "") return 0;
-  let s = String(v).replace(/[^\d.,]/g, "");
-  if (!s) return 0;
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  const n = parseFloat(s);
-  return isFinite(n) ? n : 0;
-}
-// Modo de recebimento REAL de um pedido específico — não basta saber se o
-// canal é "externo" (link) ou "mesa" (QR): dentro do canal externo, "Consumir
-// no local" e "Retirada no balcão" são fluxos diferentes (o rótulo já vem
-// gravado em o.table, ver enviar(): "Externo · Consumo no local" / "Externo ·
-// Retirada" / "Externo · Entrega") e não podem usar o mesmo texto de
-// "pronto"/"entregue" — mesa e consumo no local são sempre "servidos".
-function modoEntregaPedido(pedido, modoExterno) {
-  if (!modoExterno) return "mesa";
-  const t = pedido.table || "";
-  if (/retirada/i.test(t)) return "retirada";
-  if (/entrega/i.test(t)) return "entrega";
-  return "local"; // "Externo · Consumo no local" e qualquer formato antigo/desconhecido
-}
-// Rótulo do status operacional (enum oficial STATUS_DB_PARA_APP/STATUS_APP_PARA_DB
-// — nunca um valor inventado) em linguagem amigável pro cliente, sem confundir
-// consumo local/mesa ("Entregue") com retirada ("Retirado") ou entrega ("Entregue").
-// Pedido de ENTREGA que já saiu da loja e ainda não foi pago: está "em rota". É a
-// mesma leitura do quadro de delivery do caixa (PdvDeliveryStrip: "delivered" = "Em
-// rota"); quando o caixa confirma o pagamento, o pedido passa a "Entregue".
-// Desde a migration 289 o caixa DESPACHA o pedido pronto (entregador, hora de saída e
-// código): pronto + despachado = em rota. A leitura antiga (entregue e ainda não pago)
-// continua valendo para pedidos sem despacho.
-function pedidoEmRota(pedido, modo) {
-  if (modo !== "entrega") return false;
-  if (pedido.entregueClienteEmISO) return false; // entregador já confirmou com o código (migration 292)
-  if (pedido.status === "ready" && pedido.saiuEntregaEmISO) return true;
-  return pedido.status === "delivered" && pedido.paymentStatus !== "paid";
-}
-function statusClienteLabel(pedido, modo) {
-  if (pedido.status === "cancelled") return "Cancelado";
-  if (pedidoEmRota(pedido, modo)) return "Saiu para entrega";
-  if (pedido.status === "delivered") return modo === "retirada" ? "Retirado" : "Entregue";
-  if (pedido.status === "ready") return modo === "retirada" ? "Pronto para retirada" : modo === "entrega" ? "Pronto para entrega" : "Pronto para servir";
-  if (pedido.status === "preparing") return "Em preparação";
-  return "Recebido";
-}
 export default function CardapioPublico() {
+  // -- Parâmetros da URL -----------------------------------------------------
   const params = new URLSearchParams(window.location.search);
-  const prefixo  = (params.get("e") || "").toUpperCase();
-  const mesaURL  = (params.get("mesa") || "").replace(/\D/g, "").slice(0, 2);
-  // `mid` (mesa id, migration 066) — identificador persistente da mesa, imune
-  // a renumeração. QR Codes gerados a partir de agora levam os dois; QR Codes
-  // antigos (só `mesa=NN`) continuam funcionando via fallback por número.
-  const midURL   = (params.get("mid") || "").replace(/\D/g, "");
-  const comURL   = (params.get("c") || "").toUpperCase();
-  // Consulta read-only por comanda (QR do relatório da comanda). Flag exclusiva
-  // deste fluxo — nenhum link de mesa/externo a usa, então não afeta pedidos.
-  const consultaComanda = ((params.get("consulta") || "") === "1") && !!comURL;
+  const prefixo = (params.get("e") || "").toUpperCase();
+  const mesaURL = (params.get("mesa") || "").replace(/\D/g, "").slice(0, 2);
+  // `mid` (mesa id, migration 066): identificador persistente da mesa, imune a
+  // renumeração. Os QR Codes novos levam os dois; os antigos (só `mesa=NN`)
+  // continuam valendo pelo plano B do número.
+  const midURL = (params.get("mid") || "").replace(/\D/g, "");
+  const comURL = (params.get("c") || "").toUpperCase();
+  // Consulta somente leitura por comanda (QR do relatório da comanda). A flag
+  // é exclusiva desse fluxo: nenhum link de mesa ou externo a usa, então ela
+  // nunca afeta a criação de pedidos.
+  const consultaComanda = (params.get("consulta") || "") === "1" && !!comURL;
 
-  const [loja, setLoja]           = useState(undefined); // undefined=carregando, null=não achou
-  const [produtos, setProdutos]   = useState([]);
-  const [categorias, setCategorias] = useState([]);
-  const [promocoes, setPromocoes] = useState([]);
-  const [gruposOpcoes, setGruposOpcoes] = useState([]);
-  const [opcoes, setOpcoes] = useState([]);
-  const [setores, setSetores] = useState([]);
-  const [orders, setOrders]       = useState([]);
-  const [pedidosOffline, setPedidosOffline] = useState(false); // true quando a atualização em tempo real dos pedidos está falhando (polling/realtime)
-  // Consulta por comanda: só assume "sem pedidos" DEPOIS do 1º poll ter voltado
-  // (evita o falso vazio em redes lentas do celular, enquanto a busca ainda corre).
-  const [pedidosSync, setPedidosSync] = useState(false);
-  // Carrinho sobrevive a navegação/F5: por empresa+mesa (link externo cai em
-  // "ext"), pra não vazar carrinho entre mesas/empresas diferentes no mesmo
-  // navegador. sessionStorage (não localStorage) — some quando a aba fecha,
-  // certo pra um QR físico que muitos clientes diferentes escaneiam.
+  // -- Carrinho ----------------------------------------------------------------
+  // Sobrevive a navegação e F5, separado por empresa e mesa (o link externo
+  // cai em "ext"), para não vazar entre mesas ou empresas no mesmo navegador.
+  // Usa sessionStorage, e não localStorage: some quando a aba fecha, o que
+  // serve a um QR físico escaneado por muitos clientes diferentes.
   const cartKey = `pp_cart_${prefixo}_${mesaURL || "ext"}`;
   const [cart, setCart] = useState(() => {
-    try { const s = JSON.parse(sessionStorage.getItem(cartKey) || "[]"); return Array.isArray(s) ? s : []; } catch { return []; }
+    try {
+      const salvo = JSON.parse(sessionStorage.getItem(cartKey) || "[]");
+      return Array.isArray(salvo) ? salvo : [];
+    } catch {
+      return [];
+    }
   });
-  useEffect(() => { try { sessionStorage.setItem(cartKey, JSON.stringify(cart)); } catch { /* Persistência entre recargas é best-effort; carrinho permanece funcional em memória */ } }, [cart, cartKey]);
-  const [detalhe, setDetalhe]     = useState(null);
-  const [mesa, setMesa]           = useState(mesaURL);
-  const [comanda, setComanda]     = useState(comURL);
-  const [cliente, setCliente]     = useState("");
-  const [telefone, setTelefone]   = useState("");
-  const [observacaoPedido, setObservacaoPedido] = useState("");
-  const modoExterno = !mesaURL; // link geral (divulgação) → pedido externo (delivery/retirada)
-  const [aba, setAba]             = useState(null); // null | 'carrinho' | 'checkout' | 'confirmado' | 'conta'
-  const taxaPct = useTaxaPublica(supabase, loja?.id ?? null, aba); // taxa de serviço da empresa
-  const [qrModal, setQrModal]     = useState(null); // dataURL do QR do cardápio (botão "Ver QR")
-  const [survey, setSurvey]       = useState(null); // pesquisa de satisfação na finalização: { pedidoId, mesa, origem }
-  const [enviando, setEnviando]   = useState(false);
-  const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
-  const [pedidoCancelar, setPedidoCancelar] = useState(null); // pedido aguardando a confirmação de cancelamento pelo cliente
-  const [cancelando, setCancelando] = useState(false);
-  const [cancelamentoIndisponivel, setCancelamentoIndisponivel] = useState(false); // o banco deste ambiente ainda não tem a função (migration 286) // dados da tela "Pedido recebido"
-  const enviandoRef = useRef(false); // trava síncrona contra clique duplo (ver enviar())
-  const [msg, setMsg]             = useState(null);
-  // Tela de boas-vindas (premium) como ENTRADA tanto no QR da mesa quanto no
-  // link geral de divulgação (externo). O cliente vê a apresentação da marca +
-  // destaques e toca "Ver cardápio" para entrar. Os blocos exclusivos de mesa
-  // (ex.: "Precisa de algo?") já são condicionados a !modoExterno && mesa.
-  const [etapa, setEtapa]         = useState("welcome"); // welcome | fechada | cardapio
-  const [tipoPedido, setTipoPedido] = useState(""); // pedido externo: local | retirada | entrega (config_externo)
-  const [formaPagto, setFormaPagto] = useState(""); // forma de pagamento: pix | cartao | dinheiro (config_externo)
-  // Endereço de entrega (migration 207): só quando a loja pede. Fica na memória da página, não no aparelho.
-  const [endereco, setEndereco] = useState(ENDERECO_VAZIO);
-  const [salvarEndereco, setSalvarEndereco] = useState(false); // o cliente pediu para guardar o endereço neste aparelho
-  const [lojaComEndereco, setLojaComEndereco] = useState(null); // id da loja que pede o endereço
-  const [agora, setAgora] = useState(() => new Date()); // relógio p/ reavaliar aberto/fechado ao vivo
-  const [comboRemover, setComboRemover] = useState(null); // item de combo aguardando confirmação de remoção
-  const [itemRemover, setItemRemover] = useState(null); // item avulso (não-combo) aguardando confirmação de remoção
-  const [confirmarLimpar, setConfirmarLimpar] = useState(false); // confirmação obrigatória antes de esvaziar o carrinho todo
-  const [trocoResposta, setTrocoResposta] = useState(""); // "" | "sim" | "nao" — só perguntado com pagamento em Dinheiro
-  const [trocoValor, setTrocoValor] = useState(""); // valor (texto) que o cliente vai usar para pagar em espécie
-  const [confirmarFechamento, setConfirmarFechamento] = useState(false); // confirmação obrigatória antes de solicitar/reenviar o fechamento da conta
-  const [saldoPontos, setSaldoPontos] = useState(null); // saldo de pontos do cliente identificado (null = desconhecido)
-  const [usarPontos, setUsarPontos]   = useState(false); // intenção de pagar com pontos no fechamento (o caixa efetiva)
-  const [fidRegraPub, setFidRegraPub] = useState(null); // regra de pontos vigente (leitura pública; null = sem programa/RPC)
-  const [solicitando, setSolicitando] = useState(false);
-  const solicitandoRef = useRef(false); // trava síncrona contra clique duplo (mesmo padrão de enviandoRef)
-  const [chamando, setChamando] = useState(""); // tipo do chamado (garcom|ajuda|limpeza) em andamento, "" se nenhum
-  const chamandoRef = useRef(false); // trava síncrona contra clique duplo (mesmo padrão de enviandoRef/solicitandoRef)
-  const [escalaA11y, setEscalaA11y] = useState(() => { try { const v = Number(localStorage.getItem("pedidoPrime:a11yEscala")); return v >= 1 && v <= 1.2 ? v : 1; } catch { return 1; } });
-  // Notificações do navegador ("Notificações e novidades"): avisamos quando o
-  // pedido fica pronto. Estado reflete a permissão real concedida pelo cliente.
-  const [notifOn, setNotifOn] = useState(() => typeof Notification !== "undefined" && Notification.permission === "granted");
-
-  // Confirmação obrigatória de "mesa ocupada" (QR por mesa) — status vem do
-  // backend (pub_status_mesa, migration 067), nunca de cache/estado local.
-  // statusMesa: null = ainda checando · { ocupada, numero, nome } = resolvido.
-  const [statusMesa, setStatusMesa] = useState(null);
-  const [ocupacaoConfirmada, setOcupacaoConfirmada] = useState(false); // cliente respondeu "Sim" pra ocupação já vista
-  const [ocupacaoRecusada, setOcupacaoRecusada] = useState(false);     // cliente respondeu "Não" → bloqueia
-
-  // Toda abertura/atualização da tela começa no topo, com "Todos" ativo —
-  // nunca restaura a última categoria/posição de rolagem. Desliga a
-  // restauração nativa do navegador (senão um F5 poderia reabrir no meio do
-  // scroll, brigando com o catAtivaId=CATEGORIA_TODOS inicial) e força o
-  // topo uma única vez.
   useEffect(() => {
-    try { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; } catch { /* scrollRestoration pode não existir neste navegador */ }
-    // Quem rola de verdade nesta tela é #root (não a window — html/body/#root
-    // têm overflow-x:hidden global em index.css, e o CSS converte o eixo Y
-    // ausente para "auto" nesse caso, virando o container de scroll real);
-    // nesse momento (mount) a raiz da tela do cardápio ainda pode nem ter
-    // renderizado (primeiro paint é o skeleton), então zera direto pelo id.
-    try { document.getElementById("root")?.scrollTo(0, 0); } catch { /* Elemento pode não estar disponível neste ciclo de montagem */ }
+    try {
+      sessionStorage.setItem(cartKey, JSON.stringify(cart));
+    } catch {
+      /* Persistência entre recargas é best-effort; o carrinho segue em memória. */
+    }
+  }, [cart, cartKey]);
+
+  // -- Identificação e escolhas básicas ------------------------------------
+  const [detalhe, setDetalhe] = useState(null);
+  const [mesa, setMesa] = useState(mesaURL);
+  const [comanda, setComanda] = useState(comURL);
+  const [cliente, setCliente] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [observacaoPedido, setObservacaoPedido] = useState("");
+  // Link geral (divulgação) = pedido externo (delivery ou retirada).
+  const modoExterno = !mesaURL;
+
+  // Empresa, catálogo e pedidos acompanhados (ver o hook).
+  const {
+    loja, produtos, categorias, promocoes, gruposOpcoes, opcoes, setores,
+    orders, setOrders, pedidosOffline, pedidosSync,
+  } = useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consultaComanda, comanda, telefone });
+
+  // Gaveta aberta: null | 'carrinho' | 'checkout' | 'confirmado' | 'conta'.
+  const [aba, setAba] = useState(null);
+  // Taxa de serviço da empresa (recarrega quando a gaveta muda).
+  const taxaPct = useTaxaPublica(supabase, loja?.id ?? null, aba);
+
+  // -- Telas e janelas abertas pelo cliente --------------------------------
+  // QR do cardápio (botão "Ver QR"): data URL gerada sob demanda.
+  const [qrModal, setQrModal] = useState(null);
+  // Pesquisa de satisfação ao concluir: { pedidoId, mesa, origem }.
+  const [survey, setSurvey] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  // Dados da tela "Pedido recebido".
+  const [pedidoConfirmado, setPedidoConfirmado] = useState(null);
+  // Cancelamento pelo cliente: pedido aguardando a confirmação dele.
+  const [pedidoCancelar, setPedidoCancelar] = useState(null);
+  const [cancelando, setCancelando] = useState(false);
+  // true quando o banco deste ambiente ainda não tem a função (migration 286).
+  const [cancelamentoIndisponivel, setCancelamentoIndisponivel] = useState(false);
+  // Trava síncrona contra clique duplo (ver enviar()).
+  const enviandoRef = useRef(false);
+  const [msg, setMsg] = useState(null);
+
+  // Tela de boas-vindas (premium) como ENTRADA tanto no QR da mesa quanto no
+  // link geral. O cliente vê a marca e os destaques e toca "Ver cardápio" para
+  // entrar. Os blocos exclusivos de mesa (ex.: "Precisa de algo?") já ficam
+  // condicionados a !modoExterno && mesa.
+  const [etapa, setEtapa] = useState("welcome"); // welcome | fechada | cardapio
+
+  // -- Escolhas do pedido (config_externo) ---------------------------------
+  const [tipoPedido, setTipoPedido] = useState(""); // pedido externo: local | retirada | entrega
+  const [formaPagto, setFormaPagto] = useState(""); // pix | cartao | dinheiro
+  // Endereço de entrega (migration 207): só quando a loja pede; fica na
+  // memória da página, não no aparelho, salvo se o cliente pedir.
+  const [endereco, setEndereco] = useState(ENDERECO_VAZIO);
+  const [salvarEndereco, setSalvarEndereco] = useState(false);
+  // Id da loja que pede o endereço.
+  const [lojaComEndereco, setLojaComEndereco] = useState(null);
+  // Relógio que reavalia aberto/fechado ao vivo.
+  const [agora, setAgora] = useState(() => new Date());
+
+  // -- Confirmações obrigatórias antes de remover/limpar/fechar ------------
+  const [comboRemover, setComboRemover] = useState(null); // item de combo
+  const [itemRemover, setItemRemover] = useState(null); // item avulso (não combo)
+  const [confirmarLimpar, setConfirmarLimpar] = useState(false); // esvaziar o carrinho
+  const [confirmarFechamento, setConfirmarFechamento] = useState(false); // pedir/reenviar a conta
+
+  // Troco: só é perguntado com pagamento em dinheiro.
+  const [trocoResposta, setTrocoResposta] = useState(""); // "" | "sim" | "nao"
+  const [trocoValor, setTrocoValor] = useState(""); // valor em espécie, em texto
+
+  // -- Fidelidade -----------------------------------------------------------
+  // Saldo de pontos do cliente identificado (null = desconhecido).
+  const [saldoPontos, setSaldoPontos] = useState(null);
+  // Intenção de pagar com pontos no fechamento (quem efetiva é o caixa).
+  const [usarPontos, setUsarPontos] = useState(false);
+  // Regra de pontos vigente (leitura pública; null = sem programa ou sem RPC).
+  const [fidRegraPub, setFidRegraPub] = useState(null);
+
+  // -- Solicitação de conta e chamados de mesa ------------------------------
+  const [solicitando, setSolicitando] = useState(false);
+  const solicitandoRef = useRef(false); // trava síncrona, como enviandoRef
+  // Tipo do chamado em andamento (garcom | ajuda | limpeza); "" se nenhum.
+  const [chamando, setChamando] = useState("");
+  const chamandoRef = useRef(false); // trava síncrona, como enviandoRef
+
+  // -- Preferências do aparelho ----------------------------------------------
+  const [escalaA11y, setEscalaA11y] = useState(() => {
+    try {
+      const salva = Number(localStorage.getItem("pedidoPrime:a11yEscala"));
+      return salva >= 1 && salva <= 1.2 ? salva : 1;
+    } catch {
+      return 1;
+    }
+  });
+  // Notificações do navegador ("Notificações e novidades"): avisam quando o
+  // pedido fica pronto. O estado reflete a permissão real do cliente.
+  const [notifOn, setNotifOn] = useState(
+    () => typeof Notification !== "undefined" && Notification.permission === "granted",
+  );
+
+  // -- Mesa ocupada (QR por mesa) -------------------------------------------
+  // O status vem do backend (pub_status_mesa, migration 067), nunca de cache
+  // ou estado local. statusMesa: null = checando; { ocupada, numero, nome } =
+  // resolvido.
+  const [statusMesa, setStatusMesa] = useState(null);
+  const [ocupacaoConfirmada, setOcupacaoConfirmada] = useState(false); // respondeu "Sim"
+  const [ocupacaoRecusada, setOcupacaoRecusada] = useState(false); // respondeu "Não": bloqueia
+
+  // Toda abertura ou atualização da tela começa no topo, com "Todos" ativo, e
+  // nunca restaura a última categoria nem a posição de rolagem. A restauração
+  // nativa do navegador é desligada (senão um F5 poderia reabrir no meio da
+  // rolagem e brigar com o catAtivaId inicial) e o topo é forçado uma vez.
+  useEffect(() => {
+    try {
+      if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    } catch {
+      /* scrollRestoration pode não existir neste navegador */
+    }
+    // Quem rola de verdade é #root, não a window: html, body e #root têm
+    // overflow-x hidden global (index.css) e o CSS converte o eixo Y ausente
+    // em "auto", o que faz de #root o contêiner de rolagem real. Na montagem a
+    // raiz da tela ainda pode nem ter renderizado (o 1º paint é o skeleton),
+    // então o zero vai direto pelo id.
+    try {
+      document.getElementById("root")?.scrollTo(0, 0);
+    } catch {
+      /* o elemento pode não existir neste ciclo de montagem */
+    }
     window.scrollTo(0, 0);
   }, []);
 
-  // Carrega empresa (por prefixo) + produtos + categorias
+  // Relógio: reavalia aberto/fechado a cada 30s (fecha sozinho no horário).
   useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        // Mesas: NÃO usa fetchMesas()/app_listar_mesas aqui — migration 122
-        // fechou tab_mesas e essa RPC é authenticated-only (o cardápio público
-        // é anônimo). A existência/status real da mesa do QR é resolvida
-        // direto por pub_status_mesa (security definer, migration 067) no
-        // effect de statusMesa logo abaixo — autoridade única do fluxo mesa,
-        // sem pré-checagem via leitura de tabela.
-        // Setores: NÃO usa fetchSetoresCozinha()/app_listar_setores_cozinha
-        // aqui — aquela RPC devolve a linha completa (incluindo metadados
-        // técnicos de impressão) e é destinada ao admin/staff autenticado.
-        // O cardápio público usa pub_setores_publico (migration 119),
-        // reduzida a id/nome/ordem/ativo, e só pode ser chamada DEPOIS que a
-        // loja é resolvida (precisa do lojaId).
-        // Loja/Categorias/Produtos/Grupos de opções/Opções/Promoções: migration 123 —
-        // RPC-only, tenant-scoped desde a origem (pub_loja_por_prefixo resolve
-        // a loja pelo prefixo; as demais recebem loja.id e revalidam contra
-        // tab_lojas.ativo). Nenhum SELECT direto nem lerRpcOuSelect aqui —
-        // erro de RPC propaga (cai no catch abaixo), nunca vira lista vazia
-        // silenciosa — exceto Promoções, que segue tolerante (catch local):
-        // é conteúdo não-crítico, uma falha na RPC de ofertas não deve
-        // derrubar o cardápio inteiro.
-        const l = await fetchLojaPublica(prefixo);
-        if (!vivo) return;
-        setLoja(l);
-        if (l) {
-          const [cats, prods, promos, grps, ops] = await Promise.all([
-            fetchCategoriasPublicas(l.id), fetchProdutosPublicos(l.id),
-            fetchPromocoesPublicas(l.id).catch(() => []), fetchGruposOpcoesPublicos(l.id), fetchOpcoesPublicas(l.id),
-          ]);
-          if (!vivo) return;
-          setGruposOpcoes(grps || []);
-          setOpcoes(ops || []);
-          rpcSetoresPublico(l.id).then((lista) => { if (vivo) setSetores(lista); });
-          // Modo mesa (QR) respeita visivelQr; link geral respeita visivelExterno (migration 034)
-          const canalOk = (p) => mesaURL ? (p.visivelQr !== false) : (p.visivelExterno !== false);
-          // lojaId/ativo já são garantidos pela RPC (tenant-scoped + só ativos) — não
-          // precisa mais re-filtrar por loja/active aqui, só a regra de canal.
-          setProdutos((prods || []).filter(canalOk));
-          setCategorias(cats || []);
-          // loja/ativo/mostrarCardapio já são garantidos pela RPC (pub_promocoes_publico) —
-          // nenhum filtro extra necessário aqui.
-          setPromocoes(promos || []);
-        }
-      } catch { if (vivo) setLoja(null); }
-    })();
-    return () => { vivo = false; };
-  }, [prefixo]);
+    const intervalo = setInterval(() => setAgora(new Date()), 30000);
+    return () => clearInterval(intervalo);
+  }, []);
 
-  // Relógio: reavalia aberto/fechado a cada 30s (fecha sozinho quando passa do horário).
-  useEffect(() => { const iv = setInterval(() => setAgora(new Date()), 30000); return () => clearInterval(iv); }, []);
-
-  // Atualização AO VIVO da config da empresa (modo de uso, horários, pagamento, etc.):
-  // se o admin alterar e salvar, o cardápio do cliente reflete sem recarregar.
+  // Avisos (toast) somem sozinhos depois de 2s.
   useEffect(() => {
-    if (!prefixo) return;
-    let off;
-    try { off = escutarLojaPublica(prefixo, (l) => { if (l) setLoja(l); }); } catch { /* falha aqui não impede o restante */ }
-    return () => { try { off && off(); } catch { /* Unsubscribe pode já ter sido executado */ } };
-  }, [prefixo]);
+    if (!msg) return;
+    const espera = setTimeout(() => setMsg(null), 2000);
+    return () => clearTimeout(espera);
+  }, [msg]);
 
-  // Acompanhamento dos pedidos.
-  //  • Modo legacy: realtime direto (atual).
-  //  • Modo RPC (RLS estrita): polling via RPC security definer, por comanda
-  //    (mesa) ou por telefone (externo).
-  useEffect(() => {
-    if (!loja) return;
-    if (cardapioViaRpc()) {
-      let vivo = true;
-      const tel = (telefone || "").replace(/\D/g, "");
-      const buscar = async () => {
-        try {
-          const lista = consultaComanda
-            ? (comanda ? await rpcPedidosComanda({ lojaId: loja.id, comanda }) : [])
-            : modoExterno
-            ? (tel.length >= 10 ? await rpcPedidosCliente({ lojaId: loja.id, telefone: tel }) : [])
-            : (comanda ? await rpcPedidosComanda({ lojaId: loja.id, comanda }) : []);
-          if (!vivo) return;
-          setOrders(lista);
-          setPedidosOffline(false); // poll respondeu — conexão OK
-          setPedidosSync(true);     // 1º carregamento concluído (libera o estado vazio)
-        } catch { if (vivo) setPedidosOffline(true); } // poll falhou (rede/RLS) — mantém os últimos dados válidos, só sinaliza
-      };
-      buscar();
-      const iv = setInterval(buscar, 4000);
-      return () => { vivo = false; clearInterval(iv); };
-    }
-    const off = escutarPedidos(
-      (all) => { setOrders(all.filter((o) => o.lojaId === loja.id)); setPedidosOffline(false); setPedidosSync(true); },
-      (status) => setPedidosOffline(status === "TIMED_OUT" || status === "CHANNEL_ERROR" || status === "CLOSED"),
-    );
-    return () => off && off();
-  }, [loja?.id, modoExterno, comanda, telefone]);
-
-  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 2000); return () => clearTimeout(t); }, [msg]);
-
-  // QR por mesa (recurso local: Interno/Ambos) e link/pedido externo
-  // (Externo/Ambos) são regras INDEPENDENTES — QR de mesa nunca depende do
-  // cardápio externo estar habilitado (mesma regra centralizada em App.jsx,
-  // usada também pelo admin em CardapioExternoAdmin e pelo backend em
-  // pub_validar_pedido_mesa, migration 065).
+  // QR por mesa (recurso local: Interno ou Ambos) e link/pedido externo
+  // (Externo ou Ambos) são regras INDEPENDENTES: o QR de mesa nunca depende de
+  // o cardápio externo estar habilitado. A regra é centralizada em App.jsx e
+  // usada também pelo admin (CardapioExternoAdmin) e pelo backend
+  // (pub_validar_pedido_mesa, migration 065).
   const podeMesa = loja && qrMesaEnabled(loja.modoUso);
   const podeExterno = loja && externalOrderingEnabled(loja.modoUso);
   const canalPermitido = loja && (mesaURL ? podeMesa : podeExterno);
-  // "Mesa existente e ativa" (tab_mesas) — protege contra QR obsoleto/mesa
-  // removida ou um `?mesa=NN` digitado manualmente sem corresponder a
-  // nenhuma mesa cadastrada. Sem mesaURL, não se aplica (canal externo).
-  // `mid` (id persistente, migration 066) vem direto da URL do QR impresso e
-  // é repassado como p_mesa_id para pub_status_mesa/pub_criar_pedido_v2
-  // (security definer) SEM nenhuma leitura de tabela no cliente: quem
-  // resolve/confirma se esse id pertence a esta loja é sempre o backend. Sem
-  // `mid` (QR antigo), a resolução cai no número (mesaURL). Com `mid`, o
-  // NÚMERO fica sujeito a uma renumeração posterior da mesa (app_atualizar_mesa
-  // não tem restrição) — por isso `mesa` (estado, ver logo abaixo) é
-  // resincronizado com o número CANÔNICO ATUAL devolvido por pub_status_mesa
-  // assim que ele resolve, em vez de ficar preso ao número cravado na URL.
+
+  // "Mesa existente e ativa" (tab_mesas): protege contra QR obsoleto, mesa
+  // removida ou um `?mesa=NN` digitado sem mesa cadastrada. Não se aplica ao
+  // canal externo (sem mesaURL).
+  // O `mid` (id persistente, migration 066) vem direto da URL do QR impresso e
+  // segue como p_mesa_id para pub_status_mesa e pub_criar_pedido_v2 (security
+  // definer), sem leitura de tabela no cliente: quem confirma que o id é desta
+  // loja é sempre o backend. Sem `mid` (QR antigo), a resolução cai no número.
+  // Com `mid`, o NÚMERO pode mudar depois (app_atualizar_mesa não restringe
+  // renumeração); por isso `mesa` (estado) é ressincronizado com o número
+  // canônico devolvido por pub_status_mesa, em vez de ficar preso ao número da
+  // URL.
   const mesaIdURL = midURL ? Number(midURL) : null;
-  // `statusMesa === null` = ainda checando (nunca bloqueia por causa disso);
-  // resolvido = autoridade real de existência/ativa vem de pub_status_mesa.
+  // statusMesa === null = ainda checando (isso nunca bloqueia); depois de
+  // resolvido, existência e atividade vêm de pub_status_mesa.
   const mesaValida = !mesaURL || statusMesa === null || (!!statusMesa.existe && !!statusMesa.ativa);
 
-  // Status ao vivo da mesa (ocupada = tem pedido aberto não pago/cancelado
-  // nela, migration 067) — direto do backend (pub_status_mesa resolve a mesa
-  // por id/número e loja, sem depender de leitura de tab_mesas no cliente).
-  // Só se aplica ao canal mesa, com modo permitido.
+  // Status ao vivo da mesa (ocupada = tem pedido aberto, não pago nem
+  // cancelado, migration 067). Vem direto do backend: pub_status_mesa resolve
+  // a mesa por id ou número e loja, sem ler tab_mesas no cliente. Só vale para
+  // o canal mesa, com o modo permitido.
   useEffect(() => {
     let vivo = true;
     if (!mesaURL || !loja || !podeMesa) return;
-    rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesaURL), mesaId: mesaIdURL })
-      .then((s) => { if (vivo) setStatusMesa(s); });
-    return () => { vivo = false; };
+    rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesaURL), mesaId: mesaIdURL }).then((status) => {
+      if (vivo) setStatusMesa(status);
+    });
+    return () => {
+      vivo = false;
+    };
   }, [mesaURL, loja, podeMesa, mesaIdURL]);
 
-  // QR com `mid` + mesa renumerada depois de impresso (hardening final
-  // pré-HML): pub_status_mesa resolve por id e já devolve o NÚMERO CANÔNICO
-  // ATUAL (`s.numero`) — mas, sem este efeito, `mesa` (estado) ficaria preso
-  // ao número antigo cravado na URL para sempre. Isso faria pub_criar_pedido_v2
-  // receber p_mesa_id (atual) + p_mesa_numero (antigo da URL) DIVERGENTES, e
-  // a própria RPC (119, não alterada) rejeita esse par com "Mesa não
-  // encontrada ou inativa" — um cliente legítimo escaneando uma mesa válida,
-  // só renumerada, seria bloqueado no envio do pedido sem motivo real. Ao
-  // resincronizar `mesa` com o número devolvido assim que pub_status_mesa
-  // confirma a mesa, currentTable/chamados/pub_criar_pedido_v2 (todos
-  // derivados de `mesa`) passam a usar sempre o número atual — sem precisar
-  // reimprimir o QR. Só se aplica quando `mid` está presente: QR sem `mid`
-  // não tem "número canônico" separado para resincronizar.
+  // QR com `mid` e mesa renumerada depois de impresso: pub_status_mesa resolve
+  // por id e devolve o número canônico ATUAL (`numero`). Sem este efeito,
+  // `mesa` ficaria presa ao número antigo da URL, e pub_criar_pedido_v2
+  // receberia p_mesa_id (atual) com p_mesa_numero (antigo) divergentes; a RPC
+  // (119) rejeita esse par com "Mesa não encontrada ou inativa" e um cliente
+  // legítimo, numa mesa válida apenas renumerada, seria barrado sem motivo.
+  // Ao ressincronizar `mesa`, currentTable, chamados e pub_criar_pedido_v2
+  // (todos derivados dela) usam o número atual, sem reimprimir o QR. Só se
+  // aplica com `mid`: sem ele não existe "número canônico" separado.
   useEffect(() => {
     if (!mesaIdURL || !statusMesa?.existe || statusMesa.numero == null) return;
     setMesa((atual) => (String(atual) === String(statusMesa.numero) ? atual : String(statusMesa.numero)));
     /* eslint-disable-next-line */
   }, [mesaIdURL, statusMesa]);
 
-  // Configurações do pedido externo (aba "Pedido externo" — config_externo)
+  // Regras do pedido externo (aba "Pedido externo", config_externo).
   const cfgExt = loja?.configExterno || {};
-  const aceitaExterno = cfgExt.aceitaPedidoExterno !== false; // padrão: aceita
+  const aceitaExterno = cfgExt.aceitaPedidoExterno !== false; // por padrão aceita
   const opcoesEntrega = [
-    cfgExt.consumoLocal !== false && { id: "local",    label: "Consumir no local" },
-    cfgExt.retirada     !== false && { id: "retirada", label: "Retirada no balcão" },
-    cfgExt.entrega      === true  && { id: "entrega",  label: "Entrega (delivery)" },
+    cfgExt.consumoLocal !== false && { id: "local", label: "Consumir no local" },
+    cfgExt.retirada !== false && { id: "retirada", label: "Retirada no balcão" },
+    cfgExt.entrega === true && { id: "entrega", label: "Entrega (delivery)" },
   ].filter(Boolean);
-  const minimoExterno = parseMoedaBR(cfgExt.pedidoMinimo); // número em reais (0 = sem mínimo)
-  const usarPedidoWhatsapp = modoExterno && cfgExt.pedidoViaWhatsapp === true && numeroWhatsAppValido(cfgExt.whatsappNumero);
-  const pedeEnderecoAgora = modoExterno && tipoPedido === "entrega" && loja?.id != null && lojaComEndereco === loja.id;
+  // Pedido mínimo em reais (0 = sem mínimo).
+  const minimoExterno = parseMoedaBR(cfgExt.pedidoMinimo);
+  const usarPedidoWhatsapp =
+    modoExterno && cfgExt.pedidoViaWhatsapp === true && numeroWhatsAppValido(cfgExt.whatsappNumero);
+  const pedeEnderecoAgora =
+    modoExterno && tipoPedido === "entrega" && loja?.id != null && lojaComEndereco === loja.id;
   const lojaIdEndereco = modoExterno && cfgExt.entrega === true ? loja?.id : null;
   useEffect(() => {
     if (lojaIdEndereco == null) return undefined;
     let vivo = true;
-    lojaPedeEndereco(supabase, lojaIdEndereco).then((sim) => {
+    lojaPedeEndereco(supabase, lojaIdEndereco).then((pede) => {
       if (!vivo) return;
-      setLojaComEndereco(sim ? lojaIdEndereco : null);
-      // Endereço que o cliente pediu para guardar neste aparelho: já vem preenchido.
-      const salvo = sim ? lerEnderecoSalvo(lojaIdEndereco) : null;
-      if (salvo) { setEndereco(salvo); setSalvarEndereco(true); }
+      setLojaComEndereco(pede ? lojaIdEndereco : null);
+      // Endereço que o cliente pediu para guardar neste aparelho já vem preenchido.
+      const salvo = pede ? lerEnderecoSalvo(lojaIdEndereco) : null;
+      if (salvo) {
+        setEndereco(salvo);
+        setSalvarEndereco(true);
+      }
     });
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, [lojaIdEndereco]);
-  // Horário de funcionamento — FONTE ÚNICA: loja.funcionamento (migration 110),
-  // com fallback do legado config_externo.horarios (canal externo). Avaliado no
-  // fuso da loja pelo serviço de domínio (não recalcula aqui). QR de mesa é canal
-  // INTERNO; link/divulgação é canal EXTERNO.
-  const funcLoja = useMemo(() => normalizarFuncionamento(loja?.funcionamento, cfgExt.horarios), [loja?.funcionamento, cfgExt.horarios]);
+
+  // Horário de funcionamento: FONTE ÚNICA = loja.funcionamento (migration
+  // 110), com o legado config_externo.horarios como plano B no canal externo.
+  // O serviço de domínio avalia no fuso da loja; a tela não recalcula. O QR de
+  // mesa é o canal INTERNO; o link de divulgação é o EXTERNO.
+  const funcLoja = useMemo(
+    () => normalizarFuncionamento(loja?.funcionamento, cfgExt.horarios),
+    [loja?.funcionamento, cfgExt.horarios],
+  );
   const canalAtual = modoExterno ? "externo" : "interno";
-  // REGRA CENTRAL: modo de uso + horário + bloqueio numa única decisão de domínio.
-  const disp = useMemo(() => avaliarDisponibilidadeCanal({ modoUso: loja?.modoUso, funcionamento: funcLoja, canal: canalAtual, agora }), [loja?.modoUso, funcLoja, canalAtual, agora]);
+  // REGRA CENTRAL: modo de uso, horário e bloqueio numa única decisão de domínio.
+  const disp = useMemo(
+    () => avaliarDisponibilidadeCanal({ modoUso: loja?.modoUso, funcionamento: funcLoja, canal: canalAtual, agora }),
+    [loja?.modoUso, funcLoja, canalAtual, agora],
+  );
   const abertoAgora = disp.abertoPorHorario;
-  // Bloqueio de NOVO pedido = canal indisponível (canal-desabilitado, fora-horario…).
+  // Bloqueio de NOVO pedido = canal indisponível (canal desabilitado, fora do
+  // horário...).
   const bloqueioHorario = !disp.disponivel;
-  // Promoções vigentes AGORA (reavaliado pelo relógio — happy hour ativa/desativa sozinho)
+
+  // Promoções vigentes AGORA, reavaliadas pelo relógio (happy hour liga e
+  // desliga sozinha).
   const promosVigentes = useMemo(() => promocoes.filter((p) => promocaoVigente(p, agora)), [promocoes, agora]);
-  const catNomePorId = useMemo(() => { const m = {}; categorias.forEach((c) => (m[c.id] = c.nome)); return m; }, [categorias]);
-  // Melhor desconto aplicável a um produto (via produtos vinculados, categoria, ou geral).
-  // Retorna { preco, original, label, nome } ou null.
-  const promoDoProduto = (item) => {
-    const base = Number(item?.price) || 0;
-    if (!base) return null;
-    let melhor = null;
-    for (const p of promosVigentes) {
-      if (p.tipo === "combo") continue; // combos são tratados como pacote (ver combosVigentes)
-      const ids = Array.isArray(p.produtoIds) && p.produtoIds.length ? p.produtoIds : (p.produtoId ? [p.produtoId] : []);
-      const temAlvo = ids.length > 0 || p.categoriaId != null;
-      const alvoProduto = ids.includes(item.id);
-      // Migration 068: compara por ID quando o produto já tem categoriaId
-      // (vínculo real, imune a categoria renomeada); nome como fallback para
-      // produto ainda não migrado.
-      // String(): bigint pode ir e vir como number OU string dependendo da
-      // origem do dado — compara sempre normalizado, nunca por === direto.
-      const alvoCategoria = p.categoriaId != null && (item.categoriaId != null ? String(item.categoriaId) === String(p.categoriaId) : catNomePorId[p.categoriaId] === item.category);
-      if (temAlvo ? !(alvoProduto || alvoCategoria) : false) continue; // tem alvo mas não bate → pula; sem alvo → geral
-      let preco = base, label = null;
-      if (p.descontoPercent != null && p.descontoPercent > 0) { preco = base * (1 - p.descontoPercent / 100); label = `-${p.descontoPercent}%`; }
-      else if (p.descontoValor != null && p.descontoValor > 0) { preco = Math.max(0, base - p.descontoValor); label = `-${formatCurrency(p.descontoValor)}`; }
-      else continue; // promo sem desconto numérico (combo/destaque) não altera preço
-      preco = Math.round(preco * 100) / 100;
-      if (preco < base && (melhor == null || preco < melhor.preco)) melhor = { preco, original: base, label, nome: p.nome };
-    }
-    return melhor;
-  };
-  // Combos vigentes (tipo "combo" com preço fechado e produtos definidos).
-  // Cada combo vira um conjunto de produtos com preço distribuído proporcionalmente.
-  const combosVigentes = useMemo(() => promosVigentes
-    .filter((p) => p.tipo === "combo" && Number(p.descontoValor) > 0)
-    .map((p) => {
-      const ids = Array.isArray(p.produtoIds) && p.produtoIds.length ? p.produtoIds : (p.produtoId ? [p.produtoId] : []);
-      const itens = ids.map((id) => produtos.find((x) => x.id === id)).filter(Boolean);
-      const somaOriginal = itens.reduce((s, it) => s + (Number(it.price) || 0), 0);
-      return { promo: p, itens, somaOriginal, precoCombo: Number(p.descontoValor) };
-    })
-    .filter((c) => c.itens.length >= 1 && c.somaOriginal > 0), [promosVigentes, produtos]);
+  const catNomePorId = useMemo(() => {
+    const mapa = {};
+    categorias.forEach((c) => {
+      mapa[c.id] = c.nome;
+    });
+    return mapa;
+  }, [categorias]);
+  // Melhor desconto aplicável a um produto: { preco, original, label, nome } ou null.
+  const promoDoProduto = (item) => melhorPromocaoDoProduto(item, promosVigentes, catNomePorId, formatCurrency);
+  // Combos vigentes: preço fechado, produtos definidos e preço distribuído
+  // proporcionalmente entre eles.
+  const combosVigentes = useMemo(
+    () => montarCombosVigentes(promosVigentes, produtos),
+    [promosVigentes, produtos],
+  );
 
   function adicionarCombo(combo) {
-    if (bloqueioHorario) { setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
-    const inst = `${combo.promo.id}-${Date.now()}`;
-    const fator = combo.precoCombo / combo.somaOriginal; // distribui o preço fechado proporcionalmente
-    const nItens = combo.itens.length;
-    let acumulado = 0;
-    const novos = combo.itens.map((it, idx) => {
-      const original = Number(it.price) || 0;
-      // último item ajusta o arredondamento para a soma bater exatamente no preço do combo
-      let preco = idx === nItens - 1 ? Math.round((combo.precoCombo - acumulado) * 100) / 100 : Math.round(original * fator * 100) / 100;
-      acumulado += preco;
-      return { id: it.id, name: it.name, price: preco, precoOriginal: original, economiaUnit: Math.max(0, original - preco), quantity: 1, category: it.category,
-        comboId: inst, comboNome: combo.promo.nome, comboPromoId: combo.promo.id, removedIngredients: [], extraIngredients: [], selectedOptions: [], observation: "", _uid: Date.now() + Math.random() + idx };
-    });
-    setCart((c) => [...c, ...novos]);
+    if (bloqueioHorario) {
+      setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) });
+      return;
+    }
+    setCart((c) => [...c, ...montarItensDoCombo(combo)]);
     setMsg({ t: "success", m: `Combo "${combo.promo.nome}" adicionado!` });
   }
-  // Remoção sempre pede confirmação antes de tirar o item do carrinho — se o
-  // item faz parte de um combo, o aviso é o de "desfazer o combo" (demais
-  // itens voltam ao preço normal); senão, confirmação simples de remoção.
+  // Toda remoção pede confirmação antes de tirar o item do carrinho. Item de
+  // combo leva ao aviso de "desfazer o combo" (os demais itens voltam ao preço
+  // normal); item avulso, a uma confirmação simples.
   function pedirRemover(item) {
-    if (item.comboId) { setComboRemover(item); return; }
+    if (item.comboId) {
+      setComboRemover(item);
+      return;
+    }
     setItemRemover(item);
   }
   function desfazerCombo(item) {
-    setCart((c) => c
-      .filter((i) => i._uid !== item._uid) // remove o item escolhido
-      .map((i) => i.comboId === item.comboId
-        ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined } // demais voltam ao normal
-        : i));
+    setCart((c) =>
+      c
+        .filter((i) => i._uid !== item._uid) // sai o item escolhido
+        .map((i) =>
+          i.comboId === item.comboId
+            ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined } // os demais voltam ao normal
+            : i,
+        ),
+    );
     setComboRemover(null);
     setMsg({ t: "success", m: "Combo desfeito — itens restantes voltaram ao preço normal." });
   }
-  // Formas de pagamento permitidas (aba "Pagamento" — config_externo)
+  // Formas de pagamento permitidas (aba "Pagamento", config_externo).
   const formasPagto = [
-    cfgExt.pagPix      !== false && { id: "pix",      label: "PIX",      icon: "📱" },
-    cfgExt.pagCartao   !== false && { id: "cartao",   label: "Cartão",   icon: "💳" },
+    cfgExt.pagPix !== false && { id: "pix", label: "PIX", icon: "📱" },
+    cfgExt.pagCartao !== false && { id: "cartao", label: "Cartão", icon: "💳" },
     cfgExt.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
   ].filter(Boolean);
-  // Momento do pagamento conforme o tipo de pedido + toggles da empresa
-  const momentoPagto = !modoExterno ? "No caixa"
-    : tipoPedido === "entrega"  ? "Na entrega"
-    : tipoPedido === "retirada" ? "Na retirada"
-    : tipoPedido === "local"    ? "Após o consumo, no fechamento da conta"
-    : (cfgExt.pagOnline ? "Online" : "No atendimento");
-  // Tipo de pedido externo: garante uma opção válida selecionada
+  // Momento do pagamento, conforme o tipo de pedido e os toggles da empresa.
+  const momentoPagto = !modoExterno
+    ? "No caixa"
+    : tipoPedido === "entrega"
+      ? "Na entrega"
+      : tipoPedido === "retirada"
+        ? "Na retirada"
+        : tipoPedido === "local"
+          ? "Após o consumo, no fechamento da conta"
+          : cfgExt.pagOnline
+            ? "Online"
+            : "No atendimento";
+  // Pedido externo: garante que haja sempre uma opção de recebimento válida.
   useEffect(() => {
     if (!modoExterno) return;
-    if (opcoesEntrega.length === 0) { if (tipoPedido) setTipoPedido(""); return; }
+    if (opcoesEntrega.length === 0) {
+      if (tipoPedido) setTipoPedido("");
+      return;
+    }
     if (!opcoesEntrega.some((o) => o.id === tipoPedido)) setTipoPedido(opcoesEntrega[0].id);
     /* eslint-disable-next-line */
   }, [loja?.id, modoExterno, cfgExt.consumoLocal, cfgExt.retirada, cfgExt.entrega]);
-  // Forma de pagamento: garante uma opção válida selecionada
+  // Garante também uma forma de pagamento válida selecionada.
   useEffect(() => {
-    if (formasPagto.length === 0) { if (formaPagto) setFormaPagto(""); return; }
+    if (formasPagto.length === 0) {
+      if (formaPagto) setFormaPagto("");
+      return;
+    }
     if (!formasPagto.some((f) => f.id === formaPagto)) setFormaPagto(formasPagto[0].id);
     /* eslint-disable-next-line */
   }, [loja?.id, cfgExt.pagPix, cfgExt.pagCartao, cfgExt.pagDinheiro]);
-  // Troca entre "como deseja receber" (ex.: local ↔ retirada) — chamado direto
-  // pelo clique no radiogroup (não por efeito): consumo no local não pede
-  // pagamento agora, então limpa a forma escolhida (e o troco, que depende
-  // dela) na hora, pra não ficar uma seleção "fantasma" caso o cliente volte
-  // para retirada/entrega depois (troca imediata e previsível).
+  // Troca de "como deseja receber" (ex.: local ↔ retirada), chamada direto
+  // pelo clique do radiogroup e não por efeito. Consumo no local não pede
+  // pagamento agora: a forma escolhida (e o troco, que depende dela) é limpa na
+  // hora, para não sobrar uma seleção "fantasma" se o cliente voltar para
+  // retirada ou entrega. A troca fica imediata e previsível.
   function escolherTipoPedido(id) {
     setTipoPedido(id);
-    if (modoExterno && id === "local") { setFormaPagto(""); setTrocoResposta(""); setTrocoValor(""); }
+    if (modoExterno && id === "local") {
+      setFormaPagto("");
+      setTrocoResposta("");
+      setTrocoValor("");
+    }
   }
-  // Troca de forma de pagamento — troco só faz sentido com Dinheiro: limpa a
-  // pergunta e o valor na hora, direto no clique (não via efeito).
+  // Troca de forma de pagamento: troco só faz sentido em dinheiro, então
+  // pergunta e valor são limpos no clique, e não por efeito.
   function escolherFormaPagto(id) {
     setFormaPagto(id);
-    if (id !== "dinheiro") { setTrocoResposta(""); setTrocoValor(""); }
+    if (id !== "dinheiro") {
+      setTrocoResposta("");
+      setTrocoValor("");
+    }
   }
-  // Agrupamento/lista de categorias — lógica pura extraída para
-  // src/lib/cardapioCategorias.js (testável isoladamente, sem depender de
-  // DOM/scroll; ver cardapioCategorias.test.js).
+
+  // Agrupamento e lista de categorias: lógica pura em
+  // src/lib/cardapioCategorias.js (testável sem DOM nem rolagem; ver
+  // cardapioCategorias.test.js).
   const grupos = useMemo(() => agruparProdutosPorCategoria(produtos, categorias), [produtos, categorias]);
-  // Busca (só frontend): filtra por nome/descrição mantendo o agrupamento por categoria.
+  // Busca (só no front): filtra por nome e descrição mantendo o agrupamento.
   const [busca, setBusca] = useState("");
   const termoBusca = semAcento(busca.trim());
   const gruposVisiveis = useMemo(() => {
     if (!termoBusca) return grupos;
+    const casaComBusca = (p) =>
+      semAcento(p.name).includes(termoBusca) || semAcento(p.description).includes(termoBusca);
     return grupos
-      .map((g) => ({ ...g, produtos: g.produtos.filter((p) => semAcento(p.name).includes(termoBusca) || semAcento(p.description).includes(termoBusca)) }))
+      .map((g) => ({ ...g, produtos: g.produtos.filter(casaComBusca) }))
       .filter((g) => g.produtos.length > 0);
   }, [grupos, termoBusca]);
-  const destaquesCasa = useMemo(() => produtos
-    .filter((p) => p.isFeatured && p.disponivel !== false)
-    .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0)), [produtos]);
+  const destaquesCasa = useMemo(
+    () =>
+      produtos
+        .filter((p) => p.isFeatured && p.disponivel !== false)
+        .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0)),
+    [produtos],
+  );
   // Lista que alimenta a navegação e a sincronização de rolagem: as categorias
   // visíveis e, fora da busca, a seção "Destaques" no começo.
-  const gruposNav = useMemo(() => (!termoBusca && destaquesCasa.length > 0
-    ? [{ id: CATEGORIA_DESTAQUES, nome: "Destaques", produtos: destaquesCasa }, ...gruposVisiveis]
-    : gruposVisiveis), [gruposVisiveis, destaquesCasa, termoBusca]);
-  const cats = useMemo(() => montarListaCategorias(gruposNav).filter((c) => c.id !== CATEGORIA_TODOS), [gruposNav]); // sem o chip "Todos"
+  const gruposNav = useMemo(
+    () =>
+      !termoBusca && destaquesCasa.length > 0
+        ? [{ id: CATEGORIA_DESTAQUES, nome: "Destaques", produtos: destaquesCasa }, ...gruposVisiveis]
+        : gruposVisiveis,
+    [gruposVisiveis, destaquesCasa, termoBusca],
+  );
+  // Chips da barra de categorias, sem o chip "Todos".
+  const cats = useMemo(
+    () => montarListaCategorias(gruposNav).filter((c) => c.id !== CATEGORIA_TODOS),
+    [gruposNav],
+  );
+  // Layout por largura: desktop a partir de 1024px.
   const ehDesktop = useLarguraMinima(1024);
 
-  const secRefs = useRef({});      // uma ref por seção de categoria — alvo do clique e do IntersectionObserver
-  const chipRefs = useRef({});
-  const topoRef = useRef(null);    // sentinela no topo — "Todos" rola até aqui
-  const headerRef = useRef(null);  // cabeçalho fixo — sua altura REAL vira o offset "top" do carrossel
-  const catBarRef = useRef(null); // barra sticky de categorias (div externa) — usada p/ medir a altura/offset real
-  const catScrollRef = useRef(null); // div INTERNA que realmente rola no eixo X (overflow-x-auto) — alvo do auto-scroll do chip ativo
-  // Raiz da tela — quem realmente rola NÃO é a window: html/body/#root têm
-  // overflow-x:hidden global (index.css), e o CSS converte automaticamente o
-  // eixo Y ausente para "auto" nesse caso — #root vira o container de scroll
-  // de verdade (altura travada em 100%/100dvh). raizRef.current.parentElement
-  // resolve esse elemento em runtime, sem fixar o id.
-  const raizRef = useRef(null);
-  const scrollEl = () => raizRef.current?.parentElement || null;
-  // Alturas medidas de verdade (não um px fixo "no chute") — sem isso, o
-  // carrossel ficava com top-[64px] fixo, mas a altura real do cabeçalho varia
-  // por aparelho (env(safe-area-inset-top) do notch/Dynamic Island) e por modo
-  // (linha de "Garçom/Ajuda/Limpeza" só aparece no QR de mesa). Em celulares
-  // com notch, o cabeçalho real passava dos 64px assumidos e cobria o
-  // carrossel (mesmo z-index mais baixo) — por isso "sumia" só no mobile.
-  const [headerH, setHeaderH] = useState(0);
-  const [catBarH, setCatBarH] = useState(0);
-  // Dependência [loja, etapa] (não []) — CAUSA RAIZ confirmada com teste real
-  // de navegador: este componente mostra árvores JSX TOTALMENTE diferentes,
-  // sem headerRef/catBarRef, tanto enquanto `loja` ainda não carregou
-  // (<CardapioSkeleton/>) quanto — só no modo QR de mesa — na tela de
-  // boas-vindas (etapa==="welcome", `loja` já carregado). Um efeito com deps
-  // [] roda UMA VEZ, na primeira montagem — se essa primeira montagem cair
-  // numa dessas árvores "sem header real", headerRef.current/catBarRef.current
-  // são `null` nesse instante, medir() calcula 0 pra ambos, e o efeito NUNCA
-  // roda de novo — mesmo depois da árvore real (com os refs de verdade)
-  // finalmente montar. Resultado: catBarH fica 0 pra sempre, a barra de
-  // categorias gruda no top:0 (por cima do cabeçalho) — invisível antes de
-  // rolar (a posição em fluxo normal já bate com a real), mas some atrás do
-  // cabeçalho assim que a rolagem começa a "grudar" o sticky. Recriar o
-  // efeito quando `loja` resolve (undefined -> objeto) OU `etapa` muda
-  // (welcome -> cardapio) garante medir de novo exatamente no instante em que
-  // a árvore real (com os refs corretos) acabou de montar.
-  useLayoutEffect(() => {
-    const medir = () => {
-      // No celular/tablet o topo azul rola junto com a página (só a faixa de
-      // categorias fica fixa) — a altura dele só entra na conta quando está
-      // fixo (desktop).
-      const topo = headerRef.current;
-      const topoFixo = !!topo && getComputedStyle(topo).position === "sticky";
-      setHeaderH(topoFixo ? Math.ceil(topo.getBoundingClientRect().height) : 0);
-      setCatBarH(Math.ceil(catBarRef.current?.getBoundingClientRect().height || 0));
-    };
-    medir();
-    const t = setTimeout(medir, 300); // reajusta depois de fontes/imagens do cabeçalho carregarem
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
-    if (ro) {
-      if (headerRef.current) ro.observe(headerRef.current);
-      if (catBarRef.current) ro.observe(catBarRef.current);
-    }
-    window.addEventListener("resize", medir);
-    window.addEventListener("orientationchange", medir);
-    return () => {
-      clearTimeout(t);
-      ro?.disconnect();
-      window.removeEventListener("resize", medir);
-      window.removeEventListener("orientationchange", medir);
-    };
-  }, [loja, etapa, ehDesktop]);
-  const [catAtivaId, setCatAtivaId] = useState(CATEGORIA_TODOS);
-  // Enquanto true, um clique (categoria ou "Todos") disparou uma rolagem suave
-  // programática — a sincronização abaixo ignora as seções que cruzam a linha
-  // até ela assentar, pra não "brigar" com o clique piscando por categorias
-  // intermediárias no caminho (evita o loop rolagem automática ⇄ clique ⇄
-  // estado). Libera sozinha depois de um tempo generoso; um novo clique já
-  // reseta o timeout normalmente.
-  const rolandoPorCliqueRef = useRef(false);
-  const cliqueTimeoutRef = useRef(null);
-  useEffect(() => () => clearTimeout(cliqueTimeoutRef.current), []);
-  // Sincronização categoria ↔ rolagem: um único IntersectionObserver observa
-  // todas as seções contra uma FAIXA logo abaixo do cabeçalho+barra fixos
-  // ("linha de referência" — rootMargin negativo no topo reduz a área
-  // observável do root a essa faixa). A categoria ativa é a primeira seção
-  // (na ordem do cardápio) que ainda estiver visível abaixo da linha — dispara
-  // só quando uma seção realmente entra/sai dela, não a cada pixel rolado
-  // (sem listener pesado de scroll). Isso também resolve sozinho o caso de
-  // categorias curtas empilhadas no fim de um cardápio pequeno: se
-  // Acompanhamentos/Sobremesas/Bebidas aparecem juntas na tela no scroll
-  // máximo, só a primeira delas (a que está de fato fixa sob a barra) conta —
-  // as seguintes, mesmo visíveis, ainda não "chegaram" na linha.
-  // root = o elemento que REALMENTE rola (`scrollEl`) — sem isso, o
-  // IntersectionObserver usa a viewport como referência por padrão, que
-  // nesta tela não é quem rola.
-  useEffect(() => {
-    if (!gruposNav.length) return;
-    const el = scrollEl();
-    if (!el) return; // raiz ainda não montada — o efeito roda de novo quando gruposNav mudar
-    // Fallback generoso (~130px) antes das alturas reais serem medidas.
-    const linha = (headerH + catBarH) || 130;
-    const primeira = gruposNav[0]?.id ?? CATEGORIA_TODOS; // sem "Todos": a 1ª categoria é a ativa no topo
-
-    if (typeof IntersectionObserver === "undefined") {
-      // Fallback sem IntersectionObserver: geometria a cada scroll, com
-      // throttle por requestAnimationFrame + debounce curto (evita trocar de
-      // categoria a cada pixel ao rolar rápido por seções próximas/curtas).
-      // Algoritmo deliberadamente diferente do observer abaixo: aqui vence a
-      // ÚLTIMA seção cujo topo já passou da linha vence (varredura simples) —
-      // é a mesma seção cujo cabeçalho sticky está "fixo no topo" agora: se
-      // várias seções curtas ficam empilhadas visualmente no fim do cardápio
-      // (sem espaço pra rolar cada uma até o fim), a que está fixa é sempre a
-      // primeira delas (as seguintes ainda não "chegaram" na linha), nunca
-      // necessariamente a última categoria do cardápio.
-      let raf = 0, debounce = 0;
-      const calc = () => {
-        if (rolandoPorCliqueRef.current) return;
-        if (el.scrollTop <= 0) { setCatAtivaId((cur) => (cur === primeira ? cur : primeira)); return; }
-        let atual = primeira;
-        for (const g of gruposNav) {
-          const secEl = secRefs.current[g.id];
-          if (secEl && secEl.getBoundingClientRect().top - linha <= 0) atual = g.id;
-        }
-        setCatAtivaId((cur) => (cur === atual ? cur : atual));
-      };
-      const onScroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; clearTimeout(debounce); debounce = setTimeout(calc, 60); }); };
-      calc();
-      el.addEventListener("scroll", onScroll, { passive: true });
-      return () => { el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); clearTimeout(debounce); };
-    }
-
-    // ids das seções com QUALQUER parte visível abaixo da linha de referência
-    // agora (não uma faixa fina — da linha até o fim do container). A
-    // categoria ativa é a PRIMEIRA dessas na ordem do cardápio: entre as
-    // seções ainda visíveis abaixo da linha, é sempre a mais "de cima" delas
-    // que já cruzou a linha e está com o cabeçalho sticky fixo ali — as
-    // seguintes (mesmo já parcialmente visíveis, empilhadas por falta de
-    // espaço pra rolar mais, como no fim de um cardápio com categorias
-    // curtas) ainda não "chegaram". Ex. real: Acompanhamentos(4)/
-    // Sobremesas(1)/Bebidas(2) no fim de um cardápio curto — no scroll
-    // máximo as 3 aparecem juntas na tela, mas só Acompanhamentos está de
-    // fato fixa sob a barra; as outras duas ainda estão no fluxo normal,
-    // abaixo dela.
-    const visiveisAbaixoDaLinha = new Set();
-    // Debounce curto: evita a categoria "piscar" entre vizinhas durante uma
-    // rolagem rápida (arrastar/fling) — só assenta no valor final depois que
-    // as intersecções param de mudar por um instante.
-    let debounceEscolha = 0;
-    const escolher = () => {
-      if (rolandoPorCliqueRef.current) return;
-      clearTimeout(debounceEscolha);
-      debounceEscolha = setTimeout(() => {
-        let alvo;
-        if (el.scrollTop <= 0) alvo = primeira;
-        else if (gruposNav.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) alvo = gruposNav[gruposNav.length - 1].id; // fim da rolagem → última categoria
-        else alvo = escolherCategoriaAtiva(gruposNav, visiveisAbaixoDaLinha);
-        setCatAtivaId((cur) => (cur === alvo ? cur : alvo));
-      }, 80);
-    };
-    // obsSecoes é recriado (não só reposicionado) sempre que o CONTAINER DE
-    // ROLAGEM muda de tamanho — não apenas quando gruposNav/headerH/catBarH
-    // mudam. O rootMargin abaixo usa el.clientHeight capturado no instante da
-    // criação; se essa altura mudar depois (ex.: iframe embutido num site
-    // externo redimensionado pelo script de auto-resize do host DEPOIS do
-    // primeiro paint, ou teclado virtual/barra do navegador mobile
-    // recolhendo), o observer antigo ficaria com uma faixa de detecção
-    // errada pro resto da sessão — a categoria ativa parava de acompanhar a
-    // rolagem exatamente nesses casos (mesmo código, mesmo comportamento no
-    // acesso direto — onde o viewport raramente muda de tamanho depois do
-    // mount).
-    let obsSecoes;
-    const criarObservers = () => {
-      obsSecoes?.disconnect();
-      visiveisAbaixoDaLinha.clear();
-      obsSecoes = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          const id = entry.target.dataset.catId;
-          if (entry.isIntersecting) visiveisAbaixoDaLinha.add(id); else visiveisAbaixoDaLinha.delete(id);
-        });
-        escolher();
-      }, { root: el, rootMargin: `-${linha}px 0px 0px 0px`, threshold: 0 });
-      Object.values(secRefs.current).forEach((secEl) => secEl && obsSecoes.observe(secEl));
-      escolher();
-    };
-    criarObservers();
-
-    // ResizeObserver no container de rolagem em si (não no header/barra —
-    // esses já têm o próprio ResizeObserver acima, que atualiza headerH/
-    // catBarH e por tabela recria este efeito). Debounce curto: um
-    // redimensionamento real dispara várias entradas seguidas (ex.: iframe
-    // ajustando altura em passos).
-    let debounceResize = 0;
-    const roEl = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
-      clearTimeout(debounceResize);
-      debounceResize = setTimeout(criarObservers, 120);
-    }) : null;
-    roEl?.observe(el);
-
-    // Backstop por GEOMETRIA (sempre ligado, além do observer): em webviews/
-    // navegadores in-app (Safari iOS, WhatsApp/Instagram in-app browser) o
-    // IntersectionObserver com root+rootMargin às vezes não dispara direito e a
-    // categoria ativa "congela". Este recálculo a cada rolagem (throttle rAF)
-    // é barato, determinístico e funciona em todo lugar: a categoria ativa é a
-    // ÚLTIMA seção cujo topo já passou da linha de referência (a que está fixa
-    // sob a barra agora). Só re-renderiza quando o valor realmente muda.
-    let rafGeom = 0;
-    const calcGeom = () => {
-      if (rolandoPorCliqueRef.current) return;
-      let atual;
-      if (el.scrollTop <= 0) {
-        atual = primeira;
-      } else if (gruposNav.length && el.scrollHeight - el.scrollTop - el.clientHeight <= 120) {
-        // Fim da rolagem: a última categoria é a ativa assim que seus produtos
-        // aparecem — sem precisar de espaço vazio para "empurrá-la" até o topo.
-        atual = gruposNav[gruposNav.length - 1].id;
-      } else {
-        atual = primeira;
-        for (const g of gruposNav) {
-          const secEl = secRefs.current[g.id];
-          if (secEl && secEl.getBoundingClientRect().top - linha <= 0) atual = g.id;
-        }
-      }
-      setCatAtivaId((cur) => (cur === atual ? cur : atual));
-    };
-    const onScrollGeom = () => { if (rafGeom) return; rafGeom = requestAnimationFrame(() => { rafGeom = 0; calcGeom(); }); };
-    el.addEventListener("scroll", onScrollGeom, { passive: true });
-    calcGeom();
-
-    return () => {
-      obsSecoes?.disconnect();
-      clearTimeout(debounceEscolha);
-      roEl?.disconnect();
-      clearTimeout(debounceResize);
-      el.removeEventListener("scroll", onScrollGeom);
-      cancelAnimationFrame(rafGeom);
-    };
-  }, [gruposNav, headerH, catBarH]);
-  // Mantém o chip ativo visível (e centralizado) na barra horizontal — rola
-  // SÓ a barra (catBarRef.scrollTo no eixo X), calculado na mão, em vez de
-  // chip.scrollIntoView(). Causa raiz confirmada com teste real de navegador
-  // (Playwright): scrollIntoView() sobe por TODOS os ancestrais roláveis do
-  // chip — inclusive #root, o scroll VERTICAL real da tela — e mesmo pedindo
-  // block:"nearest" ele podia emitir um ajuste vertical em #root que
-  // colidia com o scrollTo({top,...}) do clique na categoria (ver
-  // `selecionarCategoria`), cancelando a rolagem suave no meio do caminho
-  // (ela parava sempre por volta de 200-240px, o ponto em que a 1ª seção
-  // cruzava a faixa de detecção e a categoria ativa mudava). Rolar só a
-  // barra, sem tocar em #root, elimina esse conflito de vez.
-  useEffect(() => {
-    // A rolagem horizontal acontece na div INTERNA (overflow-x-auto), não na
-    // externa (catBarRef, que só mede altura). Rolar a externa não fazia nada —
-    // por isso o chip ativo (ex.: a última categoria) nunca aparecia na barra.
-    const barra = catScrollRef.current;
-    const chip = chipRefs.current[catAtivaId];
-    if (!barra || !chip) return;
-    const rectBarra = barra.getBoundingClientRect();
-    const rectChip = chip.getBoundingClientRect();
-    const delta = (rectChip.left + rectChip.width / 2) - (rectBarra.left + rectBarra.width / 2);
-    const alvoLeft = Math.max(0, barra.scrollLeft + delta);
-    barra.scrollTo({ left: alvoLeft, behavior: motionOk() ? "smooth" : "auto" });
-  }, [catAtivaId]);
-  const selecionarCategoria = (id) => {
-    setCatAtivaId(id);
-    const el = scrollEl();
-    // Trava a sincronização durante a rolagem programática — sem isso, o
-    // clique em "Sobremesas" (por ex.) piscaria pelas categorias que ficam no
-    // caminho até chegar lá. Destrava assim que a rolagem realmente ACABAR
-    // (evento nativo "scrollend", quando suportado) — o timeout abaixo existe
-    // só como rede de segurança pros navegadores sem esse evento, não é a
-    // solução principal.
-    clearTimeout(cliqueTimeoutRef.current);
-    rolandoPorCliqueRef.current = true;
-    const destravar = () => { rolandoPorCliqueRef.current = false; };
-    if (el && "onscrollend" in el) {
-      el.addEventListener("scrollend", destravar, { once: true });
-      cliqueTimeoutRef.current = setTimeout(destravar, 1500);
-    } else {
-      cliqueTimeoutRef.current = setTimeout(destravar, 700);
-    }
-    // Destino calculado explicitamente (getBoundingClientRect().top + rolagem
-    // atual - offset fixo) em vez de confiar só em scrollIntoView(): o
-    // comportamento dele ao respeitar scroll-margin-top dentro de um
-    // container de rolagem que não é a window (aqui é #root — ver `scrollEl`)
-    // é inconsistente entre navegadores. scroll-margin-top continua no CSS de
-    // cada seção como proteção complementar (ex.: navegação nativa por
-    // âncora/foco), não como o mecanismo principal.
-    const comportamento = motionOk() ? "smooth" : "auto";
-    const rolarAte = (elAlvo, stickyOffset) => {
-      if (!el || !elAlvo) return;
-      const destino = calcularDestinoScroll({ rectTop: elAlvo.getBoundingClientRect().top, scrollAtual: el.scrollTop, stickyOffset });
-      el.scrollTo({ top: destino, behavior: comportamento });
-    };
-    if (id === CATEGORIA_TODOS) { rolarAte(topoRef.current, 0); return; }
-    rolarAte(secRefs.current[id], headerH + catBarH + 8);
-  };
-  // Ofertas: ícone/resumo/validade por tipo + clique leva ao combo/categoria
+  // Categoria ativa, refs de rolagem e alturas medidas do topo: ver o hook.
+  const {
+    refDaSecao, refDoChip, topoRef, headerRef, catBarRef, catScrollRef, raizRef,
+    headerH, catBarH, catAtivaId, selecionarCategoria,
+  } = useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop });
+  // Ofertas: o clique leva ao combo ou à categoria da promoção.
   const combosRef = useRef(null);
-  const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const fmtHora = (h) => { if (!h) return ""; const hh = h.slice(0, 2), mm = h.slice(3, 5); return mm === "00" ? `${hh}h` : `${hh}h${mm}`; };
-  const validadeOferta = (p) => {
-    const partes = [];
-    if (Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7) partes.push(p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", "));
-    if (p.horaInicio || p.horaFim) partes.push(`${fmtHora(p.horaInicio) || "…"}–${fmtHora(p.horaFim) || "…"}`);
-    return partes.join(" · ");
-  };
-  const clicarOferta = (p) => {
-    if (p.tipo === "combo") { combosRef.current?.scrollIntoView({ behavior: motionOk() ? "smooth" : "auto", block: "center" }); return; }
-    const catNome = p.categoriaId != null ? catNomePorId[p.categoriaId] : null;
-    const grupoAlvo = catNome ? gruposNav.find((g) => g.nome === catNome) : null;
-    // Sempre passa por selecionarCategoria (mesmo no fallback pro topo) —
-    // única fonte de verdade da categoria ativa, sem caminho paralelo que
-    // rola a tela sem atualizar catAtivaId.
+  const validadeOferta = descreverValidadeOferta;
+  const clicarOferta = (promo) => {
+    if (promo.tipo === "combo") {
+      combosRef.current?.scrollIntoView({ behavior: motionOk() ? "smooth" : "auto", block: "center" });
+      return;
+    }
+    const nomeCategoria = promo.categoriaId != null ? catNomePorId[promo.categoriaId] : null;
+    const grupoAlvo = nomeCategoria ? gruposNav.find((g) => g.nome === nomeCategoria) : null;
+    // Sempre passa por selecionarCategoria, inclusive no plano B do topo: é a
+    // única fonte de verdade da categoria ativa, sem caminho paralelo que role
+    // a tela sem atualizar catAtivaId.
     selecionarCategoria(grupoAlvo ? grupoAlvo.id : CATEGORIA_TODOS);
   };
-  // Favoritos do cliente (mesma chave/persistência do ProdutoModal). Recomputa
-  // quando o modal (detalhe) abre/fecha — assim o coração marcado lá reflete
-  // no card sem precisar recarregar. É o "payoff" do favoritar: o produto fica
-  // sinalizado na lista, em vez de o coração ser um beco sem saída.
+
+  // Favoritos do cliente (mesma chave e persistência do ProdutoModal). Recalcula
+  // quando o modal (detalhe) abre ou fecha, para o coração marcado lá refletir
+  // no card sem recarregar: o produto fica sinalizado na lista em vez de o
+  // coração ser um beco sem saída.
   const favSet = useMemo(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(`pedidoPrime:favoritos:${loja?.id || "geral"}`) || "[]")); }
-    catch { return new Set(); }
+    try {
+      return new Set(JSON.parse(localStorage.getItem(`pedidoPrime:favoritos:${loja?.id || "geral"}`) || "[]"));
+    } catch {
+      return new Set();
+    }
   }, [loja?.id, detalhe]);
-  // lojaId garante que a chave de favoritos do ProdutoModal case com a lida
-  // aqui (mesma loja) — o coração marcado no modal reflete no card.
-  // Abre o modal com o produto já no preço promocional (carrinho/total refletem o desconto)
-  const abrirProduto = (item, promo) => setDetalhe(promo
-    ? { ...item, lojaId: item.lojaId ?? loja?.id, price: promo.preco, precoOriginal: promo.original, economiaUnit: promo.original - promo.preco }
-    : { ...item, lojaId: item.lojaId ?? loja?.id });
+
+  // Abre o modal do produto; com promoção, já no preço promocional (carrinho e
+  // total refletem o desconto). O lojaId faz a chave de favoritos do
+  // ProdutoModal casar com a lida acima (mesma loja).
+  const abrirProduto = (item, promo) =>
+    setDetalhe(
+      promo
+        ? {
+            ...item,
+            lojaId: item.lojaId ?? loja?.id,
+            price: promo.preco,
+            precoOriginal: promo.original,
+            economiaUnit: promo.original - promo.preco,
+          }
+        : { ...item, lojaId: item.lojaId ?? loja?.id },
+    );
   const renderProduto = (item) => {
     const promo = promoDoProduto(item);
-    return <CardapioProdutoCard key={item.id} item={item} promo={promo} favorito={favSet.has(item.id)} semAdicionar={bloqueioHorario} onAbrir={() => abrirProduto(item, promo)} />;
+    return (
+      <CardapioProdutoCard
+        key={item.id}
+        item={item}
+        promo={promo}
+        favorito={favSet.has(item.id)}
+        semAdicionar={bloqueioHorario}
+        onAbrir={() => abrirProduto(item, promo)}
+      />
+    );
   };
-  // Compartilhar o link do cardápio (menu nativo do aparelho; sem ele, copia o link).
+
+  // Compartilha o link do cardápio pelo menu nativo do aparelho; sem ele,
+  // copia o link.
   const compartilhar = async () => {
     const url = window.location.href;
     try {
-      if (navigator.share) { await navigator.share({ title: loja?.nome || "Cardápio", url }); return; }
+      if (navigator.share) {
+        await navigator.share({ title: loja?.nome || "Cardápio", url });
+        return;
+      }
       await navigator.clipboard.writeText(url);
       setMsg({ t: "success", m: "Link do cardápio copiado." });
-    } catch { /* compartilhamento cancelado pelo cliente */ }
+    } catch {
+      /* compartilhamento cancelado pelo cliente */
+    }
   };
-  // "Ver QR": gera o QR do link deste cardápio (para o cliente compartilhar a mesa).
+  // "Ver QR": gera o QR do link deste cardápio para o cliente compartilhar a mesa.
   const abrirQr = async () => {
-    try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(window.location.href, { width: 600, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); setQrModal(u); } catch { /* Falha de geração impede apenas a abertura do modal QR */ }
+    try {
+      const QRCode = (await import("qrcode")).default;
+      const imagem = await QRCode.toDataURL(window.location.href, {
+        width: 600,
+        margin: 1,
+        color: { dark: "#0f172a", light: "#ffffff" },
+      });
+      setQrModal(imagem);
+    } catch {
+      /* falha de geração só impede a abertura do modal do QR */
+    }
   };
 
   const telDig = telefone.replace(/\D/g, "");
@@ -1110,33 +847,23 @@ export default function CardapioPublico() {
   const pontosGanharConta = pontosPor(totalAberto, valorPorPontoPub);
   const clienteIdentificado = telDig.length >= 10;
   const reaisEmPontosSaldo = reaisDosPontos(saldoPontos, pontosPorRealPub);
-  const podeFechar = meusPedidos.length > 0 && meusPedidos.every((o) => o.status === "delivered");
-  const contaSolicitada = meusPedidos.some((o) => o.paymentStatus === "requested");
-  const contaPaga = meusPedidos.length > 0 && meusPedidos.every((o) => o.paymentStatus === "paid");
-  // Conta "paga só depois do consumo": nenhum pedido desta conta declarou
-  // forma de pagamento no ato (ver regra do checkout — consumo no local e
-  // mesa/QR sempre ficam assim; retirada/entrega com forma escolhida, não).
-  // Dado real por pedido (pagamentoForma), não um palpite pelo tipoPedido atual.
+  // Visão geral da conta: texto e tom do selo derivam dos status oficiais
+  // (operacional e de pagamento), nunca de um valor inventado.
+  const {
+    contaSolicitada,
+    contaPaga,
+    podeFechar,
+    texto: statusGeralConta,
+    tom: tomStatusGeral,
+  } = resumoStatusDaConta(meusPedidos);
+  // Conta "paga só depois do consumo": nenhum pedido dela declarou forma de
+  // pagamento no ato (consumo no local e mesa/QR sempre ficam assim;
+  // retirada ou entrega com forma escolhida, não). É dado real por pedido
+  // (pagamentoForma), não um palpite pelo tipoPedido atual.
   const pagamentoPosteriorConta = meusPedidos.length > 0 && meusPedidos.every((o) => !o.pagamentoForma);
-  // Status geral do atendimento (só combina os 3 status oficiais já existentes
-  // — status operacional e status_pagamento — nunca um valor inventado).
-  const statusGeralConta = meusPedidos.length === 0 ? null
-    : contaSolicitada ? "Fechamento solicitado"
-    : contaPaga ? "Pagamento confirmado"
-    : podeFechar ? "Pedidos entregues"
-    : meusPedidos.some((o) => o.status === "ready") ? "Pedido pronto"
-    : meusPedidos.some((o) => o.status === "preparing") ? "Em preparação"
-    : "Pedido recebido";
-  // Cor do selo "visão geral" — deriva das MESMAS condições acima (nunca
-  // reinterpreta o texto): aguardando ação (solicitado/em preparação) fica
-  // âmbar; concluído (pago/entregues/pronto) fica verde; recebido fica azul.
-  const tomStatusGeral = contaSolicitada ? "warning"
-    : contaPaga || podeFechar || meusPedidos.some((o) => o.status === "ready") ? "success"
-    : meusPedidos.some((o) => o.status === "preparing") ? "warning"
-    : "info";
-  // meusPedidos vem ordenado do mais recente pro mais antigo (mesma ordem de
-  // `orders`, já ordenado pelo backend) — o último da lista é o mais antigo,
-  // ou seja, o horário de abertura da conta.
+  // meusPedidos vem do mais recente para o mais antigo (mesma ordem de
+  // `orders`, já ordenado pelo backend); o último da lista é o mais antigo, ou
+  // seja, o horário de abertura da conta.
   const contaAbertaEm = meusPedidos.length > 0 ? meusPedidos[meusPedidos.length - 1].createdAt : null;
 
   // Roteamento por setor (cozinha/bar) — para o acompanhamento por setor
@@ -1209,192 +936,221 @@ export default function CardapioPublico() {
 
   async function enviar() {
     if (cart.length === 0) return;
-    // Trava síncrona contra duplo clique/toque: "enviando" (estado) só reflete
-    // no botão depois de um re-render, e o recheque de ocupação acima é
-    // assíncrono — sem isso, dois toques rápidos poderiam disparar dois
-    // pedidos antes do botão desabilitar.
+    // Trava síncrona contra duplo clique ou toque: "enviando" (estado) só chega
+    // ao botão depois de um re-render, e a revalidação da ocupação da mesa
+    // abaixo é assíncrona; sem a trava, dois toques rápidos poderiam criar dois
+    // pedidos antes de o botão ser desabilitado.
     if (enviandoRef.current) return;
     enviandoRef.current = true;
     let janelaWhatsapp = null;
     try {
       if (bloqueioHorario) return setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) });
-      // Revalida a ocupação da mesa direto no backend antes de concluir — evita
-      // cache/concorrência: se a mesa ficou ocupada durante a navegação e o
-      // cliente ainda não confirmou essa ocupação, pede confirmação agora e
-      // NÃO envia o pedido ainda (o cliente confirma e clica em enviar de novo).
+
+      // Revalida a ocupação da mesa direto no backend antes de concluir, para
+      // não depender de cache nem de concorrência. Se a mesa ficou ocupada
+      // durante a navegação e o cliente ainda não confirmou isso, pede a
+      // confirmação agora e NÃO envia (ele confirma e toca em enviar de novo).
       if (!modoExterno && statusMesa?.existe && !ocupacaoConfirmada) {
         const fresco = await rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesa), mesaId: mesaIdURL });
-        if (fresco?.ocupada) { setStatusMesa(fresco); return; }
+        if (fresco?.ocupada) {
+          setStatusMesa(fresco);
+          return;
+        }
       }
-      const obsPedido = observacaoPedido.trim().slice(0, 500);
-      const itens = cart.map((i, indice) => ({ name: i.name, quantity: i.quantity, price: i.price, selectedIngredients: i.selectedIngredients, removedIngredients: i.removedIngredients, extraIngredients: i.extraIngredients, selectedOptions: i.selectedOptions || [], observation: i.observation, ...(indice === 0 && obsPedido ? { orderObservation: obsPedido } : {}) }));
-      // Contrato PÚBLICO SEGURO V2 (migration 119 — pub_criar_pedido_v2):
-      // só identidade/quantidade/observação de cada item. NENHUM valor
-      // financeiro (price/subtotal) é enviado — o servidor recalcula tudo a
-      // partir do cadastro (preço, promoções, adicionais, opções). optionIds
-      // vem de selectedOptions[].optionId (gravado em App.jsx ProdutoModal);
-      // itens sem esse campo (carrinho antigo salvo antes desta mudança,
-      // restaurado do sessionStorage) simplesmente não enviam opção alguma.
-      const itensV2 = cart.map((i) => ({
-        productId: i.id,
-        quantity: i.quantity,
-        optionIds: (i.selectedOptions || []).map((o) => o.optionId).filter((id) => id != null),
-        extraIngredients: i.extraIngredients || [],
-        removedIngredients: i.removedIngredients || [],
-        observation: i.observation || "",
-        ...(i.comboPromoId != null ? { comboPromoId: i.comboPromoId } : {}),
-      }));
-      // Forma de pagamento (aba "Pagamento" — vale para pedido interno e
-      // externo, EXCETO consumo no local: nesse caso o pagamento acontece só
-      // no fechamento da conta, então não exige escolha nenhuma agora —
-      // formaSel fica null, e o pedido é criado sem forma/momento de
-      // pagamento definidos (pagamento_forma/pagamento_momento aceitam null
-      // em todo o caminho: coluna, RPC pub_criar_pedido e inserirPedido —
-      // conferido nas migrations 061/065/066, nenhuma mudança de banco
-      // necessária).
-      let formaSel = null;
-      let trocoParaNum = null;
-      if (exigePagamentoAgora) {
-        if (formasPagto.length === 0) return setMsg({ t: "error", m: "Nenhuma forma de pagamento está disponível no momento." });
-        formaSel = formasPagto.find((f) => f.id === formaPagto);
-        if (!formaSel) return setMsg({ t: "error", m: "Escolha a forma de pagamento." });
-        // Troco (só relevante em Dinheiro): se o cliente disse que precisa,
-        // exige um valor válido e maior ou igual ao total do pedido — não faz
-        // sentido "pagar com" menos do que se deve.
-        if (formaSel.id === "dinheiro") {
-          if (!trocoResposta) return setMsg({ t: "error", m: "Informe se precisa de troco." });
-          if (trocoResposta === "sim") {
-            trocoParaNum = parseMoedaBR(trocoValor);
-            if (!(trocoParaNum > 0)) return setMsg({ t: "error", m: "Informe o valor que vai usar para pagar." });
-            if (trocoParaNum < totalCart + taxaEntregaCart) return setMsg({ t: "error", m: `O valor deve ser de pelo menos ${formatCurrency(totalCart + taxaEntregaCart)} (total do pedido).` });
+
+      const obsPedido = limparObservacaoDoPedido(observacaoPedido);
+      const { itens, itensV2 } = montarItensDoPedido(cart, obsPedido);
+
+      const pagamento = validarPagamentoAgora({
+        exigePagamentoAgora,
+        formasPagto,
+        formaPagto,
+        trocoResposta,
+        trocoValor,
+        totalComEntrega: totalCart + taxaEntregaCart,
+        parseMoeda: parseMoedaBR,
+        formatarMoeda: formatCurrency,
+      });
+      if (pagamento.erro) return setMsg({ t: "error", m: pagamento.erro });
+      const { formaSel, trocoParaNum } = pagamento;
+
+      let novo;
+      // 'local' | 'retirada' | 'entrega', enviado à RPC V2 (rótulo da mesa, sem
+      // valor financeiro).
+      let tipoEntregaSel = null;
+      if (modoExterno) {
+        const validacao = validarPedidoExterno({
+          aceitaExterno,
+          opcoesEntrega,
+          tipoPedido,
+          minimoExterno,
+          totalCart,
+          cliente,
+          telefoneDigitos: telDig,
+          erroEndereco: pedeEnderecoAgora ? problemaDoEndereco(endereco) : null,
+          formatarMoeda: formatCurrency,
+        });
+        if (validacao.erro) return setMsg({ t: "error", m: validacao.erro });
+        tipoEntregaSel = validacao.opcao.id;
+
+        // Reserva a aba dentro do clique do cliente; a URL final só é aplicada
+        // depois que o Pedido Prime confirmar a gravação do pedido.
+        if (usarPedidoWhatsapp) janelaWhatsapp = window.open("about:blank", "_blank");
+        setEnviando(true);
+        lembrarNome(loja.id, telDig, cliente);
+        try {
+          await (cardapioViaRpc()
+            ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig })
+            : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id }));
+        } catch {
+          /* falha aqui não impede o restante */
+        }
+        novo = montarPedidoExterno({
+          opcao: validacao.opcao,
+          telefoneDigitos: telDig,
+          cliente,
+          itens,
+          lojaId: loja.id,
+          formaSel,
+          momentoPagto,
+          trocoParaNum,
+          observacao: obsPedido,
+          enderecoEmLinha: pedeEnderecoAgora ? enderecoEmLinha(endereco) : null,
+        });
+      } else {
+        const validacao = validarPedidoMesa({
+          podeMesa,
+          mesa,
+          mesaValida,
+          comanda,
+          prefixoLoja: loja.prefixo,
+          comandaValida: isValidCommand,
+        });
+        if (validacao.erro) return setMsg({ t: "error", m: validacao.erro });
+        setEnviando(true);
+        // Identificação opcional na mesa: com telefone válido, o cliente é
+        // cadastrado e vinculado e o pedido grava clienteTelefone. É o que
+        // permite acumular pontos e ver o saldo; sem telefone o pedido segue
+        // anônimo (sem pontos).
+        const telMesa = telDig.length >= 10 ? telDig : null;
+        if (telMesa) {
+          try {
+            await (cardapioViaRpc()
+              ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim() || "Cliente", telefone: telMesa })
+              : upsertCliente({ nome: cliente.trim() || "Cliente", telefone: telMesa, lojaId: loja.id }));
+          } catch {
+            /* cadastro tolerante: não bloqueia o envio do pedido */
           }
         }
-      }
-      let novo;
-      let tipoEntregaSel = null; // 'local'|'retirada'|'entrega' — enviado ao RPC V2 (rótulo de mesa; sem valor financeiro)
-      if (modoExterno) {
-      // Aplica as regras configuradas pela empresa (aba "Pedido externo")
-      if (!aceitaExterno) return setMsg({ t: "error", m: "Esta empresa não está aceitando pedidos pelo cardápio no momento." });
-      if (opcoesEntrega.length === 0) return setMsg({ t: "error", m: "Nenhuma forma de pedido (consumo, retirada ou entrega) está disponível no momento." });
-      const opc = opcoesEntrega.find((o) => o.id === tipoPedido);
-      if (!opc) return setMsg({ t: "error", m: "Escolha como deseja receber o pedido." });
-      tipoEntregaSel = opc.id;
-      if (minimoExterno > 0 && totalCart < minimoExterno) return setMsg({ t: "error", m: `Pedido mínimo de ${formatCurrency(minimoExterno)}. Faltam ${formatCurrency(minimoExterno - totalCart)}.` });
-      // Pedido externo (link de divulgação): exige NOME + TELEFONE
-      if (!cliente.trim()) return setMsg({ t: "error", m: "Informe o seu nome." });
-      if (telDig.length < 10) return setMsg({ t: "error", m: "Informe um telefone válido (com DDD)." });
-      const erroEndereco = pedeEnderecoAgora ? problemaDoEndereco(endereco) : null;
-      if (erroEndereco) return setMsg({ t: "error", m: erroEndereco });
-      // Reserva a aba ainda dentro do clique do cliente. A URL final só será
-      // aplicada depois que o Pedido Prime confirmar a gravação do pedido.
-      if (usarPedidoWhatsapp) janelaWhatsapp = window.open("about:blank", "_blank");
-      setEnviando(true);
-      lembrarNome(loja.id, telDig, cliente);
-      try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); } catch { /* falha aqui não impede o restante */ }
-      const rotuloTipo = { local: "Consumo no local", retirada: "Retirada", entrega: "Entrega" }[opc.id] || "Externo";
-      novo = {
-        id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,
-        table: `Externo · ${rotuloTipo}`, command: `EXT-${telDig.slice(-6)}`, customer: cliente.trim(), clienteTelefone: telDig,
-        status: "received", paymentStatus: "open",
-        createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        items: itens, lojaId: loja.id,
-        pagamentoForma: formaSel?.label ?? null, pagamentoMomento: momentoPagto, pagamentoTrocoPara: trocoParaNum, observation: obsPedido,
-        ...(pedeEnderecoAgora ? { enderecoEntrega: enderecoEmLinha(endereco) } : {}),
-      };
-    } else {
-      // Pedido na mesa (QR da mesa): exige mesa + comanda
-      if (!podeMesa) return setMsg({ t: "error", m: "O QR Code por mesa está disponível nos modos Interno ou Ambos." });
-      if (!mesa || Number(mesa) <= 0) return setMsg({ t: "error", m: "Informe o número da mesa." });
-      if (!mesaValida) return setMsg({ t: "error", m: "Mesa não encontrada ou inativa. Verifique o QR Code." });
-      if (!isValidCommand(comanda)) return setMsg({ t: "error", m: "Escaneie o QR Code da mesa (comanda) para pedir." });
-      if (comanda.split("-")[0] !== loja.prefixo) return setMsg({ t: "error", m: `Comanda de outra empresa (${comanda.split("-")[0]}).` });
-      setEnviando(true);
-      // Identificação opcional na mesa: com telefone válido, cadastra/vincula o
-      // cliente e grava clienteTelefone no pedido — é o que permite ACUMULAR
-      // pontos (o caixa credita no fechamento) e ver o saldo. Sem telefone, o
-      // pedido segue anônimo (sem pontos), como antes.
-      const telMesa = telDig.length >= 10 ? telDig : null;
-      if (telMesa) { try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim() || "Cliente", telefone: telMesa }) : upsertCliente({ nome: cliente.trim() || "Cliente", telefone: telMesa, lojaId: loja.id })); } catch { /* cadastro tolerante: não bloqueia o envio do pedido */ } }
-      novo = {
-        id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,
-        table: currentTable, command: comanda, customer: cliente.trim() || "Cliente", clienteTelefone: telMesa,
-        status: "received", paymentStatus: "open",
-        createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        items: itens, lojaId: loja.id,
-        pagamentoForma: formaSel?.label ?? null, pagamentoMomento: momentoPagto, pagamentoTrocoPara: trocoParaNum,
-      };
-    }
-    try {
-      let pedidoId = novo.id;
-      const mesaNumero = modoExterno ? null : (Number(mesa) || null);
-      const mesaId = modoExterno ? null : mesaIdURL;
-      // Único caminho de criação do pedido público (correção P0.1): a
-      // segurança da gravação não pode depender da flag CARDAPIO_PUBLICO_VIA_RPC
-      // — não existe mais um caminho alternativo de inserção direta em
-      // tab_pedidos/tab_impressoes_cozinha pelo navegador. Preço, opções/
-      // adicionais, setor, impressora, regras de config_externo (aceita
-      // pedido/modalidade/pedido mínimo) e forma/momento de pagamento são
-      // validados e calculados no servidor (migration 119); a fila de
-      // impressão é gravada lá dentro, na mesma transação. Se a RPC falhar,
-      // o catch abaixo mostra um erro controlado ao cliente — SEM fallback
-      // para o RPC legado (pub_criar_pedido, hoje fechado para anon/
-      // authenticated) e SEM inserção direta pelo navegador.
-      // Entrega com endereço (a loja pede): função própria, que cria o pedido pelas mesmas regras e grava o endereço junto.
-      const dadosPedido = {
-        lojaId: loja.id, canal: modoExterno ? "externo" : "interno", itens: itensV2,
-        mesaNumero, mesaId, comanda: novo.command, cliente: novo.customer, telefone: novo.clienteTelefone || "",
-        tipoEntrega: tipoEntregaSel, formaPagamentoId: formaSel?.id ?? null,
-        trocoPara: trocoParaNum, observacaoPedido: obsPedido,
-      };
-      const r = pedeEnderecoAgora ? await criarPedidoEntrega(supabase, { ...dadosPedido, endereco }) : await rpcCriarPedidoPublicoV2(dadosPedido);
-      if (r) pedidoId = r;
-      // A Pesquisa de Satisfação NÃO aparece agora — só quando o pedido CONCLUIR
-      // (pago + retirado/entregue). Registra o pedido como pendente de pesquisa.
-      try { const pend = lerSetLS(SURVEY_PEND_KEY); pend.add(pedidoId); salvarSetLS(SURVEY_PEND_KEY, pend); } catch { /* Pedido já foi criado com sucesso; falha aqui só adia o convite de pesquisa */ }
-      if (usarPedidoWhatsapp) {
-        const urlWhatsapp = criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
-          pedido: { ...novo, lojaNome: loja.nome }, pedidoId, total: totalCart + taxaEntregaCart, taxaEntrega: taxaEntregaCart,
-          formaPagamento: formaSel?.label || "", momentoPagamento: momentoPagto,
-          introducao: cfgExt.whatsappMensagem,
+        novo = montarPedidoMesa({
+          mesaRotulo: currentTable,
+          comanda,
+          cliente,
+          telefoneMesa: telMesa,
+          itens,
+          lojaId: loja.id,
+          formaSel,
+          momentoPagto,
+          trocoParaNum,
         });
-        if (urlWhatsapp) {
-          if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.location.href = urlWhatsapp;
-          else window.location.href = urlWhatsapp;
-        }
       }
-      setPedidoConfirmado({
-        nome: (novo.customer && novo.customer !== "Cliente" ? novo.customer : "").split(" ")[0],
-        numero: String(pedidoId || "").replace(/\D/g, "").slice(-4),
-        id: pedidoId, // a hora mostrada vem do banco (o relógio do aparelho pode estar diferente)
-        local: !modoExterno ? currentTable
-          : pedeEnderecoAgora ? enderecoCurto(endereco)
-          : ({ local: "Consumo no local", retirada: "Retirada no balcão", entrega: "Entrega" }[tipoEntregaSel] || ""),
-        pagamento: formaSel
-          ? `${formaSel.label} · ${momentoPagto.toLowerCase()}${trocoParaNum ? ` · troco para ${formatCurrency(trocoParaNum)}` : ""}`
-          : modoExterno ? "Pagamento no fechamento da conta" : "Pagamento no caixa",
-        total: totalCart + taxaServicoCart + taxaEntregaCart,
-        nota: usarPedidoWhatsapp ? "O WhatsApp foi aberto para continuar o atendimento com a empresa." : "",
-        // A loja avisa pelo WhatsApp a cada mudança de status (migration 288) e o pedido tem telefone.
-        avisosWhatsapp: cfgExt.avisosWhatsapp === true && !!novo.clienteTelefone,
-      });
-      setCart([]); setTrocoResposta(""); setTrocoValor(""); setObservacaoPedido(""); setAba("confirmado");
-      if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
-      else setEndereco(ENDERECO_VAZIO);
-    } catch (e) {
-      if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.close();
-      console.error("Erro ao criar pedido:", e);
-      // Convenção de erro controlado (migration 119, pub_criar_pedido_v2):
-      // toda validação de negócio intencional da RPC vem prefixada com
-      // "PPV2:" — só essas mensagens são mostradas ao cliente (sem o
-      // prefixo). Qualquer outra coisa (cast inesperado, falha de rede,
-      // erro bruto do Postgres/PostgREST) cai no aviso genérico — nunca
-      // expõe detalhe técnico interno ao cliente final.
-      const msgServidor = typeof e?.message === "string" ? e.message.trim() : "";
-      const msgControlada = msgServidor.startsWith("PPV2:") ? msgServidor.slice(5).trim() : "";
-      setMsg({ t: "error", m: msgControlada || "Erro ao enviar o pedido. Tente novamente." });
+
+      try {
+        let pedidoId = novo.id;
+        const mesaNumero = modoExterno ? null : Number(mesa) || null;
+        const mesaId = modoExterno ? null : mesaIdURL;
+        // Único caminho de criação do pedido público (correção P0.1): a
+        // segurança da gravação não depende da flag CARDAPIO_PUBLICO_VIA_RPC e
+        // não existe caminho alternativo de inserção direta em tab_pedidos ou
+        // tab_impressoes_cozinha pelo navegador. Preço, opções e adicionais,
+        // setor, impressora, regras de config_externo (aceita pedido,
+        // modalidade, pedido mínimo) e forma e momento de pagamento são
+        // validados e calculados no servidor (migration 119), e a fila de
+        // impressão é gravada lá dentro, na mesma transação. Se a RPC falhar, o
+        // catch mostra um erro controlado ao cliente, SEM voltar ao RPC legado
+        // (pub_criar_pedido, hoje fechado para anon e authenticated) e SEM
+        // inserção direta pelo navegador.
+        const dadosPedido = {
+          lojaId: loja.id,
+          canal: modoExterno ? "externo" : "interno",
+          itens: itensV2,
+          mesaNumero,
+          mesaId,
+          comanda: novo.command,
+          cliente: novo.customer,
+          telefone: novo.clienteTelefone || "",
+          tipoEntrega: tipoEntregaSel,
+          formaPagamentoId: formaSel?.id ?? null,
+          trocoPara: trocoParaNum,
+          observacaoPedido: obsPedido,
+        };
+        // Entrega com endereço (a loja pede): função própria, que cria o pedido
+        // pelas mesmas regras e grava o endereço junto.
+        const idGravado = pedeEnderecoAgora
+          ? await criarPedidoEntrega(supabase, { ...dadosPedido, endereco })
+          : await rpcCriarPedidoPublicoV2(dadosPedido);
+        if (idGravado) pedidoId = idGravado;
+
+        // A pesquisa de satisfação NÃO aparece agora, só quando o pedido
+        // CONCLUIR (pago e retirado/entregue). O pedido entra como pendente.
+        try {
+          const pendentes = lerSetLS(SURVEY_PEND_KEY);
+          pendentes.add(pedidoId);
+          salvarSetLS(SURVEY_PEND_KEY, pendentes);
+        } catch {
+          /* o pedido já foi criado; falha aqui só adia o convite da pesquisa */
+        }
+
+        if (usarPedidoWhatsapp) {
+          const urlWhatsapp = criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
+            pedido: { ...novo, lojaNome: loja.nome },
+            pedidoId,
+            total: totalCart + taxaEntregaCart,
+            taxaEntrega: taxaEntregaCart,
+            formaPagamento: formaSel?.label || "",
+            momentoPagamento: momentoPagto,
+            introducao: cfgExt.whatsappMensagem,
+          });
+          if (urlWhatsapp) {
+            if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.location.href = urlWhatsapp;
+            else window.location.href = urlWhatsapp;
+          }
+        }
+
+        setPedidoConfirmado(
+          montarPedidoConfirmado({
+            novo,
+            pedidoId,
+            modoExterno,
+            mesaRotulo: currentTable,
+            enderecoResumido: pedeEnderecoAgora ? enderecoCurto(endereco) : null,
+            tipoEntregaSel,
+            formaSel,
+            momentoPagto,
+            trocoParaNum,
+            total: totalCart + taxaServicoCart + taxaEntregaCart,
+            usarPedidoWhatsapp,
+            avisosWhatsapp: cfgExt.avisosWhatsapp,
+            formatarMoeda: formatCurrency,
+          }),
+        );
+        setCart([]);
+        setTrocoResposta("");
+        setTrocoValor("");
+        setObservacaoPedido("");
+        setAba("confirmado");
+        if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
+        else setEndereco(ENDERECO_VAZIO);
+      } catch (e) {
+        if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.close();
+        console.error("Erro ao criar pedido:", e);
+        setMsg({ t: "error", m: traduzirErroDoPedido(e) });
+      } finally {
+        setEnviando(false);
+      }
+    } finally {
+      enviandoRef.current = false;
     }
-    finally { setEnviando(false); }
-    } finally { enviandoRef.current = false; }
   }
 
   // Grava a pesquisa de satisfação (tolerante: falha NÃO impede a finalização).
@@ -1418,44 +1174,61 @@ export default function CardapioPublico() {
     setSurvey(null);
     setMsg({ t: "success", m: (temNota || temComentario) ? "Obrigado pela sua avaliação!" : "Tudo certo, obrigado!" });
   }
-  // Cancelamento pelo cliente (migration 286): só pedido do link, deste telefone, ainda "Recebido" e não pago.
-  // A regra de verdade é a do banco; aqui é só para mostrar ou não o botão.
-  const podeCancelarPedido = (o) => modoExterno && !cancelamentoIndisponivel && cardapioViaRpc()
-    && o.status === "received" && o.paymentStatus !== "paid" && /^\s*Externo/i.test(o.table || "") && telDig.length >= 10;
+  // Cancelamento pelo cliente (migration 286): só pedido do link, deste
+  // telefone, ainda "Recebido" e não pago. A regra de verdade é a do banco;
+  // aqui só se decide mostrar ou não o botão.
+  const podeCancelarPedido = (pedido) =>
+    modoExterno &&
+    !cancelamentoIndisponivel &&
+    cardapioViaRpc() &&
+    pedido.status === "received" &&
+    pedido.paymentStatus !== "paid" &&
+    /^\s*Externo/i.test(pedido.table || "") &&
+    telDig.length >= 10;
   async function confirmarCancelamento() {
     const alvo = pedidoCancelar;
     if (!alvo || cancelando) return;
     setCancelando(true);
     try {
-      const r = await rpcCancelarPedidoPublico({ lojaId: loja.id, pedidoId: alvo.id, telefone: telDig });
-      if (r.ok) {
-        setOrders((lista) => lista.map((o) => (o.id === alvo.id ? { ...o, status: "cancelled", cancelReason: "Cancelado pelo cliente" } : o)));
+      const resposta = await rpcCancelarPedidoPublico({ lojaId: loja.id, pedidoId: alvo.id, telefone: telDig });
+      if (resposta.ok) {
+        setOrders((lista) =>
+          lista.map((o) =>
+            o.id === alvo.id ? { ...o, status: "cancelled", cancelReason: "Cancelado pelo cliente" } : o,
+          ),
+        );
         setMsg({ t: "success", m: "Pedido cancelado." });
-      } else if (r.codigo === "indisponivel") {
+      } else if (resposta.codigo === "indisponivel") {
         setCancelamentoIndisponivel(true);
         setMsg({ t: "error", m: "O cancelamento pelo aplicativo não está disponível. Fale com a loja." });
       } else {
-        setMsg({ t: "error", m: r.codigo === "ja_em_preparo" ? "A loja já começou a preparar este pedido. Fale com a loja para cancelar."
-          : r.codigo === "ja_pago" ? "Este pedido já foi pago. Fale com a loja para cancelar."
-          : "Não encontramos este pedido para cancelar. Fale com a loja." });
+        setMsg({ t: "error", m: mensagemCancelamento(resposta.codigo) });
       }
     } catch (e) {
       console.error("Erro ao cancelar o pedido:", e);
-      setMsg({ t: "error", m: /Muitas tentativas/i.test(String(e?.message || "")) ? "Muitas tentativas. Aguarde alguns minutos." : "Não foi possível cancelar agora. Tente de novo ou fale com a loja." });
-    } finally { setCancelando(false); setPedidoCancelar(null); }
+      const excedeuTentativas = /Muitas tentativas/i.test(String(e?.message || ""));
+      setMsg({
+        t: "error",
+        m: excedeuTentativas
+          ? "Muitas tentativas. Aguarde alguns minutos."
+          : "Não foi possível cancelar agora. Tente de novo ou fale com a loja.",
+      });
+    } finally {
+      setCancelando(false);
+      setPedidoCancelar(null);
+    }
   }
-  // "Finalizar sem avaliar"
+  // "Finalizar sem avaliar".
   function finalizarSemPesquisa() {
     marcarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
     setMsg({ t: "success", m: "Tudo certo, obrigado!" });
   }
 
-  // Confirma (2º passo, após o diálogo) a solicitação — ou o reenvio — do
-  // fechamento ao caixa. Trava síncrona (solicitandoRef) contra clique duplo,
-  // mesmo padrão já usado em enviar()/enviandoRef: sem ela, dois toques
-  // rápidos no botão de confirmação do diálogo poderiam disparar duas
-  // solicitações antes do estado "solicitando" refletir no botão.
+  // 2º passo (depois do diálogo): solicita ou reenvia o fechamento da conta ao
+  // caixa. A trava síncrona (solicitandoRef) vale contra clique duplo, como em
+  // enviar()/enviandoRef: sem ela, dois toques rápidos no botão do diálogo
+  // poderiam disparar duas solicitações antes de "solicitando" chegar ao botão.
   async function confirmarSolicitarConta() {
     setConfirmarFechamento(false);
     if (!podeFechar || solicitandoRef.current) return;
@@ -1464,17 +1237,30 @@ export default function CardapioPublico() {
     const reenvio = contaSolicitada;
     try {
       const comPontos = usarPontos && saldoPontos > 0;
-      // CARDAPIO_PUBLICO_VIA_RPC é uma constante literal `true` (src/lib/authMode.js)
-      // — não depende de env/DB, então cardapioViaRpc() é sempre true e o ramo
-      // alternativo era código morto. Removido: o cardápio público (caller anon)
-      // usa exclusivamente a RPC pública pub_solicitar_conta, nunca uma RPC
-      // interna app_* (essas exigem authenticated e nunca recebem EXECUTE de
-      // anon — ver migration 132).
+      // O cardápio público (chamador anônimo) usa só a RPC pública
+      // pub_solicitar_conta, nunca uma RPC interna app_*: essas exigem
+      // authenticated e anon nunca recebe EXECUTE nelas (migration 132). O
+      // ramo alternativo foi removido porque cardapioViaRpc() é sempre true
+      // (CARDAPIO_PUBLICO_VIA_RPC é literal `true` em src/lib/authMode.js, sem
+      // depender de env ou banco).
       const comandas = [...new Set(meusPedidos.map((o) => o.command).filter(Boolean))];
-      await Promise.all(comandas.map((c) => rpcSolicitarContaPublico({ lojaId: loja.id, comanda: c, usarPontos: comPontos })));
-      setMsg({ t: "success", m: comPontos ? "Fechamento solicitado — o caixa vai aplicar seus pontos." : reenvio ? "Solicitação reenviada ao caixa." : "Fechamento solicitado ao caixa." });
-    } catch { setMsg({ t: "error", m: "Erro ao solicitar a conta. Tente novamente." }); }
-    finally { setSolicitando(false); solicitandoRef.current = false; }
+      await Promise.all(
+        comandas.map((comandaConta) =>
+          rpcSolicitarContaPublico({ lojaId: loja.id, comanda: comandaConta, usarPontos: comPontos }),
+        ),
+      );
+      const aviso = comPontos
+        ? "Fechamento solicitado — o caixa vai aplicar seus pontos."
+        : reenvio
+          ? "Solicitação reenviada ao caixa."
+          : "Fechamento solicitado ao caixa.";
+      setMsg({ t: "success", m: aviso });
+    } catch {
+      setMsg({ t: "error", m: "Erro ao solicitar a conta. Tente novamente." });
+    } finally {
+      setSolicitando(false);
+      solicitandoRef.current = false;
+    }
   }
 
   // ── Estados de carregamento/erro ───────────────────────────
@@ -1575,9 +1361,17 @@ export default function CardapioPublico() {
       </div>
     );
   }
-  if (!canalPermitido) return mesaURL
-    ? <CxAvisoTela titulo="QR por mesa indisponível">O QR Code por mesa está disponível nos modos Interno ou Ambos.</CxAvisoTela>
-    : <CxAvisoTela titulo="Cardápio externo indisponível">Esta empresa não habilitou o cardápio digital para o cliente.</CxAvisoTela>;
+  if (!canalPermitido) {
+    return mesaURL ? (
+      <CxAvisoTela titulo="QR por mesa indisponível">
+        O QR Code por mesa está disponível nos modos Interno ou Ambos.
+      </CxAvisoTela>
+    ) : (
+      <CxAvisoTela titulo="Cardápio externo indisponível">
+        Esta empresa não habilitou o cardápio digital para o cliente.
+      </CxAvisoTela>
+    );
+  }
   if (mesaURL && !mesaValida) return <CxAvisoTela titulo="QR Code inválido">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</CxAvisoTela>;
   // Nunca libera o cardápio antes de saber se a mesa está ocupada — evita
   // qualquer flash do cardápio antes do modal de confirmação aparecer.
@@ -1602,12 +1396,13 @@ export default function CardapioPublico() {
     );
   }
 
-  // ── Tela de boas-vindas (QR da mesa / link externo) ──────────
-  // Extraída para src/pages/cardapio/CardapioBoasVindas.jsx (mesmo
-  // comportamento; cores/tipografia agora nos tokens --client-* oficiais).
-  // Condições do pedido: só o que a loja realmente configurou e o banco entrega
-  // ao cardápio público. Sem dado, a célula não aparece.
-  // Dados que a loja escolhe divulgar no cardápio (migration 285). Sem cadastro, nada aparece.
+  // ── Tela de boas-vindas (QR da mesa ou link externo) ──────────
+  // Mora em src/pages/cardapio/CardapioBoasVindas.jsx (cores e tipografia nos
+  // tokens --client-* oficiais).
+  // Condições do pedido: só o que a loja configurou e o banco entrega ao
+  // cardápio público; sem dado, a célula não aparece.
+  // Endereço e telefone são dados que a loja escolhe divulgar (migration
+  // 285); sem cadastro, nada aparece.
   const enderecoDaLoja = String(cfgExt.enderecoLoja || "").trim();
   const telefoneDaLoja = mascararTelefone(String(cfgExt.telefoneLoja || ""));
   const condicoes = !modoExterno ? [] : [
@@ -1642,16 +1437,16 @@ export default function CardapioPublico() {
   }
 
   const minimoFalta = modoExterno && minimoExterno > 0 ? Math.max(0, minimoExterno - totalCart) : 0;
-  // Consumo no local (pedido externo, tipoPedido "local"): o cliente paga só
-  // no fechamento da conta — não faz sentido exigir PIX/cartão/dinheiro no
-  // ato do pedido (o pedido nem está "pago", só fica em aberto até o caixa
-  // fechar). Vale só para modoExterno+local; mesa (QR) e retirada/entrega
-  // continuam exigindo a escolha normalmente, sem mudança de comportamento.
-  // Acesso interno (mesa/QR) paga no caixa — não escolhe forma no app. Só o
-  // canal externo (entrega/retirada) pede a forma de pagamento agora; consumo
-  // no local também paga só no fechamento.
+  // Quando a forma de pagamento é exigida já no pedido:
+  //  - mesa (QR) paga no caixa e não escolhe forma no app;
+  //  - consumo no local (pedido externo com tipoPedido "local") paga só no
+  //    fechamento da conta, então exigir PIX, cartão ou dinheiro no ato não faz
+  //    sentido (o pedido nem está "pago", só fica em aberto até o caixa
+  //    fechar);
+  //  - só o canal externo de retirada ou entrega pede a forma agora.
   const exigePagamentoAgora = modoExterno && tipoPedido !== "local" && formasPagto.length > 0;
-  const pagtoOk = !exigePagamentoAgora || (formasPagto.length > 0 && formasPagto.some((f) => f.id === formaPagto));
+  const pagtoOk =
+    !exigePagamentoAgora || (formasPagto.length > 0 && formasPagto.some((f) => f.id === formaPagto));
   const podeEnviar = cart.length > 0 && pagtoOk && !bloqueioHorario && (!modoExterno || (
     aceitaExterno && opcoesEntrega.length > 0 && opcoesEntrega.some((o) => o.id === tipoPedido) && minimoFalta <= 0
   ));
@@ -1760,7 +1555,7 @@ export default function CardapioPublico() {
   return (
     <div ref={raizRef} data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full overflow-x-clip bg-[var(--client-background)] text-[var(--client-text-primary)]" style={{ minHeight: "100dvh", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
       <div className="cx cx-menu">
-        {/* Sentinela do topo — quem rola é #root, não a window. */}
+        {/* Sentinela do topo: quem rola é #root, não a window. */}
         <div ref={topoRef} aria-hidden="true" style={{ scrollMarginTop: 0 }} />
 
         {/* Topo azul: identidade + status. No celular/tablet rola junto com a
@@ -1818,10 +1613,20 @@ export default function CardapioPublico() {
         {!ehDesktop && cats.length > 0 && (
           <nav ref={catBarRef} aria-label="Categorias" className="cx-cats">
             <div ref={catScrollRef} className="cx-cats-rolo cx-noscroll">
-              {cats.map((c) => { const ativo = catAtivaId === c.id;
+              {cats.map((categoria) => {
+                const ativo = catAtivaId === categoria.id;
                 return (
-                  <button key={c.id} type="button" ref={(el) => (chipRefs.current[c.id] = el)} onClick={() => selecionarCategoria(c.id)}
-                    aria-current={ativo ? "true" : undefined} aria-pressed={ativo} className={`cx-chip ${ativo ? "cx-on" : ""}`}>{c.nome}</button>
+                  <button
+                    key={categoria.id}
+                    type="button"
+                    ref={refDoChip(categoria.id)}
+                    onClick={() => selecionarCategoria(categoria.id)}
+                    aria-current={ativo ? "true" : undefined}
+                    aria-pressed={ativo}
+                    className={`cx-chip ${ativo ? "cx-on" : ""}`}
+                  >
+                    {categoria.nome}
+                  </button>
                 );
               })}
             </div>
@@ -1833,10 +1638,20 @@ export default function CardapioPublico() {
           {ehDesktop && (
             <nav aria-label="Categorias" className="cx-catnav cx-noscroll">
               <p className="cx-catnav-titulo">CATEGORIAS</p>
-              {cats.map((c) => { const ativo = catAtivaId === c.id;
+              {cats.map((categoria) => {
+                const ativo = catAtivaId === categoria.id;
                 return (
-                  <button key={c.id} type="button" onClick={() => selecionarCategoria(c.id)} aria-current={ativo ? "true" : undefined} aria-pressed={ativo}
-                    className={`cx-cat ${ativo ? "cx-on" : ""}`}>{c.nome}<span>{qtdPorCategoria[c.id]}</span></button>
+                  <button
+                    key={categoria.id}
+                    type="button"
+                    onClick={() => selecionarCategoria(categoria.id)}
+                    aria-current={ativo ? "true" : undefined}
+                    aria-pressed={ativo}
+                    className={`cx-cat ${ativo ? "cx-on" : ""}`}
+                  >
+                    {categoria.nome}
+                    <span>{qtdPorCategoria[categoria.id]}</span>
+                  </button>
                 );
               })}
             </nav>
@@ -1882,7 +1697,7 @@ export default function CardapioPublico() {
 
             {/* Destaques da casa — também é a primeira "categoria" da navegação. */}
             {!termoBusca && destaquesCasa.length > 0 && (
-              <section ref={(el) => (secRefs.current[CATEGORIA_DESTAQUES] = el)} data-cat-id={CATEGORIA_DESTAQUES} aria-labelledby="cx-t-destaques" style={{ scrollMarginTop: margemRolagem }}>
+              <section ref={refDaSecao(CATEGORIA_DESTAQUES)} data-cat-id={CATEGORIA_DESTAQUES} aria-labelledby="cx-t-destaques" style={{ scrollMarginTop: margemRolagem }}>
                 <h2 id="cx-t-destaques" className="cx-display cx-titulo-sec">Destaques da casa</h2>
                 <div className="cx-destaques cx-noscroll">
                   {destaquesCasa.map((item) => {
@@ -1913,7 +1728,7 @@ export default function CardapioPublico() {
               <p className="cx-vazio">{termoBusca ? `Nenhum item encontrado para “${busca.trim()}”.` : "Nenhum produto disponível."}</p>
             )}
             {gruposVisiveis.map((g) => (
-              <section key={g.id} ref={(el) => (secRefs.current[g.id] = el)} id={`cat-${g.id}`} data-cat-id={g.id} className="cx-cat-sec" style={{ scrollMarginTop: margemRolagem }}>
+              <section key={g.id} ref={refDaSecao(g.id)} id={`cat-${g.id}`} data-cat-id={g.id} className="cx-cat-sec" style={{ scrollMarginTop: margemRolagem }}>
                 <div className="cx-cat-cab">
                   <h2 className="cx-display cx-cat-nome">{g.nome}</h2>
                   <span className="cx-cat-qtd">{g.produtos.length} {g.produtos.length === 1 ? "item" : "itens"}</span>
@@ -1996,8 +1811,17 @@ export default function CardapioPublico() {
 
       {/* Confirmações do carrinho: remover item, desfazer combo e limpar tudo */}
       {itemRemover && (
-        <CxDialogo titulo="Remover item?" perigo rotuloCancelar="Manter item" rotuloConfirmar="Remover"
-          onCancelar={() => setItemRemover(null)} onConfirmar={() => { removerItem(itemRemover._uid); setItemRemover(null); }}>
+        <CxDialogo
+          titulo="Remover item?"
+          perigo
+          rotuloCancelar="Manter item"
+          rotuloConfirmar="Remover"
+          onCancelar={() => setItemRemover(null)}
+          onConfirmar={() => {
+            removerItem(itemRemover._uid);
+            setItemRemover(null);
+          }}
+        >
           <b>{itemRemover.quantity}× {itemRemover.name}</b> será removido do seu pedido.
         </CxDialogo>
       )}
@@ -2014,9 +1838,9 @@ export default function CardapioPublico() {
         </CxDialogo>
       )}
 
-      {/* Confirmação ao solicitar (ou reenviar) o fechamento da conta ao caixa —
-          esta ação só AVISA o caixa; não marca a conta como paga nem gera
-          baixa financeira (isso só acontece de verdade no caixa). */}
+      {/* Confirmação ao solicitar (ou reenviar) o fechamento da conta. Esta
+          ação só AVISA o caixa: não marca a conta como paga nem dá baixa
+          financeira, o que só acontece de verdade no caixa. */}
       {confirmarFechamento && (
         <CxDialogo titulo={contaSolicitada ? "Reenviar solicitação ao caixa?" : "Solicitar fechamento da conta?"}
           rotuloCancelar="Continuar consumindo" rotuloConfirmar={contaSolicitada ? "Reenviar" : "Solicitar"}
@@ -2134,6 +1958,7 @@ function CardapioSkeleton() {
 // Linha do tempo do status do pedido — recebido → (cozinha / bar) → mesa → entregue
 // Linha do tempo operacional foi extraída para
 // src/components/cardapio/LinhaTempoOperacional.jsx.
-// Indicador compacto de progresso — Pedido → Identificação → Confirmação
-// (nunca "Pagamento": ele pode nem existir, ver regra do consumo local).
-// Não depende só de cor: número/check + rótulo sempre visíveis.
+// Indicador compacto de progresso: Pedido → Identificação → Confirmação.
+// Nunca inclui "Pagamento", que pode nem existir (ver a regra do consumo
+// local). Não depende só de cor: número ou check e o rótulo ficam sempre
+// visíveis.

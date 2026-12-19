@@ -1,10 +1,37 @@
-import { cloneElement, forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { Plus, Printer, Search, X, Scale } from "lucide-react";
+// Pacotes externos
+import {
+  cloneElement,
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import {
+  Plus,
+  Printer,
+  Search,
+  X,
+  Scale,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { pedidoCombinaBusca } from "../../lib/numeroPedido";
-import { ehBuscaPorNumero, pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
+import {
+  ehBuscaPorNumero,
+  pedidoCombinaBuscaCompleta,
+} from "../../lib/buscaPedido";
 import { mascaraTelefone } from "../../lib/masks";
 import { parciaisDaConta } from "../../lib/contaParcial";
-import { categoriaDaConta, combinaBusca, contaCombinaNumero, formatCurrency, tempoAbertoISO, textoBuscaConta } from "./pdvHelpers";
+
+// Módulos do PDV
+import {
+  categoriaDaConta,
+  combinaBusca,
+  contaCombinaNumero,
+  formatCurrency,
+  tempoAbertoISO,
+  textoBuscaConta,
+} from "./pdvHelpers";
 
 /**
  * Coluna esquerda reescrita (mockup enviado pelo usuário): uma LISTA ÚNICA de
@@ -95,8 +122,8 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
       <h2 className="sr-only">Localizar pedido</h2>
       <form
         className="flex shrink-0 items-center"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(evento) => {
+          evento.preventDefault();
           onBuscar?.();
         }}
       >
@@ -107,7 +134,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             id="pdv-busca-global"
             ref={buscaInputRef}
             value={busca}
-            onChange={(e) => onBuscaChange?.(e.target.value)}
+            onChange={(evento) => onBuscaChange?.(evento.target.value)}
             placeholder="Pedido Nº, mesa, comanda ou cliente…"
             title="Localizar pedido (F2)"
             className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"

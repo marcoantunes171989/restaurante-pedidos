@@ -1,9 +1,28 @@
 // Central de Ajuda do PDV: índice, busca e o manual em PDF (pela impressão do navegador).
 // O texto vem de pdvDocumentacao.js, já com os dados da loja; aqui só se monta a tela e o impresso.
-import { useMemo, useRef, useState } from "react";
-import { FileDown, Lightbulb, Search, TriangleAlert } from "lucide-react";
+
+// Pacotes externos
+import {
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  FileDown,
+  Lightbulb,
+  Search,
+  TriangleAlert,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import ModalCentral from "../../components/ModalCentral.jsx";
-import { PDV_DOC_ATUALIZADO_EM, PDV_DOC_VERSAO, secoesDocumentacao } from "./pdvDocumentacao";
+
+// Módulos do PDV
+import {
+  PDV_DOC_ATUALIZADO_EM,
+  PDV_DOC_VERSAO,
+  secoesDocumentacao,
+} from "./pdvDocumentacao";
 import { imprimirManual } from "./pdvAjudaImpressao";
 
 const textoCorrido = "text-[13px] leading-relaxed text-[var(--pp-text-body)]";
@@ -63,7 +82,7 @@ function BarraDeAcoes({ busca, aoBuscar, aoGerarPdf }) {
         <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
         <input
           value={busca}
-          onChange={(e) => aoBuscar(e.target.value)}
+          onChange={(evento) => aoBuscar(evento.target.value)}
           placeholder="Buscar na ajuda…"
           aria-label="Buscar na ajuda"
           className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-9 pr-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"

@@ -5,10 +5,15 @@
 //   GET     relatório das visitas, só para o Super Admin.
 //   DELETE  apaga um registro, só para o Super Admin.
 
+// Respostas sempre em JSON e sem cache.
+const CABECALHOS_DA_RESPOSTA = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
 function responder(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
   res.end(JSON.stringify(corpo));
 }
 
@@ -84,16 +89,21 @@ async function ehSuperAdmin(req) {
 
 // ───────────── gravação (POST) ─────────────
 
-const gravarNoBanco = (corpo) => fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?on_conflict=session_id`, {
-  method: "POST",
-  headers: {
-    apikey: chaveDeServico(),
-    authorization: `Bearer ${chaveDeServico()}`,
-    "content-type": "application/json",
-    prefer: "resolution=merge-duplicates,return=minimal",
-  },
-  body: JSON.stringify(corpo),
-});
+const COLUNAS_DA_VISITA = "id,visitor_id,session_id,path,referrer,ip_address,city,state,country,device_type,device_name,os,browser,browser_version,screen_width,screen_height,created_at,started_at,last_seen_at,ended_at,duration_seconds";
+
+// Grava (ou atualiza, pela session_id) uma linha em tab_landing_visits.
+function gravarNoBanco(linha) {
+  return fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?on_conflict=session_id`, {
+    method: "POST",
+    headers: {
+      apikey: chaveDeServico(),
+      authorization: `Bearer ${chaveDeServico()}`,
+      "content-type": "application/json",
+      prefer: "resolution=merge-duplicates,return=minimal",
+    },
+    body: JSON.stringify(linha),
+  });
+}
 
 // Heartbeat e fim da visita: atualizam a última atividade e a duração (no
 // máximo um dia). O fim também grava a hora em que terminou.
@@ -112,6 +122,9 @@ async function atualizarVisita(acao, sessionId, corpo) {
   return resposta.ok ? { ok: true } : registrarFalha("heartbeat", resposta);
 }
 
+const CABECALHO_REGIAO = "x-vercel-ip-country-region";
+const CABECALHO_PAIS = "x-vercel-ip-country";
+
 async function iniciarVisita(req, sessionId, corpo) {
   const inicio = dataValida(corpo.startedAt, new Date().toISOString());
   const cidade = req.headers["x-vercel-ip-city"];
@@ -122,8 +135,8 @@ async function iniciarVisita(req, sessionId, corpo) {
     referrer: clean(corpo.referrer, 500),
     ip_address: ipDoVisitante(req),
     city: clean(cidade ? decodeURIComponent(cidade) : null, 120),
-    state: clean(req.headers["x-vercel-ip-country-region"], 80),
-    country: clean(req.headers["x-vercel-ip-country"], 8),
+    state: clean(req.headers[CABECALHO_REGIAO], 80),
+    country: clean(req.headers[CABECALHO_PAIS], 8),
     device_type: clean(corpo.deviceType, 40),
     device_name: clean(corpo.deviceName, 120),
     os: clean(corpo.os, 80),
@@ -188,7 +201,7 @@ async function relatorioDeVisitas(req, res) {
   const pagina = Math.max(1, Number(req.query?.page) || 1);
 
   const consulta = new URLSearchParams({
-    select: "id,visitor_id,session_id,path,referrer,ip_address,city,state,country,device_type,device_name,os,browser,browser_version,screen_width,screen_height,created_at,started_at,last_seen_at,ended_at,duration_seconds",
+    select: COLUNAS_DA_VISITA,
     created_at: `gte.${inicio.toISOString()}`,
     order: "created_at.desc",
     limit: String(LIMITE_DE_LINHAS),
@@ -254,6 +267,10 @@ async function relatorioDeVisitas(req, res) {
   const exportarTudo = String(req.query?.export || "") === "1";
   const deslocamento = (pagina - 1) * TAMANHO_DA_PAGINA;
   const somaDasDuracoes = duracoes.reduce((soma, valor) => soma + valor, 0);
+  const opcoesDeFiltro = {
+    devices: valoresUnicosOrdenados(linhasDoPeriodo, "device_type"),
+    browsers: valoresUnicosOrdenados(linhasDoPeriodo, "browser"),
+  };
 
   return responder(res, 200, {
     total: visitas.length,
@@ -274,10 +291,7 @@ async function relatorioDeVisitas(req, res) {
     byDay: [...visitasPorDia.entries()]
       .map(([date, value]) => ({ date, value }))
       .sort((a, b) => a.date.localeCompare(b.date)),
-    filterOptions: {
-      devices: valoresUnicosOrdenados(linhasDoPeriodo, "device_type"),
-      browsers: valoresUnicosOrdenados(linhasDoPeriodo, "browser"),
-    },
+    filterOptions: opcoesDeFiltro,
     visits: exportarTudo ? visitas : visitas.slice(deslocamento, deslocamento + TAMANHO_DA_PAGINA),
     page: pagina,
     pageSize: TAMANHO_DA_PAGINA,
@@ -289,9 +303,9 @@ async function relatorioDeVisitas(req, res) {
 // ───────────── exclusão (DELETE) ─────────────
 
 async function apagarRegistro(req, res) {
-  const id = clean(req.query?.id, 80);
-  if (!id) return responder(res, 400, { error: "Registro inválido." });
-  const resposta = await fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?id=eq.${encodeURIComponent(id)}`, {
+  const registroId = clean(req.query?.id, 80);
+  if (!registroId) return responder(res, 400, { error: "Registro inválido." });
+  const resposta = await fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?id=eq.${encodeURIComponent(registroId)}`, {
     method: "DELETE",
     headers: { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}`, prefer: "return=minimal" },
   });
@@ -302,19 +316,23 @@ async function apagarRegistro(req, res) {
 
 // ───────────── entrada da função ─────────────
 
+// Corpo da requisição como objeto: aceita objeto pronto ou texto JSON; o resto vira {}.
+function lerCorpoDaVisita(req) {
+  let corpo = req.body;
+  if (typeof corpo === "string") {
+    try {
+      corpo = JSON.parse(corpo);
+    } catch {
+      corpo = {};
+    }
+  }
+  return corpo || {};
+}
+
 export default async function handler(req, res) {
   if (req.method === "POST") {
     if (!chaveDeServico() || !urlDoSupabase()) return responder(res, 202, { ok: false, skipped: true });
-    let corpo = req.body;
-    if (typeof corpo === "string") {
-      try {
-        corpo = JSON.parse(corpo);
-      } catch {
-        corpo = {};
-      }
-    }
-    corpo = corpo || {};
-    const resultado = await gravarVisita(req, corpo).catch(() => ({ ok: false, code: "unexpected_error" }));
+    const resultado = await gravarVisita(req, lerCorpoDaVisita(req)).catch(() => ({ ok: false, code: "unexpected_error" }));
     return responder(res, 202, resultado);
   }
 

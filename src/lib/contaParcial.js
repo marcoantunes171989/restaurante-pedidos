@@ -116,42 +116,54 @@ export function itensDaSelecao(abertos = [], selecao = {}, valorCobrado = 0) {
 }
 
 /**
- * Produtos pagos numa parte de "Dividir a conta": leva cada item escolhido (inteiro ou a fração)
- * para o que ainda está em aberto, no mesmo formato gravado por itensDaSelecao.
+ * Itens pagos numa parte de "Dividir a conta". Cada item escolhido (inteiro ou
+ * fração) é abatido do que ainda está em aberto, e o resultado sai no mesmo
+ * formato que itensDaSelecao grava.
  * `escolhidos` = [{ pedidoId, nome, preco, qtd }].
  */
 export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) {
+  // key da linha em aberto -> quanto dela já foi separado para esta parte.
   const selecao = {};
-  escolhidos.forEach((e) => {
-    let falta = Number(e.qtd) || 0;
-    abertos
-      .filter((l) => l.nome === e.nome && centavos(l.preco) === centavos(e.preco))
-      .sort((a, b) => (b.pedidoId === e.pedidoId) - (a.pedidoId === e.pedidoId))
-      .forEach((l) => {
-        const usa = Math.min(falta, l.qtdAberta - (selecao[l.key] || 0));
-        if (usa <= 0) return;
-        selecao[l.key] = (selecao[l.key] || 0) + usa;
-        falta -= usa;
-      });
-  });
+
+  for (const escolhido of escolhidos) {
+    let faltaSeparar = Number(escolhido.qtd) || 0;
+    // Linhas do mesmo produto e preço; as do próprio pedido vêm primeiro.
+    const candidatas = abertos
+      .filter((linha) => linha.nome === escolhido.nome && centavos(linha.preco) === centavos(escolhido.preco))
+      .sort((a, b) => (b.pedidoId === escolhido.pedidoId) - (a.pedidoId === escolhido.pedidoId));
+
+    for (const linha of candidatas) {
+      const separado = selecao[linha.key] || 0;
+      const disponivel = linha.qtdAberta - separado;
+      const usa = Math.min(faltaSeparar, disponivel);
+      if (usa <= 0) continue;
+      selecao[linha.key] = separado + usa;
+      faltaSeparar -= usa;
+    }
+  }
+
   return itensDaSelecao(abertos, selecao, valorCobrado);
 }
 
 /**
- * Quanto de cada linha da tela ({ orderId, name, price, quantity }) ainda está em aberto. O demonstrativo
- * soma o mesmo produto do pedido; aqui o pago abate primeiro as linhas lançadas antes.
+ * Quanto de cada linha da tela ({ orderId, name, price, quantity }) ainda está
+ * em aberto. O demonstrativo soma o mesmo produto do pedido; aqui o que foi
+ * pago abate primeiro as linhas lançadas antes (a varredura vai do fim para o
+ * começo, então as últimas linhas só ficam em aberto se sobrar quantidade).
  */
 export function abertoPorLinha(linhas = [], abertos = []) {
-  const resta = new Map(abertos.map((l) => [l.key, l.qtdAberta]));
-  const saida = linhas.map(() => 0);
-  for (let i = linhas.length - 1; i >= 0; i--) {
-    const it = linhas[i];
-    const chave = `${it.orderId}|${it.name}|${centavos(it.price)}`;
-    const usa = Math.min(Number(it.quantity) || 0, resta.get(chave) || 0);
-    saida[i] = qtd4(usa);
-    resta.set(chave, (resta.get(chave) || 0) - usa);
+  const restante = new Map(abertos.map((linha) => [linha.key, linha.qtdAberta]));
+  const emAberto = linhas.map(() => 0);
+
+  for (let indice = linhas.length - 1; indice >= 0; indice--) {
+    const linha = linhas[indice];
+    const chave = `${linha.orderId}|${linha.name}|${centavos(linha.price)}`;
+    const disponivel = restante.get(chave) || 0;
+    const usa = Math.min(Number(linha.quantity) || 0, disponivel);
+    emAberto[indice] = qtd4(usa);
+    restante.set(chave, disponivel - usa);
   }
-  return saida;
+  return emAberto;
 }
 
 const MENSAGENS = [

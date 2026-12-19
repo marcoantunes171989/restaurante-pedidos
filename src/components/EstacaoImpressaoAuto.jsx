@@ -1,40 +1,41 @@
-import { imprimirFilaProducao } from "../pages/pdv/pdvCuponsTermicos";
 import { useEffect, useRef } from "react";
+import { imprimirFilaProducao } from "../pages/pdv/pdvCuponsTermicos";
 
-// Intervalo entre uma comanda e a próxima: pop-ups em sequência são bloqueados pelo navegador.
-const INTERVALO_MS = 400;
-const FALHA_POPUP = "Falha na impressão automática (pop-up bloqueado ou cancelado). Reimprima no painel.";
-const FALHA_INESPERADA = "Erro inesperado na impressão automática.";
+// Intervalo entre uma comanda e a seguinte: o navegador bloqueia pop-ups em sequência.
+const PAUSA_ENTRE_COMANDAS_MS = 400;
+const MSG_POPUP_BLOQUEADO = "Falha na impressão automática (pop-up bloqueado ou cancelado). Reimprima no painel.";
+const MSG_ERRO_INESPERADO = "Erro inesperado na impressão automática.";
 
-const semAcao = async () => {};
-const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const nadaAFazer = async () => {};
+const aguardar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Imprime uma comanda e grava na fila o que aconteceu.
-async function processarJob(job, lojaInfo, atualizar) {
+// Uma comanda só entra na fila se estiver pendente, com impressão automática
+// ligada e ainda não tiver sido pega por esta tela.
+const deveImprimirSozinha = (job, jaAssumidas) =>
+  job.status === "pendente" && job.impressaoAuto !== false && !jaAssumidas.has(job.id);
+
+// Imprime uma comanda e registra na fila o que aconteceu (impresso ou erro).
+async function imprimirEAtualizar(job, lojaInfo, atualizarStatus) {
   const tentativas = (job.tentativas || 0) + 1;
-  const registrarErro = (erroMsg) => atualizar(job.id, { status: "erro", erroMsg, tentativas, precisaIntervencao: true });
+  const marcarErro = (erroMsg) => atualizarStatus(job.id, { status: "erro", erroMsg, tentativas, precisaIntervencao: true });
 
   try {
-    if (await imprimirFilaProducao(job, { lojaInfo })) {
-      await atualizar(job.id, { status: "impresso", tentativas, precisaIntervencao: false });
-    } else {
-      await registrarErro(FALHA_POPUP);
-    }
+    const imprimiu = await imprimirFilaProducao(job, { lojaInfo });
+    if (imprimiu) await atualizarStatus(job.id, { status: "impresso", tentativas, precisaIntervencao: false });
+    else await marcarErro(MSG_POPUP_BLOQUEADO);
   } catch (erro) {
-    await registrarErro(erro?.message || FALHA_INESPERADA);
+    await marcarErro(erro?.message || MSG_ERRO_INESPERADO);
   }
 }
 
-const aguardaImpressaoAuto = (job, assumidas) =>
-  job.status === "pendente" && job.impressaoAuto !== false && !assumidas.has(job.id);
-
-// Estação silenciosa: imprime no navegador desta máquina as filas pendentes com
-// impressão automática e atualiza o status. Fica montada na Operação / Cozinha.
+// Estação silenciosa: imprime no navegador desta máquina as filas pendentes
+// com impressão automática e atualiza o status. Fica montada na Operação e na
+// Cozinha.
 const EstacaoImpressaoAuto = ({
   impressoes = [],
   lojaInfo = null,
   ativo = true,
-  onAtualizarStatus = semAcao,
+  onAtualizarStatus = nadaAFazer,
 }) => {
   // Comandas que esta tela já pegou: cada uma é tentada uma vez só.
   const assumidasRef = useRef(new Set());
@@ -42,20 +43,20 @@ const EstacaoImpressaoAuto = ({
   useEffect(() => {
     if (!ativo) return undefined;
     const assumidas = assumidasRef.current;
-    const fila = (impressoes || []).filter((job) => aguardaImpressaoAuto(job, assumidas));
-    if (fila.length === 0) return undefined;
+    const pendentes = (impressoes || []).filter((job) => deveImprimirSozinha(job, assumidas));
+    if (pendentes.length === 0) return undefined;
 
-    let interrompido = false;
+    let cancelado = false;
     (async () => {
-      for (const [posicao, job] of fila.entries()) {
-        if (interrompido) return;
+      for (const [posicao, job] of pendentes.entries()) {
+        if (cancelado) return;
         assumidas.add(job.id);
-        if (posicao > 0) await esperar(INTERVALO_MS);
-        await processarJob(job, lojaInfo, onAtualizarStatus);
+        if (posicao > 0) await aguardar(PAUSA_ENTRE_COMANDAS_MS);
+        await imprimirEAtualizar(job, lojaInfo, onAtualizarStatus);
       }
     })();
 
-    return () => { interrompido = true; };
+    return () => { cancelado = true; };
   }, [impressoes, ativo, lojaInfo, onAtualizarStatus]);
 
   return null;

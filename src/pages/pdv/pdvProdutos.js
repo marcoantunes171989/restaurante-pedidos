@@ -1,5 +1,11 @@
 // Lançar produto no caixa: numa conta aberta (ou na comanda, depois do comprovante) e em venda nova.
-import { chaveConta, itemDeProduto, itemPorPeso } from "./pdvHelpers";
+
+// Módulos do PDV
+import {
+  chaveConta,
+  itemDeProduto,
+  itemPorPeso,
+} from "./pdvHelpers";
 
 /**
  * Coloca o item na lista: soma na linha igual (mesmo nome e preço, sem observação) ou cria outra.

@@ -1,5 +1,7 @@
 // Agrupa os estados simples do caixa por assunto. Cada hook devolve os mesmos pares
 // valor/setter que antes ficavam soltos em CashierPdv (os setters continuam estáveis).
+
+// Pacotes externos
 import { useState } from "react";
 
 const STATUS_CUPOM_VAZIO = { status: "vazio" };

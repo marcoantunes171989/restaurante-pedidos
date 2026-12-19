@@ -16,10 +16,15 @@ const supabaseUrl = () => lerEnv("SUPABASE_URL", "VITE_SUPABASE_URL");
 const anonKey = () => lerEnv("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY");
 const serviceKey = () => lerEnv("SUPABASE_SERVICE_ROLE_KEY");
 
+// Respostas sempre em JSON e sem cache.
+const CABECALHOS_DA_RESPOSTA = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
 function responder(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
   res.end(JSON.stringify(corpo));
 }
 
@@ -47,8 +52,8 @@ const escaparIlike = (texto) => texto.replace(/[\\%_*]/g, "\\$&");
 
 // GET que devolve o JSON, ou null se o Supabase não respondeu 2xx.
 async function lerJson(url, headers) {
-  const r = await fetch(url, { headers });
-  return r.ok ? r.json() : null;
+  const resposta = await fetch(url, { headers });
+  return resposta.ok ? resposta.json() : null;
 }
 
 // O usuário do cadastro pode administrar? Só lê flags de acesso (nada sensível).
@@ -60,24 +65,24 @@ function podeAdministrar(linha) {
 
 async function operadorAdmin(req) {
   const token = tokenDoBearer(req);
-  // apikey só precisa ser válida (o Bearer identifica o usuário) — usa service
-  // role para não depender da anon key no runtime da função.
+  // O apikey só precisa ser válido (quem identifica o usuário é o Bearer); a chave de
+  // serviço evita depender da chave anônima no ambiente da função.
   const apikey = serviceKey() || anonKey();
   const url = supabaseUrl();
   if (!token || !apikey || !url) return false;
   try {
-    const usuario = await lerJson(`${url}/auth/v1/user`, { apikey, authorization: `Bearer ${token}` });
-    if (!usuario) return false;
-    const email = String(usuario?.email || "").trim().toLowerCase();
+    const sessao = await lerJson(`${url}/auth/v1/user`, { apikey, authorization: `Bearer ${token}` });
+    if (!sessao) return false;
+    const email = String(sessao?.email || "").trim().toLowerCase();
     if (!email) return false;
-    const filtro = `email=ilike.${encodeURIComponent(escaparIlike(email))}`;
+    const filtroEmail = `email=ilike.${encodeURIComponent(escaparIlike(email))}`;
     const chave = serviceKey();
-    const linhas = await lerJson(
-      `${url}/rest/v1/tab_usuarios?${filtro}&select=ativo,super_admin,ids_acesso,perfil&limit=1`,
+    const cadastro = await lerJson(
+      `${url}/rest/v1/tab_usuarios?${filtroEmail}&select=ativo,super_admin,ids_acesso,perfil&limit=1`,
       { apikey: chave, authorization: `Bearer ${chave}`, accept: "application/json" },
     );
-    if (!linhas) return false;
-    return podeAdministrar(Array.isArray(linhas) ? linhas[0] : null);
+    if (!cadastro) return false;
+    return podeAdministrar(Array.isArray(cadastro) ? cadastro[0] : null);
   } catch {
     return false;
   }
@@ -97,21 +102,22 @@ function adminApiReachable() {
   const chave = serviceKey();
   if (!chave || !url) return false;
   return sondar(async () => {
-    const r = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1`, {
+    const resposta = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1`, {
       headers: { apikey: chave, authorization: `Bearer ${chave}` },
     });
-    return r.ok; // 401/403 (chave inválida) → false
+    return resposta.ok; // 401/403 (chave inválida) → false
   });
 }
 
 function databaseRpcReachable() {
-  // Chama app_validar_login com credencial inexistente: reachable se HTTP ok
-  // (retorna {ok:false}). Se o crypt/search_path estiver quebrado, a RPC dá 500.
+  // Chama app_validar_login com uma credencial que não existe: a RPC está alcançável se
+  // o HTTP vier ok (com {ok:false}). Se crypt ou search_path estiverem quebrados, dá 500.
   const url = supabaseUrl();
   const chave = serviceKey() || anonKey();
   if (!url || !chave) return false;
+  const credencialInexistente = { p_email: "health-check@invalido.local", p_senha: "x-health-check-x" };
   return sondar(async () => {
-    const r = await fetch(`${url}/rest/v1/rpc/app_validar_login`, {
+    const resposta = await fetch(`${url}/rest/v1/rpc/app_validar_login`, {
       method: "POST",
       headers: {
         apikey: chave,
@@ -119,9 +125,9 @@ function databaseRpcReachable() {
         "content-type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify({ p_email: "health-check@invalido.local", p_senha: "x-health-check-x" }),
+      body: JSON.stringify(credencialInexistente),
     });
-    return r.ok;
+    return resposta.ok;
   });
 }
 
@@ -141,12 +147,13 @@ export default async function handler(req, res) {
 
   const serviceRoleConfigured = !!serviceKey();
   const [adminApi, dbRpc] = await Promise.all([adminApiReachable(), databaseRpcReachable()]);
+  const tudoOk = serviceRoleConfigured && adminApi && dbRpc;
 
   return responder(res, 200, {
     serviceRoleConfigured,
     serviceRoleFormat: serviceRoleFormat(),
     adminApiReachable: adminApi,
     databaseRpcReachable: dbRpc,
-    status: serviceRoleConfigured && adminApi && dbRpc ? "healthy" : "degraded",
+    status: tudoOk ? "healthy" : "degraded",
   });
 }

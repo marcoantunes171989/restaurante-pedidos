@@ -1,36 +1,47 @@
 import { CATEGORIA_ACCENT } from "./accountStatusColors";
 
-// Filtros do Caixa. O selecionado é petróleo com texto branco; o ponto colorido é pista extra,
-// o rótulo continua obrigatório.
-const FILTROS = Object.entries({ todas: "Todas", aguardando: "Aguardando", em_aberto: "Em aberto", pago: "Pagas" });
+// Filtros do Caixa. O selecionado é petróleo com texto branco; o ponto
+// colorido é só uma pista extra, e o rótulo continua obrigatório.
+const FILTROS_DO_CAIXA = [
+  ["todas", "Todas"],
+  ["aguardando", "Aguardando"],
+  ["em_aberto", "Em aberto"],
+  ["pago", "Pagas"],
+];
 
-export default function CashierStatusFilters({ filtro, onFiltro, counts }) {
-  return (
-    <div role="tablist" aria-label="Filtro de contas" className="flex flex-wrap items-center gap-2">
-      {FILTROS.map(([chave, rotulo]) => (
-        <Filtro key={chave} rotulo={rotulo} cor={CATEGORIA_ACCENT[chave]} ativo={filtro === chave}
-          quantidade={counts[chave] ?? 0} onClick={() => onFiltro(chave)} />
-      ))}
-    </div>
-  );
-}
-
-function Filtro({ rotulo, cor, ativo, quantidade, onClick }) {
+function BotaoDeFiltro({ rotulo, cor, ativo, quantidade, aoClicar }) {
+  const estilo = ativo
+    ? "border-transparent btn-petroleo text-white"
+    : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]";
+  const estiloContador = ativo ? "bg-white/20 text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
   return (
     <button
       type="button"
       role="tab"
       aria-selected={ativo}
-      onClick={onClick}
-      className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] ${
-        ativo
-          ? "border-transparent btn-petroleo text-white"
-          : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
-      }`}
+      onClick={aoClicar}
+      className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] ${estilo}`}
     >
       {cor && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: ativo ? "#FFFFFF" : cor }} />}
       <span>{rotulo}</span>
-      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${ativo ? "bg-white/20 text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{quantidade}</span>
+      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${estiloContador}`}>{quantidade}</span>
     </button>
+  );
+}
+
+export default function CashierStatusFilters({ filtro, onFiltro, counts }) {
+  return (
+    <div role="tablist" aria-label="Filtro de contas" className="flex flex-wrap items-center gap-2">
+      {FILTROS_DO_CAIXA.map(([chave, rotulo]) => (
+        <BotaoDeFiltro
+          key={chave}
+          rotulo={rotulo}
+          cor={CATEGORIA_ACCENT[chave]}
+          ativo={filtro === chave}
+          quantidade={counts[chave] ?? 0}
+          aoClicar={() => onFiltro(chave)}
+        />
+      ))}
+    </div>
   );
 }

@@ -1,6 +1,11 @@
 // Manual do PDV impresso: capa, índice numerado e todos os tópicos.
 // Abre uma janela e chama a impressão; o PDF sai pelo "Salvar como PDF" do navegador.
-import { PDV_DOC_ATUALIZADO_EM, PDV_DOC_VERSAO } from "./pdvDocumentacao";
+
+// Módulos do PDV
+import {
+  PDV_DOC_ATUALIZADO_EM,
+  PDV_DOC_VERSAO,
+} from "./pdvDocumentacao";
 
 const escapar = (valor) => String(valor ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

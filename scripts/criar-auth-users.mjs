@@ -17,22 +17,30 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-// Carrega scripts/.env (NÃO versionado) se existir — facilita rodar sem mexer no shell.
-(() => {
+const LINHA_DE_VARIAVEL = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/;
+const ASPAS_NAS_PONTAS = /^["']|["']$/g;
+
+// Carrega scripts/.env (fora do git), se existir, sem sobrescrever o que o ambiente
+// já definiu. Assim dá para rodar sem mexer no shell.
+function carregarVariaveisLocais() {
   try {
-    const aqui = dirname(fileURLToPath(import.meta.url));
-    const txt = readFileSync(join(aqui, ".env"), "utf8");
-    for (const linha of txt.split(/\r?\n/)) {
-      const m = linha.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    const pastaDoScript = dirname(fileURLToPath(import.meta.url));
+    const conteudo = readFileSync(join(pastaDoScript, ".env"), "utf8");
+    for (const linha of conteudo.split(/\r?\n/)) {
+      const encontrada = linha.match(LINHA_DE_VARIAVEL);
+      if (!encontrada) continue;
+      const [, nome, valorBruto] = encontrada;
+      if (!process.env[nome]) process.env[nome] = valorBruto.replace(ASPAS_NAS_PONTAS, "");
     }
-  } catch { /* sem arquivo .env — usa o ambiente */ }
-})();
+  } catch { /* sem arquivo .env: vale o que já está no ambiente */ }
+}
+
+carregarVariaveisLocais();
 
 const url = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !serviceKey) {
-  console.error("Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (em scripts/.env ou no ambiente).");
+  console.error(`Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (em scripts/.env ou no ambiente).`);
   process.exit(1);
 }
 

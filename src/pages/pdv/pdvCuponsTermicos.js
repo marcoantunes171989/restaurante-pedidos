@@ -11,10 +11,22 @@
  * "Cupons térmicos" (pdvDocumentacao.js).
  */
 
-import { cotaPorPessoa, formatCurrency, itemPorPeso, rotuloQuantidade } from "./pdvHelpers";
-import { numeroPedidoDigitos, rotuloMesa, comandaVisivel } from "../../lib/numeroPedido";
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  numeroPedidoDigitos,
+  rotuloMesa,
+  comandaVisivel,
+} from "../../lib/numeroPedido";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import { rotuloFracao } from "../../lib/contaParcial";
+
+// Módulos do PDV
+import {
+  cotaPorPessoa,
+  formatCurrency,
+  itemPorPeso,
+  rotuloQuantidade,
+} from "./pdvHelpers";
 
 const MARCA = "PEDIDO PRIME";
 const SITE = "pedidoprime.com.br";
@@ -298,7 +310,7 @@ export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
  * último recurso, exatamente como antes, pra nunca travar a venda por causa da impressora.
  */
 export async function abrirCupomTermico(tituloDoc, corpoHtml, { destino = "" } = {}) {
-  const viaAcbr = await imprimirViaAcbr(corpoHtml, { destino }).catch((e) => ({ ok: false, erro: e?.message }));
+  const viaAcbr = await imprimirViaAcbr(corpoHtml, { destino }).catch((evento) => ({ ok: false, erro: evento?.message }));
   if (viaAcbr.ok) return true;
   const j = window.open("", "_blank", "width=420,height=720");
   return escreverCupomTermico(j, tituloDoc, corpoHtml);

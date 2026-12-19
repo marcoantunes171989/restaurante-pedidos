@@ -54,17 +54,13 @@ const EVENTO_DA_TRANSICAO = new Map([
 
 const ESTADOS_FINAIS = ["SUCCEEDED", "FAILED", "BLOCKED", "CANCELED"];
 
-export const ACTIVE_RELEASE_STATUSES = [
-  "REQUESTED",
-  "SCHEDULED",
-  "WAITING",
-  "VALIDATING",
-  "DISPATCHED",
-  "RUNNING",
-];
+// Estados em que a publicação ainda está em curso (impede abrir outra).
+export const ACTIVE_RELEASE_STATUSES = ["REQUESTED", "SCHEDULED", "WAITING", "VALIDATING", "DISPATCHED", "RUNNING"];
 
-export const CANCELABLE_RELEASE_STATUSES = ["REQUESTED", "SCHEDULED", "WAITING"];
+// Dentre os ativos, os que ainda podem ser cancelados antes do disparo.
+export const CANCELABLE_RELEASE_STATUSES = ACTIVE_RELEASE_STATUSES.slice(0, 3);
 
+// Tamanho do histórico: padrão e teto.
 export const DEFAULT_HISTORY_LIMIT = 20;
 export const MAX_HISTORY_LIMIT = 50;
 
@@ -202,14 +198,15 @@ export function clampHistoryLimit(value) {
   return Math.min(MAX_HISTORY_LIMIT, Math.floor(numero));
 }
 
+// Trechos que nunca devem aparecer numa mensagem de erro: token Bearer, chave
+// sk_live_ e JWT.
+const PADROES_SENSIVEIS = [/Bearer\s+\S+/gi, /sk_live_\S+/gi, /eyJ[A-Za-z0-9_-]{10,}/g];
+
 // Texto de erro curto, com Bearer, sk_live_ e JWT trocados por [redacted].
 export function sanitizeErrorMessage(value) {
   const texto = textoCurto(value, TAMANHO_MAX_ERRO);
   if (!texto) return null;
-  return texto
-    .replace(/Bearer\s+\S+/gi, "[redacted]")
-    .replace(/sk_live_\S+/gi, "[redacted]")
-    .replace(/eyJ[A-Za-z0-9_-]{10,}/g, "[redacted]");
+  return PADROES_SENSIVEIS.reduce((atual, padrao) => atual.replace(padrao, "[redacted]"), texto);
 }
 
 // Forma que a API devolve ao navegador para uma linha de app_release_runs.
@@ -228,10 +225,7 @@ export function toPublicRelease(row) {
     githubRunUrl: ouNulo(row.github_run_url),
     vercelDeploymentId: ouNulo(row.vercel_deployment_id),
     vercelDeploymentUrl: ouNulo(row.vercel_deployment_url),
-    requestedBy: {
-      userId: ouNulo(row.requested_by_user_id),
-      email: ouNulo(row.requested_by_email),
-    },
+    requestedBy: { userId: ouNulo(row.requested_by_user_id), email: ouNulo(row.requested_by_email) },
     createdAt: ouNulo(row.created_at),
     updatedAt: ouNulo(row.updated_at),
     dispatchedAt: ouNulo(row.dispatched_at),
@@ -299,32 +293,29 @@ async function chamarRest(consulta, { method = "GET", body, prefer, table = TABE
   const cabecalhos = buildServiceRoleHeaders({ json: body !== undefined, prefer });
   if (!cabecalhos) return falhaAntesDoEnvio("SERVICE_KEY_INVALID", { requestAttempted: false });
 
+  const erroDeRede = () => falhaAntesDoEnvio("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true });
+
   let resposta;
   try {
     resposta = await fetch(`${base}/rest/v1/${table}${consulta}`, {
       method,
       headers: cabecalhos,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    return falhaAntesDoEnvio("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true });
+    return erroDeRede();
   }
 
   try {
     const lida = await lerResposta(resposta);
-    return {
-      ok: resposta.ok,
-      status: resposta.status,
-      body: lida.body,
-      raw: lida.raw,
-      diagnostic: montarDiagnostico("POSTGREST_RESPONSE", {
-        requestAttempted: true,
-        httpStatus: resposta.status,
-        postgrestCode: codigoPostgrestSeguro(lida.body?.code),
-      }),
-    };
+    const diagnostic = montarDiagnostico("POSTGREST_RESPONSE", {
+      requestAttempted: true,
+      httpStatus: resposta.status,
+      postgrestCode: codigoPostgrestSeguro(lida.body?.code),
+    });
+    return { ok: resposta.ok, status: resposta.status, body: lida.body, raw: lida.raw, diagnostic };
   } catch {
-    return falhaAntesDoEnvio("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true });
+    return erroDeRede();
   }
 }
 
@@ -371,27 +362,32 @@ export async function appendReleaseEvent({
 
 // ───────────── criar e consultar ─────────────
 
+// Linha nova de app_release_runs a partir do pedido de criação.
+function linhaDeCriacao(input) {
+  return {
+    id: input.id,
+    mode: input.mode,
+    status: input.status || "REQUESTED",
+    base_sha: input.baseSha,
+    target_sha: input.targetSha,
+    scheduled_at: ouNulo(input.scheduledAt),
+    workflow_run_id: ouNulo(input.workflowRunId),
+    github_run_id: input.githubRunId ?? null,
+    github_run_url: ouNulo(input.githubRunUrl),
+    vercel_deployment_id: ouNulo(input.vercelDeploymentId),
+    vercel_deployment_url: ouNulo(input.vercelDeploymentUrl),
+    requested_by_user_id: ouNulo(input.requestedByUserId),
+    requested_by_email: ouNulo(input.requestedByEmail),
+    result_code: ouNulo(input.resultCode),
+    error_message: sanitizeErrorMessage(input.errorMessage),
+  };
+}
+
 export async function createRelease(input) {
   const resultado = await chamarRest("", {
     method: "POST",
     prefer: "return=representation",
-    body: {
-      id: input.id,
-      mode: input.mode,
-      status: input.status || "REQUESTED",
-      base_sha: input.baseSha,
-      target_sha: input.targetSha,
-      scheduled_at: ouNulo(input.scheduledAt),
-      workflow_run_id: ouNulo(input.workflowRunId),
-      github_run_id: input.githubRunId ?? null,
-      github_run_url: ouNulo(input.githubRunUrl),
-      vercel_deployment_id: ouNulo(input.vercelDeploymentId),
-      vercel_deployment_url: ouNulo(input.vercelDeploymentUrl),
-      requested_by_user_id: ouNulo(input.requestedByUserId),
-      requested_by_email: ouNulo(input.requestedByEmail),
-      result_code: ouNulo(input.resultCode),
-      error_message: sanitizeErrorMessage(input.errorMessage),
-    },
+    body: linhaDeCriacao(input),
   });
 
   // Uma segunda publicação ativa fere o índice único: é conflito, não pane.
@@ -418,14 +414,16 @@ export async function createRelease(input) {
   return { ok: true, row: linha };
 }
 
+const NAO_ENCONTRADA = { ok: false, error: "RELEASE_NOT_FOUND" };
+
 export async function getRelease(id) {
-  if (!isReleaseUuid(id)) return { ok: false, error: "RELEASE_NOT_FOUND" };
+  if (!isReleaseUuid(id)) return { ...NAO_ENCONTRADA };
 
   const resultado = await chamarRest(`?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
   if (!resultado.ok) return falhaDoRegistro(resultado);
 
   const linha = primeiraLinha(resultado.body);
-  return linha ? { ok: true, row: linha } : { ok: false, error: "RELEASE_NOT_FOUND" };
+  return linha ? { ok: true, row: linha } : { ...NAO_ENCONTRADA };
 }
 
 export async function listReleases({ limit = DEFAULT_HISTORY_LIMIT } = {}) {
@@ -450,12 +448,11 @@ export async function findActiveRelease() {
 // PATCH com filtro opcional pelos estados de origem. Se nenhuma linha for
 // alterada (o estado já mudou), responde unchanged / RELEASE_STATUS_CONFLICT.
 export async function updateRelease(id, patch, { fromStatuses } = {}) {
-  if (!isReleaseUuid(id)) return { ok: false, error: "RELEASE_NOT_FOUND" };
+  if (!isReleaseUuid(id)) return { ...NAO_ENCONTRADA };
 
   const filtros = [`id=eq.${encodeURIComponent(id)}`];
-  if (Array.isArray(fromStatuses) && fromStatuses.length > 0) {
-    filtros.push(`status=in.(${fromStatuses.join(",")})`);
-  }
+  const filtraPorOrigem = Array.isArray(fromStatuses) && fromStatuses.length > 0;
+  if (filtraPorOrigem) filtros.push(`status=in.(${fromStatuses.join(",")})`);
 
   const alteracao = { ...patch, updated_at: patch.updated_at || agoraIso() };
   if (Object.prototype.hasOwnProperty.call(alteracao, "error_message")) {

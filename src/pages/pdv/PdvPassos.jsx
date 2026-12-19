@@ -1,3 +1,4 @@
+// Pacotes externos
 import { Check } from "lucide-react";
 
 const PASSOS_PDV = [

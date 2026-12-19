@@ -1,4 +1,9 @@
-import { LayoutGrid, Receipt, Wallet } from "lucide-react";
+// Pacotes externos
+import {
+  LayoutGrid,
+  Receipt,
+  Wallet,
+} from "lucide-react";
 
 // Abas na ordem em que aparecem; `dica` vira o title do botão.
 const ABAS = [

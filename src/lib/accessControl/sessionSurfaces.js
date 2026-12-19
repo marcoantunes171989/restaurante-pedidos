@@ -7,14 +7,14 @@ export const SESSION_SURFACES = Object.freeze([
   "CARDAPIO_AUTH",
 ]);
 
-const SURFACE_BY_TAB = Object.freeze({
-  admin: "ADMIN",
-  cashier: "PDV",
-  opmobile: "OPERACIONAL",
-  kitchen: "OPERACIONAL",
-  panel: "OPERACIONAL",
-  tablet: "TABLET",
-});
+const SURFACE_BY_TAB = Object.freeze(Object.fromEntries([
+  ["admin", "ADMIN"],
+  ["cashier", "PDV"],
+  ["opmobile", "OPERACIONAL"],
+  ["kitchen", "OPERACIONAL"],
+  ["panel", "OPERACIONAL"],
+  ["tablet", "TABLET"],
+]));
 
 /** Regras por caminho: vale a primeira que casar; nenhuma casando, é ADMIN. */
 const REGRAS_CAMINHO = [
@@ -31,7 +31,8 @@ export function surfaceFromAppTab(tab) {
 export function surfaceFromPathname(pathname = "") {
   const caminho = String(pathname || "");
   const regra = REGRAS_CAMINHO.find(([padrao]) => padrao.test(caminho));
-  return regra ? regra[1] : "ADMIN";
+  const [, superficie = "ADMIN"] = regra || [];
+  return superficie;
 }
 
 export function isSessionSurface(value) {

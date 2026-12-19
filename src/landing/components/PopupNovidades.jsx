@@ -31,22 +31,25 @@ function outroDialogoAberto(painel) {
  */
 function useAberturaUnica(painelRef, atrasoMs) {
   const [aberto, setAberto] = useState(false);
-  const jaApareceu = useRef(false);
+  const jaAbriu = useRef(false);
 
   useEffect(() => {
+    // Só a página inicial mostra o anúncio.
     if (!ehPaginaInicial(window.location.pathname)) return undefined;
-    let temporizador;
-    const tentar = () => {
-      if (jaApareceu.current) return;
+
+    let espera;
+    const tentarAbrir = () => {
+      if (jaAbriu.current) return;
+      // Outro modal na tela: tenta de novo daqui a pouco, sem abrir por cima.
       if (outroDialogoAberto(painelRef.current)) {
-        temporizador = setTimeout(tentar, ESPERA_ENTRE_TENTATIVAS_MS);
+        espera = setTimeout(tentarAbrir, ESPERA_ENTRE_TENTATIVAS_MS);
         return;
       }
-      jaApareceu.current = true;
+      jaAbriu.current = true;
       setAberto(true);
     };
-    temporizador = setTimeout(tentar, atrasoMs);
-    return () => clearTimeout(temporizador);
+    espera = setTimeout(tentarAbrir, atrasoMs);
+    return () => clearTimeout(espera);
   }, [atrasoMs, painelRef]);
 
   const fechar = useCallback(() => setAberto(false), []);
@@ -147,6 +150,34 @@ function AcoesDoAnuncio({ onFechar }) {
   );
 }
 
+// Camadas do anúncio: fundo escuro (clicar fecha) e, por cima, a caixa de
+// diálogo centralizada (no celular, colada embaixo como uma "gaveta").
+function MoldeDoAnuncio({ painelRef, onFechar, children }) {
+  return (
+    <>
+      <div
+        className="pp-popup-fundo fixed inset-0 z-[140] bg-[#012E46]/60 backdrop-blur-[2px]"
+        onClick={onFechar}
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none fixed inset-0 z-[141] flex items-end justify-center sm:items-center sm:p-6">
+        <div
+          ref={painelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="popup-novidades-titulo"
+          aria-describedby="popup-novidades-desc"
+          data-testid="popup-novidades"
+          className={PAINEL}
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}
+
 /**
  * Anúncio "Em breve" da página inicial. Fecha no X, em "Agora não", no fundo
  * escuro, na tecla Esc ou ao clicar em "Quero saber mais".
@@ -163,25 +194,11 @@ export default function PopupNovidades({ atrasoMs = POPUP_NOVIDADES.atrasoMs }) 
   if (!aberto) return null;
 
   return createPortal(
-    <>
-      <div className="pp-popup-fundo fixed inset-0 z-[140] bg-[#012E46]/60 backdrop-blur-[2px]" onClick={fechar} aria-hidden="true" />
-      <div className="pointer-events-none fixed inset-0 z-[141] flex items-end justify-center sm:items-center sm:p-6">
-        <div
-          ref={painelRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="popup-novidades-titulo"
-          aria-describedby="popup-novidades-desc"
-          data-testid="popup-novidades"
-          className={PAINEL}
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        >
-          <CabecalhoDoAnuncio botaoFecharRef={botaoFecharRef} onFechar={fechar} />
-          <ListaDeNovidades />
-          <AcoesDoAnuncio onFechar={fechar} />
-        </div>
-      </div>
-    </>,
+    <MoldeDoAnuncio painelRef={painelRef} onFechar={fechar}>
+      <CabecalhoDoAnuncio botaoFecharRef={botaoFecharRef} onFechar={fechar} />
+      <ListaDeNovidades />
+      <AcoesDoAnuncio onFechar={fechar} />
+    </MoldeDoAnuncio>,
     document.body,
   );
 }

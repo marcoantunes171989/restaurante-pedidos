@@ -1,103 +1,122 @@
-// ════════════════════════════════════════════════════════════
-//  Lógica pura de agrupamento/navegação de categorias do cardápio digital
-//  (consumida por src/CardapioPublico.jsx). Sem React, sem DOM — só dados e
-//  cálculos, para poder ser testada isoladamente (ver cardapioCategorias.test.js)
-//  sem precisar simular scroll/IntersectionObserver reais.
-// ════════════════════════════════════════════════════════════
+// Agrupamento e navegação das categorias do cardápio digital.
+// Funções puras (sem React/DOM), usadas por src/CardapioPublico.jsx e
+// testáveis sem simular scroll nem IntersectionObserver.
 
-// "Todos" nunca colide com um ID real: categorias vindas do banco viram string
-// numérica ("42") e as sem correspondência levam o prefixo "cat-" (slugify).
+/** Id da aba "Todos": nunca colide com ids de banco ("42") nem com slugs ("cat-..."). */
 export const CATEGORIA_TODOS = "todos";
 
-// Identificador estável para uma categoria sem linha correspondente em
-// tab_categorias (produto com texto livre em `categoria` que não bate com
-// nenhuma cadastrada — cai no grupo "Outros"). tab_produtos.categoria é texto
-// livre (sem categoria_id) — não existe um ID de banco para linkar aqui —
-// então normalizamos o nome (acentos/espaços/maiúsculas/caracteres especiais)
-// para um slug estável, em vez de usar o nome exibido cru como chave de
-// refs/estado (evita colisão por acento/espaço/caixa).
+const ORDEM_SEM_CATEGORIA = 9999;
+const NOME_CATEGORIA_PADRAO = "Outros";
+const PREFIXO_SLUG = "cat-";
+const COLACAO = "pt-BR";
+
+const compararTextos = (a, b) => a.localeCompare(b, COLACAO);
+
+/**
+ * Gera um identificador estável para categoria em texto livre
+ * (tab_produtos.categoria não tem id): remove acentos, normaliza caixa,
+ * espaços e símbolos. Ex.: "Promoções!" -> "cat-promocoes".
+ */
 export function slugify(nome) {
-  const base = String(nome || "")
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase().trim()
+  const semAcento = String(nome || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+  const corpo = semAcento
+    .toLowerCase()
+    .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `cat-${base || "sem-nome"}`;
+  return `${PREFIXO_SLUG}${corpo || "sem-nome"}`;
 }
 
-// Agrupa produtos por categoria — PRIMEIRO pelo vínculo real (produto.
-// categoriaId → tab_categorias.id, migration 068); produto sem categoriaId
-// (banco ainda sem a migration aplicada, ou produto legado não migrado pelo
-// backfill) cai no fallback por texto (produto.category — nunca some do
-// cardápio). Ordena por categoria.ordem e, dentro do grupo, por produto.
-// ordemExibicao/nome.
-//
-// Garante IDs únicos no resultado: dois textos livres DIFERENTES que
-// normalizam pro MESMO slug (ex.: "Promoções!" e "Promoções?" → ambos
-// "cat-promocoes") continuam vindo como grupos separados, mas o segundo (e
-// seguintes) recebem um sufixo numérico — sem isso, o React usaria `key`
-// duplicada e o DOM teria dois elementos com o mesmo `id`.
-export function agruparProdutosPorCategoria(produtos, categorias) {
-  const porChave = new Map(); // chave -> { id, nome, ordem, produtos[] }
-  (produtos || []).forEach((p) => {
-    let chave, id, nome, ordem;
-    if (p.categoriaId != null) {
-      // String(): bigint pode vir como number OU string — nunca compara por === direto.
-      const cat = (categorias || []).find((c) => String(c.id) === String(p.categoriaId));
-      chave = `id:${p.categoriaId}`;
-      id = String(p.categoriaId);
-      nome = cat?.nome || p.category || "Outros";
-      ordem = cat?.ordem ?? 9999;
-    } else {
-      const nomeTxt = p.category || "Outros";
-      const cadastrada = (categorias || []).find((c) => c.nome === nomeTxt);
-      chave = `nome:${nomeTxt}`;
-      id = cadastrada ? String(cadastrada.id) : slugify(nomeTxt);
-      nome = nomeTxt;
-      ordem = cadastrada?.ordem ?? 9999;
-    }
-    if (!porChave.has(chave)) porChave.set(chave, { id, nome, ordem, produtos: [] });
-    porChave.get(chave).produtos.push(p);
-  });
-  // Desambigua colisões de id entre chaves DIFERENTES (mesmo slug gerado a
-  // partir de textos diferentes) — mantém o primeiro id "puro" e sufixa os
-  // seguintes com -2, -3, ... até não colidir mais.
-  const idsVistos = new Set();
-  for (const g of porChave.values()) {
-    let idFinal = g.id, n = 2;
-    while (idsVistos.has(idFinal)) idFinal = `${g.id}-${n++}`;
-    idsVistos.add(idFinal);
-    g.id = idFinal;
+// Descobre a que grupo o produto pertence: pelo vínculo real (categoriaId,
+// migration 068) ou, na falta dele, pelo texto da categoria.
+function identificarGrupo(produto, categorias) {
+  const lista = categorias || [];
+  if (produto.categoriaId != null) {
+    // bigint pode chegar como number ou string: compara sempre como texto.
+    const cadastrada = lista.find((c) => String(c.id) === String(produto.categoriaId));
+    return {
+      chave: `id:${produto.categoriaId}`,
+      id: String(produto.categoriaId),
+      nome: cadastrada?.nome || produto.category || NOME_CATEGORIA_PADRAO,
+      ordem: cadastrada?.ordem ?? ORDEM_SEM_CATEGORIA,
+    };
   }
-  const porOrdemNome = (a, b) => (a.ordemExibicao ?? 9999) - (b.ordemExibicao ?? 9999) || a.name.localeCompare(b.name, "pt-BR");
-  return [...porChave.values()]
-    .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"))
-    .map((g) => ({ id: g.id, nome: g.nome, produtos: [...g.produtos].sort(porOrdemNome) }));
+  const nomeTexto = produto.category || NOME_CATEGORIA_PADRAO;
+  const cadastrada = lista.find((c) => c.nome === nomeTexto);
+  return {
+    chave: `nome:${nomeTexto}`,
+    id: cadastrada ? String(cadastrada.id) : slugify(nomeTexto),
+    nome: nomeTexto,
+    ordem: cadastrada?.ordem ?? ORDEM_SEM_CATEGORIA,
+  };
 }
 
-// Lista de categorias pro carrossel: "Todos" sempre primeiro, seguido dos
-// grupos na mesma ordem que agruparProdutosPorCategoria já devolveu.
+// Textos diferentes podem gerar o mesmo slug; o primeiro mantém o id e os
+// seguintes ganham sufixo -2, -3... para não duplicar `key`/`id` no DOM.
+function garantirIdsUnicos(grupos) {
+  const usados = new Set();
+  grupos.forEach((grupo) => {
+    const base = grupo.id;
+    let candidato = base;
+    let sufixo = 2;
+    while (usados.has(candidato)) candidato = `${base}-${sufixo++}`;
+    usados.add(candidato);
+    grupo.id = candidato;
+  });
+}
+
+const compararProdutos = (a, b) =>
+  (a.ordemExibicao ?? ORDEM_SEM_CATEGORIA) - (b.ordemExibicao ?? ORDEM_SEM_CATEGORIA) ||
+  compararTextos(a.name, b.name);
+
+const compararGrupos = (a, b) => a.ordem - b.ordem || compararTextos(a.nome, b.nome);
+
+/**
+ * Agrupa os produtos por categoria (vínculo real primeiro, texto como
+ * fallback), ordena grupos por `ordem`/nome e produtos por
+ * `ordemExibicao`/nome. Devolve [{ id, nome, produtos }] com ids únicos.
+ */
+export function agruparProdutosPorCategoria(produtos, categorias) {
+  const grupos = new Map();
+  (produtos || []).forEach((produto) => {
+    const { chave, ...dados } = identificarGrupo(produto, categorias);
+    if (!grupos.has(chave)) grupos.set(chave, { ...dados, produtos: [] });
+    grupos.get(chave).produtos.push(produto);
+  });
+
+  const lista = [...grupos.values()];
+  garantirIdsUnicos(lista);
+
+  return lista.sort(compararGrupos).map((grupo) => ({
+    id: grupo.id,
+    nome: grupo.nome,
+    produtos: [...grupo.produtos].sort(compararProdutos),
+  }));
+}
+
+/** Itens do carrossel de categorias: "Todos" primeiro, depois os grupos na ordem recebida. */
 export function montarListaCategorias(grupos) {
-  return [{ id: CATEGORIA_TODOS, nome: "Todos" }, ...(grupos || []).map((g) => ({ id: g.id, nome: g.nome }))];
+  const itens = (grupos || []).map(({ id, nome }) => ({ id, nome }));
+  return [{ id: CATEGORIA_TODOS, nome: "Todos" }, ...itens];
 }
 
-// Decide a categoria ativa a partir de QUAIS seções estão cruzando a "linha
-// de referência" agora (idsNaFaixa, um Set) — vence a primeira seção NA ORDEM
-// do cardápio (não a última inserida no Set), refletindo a seção mais "no
-// topo" da tela quando mais de uma cruza a faixa ao mesmo tempo. Sem nenhuma
-// seção na faixa (topo da página, antes da primeira categoria) volta "Todos".
+/**
+ * Categoria ativa pela rolagem: entre as seções que cruzam a linha de
+ * referência (`idsNaFaixa`, um Set) vence a primeira na ordem do cardápio;
+ * sem nenhuma, volta para "Todos".
+ */
 export function escolherCategoriaAtiva(grupos, idsNaFaixa) {
-  const atual = (grupos || []).find((g) => idsNaFaixa.has(g.id));
-  return atual ? atual.id : CATEGORIA_TODOS;
+  const ativo = (grupos || []).find((grupo) => idsNaFaixa.has(grupo.id));
+  return ativo ? ativo.id : CATEGORIA_TODOS;
 }
 
-// Ponto de destino da rolagem pra posicionar `rectTop` (getBoundingClientRect().top
-// do alvo, relativo ao viewport) logo abaixo dos elementos fixos — cálculo
-// explícito (element.getBoundingClientRect().top + scrollAtual - stickyOffset)
-// em vez de confiar só em scrollIntoView(), cujo comportamento ao respeitar
-// scroll-margin-top dentro de um container de rolagem que não é a window é
-// inconsistente entre navegadores. Nunca devolve destino negativo (não existe
-// posição de scroll abaixo de 0).
+/**
+ * Posição de rolagem que deixa o alvo logo abaixo dos elementos fixos.
+ * Calculada à mão (não por scrollIntoView, inconsistente entre navegadores
+ * dentro de containers) e nunca negativa.
+ */
 export function calcularDestinoScroll({ rectTop, scrollAtual, stickyOffset }) {
   return Math.max(0, rectTop + scrollAtual - stickyOffset);
 }

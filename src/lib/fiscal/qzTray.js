@@ -20,12 +20,18 @@ import qz from "qz-tray";
 import { supabase } from "../supabase.js";
 
 let conexaoEmAndamento = null;
-let segurancaConfigurada = false;
+let segurancaJaConfigurada = false;
 // Nome real já resolvido por busca (nome cadastrado → nome exato do Windows/CUPS), só nesta aba.
 // Evita chamar qz.printers.find() de novo a cada impressão — cada chamada é um pedido "acessar
 // impressoras conectadas" que o QZ Tray trata à parte do pedido de imprimir (dialogo próprio, ver
 // Configurações → QZ Tray), então resolver uma vez só já evita metade dos diálogos repetidos.
 const nomesReaisResolvidos = new Map();
+
+const URL_ASSINATURA_QZ = "/api/access-event?scope=qz-sign";
+const URL_CERTIFICADO_QZ = "/qz-digital-certificate.txt";
+const ALGORITMO_ASSINATURA_QZ = "SHA512";
+/** Pulso ESC/POS padrão de abertura de gaveta: ESC p 0 25 250 ("liga o pino 2"). */
+const COMANDO_ABRIR_GAVETA = "\x1B\x70\x00\x19\xFA";
 
 /**
  * Assina o site com um certificado próprio (gerado uma vez, chave privada
@@ -36,33 +42,34 @@ const nomesReaisResolvidos = new Map();
  * Com o certificado confiado (uma vez, no primeiro uso desta máquina — ver
  * Configurações → QZ Tray), a assinatura elimina esse diálogo para sempre.
  */
-async function assinarNoServidor(toSign) {
+async function assinarNoServidor(textoParaAssinar) {
   const { data } = (await supabase?.auth?.getSession?.()) || {};
   const token = data?.session?.access_token;
   // Sem login, o pedido segue sem assinatura: o QZ Tray pergunta "Allow" e a impressão não trava.
   if (!token) return "";
-  const r = await fetch("/api/access-event?scope=qz-sign", {
+  const resposta = await fetch(URL_ASSINATURA_QZ, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ toSign }),
+    body: JSON.stringify({ toSign: textoParaAssinar }),
   });
-  if (r.status === 401) return "";
-  const d = await r.json();
-  if (!d?.signature) throw new Error(d?.error || "QZ_SEM_ASSINATURA");
-  return d.signature;
+  if (resposta.status === 401) return "";
+  const corpo = await resposta.json();
+  if (!corpo?.signature) throw new Error(corpo?.error || "QZ_SEM_ASSINATURA");
+  return corpo.signature;
 }
 
+/** Ensina o QZ Tray a pedir o certificado público (arquivo do site) e a assinatura (servidor) a cada operação. */
 function configurarSeguranca() {
-  if (segurancaConfigurada) return;
-  segurancaConfigurada = true;
+  if (segurancaJaConfigurada) return;
+  segurancaJaConfigurada = true;
   qz.security.setCertificatePromise((resolve, reject) => {
-    fetch("/qz-digital-certificate.txt")
-      .then((r) => r.text())
+    fetch(URL_CERTIFICADO_QZ)
+      .then((resposta) => resposta.text())
       .then(resolve, reject);
   });
-  qz.security.setSignatureAlgorithm("SHA512");
-  qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
-    assinarNoServidor(toSign).then(resolve, reject);
+  qz.security.setSignatureAlgorithm(ALGORITMO_ASSINATURA_QZ);
+  qz.security.setSignaturePromise((textoParaAssinar) => (resolve, reject) => {
+    assinarNoServidor(textoParaAssinar).then(resolve, reject);
   });
 }
 
@@ -103,15 +110,6 @@ export async function listarImpressorasDoSistema() {
 }
 
 /**
- * Imprime um HTML (cupom térmico ou DANFE) direto na impressora `nomeImpressora`
- * (nome igual ao que o Windows/CUPS usa — o campo "Destino do driver").
- * Sem diálogo nenhum: se o QZ Tray estiver rodando e a impressora existir, sai sozinha.
- * @param {string} nomeImpressora
- * @param {string} html
- * @param {{ larguraMm?: number }} [opcoes] larguraMm: só pra térmicas (ex.: 80) — A4/NF-e usa o padrão da impressora.
- * @returns {Promise<{ok: boolean, erro?: string}>}
- */
-/**
  * Resolve o nome cadastrado ("Destino do driver", digitado de memória, ex.: "MP-4200 TH")
  * pro nome EXATO que o Windows/CUPS usa (ex.: "Bematech MP-4200 TH (Cópia 1)") — `qz.print`
  * exige o nome exato, então sem essa busca por trecho (`qz.printers.find(busca)`) ia falhar
@@ -150,6 +148,15 @@ async function resolverNomeReal(nome) {
   return nomeReal;
 }
 
+/**
+ * Imprime um HTML (cupom térmico ou DANFE) direto na impressora `nomeImpressora`
+ * (nome igual ao que o Windows/CUPS usa — o campo "Destino do driver").
+ * Sem diálogo nenhum: se o QZ Tray estiver rodando e a impressora existir, sai sozinha.
+ * @param {string} nomeImpressora
+ * @param {string} html
+ * @param {{ larguraMm?: number }} [opcoes] larguraMm: só pra térmicas (ex.: 80) — A4/NF-e usa o padrão da impressora.
+ * @returns {Promise<{ok: boolean, erro?: string}>}
+ */
 export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
   const nome = String(nomeImpressora || "").trim();
   if (!nome) return { ok: false, erro: "QZ_SEM_IMPRESSORA" };
@@ -157,9 +164,9 @@ export async function imprimirViaQz(nomeImpressora, html, opcoes = {}) {
   if (!ok) return { ok: false, erro: "QZ_INDISPONIVEL" };
   try {
     const nomeReal = await resolverNomeReal(nome);
-    const config = qz.configs.create(nomeReal, opcoes.larguraMm
-      ? { units: "mm", size: { width: opcoes.larguraMm } }
-      : undefined);
+    // Térmica: papel com a largura informada, em mm; sem largura, vale o padrão da impressora.
+    const tamanhoDoPapel = opcoes.larguraMm ? { units: "mm", size: { width: opcoes.larguraMm } } : undefined;
+    const config = qz.configs.create(nomeReal, tamanhoDoPapel);
     await qz.print(config, [{ type: "pixel", format: "html", flavor: "plain", data: html }]);
     return { ok: true };
   } catch (e) {
@@ -184,7 +191,7 @@ export async function abrirGavetaViaQz(nomeImpressora) {
   try {
     const nomeReal = await resolverNomeReal(nome);
     const config = qz.configs.create(nomeReal);
-    await qz.print(config, [{ type: "raw", format: "command", data: "\x1B\x70\x00\x19\xFA" }]);
+    await qz.print(config, [{ type: "raw", format: "command", data: COMANDO_ABRIR_GAVETA }]);
     return { ok: true };
   } catch (e) {
     return { ok: false, erro: e?.message || "Não foi possível abrir a gaveta pelo QZ Tray." };

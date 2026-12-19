@@ -1,8 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
-import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
-import { itensDaSelecao, rotuloFracao, valorDaSelecao } from "../../lib/contaParcial";
+// Pacotes externos
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Minus,
+  Plus,
+  X,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  itensDaSelecao,
+  rotuloFracao,
+  valorDaSelecao,
+} from "../../lib/contaParcial";
 import { novaIdempotencyKey } from "../../lib/paymentService";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  numeroParaMoeda,
+} from "./pdvHelpers";
 
 const BOTAO_QTD = "h-9 min-w-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[12px] font-semibold text-[var(--pp-text-body)] disabled:opacity-40";
 
@@ -36,7 +57,7 @@ export default function PdvPagamentoParcial({
   if (chave.current == null) chave.current = novaIdempotencyKey();
 
   useEffect(() => {
-    function aoTecla(e) { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }
+    function aoTecla(evento) { if (evento.key === "Escape") { evento.stopPropagation(); onFechar?.(); } }
     window.addEventListener("keydown", aoTecla, true);
     return () => window.removeEventListener("keydown", aoTecla, true);
   }, [onFechar]);
@@ -73,8 +94,8 @@ export default function PdvPagamentoParcial({
         pagador: pagador.trim(),
         troco,
       });
-    } catch (e) {
-      setErro(e?.message || "Não foi possível registrar o pagamento.");
+    } catch (evento) {
+      setErro(evento?.message || "Não foi possível registrar o pagamento.");
       setGravando(false);
     }
   }
@@ -133,7 +154,7 @@ export default function PdvPagamentoParcial({
               <input
                 data-testid="parcial-valor"
                 value={temItens ? numeroParaMoeda(valorItens) : valorTxt === "" ? "" : numeroParaMoeda(Number(valorTxt) / 100)}
-                onChange={(e) => { setValorTxt(e.target.value.replace(/\D/g, "").slice(0, 9)); setErro(""); }}
+                onChange={(evento) => { setValorTxt(evento.target.value.replace(/\D/g, "").slice(0, 9)); setErro(""); }}
                 readOnly={temItens}
                 inputMode="numeric"
                 placeholder="0,00"
@@ -152,14 +173,14 @@ export default function PdvPagamentoParcial({
             {emDinheiro && (
               <label className="block">
                 <span className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-muted)]">Valor entregue (para o troco)</span>
-                <input data-testid="parcial-recebido" value={recebidoTxt === "" ? "" : numeroParaMoeda(recebido)} onChange={(e) => setRecebidoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))} inputMode="numeric" placeholder="0,00" className="h-10 w-full rounded-lg border border-[var(--pp-border)] px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:border-[#012E46]" />
+                <input inputMode="numeric" placeholder="0,00" value={recebidoTxt === "" ? "" : numeroParaMoeda(recebido)} onChange={(evento) => setRecebidoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))} className="h-10 w-full rounded-lg border border-[var(--pp-border)] px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:border-[#012E46]" data-testid="parcial-recebido" />
                 {troco > 0 && <span className="mt-1 block text-right text-[13px] font-semibold text-[#012E46]">Troco {formatCurrency(troco)}</span>}
               </label>
             )}
 
             <label className="block">
               <span className="mb-1 block text-[11px] font-semibold text-[var(--pp-text-muted)]">Quem está pagando (opcional)</span>
-              <input value={pagador} onChange={(e) => setPagador(e.target.value.slice(0, 60))} placeholder="Ex.: João" className="h-10 w-full rounded-lg border border-[var(--pp-border)] px-3 text-[13px] outline-none focus:border-[#012E46]" />
+              <input placeholder="Ex.: João" value={pagador} onChange={(evento) => setPagador(evento.target.value.slice(0, 60))} className="h-10 w-full rounded-lg border border-[var(--pp-border)] px-3 text-[13px] outline-none focus:border-[#012E46]" />
             </label>
           </section>
         </div>

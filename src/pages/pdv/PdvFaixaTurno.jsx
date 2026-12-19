@@ -1,5 +1,8 @@
-import { formatCurrency } from "./pdvHelpers";
+// Bibliotecas, hooks e componentes compartilhados
 import { forcarAtualizacaoApp } from "../../lib/versaoApp";
+
+// Módulos do PDV
+import { formatCurrency } from "./pdvHelpers";
 
 /**
  * Faixa fina do turno: o essencial numa linha (hora, faturamento, ticket médio, mesas livres e a situação das notas fiscais).

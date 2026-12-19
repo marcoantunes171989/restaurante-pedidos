@@ -2,12 +2,10 @@ import OrdersEmptyState from "./OrdersEmptyState";
 import { STATUS_ACCENT } from "./orderStatusColors";
 
 /**
- * Coluna do Kanban (tema claro) — usada só em desktop/tablet (>=768px,
- * ver OrdersKanban.jsx). Cabeçalho fixo dentro da coluna quando a lista
- * rola internamente (max-height fixo + overflow-y-auto), sem depender
- * de altura de viewport frágil. `renderCard(o, variante)` monta o
- * OrderCard já com todas as props por-pedido (mesmo padrão do
- * `renderCard` original de CentralDePedidos.jsx).
+ * Coluna do Kanban (tema claro), usada em desktop/tablet (>= 768px; ver
+ * OrdersKanban.jsx). O cabeçalho fica fixo na coluna enquanto a lista rola por
+ * dentro (altura máxima fixa), sem depender da altura da janela.
+ * `renderCard(pedido, variante)` monta o OrderCard com as props de cada pedido.
  */
 export default function OrdersKanbanColumn({ variante, titulo, vazio, pedidos = [], renderCard }) {
   return (
@@ -22,7 +20,7 @@ export default function OrdersKanbanColumn({ variante, titulo, vazio, pedidos = 
         <OrdersEmptyState variante={variante} titulo={vazio} />
       ) : (
         <div className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto pr-0.5">
-          {pedidos.map((o) => renderCard(o, variante))}
+          {pedidos.map((pedido) => renderCard(pedido, variante))}
         </div>
       )}
     </div>

@@ -1,21 +1,21 @@
-import { createClient } from '@supabase/supabase-js'
-import { acessosIniciaisDoPerfil } from './usuarioForm'
+import { createClient as criarClienteSupabase } from '@supabase/supabase-js'
+import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
 import { dbParaEmitente, emitenteParaDb, CAMPOS_EMITENTE_109 } from './emitenteFiscalService'
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
-import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
-import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
-import { aoAssinar, emLote } from './tempoReal'
 import { completarPaginas, lerAte } from './leituraPaginada'
-import { estadoSessaoAuth } from './sessaoAuth'
-import { repetirLeitura } from './releituras'
 import { criarLeitorPedidos } from './pedidosIncremental'
+import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
+import { repetirLeitura } from './releituras'
+import { estadoSessaoAuth } from './sessaoAuth'
+import { aoAssinar, emLote } from './tempoReal'
+import { acessosIniciaisDoPerfil } from './usuarioForm'
 
-// Configuração fail-closed: vem SOMENTE de variáveis de ambiente. Sem fallback
-// embutido — se a URL ou a chave estiverem ausentes/inválidas, falha explicitamente
-// em vez de tentar outro ambiente (evita apontar silenciosamente para produção/HML
-// erradas).
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Configuração fail-closed: URL e chave do Supabase vêm exclusivamente das
+// variáveis de ambiente, sem valor embutido. Se faltarem ou forem inválidas o
+// módulo falha na hora, em vez de apontar em silêncio para outro ambiente
+// (HML no lugar de produção, ou o contrário).
+const urlSupabase = import.meta.env.VITE_SUPABASE_URL
+const chaveAnonima = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 // HTTP só é aceito em modo DEV do Vite (import.meta.env.DEV) e exclusivamente
 // para o gateway do Supabase DEV dedicado deste repositório
@@ -34,24 +34,21 @@ const ORIGENS_HTTP_LOCAIS_PERMITIDAS = new Set([...ORIGENS_HTTP_LOCAIS_BASE, ...
 // `isDev` é parametrizável (default = import.meta.env.DEV real) só para permitir
 // testar o gate de produção de forma determinística, sem mudar o comportamento
 // em runtime.
-export function ehUrlSupabaseValida(url, isDev = import.meta.env.DEV) {
-  let parsed
-  try {
-    parsed = new URL(url)
-  } catch {
-    return false
-  }
-  if (parsed.protocol === 'https:') return true
-  if (!isDev) return false
-  return parsed.protocol === 'http:' && ORIGENS_HTTP_LOCAIS_PERMITIDAS.has(parsed.origin)
+function interpretarUrl(texto) {
+  try { return new URL(texto) } catch { return null }
 }
 
-if (!supabaseUrl || !ehUrlSupabaseValida(supabaseUrl)) {
+export function ehUrlSupabaseValida(url, isDev = import.meta.env.DEV) {
+  const alvo = interpretarUrl(url)
+  if (!alvo) return false
+  if (alvo.protocol === 'https:') return true
+  return !!isDev && alvo.protocol === 'http:' && ORIGENS_HTTP_LOCAIS_PERMITIDAS.has(alvo.origin)
+}
+
+if (!urlSupabase || !ehUrlSupabaseValida(urlSupabase)) {
   throw new Error('VITE_SUPABASE_URL ausente ou inválida: defina uma URL HTTPS do Supabase (ou HTTP local em DEV: 127.0.0.1/localhost:54421) nas variáveis de ambiente.')
 }
-if (!supabaseKey) {
-  throw new Error('VITE_SUPABASE_ANON_KEY ausente: defina a chave nas variáveis de ambiente.')
-}
+if (!chaveAnonima) throw new Error('VITE_SUPABASE_ANON_KEY ausente: defina a chave nas variáveis de ambiente.')
 
 // Sessão do Supabase Auth isolada por ABA: por padrão o supabase-js guarda o
 // JWT em localStorage (compartilhado entre abas da mesma origem) e sincroniza
@@ -77,103 +74,145 @@ function chaveSessaoAuthDaAba() {
   }
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey, {
+export const supabase = criarClienteSupabase(urlSupabase, chaveAnonima, {
   auth: { storage: sessionStorageDaAba, storageKey: chaveSessaoAuthDaAba(), persistSession: true, autoRefreshToken: true },
 })
 
-/**
- * Lista lida pela RPC (SECURITY DEFINER) com o SELECT como contingência.
- * RPC vazia não encerra a busca: o SELECT ainda é tentado, para a tela não
- * ficar "apagada" por causa de uma RLS fraca. Só leitura.
- *
- * Nota de auditoria (pré-123): o SELECT de contingência não filtra por loja e
- * atende apenas fluxos staff (authenticated), fora do escopo da migration 123.
- * Se a RLS dessas tabelas não negar tudo sem RPC, uma falha passageira da RPC
- * reabre a leitura entre empresas. Mantido de propósito (mudar a semântica
- * global poderia quebrar módulos staff); fica para a migration 125. O caminho
- * público (fetchLojaPublica, fetchCategoriasPublicas, fetchProdutosPublicos,
- * fetchGruposOpcoesPublicos, fetchOpcoesPublicas) NÃO usa este helper: é só
- * RPC e o erro sempre propaga.
- */
-async function lerRpcOuSelect(rpcName, selectFn) {
-  // 1) RPC: com linhas ela vence (e completa o que a API cortou em 1.000).
-  let daRpc = null
-  try {
-    const { data, error } = await supabase.rpc(rpcName)
-    if (!error && Array.isArray(data)) {
-      if (data.length) return await completarPaginas(data, (de, ate) => supabase.rpc(rpcName).range(de, ate))
-      daRpc = data
+// Lista lida pela RPC (SECURITY DEFINER), com o SELECT como contingência.
+// Uma RPC que volta vazia não encerra a busca: o SELECT ainda é tentado, para
+// a tela não ficar "apagada" por uma RLS frouxa. Só leitura.
+//
+// Observação de auditoria (anterior à 123): o SELECT de contingência não filtra
+// por loja e serve apenas aos fluxos de equipe (authenticated), que ficam fora
+// da migration 123. Se a RLS dessas tabelas não negar tudo quando a RPC falha,
+// uma indisponibilidade passageira dela reabre a leitura entre empresas. Foi
+// mantido de propósito (mudar a regra global poderia quebrar módulos da
+// equipe) e fica para a migration 125. O caminho público (fetchLojaPublica,
+// fetchCategoriasPublicas, fetchProdutosPublicos, fetchGruposOpcoesPublicos,
+// fetchOpcoesPublicas) NÃO usa este helper: lá é só RPC e o erro sempre sobe.
+async function lerRpcOuSelect(nomeRpc, lerDaTabela) {
+  // 1) RPC: quando traz linhas ela vence, e completa o que a API cortou em 1.000.
+  let linhasDaRpc = null
+  try { // sem a RPC neste banco, o catch segue para o SELECT
+    const resposta = await supabase.rpc(nomeRpc)
+    if (!resposta.error && Array.isArray(resposta.data)) {
+      if (resposta.data.length) return await completarPaginas(resposta.data, (de, ate) => supabase.rpc(nomeRpc).range(de, ate))
+      linhasDaRpc = resposta.data
     }
-  } catch { /* sem a RPC neste banco: segue para o SELECT */ }
-  // 2) SELECT: com linhas ele vence; vazio devolve o que a RPC trouxe.
-  try {
-    const linhas = await selectFn()
+  } catch { /* esta RPC não existe neste banco: segue para o SELECT */ }
+  // 2) SELECT: com linhas ele vence; vazio, devolve o que a RPC trouxe.
+  try { // um erro aqui só sobe quando a RPC também não trouxe nada
+    const linhas = await lerDaTabela()
     if (Array.isArray(linhas) && linhas.length) return linhas
-    return daRpc ?? (Array.isArray(linhas) ? linhas : [])
-  } catch (e) {
-    if (daRpc) return daRpc
-    throw e
+    return linhasDaRpc ?? (Array.isArray(linhas) ? linhas : [])
+  } catch (falha) {
+    if (linhasDaRpc) return linhasDaRpc
+    throw falha
   }
 }
 
-/** Monta o SELECT de lista inteira usado como fallback de lerRpcOuSelect. */
+/** Monta o SELECT da lista inteira, usado como contingência de lerRpcOuSelect. */
 function selecaoLista(tabela, colunas, ordem = null) {
   return async () => {
-    let q = supabase.from(tabela).select(colunas)
-    if (ordem) q = q.order(ordem.coluna, { ascending: ordem.crescente })
-    const { data, error } = await q
-    if (error) throw error
-    return data || []
+    let consulta = supabase.from(tabela).select(colunas)
+    if (ordem) consulta = consulta.order(ordem.coluna, { ascending: ordem.crescente })
+    return (await resolverConsulta(consulta)) || []
   }
 }
 
 /**
- * Mesma ideia de lerRpcOuSelect, para listas que o app mapeia no cliente
- * (cargos/usuários/lojas): RPC com linhas vence; RPC vazia só vale se o SELECT
- * também vier vazio; erro do SELECT só propaga se a RPC não respondeu array.
+ * Parente de lerRpcOuSelect para as listas que o app mapeia no cliente
+ * (cargos, usuários, lojas): RPC com linhas vence; RPC vazia só vale se o
+ * SELECT também vier vazio; o erro do SELECT só sobe quando a RPC não
+ * respondeu um array.
  */
 async function listarRpcComFallback(rpcName, consultarTabela, mapear) {
-  let rpcRows = null
-  try {
-    const { data, error } = await supabase.rpc(rpcName)
-    if (!error && Array.isArray(data)) {
-      if (data.length > 0) return data.map(mapear)
-      rpcRows = data
+  let linhasDaRpc = null
+  try { // sem a RPC neste banco, segue para o SELECT
+    const resposta = await supabase.rpc(rpcName)
+    if (!resposta.error && Array.isArray(resposta.data)) {
+      if (resposta.data.length > 0) return resposta.data.map(mapear)
+      linhasDaRpc = resposta.data
     }
-  } catch { /* RPC ausente → SELECT */ }
+  } catch { /* sem a RPC neste banco → SELECT */ }
   const { data, error } = await consultarTabela()
   if (!error && Array.isArray(data) && data.length > 0) return data.map(mapear)
-  if (rpcRows) return rpcRows.map(mapear)
+  if (linhasDaRpc) return linhasDaRpc.map(mapear)
   if (error) throw error
   return (data || []).map(mapear)
 }
 
 const ehTabelaAusente = (error) => /does not exist|relation|column/i.test(error?.message || '')
 
-/** Recarga do Realtime que ignora lista vazia (RLS/JWT/rede transitórios não apagam a UI). */
+/** Chama uma RPC e devolve só o `data`; qualquer erro do banco sobe como exceção. */
+async function chamarRpc(nome, ...parametros) {
+  const { data, error } = await supabase.rpc(nome, ...parametros)
+  if (error) throw error
+  return data
+}
+
+/** Aguarda uma consulta do PostgREST e devolve só o `data`; erro do banco sobe como exceção. */
+async function resolverConsulta(consulta) {
+  const { data, error } = await consulta
+  if (error) throw error
+  return data
+}
+
+/** Executa a ação e, se ela falhar por qualquer motivo, devolve o valor padrão em vez de lançar. */
+async function tentarOuPadrao(acao, padrao) {
+  try { return await acao() } catch { return padrao }
+}
+
+/** Token (JWT) da sessão atual; sem sessão, lança o erro padrão de "faça login de novo". */
+async function exigirTokenDaSessao() {
+  const { data: sessao } = await supabase.auth.getSession()
+  const token = sessao?.session?.access_token
+  if (!token) throw new Error('Sessão inválida — faça login novamente.')
+  return token
+}
+
+/** Insere uma linha e devolve a linha gravada (já com os defaults do banco). */
+async function inserirUm(tabela, linha) {
+  const { data, error } = await supabase.from(tabela).insert([linha]).select().single()
+  if (error) throw error
+  return data
+}
+
+/** Realtime que ignora lista vazia: RLS, JWT ou rede instáveis não apagam a tela. */
 function recarregarSemZerar(buscar, onMudanca) {
+  const entregarSeNaoVazia = (lista) => {
+    if (Array.isArray(lista) && lista.length === 0) return
+    onMudanca(lista)
+  }
   return async () => {
-    try {
-      const lista = await buscar()
-      if (Array.isArray(lista) && lista.length === 0) return
-      onMudanca(lista)
-    } catch { /* silencioso */ }
+    try { entregarSeNaoVazia(await buscar()) } catch { /* silencioso */ }
   }
 }
 
-/** Recarga do Realtime que entrega sempre o resultado (inclusive vazio). */
+/** Realtime que entrega sempre o resultado, inclusive o vazio. */
 function recarregarSempre(buscar, onMudanca) {
-  return async () => { try { onMudanca(await buscar()) } catch { /* ignore */ } }
+  return async () => {
+    try {
+      onMudanca(await buscar())
+    } catch { /* ignora: o próximo evento recarrega */ }
+  }
 }
 
-/** Assina postgres_changes de uma tabela e recarrega; devolve o cancelamento. */
+/** Para tabelas já fechadas ao Realtime: só a carga inicial, sem assinatura. */
+function cargaInicialSemAssinatura(buscar, onMudanca) {
+  buscar().then(onMudanca).catch(() => {})
+  return () => {}
+}
+
+/** Assina o postgres_changes de uma tabela, relê a cada evento e devolve o cancelamento. */
 function assinarTabela(prefixoCanal, tabela, reload, { eventos = ['*'], emLoteMs, aoSubscrever = aoAssinar(reload) } = {}) {
   let canal = supabase.channel(prefixoCanal + Math.random().toString(36).slice(2))
   for (const event of eventos) {
     canal = canal.on('postgres_changes', { event, schema: 'public', table: tabela }, emLote(reload, emLoteMs))
   }
   canal = canal.subscribe(aoSubscrever)
-  return () => supabase.removeChannel(canal)
+  const cancelar = () => supabase.removeChannel(canal)
+  return cancelar
 }
 const EVENTOS_CRUD = ['INSERT', 'UPDATE', 'DELETE']
 
@@ -217,6 +256,8 @@ function paraBanco(origem, tabela) {
 }
 /** Coluna opcional: só entra no payload quando o valor foi informado (≠ null/undefined). */
 const colunaSeHouver = (coluna, valor) => (valor != null ? { [coluna]: valor } : {})
+/** Coluna opcional que só entra quando o valor é verdadeiro (ex.: loja_id vazio ou 0 não é enviado). */
+const colunaSeVerdadeira = (coluna, valor) => (valor ? { [coluna]: valor } : {})
 const emailNormalizado = (v) => (v || '').trim().toLowerCase()
 
 /** DELETE por id; erro do banco sempre propaga. */
@@ -230,9 +271,7 @@ async function atualizarLinha(tabela, id, campos) {
   if (error) throw error
 }
 
-// ════════════════════════════════════════════════════════════
-//  Storage — upload de imagens de produtos
-// ════════════════════════════════════════════════════════════
+// ─── Storage: upload de imagens de produtos ───
 const BUCKET = 'produto-imagens'
 const MAX_BYTES = 2 * 1024 * 1024           // 2 MB
 const EXTS_OK   = ['image/jpeg', 'image/png', 'image/jpg']
@@ -265,12 +304,13 @@ export async function uploadImagemProduto(file, lojaId = 'geral') {
   return data.publicUrl
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_produtos — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
-export async function fetchProdutos() {
-  const rows = await lerRpcOuSelect('app_listar_produtos', selecaoLista('tab_produtos', '*', { coluna: 'id', crescente: true }))
-  return rows.map(dbParaProduto)
+// ─── tab_produtos: CRUD e Realtime ───
+async function fetchProdutos() {
+  const linhas = await lerRpcOuSelect(
+    'app_listar_produtos',
+    selecaoLista('tab_produtos', '*', { coluna: 'id', crescente: true }),
+  )
+  return linhas.map(dbParaProduto)
 }
 
 // Erro de coluna inexistente (ex.: 'adicionais' sem a migration 029)
@@ -278,27 +318,22 @@ function ehColunaAusente(err, coluna) {
   const m = String(err?.message || '').toLowerCase();
   return m.includes(coluna) || err?.code === 'PGRST204' || m.includes('column');
 }
-// Migration 124: tab_produtos fechada a authenticated/anon para escrita
-// (leitura já passava por app_listar_produtos desde a 120). CREATE/UPDATE
-// passam a usar app_criar_produto/app_atualizar_produto — payload jsonb com
-// allowlist explícita no servidor (mesmo conjunto de colunas de
-// produtoParaDb). loja_id vai como parâmetro separado (nunca dentro do
-// jsonb), resolvido/validado no servidor.
-export async function inserirProduto(p) {
-  const linha = produtoParaDb(p);
-  const { loja_id, ...dados } = linha;
-  const { data, error } = await supabase.rpc('app_criar_produto', { p_loja_id: loja_id ?? null, p_dados: dados })
-  if (error) throw error
-  return dbParaProduto(data)
+// Migration 124: a escrita em tab_produtos foi fechada a authenticated/anon (a
+// leitura já passava por app_listar_produtos desde a 120). Criar e atualizar
+// usam app_criar_produto e app_atualizar_produto, que recebem um jsonb com
+// allowlist no servidor (as mesmas colunas de produtoParaDb). O loja_id segue
+// como parâmetro separado, nunca dentro do jsonb, e o servidor o valida.
+async function inserirProduto(p) {
+  const { loja_id: lojaDoProduto, ...dados } = produtoParaDb(p)
+  const criado = await chamarRpc('app_criar_produto', { p_loja_id: lojaDoProduto ?? null, p_dados: dados })
+  return dbParaProduto(criado)
 }
 
-export async function atualizarProduto(id, campos) {
-  // loja_id nunca é enviado no patch — é imutável na RPC (allowlist do
-  // servidor nem sequer a aceita), mas removida aqui também por clareza.
-  const patch = { ...(campos || {}) };
-  delete patch.loja_id;
-  const { error } = await supabase.rpc('app_atualizar_produto', { p_produto_id: id, p_patch: patch })
-  if (error) throw error
+async function atualizarProduto(id, campos) {
+  // loja_id é imutável na RPC (a allowlist do servidor nem o aceita); sai do
+  // patch aqui também só para deixar isso explícito.
+  const { loja_id: _lojaImutavel, ...patch } = campos || {}
+  await chamarRpc('app_atualizar_produto', { p_produto_id: id, p_patch: patch })
 }
 
 // Migration 255 — dias da semana em que o produto vende (null/[] = todos os
@@ -312,18 +347,20 @@ export async function atualizarDisponibilidadeDiasProduto(id, dias) {
   if (error) throw error
 }
 
-// Atualização fiscal em lote (migration 081/082) — aplica os mesmos campos de
-// vínculo (ncm_id/cfop_id/pis_id/cofins_id/ipi_id/cest_id/loja_fiscal_regra_id)
-// a vários produtos de uma vez, via app_atualizar_produtos_fiscal_lote
-// (migration 124) — tenant resolvido no servidor, WHERE loja_id = v_loja
-// garante que produto de outra loja nunca é alterado mesmo que o id apareça
-// em `ids` por engano. `patch` já vem no formato de coluna do banco.
-export async function atualizarProdutosFiscalLote(ids, patch, lojaId = null) {
-  if (!Array.isArray(ids) || ids.length === 0 || !patch || Object.keys(patch).length === 0) return
-  const { error } = await supabase.rpc('app_atualizar_produtos_fiscal_lote', {
-    p_loja_id: lojaId ?? null, p_produto_ids: ids, p_patch: patch,
+// Atualização fiscal em lote (migrations 081/082/124): aplica os mesmos
+// vínculos fiscais (ncm, cfop, pis, cofins, ipi, cest e regra fiscal da loja) a
+// vários produtos de uma vez, por app_atualizar_produtos_fiscal_lote. O tenant
+// é resolvido no servidor e o WHERE por loja impede que o id de um produto de
+// outra empresa seja alterado, mesmo que apareça em `ids` por engano. O
+// `patch` já chega com os nomes de coluna do banco.
+async function atualizarProdutosFiscalLote(ids, patch, lojaId = null) {
+  const nadaParaAplicar = !Array.isArray(ids) || ids.length === 0 || !patch || Object.keys(patch).length === 0
+  if (nadaParaAplicar) return
+  await chamarRpc('app_atualizar_produtos_fiscal_lote', {
+    p_loja_id: lojaId ?? null,
+    p_produto_ids: ids,
+    p_patch: patch,
   })
-  if (error) throw error
 }
 
 // ── Histórico das atualizações fiscais em lote (migration 084) ──
@@ -361,38 +398,36 @@ export async function marcarFiscalLoteLogRevertido(ids) {
   if (error) throw error
 }
 export function escutarFiscalLoteLog(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalLoteLog()) } catch { /* migration 084 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_lote_log_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_lote_log' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  // Se a migration 084 ainda não existe, a releitura falha em silêncio.
+  const reload = recarregarSempre(() => fetchFiscalLoteLog(), onMudanca)
+  return assinarTabela('ch_fiscal_lote_log_', 'tab_fiscal_lote_log', reload)
 }
 
-export function escutarProdutos(onMudanca) {
-  // Não zera produtos na UI se a leitura voltar vazia (rede/RLS transitório).
+function escutarProdutos(onMudanca) {
+  // Uma leitura vazia (rede ou RLS transitórios) não zera os produtos da tela.
   const reload = recarregarSemZerar(fetchProdutos, onMudanca)
   return assinarTabela('ch_produtos_', 'tab_produtos', reload, { eventos: EVENTOS_CRUD })
 }
 
-// Baixa de estoque: subtrai a quantidade vendida de cada produto (casando por
-// nome DENTRO da loja, evitando atingir produtos homônimos de outra empresa) e
-// registra a movimentação (estoque antes/depois) para o relatório gerencial.
-// Migration 124: tab_produtos fechada — a baixa (SELECT + UPDATE de estoque)
-// passa por app_baixar_estoque_produto (security definer, OPERACIONAL — não
-// exige perfil admin, é parte do fluxo normal de confirmação de pagamento).
-// `comandas` (3º argumento histórico) deixou de ser usado — não é mais
-// persistido em tab_estoque_mov (fora do allowlist de escrita da RPC).
-// Chamadores que ainda passam um 3º argumento (App.jsx) continuam
-// funcionando normalmente: JS ignora argumentos extras.
-export async function baixarEstoque(itensVendidos, lojaId = null) {
-  // itensVendidos: [{ name, quantity }]
-  const somas = {}
-  itensVendidos.forEach((it) => { somas[it.name] = (somas[it.name] || 0) + it.quantity })
-  const itens = Object.entries(somas).map(([nome, qtd]) => ({ nome, quantidade: qtd }))
-  if (!itens.length) return { movimentos: [], alertas: [] }
-  const { data, error } = await supabase.rpc('app_baixar_estoque_produto', { p_loja_id: lojaId ?? null, p_itens: itens })
-  if (error) throw error
-  return { movimentos: data?.movimentos || [], alertas: data?.alertas || [] }
+// Baixa de estoque: subtrai a quantidade vendida de cada produto (casando pelo
+// nome DENTRO da loja, para não atingir homônimos de outra empresa) e registra
+// a movimentação (estoque antes/depois) para o relatório gerencial.
+// Migration 124: com tab_produtos fechada, a baixa (SELECT + UPDATE do
+// estoque) passa por app_baixar_estoque_produto (security definer,
+// OPERACIONAL: não exige perfil admin, faz parte da confirmação de pagamento).
+// O 3º argumento histórico (`comandas`) não é mais usado nem gravado em
+// tab_estoque_mov (fora da allowlist de escrita da RPC); quem ainda o passa
+// (App.jsx) continua funcionando, pois o JS ignora argumentos extras.
+async function baixarEstoque(itensVendidos, lojaId = null) {
+  // itensVendidos: lista de { name, quantity }
+  const quantidadePorNome = {}
+  itensVendidos.forEach((item) => {
+    quantidadePorNome[item.name] = (quantidadePorNome[item.name] || 0) + item.quantity
+  })
+  const itens = Object.entries(quantidadePorNome).map(([nome, quantidade]) => ({ nome, quantidade }))
+  if (itens.length === 0) return { movimentos: [], alertas: [] }
+  const retorno = await chamarRpc('app_baixar_estoque_produto', { p_loja_id: lojaId ?? null, p_itens: itens })
+  return { movimentos: retorno?.movimentos || [], alertas: retorno?.alertas || [] }
 }
 
 // Histórico de movimentações de estoque (tolerante: [] se a tabela não existir)
@@ -435,11 +470,8 @@ function dbParaAssinatura(r) {
   return { id: r.id, lojaId: r.loja_id, planoId: r.plano_id, status: r.status ?? 'active', dataInicio: r.data_inicio, dataFim: r.data_fim, dataTrialFim: r.data_trial_fim, precoMensal: r.preco_mensal != null ? Number(r.preco_mensal) : null, observacoes: r.observacoes ?? '', atualizadoEm: r.atualizado_em }
 }
 export function escutarAssinaturas(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchAssinaturas()) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
-  const canal = supabase.channel('ch_assinaturas_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_assinaturas' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchAssinaturas(), onMudanca)
+  return assinarTabela('ch_assinaturas_', 'tab_assinaturas', reload)
 }
 // ════════════════════════════════════════════════════════════
 //  Promoções (migration 039) — CRUD + Realtime (tolerante)
@@ -474,52 +506,51 @@ function promocaoParaDb(p) {
     dias_semana: Array.isArray(p.diasSemana) ? p.diasSemana : null,
     mostrar_cardapio: p.mostrarCardapio !== false, mostrar_tablet: p.mostrarTablet !== false, ativo: p.ativo !== false }
 }
-// Migration 124: tab_promocoes fechada a authenticated/anon (mesmo motivo de
-// tab_cupons/121). LIST/CREATE/UPDATE/DELETE passam por app_listar_promocoes/
-// app_criar_promocao/app_atualizar_promocao/app_excluir_promocao (security
-// definer, tenant resolvido no servidor).
-export async function fetchPromocoes(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_promocoes', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return (data || []).map(dbParaPromocao)
+// Migration 124: tab_promocoes foi fechada a authenticated/anon (mesmo motivo
+// de tab_cupons na 121). Listar, criar, atualizar e excluir passam por
+// app_listar_promocoes, app_criar_promocao, app_atualizar_promocao e
+// app_excluir_promocao (security definer, tenant resolvido no servidor).
+async function fetchPromocoes(lojaId = null) {
+  const lista = await chamarRpc('app_listar_promocoes', { p_loja_id: lojaId ?? null })
+  return (lista || []).map(dbParaPromocao)
 }
+// Parâmetros da promoção em comum entre criar e atualizar, na ordem da assinatura da RPC.
+const parametrosDaPromocao = (linha) => ({
+  p_nome: linha.nome,
+  p_descricao: linha.descricao,
+  p_tipo: linha.tipo,
+  p_desconto_percent: linha.desconto_percent,
+  p_desconto_valor: linha.desconto_valor,
+  p_produto_id: linha.produto_id,
+  p_produto_ids: linha.produto_ids ?? [],
+  p_categoria_id: linha.categoria_id,
+  p_data_inicio: linha.data_inicio,
+  p_data_fim: linha.data_fim,
+  p_hora_inicio: linha.hora_inicio,
+  p_hora_fim: linha.hora_fim,
+  p_dias_semana: linha.dias_semana,
+  p_mostrar_cardapio: linha.mostrar_cardapio,
+  p_mostrar_tablet: linha.mostrar_tablet,
+  p_ativo: linha.ativo,
+})
 export async function inserirPromocao(p) {
   const linha = promocaoParaDb(p)
-  const { data, error } = await supabase.rpc('app_criar_promocao', {
-    p_loja_id: linha.loja_id ?? null, p_nome: linha.nome, p_descricao: linha.descricao, p_tipo: linha.tipo,
-    p_desconto_percent: linha.desconto_percent, p_desconto_valor: linha.desconto_valor,
-    p_produto_id: linha.produto_id, p_produto_ids: linha.produto_ids ?? [], p_categoria_id: linha.categoria_id,
-    p_data_inicio: linha.data_inicio, p_data_fim: linha.data_fim, p_hora_inicio: linha.hora_inicio, p_hora_fim: linha.hora_fim,
-    p_dias_semana: linha.dias_semana, p_mostrar_cardapio: linha.mostrar_cardapio, p_mostrar_tablet: linha.mostrar_tablet,
-    p_ativo: linha.ativo,
-  })
-  if (error) throw error
-  return dbParaPromocao(data)
+  const criada = await chamarRpc('app_criar_promocao', { p_loja_id: linha.loja_id ?? null, ...parametrosDaPromocao(linha) })
+  return dbParaPromocao(criada)
 }
 export async function atualizarPromocao(id, p) {
   const linha = promocaoParaDb(p)
-  const { error } = await supabase.rpc('app_atualizar_promocao', {
-    p_promocao_id: id, p_nome: linha.nome, p_descricao: linha.descricao, p_tipo: linha.tipo,
-    p_desconto_percent: linha.desconto_percent, p_desconto_valor: linha.desconto_valor,
-    p_produto_id: linha.produto_id, p_produto_ids: linha.produto_ids ?? [], p_categoria_id: linha.categoria_id,
-    p_data_inicio: linha.data_inicio, p_data_fim: linha.data_fim, p_hora_inicio: linha.hora_inicio, p_hora_fim: linha.hora_fim,
-    p_dias_semana: linha.dias_semana, p_mostrar_cardapio: linha.mostrar_cardapio, p_mostrar_tablet: linha.mostrar_tablet,
-    p_ativo: linha.ativo,
-  })
-  if (error) throw error
+  await chamarRpc('app_atualizar_promocao', { p_promocao_id: id, ...parametrosDaPromocao(linha) })
 }
 export async function excluirPromocao(id) {
-  const { error } = await supabase.rpc('app_excluir_promocao', { p_promocao_id: id })
-  if (error) throw error
+  await chamarRpc('app_excluir_promocao', { p_promocao_id: id })
 }
-// Realtime direto em tab_promocoes deixou de ser viável (migration 124,
-// mesmo motivo de tab_cupons/121): RLS deny-all bloqueia SELECT, então
-// postgres_changes nunca entrega o evento. Fica só a carga inicial via
-// app_listar_promocoes, sem assinatura persistente — as próprias ações de
-// CRUD já atualizam o estado local no chamador (App.jsx).
+// O Realtime direto em tab_promocoes deixou de funcionar na migration 124 (a
+// RLS deny-all bloqueia o SELECT e o postgres_changes nunca entrega o evento).
+// Resta a carga inicial por app_listar_promocoes, sem assinatura: as próprias
+// ações de CRUD já atualizam o estado local de quem chama (App.jsx).
 export function escutarPromocoes(onMudanca) {
-  fetchPromocoes().then(onMudanca).catch(() => {})
-  return () => {}
+  return cargaInicialSemAssinatura(() => fetchPromocoes(), onMudanca)
 }
 
 // ══════════════════════════════════════════════════════════
@@ -537,12 +568,13 @@ const canalDoCupom = (canal) => (CANAIS_CUPOM.includes(canal) ? canal : 'ambos')
 const canalDaConsulta = (canal) => (canal === 'externo' ? 'externo' : 'interno')
 const valorOuZero = (v) => Number(v) || 0
 
-/** "H:MM[:SS]" → "HH:MM:00" (hora até 23, minuto até 59); vazio ou fora do formato → null. */
-function normalizarHoraCupom(h) {
-  const casou = h == null || h === '' ? null : String(h).trim().match(/^(\d{1,2}):(\d{2})/)
-  if (!casou) return null
-  const [hh, mm] = [[casou[1], 23], [casou[2], 59]].map(([n, teto]) => String(Math.min(teto, Number(n))).padStart(2, '0'))
-  return `${hh}:${mm}:00`
+/** Aceita "H:MM" ou "H:MM:SS" e devolve "HH:MM:00" (hora até 23, minuto até 59); vazio ou fora do formato vira null. */
+function normalizarHoraCupom(valor) {
+  if (valor == null || valor === '') return null
+  const partes = String(valor).trim().match(/^(\d{1,2}):(\d{2})/)
+  if (!partes) return null
+  const doisDigitos = (texto, teto) => String(Math.min(teto, Number(texto))).padStart(2, '0')
+  return `${doisDigitos(partes[1], 23)}:${doisDigitos(partes[2], 59)}:00`
 }
 const hhmmDoCupom = (v) => (v != null ? String(v).slice(0, 5) : '')
 const CAMPOS_CUPOM = [
@@ -562,9 +594,9 @@ const CAMPOS_CUPOM = [
   ['horaInicio', 'hora_inicio', hhmmDoCupom],
   ['horaFim', 'hora_fim', hhmmDoCupom],
 ]
-function dbParaCupom(r) {
-  void r.canal // linha nula falha na mesma propriedade do mapeador anterior
-  return doBanco(r, CAMPOS_CUPOM)
+function dbParaCupom(linha) {
+  void linha.canal // linha nula falha na mesma propriedade do mapeador anterior
+  return doBanco(linha, CAMPOS_CUPOM)
 }
 // Total vazio = sem limite de uso; senão inteiro >= 0.
 const limiteDoCupom = (v) => (v == null || v === '' ? null : Math.max(0, parseInt(v, 10) || 0))
@@ -583,70 +615,47 @@ const CAMPOS_CUPOM_RPC = [
   ['horaFim', 'p_hora_fim', normalizarHoraCupom],
 ]
 const cupomParaRpc = (c) => paraBanco(c, CAMPOS_CUPOM_RPC)
-/** Chama uma RPC de cupom; erro sempre propaga (nunca vira [] silencioso). */
-async function rpcCupom(nome, params) {
-  const { data, error } = await supabase.rpc(nome, params)
-  if (error) throw error
-  return data
-}
-/**
- * Lista os cupons da loja autorizada (RPC app_listar_cupons — migration 121).
- * lojaId é a "empresa em foco": obrigatório para super admin (sem ele a RPC
- * nega, com zero linhas); a RPC o ignora para os demais, que usam sempre a
- * loja do próprio JWT. Falta de permissão ou de RPC propaga como exceção.
- */
-export async function fetchCupons(lojaId = null) {
-  const lista = await rpcCupom('app_listar_cupons', { p_loja_id: lojaId ?? null })
+// Cupons da loja autorizada (RPC app_listar_cupons, migration 121). O lojaId é
+// a "empresa em foco": o super admin precisa informá-lo (sem ele a RPC nega e
+// devolve zero linhas); para os demais a RPC ignora o parâmetro e usa a loja
+// do JWT. Falta de permissão ou de RPC sobe como exceção.
+async function fetchCupons(lojaId = null) {
+  const lista = await chamarRpc('app_listar_cupons', { p_loja_id: lojaId ?? null })
   return Array.isArray(lista) ? lista.map(dbParaCupom) : []
 }
-/** Cria cupom (app_criar_cupom). A RPC só usa lojaId quando quem chama é super admin. */
-export async function inserirCupom(c, lojaId = null) {
-  const parametros = { p_loja_id: lojaId ?? c.lojaId ?? null, ...cupomParaRpc(c) }
-  return dbParaCupom(await rpcCupom('app_criar_cupom', parametros))
+/** Cria o cupom (app_criar_cupom); a RPC só usa lojaId quando quem chama é super admin. */
+async function inserirCupom(c, lojaId = null) {
+  const criado = await chamarRpc('app_criar_cupom', { p_loja_id: lojaId ?? c.lojaId ?? null, ...cupomParaRpc(c) })
+  return dbParaCupom(criado)
 }
-/** Atualiza cupom (app_atualizar_cupom). A loja é imutável, por isso não vai no payload. */
-export async function atualizarCupom(id, c) {
-  const parametros = { p_cupom_id: id, ...cupomParaRpc(c) }
-  return dbParaCupom(await rpcCupom('app_atualizar_cupom', parametros))
+/** Atualiza o cupom (app_atualizar_cupom); a loja é imutável, então não vai no payload. */
+async function atualizarCupom(id, c) {
+  const atualizado = await chamarRpc('app_atualizar_cupom', { p_cupom_id: id, ...cupomParaRpc(c) })
+  return dbParaCupom(atualizado)
 }
-export async function excluirCupom(id) {
-  const parametros = { p_cupom_id: id }
-  return rpcCupom('app_excluir_cupom', parametros)
+async function excluirCupom(id) {
+  return chamarRpc('app_excluir_cupom', { p_cupom_id: id })
 }
-/**
- * Sem Realtime em tab_cupons desde a migration 121: a tabela fechou para
- * anon/authenticated e a policy que deixava o postgres_changes repassar
- * linhas virou "deny all". Enquanto não houver Realtime autenticado (ex.:
- * broadcast via RPC) só existe a carga inicial por app_listar_cupons, sem
- * assinatura. O chamador (App.jsx) refaz a carga quando a loja em foco muda e
- * depois de cada escrita.
- */
-export function escutarCupons(onMudanca, lojaId = null) {
-  fetchCupons(lojaId).then(onMudanca).catch(() => {})
-  return () => {}
+// Sem Realtime em tab_cupons desde a migration 121: a tabela foi fechada a
+// anon/authenticated e a policy que deixava o postgres_changes repassar linhas
+// virou "deny all". Enquanto não houver Realtime autenticado (por exemplo,
+// broadcast via RPC) existe só a carga inicial por app_listar_cupons. Quem
+// chama (App.jsx) refaz a carga quando a loja em foco muda e após cada escrita.
+function escutarCupons(onMudanca, lojaId = null) {
+  return cargaInicialSemAssinatura(() => fetchCupons(lojaId), onMudanca)
 }
-/** Valida o código sem consumir — devolve { ok, motivo } ou os dados do desconto. */
-export async function validarCupom({ lojaId = null, codigo, valorConta = 0, canal = 'interno' }) {
-  const resposta = await rpcCupom('cupom_validar', {
-    p_loja_id: lojaId,
-    p_codigo: String(codigo || '').trim(),
+/** Valida o código sem consumir: devolve { ok, motivo } ou os dados do desconto. */
+async function validarCupom({ lojaId = null, codigo, valorConta = 0, canal = 'interno' }) {
+  const resposta = await chamarRpc('cupom_validar', {
+    p_loja_id: lojaId, p_codigo: String(codigo || '').trim(),
     p_valor_conta: valorOuZero(valorConta),
     p_canal: canalDaConsulta(canal),
   })
   return resposta || { ok: false, motivo: 'Não foi possível validar o cupom.' }
 }
-/** Consome uma unidade do cupom no fechamento (atômico) e registra o uso. */
-export async function consumirCupom({
-  cupomId,
-  lojaId = null,
-  valorConta = 0,
-  valorDesconto = 0,
-  mesa = null,
-  comandas = null,
-  clienteTelefone = null,
-  canal = 'interno',
-}) {
-  const resposta = await rpcCupom('cupom_consumir', {
+/** Consome uma unidade do cupom no fechamento (operação atômica) e registra o uso. */
+export async function consumirCupom({ cupomId, lojaId = null, valorConta = 0, valorDesconto = 0, mesa = null, comandas = null, clienteTelefone = null, canal = 'interno' }) {
+  const resposta = await chamarRpc('cupom_consumir', {
     p_cupom_id: cupomId,
     p_loja_id: lojaId,
     p_valor_conta: valorOuZero(valorConta),
@@ -669,71 +678,77 @@ function dbParaGrupo(r) {
 function dbParaOpcao(r) {
   return { id: r.id, lojaId: r.loja_id, grupoId: r.grupo_id, nome: r.nome, descricao: r.descricao ?? "", precoDelta: r.preco_delta != null ? Number(r.preco_delta) : 0, ordem: r.ordem ?? 0, ativo: r.ativo !== false }
 }
-// Migration 124: tab_grupos_opcoes/tab_opcoes fechadas a authenticated/anon.
-// LIST/CREATE/UPDATE/DELETE passam por app_listar_grupos_opcoes/
-// app_criar_grupo_opcoes/app_atualizar_grupo_opcoes/app_excluir_grupo_opcoes
-// e os equivalentes app_*_opcao (security definer, tenant resolvido no
-// servidor). LIST é OPERACIONAL (Tablet/ProdutoModal também consomem).
+// Migration 124: tab_grupos_opcoes e tab_opcoes foram fechadas a
+// authenticated/anon. Listar, criar, atualizar e excluir passam por
+// app_listar_grupos_opcoes, app_criar_grupo_opcoes, app_atualizar_grupo_opcoes
+// e app_excluir_grupo_opcoes, mais os equivalentes app_*_opcao (security
+// definer, tenant resolvido no servidor). A listagem é OPERACIONAL: Tablet e
+// ProdutoModal também a consomem.
 export async function fetchGruposOpcoes(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_grupos_opcoes', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return (data || []).map(dbParaGrupo)
+  const grupos = await chamarRpc('app_listar_grupos_opcoes', { p_loja_id: lojaId ?? null })
+  return (grupos || []).map(dbParaGrupo)
 }
 export async function fetchOpcoes(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_opcoes', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return (data || []).map(dbParaOpcao)
+  const opcoes = await chamarRpc('app_listar_opcoes', { p_loja_id: lojaId ?? null })
+  return (opcoes || []).map(dbParaOpcao)
 }
 export async function inserirGrupoOpcoes(g) {
-  const { data, error } = await supabase.rpc('app_criar_grupo_opcoes', {
-    p_loja_id: g.lojaId ?? null, p_produto_id: g.produtoId, p_nome: g.nome,
-    p_min_select: g.minSelect ?? 0, p_max_select: g.maxSelect ?? 1, p_obrigatorio: !!g.obrigatorio, p_ordem: g.ordem ?? 0,
+  const criado = await chamarRpc('app_criar_grupo_opcoes', {
+    p_loja_id: g.lojaId ?? null,
+    p_produto_id: g.produtoId,
+    p_nome: g.nome,
+    p_min_select: g.minSelect ?? 0,
+    p_max_select: g.maxSelect ?? 1,
+    p_obrigatorio: !!g.obrigatorio,
+    p_ordem: g.ordem ?? 0,
   })
-  if (error) throw error
-  return dbParaGrupo(data)
+  return dbParaGrupo(criado)
 }
 export async function atualizarGrupoOpcoes(id, g) {
-  const { error } = await supabase.rpc('app_atualizar_grupo_opcoes', {
-    p_grupo_id: id, p_nome: g.nome, p_min_select: g.minSelect ?? 0, p_max_select: g.maxSelect ?? 1,
-    p_obrigatorio: !!g.obrigatorio, p_ativo: g.ativo !== false,
+  await chamarRpc('app_atualizar_grupo_opcoes', {
+    p_grupo_id: id,
+    p_nome: g.nome,
+    p_min_select: g.minSelect ?? 0,
+    p_max_select: g.maxSelect ?? 1,
+    p_obrigatorio: !!g.obrigatorio,
+    p_ativo: g.ativo !== false,
   })
-  if (error) throw error
 }
 export async function excluirGrupoOpcoes(id) {
-  const { error } = await supabase.rpc('app_excluir_grupo_opcoes', { p_grupo_id: id })
-  if (error) throw error
+  await chamarRpc('app_excluir_grupo_opcoes', { p_grupo_id: id })
 }
 export async function inserirOpcao(o) {
-  const { data, error } = await supabase.rpc('app_criar_opcao', {
-    p_loja_id: o.lojaId ?? null, p_grupo_id: o.grupoId, p_nome: o.nome,
-    p_descricao: o.descricao || null, p_preco_delta: Number(o.precoDelta) || 0, p_ordem: o.ordem ?? 0,
+  const criada = await chamarRpc('app_criar_opcao', {
+    p_loja_id: o.lojaId ?? null,
+    p_grupo_id: o.grupoId,
+    p_nome: o.nome,
+    p_descricao: o.descricao || null,
+    p_preco_delta: Number(o.precoDelta) || 0,
+    p_ordem: o.ordem ?? 0,
   })
-  if (error) throw error
-  return dbParaOpcao(data)
+  return dbParaOpcao(criada)
 }
 export async function atualizarOpcao(id, o) {
-  const { error } = await supabase.rpc('app_atualizar_opcao', {
-    p_opcao_id: id, p_nome: o.nome, p_descricao: o.descricao || null,
-    p_preco_delta: Number(o.precoDelta) || 0, p_ativo: o.ativo !== false,
+  await chamarRpc('app_atualizar_opcao', {
+    p_opcao_id: id,
+    p_nome: o.nome,
+    p_descricao: o.descricao || null,
+    p_preco_delta: Number(o.precoDelta) || 0,
+    p_ativo: o.ativo !== false,
   })
-  if (error) throw error
 }
 export async function excluirOpcao(id) {
-  const { error } = await supabase.rpc('app_excluir_opcao', { p_opcao_id: id })
-  if (error) throw error
+  await chamarRpc('app_excluir_opcao', { p_opcao_id: id })
 }
-// Realtime direto em tab_grupos_opcoes/tab_opcoes deixou de ser viável
-// (migration 124): RLS deny-all bloqueia SELECT, então postgres_changes
-// nunca entrega o evento. Fica só a carga inicial via RPC, sem assinatura
-// persistente — as próprias ações de CRUD já atualizam o estado local no
-// chamador (App.jsx).
+// O Realtime direto em tab_grupos_opcoes e tab_opcoes deixou de funcionar na
+// migration 124 (RLS deny-all bloqueia o SELECT, então o postgres_changes não
+// entrega eventos). Fica só a carga inicial por RPC, sem assinatura: as ações
+// de CRUD já atualizam o estado local de quem chama (App.jsx).
 export function escutarGruposOpcoes(onMudanca) {
-  fetchGruposOpcoes().then(onMudanca).catch(() => {})
-  return () => {}
+  return cargaInicialSemAssinatura(() => fetchGruposOpcoes(), onMudanca)
 }
 export function escutarOpcoes(onMudanca) {
-  fetchOpcoes().then(onMudanca).catch(() => {})
-  return () => {}
+  return cargaInicialSemAssinatura(() => fetchOpcoes(), onMudanca)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -770,11 +785,8 @@ export async function excluirFiscalPerfil(id) {
   if (error) throw error
 }
 export function escutarFiscalPerfis(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalPerfis()) } catch { /* migration 080 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_perfis_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_perfis' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalPerfis(), onMudanca)
+  return assinarTabela('ch_fiscal_perfis_', 'tab_fiscal_perfis', reload)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -824,21 +836,16 @@ export async function excluirFiscalIcms(id) {
   if (error) throw error
 }
 export function escutarFiscalIcms(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalIcms()) } catch { /* migration 081 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_icms_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_icms' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalIcms(), onMudanca)
+  return assinarTabela('ch_fiscal_icms_', 'tab_fiscal_icms', reload)
 }
 
-function dbParaNcm(r) {
-  return {
-    id: r.id, lojaId: r.loja_id ?? null, codigo: r.codigo, descricao: r.descricao ?? '',
-    exTipi: r.ex_tipi ?? '', unidade: r.unidade ?? '', cest: r.cest ?? '',
-    tipo: r.tipo ?? '', // migration 083 (TIPI: alíquota / "NT")
-    icmsId: r.icms_id ?? null, ativo: r.ativo !== false,
-  }
-}
+const dbParaNcm = (linha) => ({
+  id: linha.id, lojaId: linha.loja_id ?? null, codigo: linha.codigo, descricao: linha.descricao ?? '',
+  exTipi: linha.ex_tipi ?? '', unidade: linha.unidade ?? '', cest: linha.cest ?? '',
+  tipo: linha.tipo ?? '', // migration 083 (TIPI: alíquota ou "NT")
+  icmsId: linha.icms_id ?? null, ativo: linha.ativo !== false,
+})
 function ncmParaDb(p) {
   return {
     ...(p.lojaId != null ? { loja_id: p.lojaId } : {}),
@@ -848,22 +855,24 @@ function ncmParaDb(p) {
     icms_id: p.icmsId != null ? p.icmsId : null, ativo: p.ativo !== false,
   }
 }
-// A API corta em 1.000 linhas (leituraPaginada.js): lojas que já importaram a
-// TIPI mais de uma vez passam disso fácil, e sem paginar a lista chegava
-// cortada no meio do catálogo — nenhum NCM do capítulo 12 em diante aparecia
-// pra vincular num produto (ex.: 2026-11-30, loja com várias importações da
-// TIPI nunca via NCM de comida preparada, capítulo 21, no seletor).
-// `ids`: só esses NCMs (os dos produtos), para não baixar a tabela inteira.
+// A API corta a resposta em 1.000 linhas (leituraPaginada.js). Lojas que já
+// importaram a TIPI mais de uma vez passam disso com facilidade e, sem
+// paginar, a lista chegava cortada no meio do catálogo: nenhum NCM do capítulo
+// 12 em diante aparecia para vincular a um produto (caso de 2026-11-30, quando
+// uma loja com várias importações nunca via o NCM de comida preparada, do
+// capítulo 21, no seletor).
+// `ids`: traz só esses NCMs (os dos produtos), sem baixar a tabela inteira.
 export async function fetchFiscalNcm(lojaId = null, { ids = null, limite = 20000 } = {}) {
   if (ids && !ids.length) return []
-  const { data, error } = await lerAte(() => {
-    // `id` desempata: há muitos códigos repetidos (EX TIPI) e, ordenando só por código, a paginação perdia linhas.
-    const q = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true }).order('id', { ascending: true })
-    const daLoja = lojaId != null ? q.eq('loja_id', lojaId) : q
+  // O desempate por `id` é necessário: há muitos códigos repetidos (EX TIPI) e,
+  // ordenando só pelo código, a paginação perdia linhas.
+  const montarConsulta = () => {
+    const base = supabase.from('tab_fiscal_ncm').select('*').order('codigo', { ascending: true }).order('id', { ascending: true })
+    const daLoja = lojaId != null ? base.eq('loja_id', lojaId) : base
     return ids ? daLoja.in('id', ids) : daLoja
-  }, limite)
-  if (error || !data) return []
-  return data.map(dbParaNcm)
+  }
+  const { data, error } = await lerAte(montarConsulta, limite)
+  return error || !data ? [] : data.map(dbParaNcm)
 }
 export async function inserirFiscalNcm(p) {
   const { data, error } = await supabase.from('tab_fiscal_ncm').insert([ncmParaDb(p)]).select().single()
@@ -904,18 +913,16 @@ export async function excluirFiscalNcm(id) {
   if (error) throw error
 }
 export function escutarFiscalNcm(onMudanca, lojaId = null, { ids = null } = {}) {
-  const reload = async () => { try { onMudanca(await fetchFiscalNcm(lojaId, { ids })) } catch { /* migration 081 pendente */ } }
-  // Quem chama acabou de ler a lista: a primeira conexão não relê (eram vários MB em dobro). Reconexão relê.
-  let primeira = true
+  const reload = recarregarSempre(() => fetchFiscalNcm(lojaId, { ids }), onMudanca)
+  // Quem chama acabou de ler a lista, então a 1ª conexão não relê (eram vários
+  // MB lidos em dobro). Uma reconexão relê.
+  let primeiraConexao = true
   const aoConectar = (situacao) => {
     if (situacao !== 'SUBSCRIBED') return
-    if (!primeira) reload()
-    primeira = false
+    if (!primeiraConexao) reload()
+    primeiraConexao = false
   }
-  const canal = supabase.channel('ch_fiscal_ncm_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fiscal_ncm' }, emLote(reload))
-    .subscribe(aoConectar)
-  return () => supabase.removeChannel(canal)
+  return assinarTabela('ch_fiscal_ncm_', 'tab_fiscal_ncm', reload, { aoSubscrever: aoConectar })
 }
 
 // ════════════════════════════════════════════════════════════
@@ -945,11 +952,8 @@ function crudFiscal(tabela, ordemCol, dbPara, paraDb) {
     if (error) throw error
   }
   const escutar = (onMudanca) => {
-    const reload = async () => { try { onMudanca(await fetchAll()) } catch { /* migration 082 pendente */ } }
-    const canal = supabase.channel('ch_' + tabela + '_' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: tabela }, emLote(reload))
-      .subscribe(aoAssinar(reload))
-    return () => supabase.removeChannel(canal)
+    const reload = recarregarSempre(() => fetchAll(), onMudanca)
+    return assinarTabela('ch_' + tabela + '_', tabela, reload)
   }
   return { fetchAll, inserir, atualizar, excluir, escutar }
 }
@@ -1007,11 +1011,8 @@ function crudCatalogoGlobal(tabela, ordemCol, dbPara, paraDb) {
     if (error) throw error
   }
   const escutar = (onMudanca) => {
-    const reload = async () => { try { onMudanca(await fetchAll()) } catch { /* migration 085 pendente */ } }
-    const canal = supabase.channel('ch_' + tabela + '_' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: tabela }, emLote(reload))
-      .subscribe(aoAssinar(reload))
-    return () => supabase.removeChannel(canal)
+    const reload = recarregarSempre(() => fetchAll(), onMudanca)
+    return assinarTabela('ch_' + tabela + '_', tabela, reload)
   }
   return { fetchAll, inserir, atualizar, excluir, escutar }
 }
@@ -1184,26 +1185,18 @@ export async function excluirFiscalRegra(regraId) {
   if (error) throw error
 }
 export function escutarFiscalRegras(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalRegras()) } catch { /* migration 086 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_regra_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'fiscal_regra' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalRegras(), onMudanca)
+  return assinarTabela('ch_fiscal_regra_', 'fiscal_regra', reload)
 }
 export function escutarFiscalRegraVersoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalRegraVersoes()) } catch { /* migration 086 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_regra_versao_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'fiscal_regra_versao' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalRegraVersoes(), onMudanca)
+  return assinarTabela('ch_fiscal_regra_versao_', 'fiscal_regra_versao', reload)
 }
 
-// ════════════════════════════════════════════════════════════
-//  CENTRAL FISCAL PRIME — CONFIG FISCAL DA LOJA (migration 087)
+// ─── CENTRAL FISCAL PRIME: CONFIG FISCAL DA LOJA (migration 087) ───
 //  Cópia PRÓPRIA da loja de uma regra publicada. Guarda a origem
-//  (regra_global_id + versao_importada) para avisar de novas versões.
-//  Editável só localmente (loja_id) — nunca afeta a Central/outra loja.
-// ════════════════════════════════════════════════════════════
+//  (regra_global_id + versao_importada) para avisar sobre versões novas.
+//  Só é editável localmente (loja_id) e nunca afeta a Central nem outra loja.
 // Parâmetros tributários + contexto da operação (compartilhados com a versão
 // global, mas SEM os campos fonte/fonte_referencia — a cópia da loja não tem).
 function lojaTributosParaDb(p) {
@@ -1288,11 +1281,8 @@ export async function excluirLojaFiscalRegra(id) {
   if (error) throw error
 }
 export function escutarLojaFiscalRegras(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchLojaFiscalRegras(lojaId)) } catch { /* migration 087 pendente */ } }
-  const canal = supabase.channel('ch_loja_fiscal_regra_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'loja_fiscal_regra' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchLojaFiscalRegras(lojaId), onMudanca)
+  return assinarTabela('ch_loja_fiscal_regra_', 'loja_fiscal_regra', reload)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1344,18 +1334,12 @@ export async function removerRegraTemplate(vinculoId) {
   if (error) throw error
 }
 export function escutarFiscalTemplates(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalTemplates()) } catch { /* migration 104 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_template_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'fiscal_template' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalTemplates(), onMudanca)
+  return assinarTabela('ch_fiscal_template_', 'fiscal_template', reload)
 }
 export function escutarFiscalTemplateRegras(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFiscalTemplateRegras()) } catch { /* migration 104 pendente */ } }
-  const canal = supabase.channel('ch_fiscal_template_regra_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'fiscal_template_regra' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFiscalTemplateRegras(), onMudanca)
+  return assinarTabela('ch_fiscal_template_regra_', 'fiscal_template_regra', reload)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1383,38 +1367,29 @@ const CAMPOS_SETOR_PUBLICO = [
 ]
 export async function fetchSetoresCozinha(lojaId = null) {
   const RPC = 'app_listar_setores_cozinha'
-  const consulta = () => supabase.from('tab_setores_cozinha').select('*').order('ordem', { ascending: true })
-  const selecionarTodos = async () => {
-    const { data, error } = await consulta()
-    if (error) throw error
-    return data || []
-  }
+  const consultaBase = () => supabase.from('tab_setores_cozinha').select('*').order('ordem', { ascending: true })
+  const lerTodos = async () => (await resolverConsulta(consultaBase())) || []
   // Sem loja: RPC 097 (security definer), com o SELECT como contingência.
-  if (lojaId == null) {
-    try {
-      return (await lerRpcOuSelect(RPC, selecionarTodos)).map(dbParaSetor)
-    } catch { return [] }
+  if (lojaId === null || lojaId === undefined) {
+    return tentarOuPadrao(async () => (await lerRpcOuSelect(RPC, lerTodos)).map(dbParaSetor), [])
   }
-  const { data, error } = await consulta().eq('loja_id', lojaId)
+  const { data, error } = await consultaBase().eq('loja_id', lojaId)
   if (!error && data) return data.map(dbParaSetor)
-  // Contingência: RPC completa, filtrada aqui pela loja.
-  try {
-    const doBancoInteiro = await lerRpcOuSelect(RPC, async () => [])
-    const daLoja = (r) => r.loja_id == null || Number(r.loja_id) === Number(lojaId)
-    return doBancoInteiro.filter(daLoja).map(dbParaSetor)
-  } catch { return [] }
+  // Contingência: a RPC traz tudo e o filtro por loja é feito aqui.
+  const ehDaLoja = (linha) => linha.loja_id == null || Number(linha.loja_id) === Number(lojaId)
+  return tentarOuPadrao(async () => (await lerRpcOuSelect(RPC, async () => [])).filter(ehDaLoja).map(dbParaSetor), [])
 }
-// Leitura pública REDUZIDA de setores (migration 119 — pub_setores_publico):
-// id/lojaId/nome/ordem/ativo, SEM nenhum dado técnico de impressão. Usada só
-// pelo cardápio público (CardapioPublico.jsx) — o admin/staff continua em
-// fetchSetoresCozinha() (app_listar_setores_cozinha, autenticado). Tolerante:
-// se a RPC ainda não existir nesse banco, retorna [] sem quebrar a tela.
-export async function rpcSetoresPublico(lojaId) {
-  try {
-    const { data, error } = await supabase.rpc('pub_setores_publico', { p_loja_id: lojaId ?? null })
-    if (error || !data) return []
-    return data.map((r) => doBanco(r, CAMPOS_SETOR_PUBLICO))
-  } catch { return [] }
+// Leitura pública REDUZIDA dos setores (migration 119, pub_setores_publico):
+// id, lojaId, nome, ordem e ativo, SEM nenhum dado técnico de impressão. Só o
+// cardápio público (CardapioPublico.jsx) a usa; o admin e a equipe seguem em
+// fetchSetoresCozinha() (app_listar_setores_cozinha, autenticada). Tolerante:
+// se a RPC ainda não existe neste banco, devolve [] sem quebrar a tela.
+async function rpcSetoresPublico(lojaId) {
+  return tentarOuPadrao(async () => {
+    const resposta = await supabase.rpc('pub_setores_publico', { p_loja_id: lojaId ?? null })
+    if (resposta.error || !resposta.data) return []
+    return resposta.data.map((linha) => doBanco(linha, CAMPOS_SETOR_PUBLICO))
+  }, [])
 }
 const CAMPOS_SETOR_DB = [
   ['lojaId', 'loja_id', conv.ouNulo],
@@ -1454,10 +1429,8 @@ export function escutarSetoresCozinha(onMudanca) {
   return assinarTabela('ch_setores_', 'tab_setores_cozinha', reload)
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_impressoras — cadastro de impressoras do setor (migration 078)
+// ─── tab_impressoras: impressoras do setor (migration 078) ───
 //  Diz ao app onde está o driver: local, em rede ou compartilhado.
-// ════════════════════════════════════════════════════════════
 const TIPOS_IMPRESSORA = ['local', 'rede', 'compartilhada']
 const tipoImpressora = (t) => (TIPOS_IMPRESSORA.includes(t) ? t : 'local')
 // Marcações de impressão automática [chave no app, coluna]: documentos
@@ -1483,15 +1456,12 @@ const CAMPOS_IMPRESSORA = [
   ...FLAGS_IMPRESSORA.map(([chave, coluna]) => [chave, coluna, conv.ehTrue]),
 ]
 const dbParaImpressora = (r) => doBanco(r, CAMPOS_IMPRESSORA)
-export async function fetchImpressoras(lojaId = null) {
-  let consulta = supabase.from('tab_impressoras').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true })
-  if (lojaId != null) consulta = consulta.eq('loja_id', lojaId)
-  const { data, error } = await consulta
-  if (error) {
-    if (ehTabelaAusente(error)) return []
-    throw error
-  }
-  return (data || []).map(dbParaImpressora)
+async function fetchImpressoras(lojaId = null) {
+  let busca = supabase.from('tab_impressoras').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true })
+  if (lojaId != null) busca = busca.eq('loja_id', lojaId)
+  const { data, error } = await busca
+  if (error && !ehTabelaAusente(error)) throw error
+  return error ? [] : (data || []).map(dbParaImpressora)
 }
 // Conversões do app para o banco; servem ao cadastro e à atualização parcial.
 const REGRAS_IMPRESSORA = [
@@ -1504,20 +1474,18 @@ const REGRAS_IMPRESSORA = [
   ['ordem', 'ordem', conv.ou(0)],
   ...FLAGS_IMPRESSORA.map(([chave, coluna]) => [chave, coluna, conv.ehTrue]),
 ]
-export async function inserirImpressora(i) {
+async function inserirImpressora(i) {
   const linha = { loja_id: i.lojaId ?? null, ...paraBanco(i, REGRAS_IMPRESSORA) }
-  const { data, error } = await supabase.from('tab_impressoras').insert([linha]).select().single()
-  if (error) throw error
-  return dbParaImpressora(data)
+  return dbParaImpressora(await inserirUm('tab_impressoras', linha))
 }
-export async function atualizarImpressora(id, i = {}) {
+async function atualizarImpressora(id, i = {}) {
   const campos = patchParcial(i, REGRAS_IMPRESSORA, { atualizado_em: new Date().toISOString() })
   await atualizarLinha('tab_impressoras', id, campos)
 }
-export async function excluirImpressora(id) {
+async function excluirImpressora(id) {
   await excluirLinha('tab_impressoras', id)
 }
-export function escutarImpressoras(onMudanca, lojaId = null) {
+function escutarImpressoras(onMudanca, lojaId = null) {
   const reload = recarregarSempre(() => fetchImpressoras(lojaId), onMudanca)
   return assinarTabela('ch_impressoras_', 'tab_impressoras', reload)
 }
@@ -1526,61 +1494,56 @@ export function escutarImpressoras(onMudanca, lojaId = null) {
 //  Fechamento de Caixa (migration 042) — sessão + movimentações
 //  Tolerante: null/[] quando as tabelas ainda não existem.
 // ════════════════════════════════════════════════════════════
-function dbParaCaixa(r) {
-  return { id: r.id, lojaId: r.loja_id, abertoPor: r.aberto_por, fechadoPor: r.fechado_por,
-    valorAbertura: Number(r.valor_abertura) || 0, valorFechamento: r.valor_fechamento != null ? Number(r.valor_fechamento) : null,
-    valorEsperado: r.valor_esperado != null ? Number(r.valor_esperado) : null, diferenca: r.diferenca != null ? Number(r.diferenca) : null,
-    status: r.status ?? 'aberto', abertoEmISO: r.aberto_em, fechadoEmISO: r.fechado_em, observacoes: r.observacoes,
-    // Operador de caixa (migration 266) — pessoa física que operou, distinta do usuário do painel.
-    operadorAberturaId: r.operador_abertura_id ?? null, operadorFechamentoId: r.operador_fechamento_id ?? null,
-    // Conferência cega por finalizadora no fechamento (migration 277) — {"Dinheiro": 540, "Pix": 2380.4, ...}.
-    valoresInformados: r.valores_informados ?? null,
-    // Conferência da tesouraria (migration 278) — ver Relatório de Fechamento F12.
-    codigoConferencia: r.codigo_conferencia ?? null,
-    tesourariaStatus: r.tesouraria_status ?? 'pendente',
-    tesourariaConferidoPor: r.tesouraria_conferido_por ?? null,
-    tesourariaConferidoEmISO: r.tesouraria_conferido_em ?? null,
-    proximoFundoTroco: r.proximo_fundo_troco != null ? Number(r.proximo_fundo_troco) : null }
+function dbParaCaixa(linha) {
+  return { id: linha.id, lojaId: linha.loja_id, abertoPor: linha.aberto_por, fechadoPor: linha.fechado_por,
+    valorAbertura: Number(linha.valor_abertura) || 0,
+    valorFechamento: conv.numeroOuNulo(linha.valor_fechamento),
+    valorEsperado: conv.numeroOuNulo(linha.valor_esperado),
+    diferenca: conv.numeroOuNulo(linha.diferenca),
+    status: linha.status ?? 'aberto', abertoEmISO: linha.aberto_em, fechadoEmISO: linha.fechado_em, observacoes: linha.observacoes,
+    // Operador de caixa (migration 266): a pessoa que operou, distinta do usuário do painel.
+    operadorAberturaId: linha.operador_abertura_id ?? null, operadorFechamentoId: linha.operador_fechamento_id ?? null,
+    // Conferência cega por finalizadora no fechamento (migration 277): {"Dinheiro": 540, "Pix": 2380.4, ...}.
+    valoresInformados: linha.valores_informados ?? null,
+    // Conferência da tesouraria (migration 278); ver Relatório de Fechamento F12.
+    codigoConferencia: linha.codigo_conferencia ?? null,
+    tesourariaStatus: linha.tesouraria_status ?? 'pendente',
+    tesourariaConferidoPor: linha.tesouraria_conferido_por ?? null,
+    tesourariaConferidoEmISO: linha.tesouraria_conferido_em ?? null,
+    proximoFundoTroco: conv.numeroOuNulo(linha.proximo_fundo_troco) }
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_operadores_caixa — operador de caixa (nome + código curto,
-//  migration 266), distinto do usuário administrativo (tab_usuarios).
-// ════════════════════════════════════════════════════════════
-function mapOperadorCaixa(r) {
-  return { id: r.id, lojaId: r.loja_id, nome: r.nome, codigo: r.codigo, ativo: r.ativo !== false, criadoEm: r.criado_em };
+// ─── tab_operadores_caixa: operador de caixa (migration 266) ───
+//  Nome + código curto, distinto do usuário administrativo (tab_usuarios).
+function mapOperadorCaixa(linha) {
+  return { id: linha.id, lojaId: linha.loja_id, nome: linha.nome, codigo: linha.codigo, ativo: linha.ativo !== false, criadoEm: linha.criado_em }
 }
-export async function fetchOperadoresCaixa(lojaId = null) {
-  let q = supabase.from('tab_operadores_caixa').select('*').order('nome', { ascending: true });
-  if (lojaId != null) q = q.eq('loja_id', lojaId);
-  const { data, error } = await q;
-  if (error) return [];
-  return (data || []).map(mapOperadorCaixa);
+async function fetchOperadoresCaixa(lojaId = null) {
+  let busca = supabase.from('tab_operadores_caixa').select('*').order('nome', { ascending: true })
+  if (lojaId != null) busca = busca.eq('loja_id', lojaId)
+  const { data, error } = await busca
+  if (error) return []
+  return (data || []).map(mapOperadorCaixa)
 }
-export async function inserirOperadorCaixa({ lojaId, nome, codigo }) {
-  const { data, error } = await supabase.from('tab_operadores_caixa').insert([{ loja_id: lojaId, nome: String(nome || '').trim(), codigo: String(codigo || '').trim() }]).select().single();
-  if (error) throw error;
-  return mapOperadorCaixa(data);
+async function inserirOperadorCaixa({ lojaId, nome, codigo }) {
+  const linha = { loja_id: lojaId, nome: String(nome || '').trim(), codigo: String(codigo || '').trim() }
+  return mapOperadorCaixa(await inserirUm('tab_operadores_caixa', linha))
 }
-export async function atualizarOperadorCaixa(id, { nome, codigo, ativo }) {
-  const patch = {};
-  if (nome !== undefined) patch.nome = String(nome || '').trim();
-  if (codigo !== undefined) patch.codigo = String(codigo || '').trim();
-  if (ativo !== undefined) patch.ativo = !!ativo;
-  const { data, error } = await supabase.from('tab_operadores_caixa').update(patch).eq('id', id).select().single();
-  if (error) throw error;
-  return mapOperadorCaixa(data);
+async function atualizarOperadorCaixa(id, { nome, codigo, ativo }) {
+  const patch = {}
+  if (nome !== undefined) patch.nome = String(nome || '').trim()
+  if (codigo !== undefined) patch.codigo = String(codigo || '').trim()
+  if (ativo !== undefined) patch.ativo = !!ativo
+  const { data, error } = await supabase.from('tab_operadores_caixa').update(patch).eq('id', id).select().single()
+  if (error) throw error
+  return mapOperadorCaixa(data)
 }
-export async function excluirOperadorCaixa(id) {
-  const { error } = await supabase.from('tab_operadores_caixa').delete().eq('id', id);
-  if (error) throw error;
+async function excluirOperadorCaixa(id) {
+  await excluirLinha('tab_operadores_caixa', id)
 }
-export function escutarOperadoresCaixa(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchOperadoresCaixa(lojaId)); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
-  const canal = supabase.channel('ch_operadores_caixa_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_operadores_caixa' }, emLote(reload))
-    .subscribe(aoAssinar(reload));
-  return () => supabase.removeChannel(canal);
+function escutarOperadoresCaixa(onMudanca, lojaId = null) {
+  const reload = recarregarSempre(() => fetchOperadoresCaixa(lojaId), onMudanca)
+  return assinarTabela('ch_operadores_caixa_', 'tab_operadores_caixa', reload)
 }
 function dbParaCaixaMov(r) {
   return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em }
@@ -1604,10 +1567,16 @@ export async function fetchMovimentosCaixa(caixaId) {
   if (error || !data) return []
   return data.map(dbParaCaixaMov)
 }
-export async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes }) {
-  const { data, error } = await supabase.from('tab_caixas').insert([{ loja_id: lojaId ?? null, valor_abertura: Number(valorAbertura) || 0, aberto_por: abertoPor ?? null, operador_abertura_id: operadorAberturaId ?? null, observacoes: observacoes || null, status: 'aberto' }]).select().single()
-  if (error) throw error
-  return dbParaCaixa(data)
+async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes }) {
+  const linha = {
+    loja_id: lojaId ?? null,
+    valor_abertura: Number(valorAbertura) || 0,
+    aberto_por: abertoPor ?? null,
+    operador_abertura_id: operadorAberturaId ?? null,
+    observacoes: observacoes || null,
+    status: 'aberto',
+  }
+  return dbParaCaixa(await inserirUm('tab_caixas', linha))
 }
 export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId }) {
   const { data, error } = await supabase.from('tab_caixa_mov').insert([{ caixa_id: caixaId, loja_id: lojaId ?? null, tipo, valor: Number(valor) || 0, forma_pagamento_id: formaPagamentoId ?? null, descricao: descricao || null, usuario_id: usuarioId ?? null }]).select().single()
@@ -1629,11 +1598,8 @@ export async function conferirTesouraria(caixaId, { conferidoPor, proximoFundoTr
   return dbParaCaixa(data)
 }
 export function escutarCaixas(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchCaixas(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
-  const canal = supabase.channel('ch_caixas_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_caixas' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchCaixas(null), onMudanca)
+  return assinarTabela('ch_caixas_', 'tab_caixas', reload)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1648,21 +1614,29 @@ export async function fetchFidelidadeRegras() {
   return data.map((r) => ({ id: r.id, lojaId: r.loja_id, nome: r.nome, valorPorPonto: numeroFidelidade(r.valor_por_ponto, 1), pontosPorReal: numeroFidelidade(r.pontos_por_real, 100), ativo: r.ativo !== false, temValidade: r.validade_dias !== undefined, validadeDias: r.validade_dias ?? null }))
 }
 export async function salvarFidelidadeRegra(lojaId, campos) {
-  // pontos_por_real só entra no patch quando informado — tolera a coluna ausente
-  // (migration 073 ainda não aplicada) sem quebrar o salvamento do restante.
-  const extra = campos.pontosPorReal != null ? { pontos_por_real: numeroFidelidade(campos.pontosPorReal, 100) } : {}
-  // Validade: undefined não mexe; vazio ou zero = não vence.
-  if (campos.validadeDias !== undefined) extra.validade_dias = Number(campos.validadeDias) > 0 ? Math.min(3650, Math.floor(Number(campos.validadeDias))) : null
-  // upsert "manual": existe regra da loja? atualiza; senão insere
-  const { data: ex } = await supabase.from('tab_fidelidade_regras').select('id').eq('loja_id', lojaId).limit(1)
-  if (ex && ex.length) {
-    const { error } = await supabase.from('tab_fidelidade_regras').update({ valor_por_ponto: numeroFidelidade(campos.valorPorPonto, 1), ativo: campos.ativo !== false, nome: campos.nome || 'Programa de Fidelidade', ...extra, atualizado_em: new Date().toISOString() }).eq('id', ex[0].id)
-    if (error) throw error
-    return { id: ex[0].id }
+  // pontos_por_real só entra quando informado: tolera a coluna ausente
+  // (migration 073 ainda não aplicada) sem quebrar o resto do salvamento.
+  const extras = campos.pontosPorReal != null ? { pontos_por_real: numeroFidelidade(campos.pontosPorReal, 100) } : {}
+  // Validade: undefined não mexe; vazio ou zero significa que não vence.
+  if (campos.validadeDias !== undefined) {
+    extras.validade_dias = Number(campos.validadeDias) > 0 ? Math.min(3650, Math.floor(Number(campos.validadeDias))) : null
   }
-  const { data, error } = await supabase.from('tab_fidelidade_regras').insert([{ loja_id: lojaId ?? null, valor_por_ponto: numeroFidelidade(campos.valorPorPonto, 1), ativo: campos.ativo !== false, nome: campos.nome || 'Programa de Fidelidade', ...extra }]).select().single()
-  if (error) throw error
-  return { id: data.id }
+  // Upsert manual: se a loja já tem regra, atualiza; senão insere.
+  const { data: existentes } = await supabase.from('tab_fidelidade_regras').select('id').eq('loja_id', lojaId).limit(1)
+  const valoresBase = () => ({
+    valor_por_ponto: numeroFidelidade(campos.valorPorPonto, 1),
+    ativo: campos.ativo !== false,
+    nome: campos.nome || 'Programa de Fidelidade',
+  })
+  if (existentes && existentes.length) {
+    const { error } = await supabase.from('tab_fidelidade_regras')
+      .update({ ...valoresBase(), ...extras, atualizado_em: new Date().toISOString() })
+      .eq('id', existentes[0].id)
+    if (error) throw error
+    return { id: existentes[0].id }
+  }
+  const criada = await inserirUm('tab_fidelidade_regras', { loja_id: lojaId ?? null, ...valoresBase(), ...extras })
+  return { id: criada.id }
 }
 export async function fetchFidelidadeRecompensas() {
   const { data, error } = await supabase.from('tab_fidelidade_recompensas').select('*').order('pontos_necessarios', { ascending: true })
@@ -1709,21 +1683,15 @@ export async function lancarFidelidadeTransacao(t) {
   return transacaoDoBanco(data)
 }
 export function escutarFidelidadeTransacoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFidelidadeTransacoes(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
-  const canal = supabase.channel('ch_fid_trans_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fidelidade_transacoes' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFidelidadeTransacoes(null), onMudanca)
+  return assinarTabela('ch_fid_trans_', 'tab_fidelidade_transacoes', reload)
 }
 // Realtime da REGRA de pontos: quando o admin altera o Programa de Fidelidade,
 // qualquer sessão aberta (inclusive o PDV com uma comanda já carregada) recebe a
 // nova regra na hora e recalcula os pontos automaticamente.
 export function escutarFidelidadeRegras(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchFidelidadeRegras()) } catch { /* tolerante */ } }
-  const canal = supabase.channel('ch_fid_regras_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_fidelidade_regras' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchFidelidadeRegras(), onMudanca)
+  return assinarTabela('ch_fid_regras_', 'tab_fidelidade_regras', reload)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1745,27 +1713,23 @@ export async function criarChamado(c) {
   return dbParaChamado(data)
 }
 
-// "Pergunte ao Copiloto" — chama a Serverless Function /api/copiloto-ia (mesma
+// "Pergunte ao Copiloto": chama a Serverless Function /api/copiloto-ia (mesma
 // origem, na Vercel). A chave da API (ANTHROPIC_API_KEY) fica só no servidor.
-// Lança erro se a função/chave não estiver ativa, para o front cair no motor
-// de análise local (tolerante).
-// Retorna a resposta estruturada { resultado, dataPeriod, modelo, atualizadoEm,
-// bloqueado? } do endpoint seguro. `signal` permite cancelar a requisição em
-// andamento (botão "Interromper resposta" / troca de filtro).
-export async function perguntarCopilotoIA({ resumoDados = '', pergunta, historico = [], dataPeriod = '', signal }) {
-  const { data: sess } = await supabase.auth.getSession()
-  const token = sess?.session?.access_token
-  if (!token) throw new Error('Sessão inválida — faça login novamente.')
-  const r = await fetch('/api/copiloto-ia', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ resumoDados, pergunta, historico, dataPeriod }),
-    signal,
+// Lança erro se a função ou a chave não estiverem ativas, para o front cair no
+// motor de análise local (tolerante). Devolve a resposta estruturada do
+// endpoint seguro: { resultado, dataPeriod, modelo, atualizadoEm, bloqueado? }.
+// `signal` permite cancelar a requisição em andamento (botão "Interromper
+// resposta" ou troca de filtro).
+async function perguntarCopilotoIA({ resumoDados = '', pergunta, historico = [], dataPeriod = '', signal }) {
+  const token = await exigirTokenDaSessao()
+  const resposta = await fetch('/api/copiloto-ia', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ resumoDados, pergunta, historico, dataPeriod }), signal,
   })
-  let data = {}
-  try { data = await r.json() } catch { /* resposta não-JSON */ }
-  if (!r.ok || data?.error) throw new Error(data?.error || `Erro ${r.status} ao consultar a IA.`)
-  return data
+  let corpo = {}
+  try { corpo = await resposta.json() } catch { /* resposta que não é JSON */ }
+  if (!resposta.ok || corpo?.error) throw new Error(corpo?.error || `Erro ${resposta.status} ao consultar a IA.`)
+  return corpo
 }
 export async function atualizarChamado(id, { status, atendidoPor }) {
   const campos = { status }
@@ -1775,66 +1739,59 @@ export async function atualizarChamado(id, { status, atendidoPor }) {
   if (error) throw error
 }
 export function escutarChamados(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchChamados(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
-  const canal = supabase.channel('ch_chamados_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_chamados' }, emLote(reload, 150))
-    .subscribe((s) => { if (s === 'SUBSCRIBED') reload() })
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchChamados(null), onMudanca)
+  const aoSubscrever = (estado) => { if (estado === 'SUBSCRIBED') reload() }
+  return assinarTabela('ch_chamados_', 'tab_chamados', reload, { emLoteMs: 150, aoSubscrever })
 }
 
 // ════════════════════════════════════════════════════════════
 //  Cardápio público via RPC (migration 050) — usado só quando
 //  CARDAPIO_PUBLICO_VIA_RPC = true (após o enforce da RLS).
 // ════════════════════════════════════════════════════════════
-export async function rpcCriarPedidoPublico({ lojaId, mesa, comanda, cliente, telefone, itens, pagForma = null, pagMomento = null, mesaNumero = null, mesaId = null, trocoPara = null }) {
-  const base = { p_loja_id: lojaId, p_mesa: mesa || null, p_comanda: comanda || null, p_cliente: cliente || null, p_telefone: telefone || null, p_itens: itens || [] }
-  const comPagto = { ...base, p_pag_forma: pagForma || null, p_pag_momento: pagMomento || null }
-  const comMesaNumero = { ...comPagto, p_mesa_numero: mesaNumero ?? null }
-  const comMesaId = { ...comMesaNumero, p_mesa_id: mesaId ?? null }
-  // Tenta a assinatura mais nova primeiro (migration 071 — troco p/ dinheiro).
-  // Se a migration ainda não foi aplicada nesse banco, cai em cascata pelas
-  // assinaturas anteriores (066 → 065 → 061 → original) — pedido segue
-  // funcionando (sem o troco) enquanto a migration mais nova não roda.
-  let { data, error } = await supabase.rpc('pub_criar_pedido', { ...comMesaId, p_troco_para: trocoPara ?? null })
-  if (error && (error.code === 'PGRST202' || /pub_criar_pedido/i.test(error.message || ''))) {
-    ({ data, error } = await supabase.rpc('pub_criar_pedido', comMesaId))
+async function rpcCriarPedidoPublico({ lojaId, mesa, comanda, cliente, telefone, itens, pagForma = null, pagMomento = null, mesaNumero = null, mesaId = null, trocoPara = null }) {
+  const assinaturaBase = { p_loja_id: lojaId, p_mesa: mesa || null, p_comanda: comanda || null, p_cliente: cliente || null, p_telefone: telefone || null, p_itens: itens || [] }
+  const comPagamento = { ...assinaturaBase, p_pag_forma: pagForma || null, p_pag_momento: pagMomento || null }
+  const comNumeroDaMesa = { ...comPagamento, p_mesa_numero: mesaNumero ?? null }
+  const comIdDaMesa = { ...comNumeroDaMesa, p_mesa_id: mesaId ?? null }
+  // Começa pela assinatura mais nova (migration 071, troco para dinheiro). Se a
+  // migration ainda não foi aplicada neste banco, desce em cascata pelas
+  // anteriores (066 → 065 → 061 → original): o pedido segue funcionando, sem o
+  // troco, até a migration mais nova rodar.
+  const tentativas = [
+    { ...comIdDaMesa, p_troco_para: trocoPara ?? null },
+    comIdDaMesa,
+    comNumeroDaMesa,
+    comPagamento,
+    assinaturaBase,
+  ]
+  let resposta
+  for (const parametros of tentativas) {
+    resposta = await supabase.rpc('pub_criar_pedido', parametros)
+    const erro = resposta.error
+    const assinaturaAusente = erro && (erro.code === 'PGRST202' || /pub_criar_pedido/i.test(erro.message || ''))
+    if (!assinaturaAusente) break
   }
-  if (error && (error.code === 'PGRST202' || /pub_criar_pedido/i.test(error.message || ''))) {
-    ({ data, error } = await supabase.rpc('pub_criar_pedido', comMesaNumero))
-  }
-  if (error && (error.code === 'PGRST202' || /pub_criar_pedido/i.test(error.message || ''))) {
-    ({ data, error } = await supabase.rpc('pub_criar_pedido', comPagto))
-  }
-  if (error && (error.code === 'PGRST202' || /pub_criar_pedido/i.test(error.message || ''))) {
-    ({ data, error } = await supabase.rpc('pub_criar_pedido', base))
-  }
-  if (error) throw error
-  return data
+  if (resposta.error) throw resposta.error
+  return resposta.data
 }
-// Pedido público SEGURO V2 (migration 119 — pub_criar_pedido_v2). O browser
-// só envia identidade/quantidade/observação de cada item — preço, opções,
-// adicionais, setor, impressora, regras de config_externo (aceita pedido/
-// modalidade/pedido mínimo) e forma/momento de pagamento são resolvidos e
-// validados 100% no servidor (correção P0.1: formaPagamentoId é só o ID
-// semântico "pix"|"cartao"|"dinheiro" — o label e o momento são derivados
-// no banco, nunca aceitos como texto livre do cliente). SEM fallback para
-// o RPC legado (pub_criar_pedido, hoje fechado para anon/authenticated)
-// em caso de erro: falha aqui é erro controlado ao cliente, nunca
-// downgrade de segurança silencioso.
-export async function rpcCriarPedidoPublicoV2({
-  lojaId, canal, itens, mesaNumero = null, mesaId = null, comanda = null, cliente = null,
-  telefone = null, tipoEntrega = null, formaPagamentoId = null, trocoPara = null,
-  observacaoPedido = null,
-}) {
-  const { data, error } = await supabase.rpc('pub_criar_pedido_v2', {
-    p_loja_id: lojaId, p_canal: canal, p_itens: itens || [],
-    p_mesa_numero: mesaNumero, p_mesa_id: mesaId, p_comanda: comanda || null,
-    p_cliente: cliente || null, p_telefone: telefone || null, p_tipo_entrega: tipoEntrega || null,
-    p_forma_pagamento_id: formaPagamentoId || null, p_troco_para: trocoPara ?? null,
-    p_observacao_pedido: observacaoPedido || null,
+// Pedido público SEGURO V2 (migration 119, pub_criar_pedido_v2). O browser
+// envia só identidade, quantidade e observação de cada item: preço, opções,
+// adicionais, setor, impressora, regras de config_externo (aceita pedido,
+// modalidade, pedido mínimo) e forma/momento de pagamento são resolvidos e
+// validados por completo no servidor (correção P0.1: formaPagamentoId é só o ID
+// semântico "pix" | "cartao" | "dinheiro"; o rótulo e o momento são derivados
+// no banco, nunca aceitos como texto livre do cliente). SEM fallback para a
+// RPC legada (pub_criar_pedido, hoje fechada a anon/authenticated): uma falha
+// aqui é erro controlado ao cliente, nunca um downgrade de segurança silencioso.
+export async function rpcCriarPedidoPublicoV2({ lojaId, canal, itens, mesaNumero = null, mesaId = null, comanda = null, cliente = null, telefone = null, tipoEntrega = null, formaPagamentoId = null, trocoPara = null, observacaoPedido = null }) {
+  const resposta = await supabase.rpc('pub_criar_pedido_v2', {
+    p_loja_id: lojaId, p_canal: canal, p_itens: itens || [], p_mesa_numero: mesaNumero, p_mesa_id: mesaId,
+    p_comanda: comanda || null, p_cliente: cliente || null, p_telefone: telefone || null,
+    p_tipo_entrega: tipoEntrega || null, p_forma_pagamento_id: formaPagamentoId || null,
+    p_troco_para: trocoPara ?? null, p_observacao_pedido: observacaoPedido || null,
   })
-  if (error) throw error
-  return data
+  if (resposta.error) throw resposta.error
+  return resposta.data
 }
 export async function rpcUpsertClientePublico({ lojaId, nome, telefone }) {
   const { error } = await supabase.rpc('pub_upsert_cliente', { p_loja_id: lojaId, p_nome: nome || null, p_telefone: telefone || null })
@@ -1863,10 +1820,7 @@ export async function fetchPesquisas() {
 }
 export function escutarPesquisas(onMudanca) {
   const reload = async () => { onMudanca(await fetchPesquisas()) }
-  const canal = supabase.channel('ch_pesquisas_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_pesquisa_satisfacao' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  return assinarTabela('ch_pesquisas_', 'tab_pesquisa_satisfacao', reload)
 }
 export async function inserirPesquisaSatisfacao({ pedidoId, lojaId, telefone, mesa, origem, notas, comentario }) {
   const n = notas || {}
@@ -1901,37 +1855,41 @@ export async function rpcStatusMesa({ lojaId, mesaNumero, mesaId = null }) {
     return { existe: !!data.existe, ativa: !!data.ativa, ocupada: !!data.ocupada, numero: data.numero ?? null, nome: data.nome ?? '' }
   } catch { return null }
 }
-// Acompanhamento público dos pedidos (migration 195): RPC nova, enxuta e com tenant validado. As antigas (pub_pedidos_comanda/pub_pedidos_cliente)
-// foram fechadas para anon pelas migrations de endurecimento ("permission denied for function"): só servem de reserva quando a nova ainda não
-// existe no banco (PGRST202/42883), para não quebrar ambientes onde a 195 ainda não foi aplicada.
-const funcaoAusente = (e) => !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(String(e.message || '')))
-// Só na visão do CLIENTE: entrega confirmada pelo entregador com o código (migration 292) já
-// aparece como "Entregue", mesmo antes de o caixa dar a baixa no pedido (que segue com o caixa).
+// Acompanhamento público dos pedidos (migration 195): RPC nova, enxuta e com
+// tenant validado. As antigas (pub_pedidos_comanda e pub_pedidos_cliente)
+// foram fechadas a anon pelas migrations de endurecimento ("permission denied
+// for function"); só servem de reserva quando a nova ainda não existe no banco
+// (PGRST202 ou 42883), para não quebrar ambientes onde a 195 não foi aplicada.
+const funcaoAusente = (erro) => !!erro && (erro.code === 'PGRST202' || erro.code === '42883' || /could not find the function|does not exist/i.test(String(erro.message || '')))
+// Vale só para a visão do CLIENTE: entrega confirmada pelo entregador com o
+// código (migration 292) já aparece como "Entregue", mesmo antes de o caixa
+// dar baixa no pedido (a baixa segue com o caixa).
 export function entregaConfirmadaParaCliente(p) {
   if (!p?.entregueClienteEmISO || p.status === 'cancelled') return p
   return { ...p, status: 'delivered' }
 }
-async function acompanharPedidos({ lojaId, telefone = null, comanda = null }, legado) {
-  const { data, error } = await supabase.rpc('pub_acompanhar_pedidos', { p_loja_id: lojaId, p_telefone: telefone, p_comanda: comanda })
-  if (!error) return (Array.isArray(data) ? data : []).map(dbParaPedido).map(entregaConfirmadaParaCliente)
-  if (!funcaoAusente(error)) throw error
-  return legado()
+async function acompanharPedidos({ lojaId, telefone = null, comanda = null }, aoFaltarRpcNova) {
+  const resposta = await supabase.rpc('pub_acompanhar_pedidos', { p_loja_id: lojaId, p_telefone: telefone, p_comanda: comanda })
+  if (!resposta.error) return (Array.isArray(resposta.data) ? resposta.data : []).map(dbParaPedido).map(entregaConfirmadaParaCliente)
+  if (!funcaoAusente(resposta.error)) throw resposta.error
+  return aoFaltarRpcNova()
 }
-// Propagam erro de rede/RPC (diferente de "sem pedidos ainda", que é lista vazia) — quem chama usa isso pra detectar perda de conexão em
-// tempo real (ver pedidosOffline em CardapioPublico.jsx).
+// Estas duas propagam erro de rede e de RPC (diferente de "ainda sem pedidos",
+// que é lista vazia): quem chama usa isso para detectar a perda de conexão
+// em tempo real (ver pedidosOffline em CardapioPublico.jsx).
 export async function rpcPedidosComanda({ lojaId, comanda }) {
-  return acompanharPedidos({ lojaId, comanda }, async () => {
-    const { data, error } = await supabase.rpc('pub_pedidos_comanda', { p_loja_id: lojaId, p_comanda: comanda })
-    if (error) throw error
-    return (data || []).map(dbParaPedido)
-  })
+  const lerPelaRpcAntiga = async () => {
+    const pedidos = await chamarRpc('pub_pedidos_comanda', { p_loja_id: lojaId, p_comanda: comanda })
+    return (pedidos || []).map(dbParaPedido)
+  }
+  return acompanharPedidos({ lojaId, comanda }, lerPelaRpcAntiga)
 }
 export async function rpcPedidosCliente({ lojaId, telefone }) {
-  return acompanharPedidos({ lojaId, telefone }, async () => {
-    const { data, error } = await supabase.rpc('pub_pedidos_cliente', { p_loja_id: lojaId, p_telefone: telefone })
-    if (error) throw error
-    return (data || []).map(dbParaPedido)
-  })
+  const lerPelaRpcAntiga = async () => {
+    const pedidos = await chamarRpc('pub_pedidos_cliente', { p_loja_id: lojaId, p_telefone: telefone })
+    return (pedidos || []).map(dbParaPedido)
+  }
+  return acompanharPedidos({ lojaId, telefone }, lerPelaRpcAntiga)
 }
 /**
  * Cliente cancela o próprio pedido do link (migration 286): só enquanto "recebido" e não pago.
@@ -1946,12 +1904,12 @@ export async function rpcCancelarPedidoPublico({ lojaId, pedidoId, telefone }) {
   return { ok: data?.ok === true, codigo: String(data?.codigo || '') }
 }
 export async function rpcSolicitarContaPublico({ lojaId, comanda, usarPontos = false }) {
-  // Overload com intenção de pagar com pontos (migration 073). Só quando o overload não existe no banco cai para a assinatura
-  // antiga (sem a flag): outro erro (limite de uso da 216, manutenção) sobe para a tela, sem repetir o pedido sem os pontos.
+  // Variante com a intenção de pagar com pontos (migration 073). Só cai para a assinatura antiga (sem a flag) quando essa
+  // variante não existe no banco; qualquer outro erro (limite de uso da 216, manutenção) sobe para a tela, sem repetir o pedido sem os pontos.
   if (usarPontos) {
-    const { error } = await supabase.rpc('pub_solicitar_conta', { p_loja_id: lojaId, p_comanda: comanda, p_usar_pontos: true })
-    if (!error) return
-    if (!funcaoAusente(error)) throw error
+    const { error: falha } = await supabase.rpc('pub_solicitar_conta', { p_loja_id: lojaId, p_comanda: comanda, p_usar_pontos: true })
+    if (!falha) return
+    if (!funcaoAusente(falha)) throw falha
   }
   const { error } = await supabase.rpc('pub_solicitar_conta', { p_loja_id: lojaId, p_comanda: comanda })
   if (error) throw error
@@ -1974,8 +1932,13 @@ export async function rpcFidelidadeRegra({ lojaId }) {
     if (error) return null
     const r = Array.isArray(data) ? data[0] : data
     if (!r) return null
-    const regra = { valorPorPonto: numeroFidelidade(r.valor_por_ponto, 1), pontosPorReal: numeroFidelidade(r.pontos_por_real, 100), ativo: r.ativo !== false }
-    return { ...regra, ativo: fidelidadeHabilitada(regra) }
+    const regra = {
+      valorPorPonto: numeroFidelidade(r.valor_por_ponto, 1),
+      pontosPorReal: numeroFidelidade(r.pontos_por_real, 100),
+      ativo: r.ativo !== false,
+    }
+    const habilitada = fidelidadeHabilitada(regra)
+    return { ...regra, ativo: habilitada }
   } catch { return null }
 }
 export async function rpcCriarChamadoPublico({ lojaId, mesa, comanda, tipo }) {
@@ -1983,130 +1946,116 @@ export async function rpcCriarChamadoPublico({ lojaId, mesa, comanda, tipo }) {
   if (error) throw error
 }
 
-// ════════════════════════════════════════════════════════════
-//  Cardápio Público — leitura segura e tenant-scoped (migration 123)
-//  RPC-ONLY DE PROPÓSITO: nenhuma destas funções usa lerRpcOuSelect()
-//  nem cai para SELECT direto em caso de erro/[] — erro de RPC sempre
-//  propaga (throw), [] só quando a RPC teve sucesso e realmente não há
-//  linhas. lerRpcOuSelect() continua existindo para os fluxos internos/
-//  staff (fora do escopo desta migration — ver nota logo acima da sua
-//  definição); os novos fluxos públicos abaixo simplesmente não o usam.
+// ─── Cardápio público: leitura segura e isolada por loja (migration 123) ───
+//  SÓ RPC, DE PROPÓSITO: nenhuma destas funções usa lerRpcOuSelect() nem cai
+//  para SELECT direto quando a RPC dá erro ou volta []. O erro de RPC sempre
+//  sobe (throw) e [] só aparece quando a RPC teve sucesso e realmente não há
+//  linhas. lerRpcOuSelect() continua existindo para os fluxos internos da
+//  equipe (fora do escopo desta migration; ver a nota acima da sua definição).
 //
-//  Contrato SEPARADO do administrativo (app_listar_produtos/
-//  app_listar_lojas, migration 120): a projeção pública é reduzida
-//  (nunca custo/fiscal/estoque/documento/email_responsavel/etc. — ver
-//  migration 123) e por isso tem mappers próprios, não reaproveita
-//  dbParaProduto/dbParaLoja.
-// ════════════════════════════════════════════════════════════
-function dbParaLojaPublica(r) {
-  return {
-    id: r.id, nome: r.nome, prefixo: r.prefixo,
-    logoUrl: r.logo_url ?? null, modoUso: r.modo_uso ?? 'interno',
-    configExterno: r.config_externo ?? {}, funcionamento: r.funcionamento ?? null,
+//  O contrato é SEPARADO do administrativo (app_listar_produtos e
+//  app_listar_lojas, migration 120): a projeção pública é reduzida (nunca traz
+//  custo, fiscal, estoque, documento, email_responsavel etc.; ver migration
+//  123), por isso tem mapeadores próprios e não reaproveita dbParaProduto nem
+//  dbParaLoja.
+const dbParaLojaPublica = (linha) => ({
+  id: linha.id, nome: linha.nome, prefixo: linha.prefixo,
+  logoUrl: linha.logo_url ?? null, modoUso: linha.modo_uso ?? 'interno',
+  configExterno: linha.config_externo ?? {}, funcionamento: linha.funcionamento ?? null,
+})
+/** Loja pública pelo prefixo da URL (RPC pub_loja_por_prefixo, migration 123); null se não existir ou estiver inativa. */
+async function fetchLojaPublica(prefixo) {
+  const retorno = await chamarRpc('pub_loja_por_prefixo', { p_prefixo: prefixo })
+  const linha = Array.isArray(retorno) ? retorno[0] : retorno
+  return linha ? dbParaLojaPublica(linha) : null
+}
+// Atualização ao vivo da loja pública. A migration 123 fechou o SELECT direto
+// de tab_lojas para anon (GRANT revogado e RLS deny-all): o postgres_changes
+// respeita a RLS de quem assina, então um canal realtime em tab_lojas nunca
+// mais entregaria evento ao anon (morto em silêncio, não apenas "sem
+// garantia"). Por isso deixou de assinar e passou a fazer POLLING com
+// fetchLojaPublica (RPC isolada por loja, pub_loja_por_prefixo), o mesmo padrão
+// do acompanhamento de pedidos em modo RPC (CardapioPublico.jsx). Assim não é
+// preciso abrir GRANT/RLS só para viabilizar o realtime.
+function escutarLojaPublica(prefixo, onMudanca) {
+  let ativo = true
+  const reload = async () => {
+    try {
+      const loja = await fetchLojaPublica(prefixo)
+      if (ativo && loja) onMudanca(loja)
+    } catch { /* silencioso */ }
   }
+  void reload()
+  const intervalo = setInterval(reload, 30000)
+  return () => { ativo = false; clearInterval(intervalo) }
 }
-/** Resolve a loja pública pelo prefixo da URL (RPC pub_loja_por_prefixo, migration 123). null se não encontrar/inativa. */
-export async function fetchLojaPublica(prefixo) {
-  const { data, error } = await supabase.rpc('pub_loja_por_prefixo', { p_prefixo: prefixo })
-  if (error) throw error
-  const row = Array.isArray(data) ? data[0] : data
-  return row ? dbParaLojaPublica(row) : null
+/** Categorias ATIVAS da loja (RPC pub_categorias_publico, migration 123): mesmo formato de dbParaCategoria, sem setor_id nem impressora_id. */
+async function fetchCategoriasPublicas(lojaId) {
+  const linhas = await chamarRpc('pub_categorias_publico', { p_loja_id: lojaId })
+  // A RPC nunca projeta "ativo" (já devolve só categorias ativas); por isso é
+  // sempre true aqui, igual a dbParaProdutoPublico logo abaixo.
+  return Array.isArray(linhas) ? linhas.map((r) => ({ id: r.id, nome: r.nome, active: true, ordem: r.ordem, lojaId: r.loja_id ?? null })) : []
 }
-/**
- * Live-refresh da loja pública. Migration 123 fecha SELECT direto de
- * tab_lojas para anon (GRANT revogado + RLS deny-all) — postgres_changes
- * respeita RLS do assinante, então um canal realtime em tab_lojas nunca mais
- * entregaria evento pra anon (silenciosamente morto, não só "sem garantia").
- * Por isso deixou de assinar postgres_changes: agora faz POLLING via
- * fetchLojaPublica (RPC tenant-scoped, pub_loja_por_prefixo), mesmo padrão já
- * usado no acompanhamento de pedidos em modo RPC (CardapioPublico.jsx). Sem
- * abrir GRANT/RLS só para viabilizar realtime.
- */
-export function escutarLojaPublica(prefixo, onMudanca) {
-  let vivo = true
-  const reload = async () => { try { const l = await fetchLojaPublica(prefixo); if (vivo && l) onMudanca(l) } catch { /* silencioso */ } }
-  reload()
-  const iv = setInterval(reload, 30000)
-  return () => { vivo = false; clearInterval(iv) }
+const dbParaProdutoPublico = (linha) => ({
+  id: linha.id, name: linha.nome, category: linha.categoria, categoriaId: linha.categoria_id ?? null,
+  ordemExibicao: linha.ordem_exibicao ?? null, price: Number(linha.preco),
+  // A RPC nunca projeta "ativo" (já devolve só produtos ativos). O filtro
+  // `p.active` do bootstrap do cardápio (CardapioPublico.jsx) continua
+  // valendo porque este mapeador devolve sempre true para o que a RPC trouxe.
+  active: true, time: linha.tempo_preparo, description: linha.descricao, badge: linha.destaque, imageUrl: linha.url_imagem,
+  ingredients: Array.isArray(linha.ingredientes) ? linha.ingredientes : [],
+  adicionais: Array.isArray(linha.adicionais) ? linha.adicionais : [],
+  lojaId: linha.loja_id ?? null,
+  visivelQr: linha.visivel_qr !== false, visivelExterno: linha.visivel_externo !== false,
+  isFeatured: linha.is_featured === true, featuredLabel: linha.featured_label ?? null, featuredOrder: linha.featured_order ?? 0,
+  disponivel: linha.disponivel !== false, setorId: linha.setor_id ?? null,
+})
+/** Produtos ATIVOS da loja (RPC pub_produtos_publico, migration 123): projeção reduzida, sem custo, fiscal, estoque nem campos de admin. */
+async function fetchProdutosPublicos(lojaId) {
+  const linhas = await chamarRpc('pub_produtos_publico', { p_loja_id: lojaId })
+  return Array.isArray(linhas) ? linhas.map(dbParaProdutoPublico) : []
 }
-/** Categorias ATIVAS da loja (RPC pub_categorias_publico, migration 123) — mesmo shape de dbParaCategoria, sem setor_id/impressora_id. */
-export async function fetchCategoriasPublicas(lojaId) {
-  const { data, error } = await supabase.rpc('pub_categorias_publico', { p_loja_id: lojaId })
-  if (error) throw error
-  // "ativo" nunca é projetado pela RPC (ela já só devolve categorias ativas) — mesmo
-  // padrão de dbParaProdutoPublico abaixo: sempre true para o que a RPC trouxe.
-  return Array.isArray(data) ? data.map((r) => ({ id: r.id, nome: r.nome, active: true, ordem: r.ordem, lojaId: r.loja_id ?? null })) : []
+// Grupos de opções/adicionais ATIVOS da loja (RPC pub_grupos_opcoes_publico, migration 123).
+async function fetchGruposOpcoesPublicos(lojaId) {
+  const linhas = await chamarRpc('pub_grupos_opcoes_publico', { p_loja_id: lojaId })
+  return Array.isArray(linhas) ? linhas.map(dbParaGrupo) : []
 }
-function dbParaProdutoPublico(r) {
-  return {
-    id: r.id, name: r.nome, category: r.categoria, categoriaId: r.categoria_id ?? null,
-    ordemExibicao: r.ordem_exibicao ?? null, price: Number(r.preco),
-    // "ativo" nunca é projetado pela RPC (ela já só devolve produtos ativos) — o
-    // filtro `p.active` do bootstrap do cardápio (CardapioPublico.jsx) continua
-    // funcionando porque este mapper sempre devolve true para o que a RPC trouxe.
-    active: true,
-    time: r.tempo_preparo, description: r.descricao, badge: r.destaque, imageUrl: r.url_imagem,
-    ingredients: Array.isArray(r.ingredientes) ? r.ingredientes : [],
-    adicionais: Array.isArray(r.adicionais) ? r.adicionais : [],
-    lojaId: r.loja_id ?? null,
-    visivelQr: r.visivel_qr !== false, visivelExterno: r.visivel_externo !== false,
-    isFeatured: r.is_featured === true, featuredLabel: r.featured_label ?? null, featuredOrder: r.featured_order ?? 0,
-    disponivel: r.disponivel !== false, setorId: r.setor_id ?? null,
-  }
+// Opções ATIVAS da loja (RPC pub_opcoes_publico, migration 123).
+async function fetchOpcoesPublicas(lojaId) {
+  const linhas = await chamarRpc('pub_opcoes_publico', { p_loja_id: lojaId })
+  return Array.isArray(linhas) ? linhas.map(dbParaOpcao) : []
 }
-/** Produtos ATIVOS da loja (RPC pub_produtos_publico, migration 123) — projeção reduzida, sem custo/fiscal/estoque/admin. */
-export async function fetchProdutosPublicos(lojaId) {
-  const { data, error } = await supabase.rpc('pub_produtos_publico', { p_loja_id: lojaId })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(dbParaProdutoPublico) : []
-}
-/** Grupos de opções/adicionais ATIVOS da loja (RPC pub_grupos_opcoes_publico, migration 123). */
-export async function fetchGruposOpcoesPublicos(lojaId) {
-  const { data, error } = await supabase.rpc('pub_grupos_opcoes_publico', { p_loja_id: lojaId })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(dbParaGrupo) : []
-}
-/** Opções ATIVAS da loja (RPC pub_opcoes_publico, migration 123). */
-export async function fetchOpcoesPublicas(lojaId) {
-  const { data, error } = await supabase.rpc('pub_opcoes_publico', { p_loja_id: lojaId })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(dbParaOpcao) : []
-}
-/**
- * Promoções ATIVAS e publicáveis no cardápio da loja (RPC pub_promocoes_publico,
- * migration 123) — mesmo shape de dbParaPromocao, sem loja_id/mostrar_cardapio/
- * mostrar_tablet (a RPC já filtra por loja e por mostrar_cardapio=true; nenhum
- * consumidor público lê esses campos de volta). Substitui o antigo fetchPromocoes()
- * (SELECT direto em tab_promocoes) nesse fluxo — RPC-only, tenant-scoped desde a origem.
- */
-function dbParaPromocaoPublica(r) {
-  return {
-    id: r.id, nome: r.nome, descricao: r.descricao ?? "", tipo: r.tipo ?? "percentual",
-    descontoPercent: r.desconto_percent != null ? Number(r.desconto_percent) : null,
-    descontoValor: r.desconto_valor != null ? Number(r.desconto_valor) : null,
-    produtoId: r.produto_id ?? null, categoriaId: r.categoria_id ?? null,
-    produtoIds: Array.isArray(r.produto_ids) && r.produto_ids.length ? r.produto_ids : (r.produto_id ? [r.produto_id] : []),
-    dataInicio: r.data_inicio, dataFim: r.data_fim, horaInicio: r.hora_inicio, horaFim: r.hora_fim,
-    diasSemana: Array.isArray(r.dias_semana) ? r.dias_semana : null,
-    ativo: r.ativo !== false,
-  }
-}
-export async function fetchPromocoesPublicas(lojaId) {
-  const { data, error } = await supabase.rpc('pub_promocoes_publico', { p_loja_id: lojaId })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(dbParaPromocaoPublica) : []
+// Promoções ATIVAS e publicáveis no cardápio da loja (RPC pub_promocoes_publico,
+// migration 123): mesmo formato de dbParaPromocao, sem loja_id, mostrar_cardapio
+// nem mostrar_tablet (a RPC já filtra por loja e por mostrar_cardapio = true, e
+// nenhum consumidor público lê esses campos de volta). Substitui o antigo
+// fetchPromocoes() (SELECT direto em tab_promocoes) nesse fluxo: só RPC,
+// isolada por loja desde a origem.
+const dbParaPromocaoPublica = (linha) => ({
+  id: linha.id, nome: linha.nome, descricao: linha.descricao ?? "", tipo: linha.tipo ?? "percentual",
+  descontoPercent: linha.desconto_percent != null ? Number(linha.desconto_percent) : null,
+  descontoValor: linha.desconto_valor != null ? Number(linha.desconto_valor) : null,
+  produtoId: linha.produto_id ?? null, categoriaId: linha.categoria_id ?? null,
+  produtoIds: Array.isArray(linha.produto_ids) && linha.produto_ids.length ? linha.produto_ids : (linha.produto_id ? [linha.produto_id] : []),
+  dataInicio: linha.data_inicio, dataFim: linha.data_fim, horaInicio: linha.hora_inicio, horaFim: linha.hora_fim,
+  diasSemana: Array.isArray(linha.dias_semana) ? linha.dias_semana : null,
+  ativo: linha.ativo !== false,
+})
+async function fetchPromocoesPublicas(lojaId) {
+  const linhas = await chamarRpc('pub_promocoes_publico', { p_loja_id: lojaId })
+  return Array.isArray(linhas) ? linhas.map(dbParaPromocaoPublica) : []
 }
 
 // ════════════════════════════════════════════════════════════
 //  Supabase Auth (transição para RLS real) — usado só quando o
 //  AUTH_MODE = 'supabase' (src/lib/authMode.js). Inerte no modo legacy.
 // ════════════════════════════════════════════════════════════
-/** Tamanho mínimo de senha aceito pelo Supabase Auth e pelas RPCs de cadastro e troca. */
+/** Tamanho mínimo de senha aceito pelo Supabase Auth e pelas RPCs de cadastro e de troca. */
 export const SENHA_MIN_AUTH = 6
 
-// Fase 7.2: colunas do usuário lidas pelo app — SEM `senha`. Usado nos
-// SELECT diretos (fallback) para que a senha nunca trafegue até o cliente.
-const USUARIO_COLS_SEM_SENHA = 'id,nome,email,perfil,ativo,ids_acesso,loja_id,cargo_id,super_admin,permissoes_acoes'
+// Fase 7.2: colunas do usuário que o app lê, SEM `senha`. Os SELECT diretos de
+// contingência usam esta lista para a senha nunca chegar ao cliente.
+const USUARIO_COLS_SEM_SENHA = 'id,nome,email,perfil,ativo,ids_acesso,loja_id,cargo_id,super_admin,permissoes_acoes' // nunca inclui senha
 
 /**
  * Login por USUÁRIO (migration 298): o banco confere empresa + usuário + senha
@@ -2176,67 +2125,59 @@ export async function identificarEmpresaLogin(documento) {
   }
 }
 
-/**
- * Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Caminhos,
- * em ordem: RPC app_validar_login (security definer; funciona com RLS e sem
- * service role) → API /api/login-banco (alinha o Auth em best-effort) → erro.
- * Retorno: { ok, usuario (formato do app), authAlinhado? }; recusa lança com .code.
- */
+// Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Os
+// caminhos, em ordem: RPC app_validar_login (security definer; funciona com
+// RLS e sem service role) → API /api/login-banco (alinha o Auth em
+// best-effort) → erro. Retorno: { ok, usuario (formato do app), authAlinhado? };
+// uma recusa lança com `.code`. Os dois passos abaixo montam esse resultado.
 function rejeitarLogin(code, message, status) {
-  const err = Object.assign(new Error(message), { code })
-  if (status) err.status = status
-  throw err
+  const recusa = Object.assign(new Error(message), { code })
+  if (status) recusa.status = status
+  throw recusa
 }
 
-/** 1) RPC no banco (migration 088) — caminho principal. undefined = inconclusivo (segue p/ a API). */
+/** 1) RPC no banco (migration 088), caminho principal. undefined = inconclusivo (segue para a API). */
 const RECUSAS_DA_RPC_DE_LOGIN = ['INVALID_CREDENTIALS', 'INACTIVE']
 async function loginPorRpc(email, senha) {
-  try {
-    const { data, error } = await supabase.rpc('app_validar_login', { p_email: email, p_senha: senha })
-    if (error || !data || typeof data !== 'object') return undefined // função ausente / erro
-    if (data.ok && data.usuario) {
-      return { ok: true, authAlinhado: false, usuario: mapUsuarioDb(data.usuario) }
+  try { // caminho principal
+    const { data: resposta, error } = await supabase.rpc('app_validar_login', { p_email: email, p_senha: senha })
+    if (error || !resposta || typeof resposta !== 'object') return undefined // função ausente ou erro
+    if (resposta.ok && resposta.usuario) {
+      return { ok: true, authAlinhado: false, usuario: mapUsuarioDb(resposta.usuario) }
     }
-    if (data.code === 'INACTIVE') {
+    if (resposta.code === 'INACTIVE') {
       rejeitarLogin('INACTIVE', 'Usuário inativo, entre em contato com o administrador do sistema.', 403)
     }
-    if (data.code === 'INVALID_CREDENTIALS' || data.ok === false) {
+    if (resposta.code === 'INVALID_CREDENTIALS' || resposta.ok === false) {
       rejeitarLogin('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.', 401)
     }
-  } catch (e) {
-    if (RECUSAS_DA_RPC_DE_LOGIN.includes(e?.code)) throw e
+  } catch (falha) {
+    if (RECUSAS_DA_RPC_DE_LOGIN.includes(falha?.code)) throw falha
   }
   return undefined
 }
 
-/** 2) API servidor (valida no banco + tenta alinhar o Auth). undefined = inconclusivo (segue p/ o erro genérico). */
+/** 2) API do servidor (valida no banco e tenta alinhar o Auth). undefined = inconclusivo (segue para o erro genérico). */
 const RECUSAS_DA_API_DE_LOGIN = ['INVALID_CREDENTIALS', 'INACTIVE', 'TOO_MANY_ATTEMPTS']
 async function loginPorApi(email, senha) {
-  try {
+  try { // segunda opção, quando a RPC não decide
     const resposta = await fetch('/api/login-banco', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, senha }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, senha }),
     })
     if (!(resposta.headers.get('content-type') || '').includes('application/json')) return undefined
-    const data = await resposta.json().catch(() => ({}))
-    if (resposta.ok && data?.ok) {
-      return {
-        ok: true,
-        authAlinhado: !!data.authAlinhado,
-        usuario: data.usuario ? mapUsuarioDb(data.usuario) : null,
-        raw: data,
-      }
+    const corpo = await resposta.json().catch(() => ({}))
+    if (resposta.ok && corpo?.ok) {
+      return { ok: true, authAlinhado: !!corpo.authAlinhado, usuario: corpo.usuario ? mapUsuarioDb(corpo.usuario) : null, raw: corpo }
     }
-    // [código, aplica?, mensagem padrão, status] — a primeira que casar recusa o login.
+    // [código, aplica?, mensagem padrão, status]: a primeira que casar recusa o login.
     const recusa = [
-      ['TOO_MANY_ATTEMPTS', data?.code === 'TOO_MANY_ATTEMPTS', 'Muitas tentativas. Aguarde alguns minutos.', 429],
-      ['INVALID_CREDENTIALS', data?.code === 'INVALID_CREDENTIALS' || resposta.status === 401, 'E-mail ou senha incorretos.', 401],
-      ['INACTIVE', data?.code === 'INACTIVE' || resposta.status === 403, 'Usuário inativo.', 403],
+      ['TOO_MANY_ATTEMPTS', corpo?.code === 'TOO_MANY_ATTEMPTS', 'Muitas tentativas. Aguarde alguns minutos.', 429],
+      ['INVALID_CREDENTIALS', corpo?.code === 'INVALID_CREDENTIALS' || resposta.status === 401, 'E-mail ou senha incorretos.', 401],
+      ['INACTIVE', corpo?.code === 'INACTIVE' || resposta.status === 403, 'Usuário inativo.', 403],
     ].find(([, aplica]) => aplica)
-    if (recusa) rejeitarLogin(recusa[0], data?.error || recusa[2], recusa[3])
-  } catch (e) {
-    if (RECUSAS_DA_API_DE_LOGIN.includes(e?.code)) throw e
+    if (recusa) rejeitarLogin(recusa[0], corpo?.error || recusa[2], recusa[3])
+  } catch (falha) {
+    if (RECUSAS_DA_API_DE_LOGIN.includes(falha?.code)) throw falha
   }
   return undefined
 }
@@ -2273,9 +2214,12 @@ const CAMPOS_RPC_USUARIO = [
   ['lojaId', 'loja_id', (v) => v != null && v !== ''],
   ['permissoesAcoes', 'permissoes_acoes', (v) => v != null],
 ]
-function montarCamposRpcUsuario(payload) {
-  const enviados = CAMPOS_RPC_USUARIO.filter(([chave, , enviar]) => enviar(payload[chave]))
-  return Object.fromEntries(enviados.map(([chave, coluna]) => [coluna, payload[chave]]))
+function montarCamposRpcUsuario(carga) {
+  const campos = {}
+  for (const [chave, coluna, deveEnviar] of CAMPOS_RPC_USUARIO) {
+    if (deveEnviar(carga[chave])) campos[coluna] = carga[chave]
+  }
+  return campos
 }
 
 // Fase 7.2: a confirmação de gravação da senha é SERVER-SIDE (as RPCs devolvem
@@ -2300,41 +2244,38 @@ function usuarioDaRpc({ data, error }, falhaPadrao) {
   return undefined
 }
 
-/** Passo 1: RPC admin por credenciais do banco (migration 090) — grava a senha sem JWT do Auth. */
+/** Passo 1: RPC admin com as credenciais do admin (migration 090); grava a senha sem precisar do JWT do Auth. */
 async function salvarUsuarioPorRpcAdmin(admin, usuarioId, rpcCampos) {
-  try {
-    return usuarioDaRpc(await supabase.rpc('app_admin_salvar_usuario', {
-      p_admin_email: admin.email,
-      p_admin_senha: admin.senha,
-      p_usuario_id: Number(usuarioId),
-      p_campos: rpcCampos,
-    }), 'Falha ao salvar usuário.')
+  try { // RPC ausente ou sem resposta: tenta o próximo passo
+    const resposta = await supabase.rpc('app_admin_salvar_usuario', {
+      p_admin_email: admin.email, p_admin_senha: admin.senha,
+      p_usuario_id: Number(usuarioId), p_campos: rpcCampos,
+    })
+    return usuarioDaRpc(resposta, 'Falha ao salvar usuário.')
   } catch (e) {
     if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
     return undefined
   }
 }
 
-/** Passo 2: API da Vercel (service role), quando há sessão Auth do admin. */
+/** Passo 2: API da Vercel (service role), quando existe a sessão Auth do admin. */
 async function salvarUsuarioPelaApi(payload) {
-  try {
-    const r = await gerenciarUsuarioAuth(payload)
-    if (r?.usuario) return mapUsuarioDb(r.usuario)
-    if (r?.ok) return (await fetchUsuarioPorEmail(payload.email || payload.emailAnterior)) || undefined
-  } catch (e) {
-    // Só recusa de permissão interrompe; qualquer outra falha segue para o próximo passo.
-    if (/Sem permissão|permissão administrativa|Só é possível/i.test(String(e?.message || ''))) throw e
+  try { // só uma recusa de permissão interrompe a sequência
+    const resposta = await gerenciarUsuarioAuth(payload)
+    if (resposta?.usuario) return mapUsuarioDb(resposta.usuario)
+    if (resposta?.ok) return (await fetchUsuarioPorEmail(payload.email || payload.emailAnterior)) || undefined
+  } catch (falha) {
+    // Só a recusa de permissão interrompe; qualquer outra falha segue para o passo seguinte.
+    if (/Sem permissão|permissão administrativa|Só é possível/i.test(String(falha?.message || ''))) throw falha
   }
   return undefined
 }
 
 /** Passo 3: RPC com o JWT do operador (migration 089). */
 async function salvarUsuarioPorRpcJwt(usuarioId, rpcCampos) {
-  try {
-    return usuarioDaRpc(await supabase.rpc('app_salvar_usuario', {
-      p_id: Number(usuarioId),
-      p_campos: rpcCampos,
-    }), 'Falha ao salvar usuário.')
+  try { // sem a RPC ou sem JWT, cai no update direto
+    const resposta = await supabase.rpc('app_salvar_usuario', { p_id: Number(usuarioId), p_campos: rpcCampos })
+    return usuarioDaRpc(resposta, 'Falha ao salvar usuário.')
   } catch (e) {
     const ausente = e?.code === 'PGRST202' || /function|does not exist|404/i.test(String(e?.message || ''))
     if (e?.code && !ausente && e.code !== 'AUTH_REQUIRED') throw e
@@ -2348,53 +2289,49 @@ async function salvarUsuarioPorRpcJwt(usuarioId, rpcCampos) {
  * (credencial só é gravada pelas RPCs/API que fazem o hash).
  */
 async function salvarUsuarioPorUpdate(usuarioId, rpcCampos) {
-  const { senha: _semSenha, ...dbCampos } = rpcCampos
-  if (!Object.keys(dbCampos).length) throw new Error('Nenhum campo para salvar.')
-  await atualizarUsuario(usuarioId, dbCampos)
-  const { data: row, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).eq('id', usuarioId).maybeSingle()
-  if (error) throw error
-  if (!row) throw new Error('Usuário não encontrado após salvar.')
-  return dbParaUsuario(row)
+  const { senha: _semSenha, ...camposDoBanco } = rpcCampos
+  if (!Object.keys(camposDoBanco).length) throw new Error('Nenhum campo para salvar.')
+  await atualizarUsuario(usuarioId, camposDoBanco)
+  const { data: linha, error: erroDaLeitura } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).eq('id', usuarioId).maybeSingle()
+  if (erroDaLeitura) throw erroDaLeitura
+  if (!linha) throw new Error('Usuário não encontrado após salvar.')
+  return dbParaUsuario(linha)
 }
 
 /** Payload comum à API e às RPCs de perfil, a partir dos campos no formato do app (ou do banco). */
-function payloadPerfilUsuario(usuarioId, c) {
+function payloadPerfilUsuario(usuarioId, campos) {
   return {
-    acao: 'perfil',
-    usuarioId,
-    email: c.email || '',
-    emailAnterior: c.emailAnterior || c.email || '',
-    senha: String(c.password ?? c.senha ?? ''),
-    nome: c.name ?? (c.nome || ''),
-    lojaId: c.lojaId ?? c.loja_id ?? null,
-    perfil: c.role ?? (c.perfil || undefined),
-    cargoId: c.cargoId ?? c.cargo_id ?? null,
-    ativo: [c.active, c.ativo].find((v) => typeof v === 'boolean'),
-    idsAcesso: [c.accessIds, c.ids_acesso].find(Array.isArray),
-    permissoesAcoes: c.permissoesAcoes ?? c.permissoes_acoes ?? undefined,
-    persistirPerfil: true,
+    acao: 'perfil', usuarioId, email: campos.email || '',
+    emailAnterior: campos.emailAnterior || campos.email || '',
+    senha: String(campos.password ?? campos.senha ?? ''),
+    nome: campos.name ?? (campos.nome || ''),
+    lojaId: campos.lojaId ?? campos.loja_id ?? null,
+    perfil: campos.role ?? (campos.perfil || undefined),
+    cargoId: campos.cargoId ?? campos.cargo_id ?? null,
+    ativo: [campos.active, campos.ativo].find((v) => typeof v === 'boolean'),
+    idsAcesso: [campos.accessIds, campos.ids_acesso].find(Array.isArray),
+    permissoesAcoes: campos.permissoesAcoes ?? campos.permissoes_acoes ?? undefined, persistirPerfil: true,
   }
 }
 
-/**
- * Grava campos do usuário em tab_usuarios (cadastro, senha, acessos…). Tenta,
- * em ordem: RPC admin (e-mail e senha do admin) → API → RPC com JWT → update
- * direto; o primeiro que devolver o usuário encerra. adminCreds = { email,
- * password } do operador logado: é o que permite gravar senha sem JWT do Auth.
- */
-export async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCreds = null) {
-  if (usuarioId == null) throw new Error('ID do usuário inválido.')
+// Grava os campos de um usuário em tab_usuarios (cadastro, senha, acessos...).
+// Tenta, nesta ordem: RPC admin (e-mail e senha do admin) → API → RPC com JWT →
+// update direto; o primeiro que devolver o usuário encerra a busca. adminCreds
+// = { email, password } do operador logado, o que permite gravar a senha sem
+// JWT do Auth.
+async function persistirUsuarioCampos(usuarioId, camposApp = {}, adminCreds = null) {
+  if (usuarioId === null || usuarioId === undefined) throw new Error('ID do usuário inválido.')
   const payload = payloadPerfilUsuario(usuarioId, camposApp)
-  const rpcCampos = montarCamposRpcUsuario(payload)
+  const camposRpc = montarCamposRpcUsuario(payload)
 
   const admin = credenciaisAdmin(adminCreds)
-  const comoAdmin = admin ? await salvarUsuarioPorRpcAdmin(admin, usuarioId, rpcCampos) : undefined
+  const comoAdmin = admin ? await salvarUsuarioPorRpcAdmin(admin, usuarioId, camposRpc) : undefined
   if (comoAdmin) return comoAdmin
   const pelaApi = await salvarUsuarioPelaApi(payload)
   if (pelaApi) return pelaApi
-  const comJwt = await salvarUsuarioPorRpcJwt(usuarioId, rpcCampos)
+  const comJwt = await salvarUsuarioPorRpcJwt(usuarioId, camposRpc)
   if (comJwt) return comJwt
-  return salvarUsuarioPorUpdate(usuarioId, rpcCampos)
+  return salvarUsuarioPorUpdate(usuarioId, camposRpc)
 }
 
 // Como cada coluna do usuário novo é lida, aceitando o formato do app ou o do banco.
@@ -2419,14 +2356,13 @@ function dadosDoUsuarioNovo(nu) {
   return Object.fromEntries(Object.entries(CAMPOS_USUARIO_NOVO).map(([coluna, ler]) => [coluna, ler(nu)]))
 }
 
-/** 1) RPC admin por credenciais do banco (migration 090). */
+/** 1) RPC admin com as credenciais do admin (migration 090). */
 async function criarPorRpcAdmin(admin, dados) {
-  try {
-    return usuarioDaRpc(await supabase.rpc('app_admin_criar_usuario', {
-      p_admin_email: admin.email,
-      p_admin_senha: admin.senha,
-      p_dados: dados,
-    }), 'Falha ao criar usuário.')
+  try { // RPC ausente: segue para o próximo caminho
+    const resposta = await supabase.rpc('app_admin_criar_usuario', {
+      p_admin_email: admin.email, p_admin_senha: admin.senha, p_dados: dados,
+    })
+    return usuarioDaRpc(resposta, 'Falha ao criar usuário.')
   } catch (e) {
     if (e?.code && !RPC_AUSENTE.test(String(e.code) + String(e.message || ''))) throw e
     return undefined
@@ -2435,20 +2371,20 @@ async function criarPorRpcAdmin(admin, dados) {
 
 /** 2) RPC com o JWT do operador. */
 async function criarPorRpcJwt(dados) {
-  try {
-    return usuarioDaRpc(await supabase.rpc('app_criar_usuario', { p_dados: dados }), 'Falha ao criar usuário.')
+  try { // sem a RPC ou sem JWT, cai no INSERT direto
+    const resposta = await supabase.rpc('app_criar_usuario', { p_dados: dados })
+    return usuarioDaRpc(resposta, 'Falha ao criar usuário.')
   } catch (e) {
     if (e?.code && !/PGRST202|function|does not exist|AUTH_REQUIRED/i.test(String(e.code) + String(e.message || ''))) throw e
     return undefined
   }
 }
 
-/** Cria usuário em tab_usuarios com senha. adminCreds autoriza a RPC 090; sem RPC, cai no INSERT direto. */
-export async function criarUsuarioNoBanco(nu, adminCreds = null) {
+/** Cria o usuário em tab_usuarios com senha. adminCreds autoriza a RPC 090; sem RPC, cai no INSERT direto. */
+async function criarUsuarioNoBanco(nu, adminCreds = null) {
   const dados = dadosDoUsuarioNovo(nu)
-  if (!dados.senha || String(dados.senha).length < SENHA_MIN_AUTH) {
-    throw Object.assign(new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres.`), { code: 'INVALID_INPUT' })
-  }
+  const senhaCurta = !dados.senha || String(dados.senha).length < SENHA_MIN_AUTH
+  if (senhaCurta) throw Object.assign(new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres.`), { code: 'INVALID_INPUT' })
 
   const admin = credenciaisAdmin(adminCreds)
   const comoAdmin = admin ? await criarPorRpcAdmin(admin, dados) : undefined
@@ -2456,32 +2392,30 @@ export async function criarUsuarioNoBanco(nu, adminCreds = null) {
   const comJwt = await criarPorRpcJwt(dados)
   if (comJwt) return comJwt
 
-  // 3) INSERT direto.
-  return inserirUsuario(
-    Object.fromEntries(Object.entries(USUARIO_APP_PELA_COLUNA).map(([chave, coluna]) => [chave, dados[coluna]])),
-  )
+  // 3) INSERT direto, devolvendo os campos já no formato do app.
+  const usuarioDoApp = {}
+  for (const [chave, coluna] of Object.entries(USUARIO_APP_PELA_COLUNA)) usuarioDoApp[chave] = dados[coluna]
+  return inserirUsuario(usuarioDoApp)
 }
 
-/** Busca um usuário do app pelo e-mail (para restaurar sessão pós-login). */
-export async function fetchUsuarioPorEmail(email) {
+/** Busca um usuário do app pelo e-mail (para restaurar a sessão depois do login). */
+async function fetchUsuarioPorEmail(email) {
   const alvo = emailNormalizado(email)
-  if (!alvo) return null
-  try {
-    const { data, error } = await supabase.rpc('app_usuario_sessao', { p_email: alvo })
-    const linha = error ? null : (Array.isArray(data) ? data[0] : data)
-    if (linha) return dbParaUsuario(linha)
-  } catch { /* RPC ausente → SELECT */ }
-  const { data, error } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).ilike('email', alvo).maybeSingle()
-  if (error) throw error
-  return data ? dbParaUsuario(data) : null
+  if (alvo === '') return null
+  try { // preferência pela RPC (migration 095)
+    const { data: retorno, error: erroDaRpc } = await supabase.rpc('app_usuario_sessao', { p_email: alvo })
+    const encontrado = erroDaRpc ? null : (Array.isArray(retorno) ? retorno[0] : retorno)
+    if (encontrado) return dbParaUsuario(encontrado)
+  } catch { /* sem a RPC neste banco: usa o SELECT abaixo */ }
+  const { data: linha, error: erroDaTabela } = await supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).ilike('email', alvo).maybeSingle()
+  if (erroDaTabela) throw erroDaTabela
+  return linha ? dbParaUsuario(linha) : null
 }
 
-/**
- * Replica criar/alterar/excluir usuário no Supabase Auth (auth.users) e,
- * por padrão, em tab_usuarios (service role, no servidor). Obrigatório com
- * AUTH_MODE=supabase, em que a senha é conferida pelo Auth. Usa a rota da
- * Vercel e, se ela estiver fora do ar, a Edge Function.
- */
+// Replica criar, alterar e excluir usuário no Supabase Auth (auth.users) e,
+// por padrão, em tab_usuarios (service role, no servidor). Obrigatório com
+// AUTH_MODE=supabase, em que a senha é conferida pelo Auth. Usa a rota da
+// Vercel e, se ela estiver fora do ar, a Edge Function.
 const FALHA_FUNCAO_AUSENTE = /Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError|FunctionsRelayError/i
 const pausar = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
@@ -2546,9 +2480,10 @@ function payloadAuthUsuario(d) {
 
 /** Plano B: Edge Function do Supabase (só funciona se estiver publicada). `motivo` vem da tentativa pela API. */
 async function chamarFuncaoUsuarioAuth(payload, motivo) {
-  const { data, error } = await supabase.functions.invoke('gerenciar-usuario-auth', { body: payload })
-  if (error) {
-    const detalhe = (typeof error.message === 'string' && error.message) || ''
+  const resposta = await supabase.functions.invoke('gerenciar-usuario-auth', { body: payload })
+  if (resposta.error) {
+    const erroDaFuncao = resposta.error
+    const detalhe = (typeof erroDaFuncao.message === 'string' && erroDaFuncao.message) || ''
     if (detalhe && !FALHA_FUNCAO_AUSENTE.test(detalhe)) throw new Error(detalhe)
     const noLocalhost = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location?.hostname || '')
     const mensagem = noLocalhost
@@ -2556,14 +2491,12 @@ async function chamarFuncaoUsuarioAuth(payload, motivo) {
       : `Não foi possível sincronizar o login (${motivo || 'servidor indisponível'}). Aguarde alguns segundos e tente de novo; se continuar, avise o suporte.`
     throw Object.assign(new Error(mensagem), { code: 'API_USUARIOS_INDISPONIVEL' })
   }
-  if (data?.error) throw new Error(data.error)
-  return data
+  if (resposta.data?.error) throw new Error(resposta.data.error)
+  return resposta.data
 }
 
 export async function gerenciarUsuarioAuth(dados) {
-  const { data: sess } = await supabase.auth.getSession()
-  const token = sess?.session?.access_token
-  if (!token) throw new Error('Sessão inválida — faça login novamente.')
+  const token = await exigirTokenDaSessao()
 
   const payload = payloadAuthUsuario(dados)
   // Primeiro a rota do servidor; só sem resposta dela vale a Edge Function.
@@ -2596,36 +2529,36 @@ async function signUpPreservandoSessao(credenciais, dadosDoUsuario) {
   return resultado
 }
 
-export async function criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId }) {
+async function criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId }) {
   const emailNorm = emailNormalizado(email)
-  if (!emailNorm || !senha) throw new Error('E-mail e senha são obrigatórios para o login.')
-  if (String(senha).length < SENHA_MIN_AUTH) {
-    throw new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres (exigência do login).`)
-  }
-  const { data, error } = await signUpPreservandoSessao(
+  const faltaCredencial = !emailNorm || !senha
+  if (faltaCredencial) throw new Error('E-mail e senha são obrigatórios para o login.')
+  if (String(senha).length < SENHA_MIN_AUTH) throw new Error(`Senha deve ter no mínimo ${SENHA_MIN_AUTH} caracteres (exigência do login).`)
+  const { data, error: erroDoCadastro } = await signUpPreservandoSessao(
     { email: emailNorm, password: String(senha) },
     { nome: nome || '', loja_id: lojaId ?? null },
   )
-  if (error) {
-    // E-mail já registrado conta como ok (pode ser um re-cadastro parcial).
-    if (/already|registered|exists|já/i.test(error.message || '')) return { ok: true, jaExistia: true }
-    throw new Error(error.message || 'Falha ao criar login no Auth.')
+  if (erroDoCadastro) {
+    // E-mail já registrado conta como sucesso (pode ser um recadastro parcial).
+    if (/already|registered|exists|já/i.test(erroDoCadastro.message || '')) return { ok: true, jaExistia: true }
+    throw new Error(erroDoCadastro.message || 'Falha ao criar login no Auth.')
   }
-  return { ok: true, id: data?.user?.id ?? null, identities: data?.user?.identities }
+  const usuarioAuth = data?.user
+  return { ok: true, id: usuarioAuth?.id ?? null, identities: usuarioAuth?.identities }
 }
 
-/** Falhas que indicam API de usuários indisponível — aí o login é criado só no Auth, por signUp. */
+/** Falhas que indicam API de usuários indisponível: aí o login é criado só no Auth, por signUp. */
 const API_USUARIOS_INDISPONIVEL = /SERVICE_ROLE|não configurada|não foi possível sincronizar|Failed to send|404|Failed to fetch/i
-/** Cria no Auth (+ tab_usuarios, pela API com service role); se a API estiver indisponível, tenta signUp (só Auth). */
+/** Cria no Auth (e em tab_usuarios, pela API com service role); com a API indisponível, tenta signUp (só Auth). */
 export async function sincronizarAuthAoCriarUsuario({ email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso }) {
   const novoUsuario = { acao: 'criar', email, senha, nome, lojaId, perfil, cargoId, ativo, idsAcesso, persistirPerfil: true }
-  try {
+  try { // o caminho normal é a API com service role
     return await gerenciarUsuarioAuth(novoUsuario)
-  } catch (e) {
-    if (!API_USUARIOS_INDISPONIVEL.test(e?.message || '')) throw e
-    // Plano B frágil: só o Auth; quem chamou ainda precisa inserir em tab_usuarios.
-    const auth = await criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId })
-    return { ...auth, perfilPersistido: false }
+  } catch (falha) {
+    if (!API_USUARIOS_INDISPONIVEL.test(falha?.message || '')) throw falha
+    // Plano B frágil: grava só no Auth; quem chamou ainda precisa inserir em tab_usuarios.
+    const criadoNoAuth = await criarAuthUsuarioViaSignUp({ email, senha, nome, lojaId })
+    return { ...criadoNoAuth, perfilPersistido: false }
   }
 }
 
@@ -2647,9 +2580,9 @@ const CAMPOS_USUARIO_APP = [
   ['permissoesAcoes', 'permissoes_acoes', conv.ouNovo(() => ({}))],
 ]
 
-/** Converte a linha de tab_usuarios (vinda da API/RPC) para o formato do app — espelho de dbParaUsuario. */
-export function mapUsuarioDb(r) {
-  return r ? doBanco(r, CAMPOS_USUARIO_APP) : null
+/** Converte a linha de tab_usuarios (vinda da API ou da RPC) para o formato do app; espelha dbParaUsuario. */
+export function mapUsuarioDb(linha) {
+  return linha ? doBanco(linha, CAMPOS_USUARIO_APP) : null
 }
 // Por padrão encerra só a sessão deste navegador. O signOut() da biblioteca é
 // global e desconectaria a conta em todos os aparelhos (caixa, cozinha, tablet);
@@ -2657,19 +2590,19 @@ export function mapUsuarioDb(r) {
 export async function logoutSupabaseAuth({ todosOsAparelhos = false } = {}) {
   try { await supabase.auth.signOut({ scope: todosOsAparelhos ? 'global' : 'local' }) } catch { /* falha aqui não impede o restante */ }
 }
-// Espera a sessão (JWT) anexar antes de carregar os dados: no cold start o
-// getSession() às vezes ainda vem vazio, por isso consulta em intervalos curtos.
-export async function aguardarSessao(timeoutMs = 2500) {
-  const prazo = Date.now() + Number(timeoutMs)
+// Espera a sessão (JWT) anexar antes de carregar os dados: na partida a frio o
+// getSession() às vezes ainda vem vazio, então consulta em intervalos curtos.
+async function aguardarSessao(timeoutMs = 2500) {
+  const limite = Date.now() + Number(timeoutMs)
   const lerSessao = async () => (await supabase.auth.getSession()).data?.session ?? null
-  try {
+  return tentarOuPadrao(async () => {
     let sessao = await lerSessao()
-    while (!sessao && Date.now() < prazo) {
+    while (!sessao && Date.now() < limite) {
       await pausar(150)
       sessao = await lerSessao()
     }
     return sessao
-  } catch { return null }
+  }, null)
 }
 // "presente" | "ausente" | "indefinida" (falha de rede): ver lib/sessaoAuth.js.
 export async function verificarSessaoAuth() {
@@ -2733,11 +2666,8 @@ export async function registrarAuditoria(a) {
   } catch (err) { console.error('Falha ao gravar auditoria:', err); return null }
 }
 export function escutarAuditoria(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchAuditoria(null)) } catch { /* mantém a lista atual; o próximo evento recarrega */ } }
-  const canal = supabase.channel('ch_auditoria_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_auditoria' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchAuditoria(null), onMudanca)
+  return assinarTabela('ch_auditoria_', 'tab_auditoria', reload, { eventos: ['INSERT'] })
 }
 
 // Cria/atualiza a assinatura de uma loja (super admin). Upsert por loja_id.
@@ -2765,11 +2695,8 @@ export async function fetchLiberacoes() {
   return data.map((r) => ({ lojaId: r.loja_id, alvoTipo: r.alvo_tipo, alvo: r.alvo, modo: r.modo, demoFim: r.demo_fim, valorMensal: r.valor_mensal != null ? Number(r.valor_mensal) : null, observacoes: r.observacoes ?? '', atualizadoEm: r.atualizado_em }))
 }
 export function escutarLiberacoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchLiberacoes()) } catch { /* releitura opcional */ } }
-  const canal = supabase.channel('ch_liberacoes_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_loja_liberacoes' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchLiberacoes(), onMudanca)
+  return assinarTabela('ch_liberacoes_', 'tab_loja_liberacoes', reload)
 }
 // Só o administrador geral (o banco confere). acao: incluir | remover | demo | contratar | restaurar.
 export async function salvarLiberacao({ lojaId, alvoTipo, alvo, acao, valorMensal = null, observacoes = '' }) {
@@ -2782,38 +2709,37 @@ export async function fetchHistoricoLiberacoes(lojaId) {
   return (data || []).map((r) => ({ id: r.id, alvoTipo: r.alvo_tipo, alvo: r.alvo, acao: r.acao, demoFim: r.demo_fim, valorMensal: r.valor_mensal != null ? Number(r.valor_mensal) : null, observacoes: r.observacoes ?? '', usuario: r.usuario ?? '', em: r.em }))
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_formas_pagamento — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
-export async function fetchFormasPagamento() {
-  const rows = await lerRpcOuSelect('app_listar_formas_pagamento', selecaoLista('tab_formas_pagamento', '*', { coluna: 'id', crescente: true }))
-  return rows.map((linha) => dbParaForma(linha))
+// ─── tab_formas_pagamento: CRUD e Realtime ───
+async function fetchFormasPagamento() {
+  const linhas = await lerRpcOuSelect(
+    'app_listar_formas_pagamento',
+    selecaoLista('tab_formas_pagamento', '*', { coluna: 'id', crescente: true }),
+  )
+  return linhas.map((linha) => dbParaForma(linha))
 }
-export async function inserirFormaPagamento(f) {
-  const { data, error } = await supabase
-    .from('tab_formas_pagamento').insert([formaParaDb(f)]).select().single()
-  if (error) throw error
-  return dbParaForma(data)
+async function inserirFormaPagamento(f) {
+  const gravada = await inserirUm('tab_formas_pagamento', formaParaDb(f))
+  return dbParaForma(gravada)
 }
-export async function atualizarFormaPagamento(id, campos) {
-  const { error } = await supabase.from('tab_formas_pagamento').update(campos).eq('id', id)
-  if (error) throw error
+async function atualizarFormaPagamento(id, campos) {
+  await atualizarLinha('tab_formas_pagamento', id, campos)
 }
-export function escutarFormasPagamento(onMudanca) {
+function escutarFormasPagamento(onMudanca) {
   const reload = recarregarSemZerar(fetchFormasPagamento, onMudanca)
   return assinarTabela('ch_formas_', 'tab_formas_pagamento', reload)
 }
 
-// Registra um pagamento (histórico)
-export async function registrarPagamento(p) {
-  const { error } = await supabase.from('tab_pagamentos').insert([{
-    mesa: p.mesa, comandas: p.comandas, total: p.total, troco: p.troco, detalhes: p.detalhes,
+// Guarda um pagamento no histórico; a falha só gera aviso, nunca interrompe a venda.
+async function registrarPagamento(p) {
+  const resposta = await supabase.from('tab_pagamentos').insert([{
+    mesa: p.mesa, comandas: p.comandas,
+    total: p.total, troco: p.troco, detalhes: p.detalhes,
   }])
-  if (error) console.warn('Falha ao registrar pagamento:', error.message)
+  if (resposta.error) console.warn('Falha ao registrar pagamento:', resposta.error.message)
 }
 
-function dbParaForma(r) {
-  return { id: r.id, nome: r.nome, tipo: r.tipo, permiteTroco: r.permite_troco, active: r.ativo, lojaId: r.loja_id ?? null }
+function dbParaForma(linha) {
+  return { id: linha.id, nome: linha.nome, tipo: linha.tipo, permiteTroco: linha.permite_troco, active: linha.ativo, lojaId: linha.loja_id ?? null }
 }
 
 // Trilha de auditoria das licenças (migration 031)
@@ -2833,70 +2759,75 @@ export async function fetchLicencaHistorico(lojaId, limite = 20) {
   return (data || []).map((r) => ({ id: r.id, acao: r.acao, motivo: r.motivo, usuarioEmail: r.usuario_email, criadoEm: r.criado_em }))
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_lojas — CRUD + Realtime (multi-empresa)
-// ════════════════════════════════════════════════════════════
-function dbParaLoja(r) {
-  return { id: r.id, nome: r.nome, prefixo: r.prefixo, active: r.ativo, plano: r.plano ?? 'free', emailResponsavel: r.email_responsavel ?? null, licencaBloqueada: r.licenca_bloqueada === true, logoUrl: r.logo_url ?? null, documento: r.documento ?? null, modoUso: r.modo_uso ?? 'interno', licencaValidade: r.licenca_validade ?? null, configExterno: r.config_externo ?? {}, configCrm: r.config_crm ?? {}, funcionamento: r.funcionamento ?? null }
+// ─── tab_lojas: CRUD e Realtime (multiempresa) ───
+function dbParaLoja(linha) {
+  return {
+    id: linha.id, nome: linha.nome, prefixo: linha.prefixo, active: linha.ativo,
+    plano: linha.plano ?? 'free', emailResponsavel: linha.email_responsavel ?? null,
+    licencaBloqueada: linha.licenca_bloqueada === true, logoUrl: linha.logo_url ?? null,
+    documento: linha.documento ?? null, modoUso: linha.modo_uso ?? 'interno',
+    licencaValidade: linha.licenca_validade ?? null, configExterno: linha.config_externo ?? {},
+    configCrm: linha.config_crm ?? {}, funcionamento: linha.funcionamento ?? null,
+  }
 }
-export async function fetchLojas() {
-  // RPC security definer app_listar_lojas (HML endurecido): identidade só via
-  // JWT/app_caller_email(); super_admin vê todas, usuário comum só a própria.
-  // É authenticated-only (sem EXECUTE para anon) — por isso o SELECT legado
-  // continua obrigatório para o CardapioPublico (anon) funcionar.
+async function fetchLojas() {
+  // RPC security definer app_listar_lojas (HML endurecido): a identidade vem só
+  // do JWT / app_caller_email(); o super_admin vê todas as lojas e o usuário
+  // comum, só a própria. Ela é authenticated-only (sem EXECUTE para anon), por
+  // isso o SELECT legado continua necessário para o CardapioPublico (anon)
+  // funcionar.
   return listarRpcComFallback(
     'app_listar_lojas',
     () => supabase.from('tab_lojas').select('*').order('id', { ascending: true }),
     dbParaLoja,
   )
 }
-// Migration 124: tab_lojas fechada a authenticated/anon. CREATE passa por
-// app_criar_loja (security definer, SUPER-ONLY). Função não tem chamador
-// hoje em App.jsx (dead code) — migrada mesmo assim para não deixar
-// acesso direto órfão à tabela protegida.
-export async function inserirLoja(loja) {
-  const { data, error } = await supabase.rpc('app_criar_loja', {
-    p_nome: loja.nome, p_prefixo: loja.prefixo, p_plano: loja.plano || 'free',
-    p_email_responsavel: loja.emailResponsavel || null, p_documento: loja.documento || null,
+// Migration 124: tab_lojas fechada a authenticated/anon. O CREATE passa por
+// app_criar_loja (security definer, SUPER-ONLY). A função não tem chamador hoje
+// no App.jsx (código morto), mas foi migrada mesmo assim para não deixar um
+// acesso direto órfão sobrando na tabela protegida.
+async function inserirLoja(loja) {
+  const criada = await chamarRpc('app_criar_loja', {
+    p_nome: loja.nome,
+    p_prefixo: loja.prefixo,
+    p_plano: loja.plano || 'free',
+    p_email_responsavel: loja.emailResponsavel || null,
+    p_documento: loja.documento || null,
   })
-  if (error) throw error
-  return { id: data.id, nome: data.nome, prefixo: data.prefixo, active: data.ativo, plano: data.plano ?? 'free' }
+  return { id: criada.id, nome: criada.nome, prefixo: criada.prefixo, active: criada.ativo, plano: criada.plano ?? 'free' }
 }
 
-// ── Onboarding SaaS: cria loja + admin + dados iniciais ──────
-// Migration 124: os passos 2 (prefixo único) e 3 (criação da loja) passam a
-// ser resolvidos ATOMICAMENTE dentro de app_criar_loja (SUPER-ONLY —
-// consistente com o comentário original "somente o administrador geral
-// cadastra empresas"; canAccess/isSuperAdmin já gateiam a tela que chama
-// criarEmpresa() em App.jsx). loja_prefixo_duplicado substitui a checagem
-// manual anterior (TOCTOU entre dois round-trips do cliente).
-// O passo 1 (e-mail único) e o seed de tab_formas_pagamento permanecem
-// como estavam — tab_usuarios e tab_formas_pagamento estão fora do escopo
-// desta migration (domínio Auth/Usuários e não há regressão de acesso
-// nelas por esta tarefa).
+// ─── Onboarding SaaS: cria loja + admin + dados iniciais ───
+// Migration 124: os passos 2 (prefixo único) e 3 (criação da loja) são
+// resolvidos de forma ATÔMICA dentro de app_criar_loja (SUPER-ONLY, coerente
+// com a regra de que só o administrador geral cadastra empresas; canAccess e
+// isSuperAdmin já protegem a tela que chama criarEmpresa() no App.jsx). O erro
+// loja_prefixo_duplicado substitui a checagem manual de antes, que tinha uma
+// janela (TOCTOU) entre dois round-trips do cliente. O passo 1 (e-mail único) e
+// o seed de tab_formas_pagamento continuam como estavam: tab_usuarios e
+// tab_formas_pagamento ficam fora do escopo desta migration (domínio de
+// Auth/Usuários, e esta tarefa não regride o acesso a elas).
 export async function cadastrarEmpresa({ nomeLoja, prefixo, nomeResponsavel = '', email = '', senha = '', documento = null, modoUso = 'interno', logoUrl = '', cargoId = null, cargoNome = 'Gestor' }) {
-  // Usuário gestor é opcional: quando informado, cria o login; senão, só a empresa
-  // (os usuários são cadastrados depois na tela "Usuários").
+  // O gestor é opcional: com e-mail e senha cria o login; sem eles cria só a
+  // empresa (os usuários entram depois, na tela "Usuários").
   const criarGestor = !!(email && senha)
-  // 1. Verifica e-mail único (apenas se houver gestor)
+  // 1. E-mail único (só quando há gestor)
   if (criarGestor) {
-    const { data: existe } = await supabase.from('tab_usuarios').select('id').eq('email', email).maybeSingle()
-    if (existe) throw new Error('Já existe um usuário com este e-mail.')
+    const { data: jaExiste } = await supabase.from('tab_usuarios').select('id').eq('email', email).maybeSingle()
+    if (jaExiste) throw new Error('Já existe um usuário com este e-mail.')
   }
-  // 2/3. Cria a loja (RPC valida prefixo único atomicamente — ver cabeçalho)
-  let loja, e1
-  ;({ data: loja, error: e1 } = await supabase.rpc('app_criar_loja', {
-    p_nome: nomeLoja, p_prefixo: prefixo, p_plano: 'free',
-    p_email_responsavel: email || null, p_documento: documento || null,
-    p_modo_uso: modoUso || 'interno', p_logo_url: logoUrl || null,
-  }))
-  if (e1) {
-    if (/loja_prefixo_duplicado/.test(e1.message || '')) throw new Error('Já existe uma loja com este prefixo. Escolha outras iniciais.')
-    throw e1
+  // 2/3. Cria a loja (a RPC confere o prefixo único de forma atômica)
+  const { data: loja, error: erroDaLoja } = await supabase.rpc('app_criar_loja', {
+    p_nome: nomeLoja, p_prefixo: prefixo, p_plano: 'free', p_email_responsavel: email || null,
+    p_documento: documento || null, p_modo_uso: modoUso || 'interno', p_logo_url: logoUrl || null,
+  })
+  if (erroDaLoja) {
+    if (/loja_prefixo_duplicado/.test(erroDaLoja.message || '')) throw new Error('Já existe uma loja com este prefixo. Escolha outras iniciais.')
+    throw erroDaLoja
   }
   const lojaId = loja.id
-  // 4. Cria o gestor (acesso total) — via API que grava só HASH (fase 7.2.1),
-  //    nunca senha em texto claro. Sincroniza Supabase Auth para o login/JWT.
+  // 4. Cria o gestor (acesso total) pela API, que grava só o HASH (fase 7.2.1),
+  //    nunca a senha em texto claro, e sincroniza o Supabase Auth para o login/JWT.
   if (criarGestor) {
     await gerenciarUsuarioAuth({
       acao: 'criar',
@@ -2911,65 +2842,65 @@ export async function cadastrarEmpresa({ nomeLoja, prefixo, nomeResponsavel = ''
       persistirPerfil: true,
     })
   }
-  // 5. Seed de categorias e formas de pagamento padrão para a nova loja.
-  // tab_categorias fechada (migration 124) — seed passa por app_criar_categoria
-  // (o caller é super_admin nesta etapa, então pode criar na loja recém-criada).
-  // p_ordem preserva a sequência 1..5 original (pré-124: insert direto com
-  // `ordem: i + 1`) — sem isso as 5 categorias cairiam todas no default da
-  // coluna (0) e ficariam desordenadas/empatadas.
-  try {
-    const categoriasPadraoSeed = ['Entradas', 'Pratos principais', 'Lanches', 'Bebidas', 'Sobremesas']
-    for (let i = 0; i < categoriasPadraoSeed.length; i++) {
-      await supabase.rpc('app_criar_categoria', { p_loja_id: lojaId, p_nome: categoriasPadraoSeed[i], p_ordem: i + 1 })
+  // 5. Seed de categorias e de formas de pagamento padrão da nova loja.
+  // Com tab_categorias fechada (migration 124), o seed passa por
+  // app_criar_categoria (quem chama é super_admin nesta etapa, então pode criar
+  // na loja recém-criada). p_ordem mantém a sequência 1..5 do insert direto de
+  // antes (`ordem: i + 1`); sem ele as 5 categorias cairiam no default da
+  // coluna (0) e ficariam empatadas e fora de ordem.
+  try { // categorias padrão
+    const categoriasIniciais = ['Entradas', 'Pratos principais', 'Lanches', 'Bebidas', 'Sobremesas']
+    for (const [posicao, nomeCategoria] of categoriasIniciais.entries()) {
+      await supabase.rpc('app_criar_categoria', { p_loja_id: lojaId, p_nome: nomeCategoria, p_ordem: posicao + 1 })
     }
   } catch { /* falha aqui não impede o restante */ }
-  try {
-    await supabase.from('tab_formas_pagamento').insert([
-      { nome: 'Dinheiro', tipo: 'dinheiro', permite_troco: true, loja_id: lojaId },
-      { nome: 'Cartão de Crédito', tipo: 'cartao_credito', permite_troco: false, loja_id: lojaId },
-      { nome: 'Cartão de Débito', tipo: 'cartao_debito', permite_troco: false, loja_id: lojaId },
-      { nome: 'PIX', tipo: 'pix', permite_troco: false, loja_id: lojaId },
-    ])
+  try { // formas de pagamento padrão
+    const formasIniciais = [
+      ['Dinheiro', 'dinheiro', true],
+      ['Cartão de Crédito', 'cartao_credito', false],
+      ['Cartão de Débito', 'cartao_debito', false],
+      ['PIX', 'pix', false],
+    ]
+    await supabase.from('tab_formas_pagamento').insert(
+      formasIniciais.map(([nome, tipo, permite_troco]) => ({ nome, tipo, permite_troco, loja_id: lojaId })),
+    )
   } catch { /* falha aqui não impede o restante */ }
   return { loja: { id: loja.id, nome: loja.nome, prefixo: loja.prefixo, active: loja.ativo, plano: loja.plano }, email }
 }
-// Migration 124: tab_lojas fechada a authenticated/anon. UPDATE passa por
-// app_atualizar_loja — payload jsonb com allowlist explícita no servidor
-// (nome/prefixo/documento/modo_uso/logo_url/ativo/config_externo/config_crm/
-// licenca_validade/licenca_bloqueada/licenca_motivo). `campos` já chega no
-// formato de coluna do banco em todos os 7 call sites atuais de App.jsx
-// (toggleLoja/salvarLogoEmpresa/salvarConfigExterno/salvarConfigCrm/
-// setValidadeLicenca/setLicencaEmpresa/editarLoja/salvarIdentidadeLoja) —
-// só repassa como patch, sem transformação.
-export async function atualizarLoja(id, campos) {
-  const { error } = await supabase.rpc('app_atualizar_loja', { p_loja_id: id, p_patch: campos || {} })
-  if (error) throw error
+// Migration 124: tab_lojas fechada a authenticated/anon. O UPDATE passa por
+// app_atualizar_loja, com payload jsonb e allowlist explícita no servidor (nome,
+// prefixo, documento, modo_uso, logo_url, ativo, config_externo, config_crm,
+// licenca_validade, licenca_bloqueada, licenca_motivo). `campos` já chega no
+// formato de coluna do banco em todos os 7 pontos de uso atuais do App.jsx
+// (toggleLoja, salvarLogoEmpresa, salvarConfigExterno, salvarConfigCrm,
+// setValidadeLicenca, setLicencaEmpresa, editarLoja e salvarIdentidadeLoja):
+// é repassado como patch, sem transformação.
+async function atualizarLoja(id, campos) {
+  await chamarRpc('app_atualizar_loja', { p_loja_id: id, p_patch: campos || {} })
 }
-// Salva o horário de funcionamento (migration 110) via app_salvar_funcionamento_loja.
+// Horário de funcionamento (migration 110), por app_salvar_funcionamento_loja.
 export async function salvarFuncionamentoLoja(id, funcionamento) {
-  const { error } = await supabase.rpc('app_salvar_funcionamento_loja', { p_loja_id: id, p_funcionamento: funcionamento })
-  if (error) throw error
+  await chamarRpc('app_salvar_funcionamento_loja', { p_loja_id: id, p_funcionamento: funcionamento })
   return true
 }
-// app_excluir_loja (124) nunca exclui fisicamente — mesma decisão
-// arquitetural de app_excluir_mesa (122): sem FK/CASCADE apontando para
-// tab_lojas no schema, DELETE físico deixaria dados órfãos silenciosamente.
-// Sempre lança 'loja_exclusao_nao_permitida'; use atualizarLoja(id,{ativo:false}).
+// app_excluir_loja (124) nunca exclui fisicamente, a mesma decisão de
+// app_excluir_mesa (122): sem FK/CASCADE apontando para tab_lojas no schema, um
+// DELETE físico deixaria dados órfãos em silêncio. Sempre lança
+// 'loja_exclusao_nao_permitida'; use atualizarLoja(id, { ativo: false }).
 export async function excluirLoja(id) {
-  const { error } = await supabase.rpc('app_excluir_loja', { p_loja_id: id })
-  if (error) throw error
+  await chamarRpc('app_excluir_loja', { p_loja_id: id })
 }
-// Realtime direto em tab_lojas para STAFF (authenticated) deixou de ser
-// viável (migration 124): RLS deny-all bloqueia SELECT, então
-// postgres_changes nunca entrega o evento. Fica só a carga inicial via
-// app_listar_lojas, sem assinatura persistente (mesmo padrão de
-// escutarCupons/121 e escutarMesas/122) — as próprias ações de CRUD já
-// atualizam o estado local no chamador (App.jsx). Não confundir com
-// escutarLojaPublica (anon, cardápio público) — essa já foi migrada para
-// polling via pub_loja_por_prefixo na migration 123, não é tocada aqui.
-export function escutarLojas(onMudanca) {
-  fetchLojas().then((lista) => { if (Array.isArray(lista) && lista.length > 0) onMudanca(lista) }).catch(() => {})
-  return () => {}
+// O Realtime direto em tab_lojas para a EQUIPE (authenticated) deixou de
+// funcionar na migration 124: a RLS deny-all bloqueia o SELECT e o
+// postgres_changes nunca entrega o evento. Resta a carga inicial por
+// app_listar_lojas, sem assinatura (mesmo padrão de escutarCupons/121 e
+// escutarMesas/122); as ações de CRUD já atualizam o estado local de quem
+// chama (App.jsx). Não confundir com escutarLojaPublica (anon, cardápio
+// público), que já virou polling por pub_loja_por_prefixo na migration 123 e
+// não é tocada aqui.
+function escutarLojas(onMudanca) {
+  const entregarSeHouver = (lista) => { if (Array.isArray(lista) && lista.length > 0) onMudanca(lista) }
+  return cargaInicialSemAssinatura(() => fetchLojas(), entregarSeHouver)
 }
 
 // ════════════════════════════════════════════════════════════
@@ -2989,17 +2920,18 @@ export async function fetchLojaFiscalEmitente(lojaId) {
   if (!rpc.error && rpc.data?.ok) return dbParaEmitente(rpc.data.emitente)
   if (rpc.error && !rpcEmitenteAusente(rpc.error)) console.warn('fetchLojaFiscalEmitente:', rpc.error.message)
   if (!rpc.error && rpc.data?.ok === false) return null
-  const { data, error } = await supabase
+  const { data: linha, error: erroDeLeitura } = await supabase
     .from('loja_fiscal_emitente').select('*').eq('loja_id', lojaId).maybeSingle()
-  if (error) {
-    // A RLS de leitura FILTRA linhas (não gera erro): registro de outra loja
+  if (erroDeLeitura) {
+    // A RLS de leitura FILTRA linhas (não gera erro): o registro de outra loja
     // simplesmente não aparece. Aqui só chega erro de INFRA. "Tabela ausente"
-    // (42P01) = migration 107 pendente → trata como "sem cadastro" em silêncio;
-    // qualquer outro erro é logado (não é escondido), mas a UI segue sem quebrar.
-    if (error.code !== '42P01') console.warn('fetchLojaFiscalEmitente:', error.message)
+    // (42P01) = migration 107 pendente, tratada como "sem cadastro" em
+    // silêncio; qualquer outro erro é logado (não fica escondido), mas a UI
+    // segue sem quebrar.
+    if (erroDeLeitura.code !== '42P01') console.warn('fetchLojaFiscalEmitente:', erroDeLeitura.message)
     return null
   }
-  return dbParaEmitente(data)
+  return dbParaEmitente(linha)
 }
 // UPSERT por loja_id: cria ou atualiza o registro da própria loja. O loja_id é
 // definido AQUI (nunca vem do formulário), impedindo burlar o RLS de outra loja.
@@ -3018,53 +2950,37 @@ export async function salvarLojaFiscalEmitente(lojaId, dados) {
   }
   if (!rpcEmitenteAusente(rpc.error)) throw rpc.error
   const payload = { ...emitenteParaDb(dados), loja_id: lojaId, atualizado_em: new Date().toISOString() }
-  let { data, error } = await supabase
-    .from('loja_fiscal_emitente')
-    .upsert([payload], { onConflict: 'loja_id' })
-    .select().single()
-  // Fallback: migration 109 (segmento/flags) ainda não aplicada → reenvia sem
-  // essas colunas para não bloquear o cadastro (compatibilidade transitória).
+  const gravar = (linha) => supabase.from('loja_fiscal_emitente').upsert([linha], { onConflict: 'loja_id' }).select().single()
+  let { data, error } = await gravar(payload)
+  // Contingência: migration 109 (segmento e flags) ainda não aplicada → reenvia
+  // sem essas colunas para não bloquear o cadastro (compatibilidade transitória).
   if (error && (error.code === '42703' || error.code === 'PGRST204')) {
-    const base = { ...payload }
-    for (const c of CAMPOS_EMITENTE_109) delete base[c]
-    ;({ data, error } = await supabase
-      .from('loja_fiscal_emitente')
-      .upsert([base], { onConflict: 'loja_id' })
-      .select().single())
+    const semColunas109 = { ...payload }
+    for (const coluna of CAMPOS_EMITENTE_109) delete semColunas109[coluna]
+    ;({ data, error } = await gravar(semColunas109))
   }
   if (error) throw error
   return dbParaEmitente(data)
 }
 export function escutarLojaFiscalEmitente(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchLojaFiscalEmitente(lojaId)) } catch { /* migration 107 pendente */ } }
-  const canal = supabase.channel('ch_loja_fiscal_emitente_'+Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'loja_fiscal_emitente' }, emLote(reload))
-    .subscribe((s) => { if (s === 'SUBSCRIBED' && lojaId != null) reload() })
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchLojaFiscalEmitente(lojaId), onMudanca)
+  const aoSubscrever = (estado) => { if (estado === 'SUBSCRIBED' && lojaId != null) reload() }
+  return assinarTabela('ch_loja_fiscal_emitente_', 'loja_fiscal_emitente', reload, { aoSubscrever })
 }
 
-// ════════════════════════════════════════════════════════════
-//  loja_fiscal_nfce (migration 117) — NFC-e SIMULADAS (sem valor fiscal).
-//  Numeração ATÔMICA por RPC (lock do emitente); registro por RPC. Tolerante
-//  se a 117 não estiver aplicada (a UI segue funcionando na pré-validação).
-// ════════════════════════════════════════════════════════════
-export function dbParaNfce(r) {
-  if (!r) return null
-  return {
-    id: r.id,
-    lojaId: r.loja_id ?? null,
-    ambiente: r.ambiente ?? 'simulacao',
-    serie: r.serie ?? 1,
-    numero: r.numero ?? null,
-    chave: r.chave ?? '',
-    protocolo: r.protocolo ?? null,
-    status: r.status ?? 'autorizada',
-    valorTotal: r.valor_total != null ? Number(r.valor_total) : 0,
-    qtdItens: r.qtd_itens ?? 0,
-    qrUrl: r.qr_url ?? '',
-    documento: r.documento ?? {},
-    emitidaEm: r.emitida_em ?? null,
+// ─── loja_fiscal_nfce (migration 117): NFC-e SIMULADAS (sem valor fiscal) ───
+//  Numeração ATÔMICA por RPC (lock do emitente); registro por RPC. Tolerante se
+//  a 117 não estiver aplicada (a UI segue funcionando na pré-validação).
+export function dbParaNfce(linha) {
+  if (!linha) return null
+  const nota = {
+    id: linha.id, lojaId: linha.loja_id ?? null,
+    ambiente: linha.ambiente ?? 'simulacao', serie: linha.serie ?? 1, numero: linha.numero ?? null,
+    chave: linha.chave ?? '', protocolo: linha.protocolo ?? null, status: linha.status ?? 'autorizada',
+    valorTotal: linha.valor_total != null ? Number(linha.valor_total) : 0, qtdItens: linha.qtd_itens ?? 0,
+    qrUrl: linha.qr_url ?? '', documento: linha.documento ?? {}, emitidaEm: linha.emitida_em ?? null,
   }
+  return nota
 }
 
 // Aloca o próximo número da NFC-e (atômico no banco). Lança com .code em erro
@@ -3105,56 +3021,48 @@ export async function registrarNfceSimulada(lojaId, nota) {
 
 export async function fetchNfceEmitidas(lojaId) {
   if (lojaId == null) return []
-  const { data, error } = await supabase
+  const { data: linhas, error } = await supabase
     .from('loja_fiscal_nfce').select('*')
     .eq('loja_id', lojaId).order('emitida_em', { ascending: false }).limit(100)
   if (error) {
     if (error.code !== '42P01') console.warn('fetchNfceEmitidas:', error.message)
     return []
   }
-  return (data || []).map(dbParaNfce)
+  return (linhas || []).map(dbParaNfce)
 }
 
 export function escutarNfceEmitidas(onMudanca, lojaId = null) {
-  const reload = async () => { try { onMudanca(await fetchNfceEmitidas(lojaId)) } catch { /* migration 117 pendente */ } }
-  const canal = supabase.channel('ch_loja_fiscal_nfce_'+Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'loja_fiscal_nfce' }, emLote(reload))
-    .subscribe((s) => { if (s === 'SUBSCRIBED' && lojaId != null) reload() })
-  return () => supabase.removeChannel(canal)
+  const reload = recarregarSempre(() => fetchNfceEmitidas(lojaId), onMudanca)
+  const aoSubscrever = (estado) => { if (estado === 'SUBSCRIBED' && lojaId != null) reload() }
+  return assinarTabela('ch_loja_fiscal_nfce_', 'loja_fiscal_nfce', reload, { aoSubscrever })
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_comandas — registro de comandas geradas (validação)
-// ════════════════════════════════════════════════════════════
+// ─── tab_comandas: registro das comandas geradas (validação) ───
 const CAMPOS_COMANDA = [
   ['codigo', 'codigo', conv.cru],
   ['lojaId', 'loja_id', conv.cru],
   ['ativo', 'ativo', conv.naoFalso],
 ]
-export async function fetchComandas() {
-  const rows = await lerRpcOuSelect('app_listar_comandas', selecaoLista('tab_comandas', 'codigo, loja_id, ativo'))
-  return rows.map((r) => doBanco(r, CAMPOS_COMANDA))
+async function fetchComandas() {
+  const linhas = await lerRpcOuSelect('app_listar_comandas', selecaoLista('tab_comandas', 'codigo, loja_id, ativo'))
+  return linhas.map((linha) => doBanco(linha, CAMPOS_COMANDA))
 }
 export async function toggleComandaAtivo(codigo, ativo) {
-  const { error } = await supabase.from('tab_comandas').update({ ativo }).eq('codigo', codigo)
-  if (error) throw error
+  await resolverConsulta(supabase.from('tab_comandas').update({ ativo }).eq('codigo', codigo))
 }
-export async function inserirComandas(codigos, lojaId) {
-  const linhas = codigos.map((c) => ({ codigo: c, loja_id: lojaId }))
-  const { error } = await supabase.from('tab_comandas')
-    .upsert(linhas, { onConflict: 'codigo', ignoreDuplicates: true })
-  if (error) throw error
+async function inserirComandas(codigos, lojaId) {
+  const linhas = codigos.map((codigo) => ({ codigo, loja_id: lojaId }))
+  await resolverConsulta(supabase.from('tab_comandas').upsert(linhas, { onConflict: 'codigo', ignoreDuplicates: true }))
 }
 export async function excluirComanda(codigo) {
-  const { error } = await supabase.from('tab_comandas').delete().eq('codigo', codigo)
-  if (error) throw error
+  await resolverConsulta(supabase.from('tab_comandas').delete().eq('codigo', codigo))
 }
 export async function renomearComanda(codigoAntigo, codigoNovo, lojaId) {
-  // Insere novo e remove antigo (não há UPDATE simples na PK)
+  // A chave primária não aceita UPDATE simples: insere a nova e remove a antiga.
   await inserirComandas([codigoNovo], lojaId)
   await excluirComanda(codigoAntigo)
 }
-export function escutarComandas(onMudanca) {
+function escutarComandas(onMudanca) {
   const reload = recarregarSemZerar(fetchComandas, onMudanca)
   return assinarTabela('ch_comandas_', 'tab_comandas', reload)
 }
@@ -3171,50 +3079,44 @@ function mapDispositivo(r) {
     mesa: r.mesa ?? null,
   }
 }
-export async function registrarDispositivo({ deviceId, versao, lojaId = null, plataforma = null, standalone = false, mesa = null }) {
+async function registrarDispositivo({ deviceId, versao, lojaId = null, plataforma = null, standalone = false, mesa = null }) {
   if (!deviceId) return
-  // Ownership (migration 125): a RPC exige prova de que este aparelho tem
-  // uma sessão ativa (tab_user_sessions) — mesmo session_token usado por
-  // app_sessao_*/app_page_stay_* (ACCESS_SESSION_KEY em sessionStorage).
-  // Sem token aqui, a RPC falha fechada (device_session_mismatch); nunca
-  // criamos um token paralelo.
-  let sessionToken = null
-  try { sessionToken = sessionStorage.getItem(ACCESS_SESSION_KEY) } catch { /* sessionStorage indisponível */ }
-  const { error } = await supabase.rpc('app_dispositivo_registrar', {
-    p_device_id: deviceId, p_versao: versao, p_plataforma: plataforma,
-    p_standalone: !!standalone, p_mesa: mesa != null ? String(mesa) : null, p_loja_id: lojaId,
-    p_session_token: sessionToken,
+  // Ownership (migration 125): a RPC exige a prova de que este aparelho tem uma
+  // sessão ativa (tab_user_sessions), o mesmo session_token usado por
+  // app_sessao_* e app_page_stay_* (ACCESS_SESSION_KEY no sessionStorage). Sem
+  // token a RPC falha fechada (device_session_mismatch); nunca se cria um token
+  // paralelo.
+  let tokenDaSessao = null
+  try { tokenDaSessao = sessionStorage.getItem(ACCESS_SESSION_KEY) } catch { /* sessionStorage indisponível */ }
+  await chamarRpc('app_dispositivo_registrar', {
+    p_device_id: deviceId, p_versao: versao, p_plataforma: plataforma, p_standalone: !!standalone,
+    p_mesa: mesa != null ? String(mesa) : null, p_loja_id: lojaId, p_session_token: tokenDaSessao,
   })
-  if (error) throw error
 }
 export async function fetchDispositivos() {
-  const { data, error } = await supabase.rpc('app_dispositivos_listar')
-  if (error) throw error
-  return (data || []).map(mapDispositivo)
+  const lista = await chamarRpc('app_dispositivos_listar')
+  return (lista || []).map(mapDispositivo)
 }
 export async function renomearDispositivo(deviceId, nome, lojaId = undefined) {
-  const { error } = await supabase.rpc('app_dispositivo_renomear', {
-    p_device_id: deviceId, p_nome: nome, p_loja_id: lojaId ?? null,
-  })
-  if (error) throw error
+  await chamarRpc('app_dispositivo_renomear', { p_device_id: deviceId, p_nome: nome, p_loja_id: lojaId ?? null })
 }
 export async function removerDispositivo(deviceId) {
-  const { error } = await supabase.rpc('app_dispositivo_remover', { p_device_id: deviceId })
-  if (error) throw error
+  await chamarRpc('app_dispositivo_remover', { p_device_id: deviceId })
 }
-// tab_dispositivos é fechada a clientes (migration 125) — Realtime via
-// postgres_changes exige SELECT direto sob RLS, incompatível com a
-// tabela fechada. Substituído por carga RPC + polling controlado.
+// tab_dispositivos ficou fechada aos clientes (migration 125): o Realtime por
+// postgres_changes exige SELECT direto sob RLS, o que não combina com a tabela
+// fechada. No lugar entram a carga por RPC e um polling controlado.
 export function escutarDispositivos(onMudanca) {
-  let vivo = true
-  const reload = async () => { const d = await fetchDispositivos(); if (vivo) onMudanca(d) }
+  let ativo = true
+  const reload = async () => {
+    const lista = await fetchDispositivos()
+    if (ativo) onMudanca(lista)
+  }
   const parar = repetirLeitura(reload, () => 60000, { imediato: true, pausaOculto: true })
-  return () => { vivo = false; parar() }
+  return () => { ativo = false; parar() }
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_categorias — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
+// ─── tab_categorias: CRUD e Realtime ───
 const CAMPOS_CATEGORIA = [
   ['id', 'id', conv.cru],
   ['nome', 'nome', conv.cru],
@@ -3225,69 +3127,62 @@ const CAMPOS_CATEGORIA = [
   ['impressoraId', 'impressora_id', conv.ouNulo],
 ]
 const dbParaCategoria = (r) => doBanco(r, CAMPOS_CATEGORIA)
-// Migration 124: tab_categorias fechada a authenticated/anon (mesmo motivo
-// de tab_cupons/121 e tab_mesas/122 — a policy pública using(true) virou
-// "bomba latente"). LIST/CREATE/UPDATE/DELETE passam por
-// app_listar_categorias/app_criar_categoria/app_atualizar_categoria/
-// app_excluir_categoria (security definer, tenant resolvido no servidor).
-export async function fetchCategorias(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_categorias', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return (data || []).map(dbParaCategoria)
+// Migration 124: tab_categorias fechada a authenticated/anon (mesmo motivo de
+// tab_cupons/121 e tab_mesas/122: a policy pública using(true) virou uma "bomba
+// latente"). Listar, criar, atualizar e excluir passam por app_listar_categorias,
+// app_criar_categoria, app_atualizar_categoria e app_excluir_categoria
+// (security definer, tenant resolvido no servidor).
+async function fetchCategorias(lojaId = null) {
+  const categorias = await chamarRpc('app_listar_categorias', { p_loja_id: lojaId ?? null })
+  return (categorias || []).map(dbParaCategoria)
 }
-// Setor/impressora da categoria: vazio ou ausente = sem vínculo.
+// Setor ou impressora da categoria: vazio ou ausente significa sem vínculo.
 const vinculoOuNulo = (v) => (v != null && v !== '' ? v : null)
-export async function inserirCategoria(nome, lojaId = null, extras = {}) {
-  const { data, error } = await supabase.rpc('app_criar_categoria', {
-    p_loja_id: lojaId ?? null,
-    p_nome: nome,
+async function inserirCategoria(nome, lojaId = null, extras = {}) {
+  const criada = await chamarRpc('app_criar_categoria', {
+    p_loja_id: lojaId ?? null, p_nome: nome,
     p_setor_id: vinculoOuNulo(extras.setorId),
     p_impressora_id: vinculoOuNulo(extras.impressoraId),
     // Só cadastrarEmpresa() informa (ordem sequencial do seed padrão). No
     // formulário normal fica null e a RPC usa o default da coluna (0).
     p_ordem: extras.ordem ?? null,
   })
-  if (error) throw error
-  return dbParaCategoria(data)
+  return dbParaCategoria(criada)
 }
-export async function atualizarCategoria(id, campos) {
-  const patch = {}
-  if (Object.prototype.hasOwnProperty.call(campos, 'nome')) patch.nome = campos.nome
-  if (Object.prototype.hasOwnProperty.call(campos, 'setorId')) patch.setor_id = campos.setorId || null
-  if (Object.prototype.hasOwnProperty.call(campos, 'impressoraId')) patch.impressora_id = campos.impressoraId || null
-  if (Object.prototype.hasOwnProperty.call(campos, 'active')) patch.ativo = campos.active !== false
-  if (Object.prototype.hasOwnProperty.call(campos, 'ativo')) patch.ativo = campos.ativo !== false
-  const { error } = await supabase.rpc('app_atualizar_categoria', { p_categoria_id: id, p_patch: patch })
-  if (error) throw error
+async function atualizarCategoria(id, campos) {
+  const informou = (chave) => Object.prototype.hasOwnProperty.call(campos, chave)
+  const patch = {} // só os campos que o chamador informou
+  if (informou('nome')) patch.nome = campos.nome
+  if (informou('setorId')) patch.setor_id = campos.setorId || null
+  if (informou('impressoraId')) patch.impressora_id = campos.impressoraId || null
+  if (informou('active')) patch.ativo = campos.active !== false
+  if (informou('ativo')) patch.ativo = campos.ativo !== false
+  await chamarRpc('app_atualizar_categoria', { p_categoria_id: id, p_patch: patch })
 }
-export async function excluirCategoria(id) {
-  const { error } = await supabase.rpc('app_excluir_categoria', { p_categoria_id: id })
-  if (error) {
-    // Migration 068 — categoria_id tem FK "on delete restrict": a RPC traduz
-    // a violação (23503) em 'categoria_possui_produtos'. A tela já bloqueia
-    // isso antes de chamar aqui (ver CategoriaAdmin), mas a mensagem cobre a
-    // corrida rara de um produto ser vinculado por outro dispositivo entre
-    // abrir a confirmação e clicar em excluir.
-    if (/categoria_possui_produtos/.test(error.message || '')) {
-      throw new Error('Esta categoria tem produtos vinculados. Remova ou mude a categoria desses produtos antes de excluir — ou apenas inative a categoria.')
-    }
-    throw error
+async function excluirCategoria(id) {
+  const { error: falha } = await supabase.rpc('app_excluir_categoria', { p_categoria_id: id })
+  if (!falha) return
+  // Migration 068: categoria_id tem FK "on delete restrict" e a RPC traduz a
+  // violação (23503) em 'categoria_possui_produtos'. A tela já bloqueia isso
+  // antes de chamar aqui (ver CategoriaAdmin), mas a mensagem cobre a corrida
+  // rara de outro aparelho vincular um produto entre a abertura da confirmação
+  // e o clique em excluir.
+  if (/categoria_possui_produtos/.test(falha.message || '')) {
+    throw new Error('Esta categoria tem produtos vinculados. Remova ou mude a categoria desses produtos antes de excluir — ou apenas inative a categoria.')
   }
+  throw falha
 }
-// Realtime direto em tab_categorias deixou de ser viável (migration 124,
-// mesmo motivo de tab_cupons/121 e tab_mesas/122): RLS deny-all bloqueia
-// SELECT, então postgres_changes nunca entrega o evento. Fica só a carga
-// inicial via app_listar_categorias, sem assinatura persistente — as
-// próprias ações de CRUD (inserirCategoria/atualizarCategoria/
-// excluirCategoria) já atualizam o estado local no chamador (App.jsx).
-export function escutarCategorias(onMudanca) {
-  fetchCategorias().then(onMudanca).catch(() => {})
-  return () => {}
+// O Realtime direto em tab_categorias deixou de funcionar na migration 124
+// (mesmo motivo de tab_cupons/121 e tab_mesas/122): a RLS deny-all bloqueia o
+// SELECT e o postgres_changes nunca entrega o evento. Resta a carga inicial por
+// app_listar_categorias, sem assinatura: as ações de CRUD (inserirCategoria,
+// atualizarCategoria, excluirCategoria) já atualizam o estado local de quem
+// chama (App.jsx).
+function escutarCategorias(onMudanca) {
+  return cargaInicialSemAssinatura(() => fetchCategorias(), onMudanca)
 }
 
-// ════════════════════════════════════════════════════════════
-//  Fila de impressão da cozinha (migration 077)
-// ════════════════════════════════════════════════════════════
+// ─── Fila de impressão da cozinha (migration 077) ───
 const CAMPOS_IMPRESSAO = [
   ['id', 'id', conv.cru],
   ['lojaId', 'loja_id', conv.ouNulo],
@@ -3333,34 +3228,29 @@ const CAMPOS_IMPRESSAO_DB = [
   ['tentativas', 'tentativas', conv.ou(0)],
   ['precisaIntervencao', 'precisa_intervencao', conv.bool],
 ]
-function impressaoParaDb(j) {
-  return paraBanco(j, CAMPOS_IMPRESSAO_DB)
-}
-export async function fetchImpressoesCozinha(lojaId = null, { status = null, limite = 80 } = {}) {
-  let consulta = supabase.from('tab_impressoes_cozinha').select('*').order('criado_em', { ascending: false }).limit(limite)
-  if (lojaId != null) consulta = consulta.eq('loja_id', lojaId)
-  if (status) consulta = consulta.eq('status', status)
-  const { data, error } = await consulta
-  if (error) {
-    // Sem a migration 077 a tela segue sem a fila, sem derrubar o app.
-    if (ehTabelaAusente(error)) return []
-    throw error
-  }
-  return (data || []).map(dbParaImpressao)
+const impressaoParaDb = (fila) => paraBanco(fila, CAMPOS_IMPRESSAO_DB)
+async function fetchImpressoesCozinha(lojaId = null, { status = null, limite = 80 } = {}) {
+  let busca = supabase.from('tab_impressoes_cozinha').select('*').order('criado_em', { ascending: false }).limit(limite)
+  if (lojaId != null) busca = busca.eq('loja_id', lojaId)
+  if (status) busca = busca.eq('status', status)
+  const { data, error } = await busca
+  // Sem a migration 077 a tela segue sem a fila, sem derrubar o app.
+  if (error && !ehTabelaAusente(error)) throw error
+  return error ? [] : (data || []).map(dbParaImpressao)
 }
 // Colunas da migration 078: se ela não foi aplicada, a gravação é refeita sem elas.
 const ERRO_SEM_COLUNAS_078 = /impressora_id|impressao_auto|column/i
-export async function inserirImpressoesCozinha(filas = []) {
-  if (!filas.length) return []
-  const linhas = filas.map(impressaoParaDb)
+async function inserirImpressoesCozinha(filas = []) {
+  if (!filas.length) { return [] }
+  const linhas = filas.map((fila) => impressaoParaDb(fila))
   const gravar = (lote) => supabase.from('tab_impressoes_cozinha').insert(lote).select()
-  let { data, error } = await gravar(linhas)
-  if (error && ERRO_SEM_COLUNAS_078.test(error.message || '')) {
-    const semNovas = linhas.map(({ impressora_id: _a, impressao_auto: _b, ...resto }) => resto)
-    ;({ data, error } = await gravar(semNovas))
+  let { data, error: falha } = await gravar(linhas)
+  if (falha && ERRO_SEM_COLUNAS_078.test(falha.message || '')) {
+    const semColunasNovas = linhas.map(({ impressora_id: _a, impressao_auto: _b, ...resto }) => resto)
+    ;({ data, error: falha } = await gravar(semColunasNovas))
   }
-  if (error) throw error
-  return (data || []).map(dbParaImpressao)
+  if (falha) throw falha
+  return (data || []).map((linha) => dbParaImpressao(linha))
 }
 const REGRAS_IMPRESSAO = [
   ['status', 'status', (v) => v],
@@ -3369,143 +3259,111 @@ const REGRAS_IMPRESSAO = [
   ['precisaIntervencao', 'precisa_intervencao', (v) => !!v],
   ['impressoEmISO', 'impresso_em', (v) => v],
 ]
-export async function atualizarImpressaoCozinha(id, patch = {}) {
+async function atualizarImpressaoCozinha(id, patch = {}) {
   const campos = patchParcial(patch, REGRAS_IMPRESSAO, { atualizado_em: new Date().toISOString() })
   // Impressa ou reimpressa: registra o momento e limpa pendência e erro.
-  const concluida = patch.status === 'impresso' || patch.status === 'reimpresso'
-  if (concluida) {
+  if (patch.status === 'impresso' || patch.status === 'reimpresso') {
     Object.assign(campos, {
       impresso_em: patch.impressoEmISO || new Date().toISOString(),
       precisa_intervencao: false,
       erro_msg: null,
     })
   }
-  const { error } = await supabase.from('tab_impressoes_cozinha').update(campos).eq('id', id)
-  if (error) throw error
+  await atualizarLinha('tab_impressoes_cozinha', id, campos)
 }
-export function escutarImpressoesCozinha(onMudanca, lojaId = null) {
-  const reload = recarregarSempre(() => fetchImpressoesCozinha(lojaId), onMudanca)
+export function escutarImpressoesCozinha(aoMudar, lojaId = null) {
+  const reload = recarregarSempre(() => fetchImpressoesCozinha(lojaId), aoMudar)
   const aoSubscrever = (estado) => { if (estado === 'SUBSCRIBED') reload() }
   return assinarTabela('ch_impressoes_', 'tab_impressoes_cozinha', reload, { emLoteMs: 150, aoSubscrever })
 }
-function formaParaDb(f) {
-  return { nome: f.nome, tipo: f.tipo, permite_troco: f.permiteTroco ?? false, ativo: f.active ?? true, ...(f.lojaId ? { loja_id: f.lojaId } : {}) }
-}
+const formaParaDb = (f) => ({
+  nome: f.nome, tipo: f.tipo, permite_troco: f.permiteTroco ?? false, ativo: f.active ?? true,
+  ...(f.lojaId ? { loja_id: f.lojaId } : {}),
+})
 
-// ════════════════════════════════════════════════════════════
-//  tab_cargos — CRUD + Realtime (perfis/cargos reutilizáveis)
-// ════════════════════════════════════════════════════════════
-function dbParaCargo(r) {
-  return { id: r.id, nome: r.nome, descricao: r.descricao ?? '', active: r.ativo }
+// ─── tab_cargos: CRUD e Realtime (perfis/cargos reutilizáveis) ───
+function dbParaCargo(linha) {
+  return { id: linha.id, nome: linha.nome, descricao: linha.descricao ?? '', active: linha.ativo }
 }
-export async function fetchCargos() {
-  // RPC security definer (migration 095); lista vazia não encerra a busca.
+async function fetchCargos() {
+  // RPC security definer (migration 095); uma lista vazia não encerra a busca.
   return listarRpcComFallback(
     'app_listar_cargos',
     () => supabase.from('tab_cargos').select('*').order('nome', { ascending: true }),
     dbParaCargo,
   )
 }
-export async function inserirCargo({ nome, descricao = '' }) {
-  const { data, error } = await supabase.from('tab_cargos').insert([{ nome, descricao }]).select().single()
-  if (error) throw error
-  return dbParaCargo(data)
+async function inserirCargo({ nome, descricao = '' }) {
+  return dbParaCargo(await inserirUm('tab_cargos', { nome, descricao }))
 }
-export async function atualizarCargo(id, campos) {
-  const { error } = await supabase.from('tab_cargos').update(campos).eq('id', id)
-  if (error) throw error
+async function atualizarCargo(id, campos) {
+  await atualizarLinha('tab_cargos', id, campos)
 }
-export async function excluirCargo(id) {
-  const { error } = await supabase.from('tab_cargos').delete().eq('id', id)
-  if (error) throw error
+async function excluirCargo(id) {
+  await excluirLinha('tab_cargos', id)
 }
-export function escutarCargos(onMudanca) {
-  // Evita apagar cargos na UI quando RLS/JWT ainda não resolve (lista vazia).
+function escutarCargos(onMudanca) {
+  // Não apaga os cargos da tela quando RLS ou JWT ainda não resolveram (lista vazia).
   const reload = recarregarSemZerar(fetchCargos, onMudanca)
   return assinarTabela('ch_cargos_', 'tab_cargos', reload)
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_mesas — RPCs seguras (migration 122)
-//  tab_mesas ficou fechada a clientes (anon/authenticated): listagem e
-//  CRUD passam por app_listar_mesas/app_criar_mesa/app_atualizar_mesa/
-//  app_excluir_mesa (mesmo padrão de app_listar_cupons/app_criar_cupom
-//  etc., migration 121). Nunca fazer SELECT/INSERT/UPDATE/DELETE direto
-//  em tab_mesas — a tabela não concede mais esses privilégios.
-// ════════════════════════════════════════════════════════════
-function mapMesa(r) {
-  return { id: r.id, numero: r.numero, nome: r.nome || '', capacidade: r.capacidade ?? null, lojaId: r.loja_id ?? null, active: r.ativo,
-    localizacao: r.localizacao || '', observacao: r.observacao || '', permiteTablet: r.permite_tablet !== false, permiteQr: r.permite_qr !== false }
+// ─── tab_mesas: RPCs seguras (migration 122) ───
+//  tab_mesas ficou fechada aos clientes (anon/authenticated): a listagem e o
+//  CRUD passam por app_listar_mesas, app_criar_mesa, app_atualizar_mesa e
+//  app_excluir_mesa (mesmo padrão de app_listar_cupons e app_criar_cupom, da
+//  migration 121). Nunca fazer SELECT/INSERT/UPDATE/DELETE direto em tab_mesas:
+//  a tabela não concede mais esses privilégios.
+function mapMesa(linha) {
+  return { id: linha.id, numero: linha.numero, nome: linha.nome || '', capacidade: linha.capacidade ?? null, lojaId: linha.loja_id ?? null, active: linha.ativo,
+    localizacao: linha.localizacao || '', observacao: linha.observacao || '', permiteTablet: linha.permite_tablet !== false, permiteQr: linha.permite_qr !== false }
 }
-/**
- * Lista as mesas da loja autorizada (RPC app_listar_mesas — migration 122).
- * lojaId é a "empresa em foco": obrigatório para super admin (a RPC nega —
- * zero linhas — sem ele); ignorado pela RPC para não-super, que usa sempre a
- * própria loja do JWT. Erro de permissão/RPC ausente propaga (throw) — nunca
- * vira [] silencioso; [] só quando a RPC teve sucesso e não há mesas.
- */
-export async function fetchMesas(lojaId = null) {
-  const { data, error } = await supabase.rpc('app_listar_mesas', { p_loja_id: lojaId ?? null })
-  if (error) throw error
-  return Array.isArray(data) ? data.map(mapMesa) : []
+// Mesas da loja autorizada (RPC app_listar_mesas, migration 122). O lojaId é a
+// "empresa em foco": o super admin precisa informá-lo (sem ele a RPC nega e
+// devolve zero linhas); a RPC o ignora para os demais, que usam sempre a loja
+// do próprio JWT. Erro de permissão ou RPC ausente sobe (throw), nunca vira []
+// em silêncio; [] só quando a RPC deu certo e não há mesas.
+async function fetchMesas(lojaId = null) {
+  const mesas = await chamarRpc('app_listar_mesas', { p_loja_id: lojaId ?? null })
+  return Array.isArray(mesas) ? mesas.map(mapMesa) : []
 }
-/** Cria mesa via RPC app_criar_mesa. lojaId só é usado pela RPC quando o caller é super admin. */
-export async function inserirMesa({ numero, nome, capacidade, lojaId, localizacao, observacao, permiteTablet, permiteQr }) {
-  const { data, error } = await supabase.rpc('app_criar_mesa', {
-    p_loja_id: lojaId ?? null,
-    p_numero: numero,
-    p_nome: nome || null,
-    p_capacidade: capacidade || null,
-    p_localizacao: localizacao || null,
-    p_observacao: observacao || null,
-    p_permite_tablet: permiteTablet !== false,
-    p_permite_qr: permiteQr !== false,
+/** Cria a mesa por app_criar_mesa; a RPC só usa lojaId quando quem chama é super admin. */
+async function inserirMesa({ numero, nome, capacidade, lojaId, localizacao, observacao, permiteTablet, permiteQr }) {
+  const resposta = await supabase.rpc('app_criar_mesa', {
+    p_loja_id: lojaId ?? null, p_numero: numero, p_nome: nome || null, p_capacidade: capacidade || null,
+    p_localizacao: localizacao || null, p_observacao: observacao || null,
+    p_permite_tablet: permiteTablet !== false, p_permite_qr: permiteQr !== false,
   })
-  if (error) throw error
-  return mapMesa(data)
+  if (resposta.error) throw resposta.error
+  return mapMesa(resposta.data)
 }
-/** Atualiza mesa via RPC app_atualizar_mesa. Envia o registro COMPLETO (id/lojaId são imutáveis e não são enviados). */
-export async function atualizarMesa(id, m) {
-  const { data, error } = await supabase.rpc('app_atualizar_mesa', {
-    p_mesa_id: id,
-    p_numero: m.numero,
-    p_nome: m.nome || null,
-    p_capacidade: m.capacidade || null,
-    p_localizacao: m.localizacao || null,
-    p_observacao: m.observacao || null,
-    p_ativo: m.active !== false,
-    p_permite_tablet: m.permiteTablet !== false,
-    p_permite_qr: m.permiteQr !== false,
+/** Atualiza a mesa por app_atualizar_mesa. Envia o registro COMPLETO (id e lojaId são imutáveis e não vão). */
+async function atualizarMesa(id, m) {
+  const atualizada = await chamarRpc('app_atualizar_mesa', {
+    p_mesa_id: id, p_numero: m.numero, p_nome: m.nome || null, p_capacidade: m.capacidade || null,
+    p_localizacao: m.localizacao || null, p_observacao: m.observacao || null, p_ativo: m.active !== false,
+    p_permite_tablet: m.permiteTablet !== false, p_permite_qr: m.permiteQr !== false,
   })
-  if (error) throw error
-  return mapMesa(data)
+  return mapMesa(atualizada)
 }
-export async function excluirMesa(id) {
-  const { data, error } = await supabase.rpc('app_excluir_mesa', { p_mesa_id: id })
-  if (error) throw error
-  return data
+async function excluirMesa(id) {
+  return chamarRpc('app_excluir_mesa', { p_mesa_id: id })
 }
-/**
- * Realtime direto em tab_mesas deixou de ser viável (migration 122): a
- * tabela ficou fechada a anon/authenticated e a policy permissiva que
- * deixava o postgres_changes repassar linhas virou "deny all". Mesmo
- * tratamento já aplicado a tab_cupons (migration 121, escutarCupons): fica
- * só a carga inicial via app_listar_mesas, sem assinatura persistente. O
- * chamador (App.jsx) refaz essa carga sempre que a loja em foco muda ou
- * após cada operação de escrita (refresh controlado).
- */
-export function escutarMesas(onMudanca, lojaId = null) {
-  fetchMesas(lojaId).then(onMudanca).catch(() => {})
-  return () => {}
+// O Realtime direto em tab_mesas deixou de funcionar (migration 122): a tabela
+// ficou fechada a anon/authenticated e a policy permissiva que deixava o
+// postgres_changes repassar linhas virou "deny all". Mesmo tratamento dado a
+// tab_cupons (migration 121, escutarCupons): resta a carga inicial por
+// app_listar_mesas, sem assinatura. Quem chama (App.jsx) refaz a carga quando a
+// loja em foco muda e após cada escrita (refresh controlado).
+function escutarMesas(onMudanca, lojaId = null) {
+  return cargaInicialSemAssinatura(() => fetchMesas(lojaId), onMudanca)
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_usuarios — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
-export async function fetchUsuarios() {
+// ─── tab_usuarios: CRUD e Realtime ───
+async function fetchUsuarios() {
   // RPC security definer (migration 095): super/admin vê a lista completa mesmo
-  // sem claim JWT. Lista vazia NÃO encerra a busca — o Realtime chama isto e um
-  // [] apagava a lista na UI.
+  // sem claim no JWT. Uma lista vazia NÃO encerra a busca, porque o Realtime
+  // chama esta função e um [] apagava a lista na tela.
   return listarRpcComFallback(
     'app_listar_usuarios',
     () => supabase.from('tab_usuarios').select(USUARIO_COLS_SEM_SENHA).order('id', { ascending: true }),
@@ -3513,74 +3371,56 @@ export async function fetchUsuarios() {
   )
 }
 
-export async function inserirUsuario(u) {
-  const { data, error } = await supabase
-    .from('tab_usuarios').insert([usuarioParaDb(u)]).select().single()
-  if (error) throw error
-  return dbParaUsuario(data)
+async function inserirUsuario(u) {
+  const gravado = await inserirUm('tab_usuarios', usuarioParaDb(u))
+  return dbParaUsuario(gravado)
 }
 
-export async function atualizarUsuario(id, campos) {
-  let { error } = await supabase.from('tab_usuarios').update(campos).eq('id', id)
-  // Fallback: banco sem a migration 032 (coluna permissoes_acoes) → tenta sem ela
-  if (error && 'permissoes_acoes' in campos && ehColunaAusente(error, 'permissoes_acoes')) {
-    const { permissoes_acoes, ...rest } = campos;
-    ({ error } = await supabase.from('tab_usuarios').update(rest).eq('id', id))
+async function atualizarUsuario(id, campos) {
+  let { error: falha } = await supabase.from('tab_usuarios').update(campos).eq('id', id)
+  // Contingência: banco sem a migration 032 (coluna permissoes_acoes) → tenta de novo sem ela.
+  if (falha && 'permissoes_acoes' in campos && ehColunaAusente(falha, 'permissoes_acoes')) {
+    const { permissoes_acoes, ...semPermissoes } = campos;
+    ({ error: falha } = await supabase.from('tab_usuarios').update(semPermissoes).eq('id', id))
   }
-  if (error) throw error
+  if (falha) throw falha
 }
 
-// Atualiza em massa todos os usuários de uma loja (ex.: ativar/inativar junto com a empresa)
-export async function atualizarUsuariosPorLoja(lojaId, campos) {
-  const { error } = await supabase.from('tab_usuarios').update(campos).eq('loja_id', lojaId)
-  if (error) throw error
+// Atualiza em massa todos os usuários de uma loja (por exemplo, ativar ou inativar junto com a empresa).
+async function atualizarUsuariosPorLoja(lojaId, campos) {
+  await resolverConsulta(supabase.from('tab_usuarios').update(campos).eq('loja_id', lojaId))
 }
 
-export function escutarUsuarios(onMudanca) {
-  // Evita apagar a lista na UI quando a consulta volta vazia por RLS/JWT.
+function escutarUsuarios(onMudanca) {
+  // Não apaga a lista da tela quando a consulta volta vazia por RLS ou JWT.
   const reload = recarregarSemZerar(fetchUsuarios, onMudanca)
   return assinarTabela('ch_usuarios_', 'tab_usuarios', reload, { eventos: EVENTOS_CRUD })
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_acessos — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
-export async function fetchAcessos() {
-  const { data, error } = await supabase
-    .from('tab_acessos').select('*').order('id', { ascending: true })
-  if (error) throw error
-  return data.map(dbParaAcesso)
+// ─── tab_acessos: CRUD e Realtime ───
+async function fetchAcessos() {
+  const acessos = await resolverConsulta(supabase.from('tab_acessos').select('*').order('id', { ascending: true }))
+  return acessos.map(dbParaAcesso)
 }
 
-export async function inserirAcesso(a) {
-  const { data, error } = await supabase
-    .from('tab_acessos').insert([acessoParaDb(a)]).select().single()
-  if (error) throw error
-  return dbParaAcesso(data)
+async function inserirAcesso(a) {
+  const gravado = await inserirUm('tab_acessos', acessoParaDb(a))
+  return dbParaAcesso(gravado)
 }
 
-export async function atualizarAcesso(id, campos) {
-  const { error } = await supabase.from('tab_acessos').update(campos).eq('id', id)
-  if (error) throw error
+async function atualizarAcesso(id, campos) {
+  await atualizarLinha('tab_acessos', id, campos)
 }
 
-export function escutarAcessos(onMudanca) {
-  const reload = async () => {
-    const { data, error } = await supabase
-      .from('tab_acessos').select('*').order('id', { ascending: true })
-    if (!error && data) onMudanca(data.map(dbParaAcesso))
+function escutarAcessos(onMudanca) {
+  const recarregar = async () => {
+    const resposta = await supabase.from('tab_acessos').select('*').order('id', { ascending: true })
+    if (!resposta.error && resposta.data) onMudanca(resposta.data.map(dbParaAcesso))
   }
-  const canal = supabase.channel('ch_acessos_'+Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_acessos' }, emLote(reload))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_acessos' }, emLote(reload))
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_acessos' }, emLote(reload))
-    .subscribe(aoAssinar(reload))
-  return () => supabase.removeChannel(canal)
+  return assinarTabela('ch_acessos_', 'tab_acessos', recarregar, { eventos: EVENTOS_CRUD })
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_pedidos — CRUD + Realtime
-// ════════════════════════════════════════════════════════════
+// ─── tab_pedidos: CRUD e Realtime ───
 const leitorPedidos = criarLeitorPedidos({
   lerTudo: () => lerRpcOuSelect('app_listar_pedidos', selecaoLista('tab_pedidos', '*', { coluna: 'criado_em', crescente: false })),
   lerAlterados: async (desde) => {
@@ -3592,369 +3432,323 @@ const leitorPedidos = criarLeitorPedidos({
   identidade: async () => (await supabase.auth?.getSession?.())?.data?.session?.user?.id ?? null,
 })
 
-export async function fetchPedidos() {
-  return (await leitorPedidos.ler()).map(dbParaPedido)
+async function fetchPedidos() {
+  const linhas = await leitorPedidos.ler()
+  return linhas.map(dbParaPedido)
 }
 
-// Migration 132: tab_pedidos fechada (sem GRANT de INSERT para anon/
-// authenticated) — criação passa pela RPC app_criar_pedido (security
-// definer). Tenant é sempre resolvido no servidor a partir do usuário
-// autenticado (nunca confia em p.lojaId do browser, exceto quando o
-// caller é super admin). id/status/status_pagamento iniciais também
-// são decididos no servidor — não são enviados aqui.
+// Migration 132: tab_pedidos fechada (sem GRANT de INSERT para anon e
+// authenticated). A criação passa pela RPC app_criar_pedido (security
+// definer). O tenant é sempre resolvido no servidor a partir do usuário
+// autenticado (nunca se confia em p.lojaId do browser, exceto quando quem
+// chama é super admin). O id e o status/status_pagamento iniciais também são
+// decididos no servidor e por isso não são enviados.
 export async function inserirPedido(p) {
-  const { data, error } = await supabase.rpc('app_criar_pedido', {
-    p_mesa: p.table,
-    p_comanda: p.command,
-    p_itens: p.items ?? [],
-    p_cliente: p.customer ?? null,
-    p_cliente_telefone: p.clienteTelefone ?? null,
-    p_pagamento_forma: p.pagamentoForma ?? null,
-    p_pagamento_momento: p.pagamentoMomento ?? null,
-    p_pagamento_troco_para: p.pagamentoTrocoPara ?? null,
-    p_loja_id: p.lojaId ?? null,
+  const resposta = await supabase.rpc('app_criar_pedido', {
+    p_mesa: p.table, p_comanda: p.command, p_itens: p.items ?? [],
+    p_cliente: p.customer ?? null, p_cliente_telefone: p.clienteTelefone ?? null,
+    p_pagamento_forma: p.pagamentoForma ?? null, p_pagamento_momento: p.pagamentoMomento ?? null,
+    p_pagamento_troco_para: p.pagamentoTrocoPara ?? null, p_loja_id: p.lojaId ?? null,
   })
-  if (error) throw error
-  return dbParaPedido(data)
+  if (resposta.error) throw resposta.error
+  return dbParaPedido(resposta.data)
 }
 
-// Migration 132: tab_pedidos fechada também para UPDATE (sem GRANT para
-// anon/authenticated) — toda atualização passa por RPCs semânticas e
-// restritas (security definer), uma por ação, em vez de um único
-// atualizarPedido(id, campos) genérico que aceitava qualquer coluna vinda
-// do browser. Pedido é sempre localizado por id; tenant do caller
-// não-super vem de tab_usuarios.loja_id no servidor (nenhuma destas
-// funções recebe loja_id como parâmetro).
-export async function atualizarStatusPedido(id, status, motivoCancelamento = null) {
-  return pedidosRealtimeGuard.executarMutacao(async () => {
-    const { data, error } = await supabase.rpc('app_pedido_atualizar_status', {
-      p_pedido_id: id,
-      p_status: status,
-      p_motivo_cancelamento: motivoCancelamento ?? null,
+// Migration 132: tab_pedidos fechada também para UPDATE (sem GRANT para anon e
+// authenticated). Toda atualização passa por RPCs semânticas e restritas
+// (security definer), uma por ação, no lugar de um atualizarPedido(id, campos)
+// genérico que aceitava qualquer coluna vinda do browser. O pedido é sempre
+// localizado pelo id; o tenant de quem não é super vem de tab_usuarios.loja_id
+// no servidor (nenhuma destas funções recebe loja_id como parâmetro).
+export async function atualizarStatusPedido(pedidoId, status, motivoCancelamento = null) {
+  const gravar = async () => {
+    const resposta = await supabase.rpc('app_pedido_atualizar_status', {
+      p_pedido_id: pedidoId, p_status: status, p_motivo_cancelamento: motivoCancelamento ?? null,
     })
-    if (error) throw error
-    return dbParaPedido(data)
-  })
+    if (resposta.error) throw resposta.error
+    return dbParaPedido(resposta.data)
+  }
+  return pedidosRealtimeGuard.executarMutacao(gravar)
 }
 
 /**
- * Migration 304 — o caixa cancela a conta inteira com o PIN do supervisor / fiscal de caixa,
- * conferido NO SERVIDOR (tudo ou nada). Erros do banco vêm como na RPC (ex.: 'pin_supervisor_invalido').
- * Banco sem a 304: lança erro com code 'RPC_AUSENTE' (quem chama volta ao caminho antigo).
+ * Migration 304: o caixa cancela a conta inteira com o PIN do supervisor ou do
+ * fiscal de caixa, conferido NO SERVIDOR (tudo ou nada). Os erros do banco
+ * chegam como na RPC (ex.: 'pin_supervisor_invalido'). Num banco sem a 304 a
+ * função lança erro com code 'RPC_AUSENTE' (quem chama volta ao caminho antigo).
  * @returns {Promise<{ ok: true, cancelados: number, autorizador: { id, nome } }>}
  */
 export async function cancelarContaCaixaComPin(pedidoIds, motivo, pin) {
-  return pedidosRealtimeGuard.executarMutacao(async () => {
-    const { data, error } = await supabase.rpc('app_caixa_cancelar_conta', {
-      p_pedido_ids: pedidoIds,
-      p_motivo: motivo,
-      p_pin: String(pin ?? ''),
+  const cancelar = async () => {
+    const resposta = await supabase.rpc('app_caixa_cancelar_conta', {
+      p_pedido_ids: pedidoIds, p_motivo: motivo, p_pin: String(pin ?? ''),
     })
-    if (error) {
-      const ausente = /could not find the function|does not exist/i.test(String(error.message)) || ['42883', 'PGRST202'].includes(String(error.code))
-      if (ausente) throw Object.assign(new Error('app_caixa_cancelar_conta ausente'), { code: 'RPC_AUSENTE' })
-      throw error
-    }
-    return data
-  })
+    if (!resposta.error) return resposta.data
+    const falha = resposta.error
+    const rpcAusente = /could not find the function|does not exist/i.test(String(falha.message)) || ['42883', 'PGRST202'].includes(String(falha.code))
+    if (rpcAusente) throw Object.assign(new Error('app_caixa_cancelar_conta ausente'), { code: 'RPC_AUSENTE' })
+    throw falha
+  }
+  return pedidosRealtimeGuard.executarMutacao(cancelar)
 }
 
-// Migration 132 (revisão R0H-C5C5): não envia mais o objeto setor_status
-// inteiro — só o setor concluído + a lista de setores presentes no pedido.
-// O merge e o cálculo de "todosProntos"/novo status são feitos no SERVIDOR.
-export async function marcarSetorProntoPedido(id, setor, setoresPresentes = []) {
-  return pedidosRealtimeGuard.executarMutacao(async () => {
-    const { data, error } = await supabase.rpc('app_pedido_marcar_setor_pronto', {
-      p_pedido_id: id,
-      p_setor: setor,
-      p_setores_presentes: Array.isArray(setoresPresentes) && setoresPresentes.length ? setoresPresentes : null,
+// Migration 132 (revisão R0H-C5C5): não se envia mais o objeto setor_status
+// inteiro, só o setor concluído e a lista de setores presentes no pedido. O
+// merge e o cálculo de "todosProntos" e do novo status ficam no SERVIDOR.
+export async function marcarSetorProntoPedido(pedidoId, setor, setoresPresentes = []) {
+  const marcar = async () => {
+    const setoresDoPedido = Array.isArray(setoresPresentes) && setoresPresentes.length ? setoresPresentes : null
+    const resposta = await supabase.rpc('app_pedido_marcar_setor_pronto', {
+      p_pedido_id: pedidoId, p_setor: setor, p_setores_presentes: setoresDoPedido,
     })
-    if (error) throw error
-    return dbParaPedido(data)
-  })
+    if (resposta.error) throw resposta.error
+    return dbParaPedido(resposta.data)
+  }
+  return pedidosRealtimeGuard.executarMutacao(marcar)
 }
 
-export async function atualizarItensPedido(id, itens) {
-  const { data, error } = await supabase.rpc('app_pedido_atualizar_itens', {
-    p_pedido_id: id,
-    p_itens: itens ?? [],
-  })
-  if (error) throw error
-  return dbParaPedido(data)
+export async function atualizarItensPedido(pedidoId, itens) {
+  const resposta = await supabase.rpc('app_pedido_atualizar_itens', { p_pedido_id: pedidoId, p_itens: itens ?? [] })
+  if (resposta.error) throw resposta.error
+  return dbParaPedido(resposta.data)
 }
 
-export async function atualizarClientePedido(id, cliente, clienteTelefone = null) {
-  const { data, error } = await supabase.rpc('app_pedido_atualizar_cliente', {
-    p_pedido_id: id,
-    p_cliente: cliente,
-    p_cliente_telefone: clienteTelefone ?? null,
+export async function atualizarClientePedido(pedidoId, cliente, clienteTelefone = null) {
+  const resposta = await supabase.rpc('app_pedido_atualizar_cliente', {
+    p_pedido_id: pedidoId, p_cliente: cliente, p_cliente_telefone: clienteTelefone ?? null,
   })
-  if (error) throw error
-  return dbParaPedido(data)
+  if (resposta.error) throw resposta.error
+  return dbParaPedido(resposta.data)
 }
 
-export async function transferirMesaPedido(id, mesa) {
-  const { data, error } = await supabase.rpc('app_pedido_transferir_mesa', {
-    p_pedido_id: id,
-    p_mesa: mesa,
-  })
-  if (error) throw error
-  return dbParaPedido(data)
+export async function transferirMesaPedido(pedidoId, mesa) {
+  const resposta = await supabase.rpc('app_pedido_transferir_mesa', { p_pedido_id: pedidoId, p_mesa: mesa })
+  if (resposta.error) throw resposta.error
+  return dbParaPedido(resposta.data)
 }
 
-// Migration 132 (revisão R0H-C5C5): app_pedido_atualizar_pagamento foi
-// dividida em duas autoridades separadas — solicitar conta (fixa
-// status_pagamento='solicitado' no servidor) e marcar pago (fixa
-// status_pagamento='pago' no servidor) — nenhuma das duas aceita
-// status_pagamento arbitrário do browser.
+// Migration 132 (revisão R0H-C5C5): app_pedido_atualizar_pagamento foi dividida
+// em duas autoridades separadas, solicitar a conta (fixa
+// status_pagamento = 'solicitado' no servidor) e marcar como pago (fixa
+// status_pagamento = 'pago' no servidor). Nenhuma das duas aceita um
+// status_pagamento arbitrário vindo do browser.
 //
-// Migration 132 (revisão R0H-C5C6): solicitar conta é atômico por MESA —
-// requestBill exige TODOS os pedidos elegíveis da mesa entregues antes de
-// QUALQUER um virar 'solicitado' (currentTableOrders.every(...)). Uma RPC
-// por pedido em Promise.all não preservava essa invariável (falha parcial
-// podia deixar a mesa com parte 'solicitado' e parte 'aberto'). Esta RPC
-// trava e valida TODOS os pedidos da mesa antes de atualizar qualquer um.
-export async function solicitarContaMesa(mesa, lojaId = null) {
-  const { data, error } = await supabase.rpc('app_pedido_solicitar_conta_mesa', {
-    p_mesa: mesa,
-    p_loja_id: lojaId ?? null,
-  })
-  if (error) throw error
-  return (data || []).map(dbParaPedido)
+// Migration 132 (revisão R0H-C5C6): solicitar a conta é atômico por MESA.
+// requestBill exige que TODOS os pedidos elegíveis da mesa estejam entregues
+// antes de QUALQUER um virar 'solicitado' (currentTableOrders.every(...)). Uma
+// RPC por pedido em Promise.all não preservava essa invariante (uma falha
+// parcial podia deixar a mesa com parte 'solicitado' e parte 'aberto'). Esta
+// RPC trava e valida TODOS os pedidos da mesa antes de atualizar qualquer um.
+export async function solicitarContaMesa(numeroDaMesa, lojaId = null) {
+  const resposta = await supabase.rpc('app_pedido_solicitar_conta_mesa', { p_mesa: numeroDaMesa, p_loja_id: lojaId ?? null })
+  if (resposta.error) throw resposta.error
+  return (resposta.data || []).map(dbParaPedido)
 }
 
-export async function marcarPagoPedido(id, pagamentoForma = null, status = null) {
-  const { data, error } = await supabase.rpc('app_pedido_marcar_pago', {
-    p_pedido_id: id,
-    p_pagamento_forma: pagamentoForma ?? null,
-    p_status: status ?? null,
+export async function marcarPagoPedido(pedidoId, pagamentoForma = null, status = null) {
+  const resposta = await supabase.rpc('app_pedido_marcar_pago', {
+    p_pedido_id: pedidoId, p_pagamento_forma: pagamentoForma ?? null, p_status: status ?? null,
   })
-  if (error) throw error
-  return dbParaPedido(data)
+  if (resposta.error) throw resposta.error
+  return dbParaPedido(resposta.data)
 }
 
-export function escutarPedidos(onMudanca, onStatus) {
-  // Duas corridas a evitar ao reler a lista de pedidos:
+export function escutarPedidos(aoMudar, aoStatus) {
+  // Há duas corridas a evitar ao reler a lista de pedidos:
   //
   // 1) leituras simultâneas do Realtime que terminam fora de ordem;
   // 2) uma leitura iniciada antes (ou durante) uma alteração de pedido que
   //    termina depois e devolve à tela, por um instante, o status antigo.
   //
-  // `ultimaLeitura` resolve a primeira (só a leitura mais nova vale);
+  // `numeroDaUltimaLeitura` resolve a primeira (só a leitura mais nova vale);
   // `pedidosRealtimeGuard` resolve a segunda.
-  let ultimaLeitura = 0
-  let releituraPendente = false
-  let releituraAgendada = false
+  let numeroDaUltimaLeitura = 0
+  let precisaReler = false
+  let leituraAgendada = false
 
-  // Junta pedidos de releitura feitos no mesmo ciclo numa só leitura nova.
+  // Reúne os pedidos de releitura feitos no mesmo ciclo numa só leitura nova.
   const agendarLeituraNova = () => {
-    if (releituraAgendada) return
-    releituraAgendada = true
-    queueMicrotask(() => {
-      releituraAgendada = false
-      void reler()
-    })
+    if (leituraAgendada) return
+    leituraAgendada = true
+    queueMicrotask(() => { leituraAgendada = false; void reler() })
+  }
+
+  // Marca a releitura como pendente. Se a alteração já terminou, o guard não
+  // avisará mais, então a leitura nova é agendada agora, com a versão atual.
+  const descartarLeitura = () => {
+    precisaReler = true
+    if (pedidosRealtimeGuard.emMutacao()) return
+    precisaReler = false
+    agendarLeituraNova()
   }
 
   const reler = async () => {
     // Com uma alteração em andamento nunca se aplica uma leitura parcial: ao
-    // fim dela o guard avisa e se faz uma leitura nova.
-    if (pedidosRealtimeGuard.emMutacao()) {
-      releituraPendente = true
-      return
-    }
+    // terminar, o guard avisa e se faz uma leitura nova.
+    if (pedidosRealtimeGuard.emMutacao()) { precisaReler = true; return }
 
     const foto = pedidosRealtimeGuard.snapshotLeitura()
-    const numeroDaLeitura = ++ultimaLeitura
+    const minhaLeitura = ++numeroDaUltimaLeitura
 
-    const lerEAplicar = async () => {
+    try {
       const pedidos = await fetchPedidos()
-      if (numeroDaLeitura !== ultimaLeitura) return // já existe uma leitura mais nova
+      if (minhaLeitura !== numeroDaUltimaLeitura) return // já existe uma leitura mais nova
 
       // Se uma alteração começou ou terminou durante a consulta, o resultado
       // pode ser do estado anterior: descarta e lê de novo.
-      if (!pedidosRealtimeGuard.podeAplicarLeitura(foto)) {
-        releituraPendente = true
-        // Alteração já terminada: não haverá mais aviso do guard, então a
-        // leitura nova é agendada agora, com a versão atual.
-        if (!pedidosRealtimeGuard.emMutacao()) {
-          releituraPendente = false
-          agendarLeituraNova()
-        }
-        return
-      }
+      if (!pedidosRealtimeGuard.podeAplicarLeitura(foto)) { descartarLeitura(); return }
 
-      releituraPendente = false
-      onMudanca(pedidos)
-    }
-
-    try {
-      await lerEAplicar()
-    } catch {
-      /* uma falha do Realtime não derruba a tela */
-    }
+      precisaReler = false
+      aoMudar(pedidos)
+    } catch { /* uma falha do Realtime não derruba a tela */ }
   }
 
   const pararDeAvisar = pedidosRealtimeGuard.registrarFlush(() => {
-    if (!releituraPendente) return
-    releituraPendente = false
+    if (!precisaReler) return
+    precisaReler = false
     agendarLeituraNova()
   })
 
-  const canal = supabase.channel('ch_pedidos_'+Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_pedidos' }, emLote(reler, 150))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, emLote(reler, 150))
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, emLote(() => { leitorPedidos.invalidar(); return reler() }, 150))
+  const aoAlterar = emLote(reler, 150)
+  const aoExcluir = emLote(() => { leitorPedidos.invalidar(); return reler() }, 150)
+  const canal = supabase.channel('ch_pedidos_' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tab_pedidos' }, aoAlterar)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tab_pedidos' }, aoAlterar)
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'tab_pedidos' }, aoExcluir)
     .subscribe((situacao) => {
-      onStatus && onStatus(situacao)
+      aoStatus && aoStatus(situacao)
       if (situacao === 'SUBSCRIBED') reler()
     })
 
-  return () => {
-    pararDeAvisar()
-    return supabase.removeChannel(canal)
-  }
+  const encerrar = () => { pararDeAvisar(); return supabase.removeChannel(canal) }
+  return encerrar
 }
 
-// ════════════════════════════════════════════════════════════
-//  Mapeadores: DB → App
-// ════════════════════════════════════════════════════════════
-function dbParaProduto(r) {
-  return {
-    id:          r.id,
-    name:        r.nome,
-    category:    r.categoria,
-    // Migration 068 — vínculo real por FK (categoria_id). `category` (texto)
-    // continua vindo junto para telas ainda não migradas; `categoriaId` é a
-    // fonte de verdade nas novas (agrupamento do cardápio, admin). Banco sem
-    // a migration 068 aplicada: coluna não existe, r.categoria_id vem
-    // undefined → categoriaId fica null, tudo cai no fallback por nome.
-    categoriaId: r.categoria_id ?? null,
-    ordemExibicao: r.ordem_exibicao ?? null, // migration 034 — existia sem uso; agora ordena o cardápio dentro da categoria
-    price:       Number(r.preco),
-    cost:        r.custo != null ? Number(r.custo) : null,
-    active:      r.ativo,
-    time:        r.tempo_preparo,
-    description: r.descricao,
-    badge:       r.destaque,
-    imageUrl:    r.url_imagem,
-    ingredients: r.ingredientes ?? [],
-    adicionais:  Array.isArray(r.adicionais) ? r.adicionais : [],
-    estoque:     r.estoque ?? 0,
-    lojaId:      r.loja_id ?? null,
-    // Migration 034 — estoque avançado, promoção e visibilidade por canal
-    controlaEstoque:  r.controla_estoque === true,
-    estoqueMinimo:    r.estoque_minimo ?? 0,
-    precoPromocional: r.preco_promocional != null ? Number(r.preco_promocional) : null,
-    visivelTablet:    r.visivel_tablet !== false,
-    visivelQr:        r.visivel_qr !== false,
-    visivelExterno:   r.visivel_externo !== false,
-    // Migration 038 — destaque e disponibilidade
-    isFeatured:       r.is_featured === true,
-    featuredLabel:    r.featured_label ?? null,
-    featuredOrder:    r.featured_order ?? 0,
-    showOnHome:       r.show_on_home !== false,
-    disponivel:       r.disponivel !== false,
-    // Migration 255 — disponibilidade por dia da semana. `disponivel` acima
-    // continua cru (toggle manual, usado pela edição); `disponivelHoje` é o
-    // valor efetivo (manual AND dia-da-semana permitido), já calculado no
-    // servidor — usado pelos filtros de venda (Tablet/PDV).
-    disponivelHoje:   r.disponivel_hoje !== false,
-    diasDisponibilidade: Array.isArray(r.dias_disponibilidade) ? r.dias_disponibilidade : [],
-    setorId:          r.setor_id ?? null,
-    impressoraId:     ouNulo(r.impressora_id),
-    // Migration 081 — vínculo com o cadastro de NCM (Produto → NCM → ICMS).
-    ncmId:            r.ncm_id ?? null,
-    // Migration 082 — vínculos fiscais por FK (CFOP, PIS, COFINS, IPI, CEST).
-    cfopId:           r.cfop_id ?? null,
-    pisId:            r.pis_id ?? null,
-    cofinsId:         r.cofins_id ?? null,
-    ipiId:            r.ipi_id ?? null,
-    cestId:           r.cest_id ?? null,
-    // Migration 105 — vínculo com a configuração fiscal da loja (Fase 5).
-    lojaFiscalRegraId: r.loja_fiscal_regra_id ?? null,
-    // Migration 079 — dados fiscais (NF-e/NFC-e) e config operacional nova,
-    // guardados como JSONB flexível. Banco sem a 079: colunas não existem →
-    // vêm undefined e caem no objeto vazio (tolerante).
-    fiscal:           (r.fiscal && typeof r.fiscal === 'object') ? r.fiscal : {},
-    operacao:         (r.operacao && typeof r.operacao === 'object') ? r.operacao : {},
+// ─── Mapeadores: banco → app ───
+const dbParaProduto = (linha) => ({
+  id: linha.id,
+  name: linha.nome,
+  category: linha.categoria,
+  // Migration 068: vínculo real por FK (categoria_id). O texto `category` segue
+  // vindo junto para as telas ainda não migradas; `categoriaId` é a fonte da
+  // verdade nas novas (agrupamento do cardápio, admin). Num banco sem a 068 a
+  // coluna não existe, categoria_id vem undefined e categoriaId fica null: tudo
+  // cai na busca por nome.
+  categoriaId: linha.categoria_id ?? null,
+  ordemExibicao: linha.ordem_exibicao ?? null, // migration 034: existia sem uso; agora ordena o cardápio dentro da categoria
+  price: Number(linha.preco),
+  cost: linha.custo != null ? Number(linha.custo) : null,
+  active: linha.ativo,
+  time: linha.tempo_preparo, description: linha.descricao, badge: linha.destaque, imageUrl: linha.url_imagem,
+  ingredients: linha.ingredientes ?? [],
+  adicionais: Array.isArray(linha.adicionais) ? linha.adicionais : [],
+  estoque: linha.estoque ?? 0,
+  lojaId: linha.loja_id ?? null,
+  // Migration 034: estoque avançado, promoção e visibilidade por canal
+  controlaEstoque: linha.controla_estoque === true,
+  estoqueMinimo: linha.estoque_minimo ?? 0,
+  precoPromocional: linha.preco_promocional != null ? Number(linha.preco_promocional) : null,
+  visivelTablet: linha.visivel_tablet !== false,
+  visivelQr: linha.visivel_qr !== false,
+  visivelExterno: linha.visivel_externo !== false,
+  // Migration 038: destaque e disponibilidade
+  isFeatured: linha.is_featured === true,
+  featuredLabel: linha.featured_label ?? null,
+  featuredOrder: linha.featured_order ?? 0,
+  showOnHome: linha.show_on_home !== false,
+  disponivel: linha.disponivel !== false,
+  // Migration 255: disponibilidade por dia da semana. `disponivel` acima segue
+  // cru (alternância manual, usada pela edição); `disponivelHoje` é o valor
+  // efetivo (manual E dia da semana permitido), já calculado no servidor e
+  // usado pelos filtros de venda (Tablet e PDV).
+  disponivelHoje: linha.disponivel_hoje !== false,
+  diasDisponibilidade: Array.isArray(linha.dias_disponibilidade) ? linha.dias_disponibilidade : [],
+  setorId: linha.setor_id ?? null,
+  impressoraId: ouNulo(linha.impressora_id),
+  // Migration 081: vínculo com o cadastro de NCM (Produto → NCM → ICMS).
+  ncmId: linha.ncm_id ?? null,
+  // Migration 082: vínculos fiscais por FK (CFOP, PIS, COFINS, IPI, CEST).
+  cfopId: linha.cfop_id ?? null, pisId: linha.pis_id ?? null, cofinsId: linha.cofins_id ?? null,
+  ipiId: linha.ipi_id ?? null, cestId: linha.cest_id ?? null,
+  // Migration 105: vínculo com a configuração fiscal da loja (Fase 5).
+  lojaFiscalRegraId: linha.loja_fiscal_regra_id ?? null,
+  // Migration 079: dados fiscais (NF-e/NFC-e) e configuração operacional nova,
+  // guardados como JSONB flexível. Num banco sem a 079 as colunas não existem,
+  // vêm undefined e caem no objeto vazio (tolerante).
+  fiscal: (linha.fiscal && typeof linha.fiscal === 'object') ? linha.fiscal : {},
+  operacao: (linha.operacao && typeof linha.operacao === 'object') ? linha.operacao : {},
+})
+
+function dbParaUsuario(linha) {
+  const usuario = {
+    id: linha.id,
+    name: linha.nome,
+    email: linha.email,
+    usuario: linha.usuario ?? null,
+    // Fase 7.2: a senha NÃO é mapeada para o estado do app.
+    role: linha.perfil,
+    active: linha.ativo,
+    accessIds: linha.ids_acesso ?? [],
+    lojaId: linha.loja_id ?? null,
+    cargoId: linha.cargo_id ?? null,
+    superAdmin: linha.super_admin ?? false,
+    // Migration 032: ações permitidas por módulo (mapa retrocompatível)
+    permissoesAcoes: linha.permissoes_acoes ?? {},
   }
+  return usuario
 }
 
-function dbParaUsuario(r) {
-  return {
-    id:        r.id,
-    name:      r.nome,
-    email:     r.email,
-    usuario:   r.usuario ?? null,
-    // Fase 7.2: senha NÃO é mapeada para o estado do app.
-    role:      r.perfil,
-    active:    r.ativo,
-    accessIds: r.ids_acesso ?? [],
-    lojaId:    r.loja_id ?? null,
-    cargoId:   r.cargo_id ?? null,
-    superAdmin: r.super_admin ?? false,
-    // Migration 032 — ações permitidas por módulo (mapa retrocompatível)
-    permissoesAcoes: r.permissoes_acoes ?? {},
-  }
+function dbParaAcesso(linha) {
+  const acesso = { id: linha.id, label: linha.rotulo, desc: linha.descricao, type: linha.tipo, active: linha.ativo }
+  return acesso
 }
 
-function dbParaAcesso(r) {
-  return {
-    id:     r.id,
-    label:  r.rotulo,
-    desc:   r.descricao,
-    type:   r.tipo,
-    active: r.ativo,
-  }
-}
-
-function dbParaPedido(r) {
-  return {
-    id:            r.id,
-    numero:        r.numero ?? null,       // número curto do dia (migration 247)
-    numeroDia:     r.numero_dia ?? null,
-    origem:        r.origem ?? null,       // ex.: 'whatsapp' (migration 247)
-    table:         r.mesa,
-    command:       r.comanda,
-    grupoCliente:  r.grupo_cliente ?? null, // chave técnica do pedido externo (migration 317); não é comanda
-    customer:      r.cliente,
-    status:        STATUS_DB_PARA_APP[r.status]    ?? r.status,
-    paymentStatus: PAGT_DB_PARA_APP[r.status_pagamento] ?? r.status_pagamento,
-    createdAt:     new Date(r.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    createdAtISO:  r.criado_em,          // timestamp completo (filtros/relatórios)
-    updatedAtISO:  r.atualizado_em,      // usado como momento do pagamento (permanência)
-    preparoEmISO:  r.preparo_em ?? null, // entrou em preparo
-    prontoEmISO:   r.pronto_em ?? null,  // ficou pronto
-    items:         r.itens ?? [],
-    cancelReason:  r.motivo_cancelamento ?? null,
-    lojaId:        r.loja_id ?? null,
-    clienteTelefone: r.cliente_telefone ?? null,
-    setorStatus:   r.setor_status ?? {},   // status por setor (migration 055, tolerante)
-    pagamentoForma:   r.pagamento_forma ?? null,   // forma escolhida no checkout (migration 061)
-    pagamentoMomento: r.pagamento_momento ?? null, // quando pagar (na entrega/retirada/local)
-    pagamentoTrocoPara: r.pagamento_troco_para ?? null, // valor p/ troco em dinheiro (migration 071)
+function dbParaPedido(linha) {
+  const pedido = {
+    id: linha.id,
+    numero: linha.numero ?? null, // número curto do dia (migration 247)
+    numeroDia: linha.numero_dia ?? null,
+    origem: linha.origem ?? null, // ex.: 'whatsapp' (migration 247)
+    table: linha.mesa,
+    command: linha.comanda,
+    grupoCliente: linha.grupo_cliente ?? null, // chave técnica do pedido externo (migration 317); não é comanda
+    customer: linha.cliente,
+    status: STATUS_DB_PARA_APP[linha.status] ?? linha.status,
+    paymentStatus: PAGT_DB_PARA_APP[linha.status_pagamento] ?? linha.status_pagamento,
+    createdAt: new Date(linha.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    createdAtISO: linha.criado_em, // timestamp completo (filtros e relatórios)
+    updatedAtISO: linha.atualizado_em, // usado como o momento do pagamento (permanência)
+    preparoEmISO: linha.preparo_em ?? null, // entrou em preparo
+    prontoEmISO: linha.pronto_em ?? null, // ficou pronto
+    items: linha.itens ?? [],
+    cancelReason: linha.motivo_cancelamento ?? null,
+    lojaId: linha.loja_id ?? null,
+    clienteTelefone: linha.cliente_telefone ?? null,
+    setorStatus: linha.setor_status ?? {}, // status por setor (migration 055, tolerante)
+    pagamentoForma: linha.pagamento_forma ?? null, // forma escolhida no checkout (migration 061)
+    pagamentoMomento: linha.pagamento_momento ?? null, // quando pagar (na entrega, na retirada ou no local)
+    pagamentoTrocoPara: linha.pagamento_troco_para ?? null, // valor para o troco em dinheiro (migration 071)
     // Despacho da entrega (migration 289): entregador, hora em que saiu e código de 4 dígitos.
-    entregadorId:     r.entregador_id ?? null,
-    entregadorNome:   r.entregador_nome ?? null,
-    saiuEntregaEmISO: r.saiu_entrega_em ?? null,
-    entregueClienteEmISO: r.entregue_cliente_em ?? null, // entregador confirmou com o código (migration 292)
-    codigoEntrega:    r.codigo_entrega ?? null,
-    taxaEntrega:   Number(r.taxa_entrega) || 0,  // taxa de entrega guardada no pedido (migration 291; sem a coluna = 0)
+    entregadorId: linha.entregador_id ?? null,
+    entregadorNome: linha.entregador_nome ?? null,
+    saiuEntregaEmISO: linha.saiu_entrega_em ?? null,
+    entregueClienteEmISO: linha.entregue_cliente_em ?? null, // o entregador confirmou com o código (migration 292)
+    codigoEntrega: linha.codigo_entrega ?? null,
+    taxaEntrega: Number(linha.taxa_entrega) || 0, // taxa de entrega guardada no pedido (migration 291; sem a coluna = 0)
   }
+  return pedido
 }
 
-// ── Exclusões ──────────────────────────────────────────────
-// Migration 124: tab_produtos fechada — DELETE passa por app_excluir_produto
-// (security definer, ownership checado no servidor antes do DELETE).
-export async function excluirProduto(id) {
-  const { error } = await supabase.rpc('app_excluir_produto', { p_produto_id: id })
-  if (error) throw error
+// ─── Exclusões ───
+// Migration 124: tab_produtos fechada. O DELETE passa por app_excluir_produto
+// (security definer, com a posse conferida no servidor antes de excluir).
+async function excluirProduto(id) {
+  await chamarRpc('app_excluir_produto', { p_produto_id: id })
 }
-export async function excluirFormaPagamento(id) {
+async function excluirFormaPagamento(id) {
   await excluirLinha('tab_formas_pagamento', id)
 }
-export async function excluirUsuario(id) {
+async function excluirUsuario(id) {
   await excluirLinha('tab_usuarios', id)
 }
 
@@ -4009,28 +3803,19 @@ export async function excluirLancamento(id) {
   if (error) throw error
 }
 
-// ════════════════════════════════════════════════════════════
-//  Mapeadores: App → DB
-// ════════════════════════════════════════════════════════════
-function produtoParaDb(p) {
-  return {
-    nome:          p.name,
-    categoria:     p.category,
-    preco:         p.price,
-    custo:         p.cost ?? 0,
-    ativo:         p.active ?? true,
-    tempo_preparo: p.time,
-    descricao:     p.description,
-    destaque:      p.badge,
-    url_imagem:    p.imageUrl,
-    ingredientes:  p.ingredients ?? [],
-    adicionais:    Array.isArray(p.adicionais) ? p.adicionais : [],
-    estoque:       p.estoque ?? 100,
-    ...(p.lojaId ? { loja_id: p.lojaId } : {}),
-    // Migration 068 — grava a FK real junto com o texto (categoria) acima,
-    // sempre que o formulário já informou um categoriaId. Se o banco ainda
-    // não tem a coluna, inserirProduto() abaixo tolera e tenta de novo sem ela.
-    ...(p.categoriaId != null ? { categoria_id: p.categoriaId } : {}),
+// ─── Mapeadores: app → banco ───
+const produtoParaDb = (p) => {
+  const colunas = {
+    nome: p.name, categoria: p.category, preco: p.price, custo: p.cost ?? 0, ativo: p.active ?? true,
+    tempo_preparo: p.time, descricao: p.description, destaque: p.badge, url_imagem: p.imageUrl,
+    ingredientes: p.ingredients ?? [],
+    adicionais: Array.isArray(p.adicionais) ? p.adicionais : [],
+    estoque: p.estoque ?? 100,
+    ...colunaSeVerdadeira('loja_id', p.lojaId),
+    // Migration 068: grava a FK real junto com o texto (categoria) acima, sempre
+    // que o formulário já informou um categoriaId. Se o banco ainda não tem a
+    // coluna, inserirProduto() tolera e tenta de novo sem ela.
+    ...colunaSeHouver('categoria_id', p.categoriaId),
     ...colunaSeHouver('setor_id', p.setorId),
     ...colunaSeHouver('impressora_id', p.impressoraId),
     // Campos opcionais (migrations 034/038) — gravados também no CADASTRO para
@@ -4065,62 +3850,50 @@ function produtoParaDb(p) {
     // Migration 105 — vínculo com a configuração fiscal da loja (null desvincula).
     ...(p.lojaFiscalRegraId !== undefined ? { loja_fiscal_regra_id: p.lojaFiscalRegraId != null ? p.lojaFiscalRegraId : null } : {}),
   }
+  return colunas
 }
 
-function usuarioParaDb(u) {
-  return {
-    // Fase 7.2.1: NUNCA grava senha em texto claro. A credencial vai só para
-    // senha_hash, via as RPCs/API que fazem bcrypt server-side.
-    nome:       u.name,
-    email:      u.email,
-    perfil:     u.role,
-    ativo:      u.active ?? true,
-    ids_acesso: u.accessIds ?? [],
-    ...(u.lojaId ? { loja_id: u.lojaId } : {}),
-    ...(u.cargoId ? { cargo_id: u.cargoId } : {}),
-    ...(u.superAdmin != null ? { super_admin: u.superAdmin } : {}),
-    ...colunaSeHouver('permissoes_acoes', u.permissoesAcoes),
-  }
-}
+// Fase 7.2.1: NUNCA grava a senha em texto claro. A credencial vai só para
+// senha_hash, pelas RPCs e pela API que fazem o bcrypt no servidor.
+const usuarioParaDb = (u) => ({
+  nome: u.name, email: u.email, perfil: u.role, ativo: u.active ?? true, ids_acesso: u.accessIds ?? [],
+  ...colunaSeVerdadeira('loja_id', u.lojaId),
+  ...colunaSeVerdadeira('cargo_id', u.cargoId),
+  ...colunaSeHouver('super_admin', u.superAdmin),
+  ...colunaSeHouver('permissoes_acoes', u.permissoesAcoes),
+})
 
-function acessoParaDb(a) {
-  return {
-    id:        a.id,
-    rotulo:    a.label,
-    descricao: a.desc,
-    tipo:      a.type,
-    ativo:     a.active ?? true,
-  }
-}
+const acessoParaDb = (a) => ({ id: a.id, rotulo: a.label, descricao: a.desc, tipo: a.type, ativo: a.active ?? true })
 
 // ════════════════════════════════════════════════════════════
 //  tab_clientes — cadastro de clientes (pedidos externos / CRM)
 // ════════════════════════════════════════════════════════════
-function mapCliente(r) {
+function mapCliente(linha) {
   return {
-    id: r.id, nome: r.nome, telefone: r.telefone, lojaId: r.loja_id ?? null, criadoEm: r.criado_em,
+    id: linha.id, nome: linha.nome, telefone: linha.telefone, lojaId: linha.loja_id ?? null, criadoEm: linha.criado_em,
     // Convênio (migration 258): cliente vinculado a uma empresa conveniada (venda a prazo).
-    empresaConvenioId: r.empresa_convenio_id ?? null, documento: r.documento ?? null,
-    // Migration 265: endereço completo (mesmo formato jsonb do endereço da empresa/NF-e).
-    endereco: r.endereco ?? null,
+    empresaConvenioId: linha.empresa_convenio_id ?? null, documento: linha.documento ?? null,
+    // Migration 265: endereço completo (mesmo formato jsonb do endereço da empresa e da NF-e).
+    endereco: linha.endereco ?? null,
     // Migration 283: vínculo de convênio mais completo (tela "Clientes vinculados").
-    // pin_convenio_hash NUNCA é lido aqui — nem a coluna é selecionada por fora do banco.
-    matriculaConvenio: r.matricula_convenio ?? "", limiteCicloConvenio: r.limite_ciclo_convenio != null ? Number(r.limite_ciclo_convenio) : null,
-    validadeVinculoConvenio: r.validade_vinculo_convenio ?? null, setorConvenio: r.setor_convenio ?? "",
-    autorizouDescontoFolha: r.autorizou_desconto_folha === true, podeComprarDependentes: r.pode_comprar_dependentes === true,
-    bloqueadoConvenio: r.bloqueado_convenio === true, motivoBloqueioConvenio: r.motivo_bloqueio_convenio ?? "",
-  };
+    // O pin_convenio_hash NUNCA é lido aqui; a coluna nem é selecionada fora do banco.
+    matriculaConvenio: linha.matricula_convenio ?? "",
+    limiteCicloConvenio: linha.limite_ciclo_convenio != null ? Number(linha.limite_ciclo_convenio) : null,
+    validadeVinculoConvenio: linha.validade_vinculo_convenio ?? null, setorConvenio: linha.setor_convenio ?? "",
+    autorizouDescontoFolha: linha.autorizou_desconto_folha === true, podeComprarDependentes: linha.pode_comprar_dependentes === true,
+    bloqueadoConvenio: linha.bloqueado_convenio === true, motivoBloqueioConvenio: linha.motivo_bloqueio_convenio ?? "",
+  }
 }
-// Vincula/desvincula um cliente já cadastrado a uma empresa conveniada (nome, CPF e
-// endereço opcionais — migration 265 ampliou o cadastro além do telefone).
-export async function vincularClienteConvenio(clienteId, { empresaConvenioId = null, documento = undefined, nome = undefined, endereco = undefined } = {}) {
-  const patch = { empresa_convenio_id: empresaConvenioId };
-  if (documento !== undefined) patch.documento = documento ? String(documento).trim() : null;
-  if (nome !== undefined) patch.nome = nome ? String(nome).trim() : null;
-  if (endereco !== undefined) patch.endereco = endereco || null;
-  const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single();
-  if (error) throw error;
-  return mapCliente(data);
+// Vincula ou desvincula um cliente já cadastrado a uma empresa conveniada (nome,
+// CPF e endereço opcionais: a migration 265 ampliou o cadastro além do telefone).
+async function vincularClienteConvenio(clienteId, { empresaConvenioId = null, documento = undefined, nome = undefined, endereco = undefined } = {}) {
+  const patch = { empresa_convenio_id: empresaConvenioId }
+  if (documento !== undefined) patch.documento = documento ? String(documento).trim() : null
+  if (nome !== undefined) patch.nome = nome ? String(nome).trim() : null
+  if (endereco !== undefined) patch.endereco = endereco || null
+  const { data, error } = await supabase.from('tab_clientes').update(patch).eq('id', clienteId).select().single()
+  if (error) throw error
+  return mapCliente(data)
 }
 // Grava os campos do vínculo (migration 283) — tudo exceto o PIN, que tem sua própria
 // RPC (definirPinClienteConvenio) porque precisa de hash no servidor.
@@ -4153,78 +3926,76 @@ export async function definirPinClienteConvenio(clienteId, pin) {
   const { error } = await supabase.rpc('app_convenio_cliente_definir_pin', { p_cliente_id: clienteId, p_pin: String(pin) });
   if (error) throw error;
 }
-// Cria um cliente novo (pelo modal de convênio, quando o telefone ainda não existe)
-// já vinculado à empresa conveniada — mesma tabela tab_clientes do cadastro automático
-// pelo cardápio (upsertCliente), só que com nome/CPF/endereço preenchidos na hora.
-export async function criarClienteConvenio({ nome, telefone, lojaId = null, empresaConvenioId, documento = null, endereco = null }) {
-  const tel = String(telefone || '').replace(/\D/g, '');
-  if (!tel || !nome?.trim()) throw new Error('Nome e telefone são obrigatórios.');
-  const { data, error } = await supabase.from('tab_clientes').insert([{
-    nome: nome.trim(), telefone: tel, loja_id: lojaId, empresa_convenio_id: empresaConvenioId,
-    documento: documento ? String(documento).trim() : null, endereco: endereco || null,
-  }]).select().single();
-  if (error) throw error;
-  return mapCliente(data);
+// Cria um cliente novo (pelo modal de convênio, quando o telefone ainda não
+// existe) já vinculado à empresa conveniada: mesma tabela tab_clientes do
+// cadastro automático do cardápio (upsertCliente), só que com nome, CPF e
+// endereço preenchidos na hora.
+async function criarClienteConvenio({ nome, telefone, lojaId = null, empresaConvenioId, documento = null, endereco = null }) {
+  const digitos = String(telefone || '').replace(/\D/g, '')
+  if (!digitos || !nome?.trim()) throw new Error('Nome e telefone são obrigatórios.')
+  const cliente = await inserirUm('tab_clientes', {
+    nome: nome.trim(), telefone: digitos, loja_id: lojaId, empresa_convenio_id: empresaConvenioId,
+    documento: documento ? String(documento).trim() : null,
+    endereco: endereco || null,
+  })
+  return mapCliente(cliente)
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_clientes_vinculos — vínculos familiares entre clientes de uma
-//  mesma empresa conveniada (pai/mãe/filho/cônjuge/outro — migration 265)
-// ════════════════════════════════════════════════════════════
-function mapVinculoCliente(r) {
-  return { id: r.id, clienteId: r.cliente_id, parenteId: r.parente_id, tipoVinculo: r.tipo_vinculo, criadoEm: r.criado_em };
+// ─── tab_clientes_vinculos: vínculos familiares entre clientes da mesma
+//  empresa conveniada (pai, mãe, filho, cônjuge, outro; migration 265) ───
+function mapVinculoCliente(linha) {
+  return { id: linha.id, clienteId: linha.cliente_id, parenteId: linha.parente_id, tipoVinculo: linha.tipo_vinculo, criadoEm: linha.criado_em }
 }
-export async function fetchVinculosDoCliente(clienteId) {
-  const { data, error } = await supabase.from('tab_clientes_vinculos').select('*').or(`cliente_id.eq.${clienteId},parente_id.eq.${clienteId}`);
-  if (error) throw error;
-  return (data || []).map(mapVinculoCliente);
+async function fetchVinculosDoCliente(clienteId) {
+  const { data, error } = await supabase.from('tab_clientes_vinculos').select('*').or(`cliente_id.eq.${clienteId},parente_id.eq.${clienteId}`)
+  if (error) throw error
+  return (data || []).map(mapVinculoCliente)
 }
-export async function criarVinculoCliente({ lojaId = null, clienteId, parenteId, tipoVinculo }) {
-  const { data, error } = await supabase.from('tab_clientes_vinculos').insert([{ loja_id: lojaId, cliente_id: clienteId, parente_id: parenteId, tipo_vinculo: tipoVinculo }]).select().single();
-  if (error) throw error;
-  return mapVinculoCliente(data);
+async function criarVinculoCliente({ lojaId = null, clienteId, parenteId, tipoVinculo }) {
+  const gravado = await inserirUm('tab_clientes_vinculos', { loja_id: lojaId, cliente_id: clienteId, parente_id: parenteId, tipo_vinculo: tipoVinculo })
+  return mapVinculoCliente(gravado)
 }
-export async function removerVinculoCliente(id) {
-  const { error } = await supabase.from('tab_clientes_vinculos').delete().eq('id', id);
-  if (error) throw error;
+async function removerVinculoCliente(id) {
+  await excluirLinha('tab_clientes_vinculos', id)
 }
 
 // ════════════════════════════════════════════════════════════
 //  tab_empresas_convenio — empresas conveniadas (venda a prazo, migration 258)
 // ════════════════════════════════════════════════════════════
-function mapEmpresaConvenio(r) {
+function mapEmpresaConvenio(linha) {
   return {
-    id: r.id, lojaId: r.loja_id, razaoSocial: r.razao_social, nomeFantasia: r.nome_fantasia ?? "",
-    // Migration 265: convênio pode ser pessoa física (CPF) — ela mesma é a "empresa" e o cliente.
-    documentoTipo: r.documento_tipo ?? "cnpj", cnpj: r.cnpj ?? "", cpf: r.cpf ?? "",
-    ie: r.ie ?? "", endereco: r.endereco ?? null,
-    contatoNome: r.contato_nome ?? "", contatoTelefone: r.contato_telefone ?? "",
-    condicaoVencimento: r.condicao_vencimento ?? "dia_fixo", diaFechamento: r.dia_fechamento ?? null,
-    prazoDias: r.prazo_dias ?? null, limiteCredito: r.limite_credito != null ? Number(r.limite_credito) : null,
-    ativo: r.ativo !== false, criadoEm: r.criado_em,
+    id: linha.id, lojaId: linha.loja_id, razaoSocial: linha.razao_social, nomeFantasia: linha.nome_fantasia ?? "",
+    // Migration 265: o convênio pode ser pessoa física (CPF), que é ao mesmo tempo a "empresa" e o cliente.
+    documentoTipo: linha.documento_tipo ?? "cnpj", cnpj: linha.cnpj ?? "", cpf: linha.cpf ?? "",
+    ie: linha.ie ?? "", endereco: linha.endereco ?? null,
+    contatoNome: linha.contato_nome ?? "", contatoTelefone: linha.contato_telefone ?? "",
+    condicaoVencimento: linha.condicao_vencimento ?? "dia_fixo", diaFechamento: linha.dia_fechamento ?? null,
+    prazoDias: linha.prazo_dias ?? null, limiteCredito: linha.limite_credito != null ? Number(linha.limite_credito) : null,
+    ativo: linha.ativo !== false, criadoEm: linha.criado_em,
     // Migration 282: regras avançadas da tela "Financeiro › Convênios › Empresas".
-    emailNfe: r.email_nfe ?? "", naturezaCfopPadrao: r.natureza_cfop_padrao ?? "",
-    limiteClientePadrao: r.limite_cliente_padrao != null ? Number(r.limite_cliente_padrao) : null,
-    formaCobranca: r.forma_cobranca ?? "boleto", descontoPercentual: Number(r.desconto_percentual) || 0,
-    bloquearAposDiasVencido: Number(r.bloquear_apos_dias_vencido) || 0,
-    identificacaoPdv: r.identificacao_pdv ?? "telefone",
-    imprimirComprovante: r.imprimir_comprovante !== false,
-    enviarExtratoMensal: r.enviar_extrato_mensal === true,
-    aceitarTaxaServico: r.aceitar_taxa_servico === true,
-  };
+    emailNfe: linha.email_nfe ?? "", naturezaCfopPadrao: linha.natureza_cfop_padrao ?? "",
+    limiteClientePadrao: linha.limite_cliente_padrao != null ? Number(linha.limite_cliente_padrao) : null,
+    formaCobranca: linha.forma_cobranca ?? "boleto", descontoPercentual: Number(linha.desconto_percentual) || 0,
+    bloquearAposDiasVencido: Number(linha.bloquear_apos_dias_vencido) || 0,
+    identificacaoPdv: linha.identificacao_pdv ?? "telefone",
+    imprimirComprovante: linha.imprimir_comprovante !== false,
+    enviarExtratoMensal: linha.enviar_extrato_mensal === true,
+    aceitarTaxaServico: linha.aceitar_taxa_servico === true,
+  }
 }
 function empresaConvenioParaDb(e) {
-  const pessoaFisica = e.documentoTipo === 'cpf';
+  const pessoaFisica = e.documentoTipo === 'cpf'
+  const soDigitos = (valor) => String(valor || '').replace(/\D/g, '')
+  const porPrazo = e.condicaoVencimento === 'prazo_dias'
   return {
     loja_id: e.lojaId ?? null, razao_social: e.razaoSocial, nome_fantasia: e.nomeFantasia || null,
-    documento_tipo: pessoaFisica ? 'cpf' : 'cnpj',
-    cnpj: pessoaFisica ? null : String(e.cnpj || '').replace(/\D/g, ''),
-    cpf: pessoaFisica ? String(e.cpf || '').replace(/\D/g, '') : null,
-    ie: e.ie || null, endereco: e.endereco || null,
+    documento_tipo: pessoaFisica ? 'cpf' : 'cnpj', cnpj: pessoaFisica ? null : soDigitos(e.cnpj),
+    cpf: pessoaFisica ? soDigitos(e.cpf) : null, ie: e.ie || null,
+    endereco: e.endereco || null,
     contato_nome: e.contatoNome || null, contato_telefone: e.contatoTelefone || null,
     condicao_vencimento: e.condicaoVencimento || 'dia_fixo',
-    dia_fechamento: e.condicaoVencimento === 'prazo_dias' ? null : (e.diaFechamento || 10),
-    prazo_dias: e.condicaoVencimento === 'prazo_dias' ? (e.prazoDias || 30) : null,
+    dia_fechamento: porPrazo ? null : (e.diaFechamento || 10),
+    prazo_dias: porPrazo ? (e.prazoDias || 30) : null,
     limite_credito: e.limiteCredito != null && e.limiteCredito !== '' ? Number(e.limiteCredito) : null,
     ativo: e.ativo !== false,
     // Migration 282
@@ -4236,7 +4007,7 @@ function empresaConvenioParaDb(e) {
     imprimir_comprovante: e.imprimirComprovante !== false,
     enviar_extrato_mensal: e.enviarExtratoMensal === true,
     aceitar_taxa_servico: e.aceitarTaxaServico === true,
-  };
+  }
 }
 export async function fetchEmpresasConvenio(lojaId = null) {
   let q = supabase.from('tab_empresas_convenio').select('*').order('razao_social', { ascending: true });
@@ -4260,16 +4031,11 @@ export async function excluirEmpresaConvenio(id) {
   if (error) throw error;
 }
 export function escutarEmpresasConvenio(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchEmpresasConvenio()); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
-  const canal = supabase.channel('ch_empresas_convenio_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_empresas_convenio' }, emLote(reload))
-    .subscribe(aoAssinar(reload));
-  return () => supabase.removeChannel(canal);
+  const reload = recarregarSempre(() => fetchEmpresasConvenio(), onMudanca)
+  return assinarTabela('ch_empresas_convenio_', 'tab_empresas_convenio', reload)
 }
 
-// ════════════════════════════════════════════════════════════
-//  tab_fechamento_convenio — fechamento do período (1 NF-e p/ empresa, migration 258)
-// ════════════════════════════════════════════════════════════
+// ─── tab_fechamento_convenio: fechamento do período (1 NF-e por empresa, migration 258) ───
 function mapFechamentoConvenio(r) {
   return {
     id: r.id, lojaId: r.loja_id, empresaConvenioId: r.empresa_convenio_id,
@@ -4297,12 +4063,11 @@ export async function gerarFechamentoConvenio(empresaConvenioId, tituloIds) {
   if (error) throw error;
   return mapFechamentoConvenio(data);
 }
-// Marca o fechamento (e todos os títulos vinculados) como pago, na data informada pelo
-// caixa — RPC server-side (app_convenio_dar_baixa, migration 258/267). dataBaixa: "AAAA-MM-DD"
-// (string); sem ela, o servidor usa a data de hoje.
-export async function darBaixaFechamentoConvenio(fechamentoId, dataBaixa = null) {
-  const { error } = await supabase.rpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId, p_data_baixa: dataBaixa || null });
-  if (error) throw error;
+// Marca o fechamento (e todos os títulos vinculados) como pago, na data que o
+// caixa informou, por RPC no servidor (app_convenio_dar_baixa, migrations 258
+// e 267). dataBaixa: "AAAA-MM-DD" (texto); sem ela o servidor usa a data de hoje.
+async function darBaixaFechamentoConvenio(fechamentoId, dataBaixa = null) {
+  await chamarRpc('app_convenio_dar_baixa', { p_fechamento_id: fechamentoId, p_data_baixa: dataBaixa || null })
 }
 // Mescla 2+ fechamentos já gerados (ainda "faturado", sem NF-e nem boleto) num fechamento
 // só — soma os valores e reaponta os títulos — RPC server-side (app_convenio_fechamentos_mesclar,
@@ -4410,107 +4175,126 @@ export function escutarClientes(onMudanca) {
   return assinarTabela('ch_clientes_', 'tab_clientes', reload)
 }
 
-// ════════════════════════════════════════════════════════════
-//  Conversores de status
-// ════════════════════════════════════════════════════════════
-export const STATUS_APP_PARA_DB = { received: 'recebido', preparing: 'preparando', ready: 'finalizado', delivered: 'entregue', cancelled: 'cancelado' }
-export const STATUS_DB_PARA_APP = { recebido: 'received', preparando: 'preparing', finalizado: 'ready', entregue: 'delivered', cancelado: 'cancelled' }
-export const PAGT_APP_PARA_DB   = { open: 'aberto', requested: 'solicitado', paid: 'pago' }
-export const PAGT_DB_PARA_APP   = { aberto: 'open', solicitado: 'requested', pago: 'paid' }
+// ─── Conversores de status ───
+export const STATUS_APP_PARA_DB = {
+  received: 'recebido', preparing: 'preparando', ready: 'finalizado', delivered: 'entregue', cancelled: 'cancelado',
+}
+export const STATUS_DB_PARA_APP = {
+  recebido: 'received', preparando: 'preparing', finalizado: 'ready', entregue: 'delivered', cancelado: 'cancelled',
+}
+export const PAGT_APP_PARA_DB = { open: 'aberto', requested: 'solicitado', paid: 'pago' }
+export const PAGT_DB_PARA_APP = { aberto: 'open', solicitado: 'requested', pago: 'paid' }
 
-// ════════════════════════════════════════════════════════════
-//  tab_notificacoes / tab_push_subscriptions / tab_notificacao_prefs
-//  (migration 064) — notificações push operacionais. RLS já garante
-//  que cada usuário só vê as próprias linhas; estas funções não
-//  filtram por usuário/loja no client (não precisam — ver migration).
-// ════════════════════════════════════════════════════════════
-function mapNotificacao(r) {
-  return {
-    id: r.id, tipo: r.tipo, pedidoId: r.pedido_id ?? null,
-    titulo: r.titulo, corpo: r.corpo, rota: r.rota ?? null,
-    lida: !!r.lido_em, lidoEmISO: r.lido_em ?? null, criadoEmISO: r.criado_em,
-  };
+// ─── Notificações push operacionais (migration 064) ───
+//  tab_notificacoes, tab_push_subscriptions e tab_notificacao_prefs. A RLS já
+//  garante que cada usuário só vê as próprias linhas; por isso estas funções
+//  não filtram por usuário nem por loja no cliente (ver a migration).
+function mapNotificacao(linha) {
+  const notificacao = {
+    id: linha.id, tipo: linha.tipo, pedidoId: linha.pedido_id ?? null,
+    titulo: linha.titulo, corpo: linha.corpo, rota: linha.rota ?? null,
+    lida: !!linha.lido_em, lidoEmISO: linha.lido_em ?? null, criadoEmISO: linha.criado_em,
+  }
+  return notificacao
 }
-export async function fetchNotificacoes(limite = 30) {
-  const { data, error } = await supabase.from('tab_notificacoes')
-    .select('*').order('criado_em', { ascending: false }).limit(limite);
-  if (error) throw error;
-  return (data || []).map(mapNotificacao);
+async function fetchNotificacoes(limite = 30) {
+  const consulta = supabase.from('tab_notificacoes').select('*').order('criado_em', { ascending: false }).limit(limite)
+  const data = await resolverConsulta(consulta)
+  return (data || []).map(mapNotificacao)
 }
-export function escutarNotificacoes(onMudanca) {
-  const reload = async () => { try { onMudanca(await fetchNotificacoes()); } catch { /* mantém a lista atual; o próximo evento recarrega */ } };
-  const canal = supabase.channel('ch_notificacoes_' + Math.random().toString(36).slice(2))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'tab_notificacoes' }, emLote(reload))
-    .subscribe(aoAssinar(reload));
-  return () => supabase.removeChannel(canal);
+function escutarNotificacoes(onMudanca) {
+  const reload = recarregarSempre(() => fetchNotificacoes(), onMudanca)
+  return assinarTabela('ch_notificacoes_', 'tab_notificacoes', reload)
 }
-export async function marcarNotificacaoLida(id) {
-  const { error } = await supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).eq('id', id).is('lido_em', null);
-  if (error) throw error;
+async function marcarNotificacaoLida(id) {
+  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).eq('id', id).is('lido_em', null))
 }
-export async function marcarTodasNotificacoesLidas() {
-  const { error } = await supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).is('lido_em', null);
-  if (error) throw error;
+async function marcarTodasNotificacoesLidas() {
+  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).is('lido_em', null))
 }
 
 export async function upsertPushSubscription({ endpoint, p256dh, authChave, plataforma, deviceId, lojaId = null }) {
   const linha = {
-    endpoint, p256dh, auth_chave: authChave, plataforma, device_id: deviceId, ativo: true, last_seen_at: new Date().toISOString(),
-  };
-  // Loja em foco deste aparelho (administrador geral não tem loja fixa no cadastro).
-  // Sem lojaId, o default/trigger do banco usa a loja do cadastro do usuário.
-  if (lojaId != null) linha.loja_id = lojaId;
-  const { error } = await supabase.from('tab_push_subscriptions').upsert([linha], { onConflict: 'endpoint' });
-  if (error) throw error;
+    endpoint, p256dh, auth_chave: authChave, plataforma, device_id: deviceId,
+    ativo: true, last_seen_at: new Date().toISOString(),
+  }
+  // Loja em foco deste aparelho (o administrador geral não tem loja fixa no
+  // cadastro). Sem lojaId, o default ou trigger do banco usa a loja do cadastro
+  // do usuário.
+  if (lojaId != null) linha.loja_id = lojaId
+  const { error } = await supabase.from('tab_push_subscriptions').upsert([linha], { onConflict: 'endpoint' })
+  if (error) throw error
 }
 // Atualiza a loja em foco do aparelho já registrado (troca de empresa do admin geral).
 export async function atualizarLojaPushSubscription(endpoint, lojaId) {
-  const { error } = await supabase.from('tab_push_subscriptions').update({ loja_id: lojaId }).eq('endpoint', endpoint);
-  if (error) throw error;
+  const { error } = await supabase.from('tab_push_subscriptions').update({ loja_id: lojaId }).eq('endpoint', endpoint)
+  if (error) throw error
 }
-export async function desativarPushSubscription(endpoint) {
-  const { error } = await supabase.from('tab_push_subscriptions').update({ ativo: false }).eq('endpoint', endpoint);
-  if (error) throw error;
+async function desativarPushSubscription(endpoint) {
+  await resolverConsulta(supabase.from('tab_push_subscriptions').update({ ativo: false }).eq('endpoint', endpoint))
 }
-export async function removerPushSubscription(endpoint) {
-  const { error } = await supabase.from('tab_push_subscriptions').delete().eq('endpoint', endpoint);
-  if (error) throw error;
+async function removerPushSubscription(endpoint) {
+  await resolverConsulta(supabase.from('tab_push_subscriptions').delete().eq('endpoint', endpoint))
 }
-export async function fetchPushSubscriptionAtual(endpoint) {
-  const { data, error } = await supabase.from('tab_push_subscriptions').select('*').eq('endpoint', endpoint).maybeSingle();
-  if (error) throw error;
-  return data || null;
+async function fetchPushSubscriptionAtual(endpoint) {
+  const assinatura = await resolverConsulta(supabase.from('tab_push_subscriptions').select('*').eq('endpoint', endpoint).maybeSingle())
+  return assinatura || null
 }
 
-function mapPrefs(r) {
-  return {
-    pushAtivo: r?.push_ativo !== false,
-    alertaNovoPedido: r?.alerta_novo_pedido !== false,
-    alertaCaixa: r?.alerta_caixa !== false,
-    som: r?.som !== false,
-    alertasVisuais: r?.alertas_visuais !== false,
-  };
+function mapPrefs(linha) {
+  const prefs = {
+    pushAtivo: linha?.push_ativo !== false, alertaNovoPedido: linha?.alerta_novo_pedido !== false,
+    alertaCaixa: linha?.alerta_caixa !== false, som: linha?.som !== false,
+    alertasVisuais: linha?.alertas_visuais !== false,
+  }
+  return prefs
 }
-export async function fetchPreferenciasNotificacao() {
-  const { data, error } = await supabase.from('tab_notificacao_prefs').select('*').maybeSingle();
-  if (error) throw error;
-  return mapPrefs(data);
+async function fetchPreferenciasNotificacao() {
+  const preferencias = await resolverConsulta(supabase.from('tab_notificacao_prefs').select('*').maybeSingle())
+  return mapPrefs(preferencias)
 }
-export async function salvarPreferenciasNotificacao(prefs) {
-  const linha = {
-    push_ativo: prefs.pushAtivo, alerta_novo_pedido: prefs.alertaNovoPedido,
-    alerta_caixa: prefs.alertaCaixa, som: prefs.som, alertas_visuais: prefs.alertasVisuais,
-  };
-  // upsert sem informar usuario_id/loja_id — os defaults da tabela
-  // (app_usuario_id()/app_loja_id(), migration 064) resolvem sozinhos.
-  const { error } = await supabase.from('tab_notificacao_prefs').upsert([linha], { onConflict: 'usuario_id' });
-  if (error) throw error;
+async function salvarPreferenciasNotificacao(prefs) {
+  const preferencias = {
+    push_ativo: prefs.pushAtivo, alerta_novo_pedido: prefs.alertaNovoPedido, alerta_caixa: prefs.alertaCaixa,
+    som: prefs.som, alertas_visuais: prefs.alertasVisuais,
+  }
+  // O upsert não informa usuario_id nem loja_id: os defaults da tabela
+  // (app_usuario_id() e app_loja_id(), migration 064) resolvem sozinhos.
+  const { error } = await supabase.from('tab_notificacao_prefs').upsert([preferencias], { onConflict: 'usuario_id' })
+  if (error) throw error
 }
 
-// Dispara a Edge Function em modo teste (envia push só para o próprio
-// usuário logado) — nunca chama serviço de push direto do navegador.
-export async function enviarNotificacaoTeste() {
-  const { data, error } = await supabase.functions.invoke('notificacoes-push', { body: { teste: true } });
-  if (error) throw error;
-  return data;
+// Dispara a Edge Function em modo de teste (envia o push só para o próprio
+// usuário logado); o navegador nunca chama o serviço de push diretamente.
+async function enviarNotificacaoTeste() {
+  const { data, error } = await supabase.functions.invoke('notificacoes-push', { body: { teste: true } })
+  if (error) throw error
+  return data
+}
+
+// ─── Superfície pública do módulo ───
+// Lista das funções declaradas sem `export` na própria linha. Todo o resto
+// (o cliente `supabase`, as tabelas de status, os CRUDs fiscais gerados e as
+// funções que mantêm o `export` inline) é exportado onde é definido.
+export {
+  fetchProdutos, inserirProduto, atualizarProduto, atualizarProdutosFiscalLote, escutarProdutos,
+  baixarEstoque, fetchPromocoes, fetchCupons, inserirCupom, atualizarCupom,
+  excluirCupom, escutarCupons, validarCupom, rpcSetoresPublico, fetchImpressoras,
+  inserirImpressora, atualizarImpressora, excluirImpressora, escutarImpressoras, fetchOperadoresCaixa,
+  inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa, escutarOperadoresCaixa, abrirCaixa,
+  perguntarCopilotoIA, rpcCriarPedidoPublico, fetchLojaPublica, escutarLojaPublica, fetchCategoriasPublicas,
+  fetchProdutosPublicos, fetchGruposOpcoesPublicos, fetchOpcoesPublicas, fetchPromocoesPublicas,
+  persistirUsuarioCampos, criarUsuarioNoBanco, fetchUsuarioPorEmail, criarAuthUsuarioViaSignUp, aguardarSessao,
+  fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento, registrarPagamento,
+  fetchLojas, inserirLoja, atualizarLoja, escutarLojas, fetchComandas,
+  inserirComandas, escutarComandas, registrarDispositivo, fetchCategorias, inserirCategoria,
+  atualizarCategoria, excluirCategoria, escutarCategorias, fetchImpressoesCozinha, inserirImpressoesCozinha,
+  atualizarImpressaoCozinha, fetchCargos, inserirCargo, atualizarCargo, excluirCargo,
+  escutarCargos, fetchMesas, inserirMesa, atualizarMesa, excluirMesa,
+  escutarMesas, fetchUsuarios, inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja,
+  escutarUsuarios, fetchAcessos, inserirAcesso, atualizarAcesso, escutarAcessos,
+  fetchPedidos, excluirProduto, excluirFormaPagamento, excluirUsuario, vincularClienteConvenio,
+  criarClienteConvenio, fetchVinculosDoCliente, criarVinculoCliente, removerVinculoCliente, darBaixaFechamentoConvenio,
+  fetchNotificacoes, escutarNotificacoes, marcarNotificacaoLida, marcarTodasNotificacoesLidas, desativarPushSubscription,
+  removerPushSubscription, fetchPushSubscriptionAtual, fetchPreferenciasNotificacao, salvarPreferenciasNotificacao, enviarNotificacaoTeste,
 }

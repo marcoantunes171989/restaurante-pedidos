@@ -1,18 +1,25 @@
 /**
- * Para onde vai cada item de um pedido na produção.
+ * Destino de cada item de um pedido na produção.
  *
- * Setor (painel da cozinha / comanda por área): o do produto; sem ele, o da categoria.
- * Impressora: a do produto; sem ela, a da categoria; se nenhuma for achada no
- * cadastro, a que ainda estiver escrita no próprio setor (legado, migration 077).
+ * Setor (painel da cozinha e comanda por área): o do produto e, sem ele, o da
+ * categoria. Impressora: a do produto e, sem ela, a da categoria; se nenhuma
+ * existir no cadastro, vale a que ainda estiver escrita no próprio setor
+ * (legado, migration 077).
  *
- * Cada comanda vira uma linha em `tab_impressoes_cozinha`, acompanhada no administrativo.
+ * Cada comanda vira uma linha em `tab_impressoes_cozinha`, acompanhada no
+ * painel administrativo.
  */
 import { rotuloNumeroPedido, numeroPedidoDigitos } from "./numeroPedido";
 
-const mesmoId = (a, b) => String(a) === String(b);
-const porId = (lista, id) => lista.find((x) => mesmoId(x.id, id)) || null;
+/* ------------------------------------------------------------------ */
+/* Localização no cadastro                                             */
+/* ------------------------------------------------------------------ */
 
-// Casa pelo id do item ou, na falta, pelo nome.
+// Ids chegam como número ou texto conforme a origem; compara sempre como texto.
+const mesmoId = (a, b) => String(a) === String(b);
+const porId = (lista, id) => lista.find((registro) => mesmoId(registro.id, id)) || null;
+
+// O produto do item: casa pelo id e, na falta, pelo nome.
 function localizarProduto(item, products = []) {
   const id = item?.productId;
   const nome = item?.name;
@@ -25,7 +32,8 @@ function localizarCategoria(produto, item, categories = []) {
   return categories.find((c) => (id != null && mesmoId(c.id, id)) || (nome && c.nome === nome)) || null;
 }
 
-// Vínculo (setor ou impressora) com a origem dele. A categoria só é procurada quando o produto não decide.
+// Vínculo (setor ou impressora) e de onde veio. A categoria só é consultada
+// quando o produto não decide.
 function escolherVinculo(campo, produto, item, obterCategoria) {
   const direto = produto?.[campo] ?? item?.[campo] ?? null;
   if (direto != null) return { id: direto, origem: "produto" };
@@ -34,7 +42,11 @@ function escolherVinculo(campo, produto, item, obterCategoria) {
   return { id: null, origem: null };
 }
 
-/** Resolve o setor do item: produto > categoria. */
+/* ------------------------------------------------------------------ */
+/* Setor e impressora do item                                          */
+/* ------------------------------------------------------------------ */
+
+/** Setor do item: produto, depois categoria. */
 export function resolverSetorDoItem(item, { products = [], categories = [], setores = [] } = {}) {
   const produto = localizarProduto(item, products);
   const vinculo = escolherVinculo("setorId", produto, item, () => localizarCategoria(produto, item, categories));
@@ -42,7 +54,7 @@ export function resolverSetorDoItem(item, { products = [], categories = [], seto
   return { setorId: vinculo.id, setor, origem: vinculo.origem, produto };
 }
 
-// Impressora ainda apontada no setor (antes do cadastro dedicado).
+// Impressora ainda apontada no próprio setor (de antes do cadastro dedicado).
 function impressoraLegada(setor) {
   if (!(setor?.impressoraNome || "").trim()) return null;
   return {
@@ -55,8 +67,8 @@ function impressoraLegada(setor) {
 }
 
 /**
- * Resolve a impressora do item: produto > categoria > legado do setor.
- * Retorna também o setor resolvido para montar a comanda.
+ * Impressora do item: produto, depois categoria, depois o legado do setor.
+ * Devolve também o setor resolvido, para montar a comanda.
  */
 export function resolverImpressoraDoItem(item, ctx = {}) {
   const { categories = [], impressoras = [] } = ctx;
@@ -68,17 +80,22 @@ export function resolverImpressoraDoItem(item, ctx = {}) {
   const legada = cadastrada ? null : impressoraLegada(doSetor.setor);
   const impressora = cadastrada || legada;
 
-  // A legada não tem cadastro: o vínculo por id deixa de valer.
+  // A legada não tem cadastro, então o vínculo por id deixa de valer.
   const impressoraId = legada ? null : (impressora?.id ?? vinculo.id);
   const origemImpressora = legada ? "setor-legado" : vinculo.origem;
   return Object.assign({}, doSetor, { impressoraId, impressora, origemImpressora, categoria });
 }
 
+/* ------------------------------------------------------------------ */
+/* Agrupamento em comandas                                             */
+/* ------------------------------------------------------------------ */
+
 // Cada par setor + impressora é uma comanda separada.
 function chaveDoGrupo({ setorId, impressoraId, impressora }) {
-  const alvo = impressoraId != null
-    ? `id:${impressoraId}`
-    : `nome:${(impressora?.nome || "").trim().toLowerCase() || "sem"}`;
+  const alvo =
+    impressoraId != null
+      ? `id:${impressoraId}`
+      : `nome:${(impressora?.nome || "").trim().toLowerCase() || "sem"}`;
   return `${setorId}::${alvo}`;
 }
 
@@ -96,21 +113,26 @@ function novoGrupo({ setor, impressora, impressoraId, origem, origemImpressora }
   };
 }
 
-// Setores na ordem do cadastro (inativos ou desconhecidos no fim); empate pelo nome da impressora.
+// Setores na ordem do cadastro (inativos e desconhecidos vão para o fim); em
+// empate, pelo nome da impressora.
+const POSICAO_SETOR_DESCONHECIDO = 999;
+
 function ordenarGrupos(grupos, setores) {
   const ordem = setores.filter((s) => s.ativo !== false).map((s) => String(s.id));
   const posicao = (grupo) => {
-    const i = ordem.indexOf(String(grupo.setorId));
-    return i === -1 ? 999 : i;
+    const indice = ordem.indexOf(String(grupo.setorId));
+    return indice === -1 ? POSICAO_SETOR_DESCONHECIDO : indice;
   };
-  return grupos.sort((a, b) =>
-    posicao(a) - posicao(b)
-    || String(a.impressoraNome || "").localeCompare(String(b.impressoraNome || ""), "pt-BR"));
+  return grupos.sort(
+    (a, b) =>
+      posicao(a) - posicao(b) ||
+      String(a.impressoraNome || "").localeCompare(String(b.impressoraNome || ""), "pt-BR"),
+  );
 }
 
 /**
- * Agrupa itens por setor + impressora (ignora itens sem setor).
- * Assim cada driver recebe só os itens corretos daquele setor.
+ * Agrupa os itens por setor + impressora (itens sem setor ficam à parte), para
+ * cada driver receber só os itens daquele setor.
  */
 export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
   const porChave = new Map();
@@ -118,13 +140,16 @@ export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
 
   for (let indice = 0; indice < itens.length; indice += 1) {
     const item = itens[indice];
-    // Prato pesado na balança (comida por quilo) já saiu do buffet: não vai para a produção.
+    // Prato pesado na balança (comida por quilo) já saiu do buffet e não vai
+    // para a produção.
     if (item?.unidade === "kg") continue;
+
     const destino = resolverImpressoraDoItem(item, ctx);
     if (!destino.setorId || !destino.setor) {
       semSetor.push({ ...item, _idx: indice });
       continue;
     }
+
     const chave = chaveDoGrupo(destino);
     if (!porChave.has(chave)) porChave.set(chave, novoGrupo(destino));
     porChave.get(chave).itens.push({
@@ -138,13 +163,22 @@ export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
   return { grupos: ordenarGrupos([...porChave.values()], ctx.setores || []), semSetor };
 }
 
+/* ------------------------------------------------------------------ */
+/* Fila de impressão do pedido                                         */
+/* ------------------------------------------------------------------ */
+
 // Pedido do WhatsApp (migration 247) ou do iFood sai marcado no cupom da cozinha.
-const ORIGENS_MARCADAS = new Map([["whatsapp", "WhatsApp"], ["ifood", "iFood"]]);
+const ORIGENS_MARCADAS = new Map([
+  ["whatsapp", "WhatsApp"],
+  ["ifood", "iFood"],
+]);
 
 // Ex.: "WhatsApp · Delivery · Pedido Nº 12".
 function descreverAtendimento(pedido, mesa) {
   const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
-  return [ORIGENS_MARCADAS.get(pedido?.origem), canal, rotuloNumeroPedido(pedido)].filter(Boolean).join(" · ");
+  return [ORIGENS_MARCADAS.get(pedido?.origem), canal, rotuloNumeroPedido(pedido)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function itemDaFila(item, grupo) {
@@ -160,11 +194,12 @@ function itemDaFila(item, grupo) {
   };
 }
 
-/** Monta o payload das filas de impressão a partir de um pedido. */
+/** Payload das filas de impressão (uma por comanda) de um pedido. */
 export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema") {
   const itens = Array.isArray(pedido?.items) ? pedido.items : [];
   const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, ctx);
   const mesa = pedido?.table || "";
+
   // O que é igual em todas as comandas do pedido.
   const identificacao = {
     mesa,
@@ -172,7 +207,6 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
     atendimento: descreverAtendimento(pedido, mesa),
     garcom: pedido?.garcom || ctx.garcom || "",
   };
-
   const lojaId = pedido?.lojaId ?? ctx.lojaId ?? null;
   const pedidoId = String(pedido?.id || "");
   const pedidoNumero = numeroPedidoDigitos(pedido);
@@ -197,6 +231,10 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
 
   return { filas, semSetor, grupos };
 }
+
+/* ------------------------------------------------------------------ */
+/* Rótulos                                                             */
+/* ------------------------------------------------------------------ */
 
 const CHIP_NEUTRO = "bg-[#EDF0F4] text-[#52606D]";
 const STATUS_IMPRESSAO = new Map([
@@ -223,12 +261,16 @@ export function rotuloTipoImpressora(tipo) {
   return encontrado?.label || tipo || "Local";
 }
 
-const ENTIDADES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-const escapar = (valor) => String(valor ?? "").replace(/[&<>"]/g, (c) => ENTIDADES[c]);
+/* ------------------------------------------------------------------ */
+/* Cupom de teste da impressora                                        */
+/* ------------------------------------------------------------------ */
+
+const ENTIDADES_HTML = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escapar = (valor) => String(valor ?? "").replace(/[&<>"]/g, (c) => ENTIDADES_HTML[c]);
 const divisoria = (margem) => `<div style="border-top:1px dashed #000;margin:${margem}px 0"></div>`;
 const bloco = (estilo, conteudo) => `<div style="${estilo}">${conteudo}</div>`;
 
-/** HTML simples de teste de impressão térmica. */
+/** HTML simples do teste de impressão térmica. */
 export function htmlTesteImpressora(impressora, lojaInfo = null) {
   const dados = [
     ["Tipo", rotuloTipoImpressora(impressora?.tipo), 4],
@@ -244,8 +286,13 @@ export function htmlTesteImpressora(impressora, lojaInfo = null) {
     ...dados,
     divisoria(8),
     bloco("font-size:10px;text-align:center", escapar(new Date().toLocaleString("pt-BR"))),
-    bloco("font-size:10px;text-align:center;margin-top:6px", "Se este cupom saiu na impressora correta,<br/>o apontamento está OK."),
-  ].map((trecho) => `  ${trecho}`).join("\n");
+    bloco(
+      "font-size:10px;text-align:center;margin-top:6px",
+      "Se este cupom saiu na impressora correta,<br/>o apontamento está OK.",
+    ),
+  ]
+    .map((trecho) => `  ${trecho}`)
+    .join("\n");
 
   return `
 <div class="c" style="font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;width:72mm;padding:4mm;color:#000">

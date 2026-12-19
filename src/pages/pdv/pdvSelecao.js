@@ -1,5 +1,11 @@
 // Escolha da conta no caixa: toque na lista, "Pagar vários" das entregas e busca com Enter.
-import { combinaBusca, contaCombinaNumero, ehPedidoExterno } from "./pdvHelpers";
+
+// Módulos do PDV
+import {
+  combinaBusca,
+  contaCombinaNumero,
+  ehPedidoExterno,
+} from "./pdvHelpers";
 
 /** Conta onde está o pedido (pela comanda ou pelo próprio pedido). */
 export const contaDoPedido = (contas, pedido) =>

@@ -14,11 +14,11 @@ const TIMEOUT_MS = 7000;
 const HML_PROJECT_REF = "zzixvyspwszewhxzusot";
 const PROD_PROJECT_REF = "rwnzggjxhxnfrhstbxkm";
 
-const baseUrl = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const urlDoSupabase = () => [process.env.SUPABASE_URL, process.env.VITE_SUPABASE_URL].find(Boolean) || "";
+const chaveDeServico = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
 function ambienteAtual() {
-  const url = baseUrl();
+  const url = urlDoSupabase();
   if (url.includes(HML_PROJECT_REF)) return "homologacao";
   if (url.includes(PROD_PROJECT_REF)) return "producao";
   return null;
@@ -43,8 +43,8 @@ function normalizar(body, ambiente) {
 // Busca as métricas do banco DESTA implantação (o próprio HML quando
 // rodando no site de HML, o próprio PROD quando rodando no site de PROD).
 export async function buscarMetricasDoProprioBanco() {
-  const url = baseUrl();
-  const key = serviceKey();
+  const url = urlDoSupabase();
+  const key = chaveDeServico();
   const ambiente = ambienteAtual();
   if (!url || !key || !ambiente) return { ok: false, error: "METRICS_NOT_CONFIGURED" };
   const controller = new AbortController();

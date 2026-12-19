@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Auditoria: fill escuro (#012E46) com texto escuro / sem texto claro.
+"""Auditoria: botões com fundo petróleo (#012E46) sem texto claro.
+
+Procura classes e CSS em que o fundo escuro aparece junto de um texto escuro
+(ou de grafite/corpo), o que deixa o rótulo invisível ou com pouco contraste.
 
 Uso:
   python3 scripts/audit_dark_button_text.py [raiz]
@@ -18,52 +21,59 @@ PASTAS_IGNORADAS = {
     ".git", "node_modules", "dist", "build", ".next", "coverage", ".turbo", ".vercel", "__pycache__",
 }
 EXTENSOES = {".js", ".jsx", ".ts", ".tsx", ".css", ".scss", ".html"}
-MAX_NO_TEXTO = 50
+LIMITE_DE_ACHADOS_NO_TEXTO = 50
+TAMANHO_DO_TRECHO = 160
 
-# Janela máxima (em caracteres) entre o fundo e o texto de uma mesma className.
-JANELA = r"[^\n\"']{0,220}?"
+# Distância máxima (em caracteres) entre o fundo e o texto dentro de uma mesma className.
+DISTANCIA_FUNDO_TEXTO = r"[^\n\"']{0,220}?"
 FUNDO_PETROLEO = r"bg-\[#012E46\](?!/)"
+TEXTO_PETROLEO = r"text-\[#012E46\]"
 
-# Conflitos de alta confiança na mesma linha / trecho curto.
+
+def _padrao(identificador: str, regex: re.Pattern, mensagem: str) -> dict:
+    return {"id": identificador, "rx": regex, "msg": mensagem}
+
+
+# Conflitos de alta confiança, na mesma linha ou num trecho curto.
 PADROES = [
-    {
-        "id": "bg-petroleo-text-petroleo",
-        "rx": re.compile(
-            rf"({FUNDO_PETROLEO}{JANELA})text-\[#012E46\]"
-            rf"|(text-\[#012E46\])({JANELA}{FUNDO_PETROLEO})"
+    _padrao(
+        "bg-petroleo-text-petroleo",
+        re.compile(
+            rf"({FUNDO_PETROLEO}{DISTANCIA_FUNDO_TEXTO}){TEXTO_PETROLEO}"
+            rf"|({TEXTO_PETROLEO})({DISTANCIA_FUNDO_TEXTO}{FUNDO_PETROLEO})"
         ),
-        "msg": "bg #012E46 com text #012E46 (rótulo invisível)",
-    },
-    {
-        "id": "bg-petroleo-text-graphite",
-        "rx": re.compile(
-            rf"{FUNDO_PETROLEO}{JANELA}text-\[var\(--pp-graphite\)\]"
-            rf"|{FUNDO_PETROLEO}{JANELA}text-\[var\(--pp-text(?:-body)?\)\]"
+        "bg #012E46 com text #012E46 (rótulo invisível)",
+    ),
+    _padrao(
+        "bg-petroleo-text-graphite",
+        re.compile(
+            rf"{FUNDO_PETROLEO}{DISTANCIA_FUNDO_TEXTO}text-\[var\(--pp-graphite\)\]"
+            rf"|{FUNDO_PETROLEO}{DISTANCIA_FUNDO_TEXTO}text-\[var\(--pp-text(?:-body)?\)\]"
         ),
-        "msg": "bg #012E46 com texto grafite/body (baixo contraste)",
-    },
-    {
-        "id": "filter-panel-mismatch",
-        "rx": re.compile(
+        "bg #012E46 com texto grafite/body (baixo contraste)",
+    ),
+    _padrao(
+        "filter-panel-mismatch",
+        re.compile(
             r"\.pp-filter-panel\s*\{[^}]{0,400}?--filter-chip-selected:\s*var\(--pp-primary\)"
             r"[^}]{0,200}?--filter-chip-text-selected:\s*#012E46",
             re.S,
         ),
-        "msg": "pp-filter-panel amarra primary+texto petróleo (quebra no admin)",
-    },
-    {
-        "id": "filter-panel-text-petroleo",
-        "rx": re.compile(
+        "pp-filter-panel amarra primary+texto petróleo (quebra no admin)",
+    ),
+    _padrao(
+        "filter-panel-text-petroleo",
+        re.compile(
             r"\.pp-filter-panel\s*\{[^}]{0,500}?--filter-chip-text-selected:\s*#012E46",
             re.S,
         ),
-        "msg": "pp-filter-panel com text-selected petróleo (filtros ativos exigem branco)",
-    },
+        "pp-filter-panel com text-selected petróleo (filtros ativos exigem branco)",
+    ),
 ]
 
 
-def iter_files(raiz: Path) -> Iterator[Path]:
-    """Arquivos de código da árvore, sem as pastas de build/dependências."""
+def listar_arquivos_de_codigo(raiz: Path) -> Iterator[Path]:
+    """Arquivos de código da árvore, pulando pastas de build e de dependências."""
     for caminho in raiz.rglob("*"):
         if not caminho.is_file():
             continue
@@ -73,29 +83,34 @@ def iter_files(raiz: Path) -> Iterator[Path]:
             yield caminho
 
 
-def audit_file(caminho: Path) -> list[dict]:
+def numero_da_linha(texto: str, posicao: int) -> int:
+    """Linha (a partir de 1) em que a posição do texto cai."""
+    return texto.count("\n", 0, posicao) + 1
+
+
+def achados_do_arquivo(caminho: Path) -> list[dict]:
     try:
         texto = caminho.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return []
-    return [
-        {
-            "file": str(caminho),
-            "line": texto.count("\n", 0, achado.start()) + 1,
-            "id": padrao["id"],
-            "msg": padrao["msg"],
-            "snippet": achado.group(0)[:160].replace("\n", " "),
-        }
-        for padrao in PADROES
-        for achado in padrao["rx"].finditer(texto)
-    ]
+    achados = []
+    for padrao in PADROES:
+        for ocorrencia in padrao["rx"].finditer(texto):
+            achados.append({
+                "file": str(caminho),
+                "line": numero_da_linha(texto, ocorrencia.start()),
+                "id": padrao["id"],
+                "msg": padrao["msg"],
+                "snippet": ocorrencia.group(0)[:TAMANHO_DO_TRECHO].replace("\n", " "),
+            })
+    return achados
 
 
 def auditar(raiz: Path) -> list[dict]:
     """Achados de toda a árvore, com o caminho de cada arquivo relativo à raiz."""
     achados = []
-    for caminho in iter_files(raiz):
-        for achado in audit_file(caminho):
+    for caminho in listar_arquivos_de_codigo(raiz):
+        for achado in achados_do_arquivo(caminho):
             achados.append({**achado, "file": str(Path(achado["file"]).relative_to(raiz))})
     return achados
 
@@ -104,7 +119,7 @@ def montar_relatorio(raiz: Path, achados: list[dict]) -> dict:
     return {
         "root": str(raiz),
         "conflicts": len(achados),
-        "files": sorted({a["file"] for a in achados}),
+        "files": sorted({achado["file"] for achado in achados}),
         "findings": achados,
     }
 
@@ -113,23 +128,23 @@ def imprimir_texto(relatorio: dict) -> None:
     achados = relatorio["findings"]
     print(f"Raiz: {relatorio['root']}")
     print(f"Conflitos: {relatorio['conflicts']} em {len(relatorio['files'])} arquivo(s)\n")
-    for a in achados[:MAX_NO_TEXTO]:
-        print(f"{a['file']}:{a['line']}  [{a['id']}] {a['msg']}")
-        print(f"    {a['snippet']}")
+    for achado in achados[:LIMITE_DE_ACHADOS_NO_TEXTO]:
+        print(f"{achado['file']}:{achado['line']}  [{achado['id']}] {achado['msg']}")
+        print(f"    {achado['snippet']}")
     print()
     print("STATUS:", "OK" if not achados else "PENDENTE — há conflitos")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("root", nargs="?", default=".")
-    parser.add_argument("--format", choices=("text", "json"), default="text")
-    args = parser.parse_args(argv)
+    interpretador = argparse.ArgumentParser()
+    interpretador.add_argument("root", nargs="?", default=".")
+    interpretador.add_argument("--format", choices=("text", "json"), default="text")
+    argumentos = interpretador.parse_args(argv)
 
-    raiz = Path(args.root).resolve()
+    raiz = Path(argumentos.root).resolve()
     achados = auditar(raiz)
     relatorio = montar_relatorio(raiz, achados)
-    if args.format == "json":
+    if argumentos.format == "json":
         json.dump(relatorio, sys.stdout, ensure_ascii=False, indent=2)
         print()
     else:

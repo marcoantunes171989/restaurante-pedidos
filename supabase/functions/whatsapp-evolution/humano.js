@@ -13,31 +13,44 @@
 export const LINK_INTERVALO_MIN = 120; // reenviar o link do cardápio só depois de 2 h
 
 /**
- * Junta as mensagens seguidas do cliente para a IA. Uma só: vai como está.
- * Várias: numeradas, uma por bloco, para a IA atender cada pedido/pergunta.
+ * Junta as mensagens seguidas do cliente para entregar à IA. Sendo uma só, vai
+ * como está. Sendo várias, ficam numeradas, uma por bloco, para a IA responder
+ * a cada pedido ou pergunta.
  */
 export function juntarMensagensTurno(mensagens) {
-  const lista = (mensagens || []).map((m) => String(m || "").trim()).filter(Boolean);
-  if (lista.length <= 1) return lista[0] || "";
-  return lista.map((m, i) => `(${i + 1}) ${m}`).join("\n\n");
+  const textos = (mensagens || []).map((mensagem) => String(mensagem || "").trim()).filter(Boolean);
+  if (textos.length <= 1) return textos[0] || "";
+  return textos.map((texto, posicao) => `(${posicao + 1}) ${texto}`).join("\n\n");
+}
+
+// Palavras genéricas que não identificam o assunto de um alerta.
+const PALAVRAS_GENERICAS = new Set([
+  "cliente", "quer", "saber", "pediu", "equipe", "loja", "hoje", "para", "pela", "pelo", "sobre",
+  "confirmar", "verificar", "pedido", "pedidos",
+]);
+
+/** Palavras do ASSUNTO de um texto: sem acento, com mais de 3 letras, sem número nem palavra genérica. */
+function palavrasDoAssunto(texto) {
+  const semAcento = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const candidatas = semAcento.split(/[^a-z0-9]+/);
+  return new Set(candidatas.filter((palavra) => (
+    palavra.length > 3 && !/^\d+$/.test(palavra) && !PALAVRAS_GENERICAS.has(palavra)
+  )));
 }
 
 /**
- * Dois motivos de "verificar com a equipe" falam do mesmo assunto? (palavras
- * relevantes em comum). Evita repetir o alerta, mas deixa passar assunto novo
- * — ex.: depois de "tem oferta hoje?", um "quero cancelar meu pedido".
+ * Dois motivos de "verificar com a equipe" tratam do mesmo assunto, ou seja,
+ * têm palavras relevantes em comum? Serve para não repetir o alerta, mas deixar
+ * passar um assunto novo (ex.: depois de "tem oferta hoje?", um "quero cancelar
+ * meu pedido").
  */
 export function mesmoAssunto(a, b) {
-  const palavras = (s) => new Set(String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    // Só as palavras do ASSUNTO contam: nada de números/códigos de pedido nem palavras genéricas.
-    .split(/[^a-z0-9]+/).filter((p) => p.length > 3 && !/^\d+$/.test(p)
-      && !["cliente", "quer", "saber", "pediu", "equipe", "loja", "hoje", "para", "pela", "pelo", "sobre", "confirmar", "verificar", "pedido", "pedidos"].includes(p)));
-  const A = palavras(a);
-  const B = palavras(b);
-  if (!A.size || !B.size) return false;
-  let comuns = 0;
-  A.forEach((p) => { if (B.has(p)) comuns += 1; });
-  return comuns / Math.min(A.size, B.size) >= 0.5;
+  const palavrasA = palavrasDoAssunto(a);
+  const palavrasB = palavrasDoAssunto(b);
+  if (!palavrasA.size || !palavrasB.size) return false;
+  let emComum = 0;
+  palavrasA.forEach((palavra) => { if (palavrasB.has(palavra)) emComum += 1; });
+  return emComum / Math.min(palavrasA.size, palavrasB.size) >= 0.5;
 }
 
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -104,16 +117,18 @@ export function linkRecente(conversa, agora = new Date(), minutos = LINK_INTERVA
 export const contemLinkCardapio = (texto) => /\/cardapio\?e=|\/c\/[A-Za-z0-9_-]+\/[A-Za-z0-9]{6,16}/.test(String(texto || ""));
 
 /**
- * Situação do link do cardápio nesta conversa, para a IA decidir se oferece:
+ * Situação do link do cardápio nesta conversa, que a IA usa para decidir se oferece de novo:
  *  "nunca"     — ainda não enviamos;
  *  "recente"   — enviamos há pouco (não repetir);
  *  "aberto"    — o cliente abriu o cardápio pelo link;
  *  "nao_aberto"— enviamos há um tempo e ele não abriu (pode oferecer de novo, com contexto).
  */
 export function situacaoLink(conversa, agora = new Date()) {
-  const enviado = conversa?.link_enviado_em ? new Date(conversa.link_enviado_em) : null;
-  const aberto = conversa?.link_aberto_em ? new Date(conversa.link_aberto_em) : null;
-  if (aberto && (!enviado || aberto >= enviado)) return { situacao: "aberto", desde: aberto };
+  const dataOuNulo = (valor) => (valor ? new Date(valor) : null);
+  const enviado = dataOuNulo(conversa?.link_enviado_em);
+  const aberto = dataOuNulo(conversa?.link_aberto_em);
+  const abertoDepoisDoEnvio = aberto && (!enviado || aberto >= enviado);
+  if (abertoDepoisDoEnvio) return { situacao: "aberto", desde: aberto };
   if (!enviado) return { situacao: "nunca", desde: null };
   if (linkRecente(conversa, agora)) return { situacao: "recente", desde: enviado };
   return { situacao: "nao_aberto", desde: enviado };
@@ -143,21 +158,23 @@ export function formatarWhatsapp(texto) {
  *   digitando: "digitando…" mínimo, máximo e por caractere (ms).
  * O tempo da IA pensar (4–10 s em média) não depende disto.
  */
-export const RITMOS = Object.freeze({
-  rapido:  { rotulo: "Rápido",  agruparMs: 1500, digitandoMin: 500,  digitandoMax: 2500, porCaractere: 8 },
-  natural: { rotulo: "Natural", agruparMs: 2500, digitandoMin: 1200, digitandoMax: 6500, porCaractere: 22 },
-  calmo:   { rotulo: "Calmo",   agruparMs: 4000, digitandoMin: 2000, digitandoMax: 9000, porCaractere: 32 },
-});
+export const RITMOS = Object.freeze(Object.fromEntries([
+  ["rapido", { rotulo: "Rápido", agruparMs: 1500, digitandoMin: 500, digitandoMax: 2500, porCaractere: 8 }],
+  ["natural", { rotulo: "Natural", agruparMs: 2500, digitandoMin: 1200, digitandoMax: 6500, porCaractere: 22 }],
+  ["calmo", { rotulo: "Calmo", agruparMs: 4000, digitandoMin: 2000, digitandoMax: 9000, porCaractere: 32 }],
+]));
 
+/** Configuração do ritmo pelo nome; nome desconhecido usa o natural. */
 export function ritmoDe(nome) {
   return RITMOS[nome] || RITMOS.natural;
 }
 
 /** Milissegundos de "digitando…" antes de enviar (parece uma pessoa escrevendo). */
 export function tempoDigitando(texto, ritmo = "natural") {
-  const r = ritmoDe(ritmo);
-  const n = String(texto || "").length;
-  return Math.max(r.digitandoMin, Math.min(r.digitandoMin + n * r.porCaractere, r.digitandoMax));
+  const { digitandoMin, digitandoMax, porCaractere } = ritmoDe(ritmo);
+  const tamanho = String(texto || "").length;
+  const proporcional = digitandoMin + tamanho * porCaractere;
+  return Math.max(digitandoMin, Math.min(proporcional, digitandoMax));
 }
 
 /** Saudação conforme o horário (fuso da loja). */

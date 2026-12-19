@@ -10,15 +10,17 @@ function gerarIdAparelho() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** ID estável do aparelho (localStorage) — usado em bloqueio e sessões. */
+/**
+ * Identificador do aparelho, guardado no localStorage para sobreviver a novos logins.
+ * Serve ao bloqueio de dispositivos e às sessões. Sem localStorage devolve null.
+ */
 export function obterDeviceIdEstavel() {
   try {
-    let id = localStorage.getItem(CHAVE_DEVICE_ID);
-    if (!id) {
-      id = gerarIdAparelho();
-      localStorage.setItem(CHAVE_DEVICE_ID, id);
-    }
-    return id;
+    const guardado = localStorage.getItem(CHAVE_DEVICE_ID);
+    if (guardado) return guardado;
+    const novo = gerarIdAparelho();
+    localStorage.setItem(CHAVE_DEVICE_ID, novo);
+    return novo;
   } catch {
     return null;
   }
@@ -62,16 +64,16 @@ const DESKTOP_GENERICO = [
 function modeloAndroid(ua) {
   const achado = ua.match(/Android\s+[^;]*;\s*([^;)]+?)(?:\s+Build|[;/)]|$)/i);
   if (!achado) return null;
-  return achado[1].trim()
-    .replace(/\s+wv$/i, "")
-    .replace(/^Linux\s+/i, "")
-    .trim();
+  const bruto = achado[1].trim();
+  const semMarcaDeWebView = bruto.replace(/\s+wv$/i, "");
+  return semMarcaDeWebView.replace(/^Linux\s+/i, "").trim();
 }
 
 function marcaModeloAndroid(modelo, deviceType) {
   // UA genérico (Chrome com privacidade / WebView) não diz o modelo.
   if (!modelo || /^(k|u|mobile|tablet|android)$/i.test(modelo)) {
-    return { brand: "Android", model: deviceType === "Tablet" ? "Tablet" : "Smartphone" };
+    const modeloGenerico = deviceType === "Tablet" ? "Tablet" : "Smartphone";
+    return { brand: "Android", model: modeloGenerico };
   }
   if (/^sm-|^samsung/i.test(modelo)) {
     return { brand: "Samsung", model: modelo.replace(/^samsung[\s-]*/i, "").trim() || modelo };
@@ -86,8 +88,8 @@ function marcaModeloWindows(texto) {
 }
 
 /**
- * Infere marca e modelo a partir do User-Agent (best-effort).
- * Retorna { brand, model } — model pode repetir o tipo genérico quando UA é opaco.
+ * Tenta descobrir marca e modelo pelo User-Agent (melhor esforço).
+ * Devolve { brand, model }; quando o UA é opaco, o modelo repete o tipo genérico.
  */
 export function extrairMarcaModelo(ua = "", deviceType = "Desktop") {
   const texto = ua || "";
@@ -103,7 +105,8 @@ export function extrairMarcaModelo(ua = "", deviceType = "Desktop") {
   const desktop = DESKTOP_GENERICO.find(([padrao]) => padrao.test(minusculo));
   if (desktop) return { ...desktop[1] };
 
-  return { brand: null, model: deviceType || "—" };
+  const modeloDeReserva = deviceType || "—";
+  return { brand: null, model: modeloDeReserva };
 }
 
 const NOME_GENERICO = /^(desktop|notebook|tablet|smartphone)$/i;
@@ -114,26 +117,27 @@ function juntarMarcaModelo(brand, model) {
 }
 
 export function formatarMarcaModelo(sessao) {
-  const nome = (sessao?.deviceName || "").trim();
+  const nomeInformado = (sessao?.deviceName || "").trim();
   const tipo = (sessao?.deviceType || "").trim();
-  if (nome && nome !== tipo && !NOME_GENERICO.test(nome)) return nome;
+  const nomeEspecifico = nomeInformado && nomeInformado !== tipo && !NOME_GENERICO.test(nomeInformado);
+  if (nomeEspecifico) return nomeInformado;
 
-  let inferido = "";
+  let deduzido = "";
   if (sessao?.userAgent) {
     const { brand, model } = extrairMarcaModelo(sessao.userAgent, tipo || "Desktop");
-    inferido = juntarMarcaModelo(brand, model);
+    deduzido = juntarMarcaModelo(brand, model);
   }
-  return inferido || tipo || "—";
+  return deduzido || tipo || "—";
 }
 
 const SISTEMAS = { windows: "Windows", mac: "macOS", ios: "iOS", android: "Android" };
-const NAVEGADORES = {
-  chrome: "Chrome",
-  edge: "Edge",
-  firefox: "Firefox",
-  safari: "Safari",
-  samsung: "Samsung Internet",
-};
+const NAVEGADORES = Object.fromEntries([
+  ["chrome", "Chrome"],
+  ["edge", "Edge"],
+  ["firefox", "Firefox"],
+  ["safari", "Safari"],
+  ["samsung", "Samsung Internet"],
+]);
 
 function tipoDoAparelho(minusculo) {
   if (/mobile|iphone|android.*mobile/.test(minusculo)) return "Smartphone";
@@ -169,10 +173,11 @@ export function coletarInfoDispositivo(ua = typeof navigator !== "undefined" ? n
   const deviceType = tipoDoAparelho(minusculo);
   const { brand, model } = extrairMarcaModelo(texto, deviceType);
 
+  const nomeDoAparelho = juntarMarcaModelo(brand, model) || deviceType;
   return {
     deviceId: obterDeviceIdEstavel(),
     deviceType,
-    deviceName: juntarMarcaModelo(brand, model) || deviceType,
+    deviceName: nomeDoAparelho,
     deviceBrand: brand || null,
     deviceModel: model || null,
     os: nomeDoSistema(plataforma, minusculo),
@@ -198,9 +203,10 @@ export function mascararIp(ip) {
   if (!ip || SEM_IP.has(ip)) return "—";
   const texto = String(ip);
 
-  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(texto);
-  if (v4) return `${v4[1]}.${v4[2]}.xxx.xxx`;
-  if (texto.includes(":")) return `${texto.split(":", 3).join(":")}:xxxx`;
+  const ipv4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(texto);
+  if (ipv4) return `${ipv4[1]}.${ipv4[2]}.xxx.xxx`;
+  const ehIpv6 = texto.includes(":");
+  if (ehIpv6) return `${texto.split(":", 3).join(":")}:xxxx`;
   return ip;
 }
 

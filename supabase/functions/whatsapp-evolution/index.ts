@@ -77,7 +77,8 @@ const APP_ORIGEM = env("APP_ORIGEM") || "https://pedidoprime.com.br";
 const ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY");
 // Opcional: modelo menor para dúvidas simples (status, horário, taxa). Vazio = sempre o modelo principal.
 const MODELO_IA_CONSULTA = env("WHATSAPP_IA_MODELO_CONSULTA") || "";
-// Espera para juntar mensagens seguidas: vem do ritmo da loja (migration 250); a env só força um valor fixo.
+// Tempo de espera para juntar mensagens seguidas. Normalmente vem do ritmo da loja
+// (migration 250); a variável de ambiente só serve para forçar um valor fixo.
 const AGRUPAR_MS_FIXO = Number(env("WHATSAPP_AGRUPAR_MS")) || 0;
 
 const cors = {
@@ -667,11 +668,15 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   if (!ultimaSaida) primeiraConversa = true; // nunca respondemos esta conversa
 
   const loja = await lerLoja(lojaId);
-  // Link curto exclusivo da conversa (migration 249): sabemos quando o cliente abre o cardápio.
+  // Cada conversa tem um link curto exclusivo (migration 249), e assim dá para saber quando o cliente abre o cardápio.
   if (!conversa.link_codigo) {
-    const codigo = novoCodigoLink(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
-    const { error: eCod } = await admin.from("tab_whatsapp_conversa").update({ link_codigo: codigo }).eq("id", conversa.id);
-    if (!eCod) conversa.link_codigo = codigo;
+    const sorteio = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+    const novoCodigo = novoCodigoLink(sorteio);
+    const { error: erroAoGravarCodigo } = await admin
+      .from("tab_whatsapp_conversa")
+      .update({ link_codigo: novoCodigo })
+      .eq("id", conversa.id);
+    if (!erroAoGravarCodigo) conversa.link_codigo = novoCodigo;
   }
   const link = linkCardapio(APP_ORIGEM, loja?.prefixo, conversa.link_codigo || "");
   const estadoLink = situacaoLink(conversa, agora);
@@ -827,6 +832,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   const mensagensTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto];
   const totalMensagens = mensagensTurno.length;
   const textoTurno = juntarMensagensTurno(mensagensTurno);
+  // Mensagens seguidas chegam juntas ("Sim" + "O que me sugere?"): o "sim" vale em qualquer uma delas.
+  const clienteConfirmouNoTurno = () => textoTurno.split("\n").some((linha) => clienteConfirmou(linha));
   // O resumo do cardápio ("*PEDIDO PED-…*") veio junto com outras mensagens (não foi a
   // última): a IA precisa saber que o pedido EXISTE e em que pé está.
   let textoResumoAnterior = "";
@@ -860,8 +867,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       if (!cfg.pedido_pelo_chat) return { erro: `Pedidos pela conversa estão desativados nesta loja. Envie o link do cardápio: ${link}` };
       if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp. Peça para o cliente usar o cardápio: " + link };
       // Nada vai para a cozinha sem o "sim" do cliente ao resumo.
-      // Mensagens seguidas chegam juntas ("Sim" + "O que me sugere?"): vale o "sim" em qualquer uma delas.
-      if (!textoTurno.split("\n").some((linha) => clienteConfirmou(linha))) {
+      if (!clienteConfirmouNoTurno()) {
         return { erro: "O cliente ainda não confirmou o resumo. Mostre o resumo completo (itens, taxa, total, modalidade, endereço e pagamento) e pergunte com delicadeza se pode enviar para a cozinha. Registre só depois do sim." };
       }
       const itens = itensParaRpc(inp.itens);
@@ -937,7 +943,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     },
     incluirNoPedido: async (inp: { pedido?: string; itens?: unknown[] }) => {
       if (!telPedido) return { erro: "Não identifiquei o telefone deste WhatsApp. Ofereça um pedido separado pelo cardápio: " + link };
-      if (!textoTurno.split("\n").some((linha) => clienteConfirmou(linha))) {
+      if (!clienteConfirmouNoTurno()) {
         return { erro: "O cliente ainda não confirmou. Mostre o resumo dos itens novos (com preços) e pergunte se pode incluir no pedido. Inclua só depois do sim." };
       }
       const itens = itensParaRpc(inp.itens);
@@ -1062,10 +1068,17 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Chegou mensagem nova do cliente enquanto a IA pensava? Não manda esta resposta
   // (ficaria desatualizada): o processamento da mensagem nova responde a TODAS de uma vez.
   // Pedido registrado ou atendente chamado nunca são descartados.
-  if (!resultado.pedidoId && !resultado.chamouAtendente) {
-    const { data: chegouOutra } = await admin.from("tab_whatsapp_mensagem").select("id")
-      .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
-    if (chegouOutra) return json({ ok: true, adiado: "mensagem nova do cliente — respondida junto" });
+  const respostaPodeSerDescartada = !resultado.pedidoId && !resultado.chamouAtendente;
+  if (respostaPodeSerDescartada) {
+    const { data: entradaMaisNova } = await admin
+      .from("tab_whatsapp_mensagem")
+      .select("id")
+      .eq("conversa_id", conversa.id)
+      .eq("direcao", "entrada")
+      .gt("id", nova.id)
+      .limit(1)
+      .maybeSingle();
+    if (entradaMaisNova) return json({ ok: true, adiado: "mensagem nova do cliente — respondida junto" });
   }
 
   const resposta = formatarWhatsapp(resultado.resposta);
@@ -1737,6 +1750,25 @@ async function painel(req: Request, body: Record<string, any>) {
   }
 }
 
+// O cliente abriu o link curto do cardápio (/c/<PREFIXO>/<código>). A chamada é pública:
+// só marca a abertura da conversa dona do código, que é aleatório e não dá para adivinhar.
+async function registrarAberturaDoLink(codigoBruto: unknown) {
+  const codigo = String(codigoBruto || "");
+  if (!/^[A-Za-z0-9]{6,16}$/.test(codigo)) return json({ ok: false }, 400);
+  const { data: conversaDoLink } = await admin
+    .from("tab_whatsapp_conversa")
+    .select("id, link_aberturas")
+    .eq("link_codigo", codigo)
+    .maybeSingle();
+  if (conversaDoLink) {
+    await admin.from("tab_whatsapp_conversa").update({
+      link_aberto_em: new Date().toISOString(),
+      link_aberturas: (Number(conversaDoLink.link_aberturas) || 0) + 1,
+    }).eq("id", conversaDoLink.id);
+  }
+  return json({ ok: true });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
@@ -1758,17 +1790,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }
-    // Cliente abriu o link curto do cardápio (/c/<PREFIXO>/<código>) — público,
-    // só marca a abertura da conversa dona do código (aleatório, não adivinhável).
-    if (body?.acao === "link_aberto") {
-      const codigo = String(body.codigo || "");
-      if (!/^[A-Za-z0-9]{6,16}$/.test(codigo)) return json({ ok: false }, 400);
-      const { data: c } = await admin.from("tab_whatsapp_conversa").select("id, link_aberturas").eq("link_codigo", codigo).maybeSingle();
-      if (c) {
-        await admin.from("tab_whatsapp_conversa").update({ link_aberto_em: new Date().toISOString(), link_aberturas: (Number(c.link_aberturas) || 0) + 1 }).eq("id", c.id);
-      }
-      return json({ ok: true });
-    }
+    if (body?.acao === "link_aberto") return await registrarAberturaDoLink(body.codigo);
     return await painel(req, body);
   } catch (e) {
     const status = e instanceof ErroEvolution && e.status >= 500 ? 503 : 500;

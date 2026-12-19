@@ -1,5 +1,11 @@
-import { IconCheck, IconImpressora } from "../../components/PrimeIcons";
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  IconCheck,
+  IconImpressora,
+} from "../../components/PrimeIcons";
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
 const BOTAO_PRINCIPAL = "btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold";

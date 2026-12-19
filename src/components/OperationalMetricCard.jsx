@@ -1,96 +1,76 @@
-// ════════════════════════════════════════════════════════════
-//  Card de métrica reutilizável — Central Operacional (src/pages/
-//  OperationalCentral.jsx). Usa exclusivamente os tokens --pp-* já
-//  centralizados em src/index.css/docs/design-tokens.md (nenhum hex solto
-//  aqui) — ver a var(--pp-x) + trap do Tailwind documentada lá: nunca
-//  `bg-[var(--pp-x)]/NN`, sempre var() sem modificador de opacidade ou a
-//  variante -soft já pronta.
+// Card de métrica reutilizável da Central Operacional (src/pages/OperationalCentral.jsx).
+// Usa só os tokens --pp-* de src/index.css (docs/design-tokens.md), sem hex
+// solto. Atenção à armadilha do Tailwind documentada lá: nunca
+// `bg-[var(--pp-x)]/NN`; use var() sem modificador de opacidade ou a variante
+// -soft pronta.
 //
-//  Variantes seguem a semântica JÁ documentada em design-tokens.md
-//  ("--pp-info/--pp-warning/--pp-success são exclusivas do fluxo de
-//  pedidos: recebido/em preparo/pronto") — por isso só "Novos pedidos"
-//  (recebido), "Em preparo" e "Prontos" usam essas cores; contadores que
-//  não são uma etapa do pipeline (mesas, contas) ficam neutros, e as 3
-//  métricas financeiras usam a variante "financial" (azul petróleo da paleta
-//  oficial = gestão/dados; substitui o dourado antigo, fora da paleta).
+// As variantes seguem a semântica de status de pedido (info = recebido,
+// warning = em preparo, success = pronto); contadores que não são etapa do
+// pipeline ficam neutros, e as métricas financeiras usam "financial" (azul
+// petróleo da paleta oficial = gestão/dados).
 import { Loader2 } from "lucide-react";
 
-const VARIANTS = {
-  neutral: {
-    iconBg: "bg-[var(--pp-bg)]",
-    iconColor: "text-[var(--pp-text-muted)]",
-    ring: "",
-  },
-  primary: {
-    iconBg: "bg-[var(--pp-primary-soft)]",
-    iconColor: "text-[var(--pp-primary-text)]",
-    ring: "",
-  },
-  info: {
-    iconBg: "bg-[var(--pp-info-soft)]",
-    iconColor: "text-[var(--pp-info)]",
-    ring: "",
-  },
-  success: {
-    iconBg: "bg-[var(--pp-success-soft)]",
-    iconColor: "text-[var(--pp-success-text)]",
-    ring: "",
-  },
-  warning: {
-    iconBg: "bg-[var(--pp-warning-soft)]",
-    iconColor: "text-[var(--pp-warning-text)]",
-    ring: "",
-  },
-  // Financeiro = gestão/dados → AZUL PETRÓLEO (paleta oficial), no lugar do
-  // dourado antigo (fora da paleta). Chip petróleo + linha superior petróleo +
-  // fundo levemente esverdeado-petróleo (~4,5%). Verde segue reservado a
-  // "confirmação/pronto" (sem ambiguidade); petróleo dá o tom institucional.
+const VARIANTES = {
+  neutral: { fundoIcone: "bg-[var(--pp-bg)]", corIcone: "text-[var(--pp-text-muted)]", borda: "" },
+  primary: { fundoIcone: "bg-[var(--pp-primary-soft)]", corIcone: "text-[var(--pp-primary-text)]", borda: "" },
+  info: { fundoIcone: "bg-[var(--pp-info-soft)]", corIcone: "text-[var(--pp-info)]", borda: "" },
+  success: { fundoIcone: "bg-[var(--pp-success-soft)]", corIcone: "text-[var(--pp-success-text)]", borda: "" },
+  warning: { fundoIcone: "bg-[var(--pp-warning-soft)]", corIcone: "text-[var(--pp-warning-text)]", borda: "" },
+  // Financeiro: chip petróleo + linha superior petróleo + fundo levemente
+  // petróleo (~4,5%). O verde segue reservado a "confirmação/pronto".
   financial: {
-    iconBg: "bg-[var(--op-nav-accent)]",
-    iconColor: "text-white",
-    ring: "border-t-2 border-t-[var(--op-nav-accent)]",
-    warmBg: "rgba(1, 46, 70, 0.045)",
+    fundoIcone: "bg-[var(--op-nav-accent)]",
+    corIcone: "text-white",
+    borda: "border-t-2 border-t-[var(--op-nav-accent)]",
+    fundoCard: "rgba(1, 46, 70, 0.045)",
   },
 };
+
+const CLASSE_CARD_BASE =
+  "group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
+const CLASSE_CARD_CLICAVEL =
+  "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]";
+
+function SetaDoCardClicavel() {
+  return (
+    <span aria-hidden="true" className="text-[var(--pp-text-muted)] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </span>
+  );
+}
 
 export default function OperationalMetricCard({
   title,
   value,
-  icon: Icon,
+  icon: Icone,
   variant = "neutral",
   description,
   loading = false,
   onClick,
 }) {
-  const v = VARIANTS[variant] || VARIANTS.neutral;
+  const estilo = VARIANTES[variant] || VARIANTES.neutral;
   const clicavel = typeof onClick === "function";
-  const Tag = clicavel ? "button" : "div";
+  const Elemento = clicavel ? "button" : "div";
 
   return (
-    <Tag
+    <Elemento
       type={clicavel ? "button" : undefined}
       onClick={clicavel ? onClick : undefined}
       aria-label={clicavel ? title : undefined}
-      className={`group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200 ${v.ring} ${
-        clicavel
-          ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]"
-          : ""
-      }`}
-      style={variant === "financial" ? { backgroundColor: v.warmBg } : undefined}
+      className={`${CLASSE_CARD_BASE} ${estilo.borda} ${clicavel ? CLASSE_CARD_CLICAVEL : ""}`}
+      style={variant === "financial" ? { backgroundColor: estilo.fundoCard } : undefined}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${v.iconBg}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${estilo.fundoIcone}`}>
           {loading ? (
             <Loader2 aria-hidden="true" size={17} className="animate-spin text-[var(--pp-text-muted)]" />
           ) : (
-            Icon && <Icon aria-hidden="true" size={17} className={v.iconColor} strokeWidth={2} />
+            Icone && <Icone aria-hidden="true" size={17} className={estilo.corIcone} strokeWidth={2} />
           )}
         </span>
-        {clicavel && (
-          <span aria-hidden="true" className="text-[var(--pp-text-muted)] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-          </span>
-        )}
+        {clicavel && <SetaDoCardClicavel />}
       </div>
 
       {loading ? (
@@ -107,6 +87,6 @@ export default function OperationalMetricCard({
           <p className="mt-0.5 text-xs leading-tight text-[var(--pp-text-body)]">{description}</p>
         )}
       </div>
-    </Tag>
+    </Elemento>
   );
 }

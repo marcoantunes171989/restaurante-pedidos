@@ -1,6 +1,11 @@
 // Cancelar um item da conta: pede a confirmação e, com o PIN do supervisor já conferido, retira,
 // registra na auditoria e deixa o item riscado na tela.
-import { alterarDaConta, dadosDoAutorizador } from "./pdvPainelCaixa";
+
+// Módulos do PDV
+import {
+  alterarDaConta,
+  dadosDoAutorizador,
+} from "./pdvPainelCaixa";
 
 /**
  * `pedir` abre a confirmação; `confirmar` roda depois do PIN. Quem tira o item de verdade é

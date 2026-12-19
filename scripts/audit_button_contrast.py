@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Auditoria/correção de contraste em botões do Pedido Prime.
+"""Auditoria e correção de contraste nos botões do Pedido Prime.
+
+Confere se o texto combina com o fundo: laranja pede texto petróleo, petróleo
+pede texto branco. Com `--fix`, reescreve os arquivos com o texto correto.
 
 Uso:
   python3 scripts/audit_button_contrast.py <raiz>
@@ -27,27 +30,30 @@ EXTENSOES = {".js", ".jsx", ".ts", ".tsx", ".css", ".scss", ".html", ".vue", ".s
 MAX_ACHADOS_NO_TEXTO = 40
 MAX_ARQUIVOS_ALTERADOS_NO_TEXTO = 40
 
-# Janela máxima (em caracteres) entre o fundo e o texto de uma mesma className;
-# classNames longos (flex/gap/min-w) escapavam de 120 caracteres.
+# Distância máxima (em caracteres) entre o fundo e o texto dentro de uma mesma
+# className; classNames longos (flex/gap/min-w) escapavam com 120 caracteres.
 JANELA = r"[^\n\"']{0,280}"
 FUNDO_LARANJA = r"bg-\[#F38525\](?!/)"
 FUNDO_PETROLEO = r"bg-\[#012E46\](?!/)"
 
 
 def _trocar_texto(nova_classe: str) -> Callable[[re.Match], str]:
-    """Correção de padrões com duas ordens possíveis (fundo antes ou depois do texto).
+    """Correção para padrões com duas ordens possíveis (fundo antes ou depois do texto).
 
-    Preserva o comportamento original: na ordem "texto antes do fundo" o resultado é
-    a nova classe + o texto antigo (o trecho do fundo, grupo 3, não é devolvido).
+    Na ordem "fundo antes do texto" mantém o fundo e põe a nova classe depois dele.
+    Na ordem "texto antes do fundo" o resultado é a nova classe seguida do grupo 2
+    (o trecho do fundo, grupo 3, não é devolvido).
     """
     def corrigir(achado: re.Match) -> str:
-        if achado.group(1) is not None:
-            return achado.group(1) + nova_classe
+        fundo_antes_do_texto = achado.group(1)
+        if fundo_antes_do_texto is not None:
+            return fundo_antes_do_texto + nova_classe
         return nova_classe + achado.group(2)
     return corrigir
 
 
 def _texto_petroleo_apos(achado: re.Match) -> str:
+    """Mantém o trecho antes do texto e troca o texto branco por petróleo."""
     return achado.group(1) + "text-[#012E46]"
 
 
@@ -117,27 +123,26 @@ DESCENDENTE_RX = re.compile(r"btn-laranja(?:-claro)?\s+\.text-white\b")
 
 
 def iter_files(raiz: Path) -> Iterator[Path]:
-    """Arquivos de código da árvore, sem as pastas de build/dependências."""
+    """Arquivos de código da árvore, pulando pastas de build e de dependências."""
     for caminho in raiz.rglob("*"):
-        if not caminho.is_file():
-            continue
-        if PASTAS_IGNORADAS.intersection(caminho.parts):
-            continue
-        if caminho.suffix.lower() in EXTENSOES:
+        eh_codigo = caminho.suffix.lower() in EXTENSOES
+        if caminho.is_file() and eh_codigo and not PASTAS_IGNORADAS.intersection(caminho.parts):
             yield caminho
 
 
 def deve_ignorar(padrao: dict, texto: str, achado: re.Match) -> bool:
     """O achado é um falso positivo (admin remapeia .btn-laranja para petróleo, etc.)?"""
-    # Contexto ampliado: o admin remapeia .btn-laranja → fill petróleo (texto branco correto).
-    contexto = texto[max(0, achado.start() - 280): achado.end() + 80]
-    skip_if = padrao.get("skip_if")
-    if skip_if and skip_if(contexto):
+    # Contexto ampliado: no admin o .btn-laranja vira fill petróleo (texto branco é o correto).
+    inicio_do_contexto = max(0, achado.start() - 280)
+    contexto = texto[inicio_do_contexto: achado.end() + 80]
+    condicao_de_pulo = padrao.get("skip_if")
+    if condicao_de_pulo and condicao_de_pulo(contexto):
         return True
     if DESCENDENTE_RX.search(achado.group(0)):
         return True
     no_admin = "pp-admin-module" in contexto
-    return no_admin and (padrao["id"].startswith("css-") or "btn-laranja" in padrao["id"])
+    padrao_de_botao_laranja = padrao["id"].startswith("css-") or "btn-laranja" in padrao["id"]
+    return no_admin and padrao_de_botao_laranja
 
 
 def audit_file(caminho: Path, fix: bool) -> list[dict]:
@@ -214,7 +219,7 @@ def imprimir_texto(relatorio: dict) -> None:
             print(f"  ~ {arquivo}")
     print()
     por_id = Counter(a["id"] for a in achados)
-    for id_padrao, quantidade in sorted(por_id.items(), key=lambda item: -item[1]):
+    for id_padrao, quantidade in sorted(por_id.items(), key=lambda par: -par[1]):
         print(f"  {quantidade:4d}  {id_padrao}")
     print()
     for a in achados[:MAX_ACHADOS_NO_TEXTO]:
@@ -227,11 +232,11 @@ def imprimir_texto(relatorio: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("root", nargs="?", default=".")
-    parser.add_argument("--fix", action="store_true")
-    parser.add_argument("--format", choices=("text", "json"), default="text")
-    args = parser.parse_args(argv)
+    interpretador = argparse.ArgumentParser()
+    interpretador.add_argument("root", nargs="?", default=".")
+    interpretador.add_argument("--fix", action="store_true")
+    interpretador.add_argument("--format", choices=("text", "json"), default="text")
+    args = interpretador.parse_args(argv)
 
     raiz = Path(args.root).resolve()
     achados, alterados = varrer(raiz, args.fix)

@@ -17,19 +17,20 @@ import {
 import { problemasParaExecutorProd } from "./migration-sql-prod.js";
 import { desligarManutencaoProd } from "./release-prod-manutencao.js";
 
-export const DATABASE_STATUS = {
-  automation: "blocked",
-  reason: "PROD_MIGRATION_BASELINE_UNTRUSTED",
-};
+// Estado da automação de banco informado ao painel: bloqueada enquanto a base de
+// migrations do PROD não for confiável.
+export const DATABASE_STATUS = { automation: "blocked", reason: "PROD_MIGRATION_BASELINE_UNTRUSTED" };
 
 export const PRODUCTION_WORKFLOW = "vercel-production-deploy.yml";
 export const WORKFLOW_CONFIRMATION = "DEPLOY-PROD";
 export const DISPLAY_TIMEZONE = "America/Sao_Paulo";
 export const MIN_SCHEDULE_LEAD_MS = 5 * 60_000;
+// Hash de commit completo: 40 caracteres hexadecimais em minúsculas.
 export const SHA_RE = /^[0-9a-f]{40}$/;
 
 const DONO_DO_REPOSITORIO = "marcoantunes171989";
 const NOME_DO_REPOSITORIO = "restaurante-pedidos";
+// Fluxo de publicação: a homologação (head) avança sobre a main (base, a produção).
 export const GITHUB_BASE_BRANCH = "main";
 export const GITHUB_HEAD_BRANCH = "homologacao";
 const URL_API_GITHUB = "https://api.github.com";
@@ -72,6 +73,12 @@ async function lerCorpoDoGithub(resposta) {
   }
 }
 
+const CABECALHOS_FIXOS_DO_GITHUB = {
+  Accept: "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+  "User-Agent": "PedidoPrime-Releases/1.0",
+};
+
 // Chamada à API do GitHub com prazo máximo. Nunca lança: a falha vem como
 // { ok: false, status: 0, timeout } ou { ok: false, status: 0, networkError }.
 async function chamarGithub(caminho, { token, method = "GET", body } = {}) {
@@ -79,12 +86,7 @@ async function chamarGithub(caminho, { token, method = "GET", body } = {}) {
   const relogio = setTimeout(() => controle.abort(), PRAZO_GITHUB_MS);
   try {
     const comCorpo = body !== undefined;
-    const cabecalhos = {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "PedidoPrime-Releases/1.0",
-    };
+    const cabecalhos = { Authorization: `Bearer ${token}`, ...CABECALHOS_FIXOS_DO_GITHUB };
     if (comCorpo) cabecalhos["Content-Type"] = "application/json";
 
     const resposta = await fetch(`${URL_API_GITHUB}${caminho}`, {
@@ -96,8 +98,8 @@ async function chamarGithub(caminho, { token, method = "GET", body } = {}) {
     const { body: corpo, parseError } = await lerCorpoDoGithub(resposta);
     return { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
   } catch (erro) {
-    if (erro?.name === "AbortError") return { ok: false, status: 0, timeout: true };
-    return { ok: false, status: 0, networkError: true };
+    const falha = { ok: false, status: 0 };
+    return erro?.name === "AbortError" ? { ...falha, timeout: true } : { ...falha, networkError: true };
   } finally {
     clearTimeout(relogio);
   }
@@ -347,16 +349,19 @@ function resumirCommit(commit) {
   };
 }
 
+const cabecalhoDoPreflight = () => ({ ok: true, action: "preflight" });
+const pontaDoFluxo = (branch, sha) => ({ branch, sha });
+const rodapeDoPreflight = () => ({ database: DATABASE_STATUS, generatedAt: new Date().toISOString() });
+
 const comparacaoVazia = () => ({ ahead: null, behind: null, fastForward: false, status: "UNKNOWN" });
 
 // Preflight para quando o GitHub não responde direito: nunca libera publicação.
 function preflightBloqueado({ requestedTargetSha, blockers }) {
   return {
-    ok: true,
-    action: "preflight",
+    ...cabecalhoDoPreflight(),
     releaseReady: false,
-    source: { branch: GITHUB_HEAD_BRANCH, sha: null },
-    destination: { branch: GITHUB_BASE_BRANCH, sha: null },
+    source: pontaDoFluxo(GITHUB_HEAD_BRANCH, null),
+    destination: pontaDoFluxo(GITHUB_BASE_BRANCH, null),
     compare: comparacaoVazia(),
     targetSha: null,
     requestedTargetSha: requestedTargetSha || null,
@@ -364,8 +369,7 @@ function preflightBloqueado({ requestedTargetSha, blockers }) {
     filesChanged: 0,
     migrations: [],
     blockers,
-    database: DATABASE_STATUS,
-    generatedAt: new Date().toISOString(),
+    ...rodapeDoPreflight(),
   };
 }
 
@@ -423,11 +427,10 @@ export async function runPreflight(requestedTargetSha) {
   }
 
   return {
-    ok: true,
-    action: "preflight",
+    ...cabecalhoDoPreflight(),
     releaseReady: bloqueios.length === 0 && avancoDireto && hashHml !== hashMain,
-    source: { branch: GITHUB_HEAD_BRANCH, sha: hashHml },
-    destination: { branch: GITHUB_BASE_BRANCH, sha: hashMain },
+    source: pontaDoFluxo(GITHUB_HEAD_BRANCH, hashHml),
+    destination: pontaDoFluxo(GITHUB_BASE_BRANCH, hashMain),
     compare: {
       ahead: aFrente,
       behind: atras,
@@ -440,8 +443,7 @@ export async function runPreflight(requestedTargetSha) {
     filesChanged: arquivos.length,
     migrations: await anotarEscopoDasMigrations(extrairMigrations(arquivos), hashHml),
     blockers: bloqueios,
-    database: DATABASE_STATUS,
-    generatedAt: new Date().toISOString(),
+    ...rodapeDoPreflight(),
   };
 }
 
@@ -547,21 +549,37 @@ export async function findReleaseByRequestId(token, releaseId) {
   return { ok: true, run: achada || null };
 }
 
+// Entradas do workflow de produção: o que publicar, a base esperada, a confirmação
+// fixa e o id da publicação (usado depois para achar a execução).
+const entradasDoWorkflow = ({ targetSha, baseSha, releaseId }) => ({
+  release_sha: targetSha,
+  base_sha: baseSha,
+  confirmation: WORKFLOW_CONFIRMATION,
+  request_id: releaseId,
+});
+
 export async function dispatchProductionRelease({ token, targetSha, baseSha, releaseId }) {
   return chamarGithub(`${CAMINHO_WORKFLOW}/dispatches`, {
     token,
     method: "POST",
-    body: {
-      ref: GITHUB_BASE_BRANCH,
-      inputs: {
-        release_sha: targetSha,
-        base_sha: baseSha,
-        confirmation: WORKFLOW_CONFIRMATION,
-        request_id: releaseId,
-      },
-    },
+    body: { ref: GITHUB_BASE_BRANCH, inputs: entradasDoWorkflow({ targetSha, baseSha, releaseId }) },
   });
 }
+
+// Falha do disparo: o código serve de erro e de status.
+const falhaDeDisparo = (codigo) => ({ ok: false, error: codigo, status: codigo });
+
+// Disparo bem-sucedido (ou já feito antes), com a execução do GitHub se ela for conhecida.
+const disparoRegistrado = (status, { releaseId, baseSha, targetSha }, execucao) => ({
+  ok: true,
+  status,
+  releaseId,
+  baseSha,
+  targetSha,
+  workflowRunId: execucao?.id ?? null,
+  ...identidadeDaExecucao(execucao),
+  workflow: PRODUCTION_WORKFLOW,
+});
 
 const statusIndisponivel = () => ({
   ok: false,
@@ -574,24 +592,13 @@ const statusIndisponivel = () => ({
 // ALREADY_DISPATCHED.
 async function dispararNovaPublicacao({ targetSha, baseSha, releaseId, idempotent }) {
   const token = tokenDePublicacao();
-  if (!token) {
-    return { ok: false, error: "GITHUB_RELEASE_UNAVAILABLE", status: "GITHUB_RELEASE_UNAVAILABLE" };
-  }
+  if (!token) return falhaDeDisparo("GITHUB_RELEASE_UNAVAILABLE");
 
   if (idempotent) {
     const existente = await findReleaseByRequestId(token, releaseId);
     if (!existente.ok) return statusIndisponivel();
     if (existente.run) {
-      return {
-        ok: true,
-        status: "ALREADY_DISPATCHED",
-        releaseId,
-        baseSha,
-        targetSha,
-        workflowRunId: existente.run.id ?? null,
-        ...identidadeDaExecucao(existente.run),
-        workflow: PRODUCTION_WORKFLOW,
-      };
+      return disparoRegistrado("ALREADY_DISPATCHED", { releaseId, baseSha, targetSha }, existente.run);
     }
   }
 
@@ -603,24 +610,13 @@ async function dispararNovaPublicacao({ targetSha, baseSha, releaseId, idempoten
 
   const disparo = await dispatchProductionRelease({ token, targetSha, baseSha, releaseId });
   const disparoAceito = disparo.ok && disparo.status === 204 && !disparo.parseError;
-  if (!disparoAceito) {
-    return { ok: false, error: "WORKFLOW_DISPATCH_FAILED", status: "WORKFLOW_DISPATCH_FAILED" };
-  }
+  if (!disparoAceito) return falhaDeDisparo("WORKFLOW_DISPATCH_FAILED");
 
   // O disparo responde 204 sem id: acha a execução recém-criada pelo request_id.
   const procura = await findReleaseByRequestId(token, releaseId);
   const execucaoCriada = procura.ok && procura.run?.id ? procura.run : null;
 
-  return {
-    ok: true,
-    status: "DISPATCHED",
-    releaseId,
-    baseSha,
-    targetSha,
-    workflowRunId: execucaoCriada?.id ?? null,
-    ...identidadeDaExecucao(execucaoCriada),
-    workflow: PRODUCTION_WORKFLOW,
-  };
+  return disparoRegistrado("DISPATCHED", { releaseId, baseSha, targetSha }, execucaoCriada);
 }
 
 // ───────────── sincronia com o GitHub ─────────────

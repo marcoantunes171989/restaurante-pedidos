@@ -1,16 +1,33 @@
 // Janelas do caixa: incluir produto, cliente, transferir, juntar e separar mesas, histórico e observações.
 // Todas usam a janela central do sistema (components/ModalCentral.jsx): título e ações fixos, só o
 // conteúdo rola, tela cheia no celular e Esc fecha a do topo.
+
+// Pacotes externos
 import { useState } from "react";
-import { BadgeCheck, Search } from "lucide-react";
+import {
+  BadgeCheck,
+  Search,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import ModalCentral from "../../components/ModalCentral.jsx";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import { situacaoComanda } from "../../lib/comandaCadastro";
-import { formatCurrency, MESA_STATUS_META, normalizarComanda, numeroMesaDe, orderTotal, produtoPorPeso, rotuloMesa } from "./pdvHelpers";
 
-const doisDigitos = (n) => String(n).padStart(2, "0");
-const soDigitos = (v) => String(v || "").replace(/\D/g, "");
-const valorDaLinha = (it) => (Number(it.price) || 0) * (Number(it.quantity) || 0);
+// Módulos do PDV
+import {
+  formatCurrency,
+  MESA_STATUS_META,
+  normalizarComanda,
+  numeroMesaDe,
+  orderTotal,
+  produtoPorPeso,
+  rotuloMesa,
+} from "./pdvHelpers";
+
+const doisDigitosComZero = (n) => String(n).padStart(2, "0");
+const apenasDigitos = (v) => String(v || "").replace(/\D/g, "");
+const totalDaLinha = (it) => (Number(it.price) || 0) * (Number(it.quantity) || 0);
 
 // ── Peças comuns ─────────────────────────────────────────────
 
@@ -47,9 +64,9 @@ const Destaque = ({ children }) => (
 
 const disponivel = (p) => p.active !== false && p.disponivelHoje !== false;
 const precoDe = (p) => (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0);
-const contem = (texto, termo) => String(texto || "").toLowerCase().includes(termo);
+const contem = (texto, termoNormalizado) => String(texto || "").toLowerCase().includes(termoNormalizado);
 
-/** "2*0401" ou "3*Burger": quantidade direto pelo código do produto ou pelo nome. */
+/** "2*0401" ou "3*Burger": quantidade direto pelo código do produto ou pelo nomeDigitado. */
 function lerAtalhoDeQuantidade(digitado, produtos) {
   const partes = /^(\d+)\s*\*\s*(.+)$/.exec(String(digitado || "").trim());
   if (!partes) return null;
@@ -60,20 +77,20 @@ function lerAtalhoDeQuantidade(digitado, produtos) {
   return produto ? { produto, quantidade: Math.max(1, parseInt(partes[1], 10) || 1) } : null;
 }
 
-function CampoDaComanda({ aviso, comanda, onComanda, situacao, codigo, prefixoLoja }) {
+function CampoDaComanda({ aviso: avisoDaTela, comanda, onComanda, situacao, codigo, prefixoLoja }) {
   // Só acusa erro depois que o operador saiu do campo ou deu Enter.
   const [conferida, setConferida] = useState(false);
   const digitou = !!comanda;
   return (
     <div className="mb-3 space-y-2">
-      <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5 text-sm font-semibold text-[#012E46]">{aviso}</p>
+      <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5 text-sm font-semibold text-[#012E46]">{avisoDaTela}</p>
       <label className="block">
         <span className={ROTULO}>Comanda do cliente{prefixoLoja ? ` (${prefixoLoja}-…)` : ""}</span>
         <input
           value={comanda}
-          onChange={(e) => { onComanda(e.target.value.toUpperCase().replace(/\s+/g, "")); setConferida(false); }}
+          onChange={(evento) => { onComanda(evento.target.value.toUpperCase().replace(/\s+/g, "")); setConferida(false); }}
           onBlur={() => setConferida(true)}
-          onKeyDown={(e) => { if (e.key === "Enter") setConferida(true); }}
+          onKeyDown={(evento) => { if (evento.key === "Enter") setConferida(true); }}
           aria-invalid={conferida && digitou && !situacao.ok}
           data-testid="modal-comanda-campo"
           placeholder={`Número ou ${prefixoLoja || "CMD"}-000001`}
@@ -137,47 +154,47 @@ export function ModalIncluirProduto({
   // Produto vendido por peso: em vez de lançar 1 unidade, abre a pesagem (o peso vem só da balança).
   onPesarProduto,
 }) {
-  const [busca, setBusca] = useState("");
+  const [termoBusca, definirTermoBusca] = useState("");
   const [comanda, setComanda] = useState(comandaInicial);
-  const [aguardandoPontos, setAguardandoPontos] = useState(null); // { produto, quantidade }
+  const [produtoAguardandoPontos, definirProdutoAguardandoPontos] = useState(null); // { produto, quantidade }
 
   const codigo = normalizarComanda(comanda, prefixoLoja, { comandas: comandasRegistradas, lojaId });
   const situacao = situacaoComanda(codigo, { comandas: comandasRegistradas, lojaId, prefixoLoja });
-  const travado = exigeComanda && !situacao.ok;
-  const apagado = travado ? "pointer-events-none opacity-45" : "";
+  const travadoPelaComanda = exigeComanda && !situacao.ok;
+  const classeDeBloqueio = travadoPelaComanda ? "pointer-events-none opacity-45" : "";
 
-  const disponiveis = (products || []).filter(disponivel);
-  const termo = busca.trim().toLowerCase();
-  const lista = disponiveis
-    .filter((p) => !termo || contem(p.name, termo) || contem(p.category, termo))
+  const produtosDisponiveis = (products || []).filter(disponivel);
+  const termoNormalizado = termoBusca.trim().toLowerCase();
+  const produtosListados = produtosDisponiveis
+    .filter((p) => !termoNormalizado || contem(p.name, termoNormalizado) || contem(p.category, termoNormalizado))
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
 
   const incluir = (produto, quantidade, pontuar) => onIncluir?.(produto, { comanda: codigo, pontuar, quantidade });
 
   function escolher(produto, quantidade = 1) {
-    if (travado) return;
+    if (travadoPelaComanda) return;
     if (produtoPorPeso(produto)) onPesarProduto?.(produto, { comanda: codigo });
-    else if (fidelidadeAtiva && !clienteIdentificado) setAguardandoPontos({ produto, quantidade });
+    else if (fidelidadeAtiva && !clienteIdentificado) definirProdutoAguardandoPontos({ produto, quantidade });
     else incluir(produto, quantidade, false);
   }
 
-  function enviarBusca(e) {
-    e.preventDefault();
-    const atalho = lerAtalhoDeQuantidade(busca, disponiveis);
+  function enviarBusca(evento) {
+    evento.preventDefault();
+    const atalho = lerAtalhoDeQuantidade(termoBusca, produtosDisponiveis);
     if (!atalho) return;
     escolher(atalho.produto, atalho.quantidade);
-    setBusca("");
+    definirTermoBusca("");
   }
 
   function responderPontos(pontuar) {
-    const { produto, quantidade } = aguardandoPontos;
-    setAguardandoPontos(null);
+    const { produto, quantidade } = produtoAguardandoPontos;
+    definirProdutoAguardandoPontos(null);
     incluir(produto, quantidade, pontuar);
   }
 
-  if (aguardandoPontos) {
+  if (produtoAguardandoPontos) {
     return (
-      <Janela titulo="Pontuar nesta compra?" subtitulo={aguardandoPontos.produto.name} onFechar={onFechar}
+      <Janela titulo="Pontuar nesta compra?" subtitulo={produtoAguardandoPontos.produto.name} onFechar={onFechar}
         acoes={(<>
           <Botao tipo="principal" disabled={processando} onClick={() => responderPontos(true)}>Sim, identificar</Botao>
           <Botao disabled={processando} onClick={() => responderPontos(false)}>Continuar sem pontos</Botao>
@@ -191,8 +208,8 @@ export function ModalIncluirProduto({
 
   return (
     <Janela
-      titulo={tituloPersonalizado || "Incluir produto"}
       subtitulo={subtituloPersonalizado || (exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha")}
+      titulo={tituloPersonalizado || "Incluir produto"}
       onFechar={onFechar}
     >
       {exigeComanda && (
@@ -203,13 +220,13 @@ export function ModalIncluirProduto({
       )}
 
       <form onSubmit={enviarBusca}>
-        <label className={`relative mb-1 block ${apagado}`}>
+        <label className={`relative mb-1 block ${classeDeBloqueio}`}>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
           <input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
+            value={termoBusca}
+            onChange={(evento) => definirTermoBusca(evento.target.value)}
             placeholder="Buscar produto… ou QTD*código (ex.: 2*0401)"
-            disabled={travado}
+            disabled={travadoPelaComanda}
             data-testid="campo-produto-busca"
             className={`${CAMPO} bg-white pl-10 disabled:cursor-not-allowed`}
             autoFocus={!exigeComanda}
@@ -219,11 +236,11 @@ export function ModalIncluirProduto({
       <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
         Dica: digite <span className="font-mono font-semibold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
       </p>
-      <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${apagado}`}>
-        {lista.map((produto) => (
-          <ProdutoDaLista key={produto.id} produto={produto} desabilitado={processando || travado} aoEscolher={() => escolher(produto)} />
+      <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${classeDeBloqueio}`}>
+        {produtosListados.map((produto) => (
+          <ProdutoDaLista key={produto.id} aoEscolher={() => escolher(produto)} desabilitado={processando || travadoPelaComanda} produto={produto} />
         ))}
-        {lista.length === 0 && <li><Vazio className="px-3 py-8">Nenhum produto encontrado.</Vazio></li>}
+        {produtosListados.length === 0 && <li><Vazio className="px-3 py-8">Nenhum produto encontrado.</Vazio></li>}
       </ul>
     </Janela>
   );
@@ -233,7 +250,7 @@ export function ModalIncluirProduto({
 
 /** (DD) NNNNN-NNNN conforme os dígitos vão entrando. */
 function telefoneFormatado(digitos) {
-  const d = soDigitos(digitos).slice(0, 11);
+  const d = apenasDigitos(digitos).slice(0, 11);
   if (d.length <= 2) return d;
   const resto = d.slice(2);
   const corte = d.length <= 10 ? 4 : 5;
@@ -243,25 +260,25 @@ function telefoneFormatado(digitos) {
 
 /** Incluir ou trocar cliente e telefone no momento da compra. */
 export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, salvando }) {
-  const [nome, setNome] = useState(cliente || "");
-  const [tel, setTel] = useState(telefone || "");
-  const vazio = !nome.trim() && !tel;
+  const [nomeDigitado, definirNomeDigitado] = useState(cliente || "");
+  const [telefoneDigitado, definirTelefoneDigitado] = useState(telefone || "");
+  const vazio = !nomeDigitado.trim() && !telefoneDigitado;
   return (
     <Janela titulo="Cliente da compra" subtitulo="Inclua ou altere nome e telefone" onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
         <Botao tipo="principal" disabled={salvando || vazio}
-          onClick={() => onSalvar?.({ customer: nome.trim(), clienteTelefone: soDigitos(tel) })}>
+          onClick={() => onSalvar?.({ customer: nomeDigitado.trim(), clienteTelefone: apenasDigitos(telefoneDigitado) })}>
           {salvando ? "Salvando…" : "Salvar"}
         </Botao>
       </>)}>
       <label className="mb-3 block">
         <span className={ROTULO}>Nome</span>
-        <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do cliente" className={CAMPO} autoFocus />
+        <input value={nomeDigitado} onChange={(evento) => definirNomeDigitado(evento.target.value)} placeholder="Nome do cliente" className={CAMPO} autoFocus />
       </label>
       <label className="block">
         <span className={ROTULO}>Telefone</span>
-        <input value={telefoneFormatado(tel)} onChange={(e) => setTel(soDigitos(e.target.value).slice(0, 11))}
+        <input value={telefoneFormatado(telefoneDigitado)} onChange={(evento) => definirTelefoneDigitado(apenasDigitos(evento.target.value).slice(0, 11))}
           placeholder="(00) 00000-0000" inputMode="tel" className={`${CAMPO} tabular-nums`} />
       </label>
     </Janela>
@@ -288,7 +305,7 @@ const corDaMesa = (marcada, situacao) => {
   return marcada ? MARCADA : `${meta.border} ${meta.card} ${meta.texto}`;
 };
 
-/** Legenda só com o que existe na lista (sem "Ocupada" quando nenhuma mesa está ocupada). */
+/** Legenda só com o que existe na produtosListados (sem "Ocupada" quando nenhuma mesa está ocupada). */
 function LegendaMesas({ temLivre, temOcupada }) {
   const itens = [
     temLivre && ["Disponível", "bg-[#2F9E52]", "text-[#1F7A3D]"],
@@ -306,26 +323,26 @@ function LegendaMesas({ temLivre, temOcupada }) {
   );
 }
 
-function GradeDeDestino({ opcoes, destino, onEscolher, semMesas }) {
+function GradeDeDestino({ opcoes: mesasOpcoes, destino: mesaDestino, onEscolher, semMesas }) {
   return (
     <>
-      <LegendaMesas temLivre={opcoes.some((o) => !o.ocupada)} temOcupada={opcoes.some((o) => o.ocupada)} />
+      <LegendaMesas temLivre={mesasOpcoes.some((o) => !o.ocupada)} temOcupada={mesasOpcoes.some((o) => o.ocupada)} />
       <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-        {opcoes.map(({ n, ocupada, label }) => (
+        {mesasOpcoes.map(({ n, ocupada, label }) => (
           <button
             key={n}
             type="button"
             onClick={() => onEscolher(label)}
-            aria-pressed={destino === label}
+            aria-pressed={mesaDestino === label}
             title={ocupada ? "Ocupada" : "Disponível"}
-            aria-label={`Mesa ${doisDigitos(n)} — ${ocupada ? "ocupada" : "disponível"}`}
-            className={`min-h-12 rounded-lg border px-1 text-[13px] font-semibold transition ${corDaMesa(destino === label, ocupada ? "ocupada" : "livre")}`}
+            aria-label={`Mesa ${doisDigitosComZero(n)} — ${ocupada ? "ocupada" : "disponível"}`}
+            className={`min-h-12 rounded-lg border px-1 text-[13px] font-semibold transition ${corDaMesa(mesaDestino === label, ocupada ? "ocupada" : "livre")}`}
           >
-            {doisDigitos(n)}
+            {doisDigitosComZero(n)}
             <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{ocupada ? "Ocupada" : "Disponível"}</span>
           </button>
         ))}
-        {opcoes.length === 0 && <Vazio className="col-span-full">{semMesas}</Vazio>}
+        {mesasOpcoes.length === 0 && <Vazio className="col-span-full">{semMesas}</Vazio>}
       </div>
     </>
   );
@@ -333,17 +350,17 @@ function GradeDeDestino({ opcoes, destino, onEscolher, semMesas }) {
 
 /** Transferir todos os pedidos da conta para outra mesa. */
 export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [], onConfirmar, onFechar, processando }) {
-  const [destino, setDestino] = useState("");
-  const [confirmando, setConfirmando] = useState(false);
-  const opcoes = mesasDestino(mesas, mesasOcupadas, mesaAtual);
-  const ocupada = opcoes.find((o) => o.label === destino)?.ocupada;
+  const [mesaDestino, definirMesaDestino] = useState("");
+  const [emConfirmacao, definirEmConfirmacao] = useState(false);
+  const mesasOpcoes = mesasDestino(mesas, mesasOcupadas, mesaAtual);
+  const ocupada = mesasOpcoes.find((o) => o.label === mesaDestino)?.ocupada;
 
-  if (confirmando) {
+  if (emConfirmacao) {
     return (
-      <Janela titulo="Confirmar transferência" subtitulo={`De ${mesaAtual || "—"} para ${destino}`} onFechar={onFechar}
+      <Janela titulo="Confirmar transferência" subtitulo={`De ${mesaAtual || "—"} para ${mesaDestino}`} onFechar={onFechar}
         acoes={(<>
-          <Botao onClick={() => setConfirmando(false)}>Voltar</Botao>
-          <Botao tipo="principal" disabled={processando} onClick={() => onConfirmar?.(destino)}>
+          <Botao onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
+          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.(mesaDestino)}>
             {processando ? "Transferindo…" : "Confirmar"}
           </Botao>
         </>)}>
@@ -354,26 +371,26 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
   }
 
   return (
-    <Janela titulo="Transferir mesa" subtitulo={`De ${mesaAtual || "—"} para ${destino || "…"}`} onFechar={onFechar}
+    <Janela titulo="Transferir mesa" subtitulo={`De ${mesaAtual || "—"} para ${mesaDestino || "…"}`} onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao tipo="principal" disabled={!destino || processando} onClick={() => setConfirmando(true)}>Transferir</Botao>
+        <Botao disabled={!mesaDestino || processando} tipo="principal" onClick={() => definirEmConfirmacao(true)}>Transferir</Botao>
       </>)}>
-      <GradeDeDestino opcoes={opcoes} destino={destino} onEscolher={setDestino} semMesas="Nenhuma mesa cadastrada para transferir." />
+      <GradeDeDestino destino={mesaDestino} opcoes={mesasOpcoes} semMesas="Nenhuma mesa cadastrada para transferir." onEscolher={definirMesaDestino} />
     </Janela>
   );
 }
 
 /** "Mesa 05", "Mesa 05 e Mesa 09", "Mesa 05, Mesa 07 e Mesa 09". */
-function listaDeMesas(nomes) {
-  if (nomes.length <= 1) return nomes[0] || "";
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
+function listaDeMesas(nomesDasMesas) {
+  if (nomesDasMesas.length <= 1) return nomesDasMesas[0] || "";
+  return `${nomesDasMesas.slice(0, -1).join(", ")} e ${nomesDasMesas.at(-1)}`;
 }
 
-function ResumoDaJuntada({ quantidade, soma, totalFinal }) {
+function ResumoDaJuntada({ quantidade, soma: somaDasMesas, totalFinal }) {
   return (
     <p className="mt-2 text-[13px] font-semibold text-[var(--pp-text-body)]" data-testid="juntar-resumo">
-      {quantidade} {quantidade === 1 ? "mesa" : "mesas"} · + {formatCurrency(soma)} → conta fica {formatCurrency(totalFinal)}
+      {quantidade} {quantidade === 1 ? "mesa" : "mesas"} · + {formatCurrency(somaDasMesas)} → conta fica {formatCurrency(totalFinal)}
     </p>
   );
 }
@@ -390,7 +407,7 @@ function CartaoParaJuntar({ conta, marcada, onAlternar }) {
       aria-label={`${conta.mesa} — ${formatCurrency(conta.total)}${conta.bloqueio ? ` — ${conta.bloqueio}` : ""}`}
       className={`min-h-12 rounded-lg border px-1 py-1 text-center transition disabled:cursor-not-allowed disabled:opacity-45 ${corDaMesa(marcada, "ocupada")}`}
     >
-      <span className="block text-[13px] font-semibold">{n != null ? doisDigitos(n) : conta.mesa}{marcada ? " ✓" : ""}</span>
+      <span className="block text-[13px] font-semibold">{n != null ? doisDigitosComZero(n) : conta.mesa}{marcada ? " ✓" : ""}</span>
       <span className="block text-[11px] font-semibold tabular-nums opacity-80">{formatCurrency(conta.total)}</span>
     </button>
   );
@@ -405,25 +422,25 @@ function CartaoParaJuntar({ conta, marcada, onAlternar }) {
  * candidatas: [{ key, mesa, total, comandas, bloqueio }] — `bloqueio` é o motivo (texto) ou null.
  */
 export function ModalJuntarMesas({ mesaAtual, comandasAtuais = [], totalAtual = 0, candidatas = [], onConfirmar, onFechar, processando }) {
-  const [marcadas, setMarcadas] = useState([]);
-  const [confirmando, setConfirmando] = useState(false);
-  const escolhidas = candidatas.filter((c) => marcadas.includes(c.key));
-  const nomes = escolhidas.map((c) => c.mesa);
-  const soma = escolhidas.reduce((s, c) => s + (Number(c.total) || 0), 0);
-  const outraComanda = escolhidas.find((c) => (c.comandas || []).some((x) => x && !comandasAtuais.includes(x)));
-  const bloqueada = candidatas.find((c) => c.bloqueio);
+  const [mesasMarcadas, definirMesasMarcadas] = useState([]);
+  const [emConfirmacao, definirEmConfirmacao] = useState(false);
+  const mesasEscolhidas = candidatas.filter((c) => mesasMarcadas.includes(c.key));
+  const nomesDasMesas = mesasEscolhidas.map((c) => c.mesa);
+  const somaDasMesas = mesasEscolhidas.reduce((s, c) => s + (Number(c.total) || 0), 0);
+  const mesaComOutraComanda = mesasEscolhidas.find((c) => (c.comandas || []).some((x) => x && !comandasAtuais.includes(x)));
+  const mesaBloqueada = candidatas.find((c) => c.bloqueio);
 
   function alternar(conta) {
     if (conta.bloqueio || processando) return;
-    setMarcadas((cur) => (cur.includes(conta.key) ? cur.filter((k) => k !== conta.key) : [...cur, conta.key]));
+    definirMesasMarcadas((cur) => (cur.includes(conta.key) ? cur.filter((k) => k !== conta.key) : [...cur, conta.key]));
   }
 
-  if (confirmando && escolhidas.length > 0) {
+  if (emConfirmacao && mesasEscolhidas.length > 0) {
     return (
-      <Janela titulo="Confirmar" subtitulo={`${listaDeMesas(nomes)} ${nomes.length > 1 ? "passam" : "passa"} para ${mesaAtual || "a mesa"}`} onFechar={onFechar}
+      <Janela titulo="Confirmar" subtitulo={`${listaDeMesas(nomesDasMesas)} ${nomesDasMesas.length > 1 ? "passam" : "passa"} para ${mesaAtual || "a mesa"}`} onFechar={onFechar}
         acoes={(<>
-          <Botao disabled={processando} onClick={() => setConfirmando(false)}>Voltar</Botao>
-          <Botao tipo="principal" disabled={processando} data-testid="juntar-confirmar" onClick={() => onConfirmar?.(marcadas)}>
+          <Botao disabled={processando} onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
+          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.(mesasMarcadas)} data-testid="juntar-confirmar">
             {processando ? "Juntando…" : "Confirmar"}
           </Botao>
         </>)}>
@@ -436,29 +453,29 @@ export function ModalJuntarMesas({ mesaAtual, comandasAtuais = [], totalAtual = 
     <Janela titulo="Juntar mesas" subtitulo={`À ${mesaAtual || "mesa"} · traga as ocupadas`} onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao tipo="principal" disabled={escolhidas.length === 0 || processando} data-testid="juntar-continuar" onClick={() => setConfirmando(true)}>
-          {escolhidas.length > 1 ? `Juntar ${escolhidas.length} mesas` : "Juntar"}
+        <Botao disabled={mesasEscolhidas.length === 0 || processando} tipo="principal" onClick={() => definirEmConfirmacao(true)} data-testid="juntar-continuar">
+          {mesasEscolhidas.length > 1 ? `Juntar ${mesasEscolhidas.length} mesas` : "Juntar"}
         </Botao>
       </>)}>
       <LegendaMesas temOcupada />
       {candidatas.length === 0 ? <Vazio>Não há outras mesas ocupadas.</Vazio> : (
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-          {candidatas.map((c) => <CartaoParaJuntar key={c.key} conta={c} marcada={marcadas.includes(c.key)} onAlternar={() => alternar(c)} />)}
+          {candidatas.map((c) => <CartaoParaJuntar key={c.key} conta={c} marcada={mesasMarcadas.includes(c.key)} onAlternar={() => alternar(c)} />)}
         </div>
       )}
-      {escolhidas.length > 0 && <ResumoDaJuntada quantidade={escolhidas.length} soma={soma} totalFinal={(Number(totalAtual) || 0) + soma} />}
-      {outraComanda && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{outraComanda.mesa} tem outra comanda: ela continua no pedido.</p>}
-      {bloqueada && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{bloqueada.mesa}: {bloqueada.bloqueio}</p>}
+      {mesasEscolhidas.length > 0 && <ResumoDaJuntada quantidade={mesasEscolhidas.length} soma={somaDasMesas} totalFinal={(Number(totalAtual) || 0) + somaDasMesas} />}
+      {mesaComOutraComanda && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{mesaComOutraComanda.mesa} tem outra comanda: ela continua no pedido.</p>}
+      {mesaBloqueada && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{mesaBloqueada.mesa}: {mesaBloqueada.bloqueio}</p>}
     </Janela>
   );
 }
 
 // ── Separar itens ────────────────────────────────────────────
 
-function oQueFalta(escolhidos, total, destino) {
-  if (!escolhidos) return "Selecione ao menos um produto para separar.";
-  if (escolhidos >= total) return "Não é possível separar todos os itens. Use Transferir mesa para mover a conta inteira.";
-  if (!destino) return "Escolha a mesa destino.";
+function oQueFalta(itensEscolhidos, total, mesaDestino) {
+  if (!itensEscolhidos) return "Selecione ao menos um produto para separar.";
+  if (itensEscolhidos >= total) return "Não é possível separar todos os itens. Use Transferir mesa para mover a conta inteira.";
+  if (!mesaDestino) return "Escolha a mesa destino.";
   return "";
 }
 
@@ -470,55 +487,55 @@ function LinhaDeItem({ item, marcado, onAlternar }) {
         {item.quantity}x
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{item.name}</span>
-      <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valorDaLinha(item))}</span>
+      <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalDaLinha(item))}</span>
     </button>
   );
 }
 
 /**
  * Separar itens: move a seleção para outra mesa (conta existente ou nova).
- * Regras: ao menos 1 item; não pode separar todos; destino obrigatório; confirmação.
+ * Regras: ao menos 1 item; não pode separar todos; mesaDestino obrigatório; confirmação.
  */
 export function ModalSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcupadas = [], onConfirmar, onFechar, processando }) {
-  const [marcados, setMarcados] = useState([]);
-  const [destino, setDestino] = useState("");
-  const [confirmando, setConfirmando] = useState(false);
-  const [aviso, setAviso] = useState("");
-  const opcoes = mesasDestino(mesas, mesasOcupadas, mesaAtual);
-  const escolhidos = itens.filter((it) => marcados.includes(it.key));
+  const [itensMarcados, definirItensMarcados] = useState([]);
+  const [mesaDestino, definirMesaDestino] = useState("");
+  const [emConfirmacao, definirEmConfirmacao] = useState(false);
+  const [avisoDaTela, definirAvisoDaTela] = useState("");
+  const mesasOpcoes = mesasDestino(mesas, mesasOcupadas, mesaAtual);
+  const itensEscolhidos = itens.filter((it) => itensMarcados.includes(it.key));
 
   function alternar(key) {
-    setAviso("");
-    setMarcados((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
+    definirAvisoDaTela("");
+    definirItensMarcados((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
   }
 
   function avancar() {
-    const falta = oQueFalta(escolhidos.length, itens.length, destino);
-    setAviso(falta);
-    if (!falta) setConfirmando(true);
+    const falta = oQueFalta(itensEscolhidos.length, itens.length, mesaDestino);
+    definirAvisoDaTela(falta);
+    if (!falta) definirEmConfirmacao(true);
   }
 
-  if (confirmando) {
-    const ocupada = opcoes.find((o) => o.label === destino)?.ocupada;
+  if (emConfirmacao) {
+    const ocupada = mesasOpcoes.find((o) => o.label === mesaDestino)?.ocupada;
     return (
-      <Janela titulo="Confirmar separação" subtitulo={`${escolhidos.length} item(ns) → ${destino}`} onFechar={onFechar}
+      <Janela titulo="Confirmar separação" subtitulo={`${itensEscolhidos.length} item(ns) → ${mesaDestino}`} onFechar={onFechar}
         acoes={(<>
-          <Botao onClick={() => setConfirmando(false)}>Voltar</Botao>
-          <Botao tipo="principal" disabled={processando} onClick={() => onConfirmar?.({ destino, itens: escolhidos })}>
+          <Botao onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
+          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.({ destino: mesaDestino, itens: itensEscolhidos })}>
             {processando ? "Separando…" : "Confirmar"}
           </Botao>
         </>)}>
         <Destaque>
-          Mover <strong className="text-[var(--pp-text)]">{escolhidos.length}</strong> produto(s) de{" "}
+          Mover <strong className="text-[var(--pp-text)]">{itensEscolhidos.length}</strong> produto(s) de{" "}
           <strong className="text-[var(--pp-text)]">{mesaAtual || "—"}</strong> para{" "}
-          <strong className="text-[var(--pp-text)]">{destino}</strong>
+          <strong className="text-[var(--pp-text)]">{mesaDestino}</strong>
           {ocupada ? " (mesa ocupada — os itens entram na conta aberta)." : " (mesa disponível — abre nova conta)."}
         </Destaque>
         <ul className="mt-3 space-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-          {escolhidos.map((it) => (
+          {itensEscolhidos.map((it) => (
             <li key={it.key} className="flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]">
               <span className="truncate">{it.quantity}x {it.name}</span>
-              <span className="shrink-0 tabular-nums">{formatCurrency(valorDaLinha(it))}</span>
+              <span className="shrink-0 tabular-nums">{formatCurrency(totalDaLinha(it))}</span>
             </li>
           ))}
         </ul>
@@ -530,18 +547,18 @@ export function ModalSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcup
     <Janela titulo="Separar itens" subtitulo="Mova produtos para outra mesa" onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao tipo="principal" disabled={processando} onClick={avancar}>Separar ({escolhidos.length})</Botao>
+        <Botao disabled={processando} tipo="principal" onClick={avancar}>Separar ({itensEscolhidos.length})</Botao>
       </>)}>
       <ul className="mb-3 divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         {itens.map((it) => (
-          <li key={it.key}><LinhaDeItem item={it} marcado={marcados.includes(it.key)} onAlternar={() => alternar(it.key)} /></li>
+          <li key={it.key}><LinhaDeItem item={it} marcado={itensMarcados.includes(it.key)} onAlternar={() => alternar(it.key)} /></li>
         ))}
         {itens.length === 0 && <li><Vazio>Nenhum item para separar.</Vazio></li>}
       </ul>
       <p className={ROTULO}>Mesa destino</p>
-      <GradeDeDestino opcoes={opcoes} destino={destino} onEscolher={(m) => { setDestino(m); setAviso(""); }} semMesas="Nenhuma mesa cadastrada." />
-      {aviso && (
-        <p role="alert" className="mt-3 rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-2 text-[11px] font-semibold text-[#012E46]">{aviso}</p>
+      <GradeDeDestino destino={mesaDestino} opcoes={mesasOpcoes} semMesas="Nenhuma mesa cadastrada." onEscolher={(m) => { definirMesaDestino(m); definirAvisoDaTela(""); }} />
+      {avisoDaTela && (
+        <p role="alert" className="mt-3 rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-2 text-[11px] font-semibold text-[#012E46]">{avisoDaTela}</p>
       )}
     </Janela>
   );
@@ -604,7 +621,7 @@ export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSal
       )}
       <textarea
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(evento) => setTexto(evento.target.value)}
         rows={4}
         placeholder="Nota interna da operação (visível só no caixa)…"
         className={`${CAMPO} resize-none py-2.5`}

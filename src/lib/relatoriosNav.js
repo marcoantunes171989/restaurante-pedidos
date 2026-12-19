@@ -1,26 +1,32 @@
 /**
- * Navegação do módulo Relatórios: única fonte de ids, slugs e caminhos das 9
- * telas (Visão geral e 8 subseções). A rota raiz é a Visão geral: não existe
- * /admin/relatorios/geral. Nenhuma outra parte do app pode montar
- * /admin/relatorios/<valor livre>; só os slugs desta lista são válidos.
+ * Navegação do módulo Relatórios: fonte única de ids, slugs e caminhos das 9
+ * telas (a Visão geral e 8 subseções). A rota raiz é a Visão geral, e
+ * /admin/relatorios/geral não existe. Nenhuma outra parte do app pode montar
+ * /admin/relatorios/<valor livre>: só os slugs desta lista são válidos.
  *
- * Sem React, sem consulta ao Supabase e sem estado: só o contrato puro.
+ * Sem React, sem Supabase e sem estado: é só o contrato puro.
  */
 
+const RAIZ_RELATORIOS = "/admin/relatorios";
+
+// Tela com slug: o caminho é sempre a raiz mais o slug.
+const comSlug = (id, slug) => ({ id, slug, path: `${RAIZ_RELATORIOS}/${slug}` });
+
 const TELAS_DE_RELATORIO = [
-  { id: "geral", slug: null, path: "/admin/relatorios" },
-  { id: "vendas", slug: "vendas", path: "/admin/relatorios/vendas" },
-  { id: "canais", slug: "controle-por-canal", path: "/admin/relatorios/controle-por-canal" },
-  // Só aparece no menu de loja com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
-  { id: "quilo", slug: "vendas-por-quilo", path: "/admin/relatorios/vendas-por-quilo" },
-  { id: "cupom", slug: "cupom-mesa-comanda", path: "/admin/relatorios/cupom-mesa-comanda" },
-  { id: "estoque", slug: "estoque", path: "/admin/relatorios/estoque" },
-  { id: "clientes", slug: "clientes", path: "/admin/relatorios/clientes" },
-  { id: "permanencia", slug: "permanencia", path: "/admin/relatorios/permanencia" },
-  { id: "satisfacao", slug: "satisfacao", path: "/admin/relatorios/satisfacao" },
+  { id: "geral", slug: null, path: RAIZ_RELATORIOS },
+  comSlug("vendas", "vendas"),
+  comSlug("canais", "controle-por-canal"),
+  // Só aparece no menu das lojas com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
+  comSlug("quilo", "vendas-por-quilo"),
+  comSlug("cupom", "cupom-mesa-comanda"),
+  comSlug("estoque", "estoque"),
+  comSlug("clientes", "clientes"),
+  comSlug("permanencia", "permanencia"),
+  comSlug("satisfacao", "satisfacao"),
 ];
 
 const telasComSlug = TELAS_DE_RELATORIO.filter((tela) => tela.slug);
+const idDoSlug = new Map(telasComSlug.map((tela) => [tela.slug, tela.id]));
 
 /** Mapa imutável id → { id, slug, path }, congelado nos dois níveis. */
 export const RELATORIOS_NAV = Object.freeze(
@@ -29,8 +35,6 @@ export const RELATORIOS_NAV = Object.freeze(
 
 /** Os 9 ids internos, na ordem das telas. */
 export const RELATORIOS_IDS = Object.freeze(TELAS_DE_RELATORIO.map((tela) => tela.id));
-
-const idDoSlug = new Map(telasComSlug.map((tela) => [tela.slug, tela.id]));
 
 /** Slugs de URL permitidos. Não inclui "geral", que não tem slug. */
 export const RELATORIOS_SLUGS_PERMITIDOS = Object.freeze(telasComSlug.map((tela) => tela.slug));

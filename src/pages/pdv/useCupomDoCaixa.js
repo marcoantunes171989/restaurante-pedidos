@@ -1,6 +1,10 @@
 // Cupom no caixa: conferir enquanto digita, aplicar, remover e conferir de novo quando a conta muda.
 // Quem decide se o cupom vale (canal, prazo, horário, mínimo, quantidade) é sempre o banco.
+
+// Pacotes externos
 import { useEffect } from "react";
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 import { detalhesCupomUi } from "./pdvCupomValidacao";
 import { semConta } from "./pdvAcoesMesa";

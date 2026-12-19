@@ -287,7 +287,8 @@ export async function emitirReservada({ documentoId, numero, nfe = false, postar
     passo({ chave: "contingencia", estado: "erro", titulo: "Contingência falhou", detalhe });
     return { estado: "erro", titulo: "Nota fiscal pendente", detalhe, documentoId };
   }
-  const motivo = [r.erro || r.xMotivo, r.detalhe || ""].filter(Boolean).join(" — ");
+  const partesDoMotivo = [r.erro || r.xMotivo, r.detalhe || ""];
+  const motivo = partesDoMotivo.filter(Boolean).join(" — ");
   passo({ chave: "envio", estado: "erro", titulo: "Não foi possível emitir agora", detalhe: motivo || undefined });
   return { estado: "erro", titulo: "Nota fiscal pendente", detalhe: motivo || "Não foi possível emitir agora. Veja em Notas emitidas.", documentoId };
 }

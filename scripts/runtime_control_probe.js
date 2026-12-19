@@ -1,29 +1,30 @@
 /**
- * Sonda de contraste e conteúdo dos controles do Pedido Prime, executada no navegador.
+ * Sonda de contraste e conteúdo dos controles do Pedido Prime. Roda no navegador.
  *
- * Como usar (DevTools ou Playwright `page.evaluate`):
+ * Uso (DevTools ou `page.evaluate` do Playwright):
  *   const { probeControls } = await import('/scripts/runtime_control_probe.js');
- *   // ou cole o arquivo inteiro no console e use window.PedidoPrimeControlProbe:
+ *   // ou cole o arquivo inteiro no console e chame window.PedidoPrimeControlProbe:
  *   probeControls({ selector: 'button, [role="tab"], .filter-chip' })
  *
- * Precisa do DOM da página: não roda em `node -e`.
+ * Depende do DOM da página, então não funciona em `node -e`.
  *
- * Aponta só achados de alta confiança: rótulo ausente, cor igual ao fundo, branco
- * sobre laranja, petróleo sobre petróleo e controle com só ponto/ícone, sem nome.
+ * Só relata achados de alta confiança: rótulo ausente, cor igual ao fundo, branco
+ * sobre laranja, petróleo sobre petróleo e controle com apenas ponto ou ícone, sem nome.
  */
-(function (root, factory) {
-  if (typeof module === "object" && module.exports) {
-    module.exports = factory();
-  } else {
-    root.PedidoPrimeControlProbe = factory();
-  }
+(function (escopoGlobal, criarSonda) {
+  const comoModuloCommonJs = typeof module === "object" && module.exports;
+  if (comoModuloCommonJs) module.exports = criarSonda();
+  else escopoGlobal.PedidoPrimeControlProbe = criarSonda();
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // Cores da marca usadas nas regras (RGB).
   const PETROLEO = { r: 1, g: 46, b: 70 };
   const LARANJA = { r: 243, g: 133, b: 37 };
   const BRANCO = { r: 255, g: 255, b: 255 };
 
   const SELETOR_PADRAO = 'button, [role="button"], [role="tab"], .filter-chip, a.btn-laranja, a.btn-petroleo';
   const MAX_FILHOS = 40;
+  const CONTRASTE_MINIMO = 3;
+  const LIMITE_PADRAO_DE_CONTROLES = 200;
 
   // ── cores ──────────────────────────────────────────────────
 
@@ -32,10 +33,10 @@
   // Texto de cor CSS → { r, g, b, a } (o canvas normaliza qualquer formato); null se transparente ou ilegível.
   function parseColor(input) {
     if (!input || TRANSPARENTES.includes(input)) return null;
-    const ctx = document.createElement("canvas").getContext("2d");
-    ctx.fillStyle = "#000";
-    ctx.fillStyle = input;
-    const normalizada = ctx.fillStyle;
+    const contexto = document.createElement("canvas").getContext("2d");
+    contexto.fillStyle = "#000"; // base: uma cor inválida mantém o preto
+    contexto.fillStyle = input;
+    const normalizada = contexto.fillStyle;
 
     if (normalizada.startsWith("#")) {
       const hex = normalizada.slice(1);
@@ -43,9 +44,10 @@
       const [r, g, b] = [0, 2, 4].map((i) => parseInt(cheio.slice(i, i + 2), 16));
       return { r, g, b, a: 1 };
     }
-    const m = normalizada.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-    if (!m) return null;
-    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] };
+    const canais = normalizada.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!canais) return null;
+    const [, r, g, b, alfa] = canais;
+    return { r: Number(r), g: Number(g), b: Number(b), a: alfa == null ? 1 : Number(alfa) };
   }
 
   // As duas cores existem e cada canal difere no máximo `tol`.
@@ -54,18 +56,22 @@
     return ["r", "g", "b"].every((canal) => Math.abs(a[canal] - b[canal]) <= tol);
   }
 
+  // Fórmula de luminância relativa do WCAG: cada canal é linearizado antes da soma ponderada.
+  const linearizarCanal = (valor8bits) => {
+    const proporcao = valor8bits / 255;
+    return proporcao <= 0.03928 ? proporcao / 12.92 : ((proporcao + 0.055) / 1.055) ** 2.4;
+  };
+
   function luminance(cor) {
     if (!cor) return 0;
-    const [r, g, b] = ["r", "g", "b"].map((canal) => {
-      const v = cor[canal] / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
+    const [r, g, b] = ["r", "g", "b"].map((canal) => linearizarCanal(cor[canal]));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  function contrastRatio(fg, bg) {
-    if (!fg || !bg) return null;
-    const [claro, escuro] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+  // Razão de contraste do WCAG (de 1 a 21); null se faltar alguma das cores.
+  function contrastRatio(textoCor, fundoCor) {
+    if (!textoCor || !fundoCor) return null;
+    const [claro, escuro] = [luminance(textoCor), luminance(fundoCor)].sort((x, y) => y - x);
     return (claro + 0.05) / (escuro + 0.05);
   }
 
@@ -85,7 +91,8 @@
 
   function pseudoStyle(el, qual) {
     try {
-      const { content, color, backgroundColor, display, width, height } = getComputedStyle(el, qual);
+      const estilo = getComputedStyle(el, qual);
+      const { content, color, backgroundColor, display, width, height } = estilo;
       return { content, color, backgroundColor, display, width, height };
     } catch {
       return null;
@@ -114,9 +121,8 @@
   function achadosDeVisibilidade(cs, rect) {
     const achados = [];
     if (rect.width < 2 || rect.height < 2) achados.push("dimensoes-quase-zero");
-    if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) {
-      achados.push("oculto-por-estilo");
-    }
+    const escondido = cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0;
+    if (escondido) achados.push("oculto-por-estilo");
     return achados;
   }
 
@@ -163,8 +169,9 @@
       ...achadosDeRotulo(el, text, name),
       ...aplicarRegras(REGRAS_COR_CONTROLE, color, bg),
     ];
-    const ratio = contrastRatio(color, bg && bg.a > 0.2 ? bg : null);
-    if (ratio != null && ratio < 3) issues.push(`contraste-baixo:${ratio.toFixed(2)}`);
+    const fundoOpaco = bg && bg.a > 0.2 ? bg : null; // fundo quase transparente não conta
+    const ratio = contrastRatio(color, fundoOpaco);
+    if (ratio != null && ratio < CONTRASTE_MINIMO) issues.push(`contraste-baixo:${ratio.toFixed(2)}`);
 
     const childrenWithSignals = Array.from(el.querySelectorAll("*"))
       .slice(0, MAX_FILHOS)
@@ -217,7 +224,7 @@
       selector = SELETOR_PADRAO,
       root = document,
       onlyIssues = true,
-      limit = 200,
+      limit = LIMITE_PADRAO_DE_CONTROLES,
     } = options;
     const nodes = Array.from(root.querySelectorAll(selector)).slice(0, limit);
     const resultados = nodes.map(describe);

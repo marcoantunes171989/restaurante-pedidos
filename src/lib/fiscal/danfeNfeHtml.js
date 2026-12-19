@@ -179,6 +179,11 @@ export function htmlDanfeNfe(d) {
   return d.epec ? via("Via do destinatário") + via("Via do emitente") : via("");
 }
 
+// Faz a janela abrir o diálogo de impressão ao carregar (o "</script>" é partido para não encerrar o <script> do navegador).
+const SCRIPT_IMPRIMIR_AO_CARREGAR = `<script>window.onload=function(){window.print();}</scr` + `ipt>`;
+// Regra de estilo que esconde a barra de "Imprimir" na folha impressa.
+const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none}}";
+
 // Botão "Imprimir" visível só na tela (some na folha impressa): usado quando o operador escolheu
 // visualizar antes de imprimir, em vez do print() automático ao carregar.
 const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:8px;background:#012E46"><button onclick="window.print()" style="min-height:40px;padding:0 18px;border-radius:10px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:14px;cursor:pointer">Imprimir</button></div>`;
@@ -191,8 +196,8 @@ const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-i
  */
 export function escreverDanfeNfe(janela, d, { imprimir = true } = {}) {
   const barra = imprimir ? "" : BARRA_VISUALIZAR;
-  const script = imprimir ? `<script>window.onload=function(){window.print();}</scr` + `ipt>` : "";
+  const script = imprimir ? SCRIPT_IMPRIMIR_AO_CARREGAR : "";
   janela.document.open();
-  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}@media print{.pp-barra{display:none}}</style></head><body>${barra}${htmlDanfeNfe(d)}${script}</body></html>`);
+  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}${OCULTAR_BARRA_NA_IMPRESSAO}</style></head><body>${barra}${htmlDanfeNfe(d)}${script}</body></html>`);
   janela.document.close();
 }

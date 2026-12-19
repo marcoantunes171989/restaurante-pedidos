@@ -57,18 +57,35 @@ const CONFIRMA_PROMOVER = "PROMOVER";
 const CONFIRMA_AGENDAR = "AGENDAR";
 const CONFIRMA_CANCELAR = "CANCELAR";
 
+// Quem pediu a publicação, no formato que o registro espera.
+const solicitanteDa = (operador) => ({
+  requestedByUserId: operador?.userId || null,
+  requestedByEmail: operador?.email || null,
+});
+
 const urlDoSupabase = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 const chaveDeServico = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 const agoraIso = () => new Date().toISOString();
 const statusDoBanco = () => DATABASE_STATUS;
 
+// Respostas sempre em JSON e sem cache.
+const CABECALHOS_DA_RESPOSTA = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
 function responder(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
   res.end(JSON.stringify(corpo));
 }
+
+// Sucesso padrão: { ok: true, action, ...extras }.
+const concluir = (res, status, acao, extras = {}) => responder(res, status, { ok: true, action: acao, ...extras });
+
+// Selo de banco e hora que acompanha as respostas de sucesso.
+const carimboDaResposta = () => ({ database: statusDoBanco(), generatedAt: agoraIso() });
 
 // Erro padrão: { ok: false, error, action, ...extras }.
 const recusar = (res, status, erro, acao, extras = {}) =>
@@ -85,16 +102,17 @@ function operadorDoUsuario(usuario) {
 
 // Descobre quem é o dono do token no Auth do Supabase. Devolve { user } ou
 // { failure } já com status e mensagem.
+const recusaDeAcesso = (status, error) => ({ status, error });
+
 async function buscarUsuarioDaSessao(token) {
-  let resposta;
   try {
-    resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, {
+    const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, {
       headers: { apikey: chaveDeServico(), authorization: `Bearer ${token}` },
     });
-    if (!resposta.ok) return { failure: { status: 401, error: "Token inválido." } };
+    if (!resposta.ok) return { failure: recusaDeAcesso(401, "Token inválido.") };
     return { user: await resposta.json() };
   } catch {
-    return { failure: { status: 500, error: "Erro interno ao validar sessão." } };
+    return { failure: recusaDeAcesso(500, "Erro interno ao validar sessão.") };
   }
 }
 
@@ -102,17 +120,18 @@ async function buscarUsuarioDaSessao(token) {
 // curingas: sem escapar, um e-mail parecido casaria com o de outra pessoa.
 async function buscarPerfilDoOperador(email) {
   const filtro = encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"));
-  const falha = { failure: { status: 500, error: "Erro interno ao validar operador." } };
+  const colunas = "ativo,super_admin,loja_id,ids_acesso";
+  const falhaInterna = { failure: recusaDeAcesso(500, "Erro interno ao validar operador.") };
   try {
     const resposta = await fetch(
-      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
+      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=${colunas}&limit=1`,
       { headers: { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` } },
     );
-    if (!resposta.ok) return falha;
+    if (!resposta.ok) return falhaInterna;
     const linhas = await resposta.json();
     return { profile: linhas?.[0] };
   } catch {
-    return falha;
+    return falhaInterna;
   }
 }
 
@@ -126,31 +145,38 @@ function ehSuperAdmin(perfil) {
 }
 
 // Resolve a requisição em { status: 200, operator } ou { status, error }.
-async function conferirAcesso(req) {
+// Token do cabeçalho Authorization ("Bearer xxx"); "" se não vier no formato.
+function lerTokenBearer(req) {
   const cabecalho = req.headers.authorization || req.headers.Authorization || "";
-  const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
-  if (!token) return { status: 401, error: "Token ausente." };
+  return cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
+}
+
+async function conferirAcesso(req) {
+  const token = lerTokenBearer(req);
+  if (!token) return recusaDeAcesso(401, "Token ausente.");
   if (!chaveDeServico() || !urlDoSupabase()) {
-    return { status: 500, error: "Configuração do servidor indisponível." };
+    return recusaDeAcesso(500, "Configuração do servidor indisponível.");
   }
 
   const sessao = await buscarUsuarioDaSessao(token);
   if (sessao.failure) return sessao.failure;
 
   const operador = operadorDoUsuario(sessao.user);
-  if (!operador.email) return { status: 401, error: "Token inválido." };
+  if (!operador.email) return recusaDeAcesso(401, "Token inválido.");
 
   const encontrado = await buscarPerfilDoOperador(operador.email);
   if (encontrado.failure) return encontrado.failure;
 
   const perfil = encontrado.profile;
   const autorizado = perfil && perfil.ativo !== false && ehSuperAdmin(perfil);
-  if (!autorizado) return { status: 403, error: "Acesso restrito ao Super Admin." };
+  if (!autorizado) return recusaDeAcesso(403, "Acesso restrito ao Super Admin.");
   return { status: 200, operator: operador };
 }
 
 // Aceita corpo vazio ({}), JSON em texto ou objeto já lido; qualquer outra
 // coisa (lista, valor solto, JSON quebrado) é recusada.
+const CORPO_RECUSADO = { ok: false };
+
 function lerCorpo(req) {
   const bruto = req.body;
   if (bruto == null || bruto === "") return { ok: true, body: {} };
@@ -160,11 +186,11 @@ function lerCorpo(req) {
     try {
       corpo = JSON.parse(bruto);
     } catch {
-      return { ok: false };
+      return CORPO_RECUSADO;
     }
   }
   const objetoComum = corpo != null && typeof corpo === "object" && !Array.isArray(corpo);
-  return objetoComum ? { ok: true, body: corpo } : { ok: false };
+  return objetoComum ? { ok: true, body: corpo } : CORPO_RECUSADO;
 }
 
 // ───────────── partes comuns das respostas ─────────────
@@ -187,20 +213,19 @@ const diagnosticoVazio = () => ({
 
 const diagnosticoDoRegistro = (resultado) => resultado?.diagnostic || diagnosticoVazio();
 
+// Campos do preflight que a tela precisa para explicar por que não pode publicar.
+const CAMPOS_DO_PREFLIGHT_NA_RECUSA = [
+  "source", "destination", "compare", "targetSha", "requestedTargetSha", "commits", "filesChanged", "blockers",
+];
+
 function corpoNaoPronto(preflight, acao = "promote") {
+  const doPreflight = Object.fromEntries(CAMPOS_DO_PREFLIGHT_NA_RECUSA.map((campo) => [campo, preflight[campo]]));
   return {
     ok: false,
     error: "RELEASE_NOT_READY",
     action: acao,
     releaseReady: false,
-    source: preflight.source,
-    destination: preflight.destination,
-    compare: preflight.compare,
-    targetSha: preflight.targetSha,
-    requestedTargetSha: preflight.requestedTargetSha,
-    commits: preflight.commits,
-    filesChanged: preflight.filesChanged,
-    blockers: preflight.blockers,
+    ...doPreflight,
     database: statusDoBanco(),
     generatedAt: preflight.generatedAt || agoraIso(),
   };
@@ -230,16 +255,13 @@ function lerAlvoConfirmado(corpo, res, { confirmacao, erroDaConfirmacao, acao })
 
 // ───────────── promote ─────────────
 
+const ESTADO_RECEM_PEDIDO = "REQUESTED";
 const ESTADOS_QUE_PODEM_FALHAR = ["REQUESTED", "SCHEDULED", "WAITING", "VALIDATING", "DISPATCHED", "RUNNING"];
 
 async function registrarFalha(releaseId, { status = "FAILED", resultCode, errorMessage, extra } = {}) {
-  await transitionRelease(releaseId, {
-    fromStatuses: [...ESTADOS_QUE_PODEM_FALHAR],
-    status,
-    resultCode,
-    errorMessage,
-    ...(extra ? { extra } : {}),
-  });
+  const alteracao = { fromStatuses: [...ESTADOS_QUE_PODEM_FALHAR], status, resultCode, errorMessage };
+  if (extra) alteracao.extra = extra;
+  await transitionRelease(releaseId, alteracao);
 }
 
 const STATUS_HTTP_DO_PROMOVER = new Map([
@@ -271,7 +293,7 @@ async function aplicarOuBloquear(res, releaseId, migrations) {
       ? `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`
       : `Migration ${aplicacao.file} falhou e não foi possível reverter tudo no PROD — confira manualmente.`;
     await transitionRelease(releaseId, {
-      fromStatuses: ["REQUESTED"],
+      fromStatuses: [ESTADO_RECEM_PEDIDO],
       status: "BLOCKED",
       resultCode: aplicacao.error,
       errorMessage: mensagem,
@@ -371,11 +393,10 @@ async function tratarPromover(corpo, res, operador) {
   const criada = await createRelease({
     id: releaseId,
     mode: "immediate",
-    status: "REQUESTED",
+    status: ESTADO_RECEM_PEDIDO,
     baseSha: preflight.destination.sha,
     targetSha: preflight.source.sha,
-    requestedByUserId: operador?.userId || null,
-    requestedByEmail: operador?.email || null,
+    ...solicitanteDa(operador),
   });
   if (criada.conflict) {
     // Outra publicação está em andamento: o aviso de manutenção é dela.
@@ -397,25 +418,16 @@ async function tratarPromover(corpo, res, operador) {
   const resultado = await executeReleaseCandidate({ requestedTargetSha: hashPedido, releaseId });
   if (!resultado.ok) return encerrarPromocaoComFalha(res, releaseId, resultado, migrationsAplicadas);
 
-  await transitionRelease(releaseId, {
-    fromStatuses: ["REQUESTED"],
-    status: "DISPATCHED",
-    extra: {
-      github_run_id: resultado.githubRunId ?? null,
-      github_run_url: resultado.githubRunUrl || null,
-    },
-  });
+  const dadosDoRun = { github_run_id: resultado.githubRunId ?? null, github_run_url: resultado.githubRunUrl || null };
+  await transitionRelease(releaseId, { fromStatuses: [ESTADO_RECEM_PEDIDO], status: "DISPATCHED", extra: dadosDoRun });
 
-  return responder(res, 202, {
-    ok: true,
-    action: "promote",
+  return concluir(res, 202, "promote", {
     status: "DISPATCHED",
     releaseId,
     baseSha: resultado.baseSha,
     targetSha: resultado.targetSha,
     workflow: resultado.workflow,
-    database: statusDoBanco(),
-    generatedAt: agoraIso(),
+    ...carimboDaResposta(),
   });
 }
 
@@ -455,23 +467,19 @@ async function tratarAgendar(corpo, res, operador) {
     baseSha,
     targetSha,
     scheduledAt: horario.utc,
-    requestedByUserId: operador?.userId || null,
-    requestedByEmail: operador?.email || null,
+    ...solicitanteDa(operador),
   });
   if (criada.conflict) return recusar(res, 409, "RELEASE_ALREADY_IN_PROGRESS", "schedule");
   if (!criada.ok) return registroIndisponivel(res, "schedule", criada);
 
-  return responder(res, 202, {
-    ok: true,
-    action: "schedule",
+  return concluir(res, 202, "schedule", {
     status: "SCHEDULED",
     releaseId,
     baseSha,
     targetSha,
     scheduledAtUtc: horario.utc,
     displayTimezone: DISPLAY_TIMEZONE,
-    database: statusDoBanco(),
-    generatedAt: agoraIso(),
+    ...carimboDaResposta(),
   });
 }
 
@@ -480,14 +488,11 @@ async function tratarAgendar(corpo, res, operador) {
 // Resposta de publicação cancelada (serve para a que já estava cancelada e
 // para a que acabou de ser).
 const responderCancelada = (res, releaseId, linha) =>
-  responder(res, 200, {
-    ok: true,
-    action: "cancel",
+  concluir(res, 200, "cancel", {
     status: "CANCELED",
     releaseId,
     release: toPublicRelease(linha),
-    database: statusDoBanco(),
-    generatedAt: agoraIso(),
+    ...carimboDaResposta(),
   });
 
 // O cancelamento é só local: a mudança de status é o único efeito real (não
@@ -526,13 +531,10 @@ async function tratarHistorico(corpo, res) {
   const lista = await listReleases({ limit: limite });
   if (!lista.ok) return registroIndisponivel(res, "history", lista);
 
-  return responder(res, 200, {
-    ok: true,
-    action: "history",
+  return concluir(res, 200, "history", {
     limit: lista.limit,
     items: lista.rows.map(toPublicRelease),
-    database: statusDoBanco(),
-    generatedAt: agoraIso(),
+    ...carimboDaResposta(),
   });
 }
 
@@ -558,24 +560,15 @@ async function tratarStatus(corpo, res) {
   const publicacaoAtiva = toPublicRelease(ativa.row);
 
   if (!releaseId) {
-    return responder(res, 200, {
-      ok: true,
-      action: "status",
-      activeRelease: publicacaoAtiva,
-      database: statusDoBanco(),
-      generatedAt: agoraIso(),
-    });
+    return concluir(res, 200, "status", { activeRelease: publicacaoAtiva, ...carimboDaResposta() });
   }
 
-  return responder(res, 200, {
-    ok: true,
-    action: "status",
+  return concluir(res, 200, "status", {
     releaseId,
     status: publicacao.status,
     release: toPublicRelease(publicacao),
     activeRelease: publicacaoAtiva,
-    database: statusDoBanco(),
-    generatedAt: agoraIso(),
+    ...carimboDaResposta(),
   });
 }
 
@@ -620,15 +613,17 @@ const TRATADORES = new Map([
   ["preflight", tratarPreflight],
 ]);
 
+function responderPreflight(res) {
+  res.statusCode = 204;
+  res.setHeader("Allow", METODOS_PERMITIDOS);
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
+  res.setHeader("Access-Control-Allow-Methods", METODOS_PERMITIDOS);
+  return res.end();
+}
+
 export default async function handler(req, res) {
-  if (req.method === "OPTIONS") {
-    res.statusCode = 204;
-    res.setHeader("Allow", METODOS_PERMITIDOS);
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
-    res.setHeader("Access-Control-Allow-Methods", METODOS_PERMITIDOS);
-    return res.end();
-  }
+  if (req.method === "OPTIONS") return responderPreflight(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", METODOS_PERMITIDOS);

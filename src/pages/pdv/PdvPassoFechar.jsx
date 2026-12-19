@@ -1,7 +1,12 @@
+// Pacotes externos
 import { Printer } from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
+import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 import PdvNotaFiscalCampos from "./PdvNotaFiscalCampos";
-import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 
 /**
  * Passo 3 — Fechar. Mostra o resumo do fechamento (o mesmo que a confirmação antiga) e os campos da nota fiscal (CPF/CNPJ, NF-e).

@@ -1,5 +1,14 @@
+// Pacotes externos
 import { useState } from "react";
-import { IconAlerta, IconCheck, IconFechar, IconImpressora, IconSpinner } from "../../components/PrimeIcons";
+
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  IconAlerta,
+  IconCheck,
+  IconFechar,
+  IconImpressora,
+  IconSpinner,
+} from "../../components/PrimeIcons";
 
 // Mesmo tom de cores do AvisoNotaFiscal (src/components/fiscal/AvisoNotaFiscal.jsx):
 // verde = autorizada, âmbar = contingência/alerta, vermelho = erro, petróleo = em andamento.

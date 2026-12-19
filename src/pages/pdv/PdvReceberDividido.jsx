@@ -1,7 +1,21 @@
-import { useMemo, useState } from "react";
-import { Minus, Plus } from "lucide-react";
-import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
+// Pacotes externos
+import {
+  useMemo,
+  useState,
+} from "react";
+import {
+  Minus,
+  Plus,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { rotuloFracao } from "../../lib/contaParcial";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  numeroParaMoeda,
+} from "./pdvHelpers";
 
 // Cota arredondada pra BAIXO (centavos): o centavo de diferença vai pra última
 // parte, que absorve o resto — nunca sobra nem falta centavo na soma total.
@@ -265,7 +279,7 @@ export default function PdvReceberDividido({
                 </div>
 
                 <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                  <input type="checkbox" checked={taxaPorPessoa} onChange={(e) => setTaxaPorPessoa(e.target.checked)} className="h-4 w-4 accent-[#012E46]" />
+                  <input checked={taxaPorPessoa} type="checkbox" onChange={(evento) => setTaxaPorPessoa(evento.target.checked)} className="h-4 w-4 accent-[#012E46]" />
                   Taxa de serviço por pessoa (pode recusar)
                 </label>
 
@@ -324,7 +338,7 @@ export default function PdvReceberDividido({
                   <span className="mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]">Quanto esta pessoa vai pagar</span>
                   <input
                     value={valorDigitadoTxt === "" ? "" : numeroParaMoeda(valorDigitado)}
-                    onChange={(e) => setValorDigitadoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                    onChange={(evento) => setValorDigitadoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))}
                     inputMode="numeric"
                     placeholder="0,00"
                     className="h-11 w-48 rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-semibold tabular-nums outline-none"
@@ -392,7 +406,7 @@ export default function PdvReceberDividido({
                 <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Nome de quem paga (opcional)</span>
                 <input
                   value={nomePagador}
-                  onChange={(e) => setNomePagador(e.target.value.slice(0, 30))}
+                  onChange={(evento) => setNomePagador(evento.target.value.slice(0, 30))}
                   placeholder="Ex.: Marco"
                   autoComplete="off"
                   data-testid="dividir-nome-pagador"
@@ -428,7 +442,7 @@ export default function PdvReceberDividido({
                   <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--pp-text-muted)]">Valor recebido</span>
                   <input
                     value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
-                    onChange={(e) => setValorRecebidoTxt(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                    onChange={(evento) => setValorRecebidoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))}
                     inputMode="numeric"
                     placeholder="0,00"
                     className="h-10 w-full rounded-lg border-2 border-[#012E46] px-2.5 text-right text-[15px] font-semibold tabular-nums outline-none"

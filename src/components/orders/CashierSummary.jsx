@@ -1,12 +1,10 @@
 import { Hourglass, Receipt, Wallet, CalendarCheck } from "lucide-react";
 import OperationalMetricCard from "../OperationalMetricCard";
 
-// Reaproveita o mesmo componente/variantes semânticas já usados na
-// Central Operacional e em Pedidos/Cozinha/Bar — aguardando=warning
-// (âmbar), contas em aberto=info (azul), valores financeiros=financial
-// (azul petróleo da paleta oficial, mesmo tratamento das 3 métricas
-// financeiras da Central). Nenhum cálculo aqui: os 4 valores
-// já vêm prontos de CentralDoCaixa.jsx/OperacaoMobileView.
+// Os quatro indicadores do Caixa: aguardando = warning (âmbar), contas em
+// aberto = info (azul) e valores = financial (azul petróleo), como na Central
+// Operacional. Não calcula nada: os valores chegam prontos de
+// CentralDoCaixa.jsx.
 export default function CashierSummary({ aguardando, abertas, totalReceber, faturadoHoje }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -15,7 +15,9 @@ import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, UFS, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem ter máscara (CEP 01001-000, IBGE, telefone): o leiaute só aceita números.
-const apenasDigitos = (v) => String(v ?? "").replace(/\D/g, "");
+function apenasDigitos(valor) {
+  return String(valor ?? "").replace(/\D/g, "");
+}
 
 // ── Chave de acesso (44) — NF-e e NFC-e ───────────────────
 // DV módulo 11 com pesos 2..9; cada posição vale (código ASCII − 48), o que
@@ -169,8 +171,11 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   const faltas = pendenciasEmitenteNfce(e, documento).filter((p) => p !== "Série NFC-e");
   if (faltas.length) return falha(`Cadastro fiscal da empresa incompleto: falta ${faltas.join(", ")}.`);
   // Conferência completa ANTES de montar: tudo que a SEFAZ rejeitaria por dado nosso (CNPJ, IE, IBGE, NCM, CFOP, CST, destinatário…).
-  const pre = permissivo ? { ok: true } : validarAntesDeEmitir({ emitente: e, documento, modelo, ambiente, venda, destinatario, cpfConsumidor, permitirInterestadual, ibsCbsSn, entrega: emEntrega, entregaNfce, entregaOpcoes, agora: dhEmi ? new Date(dhEmi) : agora });
-  if (!pre.ok) return falha(`Dados fiscais com problema: ${pre.texto}`);
+  const dataDaConferencia = dhEmi ? new Date(dhEmi) : agora;
+  const conferencia = permissivo
+    ? { ok: true }
+    : validarAntesDeEmitir({ emitente: e, documento, modelo, ambiente, venda, destinatario, cpfConsumidor, permitirInterestadual, ibsCbsSn, entrega: emEntrega, entregaNfce, entregaOpcoes, agora: dataDaConferencia });
+  if (!conferencia.ok) return falha(`Dados fiscais com problema: ${conferencia.texto}`);
   const simples = crt !== "3";
   const avisoIe = avisoInscricaoEstadual(e.uf, e.inscricaoEstadual);
   if (avisoIe) avisos.push(avisoIe);
@@ -257,7 +262,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     if (cofins.erro) return falha(cofins.erro);
     itens.push({
       // NCM pode vir do cadastro do produto com pontos ("1006.30.11"); a XML exige só dígitos (nfeXml.js).
-      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: String(f.ncm || "").replace(/\D/g, ""), CEST: f.cest || "", CFOP: f.cfop,
+      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: f.cest || "", CFOP: f.cfop,
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
     });
@@ -375,7 +380,17 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
       // ver camposCadastro.js). nfeXml.js aplica essa regra; aqui só repassamos os dois.
       IM: e.inscricaoMunicipal || undefined,
       CNAE: e.cnaePrincipal ? apenasDigitos(e.cnaePrincipal) : undefined, CRT: crt,
-      ender: { xLgr: e.logradouro, nro: e.numero, xCpl: e.complemento, xBairro: e.bairro, cMun: apenasDigitos(e.codigoMunicipioIbge), xMun: e.municipio, UF: e.uf, CEP: apenasDigitos(e.cep), fone: apenasDigitos(e.telefoneFiscal) },
+      ender: {
+        xLgr: e.logradouro,
+        nro: e.numero,
+        xCpl: e.complemento,
+        xBairro: e.bairro,
+        cMun: apenasDigitos(e.codigoMunicipioIbge),
+        xMun: e.municipio,
+        UF: e.uf,
+        CEP: apenasDigitos(e.cep),
+        fone: apenasDigitos(e.telefoneFiscal),
+      },
     },
     dest: dest.dest,
     itens,

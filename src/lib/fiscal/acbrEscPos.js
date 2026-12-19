@@ -88,7 +88,8 @@ export function htmlParaAcbrTexto(html, { largura = LARGURA_PADRAO } = {}) {
     const ultima = partes.pop();
     const linhasNome = partes.map((p) => margem + p);
     if (recuo + ultima.length + 1 + colunas(direita) <= largura) return [...linhasNome, padEntre(margem + ultima, direita)];
-    return [...linhasNome, margem + ultima, ...quebrar(direita, largura).map((parte) => padEntre("", parte))];
+    const linhasDoValor = quebrar(direita, largura).map((parte) => padEntre("", parte));
+    return [...linhasNome, margem + ultima, ...linhasDoValor];
   };
 
   /** Quebra por palavra um texto simples (sem tags) que não cabe na linha. */

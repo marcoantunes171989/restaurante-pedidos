@@ -17,9 +17,18 @@ function minutosEntreISO(a, b) {
 // o padrão do projeto de nunca importar de App.jsx pra dentro de
 // src/components (toda a árvore de pedidos recebe helpers via props, não
 // import direto); a fórmula em si é a mesma, uma linha.
-function formatarDuracao(mins) {
-  const m = Math.max(0, Math.round(Number(mins) || 0));
-  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}min` : `${m}min`;
+function formatarDuracao(minutos) {
+  const total = Math.max(0, Math.round(Number(minutos) || 0));
+  if (total < 60) return `${total}min`;
+  const restoDosMinutos = String(total % 60).padStart(2, "0");
+  return `${Math.floor(total / 60)}h${restoDosMinutos}min`;
+}
+
+// Ingredientes retirados (−) e acrescentados (+) e a observação do item, numa linha só.
+function descreverModificacoes(item) {
+  const retirados = (item.removedIngredients || []).map((nome) => "− " + nome);
+  const acrescentados = (item.extraIngredients || []).map((nome) => "+ " + nome);
+  return [...retirados, ...acrescentados, item.observation].filter(Boolean).join(" · ");
 }
 
 function Linha({ icone: Icone, label, valor }) {
@@ -39,11 +48,7 @@ function ItensDoSetor({ nome, itens, metaSetor }) {
       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{sm.label}</p>
       <div className="flex flex-col gap-2">
         {itens.map((it, i) => {
-          const mods = [
-            ...(it.removedIngredients || []).map((x) => "− " + x),
-            ...(it.extraIngredients || []).map((x) => "+ " + x),
-            it.observation,
-          ].filter(Boolean).join(" · ");
+          const mods = descreverModificacoes(it);
           return (
             <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
               <div className="flex items-baseline gap-2 text-sm">

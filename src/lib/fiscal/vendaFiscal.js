@@ -139,6 +139,13 @@ const STATUS_FORA = new Set(["cancelled", "cancelado", "canceled"]);
 const TRATAMENTOS_TAXA = new Set(["outras_despesas", "fora_da_nota"]);
 
 /**
+ * Pendências fiscais de um item, cada uma com o nome do produto na frente. O pendenciasFiscais() só vê o resultado
+ * fiscal, não o item: sem o nome, o aviso ("Sem configuração fiscal") chegaria igual para qualquer item e ninguém
+ * acharia qual é sem abrir o código.
+ */
+const pendenciasDoItem = (nomeDoItem, fiscal) => pendenciasFiscais(fiscal).map((pendencia) => `Item "${nomeDoItem}": ${pendencia}`);
+
+/**
  * Monta o rascunho fiscal de uma venda paga.
  *
  * @param {object}   p
@@ -183,9 +190,7 @@ export function montarVendaFiscal({
           : `Item "${it?.name}" sem produto cadastrado na loja.`);
       } else {
         fiscal = resolverFiscalProduto(produto, ctxFiscal);
-        // pendenciasFiscais() só vê o resultado fiscal, não o item: aqui nomeia o produto, senão o aviso
-        // ("Sem configuração fiscal") chega igual pra qualquer item e ninguém acha qual é sem abrir o código.
-        pend.push(...pendenciasFiscais(fiscal).map((p) => `Item "${it?.name}": ${p}`));
+        pend.push(...pendenciasDoItem(it?.name, fiscal));
         // Prato pesado na balança (unidade "kg", 3 casas): a nota precisa sair em KG. Com o produto em UN (ou sem unidade,
         // que vira UN), a nota diria "0,642 UN" a R$ 79,90 — quantidade e preço sem sentido. Para antes de gastar número.
         if (String(it?.unidade || "").toLowerCase() === "kg" && fiscal?.unidadeComercial !== "KG") {
@@ -301,7 +306,10 @@ export function refazerFiscalDaVenda(venda, produtos = [], ctxFiscal = {}) {
     const pend = [];
     let fiscal = null;
     if (!produto) pend.push(`Item "${it.nome}" sem produto cadastrado na loja.`);
-    else { fiscal = resolverFiscalProduto(produto, ctxFiscal); pend.push(...pendenciasFiscais(fiscal).map((p) => `Item "${it.nome}": ${p}`)); }
+    else {
+      fiscal = resolverFiscalProduto(produto, ctxFiscal);
+      pend.push(...pendenciasDoItem(it.nome, fiscal));
+    }
     return { ...it, fiscal, pendencias: pend };
   });
   const apto = (venda?.pendencias || []).length === 0 && itens.length > 0 && itens.every((it) => it.pendencias.length === 0);

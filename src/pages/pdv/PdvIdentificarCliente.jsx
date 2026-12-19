@@ -1,5 +1,17 @@
-import { useMemo, useState } from "react";
-import { BadgeCheck, Gift, Search, UserPlus, X } from "lucide-react";
+// Pacotes externos
+import {
+  useMemo,
+  useState,
+} from "react";
+import {
+  BadgeCheck,
+  Gift,
+  Search,
+  UserPlus,
+  X,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { mascaraTelefone as formatarTelefone } from "../../lib/masks";
 
 const soDigitos = (v) => String(v || "").replace(/\D/g, "");
@@ -46,7 +58,7 @@ function CampoTelefone({ valor, aoDigitar }) {
           inputMode="numeric"
           autoFocus
           value={valor}
-          onChange={(e) => aoDigitar(formatarTelefone(e.target.value))}
+          onChange={(evento) => aoDigitar(formatarTelefone(evento.target.value))}
           placeholder="(11) 90000-0000"
           className={CLASSE.telefone}
         />
@@ -62,7 +74,7 @@ function CampoNome({ valor, aoDigitar }) {
       <input
         id="pdv-cli-nome"
         value={valor}
-        onChange={(e) => aoDigitar(e.target.value)}
+        onChange={(evento) => aoDigitar(evento.target.value)}
         placeholder="Nome do cliente"
         className={CLASSE.nome}
       />

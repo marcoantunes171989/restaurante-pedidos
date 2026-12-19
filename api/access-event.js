@@ -12,8 +12,8 @@
 //       imprimir sem o diálogo manual "Action Required" em toda
 //       impressão (site assinado/confiável, sem segredo nenhum no
 //       navegador — só a chave pública, que é pública mesmo).
-//  Três rotas, mesmo arquivo: consolidado para caber no limite
-//  de Serverless Functions do plano Vercel (Hobby, máx. 12).
+//  As três rotas ficam no mesmo arquivo para caber no limite de
+//  funções serverless do plano Vercel (Hobby: no máximo 12).
 // ════════════════════════════════════════════════════════════
 
 import forge from "node-forge";
@@ -24,10 +24,15 @@ const lerEnv = (...nomes) => nomes.map((n) => process.env[n]).find(Boolean) || "
 const supabaseUrl = () => lerEnv("SUPABASE_URL", "VITE_SUPABASE_URL");
 const serviceKey = () => lerEnv("SUPABASE_SERVICE_ROLE_KEY");
 
+// Toda resposta é JSON e não pode ficar em cache.
+const CABECALHOS_DA_RESPOSTA = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+};
+
 function responder(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  Object.entries(CABECALHOS_DA_RESPOSTA).forEach(([nome, valor]) => res.setHeader(nome, valor));
   res.end(JSON.stringify(corpo));
 }
 
@@ -60,14 +65,16 @@ function header(req, nome) {
 
 // ── IP e localização ─────────────────────────────────────────
 
+// IP do cliente, na ordem: x-forwarded-for, x-real-ip, x-vercel-forwarded-for e, por
+// fim, o endereço do próprio socket.
 function ipFromReq(req) {
-  const xff = req.headers["x-forwarded-for"];
-  if (typeof xff === "string" && xff.trim()) return primeiroDaLista(xff);
-  if (Array.isArray(xff) && xff[0]) return primeiroDaLista(xff[0]);
-  const real = req.headers["x-real-ip"];
-  if (real) return String(real).trim();
-  const vercel = header(req, "x-vercel-forwarded-for");
-  if (vercel) return primeiroDaLista(vercel);
+  const encaminhado = req.headers["x-forwarded-for"];
+  if (typeof encaminhado === "string" && encaminhado.trim()) return primeiroDaLista(encaminhado);
+  if (Array.isArray(encaminhado) && encaminhado[0]) return primeiroDaLista(encaminhado[0]);
+  const ipReal = req.headers["x-real-ip"];
+  if (ipReal) return String(ipReal).trim();
+  const ipVercel = header(req, "x-vercel-forwarded-for");
+  if (ipVercel) return primeiroDaLista(ipVercel);
   return req.socket?.remoteAddress || null;
 }
 
@@ -89,28 +96,33 @@ function isPrivateIp(ip) {
 const primeiroHeader = (req, nomes) => nomes.map((n) => header(req, n)).find(Boolean) || null;
 
 /** Geo imediato dos headers da edge (Vercel / Cloudflare). */
+const PAIS_DESCONHECIDO = "XX";
+
 function geoFromEdgeHeaders(req) {
-  const city = primeiroHeader(req, ["x-vercel-ip-city", "cf-ipcity"]);
-  const region = primeiroHeader(req, ["x-vercel-ip-country-region", "cf-region", "cf-region-code"]);
-  const country = primeiroHeader(req, ["x-vercel-ip-country", "cf-ipcountry"]);
-  if (!city && !region && !country) return {};
+  const cidade = primeiroHeader(req, ["x-vercel-ip-city", "cf-ipcity"]);
+  const regiao = primeiroHeader(req, ["x-vercel-ip-country-region", "cf-region", "cf-region-code"]);
+  const pais = primeiroHeader(req, ["x-vercel-ip-country", "cf-ipcountry"]);
+  if (!cidade && !regiao && !pais) return {};
   return {
-    city: city || null,
-    region: region || null,
-    country: country && country !== "XX" ? country : null,
+    city: cidade || null,
+    region: regiao || null,
+    country: pais && pais !== PAIS_DESCONHECIDO ? pais : null,
   };
 }
 
-async function fetchJson(url, ms = 1600) {
-  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+const PRAZO_GEO_MS = 1600;
+
+// GET com prazo curto; qualquer falha (rede, status, JSON) devolve null.
+async function fetchJson(url, prazoMs = PRAZO_GEO_MS) {
+  const controle = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const relogio = controle ? setTimeout(() => controle.abort(), prazoMs) : null;
   try {
-    const r = await fetch(url, { signal: ctrl?.signal, headers: { accept: "application/json" } });
-    return r.ok ? await r.json() : null;
+    const resposta = await fetch(url, { signal: controle?.signal, headers: { accept: "application/json" } });
+    return resposta.ok ? await resposta.json() : null;
   } catch {
     return null;
   } finally {
-    if (timer) clearTimeout(timer);
+    if (relogio) clearTimeout(relogio);
   }
 }
 
@@ -157,24 +169,21 @@ async function handleSessionMeta(req, res) {
 
 // ── POST: evento de acesso pré-login ─────────────────────────
 
+const cabecalhosDeServico = (chave) => ({ apikey: chave, authorization: `Bearer ${chave}` });
+
 async function restInsert(tabela, linha) {
   const url = supabaseUrl();
   const chave = serviceKey();
   if (!url || !chave) return { ok: false, error: "missing_config" };
-  const r = await fetch(`${url}/rest/v1/${tabela}`, {
+  const resposta = await fetch(`${url}/rest/v1/${tabela}`, {
     method: "POST",
-    headers: {
-      apikey: chave,
-      authorization: `Bearer ${chave}`,
-      "content-type": "application/json",
-      prefer: "return=minimal",
-    },
+    headers: { ...cabecalhosDeServico(chave), "content-type": "application/json", prefer: "return=minimal" },
     body: JSON.stringify(linha),
   });
-  if (r.ok) return { ok: true };
-  const detalhe = await r.text().catch(() => "");
+  if (resposta.ok) return { ok: true };
+  const detalhe = await resposta.text().catch(() => "");
   // O detalhe do banco fica só no log do servidor: a rota é aberta a quem não fez login.
-  console.error(`[access-event] insert ${r.status}:`, detalhe.slice(0, 300));
+  console.error(`[access-event] insert ${resposta.status}:`, detalhe.slice(0, 300));
   return { ok: false, error: "insert_failed" };
 }
 
@@ -184,6 +193,15 @@ const EVENTOS_PERMITIDOS = new Set(["LOGIN_DENIED"]);
 // Rota sem login: tudo o que vem de fora tem tamanho máximo e só as chaves conhecidas entram.
 // `loja_id` fica sempre nulo: quem chama não escolhe a empresa em cuja auditoria o registro aparece.
 function montarEvento(body, eventType, ip) {
+  const dispositivo = body.metadata;
+  const metadata = {
+    os: texto(dispositivo?.os, 80),
+    browser: texto(dispositivo?.browser, 80),
+    deviceType: texto(dispositivo?.deviceType, 40),
+    email: texto(body.email, 120)?.toLowerCase() || null,
+    ip: texto(ip, 64),
+    user_agent: texto(body.userAgent, 500),
+  };
   return {
     session_id: null,
     user_id: null,
@@ -191,14 +209,7 @@ function montarEvento(body, eventType, ip) {
     event_type: eventType,
     route: texto(body.route, 200) || "/login",
     description: texto(body.description, 300) || "Tentativa de login negada",
-    metadata: {
-      os: texto(body.metadata?.os, 80),
-      browser: texto(body.metadata?.browser, 80),
-      deviceType: texto(body.metadata?.deviceType, 40),
-      email: texto(body.email, 120)?.toLowerCase() || null,
-      ip: texto(ip, 64),
-      user_agent: texto(body.userAgent, 500),
-    },
+    metadata,
   };
 }
 
@@ -216,10 +227,10 @@ async function handleAccessEvent(req, res) {
 
 // ── POST ?scope=qz-sign ──────────────────────────────────────
 
+// Chave privada do QZ em PEM, ou "" se a variável não parece uma chave. Se vier com
+// "\n" escapado (CLI ou valor de linha única na Vercel), as quebras reais são refeitas.
 function qzPrivateKeyPem() {
   const bruto = process.env.QZ_PRIVATE_KEY_PEM || "";
-  // Na Vercel, colar a chave com quebras de linha reais funciona; se vier
-  // com "\n" escapado (ex.: CLI/um único valor de linha), desfaz aqui.
   return bruto.includes("-----BEGIN") ? bruto.replace(/\\n/g, "\n") : "";
 }
 
@@ -228,27 +239,30 @@ const escaparIlike = (valor) => valor.replace(/[\\%_*]/g, "\\$&");
 
 /** true somente para o token de um usuário que existe no cadastro e não está inativo. */
 async function usuarioAtivo(req) {
-  const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const cabecalho = req.headers.authorization || "";
+  const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
   const url = supabaseUrl();
   const chave = serviceKey();
   if (!token || !url || !chave) return false;
 
-  const respUsuario = await fetch(`${url}/auth/v1/user`, {
+  const sessao = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: chave, authorization: `Bearer ${token}` },
   });
-  if (!respUsuario.ok) return false;
-  const email = String((await respUsuario.json())?.email || "").trim().toLowerCase();
+  if (!sessao.ok) return false;
+  const email = String((await sessao.json())?.email || "").trim().toLowerCase();
   if (!email) return false;
 
-  const respLinha = await fetch(
-    `${url}/rest/v1/tab_usuarios?email=ilike.${encodeURIComponent(escaparIlike(email))}&select=ativo&limit=1`,
-    { headers: { apikey: chave, authorization: `Bearer ${chave}` } },
+  const filtroEmail = encodeURIComponent(escaparIlike(email));
+  const cadastro = await fetch(
+    `${url}/rest/v1/tab_usuarios?email=ilike.${filtroEmail}&select=ativo&limit=1`,
+    { headers: cabecalhosDeServico(chave) },
   );
-  if (!respLinha.ok) return false;
-  const operador = (await respLinha.json())?.[0];
+  if (!cadastro.ok) return false;
+  const operador = (await cadastro.json())?.[0];
   return !!operador && operador.ativo !== false;
 }
+
+const SHA256_HEXADECIMAL = /^[0-9a-f]{64}$/i;
 
 async function handleQzSign(req, res) {
   if (!(await usuarioAtivo(req).catch(() => false))) return responder(res, 401, { error: "login_required" });
@@ -257,7 +271,7 @@ async function handleQzSign(req, res) {
   const toSign = typeof body.toSign === "string" ? body.toSign : "";
   if (!toSign) return responder(res, 400, { error: "to_sign_required" });
   // O QZ Tray sempre manda o SHA-256 do pedido em hexadecimal; nada além disso é assinado.
-  if (!/^[0-9a-f]{64}$/i.test(toSign)) return responder(res, 400, { error: "to_sign_invalid" });
+  if (!SHA256_HEXADECIMAL.test(toSign)) return responder(res, 400, { error: "to_sign_invalid" });
 
   const pem = qzPrivateKeyPem();
   if (!pem) return responder(res, 503, { error: "qz_private_key_not_configured" });
@@ -267,8 +281,8 @@ async function handleQzSign(req, res) {
     const resumo = forge.md.sha512.create();
     resumo.update(toSign, "utf8");
     return responder(res, 200, { signature: forge.util.encode64(chavePrivada.sign(resumo)) });
-  } catch (e) {
-    console.error("[access-event] qz-sign:", e?.message || e);
+  } catch (erro) {
+    console.error("[access-event] qz-sign:", erro?.message || erro);
     return responder(res, 500, { error: "sign_failed" });
   }
 }
@@ -277,8 +291,7 @@ async function handleQzSign(req, res) {
 
 export default async function handler(req, res) {
   if (req.method === "GET") return handleSessionMeta(req, res);
-  if (req.method === "POST") {
-    return req.query?.scope === "qz-sign" ? handleQzSign(req, res) : handleAccessEvent(req, res);
-  }
-  return responder(res, 405, { error: "method_not_allowed" });
+  if (req.method !== "POST") return responder(res, 405, { error: "method_not_allowed" });
+  const assinatura = req.query?.scope === "qz-sign";
+  return assinatura ? handleQzSign(req, res) : handleAccessEvent(req, res);
 }

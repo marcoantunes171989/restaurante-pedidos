@@ -258,40 +258,64 @@ export function rotuloEvento(e) {
   return TIPOS_EVENTO[t] || t.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) || "Evento";
 }
 
+const temValor = (valor) => valor != null && valor !== "";
+
+/** Quando o evento ocorreu: o log guarda como criado_em (banco) ou criadoEm (já convertido). */
+const quandoDoEvento = (evento) => evento?.criado_em || evento?.criadoEm || null;
+
+/** Linha do histórico para eventos que não mostram mudança de situação (a mudança fica em branco). */
+function linhaSemMudanca(evento, partes, falha = false) {
+  return { id: evento?.id, quando: quandoDoEvento(evento), titulo: rotuloEvento(evento), mudanca: "", texto: partes.join(" · "), falha, bruto: evento };
+}
+
+/** Log da manutenção: quem, motivo e cada campo alterado (de → para). A data é a do próprio evento. */
+function linhaDeManutencao(evento, payload) {
+  const quem = payload.usuario?.nome || payload.usuario?.email || "usuário não identificado";
+  const partes = [`por ${quem}`, `motivo: ${payload.motivo || "—"}`];
+  const alteracoes = Array.isArray(payload.alteracoes) ? payload.alteracoes : [];
+  if (alteracoes.length) partes.push(`alterações: ${alteracoes.map((a) => `${a.campo}: "${a.de}" → "${a.para}"`).join("; ")}`);
+  return linhaSemMudanca(evento, partes);
+}
+
+/** Inutilização de numeração (com protocolo) ou número não usado (sem protocolo: a SEFAZ do estado não recebe mais inutilização). */
+function linhaDeInutilizacao(evento, payload) {
+  const partes = [`motivo: ${payload.motivo || "—"}`];
+  if (payload.protocolo) partes.push(`protocolo de inutilização ${payload.protocolo}`);
+  if (temValor(payload.cStat)) partes.push(`código ${payload.cStat}`);
+  if (evento.tipo === "NUMERO_NAO_USADO") partes.push("sem protocolo: a SEFAZ do estado não recebe mais inutilização");
+  return linhaSemMudanca(evento, partes);
+}
+
+/** Conferência da nota na SEFAZ: conforme ou divergente (com as divergências encontradas). */
+function linhaDeConferencia(evento, payload) {
+  const divergencias = Array.isArray(payload.divergencias) ? payload.divergencias : [];
+  const partes = [payload.conforme ? "conforme: a SEFAZ confirma a nota" : `DIVERGENTE: ${divergencias.join(" ") || "ver detalhes"}`];
+  if (temValor(payload.cStat)) partes.push(`código ${payload.cStat}`);
+  if (payload.protocolo) partes.push(`protocolo ${payload.protocolo}`);
+  return linhaSemMudanca(evento, partes, !payload.conforme);
+}
+
 /** Linha do histórico pronta para mostrar: quando, o quê, de/para qual situação e o que a SEFAZ/servidor disse. */
 export function linhaDoHistorico(e) {
-  const p = e?.payload || {};
+  const payload = e?.payload || {};
+  if (e?.tipo === "MANUTENCAO_FISCAL") return linhaDeManutencao(e, payload);
+  if (e?.tipo === "INUTILIZADO" || e?.tipo === "NUMERO_NAO_USADO") return linhaDeInutilizacao(e, payload);
+  if (e?.tipo === "CONFERIDA_SEFAZ") return linhaDeConferencia(e, payload);
+
   const partes = [];
-  if (e?.tipo === "MANUTENCAO_FISCAL") {
-    // Log da manutenção: quem, motivo e cada campo alterado (de → para). A data é a do próprio evento.
-    const quem = p.usuario?.nome || p.usuario?.email || "usuário não identificado";
-    partes.push(`por ${quem}`, `motivo: ${p.motivo || "—"}`);
-    const alt = Array.isArray(p.alteracoes) ? p.alteracoes : [];
-    if (alt.length) partes.push(`alterações: ${alt.map((a) => `${a.campo}: "${a.de}" → "${a.para}"`).join("; ")}`);
-    return { id: e?.id, quando: e?.criado_em || e?.criadoEm || null, titulo: rotuloEvento(e), mudanca: "", texto: partes.join(" · "), falha: false, bruto: e };
-  }
-  if (e?.tipo === "INUTILIZADO" || e?.tipo === "NUMERO_NAO_USADO") {
-    partes.push(`motivo: ${p.motivo || "—"}`);
-    if (p.protocolo) partes.push(`protocolo de inutilização ${p.protocolo}`);
-    if (p.cStat != null && p.cStat !== "") partes.push(`código ${p.cStat}`);
-    if (e.tipo === "NUMERO_NAO_USADO") partes.push("sem protocolo: a SEFAZ do estado não recebe mais inutilização");
-    return { id: e?.id, quando: e?.criado_em || e?.criadoEm || null, titulo: rotuloEvento(e), mudanca: "", texto: partes.join(" · "), falha: false, bruto: e };
-  }
-  if (e?.tipo === "CONFERIDA_SEFAZ") {
-    const div = Array.isArray(p.divergencias) ? p.divergencias : [];
-    partes.push(p.conforme ? "conforme: a SEFAZ confirma a nota" : `DIVERGENTE: ${div.join(" ") || "ver detalhes"}`);
-    if (p.cStat != null && p.cStat !== "") partes.push(`código ${p.cStat}`);
-    if (p.protocolo) partes.push(`protocolo ${p.protocolo}`);
-    return { id: e?.id, quando: e?.criado_em || e?.criadoEm || null, titulo: rotuloEvento(e), mudanca: "", texto: partes.join(" · "), falha: !p.conforme, bruto: e };
-  }
-  if (p.cStat != null && p.cStat !== "") partes.push(`código ${p.cStat}`);
-  if (p.xMotivo) partes.push(String(p.xMotivo));
-  else if (p.detalhe) partes.push(String(p.detalhe));
-  if (p.protocolo) partes.push(`protocolo ${p.protocolo}`);
+  if (temValor(payload.cStat)) partes.push(`código ${payload.cStat}`);
+  if (payload.xMotivo) partes.push(String(payload.xMotivo));
+  else if (payload.detalhe) partes.push(String(payload.detalhe));
+  if (payload.protocolo) partes.push(`protocolo ${payload.protocolo}`);
+  const mudouDeSituacao = e?.status_anterior && e?.status_novo && e.status_anterior !== e.status_novo;
   return {
-    id: e?.id, quando: e?.criado_em || e?.criadoEm || null, titulo: rotuloEvento(e),
-    mudanca: e?.status_anterior && e?.status_novo && e.status_anterior !== e.status_novo ? `${situacaoNota(e.status_anterior).rotulo} → ${situacaoNota(e.status_novo).rotulo}` : "",
-    texto: partes.join(" · "), falha: !!p.falhaInterna || e?.status_novo === "erro" || e?.status_novo === "rejeitado", bruto: e,
+    id: e?.id,
+    quando: quandoDoEvento(e),
+    titulo: rotuloEvento(e),
+    mudanca: mudouDeSituacao ? `${situacaoNota(e.status_anterior).rotulo} → ${situacaoNota(e.status_novo).rotulo}` : "",
+    texto: partes.join(" · "),
+    falha: !!payload.falhaInterna || e?.status_novo === "erro" || e?.status_novo === "rejeitado",
+    bruto: e,
   };
 }
 
@@ -347,6 +371,22 @@ export function explicarNota(doc) {
   return null;
 }
 
+/** Por tentativa de envio: resultado, causa provável e o que fazer (para o suporte técnico ler de uma vez). */
+function linhasDasTentativas(tentativas) {
+  const linhas = ["Tentativas de envio:"];
+  for (const t of tentativas) {
+    const nome = t.consulta ? "Consulta" : `Tentativa ${t.numero}`;
+    const motivo = t.resultado.xMotivo ? ` — ${t.resultado.xMotivo}` : "";
+    linhas.push(`- ${nome} (${t.inicio || "—"}): ${t.resultado.titulo}${motivo}`);
+    linhas.push(`    Causa: ${t.analise.causa} | O que fazer: ${t.analise.acao}`);
+    for (const m of t.manutencoes) {
+      const quem = m.payload?.usuario?.nome || m.payload?.usuario?.email || "?";
+      linhas.push(`    Manutenção antes: por ${quem} em ${m.criado_em} — ${m.payload?.motivo || ""}`);
+    }
+  }
+  return linhas;
+}
+
 /** Texto para copiar e colar no suporte: tudo o que a pessoa precisa mandar, sem segredos. */
 export function textoDiagnostico(doc, historico = [], tentativas = []) {
   const grupo = agruparTentativas(historico.map((h) => h.bruto).filter(Boolean));
@@ -363,15 +403,7 @@ export function textoDiagnostico(doc, historico = [], tentativas = []) {
     l.push("Histórico:");
     for (const h of historico) l.push(`- ${h.quando || ""} ${h.titulo}${h.mudanca ? ` (${h.mudanca})` : ""}${h.texto ? `: ${h.texto}` : ""}`);
   }
-  if (grupo.tentativas.length) {
-    // Por tentativa de envio: resultado, causa provável e o que fazer (para o suporte técnico ler de uma vez).
-    l.push("Tentativas de envio:");
-    for (const t of grupo.tentativas) {
-      l.push(`- ${t.consulta ? "Consulta" : `Tentativa ${t.numero}`} (${t.inicio || "—"}): ${t.resultado.titulo}${t.resultado.xMotivo ? ` — ${t.resultado.xMotivo}` : ""}`);
-      l.push(`    Causa: ${t.analise.causa} | O que fazer: ${t.analise.acao}`);
-      for (const m of t.manutencoes) l.push(`    Manutenção antes: por ${m.payload?.usuario?.nome || m.payload?.usuario?.email || "?"} em ${m.criado_em} — ${m.payload?.motivo || ""}`);
-    }
-  }
+  if (grupo.tentativas.length) l.push(...linhasDasTentativas(grupo.tentativas));
   if (tentativas.length) {
     l.push("Ações feitas nesta tela:");
     for (const x of tentativas) l.push(`- ${x.quando} ${x.acao} → ${x.ok ? "ok" : "falhou"}: ${x.texto}`);

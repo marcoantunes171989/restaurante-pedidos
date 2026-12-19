@@ -1,13 +1,23 @@
 // Impressões do caixa: dados do cupom da conta, comprovante depois do pagamento, envio para as
 // impressoras, conferência/retirada e cupons da cozinha. O desenho fica em pdvCuponsTermicos.js.
-import {
-  abrirCupomTermico, escreverCupomTermico, htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada,
-  htmlConferenciaMesa, htmlCupomClienteSimplificado, imprimirPedidosProducaoPorSetor, montarCtxConta,
-} from "./pdvCuponsTermicos";
-import { numeroMesaDe } from "./pdvHelpers";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { fecharJanelaDeImpressao } from "../../lib/fiscal/imprimirNota";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
+
+// Módulos do PDV
+import {
+  abrirCupomTermico,
+  escreverCupomTermico,
+  htmlComprovanteCompletoPagamento,
+  htmlComprovanteEntregaRetirada,
+  htmlConferenciaMesa,
+  htmlCupomClienteSimplificado,
+  imprimirPedidosProducaoPorSetor,
+  montarCtxConta,
+} from "./pdvCuponsTermicos";
+import { numeroMesaDe } from "./pdvHelpers";
 
 const FORMAS_PADRAO = "PIX · Dinheiro · Débito · Crédito";
 const volumesDe = (itens) => Math.max(1, itens.reduce((total, item) => total + (Number(item.quantity) || 0), 0));

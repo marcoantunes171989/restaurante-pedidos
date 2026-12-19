@@ -1,24 +1,24 @@
 /**
  * Coordena as alterações de pedidos com as leituras em tempo real.
  *
- * Uma leitura que começou antes, ou durante, uma alteração não pode devolver
- * à tela um status antigo. O problema que isto evita é o pedido "pular" de
- * volta: recebido → preparando → recebido → preparando.
+ * Uma leitura que começou antes (ou durante) uma alteração não pode devolver à
+ * tela um status antigo. O defeito evitado é o pedido "pular" de volta:
+ * recebido → preparando → recebido → preparando.
  *
- * Como funciona: cada alteração em curso e cada alteração concluída avança um
+ * Funcionamento: cada alteração que começa e cada uma que termina avança um
  * contador de versão. Quem lê tira uma foto da versão antes de começar e só
- * aplica o resultado se a versão não mudou e nenhuma alteração estiver em
- * andamento.
+ * aplica o resultado se a versão não mudou e se não há alteração em andamento.
  */
 export function criarPedidosRealtimeGuard() {
+  // Alterações em curso e contador de versão das leituras.
   let emAndamento = 0
   let versao = 0
-  const aoLiberar = new Set()
+  // Quem pediu para sincronizar quando a última alteração terminar.
+  const assinantes = new Set()
 
-  // Ao terminar a última alteração em andamento, avisa quem pediu para
-  // sincronizar. Um assinante com defeito não impede os demais.
+  // Avisa os assinantes; um com defeito não impede os demais.
   function avisarAssinantes() {
-    for (const sincronizar of [...aoLiberar]) {
+    for (const sincronizar of [...assinantes]) {
       try {
         sincronizar()
       } catch {
@@ -44,15 +44,16 @@ export function criarPedidosRealtimeGuard() {
 
   const snapshotLeitura = () => ({ versao })
 
+  // A leitura só vale se nada está em andamento e a versão é a da foto.
   function podeAplicarLeitura(foto) {
     if (emAndamento !== 0) return false
     return foto != null && foto.versao === versao
   }
 
   function registrarFlush(sincronizar) {
-    aoLiberar.add(sincronizar)
+    assinantes.add(sincronizar)
     return () => {
-      aoLiberar.delete(sincronizar)
+      assinantes.delete(sincronizar)
     }
   }
 

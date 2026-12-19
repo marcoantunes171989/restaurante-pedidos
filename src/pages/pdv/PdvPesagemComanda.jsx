@@ -1,12 +1,60 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, Camera, Check, Minus, Plus, Scale, ScanLine, Search, Settings, Trash2, X } from "lucide-react";
-import { formatCurrency, gerarCodigoBalcao, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
+// Pacotes externos
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  BadgeCheck,
+  Camera,
+  Check,
+  Minus,
+  Plus,
+  Scale,
+  ScanLine,
+  Search,
+  Settings,
+  Trash2,
+  X,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import LeitorComandaCamera from "../../components/LeitorComandaCamera";
-import { extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
+import {
+  extrairCodigoComanda,
+  situacaoComanda,
+} from "../../lib/comandaCadastro";
+import {
+  MOTIVOS_PESO,
+  formatarKg,
+  interpretarRespostaToledo,
+} from "../../lib/balanca/protocoloToledo";
+import {
+  MENSAGENS_PORTA,
+  abrirTransporte,
+  definirPesoSimulado,
+  lerConfigBalanca,
+  salvarConfigBalanca,
+  simulacaoPermitida,
+} from "../../lib/balanca/conexaoBalanca";
+import {
+  INTERVALO_LEITURA_MS,
+  avancarPesagem,
+  estadoInicialPesagem,
+  marcarBalancaVazia,
+  marcarPratoLancado,
+} from "../../lib/balanca/pesagemAutomatica";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  gerarCodigoBalcao,
+  itemDeProduto,
+  normalizarComanda,
+  produtoPorPeso,
+} from "./pdvHelpers";
 import PdvPesarPrato from "./PdvPesarPrato";
-import { MOTIVOS_PESO, formatarKg, interpretarRespostaToledo } from "../../lib/balanca/protocoloToledo";
-import { MENSAGENS_PORTA, abrirTransporte, definirPesoSimulado, lerConfigBalanca, salvarConfigBalanca, simulacaoPermitida } from "../../lib/balanca/conexaoBalanca";
-import { INTERVALO_LEITURA_MS, avancarPesagem, estadoInicialPesagem, marcarBalancaVazia, marcarPratoLancado } from "../../lib/balanca/pesagemAutomatica";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Pesagem por comanda — tela própria do balcão de comida por quilo
@@ -292,32 +340,32 @@ export default function PdvPesagemComanda({
   // Teclas: Enter lança; F9 recebe; Esc pausa / limpa / sai; Alt+1..9 troca o produto por quilo.
   // Fase de captura + stopPropagation: a tela do caixa por trás (que fecha tudo no Esc) não recebe.
   useEffect(() => {
-    function onKey(e) {
+    function onKey(evento) {
       if (configAberta) return;
       if (cameraAberta) {
         // Esc fecha só a câmera (não a tela inteira, nem chega no caixa por trás).
-        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setCameraAberta(false); comandaRef.current?.focus(); }
+        if (evento.key === "Escape") { evento.preventDefault(); evento.stopPropagation(); setCameraAberta(false); comandaRef.current?.focus(); }
         return;
       }
-      const tag = String(e.target?.tagName || "").toUpperCase();
+      const tag = String(evento.target?.tagName || "").toUpperCase();
       const emCampo = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-      const tratar = () => { e.preventDefault(); e.stopPropagation(); };
-      if (e.key === "Escape") {
+      const tratar = () => { evento.preventDefault(); evento.stopPropagation(); };
+      if (evento.key === "Escape") {
         tratar();
         if (contagem) { pausar(); return; }
         if (carrinho.length || comandaDigitada) { limparCliente(); return; }
         onFechar?.();
         return;
       }
-      if (e.key === "F9") { tratar(); receberAgora(); return; }
-      if (e.altKey && /^[1-9]$/.test(e.key)) {
-        const p = produtosPeso[Number(e.key) - 1];
+      if (evento.key === "F9") { tratar(); receberAgora(); return; }
+      if (evento.altKey && /^[1-9]$/.test(evento.key)) {
+        const p = produtosPeso[Number(evento.key) - 1];
         if (p) { tratar(); escolherProdutoPeso(p); }
         return;
       }
-      if (e.key === "Enter" && !emCampo) { tratar(); lancar(); return; }
+      if (evento.key === "Enter" && !emCampo) { tratar(); lancar(); return; }
       // Demais teclas de função do caixa (F2…F12) não agem por trás desta tela.
-      if (/^F([2-9]|1[0-2])$/.test(e.key)) tratar();
+      if (/^F([2-9]|1[0-2])$/.test(evento.key)) tratar();
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -350,7 +398,7 @@ export default function PdvPesagemComanda({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <label className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 text-[11px] font-semibold" title="Lança sozinho alguns segundos depois de ter prato e comanda">
-            <input type="checkbox" checked={autoLancar} onChange={(e) => trocarAuto(e.target.checked)} className="h-4 w-4 accent-white" data-testid="pesagem-auto" />
+            <input checked={autoLancar} type="checkbox" onChange={(evento) => trocarAuto(evento.target.checked)} className="h-4 w-4 accent-white" data-testid="pesagem-auto" />
             <span className="hidden sm:inline">Lançar sozinho</span><span className="sm:hidden">Auto</span>
           </label>
           <button type="button" onClick={() => setConfigAberta(true)} className="grid min-h-9 min-w-9 place-items-center rounded-lg border border-white/20 bg-white/10 px-2" aria-label="Configurar balança" title="Configurar balança">
@@ -402,7 +450,7 @@ export default function PdvPesagemComanda({
             {ehSimulada && config.ativa && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-2" data-testid="painel-simulador">
                 <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada (teste)</span>
-                <input value={pesoSimulado} onChange={(e) => setPesoSimulado(e.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
+                <input value={pesoSimulado} onChange={(evento) => setPesoSimulado(evento.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
                   className="h-9 w-20 rounded-lg border border-[var(--pp-border)] px-2 text-right text-sm tabular-nums" aria-label="Peso do prato simulado (kg)" />
                 <button type="button" onClick={() => definirPesoSimulado(Math.max(0, Number(pesoSimulado.replace(",", ".")) || 0), 2)} data-testid="sim-colocar"
                   className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold">Colocar prato</button>
@@ -420,8 +468,8 @@ export default function PdvPesagemComanda({
             </div>
             <label className="relative mt-2 block">
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-              <input ref={buscaRef} value={busca} onChange={(e) => { setBusca(e.target.value); pausar(); }}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); buscarEnter(); } }}
+              <input ref={buscaRef} value={busca} onChange={(evento) => { setBusca(evento.target.value); pausar(); }}
+                onKeyDown={(evento) => { if (evento.key === "Enter") { evento.preventDefault(); buscarEnter(); } }}
                 placeholder="Código ou nome (3*código lança 3)" data-testid="pesagem-busca" enterKeyHint="done"
                 className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-9 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46] sm:text-sm" />
             </label>
@@ -458,8 +506,8 @@ export default function PdvPesagemComanda({
             <span className="relative block">
               <ScanLine size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
               <input ref={comandaRef} value={comandaDigitada}
-                onChange={(e) => { setComandaDigitada(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); setContagem(null); }}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); confirmarComanda(); } }}
+                onChange={(evento) => { setComandaDigitada(evento.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); setContagem(null); }}
+                onKeyDown={(evento) => { if (evento.key === "Enter") { evento.preventDefault(); evento.stopPropagation(); confirmarComanda(); } }}
                 onBlur={() => { if (comandaDigitada) { setComandaDigitada(extrairCodigoComanda(comandaDigitada, prefixoLoja)); setComandaConferida(true); } }}
                 placeholder={`Leia o cartão: ${String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001`}
                 autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-invalid={comandaConferida && !!comandaDigitada && !comandaOk}

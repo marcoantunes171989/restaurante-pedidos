@@ -1,4 +1,8 @@
-// Cor de destaque por categoria financeira — mesma semântica de
-// AccountStatusBadge.jsx, em arquivo próprio (não-componente) para não
-// misturar export de constante com export de componente no mesmo módulo.
-export const CATEGORIA_ACCENT = { aguardando: "var(--pp-warning)", em_aberto: "var(--pp-info)", pago: "var(--pp-success)" };
+// Cor de destaque de cada categoria financeira do Caixa, com a mesma semântica
+// de AccountStatusBadge.jsx. Em arquivo próprio, sem componentes, pelo mesmo
+// motivo de orderStatusColors.js.
+export const CATEGORIA_ACCENT = {
+  aguardando: "var(--pp-warning)",
+  em_aberto: "var(--pp-info)",
+  pago: "var(--pp-success)",
+};

@@ -422,8 +422,8 @@ describe("gerenciar-usuario-auth (Vercel) — Fase 2: verificação de sucesso n
     expect(src).not.toMatch(/rest\/v1\/rpc\/app_validar_login/);
     expect(src).not.toMatch(/function credencialValida/);
     // A nova confirmação relê o Auth via Admin API.
-    expect(src).toMatch(/async function confirmarAuthProvisionado/);
-    expect(src).toMatch(/admin\/users\/\$\{authId\}/);
+    expect(src).toMatch(/async function conferirProvisionamentoNoAuth/);
+    expect(src).toMatch(/admin\/users\/\$\{idAuth\}/);
   });
 
   it("Fase 5 #10 (comportamental): quando a releitura do Auth falha, a operação falha (PASSWORD_INCONSISTENT), sem tentar autenticar com service role", async () => {

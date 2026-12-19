@@ -8,6 +8,7 @@
 // rodapé F1–F12, Nova venda F4, Juntar mesas, Pesagem por comanda, regra da comanda por número).
 // Não usa mais capturas de tela nem ilustrações do PDV antigo.
 
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
 // Blocos da Central de Ajuda, no formato { tipo, ...campos } que o modal e o PDF leem.

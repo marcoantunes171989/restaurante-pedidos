@@ -1,11 +1,25 @@
 // E8 parte 3: "CPF/CNPJ na nota" e NF-e para empresa, no confirmar fechamento.
+
+// Pacotes externos
 import { useState } from "react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { buscarEnderecoPorCep } from "../../lib/fiscal/cep";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
-import { completarComEnderecoDoPedido, enderecoEmLinha } from "../../lib/enderecoEntrega";
-import { normalizarEntregaNfce, problemaMarketplace, temTerceiro } from "../../lib/fiscal/entregaNfce";
+import {
+  completarComEnderecoDoPedido,
+  enderecoEmLinha,
+} from "../../lib/enderecoEntrega";
+import {
+  normalizarEntregaNfce,
+  problemaMarketplace,
+  temTerceiro,
+} from "../../lib/fiscal/entregaNfce";
 import { consultarCnpj } from "../../lib/cnpjLookup";
-import { validarDocumentoFiscal, normalizarDocumentoFiscal } from "../../lib/emitenteFiscalService";
+import {
+  validarDocumentoFiscal,
+  normalizarDocumentoFiscal,
+} from "../../lib/emitenteFiscalService";
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 
 const campo = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] focus:border-[#012E46] focus:outline-none";
@@ -51,7 +65,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
   const marketplaces = cfgEntrega.marketplaces.filter((m) => !problemaMarketplace(m));
   const [cepEstado, setCepEstado] = useState({ buscando: false, erro: "" });
   const [cnpjEstado, setCnpjEstado] = useState({ buscando: false, erro: "", aviso: "" });
-  const muda = (k) => (e) => onChange({ ...valor, [k]: e.target.value });
+  const muda = (k) => (evento) => onChange({ ...valor, [k]: evento.target.value });
   const nfce = tipo === "nfce";
   const nfe = tipo === "nfe";
   const entrega = entregaDisponivel && nfce && !!valor.entrega;
@@ -99,11 +113,11 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
             <div className={nfe ? "flex gap-2" : undefined}>
               <div className={nfe ? "flex-1" : undefined}>
                 <CampoDocumentoFiscal
+                  mostrarValido={false}
                   testId="campo-documento-nota"
                   value={valor.documento}
                   onChange={(d) => onChange({ ...valor, documento: d })}
                   className={campo}
-                  mostrarValido={false}
                 />
               </div>
               {nfe && (
@@ -120,7 +134,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
       )}
       {entregaDisponivel && nfce && (
         <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]">
-          <input type="checkbox" className="h-5 w-5" checked={!!valor.entrega} onChange={(e) => onChange(e.target.checked ? completarComEnderecoDoPedido({ ...valor, entrega: true }, pedidoComEndereco) : { ...valor, entrega: false })} />
+          <input checked={!!valor.entrega} type="checkbox" onChange={(evento) => onChange(evento.target.checked ? completarComEnderecoDoPedido({ ...valor, entrega: true }, pedidoComEndereco) : { ...valor, entrega: false })} className="h-5 w-5" />
           Entrega a domicílio (a nota leva o endereço)
         </label>
       )}
@@ -167,7 +181,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           <label className="block"><span className={rotulo}>Complemento</span><input className={campo} value={valor.xCpl} onChange={muda("xCpl")} /></label>
           <label className="col-span-2 block"><span className={rotulo}>Bairro</span><input className={campo} value={valor.xBairro} onChange={muda("xBairro")} /></label>
           <label className="block"><span className={rotulo}>Município</span><input className={campo} value={valor.xMun} onChange={muda("xMun")} /></label>
-          <label className="block"><span className={rotulo}>UF</span><input className={campo} maxLength={2} value={valor.UF} onChange={(e) => onChange({ ...valor, UF: e.target.value.toUpperCase() })} /></label>
+          <label className="block"><span className={rotulo}>UF</span><input maxLength={2} value={valor.UF} onChange={(evento) => onChange({ ...valor, UF: evento.target.value.toUpperCase() })} className={campo} /></label>
           <label className="block"><span className={rotulo}>Código IBGE</span><input className={campo} inputMode="numeric" maxLength={7} value={valor.cMun} onChange={muda("cMun")} /></label>
           <label className="block"><span className={rotulo}>Telefone</span><input className={campo} inputMode="tel" value={valor.fone} onChange={muda("fone")} /></label>
         </div>

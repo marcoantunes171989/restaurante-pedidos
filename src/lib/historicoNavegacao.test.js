@@ -833,7 +833,7 @@ describe("REL-02D-AUTH-HISTORY-E: validação, manterTela e URL=tela", () => {
     expect(r.aceito).toBe(false);
     expect(aplicar).not.toHaveBeenCalled();
     expect(espiao.historico).toEqual([]);
-    expect(bellSource).toContain("if (!n?.rota) return");
+    expect(bellSource).toContain("if (!notificacao?.rota) return");
   });
 
   it("36. NotificationBell permitido produz apenas um push", () => {

@@ -1,11 +1,39 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, Camera, Minus, Plus, Scale, ScanLine, Search, X } from "lucide-react";
-import { formatCurrency, gerarCodigoBalcao, itemDeProduto, normalizarComanda, produtoPorPeso } from "./pdvHelpers";
+// Pacotes externos
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  BadgeCheck,
+  Camera,
+  Minus,
+  Plus,
+  Scale,
+  ScanLine,
+  Search,
+  X,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import LeitorComandaCamera from "../../components/LeitorComandaCamera";
-import { extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
+import {
+  extrairCodigoComanda,
+  situacaoComanda,
+} from "../../lib/comandaCadastro";
+import { formatarKg } from "../../lib/balanca/protocoloToledo";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  gerarCodigoBalcao,
+  itemDeProduto,
+  normalizarComanda,
+  produtoPorPeso,
+} from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import PdvPesarPrato from "./PdvPesarPrato";
-import { formatarKg } from "../../lib/balanca/protocoloToledo";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Nova venda (F4) — mockup do usuário, 04/12/2026. Tela cheia (não modal),
@@ -207,22 +235,22 @@ export default function PdvNovaVenda({
   }
 
   useEffect(() => {
-    function onKey(e) {
+    function onKey(evento) {
       if (consultaPrecoAberta || pesando || cameraAberta) return; // elas cuidam do próprio Esc/Enter
-      const tag = String(e.target?.tagName || "").toUpperCase();
+      const tag = String(evento.target?.tagName || "").toUpperCase();
       const foraDeCampo = !(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
-      if (e.key === "Escape") { e.preventDefault(); onFechar?.(); return; }
-      if (e.key === "F2") { e.preventDefault(); onAbrirPedidosAbertos?.(); return; }
-      if (e.key === "F3") { e.preventDefault(); setConsultaPrecoAberta(true); return; }
-      if (e.key === "F1") { e.preventDefault(); onAbrirAtalhos?.(); return; }
-      if ((e.key === "F5" || e.key === "F6" || e.key === "F7") && foraDeCampo) {
-        e.preventDefault();
+      if (evento.key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
+      if (evento.key === "F2") { evento.preventDefault(); onAbrirPedidosAbertos?.(); return; }
+      if (evento.key === "F3") { evento.preventDefault(); setConsultaPrecoAberta(true); return; }
+      if (evento.key === "F1") { evento.preventDefault(); onAbrirAtalhos?.(); return; }
+      if ((evento.key === "F5" || evento.key === "F6" || evento.key === "F7") && foraDeCampo) {
+        evento.preventDefault();
         return;
       }
-      if (e.key === "F9") { e.preventDefault(); finalizar("receber"); return; }
-      if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); clienteRef.current?.focus(); return; }
-      if (e.ctrlKey && e.key.toLowerCase() === "m") { e.preventDefault(); if (canal !== "balcao") setCanal("balcao"); setTimeout(() => comandaRef.current?.focus(), 0); return; }
-      if (e.ctrlKey && e.key.toLowerCase() === "s") { e.preventDefault(); finalizar("cozinha"); }
+      if (evento.key === "F9") { evento.preventDefault(); finalizar("receber"); return; }
+      if (evento.ctrlKey && evento.key.toLowerCase() === "k") { evento.preventDefault(); clienteRef.current?.focus(); return; }
+      if (evento.ctrlKey && evento.key.toLowerCase() === "m") { evento.preventDefault(); if (canal !== "balcao") setCanal("balcao"); setTimeout(() => comandaRef.current?.focus(), 0); return; }
+      if (evento.ctrlKey && evento.key.toLowerCase() === "s") { evento.preventDefault(); finalizar("cozinha"); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -272,13 +300,13 @@ export default function PdvNovaVenda({
               <input
                 ref={buscaRef}
                 value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={(evento) => setBusca(evento.target.value)}
+                onKeyDown={(evento) => {
                   // Form com 2 campos de texto e sem botão submit: o Enter implícito do
                   // HTML não dispara aqui (precisa de 1 campo só ou um botão) — tratado
                   // direto no keydown em vez de depender de onSubmit.
-                  if (e.key !== "Enter") return;
-                  e.preventDefault();
+                  if (evento.key !== "Enter") return;
+                  evento.preventDefault();
                   if (tentarAtalhoBusca(busca)) setBusca("");
                 }}
                 placeholder="Código, nome ou leitor de código de barras"
@@ -290,7 +318,7 @@ export default function PdvNovaVenda({
               <span className="text-xs font-semibold uppercase text-[var(--pp-text-muted)]">Qtd</span>
               <input
                 value={qtdAtual}
-                onChange={(e) => setQtdAtual(Math.max(1, parseInt(e.target.value.replace(/\D/g, ""), 10) || 1))}
+                onChange={(evento) => setQtdAtual(Math.max(1, parseInt(evento.target.value.replace(/\D/g, ""), 10) || 1))}
                 inputMode="numeric"
                 className="w-10 bg-transparent text-center text-sm font-semibold text-[var(--pp-text)] outline-none"
               />
@@ -377,7 +405,7 @@ export default function PdvNovaVenda({
               Número da mesa
               <input
                 value={mesaNumero}
-                onChange={(e) => setMesaNumero(e.target.value.replace(/\D/g, "").slice(0, 3))}
+                onChange={(evento) => setMesaNumero(evento.target.value.replace(/\D/g, "").slice(0, 3))}
                 inputMode="numeric"
                 placeholder="Ex.: 04"
                 className="min-h-10 w-20 rounded-lg border border-[var(--pp-border)] px-2 text-center font-semibold outline-none focus:border-[var(--pp-primary)]"
@@ -397,11 +425,11 @@ export default function PdvNovaVenda({
                   <input
                     ref={comandaRef}
                     value={comandaDigitada}
-                    onChange={(e) => { setComandaDigitada(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); }}
-                    onKeyDown={(e) => {
+                    onChange={(evento) => { setComandaDigitada(evento.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); }}
+                    onKeyDown={(evento) => {
                       // Leitor do cartão termina com Enter: confere no cadastro e volta para a busca de produto.
-                      if (e.key !== "Enter") return;
-                      e.preventDefault();
+                      if (evento.key !== "Enter") return;
+                      evento.preventDefault();
                       if (comandaDigitada && usarComanda(comandaDigitada)) buscaRef.current?.focus();
                     }}
                     onBlur={() => { if (comandaDigitada) usarComanda(comandaDigitada); }}
@@ -456,7 +484,7 @@ export default function PdvNovaVenda({
             <input
               ref={clienteRef}
               value={cliente}
-              onChange={(e) => setCliente(e.target.value)}
+              onChange={(evento) => setCliente(evento.target.value)}
               placeholder={`Cliente${precisaCliente ? "" : " (opcional)"}: nome ou telefone`}
               data-testid="nova-venda-cliente"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 pr-14 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
@@ -513,7 +541,7 @@ export default function PdvNovaVenda({
             <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Observação para a cozinha</span>
             <input
               value={observacao}
-              onChange={(e) => setObservacao(e.target.value.slice(0, 200))}
+              onChange={(evento) => setObservacao(evento.target.value.slice(0, 200))}
               placeholder="Ex.: embalar para viagem"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
             />
@@ -581,12 +609,12 @@ export default function PdvNovaVenda({
       )}
       {pesando && (
         <PdvPesarPrato
+          contaTitulo={usaComanda ? (comanda && comandaOk ? `Nova venda · comanda ${comanda}` : "Nova venda balcão (a comanda pode ser informada depois)") : "Nova venda"}
+          lojaId={lojaId}
           products={products}
           produtoFixo={pesando}
-          lojaId={lojaId}
-          contaTitulo={usaComanda ? (comanda && comandaOk ? `Nova venda · comanda ${comanda}` : "Nova venda balcão (a comanda pode ser informada depois)") : "Nova venda"}
-          onLancar={async (produto, prato) => adicionarPrato(produto, prato)}
           onFechar={() => setPesando(null)}
+          onLancar={async (produto, prato) => adicionarPrato(produto, prato)}
         />
       )}
     </div>

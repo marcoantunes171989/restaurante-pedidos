@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+// Pacotes externos
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Search,
+  X,
+} from "lucide-react";
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -69,11 +80,11 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   useEffect(() => {
-    function onKey(e) {
-      if (e.key === "Escape") { e.preventDefault(); onFechar?.(); return; }
-      if (e.key === "ArrowDown") { e.preventDefault(); setSelecionado((i) => Math.min(lista.length - 1, i + 1)); return; }
-      if (e.key === "ArrowUp") { e.preventDefault(); setSelecionado((i) => Math.max(0, i - 1)); return; }
-      if (e.key === "Enter") { e.preventDefault(); mudarBusca(""); inputRef.current?.focus(); }
+    function onKey(evento) {
+      if (evento.key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
+      if (evento.key === "ArrowDown") { evento.preventDefault(); setSelecionado((i) => Math.min(lista.length - 1, i + 1)); return; }
+      if (evento.key === "ArrowUp") { evento.preventDefault(); setSelecionado((i) => Math.max(0, i - 1)); return; }
+      if (evento.key === "Enter") { evento.preventDefault(); mudarBusca(""); inputRef.current?.focus(); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -91,7 +102,7 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
         role="dialog"
         aria-modal="true"
         aria-label="Consulta de preço"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(evento) => evento.stopPropagation()}
         className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
@@ -112,7 +123,7 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
             <input
               ref={inputRef}
               value={busca}
-              onChange={(e) => mudarBusca(e.target.value)}
+              onChange={(evento) => mudarBusca(evento.target.value)}
               placeholder="Buscar produto por nome, código ou categoria…"
               data-testid="consulta-preco-busca"
               className="min-h-11 w-full rounded-lg border border-[var(--pp-border)] bg-white py-2 pl-10 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:text-sm"

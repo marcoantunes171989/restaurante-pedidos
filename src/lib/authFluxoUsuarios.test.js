@@ -29,9 +29,9 @@ describe("Fase 1 — Edge Function nunca persiste senha em texto claro", () => {
   });
 
   it("montarRowApp não aceita mais `senha` como campo do parâmetro", () => {
-    const idxFn = edgeFn.indexOf("function montarRowApp(p:");
+    const idxFn = edgeFn.indexOf("function montarLinhaDeUsuario(dados:");
     expect(idxFn).toBeGreaterThan(-1);
-    const idxFechamento = edgeFn.indexOf("\n}", edgeFn.indexOf("return row;", idxFn));
+    const idxFechamento = edgeFn.indexOf("\n}", edgeFn.indexOf("return linha;", idxFn));
     const corpo = edgeFn.slice(idxFn, idxFechamento);
     expect(corpo).not.toMatch(/\bsenha\b/);
   });
@@ -42,24 +42,24 @@ describe("Fase 1 — Edge Function nunca persiste senha em texto claro", () => {
   });
 
   it("mantém criação/atualização em auth.users via Admin API (createUser/updateUserById)", () => {
-    expect(edgeFn).toMatch(/admin\.auth\.admin\.createUser\(/);
-    expect(edgeFn).toMatch(/admin\.auth\.admin\.updateUserById\(/);
+    expect(edgeFn).toMatch(/banco\.auth\.admin\.createUser\(/);
+    expect(edgeFn).toMatch(/banco\.auth\.admin\.updateUserById\(/);
   });
 
   it("mantém RBAC (operadorDoToken), isolamento de tenant (podeGerenciarLoja) e super_admin explícito", () => {
-    expect(edgeFn).toMatch(/async function operadorDoToken/);
-    expect(edgeFn).toMatch(/function podeGerenciarLoja/);
+    expect(edgeFn).toMatch(/async function identificarOperador/);
+    expect(edgeFn).toMatch(/function operadorPodeNaLoja/);
     expect(edgeFn).toMatch(/operador\.superAdmin/);
-    expect(edgeFn).toMatch(/superAdmin: !!u\.super_admin/);
+    expect(edgeFn).toMatch(/superAdmin: !!cadastro\.super_admin/);
   });
 
   it("mantém checagem de usuário ativo e resolução de loja correta (lojaEfetiva)", () => {
-    expect(edgeFn).toMatch(/u\.ativo === false/);
+    expect(edgeFn).toMatch(/cadastro\.ativo === false/);
     expect(edgeFn).toMatch(/lojaEfetiva/);
   });
 
   it("Fase 5 #11: compatibilidade legada de senha_hash usa SOMENTE a RPC existente app_definir_senha_hash (nenhum mecanismo criptográfico novo)", () => {
-    expect(edgeFn).toMatch(/admin\.rpc\(\s*["']app_definir_senha_hash["']/);
+    expect(edgeFn).toMatch(/banco\.rpc\(\s*["']app_definir_senha_hash["']/);
     // "bcrypt" só pode aparecer em comentário descrevendo o algoritmo já
     // usado pela RPC (Postgres) — nunca como import/lib JS local.
     expect(edgeFn).not.toMatch(/from\s+["']npm:bcrypt/);
@@ -72,7 +72,7 @@ describe("Fase 1 — Edge Function nunca persiste senha em texto claro", () => {
     // A string "senha_hash" aparece legitimamente em comentários e no nome
     // da RPC app_definir_senha_hash — o que importa é que nenhum objeto
     // devolvido via json({...}) inclua esses campos.
-    const chamadasJson = edgeFn.match(/\bjson\(\{[^}]*\}/g) || [];
+    const chamadasJson = edgeFn.match(/\bresponderJson\(\{[^}]*\}/g) || [];
     expect(chamadasJson.length).toBeGreaterThan(0);
     for (const c of chamadasJson) {
       expect(c).not.toMatch(/SERVICE_ROLE_KEY/);
@@ -90,10 +90,10 @@ describe("Fase 1 — Edge Function nunca persiste senha em texto claro", () => {
   });
 
   it("os `.select()` que devolvem o perfil gravado (upsert/update de criar e atualizar) usam a allowlist COLS_USUARIO_SEGURAS", () => {
-    const ocorrencias = edgeFn.match(/\.select\(COLS_USUARIO_SEGURAS\)/g) || [];
+    const ocorrencias = edgeFn.match(/\.select\(COLUNAS_PUBLICAS_USUARIO\)/g) || [];
     // Uma para "criar" (upsert) e uma para cada ramo de "atualizar" (update/upsert) = 3.
     expect(ocorrencias.length).toBe(3);
-    expect(edgeFn).toMatch(/const COLS_USUARIO_SEGURAS =/);
+    expect(edgeFn).toMatch(/const COLUNAS_PUBLICAS_USUARIO =/);
   });
 
   it("hash nunca é gerado no browser — todo o arquivo roda server-side (Deno.serve, service role)", () => {
@@ -113,15 +113,15 @@ describe("Fase 2 — rota Vercel não usa app_validar_login como prova do modo S
   });
 
   it("confirmarAuthProvisionado relê o Auth via Admin API (id + e-mail + não-banido), sem login via service role", () => {
-    expect(vercelRoute).toMatch(/async function confirmarAuthProvisionado/);
-    expect(vercelRoute).toMatch(/authAdmin\(`\/admin\/users\/\$\{authId\}`\)/);
+    expect(vercelRoute).toMatch(/async function conferirProvisionamentoNoAuth/);
+    expect(vercelRoute).toMatch(/chamarAuthAdmin\(`\/admin\/users\/\$\{idAuth\}`\)/);
     expect(vercelRoute).toMatch(/banned_until/);
     expect(vercelRoute).not.toMatch(/grant_type=password/);
     expect(vercelRoute).not.toMatch(/signInWithPassword/);
   });
 
-  it("as três ações (criar/perfil/atualizar) chamam confirmarAuthProvisionado após gravar a senha", () => {
-    const ocorrencias = vercelRoute.match(/await confirmarAuthProvisionado\(/g) || [];
+  it("as três ações (criar/perfil/atualizar) chamam conferirProvisionamentoNoAuth após gravar a senha", () => {
+    const ocorrencias = vercelRoute.match(/await conferirProvisionamentoNoAuth\(/g) || [];
     expect(ocorrencias.length).toBe(3);
   });
 });

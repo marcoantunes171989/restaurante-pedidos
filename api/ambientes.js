@@ -16,10 +16,15 @@ import https from "node:https";
 import crypto from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
 
+// Toda resposta desta rota é JSON e nunca fica em cache.
+const CABECALHOS_DA_RESPOSTA = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
 function responder(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
   res.end(JSON.stringify(corpo));
 }
 
@@ -38,48 +43,58 @@ const clean = (valor, max = 200) => {
 // própria com "admin" em ids_acesso. A central mostra a topologia da infra,
 // então vale a regra mais restrita do projeto, distinguindo 401 (sem token ou
 // token inválido) de 403 (autenticado, mas sem permissão ou inativo).
+const recusaDeAcesso = (status, error) => ({ status, error });
+
 async function buscarUsuarioDoToken(token) {
   try {
     const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, {
       headers: { apikey: chaveDeServico(), authorization: `Bearer ${token}` },
     });
-    if (!resposta.ok) return { falha: { status: 401, error: "Token inválido." } };
+    if (!resposta.ok) return { falha: recusaDeAcesso(401, "Token inválido.") };
     return { usuario: await resposta.json() };
   } catch {
-    return { falha: { status: 500, error: "Erro interno ao validar sessão." } };
+    return { falha: recusaDeAcesso(500, "Erro interno ao validar sessão.") };
   }
 }
 
 // No ilike, "_" e "%" são curingas: sem escapar, um e-mail parecido casaria
 // com o de outra pessoa.
+const escaparCuringasDoIlike = (texto) => texto.replace(/[\\%_*]/g, "\\$&");
+
 async function buscarPerfilPorEmail(email) {
-  const filtro = encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"));
-  const falha = { falha: { status: 500, error: "Erro interno ao validar operador." } };
+  const filtro = encodeURIComponent(escaparCuringasDoIlike(email));
+  const colunas = "ativo,super_admin,loja_id,ids_acesso";
+  const falhaInterna = { falha: recusaDeAcesso(500, "Erro interno ao validar operador.") };
   try {
     const resposta = await fetch(
-      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=ativo,super_admin,loja_id,ids_acesso&limit=1`,
+      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=${colunas}&limit=1`,
       { headers: { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` } },
     );
-    if (!resposta.ok) return falha;
+    if (!resposta.ok) return falhaInterna;
     return { linhas: await resposta.json() };
   } catch {
-    return falha;
+    return falhaInterna;
   }
 }
 
-async function conferirAcesso(req) {
+// Token do cabeçalho Authorization ("Bearer xxx"); "" se não vier no formato.
+function lerTokenBearer(req) {
   const cabecalho = req.headers.authorization || req.headers.Authorization || "";
-  const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
-  if (!token) return { status: 401, error: "Token ausente." };
+  return cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
+}
+
+async function conferirAcesso(req) {
+  const token = lerTokenBearer(req);
+  if (!token) return recusaDeAcesso(401, "Token ausente.");
   if (!chaveDeServico() || !urlDoSupabase()) {
-    return { status: 500, error: "Configuração do servidor indisponível." };
+    return recusaDeAcesso(500, "Configuração do servidor indisponível.");
   }
 
   const sessao = await buscarUsuarioDoToken(token);
   if (sessao.falha) return sessao.falha;
 
   const email = clean(sessao.usuario?.email, 160)?.toLowerCase();
-  if (!email) return { status: 401, error: "Token inválido." };
+  if (!email) return recusaDeAcesso(401, "Token inválido.");
 
   const encontrado = await buscarPerfilPorEmail(email);
   if (encontrado.falha) return encontrado.falha;
@@ -140,42 +155,48 @@ const memoriaDeRepositorios = criarMemoriaCurta(30000);
 // Faz um GET com prazo máximo e devolve { ok, status, body, parseError, ... }.
 // Nunca lança: timeout e erro de rede voltam como { ok: false, status: 0, ... }.
 // `comLimite` inclui o cabeçalho de limite de uso do GitHub.
+const FALHA_POR_TIMEOUT = { ok: false, status: 0, timeout: true };
+const FALHA_DE_REDE = { ok: false, status: 0, networkError: true };
+
+// Corpo JSON da resposta e se o parse falhou (nunca lança).
+async function lerCorpoJson(resposta) {
+  try {
+    return { corpo: await resposta.json(), parseError: false };
+  } catch {
+    return { corpo: null, parseError: true };
+  }
+}
+
+const limiteRestanteDoGithub = (resposta) => (
+  typeof resposta.headers?.get === "function" ? resposta.headers.get("x-ratelimit-remaining") : null
+);
+
 async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }) {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), prazoMs);
   try {
     const resposta = await fetch(url, { signal: controle.signal, headers: cabecalhos });
-    let corpo = null;
-    let parseError = false;
-    try {
-      corpo = await resposta.json();
-    } catch {
-      parseError = true;
-    }
+    const { corpo, parseError } = await lerCorpoJson(resposta);
     const resultado = { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
-    if (comLimite) {
-      resultado.rateLimitRemaining = typeof resposta.headers?.get === "function"
-        ? resposta.headers.get("x-ratelimit-remaining")
-        : null;
-    }
+    if (comLimite) resultado.rateLimitRemaining = limiteRestanteDoGithub(resposta);
     return resultado;
   } catch (erro) {
-    if (erro?.name === "AbortError") return { ok: false, status: 0, timeout: true };
-    return { ok: false, status: 0, networkError: true };
+    return erro?.name === "AbortError" ? { ...FALHA_POR_TIMEOUT } : { ...FALHA_DE_REDE };
   } finally {
     clearTimeout(relogio);
   }
 }
 
+const CABECALHOS_FIXOS_DO_GITHUB = {
+  Accept: "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+  "User-Agent": "PedidoPrime-Ambientes/1.0",
+};
+
 const lerDoGithub = (caminho, token) => pegarJsonComPrazo(`${URL_API_GITHUB}${caminho}`, {
   prazoMs: PRAZO_GITHUB_MS,
   comLimite: true,
-  cabecalhos: {
-    Authorization: `Bearer ${token}`,
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "PedidoPrime-Ambientes/1.0",
-  },
+  cabecalhos: { Authorization: `Bearer ${token}`, ...CABECALHOS_FIXOS_DO_GITHUB },
 });
 
 // Transforma qualquer falha do GitHub num código limpo: nunca repassa corpo
@@ -257,26 +278,20 @@ const tipoDaMudanca = (status) => {
 
 // ───────────── recurso: environments ─────────────
 
+const SITE_DE_HOMOLOGACAO = "https://homologacao.pedidoprime.com.br";
+const SITE_DE_PRODUCAO = "https://pedidoprime.com.br";
+
 const AMBIENTES = [
-  {
-    environment: "homologacao",
-    label: "Homologação",
-    url: "https://homologacao.pedidoprime.com.br",
-    branch: BRANCH_DE_HOMOLOGACAO,
-  },
-  {
-    environment: "producao",
-    label: "Produção",
-    url: "https://pedidoprime.com.br",
-    branch: BRANCH_DE_PRODUCAO,
-  },
+  { environment: "homologacao", label: "Homologação", url: SITE_DE_HOMOLOGACAO, branch: BRANCH_DE_HOMOLOGACAO },
+  { environment: "producao", label: "Produção", url: SITE_DE_PRODUCAO, branch: BRANCH_DE_PRODUCAO },
 ];
+
+// Estado base de um ambiente: sem commit nem publicação conhecidos.
+const SEM_DADOS_DE_COMMIT = { status: "UNKNOWN", commit: null, deploy: null };
 
 const ambienteSemCommit = (ambiente, source, extras = {}) => ({
   ...ambiente,
-  status: "UNKNOWN",
-  commit: null,
-  deploy: null,
+  ...SEM_DADOS_DE_COMMIT,
   source,
   ...extras,
 });
@@ -293,13 +308,7 @@ async function dadosDosAmbientes() {
     if (resultado.parseError || !resultado.body?.commit) {
       return ambienteSemCommit(ambiente, "github_error", { errorCode: "github_invalid_response" });
     }
-    return {
-      ...ambiente,
-      status: "UNKNOWN",
-      commit: resumirCommit(resultado.body.commit),
-      deploy: null,
-      source: "github",
-    };
+    return { ...ambienteSemCommit(ambiente, "github"), commit: resumirCommit(resultado.body.commit) };
   }));
 }
 
@@ -309,12 +318,8 @@ const comparacaoVazia = (source, errorCode) => ({
   status: "UNKNOWN",
   source,
   errorCode,
-  ahead: null,
-  behind: null,
-  mergeBase: null,
-  commits: [],
-  files: [],
-  truncated: false,
+  ...{ ahead: null, behind: null, mergeBase: null },
+  ...{ commits: [], files: [], truncated: false },
 });
 
 async function dadosDaComparacao() {
@@ -344,15 +349,17 @@ async function dadosDaComparacao() {
     changeType: tipoDaMudanca(arquivo?.status),
   }));
 
+  const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
+  const passouDoLimite = [commitsBrutos, arquivosBrutos].some((lista) => lista.length > MAX_ITENS_GITHUB);
   return {
     status: situacaoDaComparacao(corpo.status),
     source: "github",
-    ahead: typeof corpo.ahead_by === "number" ? corpo.ahead_by : null,
-    behind: typeof corpo.behind_by === "number" ? corpo.behind_by : null,
+    ahead: numeroOuNulo(corpo.ahead_by),
+    behind: numeroOuNulo(corpo.behind_by),
     mergeBase: corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null,
     commits,
     files,
-    truncated: commitsBrutos.length > MAX_ITENS_GITHUB || arquivosBrutos.length > MAX_ITENS_GITHUB,
+    truncated: passouDoLimite,
   };
 }
 
@@ -367,19 +374,17 @@ const MAX_PUBLICACOES_POR_AMBIENTE = 10;
 const MAX_PUBLICACOES_NO_TOTAL = 20;
 
 const AMBIENTES_NA_VERCEL = [
-  {
-    environment: "homologacao", branch: "homologacao", tokenKey: "hmlToken", projectIdKey: "hmlProjectId", cacheKey: "vercel-hml",
-  },
-  {
-    environment: "producao", branch: "main", tokenKey: "prodToken", projectIdKey: "prodProjectId", cacheKey: "vercel-prod",
-  },
+  { environment: "homologacao", branch: BRANCH_DE_HOMOLOGACAO, tokenKey: "hmlToken", projectIdKey: "hmlProjectId", cacheKey: "vercel-hml" },
+  { environment: "producao", branch: BRANCH_DE_PRODUCAO, tokenKey: "prodToken", projectIdKey: "prodProjectId", cacheKey: "vercel-prod" },
 ];
 
+const variavelOuVazio = (nome) => process.env[nome] || "";
+
 const configuracaoDaVercel = () => ({
-  hmlToken: process.env.VERCEL_HML_READ_TOKEN || "",
-  prodToken: process.env.VERCEL_PROD_READ_TOKEN || "",
-  hmlProjectId: process.env.VERCEL_HML_PROJECT_ID || "",
-  prodProjectId: process.env.VERCEL_PROD_PROJECT_ID || "",
+  hmlToken: variavelOuVazio("VERCEL_HML_READ_TOKEN"),
+  prodToken: variavelOuVazio("VERCEL_PROD_READ_TOKEN"),
+  hmlProjectId: variavelOuVazio("VERCEL_HML_PROJECT_ID"),
+  prodProjectId: variavelOuVazio("VERCEL_PROD_PROJECT_ID"),
 });
 
 // A configuração vale POR AMBIENTE: a homologação pode estar configurada com
@@ -457,7 +462,7 @@ async function buscarPublicacoes(ambiente, config) {
   // Validação isolada: faltar o token ou o projeto DESTE ambiente nunca
   // impede a consulta do outro.
   if (!vercelConfiguradaPara(ambiente, config)) {
-    return { errorCode: "vercel_not_configured", notConfigured: true };
+    return { notConfigured: true, errorCode: "vercel_not_configured" };
   }
 
   const chave = `${ambiente.cacheKey}:deployments`;
@@ -494,22 +499,15 @@ async function dadosDasPublicacoes() {
   // Vercel (esse estado nunca depende de uma falha de rede).
   const algumConfigurado = AMBIENTES_NA_VERCEL.some((ambiente) => vercelConfiguradaPara(ambiente, config));
   if (!algumConfigurado) {
-    return {
-      source: "not_configured",
-      items: [],
-      errors: AMBIENTES_NA_VERCEL.map((ambiente) => ({
-        environment: ambiente.environment,
-        errorCode: "vercel_not_configured",
-      })),
-    };
+    const errors = AMBIENTES_NA_VERCEL.map(({ environment }) => ({ environment, errorCode: "vercel_not_configured" }));
+    return { source: "not_configured", items: [], errors };
   }
 
   const resultados = await Promise.allSettled(
     AMBIENTES_NA_VERCEL.map((ambiente) => buscarPublicacoes(ambiente, config)),
   );
 
-  const items = [];
-  const errors = [];
+  const [items, errors] = [[], []];
   let algumTruncado = false;
   let algumOk = false;
   let algumFalhou = false;
@@ -544,15 +542,16 @@ const PRAZO_DAS_SONDAS_MS = 5000;
 
 const memoriaDasSondas = criarMemoriaCurta(15000);
 
+const ROTA_SONDADA_DA_API = "/api/access-event";
+
+const alvosDoSite = (siteUrl, prefixoDaChave) => ({
+  frontend: { url: siteUrl, cacheKey: `health:${prefixoDaChave}:frontend` },
+  api: { url: `${siteUrl}${ROTA_SONDADA_DA_API}`, cacheKey: `health:${prefixoDaChave}:api` },
+});
+
 const ALVOS_FRONTEND_E_API = {
-  homologacao: {
-    frontend: { url: "https://homologacao.pedidoprime.com.br", cacheKey: "health:hml:frontend" },
-    api: { url: "https://homologacao.pedidoprime.com.br/api/access-event", cacheKey: "health:hml:api" },
-  },
-  producao: {
-    frontend: { url: "https://pedidoprime.com.br", cacheKey: "health:prod:frontend" },
-    api: { url: "https://pedidoprime.com.br/api/access-event", cacheKey: "health:prod:api" },
-  },
+  homologacao: alvosDoSite(SITE_DE_HOMOLOGACAO, "hml"),
+  producao: alvosDoSite(SITE_DE_PRODUCAO, "prod"),
 };
 
 const URL_SUPABASE_HML = "https://zzixvyspwszewhxzusot.supabase.co";
@@ -583,21 +582,27 @@ function chaveAnonDoAmbiente(ambiente) {
 
 const statusHttpDe = (resposta) => (typeof resposta?.status === "number" ? resposta.status : null);
 
+// Resultado padrão de uma sonda classificada.
+const veredito = (status, errorCode, latencyMs, httpStatus, extras = {}) => ({
+  status, errorCode, latencyMs, httpStatus, ...extras,
+});
+
+const ehSucesso = (httpStatus) => httpStatus >= 200 && httpStatus < 300;
+const chaveRecusada = (httpStatus) => httpStatus === 401 || httpStatus === 403;
+
 // Frontend e API: ONLINE só em 2xx. 5xx é OFFLINE. Outros 4xx (inclusive
 // 401/403 e 404) são DEGRADED (o alvo respondeu, mas fora do esperado, o que
 // não prova indisponibilidade total). Status ausente ou que não é número não
 // dá para classificar: UNKNOWN.
 function classificarFrontendOuApi(resposta, latencyMs) {
   const httpStatus = statusHttpDe(resposta);
-  if (httpStatus == null) {
-    return { status: "UNKNOWN", errorCode: "health_unexpected_response", latencyMs, httpStatus: null };
-  }
-  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "health_http_5xx", latencyMs, httpStatus };
-  if (httpStatus >= 400) return { status: "DEGRADED", errorCode: "health_http_4xx", latencyMs, httpStatus };
+  if (httpStatus == null) return veredito("UNKNOWN", "health_unexpected_response", latencyMs, null);
+  if (ehSucesso(httpStatus)) return veredito("ONLINE", null, latencyMs, httpStatus);
+  if (httpStatus >= 500) return veredito("OFFLINE", "health_http_5xx", latencyMs, httpStatus);
+  if (httpStatus >= 400) return veredito("DEGRADED", "health_http_4xx", latencyMs, httpStatus);
   // 1xx e 3xx sobram só se o fetch não seguiu o redirecionamento: o alvo está
   // alcançável, mas a resposta não é a esperada.
-  return { status: "DEGRADED", errorCode: "health_unexpected_response", latencyMs, httpStatus };
+  return veredito("DEGRADED", "health_unexpected_response", latencyMs, httpStatus);
 }
 
 // Supabase (raiz do PostgREST): é só uma checagem de que o portal responde e
@@ -606,47 +611,35 @@ function classificarFrontendOuApi(resposta, latencyMs) {
 // source "policy_probe". 404 e demais 4xx são DEGRADED; 408 e 5xx, OFFLINE.
 function classificarSupabase(resposta, latencyMs) {
   const httpStatus = statusHttpDe(resposta);
-  if (httpStatus == null) {
-    return { status: "UNKNOWN", errorCode: "supabase_invalid_response", latencyMs, httpStatus: null };
-  }
-  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  if (httpStatus === 401 || httpStatus === 403) {
-    return { status: "ONLINE", errorCode: null, latencyMs, httpStatus, source: "policy_probe" };
-  }
-  if (httpStatus === 408) return { status: "OFFLINE", errorCode: "supabase_timeout", latencyMs, httpStatus };
-  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "supabase_unavailable", latencyMs, httpStatus };
-  return { status: "DEGRADED", errorCode: "supabase_unexpected_response", latencyMs, httpStatus };
+  if (httpStatus == null) return veredito("UNKNOWN", "supabase_invalid_response", latencyMs, null);
+  if (ehSucesso(httpStatus)) return veredito("ONLINE", null, latencyMs, httpStatus);
+  if (chaveRecusada(httpStatus)) return veredito("ONLINE", null, latencyMs, httpStatus, { source: "policy_probe" });
+  if (httpStatus === 408) return veredito("OFFLINE", "supabase_timeout", latencyMs, httpStatus);
+  if (httpStatus >= 500) return veredito("OFFLINE", "supabase_unavailable", latencyMs, httpStatus);
+  return veredito("DEGRADED", "supabase_unexpected_response", latencyMs, httpStatus);
 }
 
 // Login (GoTrue): ONLINE só em 2xx. 401/403 indica problema com a chave
 // (talvez revogada ou errada): DEGRADED, não OFFLINE. 5xx é OFFLINE.
 function classificarLogin(resposta, latencyMs) {
   const httpStatus = statusHttpDe(resposta);
-  if (httpStatus == null) {
-    return { status: "UNKNOWN", errorCode: "auth_invalid_response", latencyMs, httpStatus: null };
-  }
-  if (httpStatus >= 200 && httpStatus < 300) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  if (httpStatus === 401 || httpStatus === 403) {
-    return { status: "DEGRADED", errorCode: "auth_key_rejected", latencyMs, httpStatus };
-  }
-  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "auth_unavailable", latencyMs, httpStatus };
-  return { status: "DEGRADED", errorCode: "auth_unexpected_response", latencyMs, httpStatus };
+  if (httpStatus == null) return veredito("UNKNOWN", "auth_invalid_response", latencyMs, null);
+  if (ehSucesso(httpStatus)) return veredito("ONLINE", null, latencyMs, httpStatus);
+  if (chaveRecusada(httpStatus)) return veredito("DEGRADED", "auth_key_rejected", latencyMs, httpStatus);
+  if (httpStatus >= 500) return veredito("OFFLINE", "auth_unavailable", latencyMs, httpStatus);
+  return veredito("DEGRADED", "auth_unexpected_response", latencyMs, httpStatus);
 }
 
 // Tempo real: 101 (troca de protocolo aceita) é ONLINE; 401/403 e 429 são
 // DEGRADED; 5xx é OFFLINE; qualquer outro status HTTP, ou a falta dele, foge
 // do esperado: UNKNOWN.
 function classificarTempoReal(httpStatus, latencyMs) {
-  if (typeof httpStatus !== "number") {
-    return { status: "UNKNOWN", errorCode: "realtime_invalid_response", latencyMs, httpStatus: null };
-  }
-  if (httpStatus === 101) return { status: "ONLINE", errorCode: null, latencyMs, httpStatus };
-  if (httpStatus === 401 || httpStatus === 403) {
-    return { status: "DEGRADED", errorCode: "realtime_key_rejected", latencyMs, httpStatus };
-  }
-  if (httpStatus === 429) return { status: "DEGRADED", errorCode: "realtime_rate_limited", latencyMs, httpStatus };
-  if (httpStatus >= 500) return { status: "OFFLINE", errorCode: "realtime_unavailable", latencyMs, httpStatus };
-  return { status: "UNKNOWN", errorCode: "realtime_invalid_response", latencyMs, httpStatus };
+  if (typeof httpStatus !== "number") return veredito("UNKNOWN", "realtime_invalid_response", latencyMs, null);
+  if (httpStatus === 101) return veredito("ONLINE", null, latencyMs, httpStatus);
+  if (chaveRecusada(httpStatus)) return veredito("DEGRADED", "realtime_key_rejected", latencyMs, httpStatus);
+  if (httpStatus === 429) return veredito("DEGRADED", "realtime_rate_limited", latencyMs, httpStatus);
+  if (httpStatus >= 500) return veredito("OFFLINE", "realtime_unavailable", latencyMs, httpStatus);
+  return veredito("UNKNOWN", "realtime_invalid_response", latencyMs, httpStatus);
 }
 
 // Sonda HTTP genérica: consulta a memória curta, faz a chamada com prazo,
@@ -702,12 +695,29 @@ const sondarLogin = (chave, url, apikey) => sondarPorHttp({
   codigoDeRede: "auth_network_error",
 });
 
+// Opções do GET de handshake WebSocket. A apikey vai APENAS na query string
+// (contrato do protocolo Realtime), nunca em cabeçalho, log ou erro.
+function opcoesDoHandshake(host, apikey) {
+  return {
+    host,
+    path: `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`,
+    method: "GET",
+    timeout: PRAZO_DAS_SONDAS_MS,
+    headers: {
+      Host: host,
+      Upgrade: "websocket",
+      Connection: "Upgrade",
+      "Sec-WebSocket-Key": crypto.randomBytes(16).toString("base64"),
+      "Sec-WebSocket-Version": "13",
+    },
+  };
+}
+
 // Handshake WebSocket real e mínimo, com node:https: só o GET com os
-// cabeçalhos de Upgrade. A apikey vai APENAS na query string (contrato do
-// protocolo Realtime), nunca em cabeçalho, log ou erro. Ao receber o upgrade
-// (101) ou qualquer resposta HTTP, o socket é destruído na hora: nenhum frame
-// é enviado e nenhum canal é criado. O corpo da resposta nunca é lido. É uma
-// Promise sobre https.request para os testes poderem simular o node:https.
+// cabeçalhos de Upgrade. Ao receber o upgrade (101) ou qualquer resposta HTTP,
+// o socket é destruído na hora: nenhum frame é enviado e nenhum canal é criado.
+// O corpo da resposta nunca é lido. É uma Promise sobre https.request para os
+// testes poderem simular o node:https.
 function fazerHandshakeDoTempoReal(host, apikey) {
   return new Promise((resolver) => {
     const inicio = Date.now();
@@ -723,19 +733,7 @@ function fazerHandshakeDoTempoReal(host, apikey) {
 
     let requisicao;
     try {
-      requisicao = https.request({
-        host,
-        path: `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`,
-        method: "GET",
-        timeout: PRAZO_DAS_SONDAS_MS,
-        headers: {
-          Host: host,
-          Upgrade: "websocket",
-          Connection: "Upgrade",
-          "Sec-WebSocket-Key": crypto.randomBytes(16).toString("base64"),
-          "Sec-WebSocket-Version": "13",
-        },
-      });
+      requisicao = https.request(opcoesDoHandshake(host, apikey));
     } catch {
       falhou("realtime_network_error");
       return;
@@ -779,9 +777,7 @@ async function sondarTempoReal(chave, url, apikey) {
 async function verificarNoAmbiente(ambiente, alvos, codigoNaoConfigurado, sondar) {
   const apikey = chaveAnonDoAmbiente(ambiente);
   if (!apikey) {
-    return {
-      status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: codigoNaoConfigurado, source: "not_configured",
-    };
+    return { status: "UNKNOWN", checkedAt: null, latencyMs: null, errorCode: codigoNaoConfigurado, source: "not_configured" };
   }
   const alvo = alvos[ambiente];
   return sondar(alvo.cacheKey, alvo.url, apikey);
@@ -837,12 +833,8 @@ async function dadosDeSaude() {
     realtime: doTempoReal[posicao],
   });
 
-  return {
-    environments: {
-      homologacao: montar("homologacao", 0),
-      producao: montar("producao", 1),
-    },
-  };
+  const environments = { homologacao: montar("homologacao", 0), producao: montar("producao", 1) };
+  return { environments };
 }
 
 // ───────────── demais recursos e entrada ─────────────
@@ -856,10 +848,7 @@ const dadosDoBanco = () => buscarMetricasDoProprioBanco();
 
 const ORIGEM_PADRAO_DO_ENVELOPE = {
   environments: "static",
-  compare: "not_connected",
-  deployments: "not_connected",
-  health: "not_connected",
-  history: "not_connected",
+  ...Object.fromEntries(["compare", "deployments", "health", "history"].map((recurso) => [recurso, "not_connected"])),
   database: "live",
 };
 
@@ -873,8 +862,9 @@ const RECURSOS = {
 };
 
 export default async function handler(req, res) {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
+  const metodoPermitido = "GET";
+  if (req.method !== metodoPermitido) {
+    res.setHeader("Allow", metodoPermitido);
     return responder(res, 405, { error: "method_not_allowed" });
   }
 
@@ -891,11 +881,7 @@ export default async function handler(req, res) {
   // Em "compare" o source depende da execução (not_configured, github,
   // github_error); nos demais recursos vale o rótulo fixo.
   const temOrigemPropria = dados && typeof dados === "object" && !Array.isArray(dados) && "source" in dados;
-  return responder(res, 200, {
-    ok: true,
-    resource: recurso,
-    source: temOrigemPropria ? dados.source : ORIGEM_PADRAO_DO_ENVELOPE[recurso],
-    generatedAt: new Date().toISOString(),
-    data: dados,
-  });
+  const origem = temOrigemPropria ? dados.source : ORIGEM_PADRAO_DO_ENVELOPE[recurso];
+  const geradoEm = new Date().toISOString();
+  return responder(res, 200, { ok: true, resource: recurso, source: origem, generatedAt: geradoEm, data: dados });
 }

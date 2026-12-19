@@ -21,11 +21,28 @@ function novoToken() {
   });
 }
 
+// O sessionStorage pode estar bloqueado (modo privado, política do navegador): toda
+// leitura e escrita nele é à prova de falha.
+const lerDoStorage = () => {
+  try {
+    return sessionStorage.getItem(ACCESS_SESSION_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const gravarNoStorage = (token) => {
+  try {
+    sessionStorage.setItem(ACCESS_SESSION_KEY, token);
+  } catch { /* ignore */ }
+};
+
 /** Token da sessão desta aba, sem criar um novo (null se não houver ou o storage falhar). */
 function tokenAtual() {
-  try { return sessionStorage.getItem(ACCESS_SESSION_KEY); } catch { return null; }
+  return lerDoStorage();
 }
 
+/** Token da sessão desta aba; cria e guarda um se ainda não houver (sem storage, devolve um avulso). */
 export function obterSessionToken() {
   try {
     let token = sessionStorage.getItem(ACCESS_SESSION_KEY);
@@ -40,7 +57,9 @@ export function obterSessionToken() {
 }
 
 export function limparSessionToken() {
-  try { sessionStorage.removeItem(ACCESS_SESSION_KEY); } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(ACCESS_SESSION_KEY);
+  } catch { /* ignore */ }
 }
 
 function avisar(contexto, error) {
@@ -64,12 +83,30 @@ function exigirSupabase() {
   if (!supabase) throw new Error("Supabase indisponível");
 }
 
+/** RPC sem tratamento: devolve `{ data, error }` e deixa cada chamador decidir o que fazer. */
+const rpcBruto = (nome, args) => supabase.rpc(nome, args);
+
 /** Chama a RPC e devolve `data`; o erro do banco sobe como exceção. */
 async function chamar(nome, args) {
-  const { data, error } = await supabase.rpc(nome, args);
+  const { data, error } = await rpcBruto(nome, args);
   if (error) throw error;
   return data;
 }
+
+const TAMANHO_PADRAO_DA_PAGINA = 50;
+
+/** Parâmetros de paginação das RPCs de listagem (50 por página, a partir do início). */
+const paginacao = ({ limit, offset } = {}) => ({
+  p_limit: limit ?? TAMANHO_PADRAO_DA_PAGINA,
+  p_offset: offset ?? 0,
+});
+
+/** POST em JSON para as rotas da API do próprio site. */
+const postarJson = (rota, corpo) => fetch(rota, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(corpo),
+});
 
 /** Ação administrativa: exige o cliente e devolve `{ ok: true }` se o banco não responder nada. */
 async function acaoAdmin(nome, args) {
@@ -119,11 +156,7 @@ async function buscarMetaIp() {
 /** Sem cliente Supabase no navegador, a checagem passa pela API do servidor. */
 async function checarBloqueioPelaApi(deviceId) {
   try {
-    const resposta = await fetch("/api/device-block-check", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ deviceId }),
-    });
+    const resposta = await postarJson("/api/device-block-check", { deviceId });
     return resposta.ok ? await resposta.json() : { blocked: false };
   } catch {
     return { blocked: false };
@@ -143,7 +176,7 @@ export async function verificarDispositivoBloqueado(deviceId = obterDeviceIdEsta
   if (!deviceId) return { blocked: false };
   if (!supabase) return checarBloqueioPelaApi(deviceId);
 
-  const { data, error } = await supabase.rpc("app_dispositivo_esta_bloqueado", { p_device_id: deviceId });
+  const { data, error } = await rpcBruto("app_dispositivo_esta_bloqueado", { p_device_id: deviceId });
   if (error) {
     avisar("check bloqueio", error);
     return { blocked: false };
@@ -188,7 +221,7 @@ export async function admitirSessaoCanonica({ surface, tab } = {}) {
   if (!supabase) return { ok: false, code: "SESSION_FORBIDDEN" };
   const token = obterSessionToken();
   const surfaceEfetiva = surface || surfaceDaSessaoAtual({ tab });
-  const { data, error } = await supabase.rpc("app_canonical_session_start", {
+  const { data, error } = await rpcBruto("app_canonical_session_start", {
     p_client_instance_id: token,
     p_device_id: obterDeviceIdEstavel(),
     p_surface: surfaceEfetiva,
@@ -199,18 +232,14 @@ export async function admitirSessaoCanonica({ surface, tab } = {}) {
 export async function heartbeatSessaoCanonica() {
   const token = supabase ? tokenAtual() : null;
   if (!token) return { ok: false, code: "SESSION_NOT_FOUND" };
-  const { data, error } = await supabase.rpc("app_canonical_session_heartbeat", {
-    p_client_instance_id: token,
-  });
+  const { data, error } = await rpcBruto("app_canonical_session_heartbeat", { p_client_instance_id: token });
   return normalizarResultadoAdmissao(data, error);
 }
 
 export async function encerrarSessaoCanonica() {
   const token = supabase ? tokenAtual() : null;
   if (!token) return { ok: true, code: "SESSION_CLOSED", idempotent: true };
-  const { data, error } = await supabase.rpc("app_canonical_session_close", {
-    p_client_instance_id: token,
-  });
+  const { data, error } = await rpcBruto("app_canonical_session_close", { p_client_instance_id: token });
   if (error) return { ok: false, code: "SESSION_FORBIDDEN" };
   const linha = data && typeof data === "object" ? data : {};
   return {
@@ -270,10 +299,7 @@ export async function iniciarSessaoAcesso({ loginMethod = "password", surface, t
   const aparelho = coletarInfoDispositivo();
   const meta = await buscarMetaIp();
 
-  const { data, error } = await supabase.rpc(
-    "app_sessao_iniciar",
-    parametrosSessaoLegada(token, aparelho, meta, loginMethod),
-  );
+  const { data, error } = await rpcBruto("app_sessao_iniciar", parametrosSessaoLegada(token, aparelho, meta, loginMethod));
   if (!error) return data;
   if (/device_blocked/i.test(error.message || "")) {
     throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
@@ -292,7 +318,7 @@ export async function trocarContextoSessaoAcesso(lojaId = null) {
   if (!token) return iniciarSessaoAcesso({ loginMethod: "company_context" });
 
   const novoSessionToken = novoToken();
-  const { data, error } = await supabase.rpc("app_sessao_trocar_contexto", {
+  const { data, error } = await rpcBruto("app_sessao_trocar_contexto", {
     p_session_token: token,
     p_new_session_token: novoSessionToken,
     p_loja_id: numeroOuNull(lojaId),
@@ -302,8 +328,10 @@ export async function trocarContextoSessaoAcesso(lojaId = null) {
     return null;
   }
   if (data?.changed) {
-    try { sessionStorage.setItem(ACCESS_SESSION_KEY, novoSessionToken); } catch { /* ignore */ }
-    try { window.dispatchEvent(new CustomEvent("pp:access-context-changed")); } catch { /* ignore */ }
+    gravarNoStorage(novoSessionToken);
+    try {
+      window.dispatchEvent(new CustomEvent("pp:access-context-changed"));
+    } catch { /* ignore */ }
   }
   return data?.session_id || null;
 }
@@ -334,7 +362,7 @@ export async function heartbeatSessaoAcesso() {
   const statusEncerrado = STATUS_CANONICO.get(canonico.code);
   if (statusEncerrado) return { status: statusEncerrado, alive: false, code: canonico.code };
 
-  const { data, error } = await supabase.rpc("app_sessao_heartbeat", { p_session_token: token });
+  const { data, error } = await rpcBruto("app_sessao_heartbeat", { p_session_token: token });
   if (error) {
     avisar("heartbeat", error);
     return { status: "error", alive: false };
@@ -347,8 +375,10 @@ export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } =
   const token = supabase ? tokenAtual() : null;
   if (!token) return false;
 
-  try { await encerrarSessaoCanonica(); } catch { /* best-effort — TTL é fallback */ }
-  const { data, error } = await supabase.rpc("app_sessao_encerrar", {
+  try {
+    await encerrarSessaoCanonica();
+  } catch { /* melhor esforço: o TTL da sessão é o plano B */ }
+  const { data, error } = await rpcBruto("app_sessao_encerrar", {
     p_session_token: token,
     p_event_type: eventType,
   });
@@ -416,8 +446,7 @@ export async function listarDispositivosBloqueados(params = {}) {
   const data = await chamar("app_listar_dispositivos_bloqueados", {
     p_loja_id: numeroOuNull(params.lojaId),
     p_somente_ativos: params.somenteAtivos !== false,
-    p_limit: params.limit ?? 50,
-    p_offset: params.offset ?? 0,
+    ...paginacao(params),
   });
   const ajustes = (linha) => ({ ativo: !!linha.ativo, totalCount: totalDaLinha(linha) });
   return comTotal(mapearLinhas(data, CAMPOS_BLOQUEIO, ajustes));
@@ -435,7 +464,7 @@ const CAMPOS_SESSAO = [
 
 export async function listarSessoesAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
-  const { modo = "online", limit = 50, offset = 0 } = params;
+  const { modo = "online" } = params;
   const data = await chamar("app_listar_sessoes", {
     p_modo: modo,
     p_busca: ouNull(params.busca),
@@ -444,8 +473,7 @@ export async function listarSessoesAcesso(params = {}) {
     p_desde: ouNull(params.desde),
     p_ate: ouNull(params.ate),
     p_device_type: ouNull(params.deviceType),
-    p_limit: limit,
-    p_offset: offset,
+    ...paginacao(params),
   });
   const ajustes = (linha) => ({
     isPwa: !!linha.is_pwa,
@@ -491,11 +519,11 @@ const ERRO_RPC_SEM_LOJA = /p_loja_id|Could not find the function|schema cache/i;
 
 /** Chama a RPC de eventos; no banco antigo repete sem `p_loja_id` e filtra a loja aqui mesmo. */
 async function consultarEventos(payload, params) {
-  const primeira = await supabase.rpc("app_listar_eventos_acesso", payload);
+  const primeira = await rpcBruto("app_listar_eventos_acesso", payload);
   if (!primeira.error || !ERRO_RPC_SEM_LOJA.test(primeira.error.message || "")) return primeira;
 
   const { p_loja_id: _omitido, ...legado } = payload;
-  const segunda = await supabase.rpc("app_listar_eventos_acesso", legado);
+  const segunda = await rpcBruto("app_listar_eventos_acesso", legado);
   const filtrarPorLoja = !segunda.error && params.lojaId != null && !params.sessionId;
   if (!filtrarPorLoja) return segunda;
 
@@ -510,8 +538,7 @@ export async function listarEventosAcesso(params = {}) {
     p_tipos: params.tipos || (params.seguranca ? ACCESS_SECURITY_TYPES : null),
     p_desde: ouNull(params.desde),
     p_ate: ouNull(params.ate),
-    p_limit: params.limit ?? 50,
-    p_offset: params.offset ?? 0,
+    ...paginacao(params),
     // Empresa em foco (alertas / Segurança). Detalhe por sessionId ignora no SQL (migration 103).
     p_loja_id: numeroOuNull(params.lojaId),
   }, params);
@@ -540,8 +567,7 @@ export async function listarPermanenciaAcesso(params = {}) {
     p_desde: ouNull(params.desde),
     p_ate: ouNull(params.ate),
     p_loja_id: numeroOuNull(params.lojaId),
-    p_limit: params.limit ?? 50,
-    p_offset: params.offset ?? 0,
+    ...paginacao(params),
   });
   const ajustes = (r) => ({
     tempoMs: Number(r.tempo_ms) || 0,
@@ -559,7 +585,7 @@ export async function listarPermanenciaAcesso(params = {}) {
 export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
   const token = supabase && screenKey ? tokenAtual() : null;
   if (!token) return null;
-  const { data, error } = await supabase.rpc("app_page_stay_iniciar", {
+  const { data, error } = await rpcBruto("app_page_stay_iniciar", {
     p_session_token: token,
     p_route: ouNull(route),
     p_screen_key: screenKey,
@@ -572,7 +598,7 @@ export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
 
 export async function encerrarPageStay(stayId) {
   if (!supabase || !stayId) return false;
-  const { data, error } = await supabase.rpc("app_page_stay_encerrar", { p_stay_id: stayId });
+  const { data, error } = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
   if (!error) return !!data;
   avisar("page stay encerrar", error);
   return false;
@@ -621,16 +647,12 @@ export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
 export async function registrarLoginNegado({ email, motivo } = {}) {
   try {
     const { os, browser, deviceType, userAgent } = coletarInfoDispositivo();
-    await fetch("/api/access-event", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        eventType: ACCESS_EVENT.LOGIN_DENIED,
-        email: ouNull(email),
-        description: motivo || "Tentativa de login negada",
-        metadata: { os, browser, deviceType },
-        userAgent,
-      }),
+    await postarJson("/api/access-event", {
+      eventType: ACCESS_EVENT.LOGIN_DENIED,
+      email: ouNull(email),
+      description: motivo || "Tentativa de login negada",
+      metadata: { os, browser, deviceType },
+      userAgent,
     });
   } catch { /* ignore */ }
 }

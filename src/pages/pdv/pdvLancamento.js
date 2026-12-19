@@ -1,5 +1,7 @@
 // Lançamento dos pagamentos no caixa: forma escolhida, valor digitado (em centavos, como texto)
 // e a parcela que entra na conta. Nada aqui grava no banco: isso é no fechamento.
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
 const emTexto = (reais) => String(Math.round(reais * 100));

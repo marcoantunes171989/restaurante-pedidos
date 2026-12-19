@@ -13,50 +13,69 @@ import {
 } from "./sessionDuration.js";
 
 // Cada coluna é [cabeçalho, função que tira o valor da linha]. Assim o
-// cabeçalho e o valor de uma coluna nunca saem de ordem.
+// cabeçalho e o valor de uma coluna nunca saem de ordem. O CSV deixa a célula
+// vazia quando não há dado; o PDF mostra um traço.
+
+const VAZIO_NO_CSV = "";
+const VAZIO_NO_PDF = "—";
+
+/** Lê uma propriedade da linha; se estiver vazia, usa o texto de "sem dado". */
+const campoOu = (propriedade, vazio) => (linha) => linha[propriedade] || vazio;
+
+/** Data de saída: só aparece quando a sessão já terminou. */
+const saidaOu = (vazio) => (s) => (s.logoutAt ? formatarDataHora(s.logoutAt) : vazio);
+
+/** Nome de quem fez o evento: o cadastrado ou, na falta, o e-mail digitado. */
+const usuarioDoEvento = (vazio) => (e) => e.usuarioNome || e.metadata?.email || vazio;
+
+const statusDaSessao = (s) => classificarPresenca(s);
+const tempoDaSessao = (s) => formatarDuracao(duracaoSessaoMs(s));
+const loginDaSessao = (s) => formatarDataHora(s.loginAt);
+const quandoDoEvento = (e) => formatarDataHora(e.createdAt);
+const nomeDoEvento = (e) => rotuloEventoAcesso(e.eventType);
 
 const COLUNAS_SESSAO_CSV = [
-  ["Status", (s) => classificarPresenca(s)],
-  ["Usuário", (s) => s.usuarioNome || ""],
-  ["E-mail", (s) => s.usuarioEmail || ""],
-  ["Perfil", (s) => s.usuarioPerfil || ""],
-  ["Estabelecimento", (s) => s.lojaNome || ""],
-  ["Login", (s) => formatarDataHora(s.loginAt)],
-  ["Saída", (s) => (s.logoutAt ? formatarDataHora(s.logoutAt) : "")],
-  ["Tempo", (s) => formatarDuracao(duracaoSessaoMs(s))],
-  ["Tipo", (s) => s.deviceType || ""],
-  ["Marca e modelo", (s) => formatarMarcaModelo(s)],
-  ["SO", (s) => s.os || ""],
+  ["Status", statusDaSessao],
+  ["Usuário", campoOu("usuarioNome", VAZIO_NO_CSV)],
+  ["E-mail", campoOu("usuarioEmail", VAZIO_NO_CSV)],
+  ["Perfil", campoOu("usuarioPerfil", VAZIO_NO_CSV)],
+  ["Estabelecimento", campoOu("lojaNome", VAZIO_NO_CSV)],
+  ["Login", loginDaSessao],
+  ["Saída", saidaOu(VAZIO_NO_CSV)],
+  ["Tempo", tempoDaSessao],
+  ["Tipo", campoOu("deviceType", VAZIO_NO_CSV)],
+  ["Marca e modelo", formatarMarcaModelo],
+  ["SO", campoOu("os", VAZIO_NO_CSV)],
   ["Navegador", (s) => [s.browser, s.browserVersion].filter(Boolean).join(" ")],
   ["IP (mascarado)", (s) => mascararIp(s.ipAddress)],
-  ["Localização", (s) => formatarLocalizacao(s)],
+  ["Localização", formatarLocalizacao],
 ];
 
 const COLUNAS_EVENTO_CSV = [
-  ["Quando", (e) => formatarDataHora(e.createdAt)],
-  ["Evento", (e) => rotuloEventoAcesso(e.eventType)],
-  ["Usuário", (e) => e.usuarioNome || e.metadata?.email || ""],
-  ["Descrição", (e) => e.description || ""],
+  ["Quando", quandoDoEvento],
+  ["Evento", nomeDoEvento],
+  ["Usuário", usuarioDoEvento(VAZIO_NO_CSV)],
+  ["Descrição", campoOu("description", VAZIO_NO_CSV)],
 ];
 
 const COLUNAS_SESSAO_PDF = [
-  ["Status", (s) => classificarPresenca(s)],
-  ["Usuário", (s) => s.usuarioNome || "—"],
-  ["Perfil", (s) => s.usuarioPerfil || "—"],
-  ["Loja", (s) => s.lojaNome || "—"],
-  ["Login", (s) => formatarDataHora(s.loginAt)],
-  ["Saída", (s) => (s.logoutAt ? formatarDataHora(s.logoutAt) : "—")],
-  ["Tempo", (s) => formatarDuracao(duracaoSessaoMs(s))],
-  ["Marca/modelo", (s) => formatarMarcaModelo(s)],
-  ["Dispositivo", (s) => rotuloDispositivo(s)],
-  ["Local", (s) => formatarLocalizacao(s)],
+  ["Status", statusDaSessao],
+  ["Usuário", campoOu("usuarioNome", VAZIO_NO_PDF)],
+  ["Perfil", campoOu("usuarioPerfil", VAZIO_NO_PDF)],
+  ["Loja", campoOu("lojaNome", VAZIO_NO_PDF)],
+  ["Login", loginDaSessao],
+  ["Saída", saidaOu(VAZIO_NO_PDF)],
+  ["Tempo", tempoDaSessao],
+  ["Marca/modelo", formatarMarcaModelo],
+  ["Dispositivo", rotuloDispositivo],
+  ["Local", formatarLocalizacao],
 ];
 
 const COLUNAS_EVENTO_PDF = [
-  ["Quando", (e) => formatarDataHora(e.createdAt)],
-  ["Evento", (e) => rotuloEventoAcesso(e.eventType)],
-  ["Usuário", (e) => e.usuarioNome || e.metadata?.email || "—"],
-  ["Descrição", (e) => e.description || "—"],
+  ["Quando", quandoDoEvento],
+  ["Evento", nomeDoEvento],
+  ["Usuário", usuarioDoEvento(VAZIO_NO_PDF)],
+  ["Descrição", campoOu("description", VAZIO_NO_PDF)],
 ];
 
 const BOM = "\uFEFF";

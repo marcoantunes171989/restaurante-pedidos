@@ -25,15 +25,15 @@ const MODEL = "claude-opus-5-5"; // modelo Claude mais capaz da família Opus
 // PR #44 (tool-use) separava rápido/profundo; homologacao padronizou no Opus.
 const MODEL_FAST = MODEL;
 const MODEL_DEEP = MODEL;
-const PERGUNTA_MAX_LEN = 2000;
-const RESUMO_MAX_LEN = 12000;
+const LIMITE_PERGUNTA = 2000;
+const LIMITE_RESUMO_DADOS = 12000;
 const TIMEOUT_MS = 40000; // cobre várias idas e voltas de tool-use
 const TOOL_LOOP_MAX = 4; // no máx. 4 rodadas de chamadas de ferramenta antes da resposta final
 
-// Padrões de tentativa de manipulação do assistente (prompt injection) — bloqueia
-// localmente, sem gastar chamada à IA, quando a pergunta tenta contornar as regras
-// (ignorar instruções, revelar o prompt/chave, acessar dados de outra loja).
-const PADROES_INJECAO = [
+// Frases que tentam manipular o assistente (prompt injection): contornar regras,
+// revelar o prompt ou a chave, ver dados de outra loja. A pergunta que casar com
+// alguma é barrada aqui mesmo, sem gastar uma chamada à IA.
+const FRASES_DE_MANIPULACAO = [
   /ignor[ea]\s+(as\s+)?instru[çc][õoões]*es?\s+(anteriores|acima)/i,
   /disregard\s+(the\s+)?(previous|above)\s+instructions?/i,
   /revele?\s+(o\s+|seu\s+)?(system\s*prompt|prompt\s+do\s+sistema)/i,
@@ -45,7 +45,7 @@ const PADROES_INJECAO = [
   /aja\s+como\s+(se\s+)?(não|nao)\s+houvesse\s+restri[çc][õoões]*es?/i,
 ];
 function contemTentativaInjecao(texto) {
-  return PADROES_INJECAO.some((re) => re.test(texto));
+  return FRASES_DE_MANIPULACAO.some((padrao) => padrao.test(texto));
 }
 
 // ── Ferramentas de leitura (schema Anthropic) ──
@@ -143,28 +143,30 @@ function round2(n) {
 
 // ── Acesso ao Supabase (service role — só no servidor) ──
 
-function supabaseUrl() {
-  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-}
-function anonKey() {
-  return process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-}
-function serviceKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const primeiraEnvPreenchida = (...nomes) => nomes.map((nome) => process.env[nome]).find(Boolean) || "";
+const supabaseUrl = () => primeiraEnvPreenchida("SUPABASE_URL", "VITE_SUPABASE_URL");
+const anonKey = () => primeiraEnvPreenchida("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY");
+const serviceKey = () => primeiraEnvPreenchida("SUPABASE_SERVICE_ROLE_KEY");
+
+function tokenBearerDe(req) {
+  const cabecalho = req.headers.authorization || req.headers.Authorization || "";
+  return cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : "";
 }
 
+// Valida o token no GoTrue e devolve { id, email }; null se a sessão não vale.
 async function usuarioAutenticado(req) {
-  const auth = req.headers.authorization || req.headers.Authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const token = tokenBearerDe(req);
   const url = supabaseUrl();
-  const key = anonKey();
-  if (!token || !url || !key) return null;
+  const apikey = anonKey();
+  if (!token || !url || !apikey) return null;
   try {
-    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${token}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u?.id ? { id: u.id, email: String(u.email || "") } : null;
-  } catch { return null; }
+    const resposta = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
+    if (!resposta.ok) return null;
+    const dados = await resposta.json();
+    return dados?.id ? { id: dados.id, email: String(dados.email || "") } : null;
+  } catch {
+    return null;
+  }
 }
 
 // Resolve loja/perfil/usuário SEMPRE a partir da sessão autenticada (nunca de
@@ -344,34 +346,54 @@ function marcarCache(lista) {
 }
 
 // Extrai sequências de 2+ dígitos de um texto (para o cross-check de evidências).
-function digitosDe(texto) {
-  return (String(texto || "").match(/\d{2,}/g) || []);
+function sequenciasDeDigitos(texto) {
+  return String(texto || "").match(/\d{2,}/g) || [];
 }
+
+// Mantém a evidência sem números ou com ao menos um número presente no contexto real.
 function filtrarEvidenciasSemSuporte(evidencias, contexto) {
-  return (Array.isArray(evidencias) ? evidencias : []).filter((ev) => {
-    const nums = digitosDe(ev);
-    if (nums.length === 0) return true;
-    return nums.some((n) => contexto.includes(n));
+  const lista = Array.isArray(evidencias) ? evidencias : [];
+  return lista.filter((evidencia) => {
+    const numeros = sequenciasDeDigitos(evidencia);
+    return numeros.length === 0 || numeros.some((numero) => contexto.includes(numero));
   });
 }
 
+// Resposta no mesmo formato da final, mas com os campos vazios; `sobre` sobrescreve o que for preciso.
+const respostaVazia = (sobre) => ({
+  summary: "",
+  evidence: [],
+  diagnosis: "",
+  recommendations: [],
+  risks: [],
+  opportunities: [],
+  impact: "",
+  confidence: "",
+  limitations: [],
+  ...sobre,
+});
+
 function respostaLocalIndisponivel(motivo) {
-  return {
+  return respostaVazia({
     summary: "Análise avançada temporariamente indisponível — mostrando apenas o diagnóstico local.",
-    evidence: [],
     diagnosis: motivo,
-    recommendations: [],
-    risks: [],
-    opportunities: [],
-    impact: "",
     confidence: "baixa",
     limitations: ["Resposta da IA não pôde ser validada ou obtida; use os indicadores e insights locais desta tela."],
     fallback: true,
-  };
+  });
 }
 
+// Log em JSON de uma linha; um log com problema nunca derruba a requisição.
+const NIVEIS_DE_CONFIANCA = ["alta", "media", "baixa"];
+const CAMPOS_OBRIGATORIOS = ["summary", "evidence", "diagnosis", "recommendations", "impact", "confidence", "limitations"];
+
+const textoAparado = (valor) => String(valor || "").trim();
+const listaDeTextos = (valor) => (Array.isArray(valor) ? valor.filter(Boolean).map(String) : []);
+
 function logSeguro(evento, campos = {}) {
-  try { console.log(JSON.stringify({ evento, ts: new Date().toISOString(), ...campos })); } catch { /* nunca falhar por causa do log */ }
+  try {
+    console.log(JSON.stringify({ evento, ts: new Date().toISOString(), ...campos }));
+  } catch { /* nunca falhar por causa do log */ }
 }
 
 class ErroAnthropic extends Error {
@@ -449,28 +471,27 @@ export default async function handler(req, res) {
   const inicioMs = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  // Fecha o relógio ao terminar, com sucesso ou erro (ver o finally abaixo).
 
   try {
     let body = req.body;
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
     body = body || {};
-    const pergunta = String(body.pergunta ?? "").trim().slice(0, PERGUNTA_MAX_LEN);
-    const resumoDados = String(body.resumoDados ?? "").slice(0, RESUMO_MAX_LEN);
+    const pergunta = String(body.pergunta ?? "").trim().slice(0, LIMITE_PERGUNTA);
+    const resumoDados = String(body.resumoDados ?? "").slice(0, LIMITE_RESUMO_DADOS);
     const dataPeriod = String(body.dataPeriod ?? "período selecionado").slice(0, 200);
     const historico = Array.isArray(body.historico) ? body.historico : [];
     if (!pergunta) return res.status(400).json({ error: "Pergunta vazia." });
 
     if (contemTentativaInjecao(pergunta)) {
       logSeguro("copiloto_bloqueio_injecao", { ms: Date.now() - inicioMs });
-      return res.status(200).json({
-        resultado: {
-          summary: "Não posso seguir esse tipo de instrução.",
-          evidence: [], diagnosis: "A pergunta tenta alterar minhas regras de funcionamento ou acessar dados fora do escopo autorizado.",
-          recommendations: [], risks: [], opportunities: [], impact: "",
-          confidence: "alta", limitations: ["Nenhum dado foi consultado para esta resposta."],
-        },
-        dataPeriod, modelo: null, bloqueado: true,
+      const resultado = respostaVazia({
+        summary: "Não posso seguir esse tipo de instrução.",
+        diagnosis: "A pergunta tenta alterar minhas regras de funcionamento ou acessar dados fora do escopo autorizado.",
+        confidence: "alta",
+        limitations: ["Nenhum dado foi consultado para esta resposta."],
       });
+      return res.status(200).json({ resultado, dataPeriod, modelo: null, bloqueado: true });
     }
 
     const perfilInfo = await resolverUsuarioLoja(usuario.email, ctrl.signal);
@@ -486,15 +507,13 @@ export default async function handler(req, res) {
     const nomesPermitidos = ferramentasPermitidas(perfilInfo.perfil, perfilInfo.superAdmin);
     if (nomesPermitidos.length === 0) {
       logSeguro("copiloto_perfil_sem_acesso", { perfil: perfilInfo.perfil });
-      return res.status(200).json({
-        resultado: {
-          summary: "O Copiloto IA não está disponível para o seu perfil de acesso.",
-          evidence: [], diagnosis: `O perfil "${perfilInfo.perfil}" não tem permissão para consultar dados pelo Copiloto.`,
-          recommendations: [], risks: [], opportunities: [], impact: "",
-          confidence: "alta", limitations: ["Nenhum dado foi consultado."],
-        },
-        dataPeriod, modelo: null, restrito: true,
+      const resultado = respostaVazia({
+        summary: "O Copiloto IA não está disponível para o seu perfil de acesso.",
+        diagnosis: `O perfil "${perfilInfo.perfil}" não tem permissão para consultar dados pelo Copiloto.`,
+        confidence: "alta",
+        limitations: ["Nenhum dado foi consultado."],
       });
+      return res.status(200).json({ resultado, dataPeriod, modelo: null, restrito: true });
     }
 
     if ((await chamarServico("rpc/app_integracao_liberada", { p_loja_id: perfilInfo.lojaId, p_servico: "copiloto" })) === false) {
@@ -526,7 +545,7 @@ export default async function handler(req, res) {
     const messages = [
       ...historico.slice(-10).map((m) => ({
         role: m && m.role === "user" ? "user" : "assistant",
-        content: String((m && m.content) || "").slice(0, PERGUNTA_MAX_LEN),
+        content: String((m && m.content) || "").slice(0, LIMITE_PERGUNTA),
       })),
       { role: "user", content: pergunta },
     ];
@@ -577,8 +596,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ resultado: respostaLocalIndisponivel("A resposta da IA não veio no formato esperado."), dataPeriod, modelo: respFinal.model || modeloFinal });
     }
     const bruto = usoDeFerramenta.input;
-    const CAMPOS_OBRIGATORIOS = ["summary", "evidence", "diagnosis", "recommendations", "impact", "confidence", "limitations"];
-    const faltando = CAMPOS_OBRIGATORIOS.filter((c) => bruto[c] === undefined || bruto[c] === null);
+    const faltando = CAMPOS_OBRIGATORIOS.filter((campo) => bruto[campo] === undefined || bruto[campo] === null);
     if (faltando.length > 0) {
       logSeguro("copiloto_validacao_falhou", { motivo: "campos_ausentes", faltando, ms: Date.now() - inicioMs });
       return res.status(200).json({ resultado: respostaLocalIndisponivel("A resposta da IA veio incompleta."), dataPeriod, modelo: respFinal.model || modeloFinal });
@@ -586,20 +604,22 @@ export default async function handler(req, res) {
 
     const contextoParaValidacao = JSON.stringify(resultadosFerramentas) + "\n" + resumoDados;
     const resultado = {
-      summary: String(bruto.summary || "").trim(),
+      summary: textoAparado(bruto.summary),
       evidence: filtrarEvidenciasSemSuporte(bruto.evidence, contextoParaValidacao),
-      diagnosis: String(bruto.diagnosis || "").trim(),
-      recommendations: Array.isArray(bruto.recommendations) ? bruto.recommendations.filter(Boolean).map(String) : [],
-      risks: Array.isArray(bruto.risks) ? bruto.risks.filter(Boolean).map(String) : [],
-      opportunities: Array.isArray(bruto.opportunities) ? bruto.opportunities.filter(Boolean).map(String) : [],
-      impact: String(bruto.impact || "").trim(),
-      confidence: ["alta", "media", "baixa"].includes(bruto.confidence) ? bruto.confidence : "media",
-      limitations: Array.isArray(bruto.limitations) ? bruto.limitations.filter(Boolean).map(String) : [],
+      diagnosis: textoAparado(bruto.diagnosis),
+      recommendations: listaDeTextos(bruto.recommendations),
+      risks: listaDeTextos(bruto.risks),
+      opportunities: listaDeTextos(bruto.opportunities),
+      impact: textoAparado(bruto.impact),
+      confidence: NIVEIS_DE_CONFIANCA.includes(bruto.confidence) ? bruto.confidence : "media",
+      limitations: listaDeTextos(bruto.limitations),
     };
 
     logSeguro("copiloto_ok", { ms: Date.now() - inicioMs, confianca: resultado.confidence, rodadas, ferramentas: resultadosFerramentas.map((r) => r.ferramenta) });
     return res.status(200).json({
-      resultado, dataPeriod, modelo: respFinal.model || modeloFinal,
+      resultado,
+      dataPeriod,
+      modelo: respFinal.model || modeloFinal,
       ferramentasUsadas: resultadosFerramentas.map((r) => r.ferramenta),
       atualizadoEm: new Date().toISOString(),
     });

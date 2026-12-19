@@ -1,12 +1,34 @@
 // Cálculos e regras do caixa: contas abertas, conta escolhida, valores a cobrar, pagamentos,
 // painel das mesas e vendas do dia. Funções puras — a tela (CashierPdv.jsx) só chama e mostra.
-import {
-  chaveConta, categoriaDaConta, clienteEhVip, combinaBusca, contaCombinaNumero, ehPedidoExterno,
-  mesaTemChamadoGarcom, nomeClienteDe, normalizarBusca, numeroDaBuscaDigitada, numeroMesaDe,
-  orderTotal, rotuloMesa, situacaoMesaVisual, statusPedidosConta, textoBuscaConta,
-} from "./pdvHelpers";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { cobraTaxaServico } from "../../lib/taxaServico";
-import { emCentavos, resumoDosPedidos, taxaEntregaDosPedidos, valorDaTaxa } from "../../lib/parametrosCaixa";
+import {
+  emCentavos,
+  resumoDosPedidos,
+  taxaEntregaDosPedidos,
+  valorDaTaxa,
+} from "../../lib/parametrosCaixa";
+
+// Módulos do PDV
+import {
+  chaveConta,
+  categoriaDaConta,
+  clienteEhVip,
+  combinaBusca,
+  contaCombinaNumero,
+  ehPedidoExterno,
+  mesaTemChamadoGarcom,
+  nomeClienteDe,
+  normalizarBusca,
+  numeroDaBuscaDigitada,
+  numeroMesaDe,
+  orderTotal,
+  rotuloMesa,
+  situacaoMesaVisual,
+  statusPedidosConta,
+  textoBuscaConta,
+} from "./pdvHelpers";
 
 /** Pedido que ainda pode ser cobrado. */
 const emAberto = (o) => o.status !== "cancelled" && o.paymentStatus !== "paid";

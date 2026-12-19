@@ -27,22 +27,57 @@ const MENSAGENS = {
 };
 const falha = (code, extra = {}) => ({ ok: false, code, erro: MENSAGENS[code] || "Não foi possível concluir.", ...extra });
 
+/**
+ * Quem pode pedir o evento. Admin da loja: tudo. Caixa (migration 304, decisão do usuário em 07/12/2026): SÓ o cancelamento normal
+ * de NFC-e, com o PIN do supervisor / fiscal de caixa conferido no banco (app_caixa_conferir_supervisor) — nunca substituição,
+ * CC-e, NF-e ou contingência.
+ * @returns {{erro?:object, autorizadoPor:object|null}}
+ */
+async function conferirQuemSolicita(doc, acao, body, deps) {
+  if (await deps.podeConfigurar(doc.loja_id)) return { autorizadoPor: null };
+
+  const pin = String(body.pinSupervisor || "");
+  const ehCancelamentoNormalDeNfce = acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id && Number(doc.tp_emis || 1) === 1;
+  if (!pin || !ehCancelamentoNormalDeNfce || typeof deps.conferirSupervisorCaixa !== "function") return { erro: falha("FORBIDDEN") };
+
+  const conferencia = await deps.conferirSupervisorCaixa(doc.loja_id, pin).catch(() => null);
+  if (!conferencia?.ok) {
+    const pinRecusado = conferencia?.code === "INVALID_PIN" || conferencia?.code === "INVALID_INPUT";
+    return { erro: falha(pinRecusado ? "PIN_INVALIDO" : "FORBIDDEN") };
+  }
+  return { autorizadoPor: conferencia.autorizador || { nome: "supervisor" } };
+}
+
+/**
+ * Prazo legal do cancelamento da NFC-e (Ajuste SINIEF 19/16, cl. 15: até 30 min da autorização; a UF só pode reduzir). Conferido ANTES de
+ * assinar e enviar: fora do prazo a SEFAZ rejeitaria (501) e o pedido seria só ruído. Venda coberta por nota de contingência segue
+ * outra regra (substituição, 168 h) e não entra aqui.
+ * @returns {object|null} resposta de falha se o prazo passou (ou não pode ser provado), null se está dentro
+ */
+async function conferirPrazoDoCancelamento(doc, uf, autorizadoPor, deps) {
+  const autorizacao = await deps.paraDanfe?.(doc.id).catch(() => null);
+  const dhAutorizacao = autorizacao?.documento?.dh_autorizacao;
+  if (!dhAutorizacao) {
+    // Caixa: sem a hora da autorização não há como provar o prazo — não envia (o administrador ainda pode cancelar pela tela dele).
+    return autorizadoPor ? falha("PRAZO_EXPIRADO") : null;
+  }
+  const janela = janelaCancelamentoNfce({ dhAutorizacao, uf, agora: deps.agora ? deps.agora() : new Date() });
+  if (janela.dentro) return null;
+  const limite = janela.limite.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  return falha("PRAZO_EXPIRADO", {
+    prazoMin: janela.prazoMin,
+    erro: `O prazo legal para cancelar a NFC-e é de ${janela.prazoMin} minutos da autorização e já passou (limite: ${limite}). Fora do prazo, só por pedido de regularização ao fisco do estado (em SP: Posto Fiscal, via SIPET).`,
+  });
+}
+
 export async function processarEvento(body, deps) {
   const acao = String(body.acao);
   const tpEvento = TIPO[acao];
   const doc = await deps.documento(String(body.documentoId || ""));
   if (!doc) return falha("NAO_ENCONTRADO");
-  // Admin da loja: tudo. Caixa (migration 304, decisão do usuário em 07/12/2026): SÓ o cancelamento normal de NFC-e, com o PIN do
-  // supervisor / fiscal de caixa conferido no banco (app_caixa_conferir_supervisor) — nunca substituição, CC-e, NF-e ou contingência.
-  let autorizadoPor = null;
-  if (!(await deps.podeConfigurar(doc.loja_id))) {
-    const pin = String(body.pinSupervisor || "");
-    const soCancelarNfce = acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id && Number(doc.tp_emis || 1) === 1;
-    if (!pin || !soCancelarNfce || typeof deps.conferirSupervisorCaixa !== "function") return falha("FORBIDDEN");
-    const r = await deps.conferirSupervisorCaixa(doc.loja_id, pin).catch(() => null);
-    if (!r?.ok) return falha(r?.code === "INVALID_PIN" || r?.code === "INVALID_INPUT" ? "PIN_INVALIDO" : "FORBIDDEN");
-    autorizadoPor = r.autorizador || { nome: "supervisor" };
-  }
+  const autorizacao = await conferirQuemSolicita(doc, acao, body, deps);
+  if (autorizacao.erro) return autorizacao.erro;
+  const autorizadoPor = autorizacao.autorizadoPor;
   if (doc.status !== "autorizado" || !doc.protocolo || !doc.chave) return falha("STATUS_NAO_PERMITE");
   if (acao === "substituir" && Number(doc.modelo) !== 65) return falha("SO_NFCE");
   if (acao === "cce" && Number(doc.modelo) !== 55) return falha("SO_NFE");
@@ -51,21 +86,9 @@ export async function processarEvento(body, deps) {
   const cUF = COD_UF[uf];
   if (!cUF) return falha("UF_NAO_SUPORTADA");
 
-  // Prazo legal do cancelamento da NFC-e (Ajuste SINIEF 19/16, cl. 15: até 30 min da autorização; a UF só pode reduzir). Conferido ANTES de
-  // assinar e enviar: fora do prazo a SEFAZ rejeitaria (501) e o pedido seria só ruído. Venda coberta por nota de contingência segue
-  // outra regra (substituição, 168 h) e não entra aqui.
   if (acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id) {
-    const aut = await deps.paraDanfe?.(doc.id).catch(() => null);
-    const dh = aut?.documento?.dh_autorizacao;
-    if (dh) {
-      const j = janelaCancelamentoNfce({ dhAutorizacao: dh, uf, agora: deps.agora ? deps.agora() : new Date() });
-      if (!j.dentro) {
-        return falha("PRAZO_EXPIRADO", { prazoMin: j.prazoMin, erro: `O prazo legal para cancelar a NFC-e é de ${j.prazoMin} minutos da autorização e já passou (limite: ${j.limite.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}). Fora do prazo, só por pedido de regularização ao fisco do estado (em SP: Posto Fiscal, via SIPET).` });
-      }
-    } else if (autorizadoPor) {
-      // Caixa: sem a hora da autorização não há como provar o prazo — não envia (o administrador ainda pode cancelar pela tela dele).
-      return falha("PRAZO_EXPIRADO");
-    }
+    const foraDoPrazo = await conferirPrazoDoCancelamento(doc, uf, autorizadoPor, deps);
+    if (foraDoPrazo) return foraDoPrazo;
   }
 
   let det;

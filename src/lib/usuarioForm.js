@@ -143,28 +143,36 @@ export function metaDoPerfil(nome) {
   return PERFIL_META[k] || { icone: "BadgeCheck", descricao: "Acesso conforme permissões." };
 }
 
+// Acessos de cada grupo de cargos; o mesmo grupo vale para as grafias com e
+// sem acento (produção/producao, garçom/garcom).
+const ACESSOS_GESTAO = ["tablet", "kitchen", "panel", "cashier", "admin"];
+const ACESSOS_CAIXA = ["cashier"];
+const ACESSOS_COZINHA = ["kitchen"];
+const ACESSOS_GARCOM = ["op_managed", "op_pedidos"];
+
+const ACESSOS_POR_CARGO = {
+  gestor: ACESSOS_GESTAO,
+  administrador: ACESSOS_GESTAO,
+  caixa: ACESSOS_CAIXA,
+  financeiro: ACESSOS_CAIXA,
+  cozinha: ACESSOS_COZINHA,
+  produção: ACESSOS_COZINHA,
+  producao: ACESSOS_COZINHA,
+  painel: ["panel"],
+  cliente: ["tablet"],
+  garçom: ACESSOS_GARCOM,
+  garcom: ACESSOS_GARCOM,
+};
+
 /**
- * Acessos iniciais coerentes com o cargo escolhido.
- * Uma lista vazia continua significando "ainda não configurado"; já
- * `op_managed` permite ao administrador bloquear explicitamente todos os
- * módulos operacionais sem que este fallback volte a liberá-los.
+ * Acessos iniciais coerentes com o cargo escolhido. Uma lista vazia continua
+ * significando "ainda não configurado". Já `op_managed` permite ao
+ * administrador bloquear explicitamente todos os módulos operacionais sem que
+ * este fallback volte a liberá-los. Devolve sempre uma cópia.
  */
 export function acessosIniciaisDoPerfil(nome) {
-  const perfil = String(nome || "").trim().toLowerCase();
-  const mapa = {
-    gestor: ["tablet", "kitchen", "panel", "cashier", "admin"],
-    administrador: ["tablet", "kitchen", "panel", "cashier", "admin"],
-    caixa: ["cashier"],
-    financeiro: ["cashier"],
-    cozinha: ["kitchen"],
-    produção: ["kitchen"],
-    producao: ["kitchen"],
-    painel: ["panel"],
-    cliente: ["tablet"],
-    garçom: ["op_managed", "op_pedidos"],
-    garcom: ["op_managed", "op_pedidos"],
-  };
-  return [...(mapa[perfil] || [])];
+  const cargo = String(nome || "").trim().toLowerCase();
+  return [...(ACESSOS_POR_CARGO[cargo] || [])];
 }
 
 /**

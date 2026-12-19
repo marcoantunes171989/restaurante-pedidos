@@ -49,6 +49,69 @@ const PODE_ENVIAR = new Set(["reservado", "rejeitado", "erro", "enviado"]);
 
 const credencial = credencialDoCofre;
 
+const TOLERANCIA_DHEMI_MS = 2 * 60 * 1000;
+const FUSO_DA_CHAVE = "America/Sao_Paulo";
+
+/** Ano e mês (AAMM, 2 dígitos cada) de uma data no fuso de Brasília — é o que a chave de acesso carrega nas posições 2 a 5. */
+function anoMesDaChave(data) {
+  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO_DA_CHAVE, year: "2-digit", month: "2-digit" }).formatToParts(data);
+  const ano = partes.find((p) => p.type === "year")?.value;
+  const mes = partes.find((p) => p.type === "month")?.value;
+  return `${ano}${mes}`;
+}
+
+/**
+ * Reenvio: a data-hora de emissão fica gravada desde a 1ª tentativa e a SEFAZ rejeita NFC-e emitida há mais de poucos minutos
+ * (704 "Data-Hora de emissão atrasada"). Antes de transmitir de novo uma nota que a SEFAZ NÃO aceitou (reservada/rejeitada/erro),
+ * renova a data-hora. Não mexe em nota "enviada" (a SEFAZ pode ter recebido: o conteúdo assinado tem de ser o mesmo) nem se o mês
+ * da chave mudar (a chave carrega AAMM).
+ * @returns {{dados:object, dhRenovadoSemGravar:boolean}}
+ */
+async function renovarDataHoraSeAntiga(doc, dados, deps) {
+  const semMudanca = { dados, dhRenovadoSemGravar: false };
+  if (doc.status === "enviado" || !dados?.ide?.dhEmi) return semMudanca;
+
+  const agora = deps.agora ? deps.agora() : new Date();
+  const emissaoAntiga = agora.getTime() - new Date(dados.ide.dhEmi).getTime() > TOLERANCIA_DHEMI_MS;
+  const mesDaChaveIgualAoAtual = String(dados.chave || "").slice(2, 6) === anoMesDaChave(agora);
+  if (!emissaoAntiga || !mesDaChaveIgualAoAtual) return semMudanca;
+
+  const dhEmi = agora.toISOString();
+  // Grava ANTES de transmitir: se a resposta se perder, a consulta recompõe o mesmo XML (mesmo DigestValue) que foi enviado.
+  // Se a gravação falhar (ex.: migration 192 ainda não aplicada), transmite mesmo assim: sem a renovação a nota seria rejeitada (704).
+  let gravou;
+  try {
+    gravou = !!(await deps.renovarDhEmissao?.({ documentoId: doc.id, dhEmi }))?.ok;
+  } catch {
+    gravou = false;
+  }
+  return { dados: { ...dados, ide: { ...dados.ide, dhEmi } }, dhRenovadoSemGravar: !gravou };
+}
+
+/**
+ * XML da nota (consulta e download): só leitura do que já está guardado. Quem consulta: quem opera o caixa OU administra a loja
+ * (super admin vale nos dois). Não devolve certificado nem segredo: o XML autorizado é o documento fiscal do próprio estabelecimento.
+ */
+async function consultarXmlDaNota(body, deps) {
+  const resultado = await deps.paraDanfe(String(body.documentoId || ""));
+  if (!resultado) return falha("NAO_ENCONTRADO");
+  const lojaId = resultado.documento?.loja_id ?? resultado.loja_id;
+  if (!(await deps.podeEmitir(lojaId)) && !(await deps.podeConfigurar(lojaId))) return falha("FORBIDDEN");
+  if (!resultado.ok || !resultado.xml) return falha("SEM_XML");
+  const documento = resultado.documento || {};
+  return {
+    ok: true,
+    xml: String(resultado.xml),
+    fonte: resultado.fonte || null,
+    modelo: Number(documento.modelo),
+    serie: documento.serie ?? null,
+    numero: documento.numero ?? null,
+    chave: documento.chave || null,
+    ambiente: documento.ambiente || null,
+    protocolo: documento.protocolo || null,
+  };
+}
+
 export async function processarEmissao(body = {}, deps) {
   const acao = String(body.acao || "");
   // Eventos (E6) na mesma rota — o projeto está no limite de funções da Vercel.
@@ -80,17 +143,7 @@ export async function processarEmissao(body = {}, deps) {
     }
   }
 
-  // XML da nota (consulta e download): só leitura do que já está guardado. Quem consulta: quem opera o caixa OU administra a loja
-  // (super admin vale nos dois). Não devolve certificado nem segredo: o XML autorizado é o documento fiscal do próprio estabelecimento.
-  if (acao === "xml") {
-    const r = await deps.paraDanfe(String(body.documentoId || ""));
-    if (!r) return falha("NAO_ENCONTRADO");
-    const lojaId = r.documento?.loja_id ?? r.loja_id;
-    if (!(await deps.podeEmitir(lojaId)) && !(await deps.podeConfigurar(lojaId))) return falha("FORBIDDEN");
-    if (!r.ok || !r.xml) return falha("SEM_XML");
-    const d = r.documento || {};
-    return { ok: true, xml: String(r.xml), fonte: r.fonte || null, modelo: Number(d.modelo), serie: d.serie ?? null, numero: d.numero ?? null, chave: d.chave || null, ambiente: d.ambiente || null, protocolo: d.protocolo || null };
-  }
+  if (acao === "xml") return consultarXmlDaNota(body, deps);
 
   // DANFE (E8 parte 2): dados para imprimir, tirados do XML guardado.
   if (acao === "danfe") {
@@ -122,28 +175,9 @@ export async function processarEmissao(body = {}, deps) {
   // E8: venda do caixa → o servidor monta e grava os dados (uma vez).
   const prep = await dadosDaNota(doc, deps, deps.agora ? deps.agora() : new Date());
   if (prep.code) return falha(prep.code, prep.detalhe ? { detalhe: prep.detalhe } : {});
-  let dados = prep.dados;
-  let dhRenovadoSemGravar = false;
-  // Reenvio: a data-hora de emissão fica gravada desde a 1ª tentativa e a SEFAZ rejeita NFC-e emitida há mais de poucos minutos
-  // (704 "Data-Hora de emissão atrasada"). Antes de transmitir de novo uma nota que a SEFAZ NÃO aceitou (reservada/rejeitada/erro),
-  // renova a data-hora. Não mexe em nota "enviada" (a SEFAZ pode ter recebido: o conteúdo assinado tem de ser o mesmo) nem se o mês
-  // da chave mudar (a chave carrega AAMM).
-  if (doc.status !== "enviado" && dados?.ide?.dhEmi) {
-    const agora = deps.agora ? deps.agora() : new Date();
-    const aamm = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "2-digit", month: "2-digit" }).formatToParts(agora);
-    const ano = aamm.find((p) => p.type === "year")?.value;
-    const mes = aamm.find((p) => p.type === "month")?.value;
-    const velha = agora.getTime() - new Date(dados.ide.dhEmi).getTime() > 2 * 60 * 1000;
-    if (velha && String(dados.chave || "").slice(2, 6) === `${ano}${mes}`) {
-      const dhEmi = agora.toISOString();
-      // Grava ANTES de transmitir: se a resposta se perder, a consulta recompõe o mesmo XML (mesmo DigestValue) que foi enviado.
-      // Se a gravação falhar (ex.: migration 192 ainda não aplicada), transmite mesmo assim: sem a renovação a nota seria rejeitada (704).
-      let gravou;
-      try { gravou = !!(await deps.renovarDhEmissao?.({ documentoId: doc.id, dhEmi }))?.ok; } catch { gravou = false; }
-      dados = { ...dados, ide: { ...dados.ide, dhEmi } };
-      dhRenovadoSemGravar = !gravou;
-    }
-  }
+  const renovacao = await renovarDataHoraSeAntiga(doc, prep.dados, deps);
+  const dados = renovacao.dados;
+  const dhRenovadoSemGravar = renovacao.dhRenovadoSemGravar;
   if (Number(dados.ide.nNF) !== Number(doc.numero) || Number(dados.ide.serie) !== Number(doc.serie) ||
       Number(dados.ide.mod) !== Number(doc.modelo) || Number(dados.ide.tpAmb) !== (doc.ambiente === "producao" ? 1 : 2)) {
     return falha("DADOS_DIVERGENTES");

@@ -1,5 +1,6 @@
 // ════════════════════════════════════════════════════════════
 //  Assistente "Ativar nota fiscal" (Etapa E9, parte 1).
+//
 //  Passos em ordem, cada um dizendo se está pronto e o que falta. O último
 //  passo liga a emissão em HOMOLOGAÇÃO (ambiente de testes da SEFAZ, sem
 //  valor fiscal). Produção continua bloqueada até a E10 (piloto).
@@ -10,18 +11,141 @@ import { resolverFiscalProduto, pendenciasFiscais } from "../fiscalService.js";
 import { situacaoCertificado, conferirMapaMeios, textoProblemasMeios } from "./emissaoConfig.js";
 import { problemasDaEmpresa, problemasDoCertificado } from "./validacaoPreEmissao.js";
 
-const AMB = "homologacao";
+const AMBIENTE_HOMOLOGACAO = "homologacao";
+const MODELO_NFE = 55;
+const MODELO_NFCE = 65;
+const LIMITE_PRODUTOS_NA_LISTA = 10;
+const TRATAMENTOS_DE_TAXA_VALIDOS = ["outras_despesas", "fora_da_nota"];
+
+// ─── Produtos ────────────────────────────────────────────────
+
+/** Produto cadastrado e não desativado (o cadastro usa `active` ou `ativo`). */
+const produtoEstaAtivo = (produto) => Boolean(produto) && produto.active !== false && produto.ativo !== false;
 
 /** Produtos ativos da loja que ainda não têm o que a nota exige (NCM, CFOP, CSOSN/CST…). */
 export function produtosSemFiscal(produtos = [], regrasLoja = [], ctxFiscal = {}) {
   // O contexto completo (NCM, CFOP, ICMS, PIS… cadastrados) é o MESMO que o caixa usa ao emitir: assim o que foi
   // vinculado pela "Atualização em lote" do módulo fiscal conta aqui também.
-  const ctx = { ...ctxFiscal, lojaFiscalRegras: regrasLoja };
+  const contexto = { ...ctxFiscal, lojaFiscalRegras: regrasLoja };
   return produtos
-    .filter((p) => p && p.active !== false && p.ativo !== false)
-    .map((p) => ({ produto: p, pend: pendenciasFiscais(resolverFiscalProduto(p, ctx)) }))
-    .filter((x) => x.pend.length > 0)
-    .map((x) => ({ id: x.produto.id, nome: x.produto.name ?? x.produto.nome ?? "", pendencias: x.pend }));
+    .filter(produtoEstaAtivo)
+    .map((produto) => ({ produto, pendencias: pendenciasFiscais(resolverFiscalProduto(produto, contexto)) }))
+    .filter((item) => item.pendencias.length > 0)
+    .map((item) => ({ id: item.produto.id, nome: item.produto.name ?? item.produto.nome ?? "", pendencias: item.pendencias }));
+}
+
+// ─── Pagamentos ──────────────────────────────────────────────
+
+/** Código fiscal da forma de pagamento no mapa da loja (por id ou, na falta, pelo tipo). */
+const codigoDaForma = (forma, mapaMeios) => mapaMeios?.[`id:${forma.id}`] ?? mapaMeios?.[forma.tipo];
+
+/** Forma sem código (ou com código fora do padrão de 2 dígitos). "Pontos" pode ficar sem código: não conta como pendência. */
+function formaTemCodigoPendente(forma, mapaMeios) {
+  const codigo = codigoDaForma(forma, mapaMeios);
+  const semCodigo = codigo == null || codigo === "";
+  if (semCodigo && /pontos/i.test(String(forma.nome ?? ""))) return false;
+  return semCodigo || !/^[0-9]{2}$/.test(String(codigo));
+}
+
+/** Primeira forma de pagamento sem código (ou com código inválido): é nela que o cursor cai. */
+function primeiraFormaPendente(formas, mapaMeios) {
+  return formas
+    .filter((forma) => forma && forma.active !== false && (forma.nome || "").trim())
+    .find((forma) => formaTemCodigoPendente(forma, mapaMeios)) || null;
+}
+
+// ─── Passos ──────────────────────────────────────────────────
+
+function passoEmpresa({ habilitada, pendencias, errosEmpresa }) {
+  let detalhe = "Completo e conferido.";
+  if (!habilitada) detalhe = "Marque NFC-e (e NF-e, se usar) como habilitada no cadastro fiscal da empresa.";
+  else if (pendencias.length) detalhe = `Falta: ${pendencias.join(", ")}.`;
+  else if (errosEmpresa.length) detalhe = errosEmpresa.map((erro) => erro.msg).join(" ");
+  return {
+    id: "empresa", titulo: "Dados fiscais da empresa", alvo: "empresa", acao: "Completar dados", destino: "Configurações › Dados da Empresa",
+    ok: habilitada && pendencias.length === 0 && errosEmpresa.length === 0,
+    detalhe,
+  };
+}
+
+function passoCertificado({ situacao, certificadoDeOutroCnpj }) {
+  return {
+    id: "certificado", titulo: "Certificado digital A1", alvo: "emissao-cert", acao: "Enviar certificado", destino: "Configurações › Emissão › Certificado", foco: "emissao-pfx",
+    ok: (situacao.estado === "ok" || situacao.estado === "vencendo") && !certificadoDeOutroCnpj,
+    detalhe: certificadoDeOutroCnpj ? certificadoDeOutroCnpj.msg : situacao.texto,
+  };
+}
+
+function passoCsc({ temNfce, temCscHomologacao }) {
+  let detalhe = "Cadastre o ID e o código CSC que a SEFAZ forneceu (usado na contingência da NFC-e).";
+  if (!temNfce) detalhe = "Não se aplica (loja sem NFC-e).";
+  else if (temCscHomologacao) detalhe = "Guardado no cofre.";
+  return {
+    id: "csc", titulo: "CSC da NFC-e (homologação)", alvo: "emissao-csc", acao: "Cadastrar CSC", destino: "Configurações › Emissão › CSC da NFC-e", foco: "emissao-csc-id",
+    ok: !temNfce || temCscHomologacao,
+    detalhe,
+  };
+}
+
+function passoSeries({ temNfce, temNfe, temSerie }) {
+  const faltaNfce = temNfce && !temSerie(MODELO_NFCE);
+  const faltaNfe = temNfe && !temSerie(MODELO_NFE);
+  const modeloSugerido = faltaNfce ? MODELO_NFCE : faltaNfe ? MODELO_NFE : null;
+  const faltando = [faltaNfce ? "falta a série da NFC-e" : "", faltaNfe ? "falta a série da NF-e" : ""].filter(Boolean).join(" e ");
+  return {
+    id: "series", titulo: "Séries e numeração (homologação)", alvo: "emissao-series", acao: "Cadastrar série", destino: "Configurações › Emissão › Séries", foco: "emissao-serie-num", modeloSugerido,
+    ok: !faltaNfce && !faltaNfe,
+    detalhe: faltando || "Cadastradas.",
+  };
+}
+
+function passoPagamentos({ mapa, taxaOk, formaPendente }) {
+  const avisos = [
+    !mapa.ok ? `Código fiscal a corrigir em: ${textoProblemasMeios(mapa)}` : "",
+    !taxaOk ? "defina com o contador se a taxa de serviço entra na nota" : "",
+  ].filter(Boolean).join("; ");
+  return {
+    id: "pagamentos", titulo: "Pagamentos e taxa de serviço", alvo: "emissao-pag", acao: "Mapear pagamentos", destino: "Configurações › Emissão › Pagamentos",
+    foco: formaPendente ? `emissao-tpag-${formaPendente.id}` : "emissao-taxa",
+    ok: mapa.ok && taxaOk,
+    detalhe: avisos || "Configurado.",
+  };
+}
+
+/** Só falta o crédito do Simples (CSOSN 101)? Ele se informa em lote na mesma tela da Tributação. */
+const faltaApenasCreditoDoSimples = (semFiscal) => semFiscal.length > 0 && semFiscal.every((item) => item.pendencias.every((texto) => /Crédito do Simples/.test(texto)));
+
+function passoProdutos({ semFiscal, ativos }) {
+  let detalhe = `Todos os ${ativos} produtos prontos.`;
+  if (ativos === 0) detalhe = "Nenhum produto ativo.";
+  else if (semFiscal.length) detalhe = `${semFiscal.length} de ${ativos} produto(s) sem regra fiscal completa.`;
+  return {
+    id: "produtos", titulo: "Produtos com regra fiscal", alvo: "produtos",
+    acao: faltaApenasCreditoDoSimples(semFiscal) ? "Informar crédito do Simples" : "Corrigir produtos",
+    destino: "Configurações › Tributação › Produtos (só os que faltam; o crédito do Simples se informa em lote ali)",
+    ok: ativos > 0 && semFiscal.length === 0,
+    detalhe,
+    lista: semFiscal.slice(0, LIMITE_PRODUTOS_NA_LISTA),
+  };
+}
+
+function passoTesteDeConexao({ certificado, teste }) {
+  let detalhe = "Clique em \"Testar conexão\" depois de cadastrar o certificado.";
+  if (teste?.ok) detalhe = "SEFAZ respondeu: em operação.";
+  else if (teste) detalhe = teste.texto || "O último teste falhou.";
+  return {
+    id: "teste", titulo: "Teste de conexão com a SEFAZ", alvo: "emissao-cert", acao: certificado ? "Testar conexão" : "Enviar certificado",
+    destino: "Configurações › Emissão › Certificado", foco: certificado ? "emissao-testar-65" : "emissao-pfx",
+    ok: !!teste?.ok,
+    detalhe,
+  };
+}
+
+function passoLigar({ ligada, prontos, ambienteLigado }) {
+  let detalhe = "Conclua os passos acima antes.";
+  if (ligada) detalhe = `Ligada (${ambienteLigado === "producao" ? "produção" : "homologação"}).`;
+  else if (prontos) detalhe = "Tudo pronto: pode ligar.";
+  return { id: "ligar", titulo: "Ligar a emissão em homologação", alvo: "ligar", acao: "Ligar", destino: "Configurações › Emissão", ok: ligada, detalhe };
 }
 
 /**
@@ -38,56 +162,36 @@ export function produtosSemFiscal(produtos = [], regrasLoja = [], ctxFiscal = {}
  * @param {object} [p.teste]       resultado do último teste de conexão { ok, modelo }
  */
 export function passosAtivacao({ emitente = null, documentoLoja = "", credenciais = [], series = [], formas = [], config = {}, produtos = [], regrasLoja = [], ctxFiscal = {}, teste = null, agora = new Date() } = {}) {
-  const e = emitente || {};
-  const nfce = e.nfceHabilitada === true, nfe = e.nfeHabilitada === true;
-  const pendEmit = pendenciasEmitenteNfce(e, documentoLoja);
+  const empresa = emitente || {};
+  const temNfce = empresa.nfceHabilitada === true;
+  const temNfe = empresa.nfeHabilitada === true;
+  const pendencias = pendenciasEmitenteNfce(empresa, documentoLoja);
   // Além de preenchido, o dado precisa estar CORRETO (CNPJ, IE, IBGE × UF…): é o que a SEFAZ confere em toda nota.
-  const errosEmpresa = (nfce || nfe) && pendEmit.length === 0 ? problemasDaEmpresa(e, documentoLoja) : [];
-  const cert = credenciais.find((c) => c.tipo === "certificado_a1") || null;
-  const sc = situacaoCertificado(cert, agora);
-  const certOutroCnpj = problemasDoCertificado({ credenciais, documento: documentoLoja, modelo: 55, agora }).find((x) => x.codigo === "CERT_OUTRO_CNPJ") || null;
-  const cscHom = credenciais.some((c) => c.tipo === "csc" && c.ambiente === AMB && c.cadastrado !== false);
-  const temSerie = (m) => series.some((s) => Number(s.modelo) === m && s.ambiente === AMB && s.ativa);
-  const mapa = conferirMapaMeios(formas, config?.mapaMeios || {});
-  const taxaOk = ["outras_despesas", "fora_da_nota"].includes(config?.taxaServicoTratamento);
-  const semFiscal = produtosSemFiscal(produtos, regrasLoja, ctxFiscal);
-  const ativos = produtos.filter((p) => p && p.active !== false && p.ativo !== false).length;
+  const errosEmpresa = (temNfce || temNfe) && pendencias.length === 0 ? problemasDaEmpresa(empresa, documentoLoja) : [];
 
-  // Primeira forma de pagamento sem código (ou com código inválido): é nela que o cursor cai.
-  const formaPendente = formas.filter((f) => f && f.active !== false && (f.nome || "").trim())
-    .find((f) => { const c = config?.mapaMeios?.[`id:${f.id}`] ?? config?.mapaMeios?.[f.tipo]; if ((c == null || c === "") && /pontos/i.test(String(f.nome ?? ""))) return false; return c == null || c === "" || !/^[0-9]{2}$/.test(String(c)); }) || null;
-  const modeloSemSerie = nfce && !temSerie(65) ? 65 : nfe && !temSerie(55) ? 55 : null;
+  const certificado = credenciais.find((c) => c.tipo === "certificado_a1") || null;
+  const situacao = situacaoCertificado(certificado, agora);
+  const certificadoDeOutroCnpj = problemasDoCertificado({ credenciais, documento: documentoLoja, modelo: MODELO_NFE, agora }).find((x) => x.codigo === "CERT_OUTRO_CNPJ") || null;
+  const temCscHomologacao = credenciais.some((c) => c.tipo === "csc" && c.ambiente === AMBIENTE_HOMOLOGACAO && c.cadastrado !== false);
+  const temSerie = (modelo) => series.some((s) => Number(s.modelo) === modelo && s.ambiente === AMBIENTE_HOMOLOGACAO && s.ativa);
+
+  const mapa = conferirMapaMeios(formas, config?.mapaMeios || {});
+  const taxaOk = TRATAMENTOS_DE_TAXA_VALIDOS.includes(config?.taxaServicoTratamento);
+  const formaPendente = primeiraFormaPendente(formas, config?.mapaMeios);
+  const semFiscal = produtosSemFiscal(produtos, regrasLoja, ctxFiscal);
+  const ativos = produtos.filter(produtoEstaAtivo).length;
 
   const passos = [
-    { id: "empresa", titulo: "Dados fiscais da empresa", alvo: "empresa", acao: "Completar dados", destino: "Configurações › Dados da Empresa",
-      ok: (nfce || nfe) && pendEmit.length === 0 && errosEmpresa.length === 0,
-      detalhe: !(nfce || nfe) ? "Marque NFC-e (e NF-e, se usar) como habilitada no cadastro fiscal da empresa."
-        : pendEmit.length ? `Falta: ${pendEmit.join(", ")}.` : errosEmpresa.length ? errosEmpresa.map((x) => x.msg).join(" ") : "Completo e conferido." },
-    { id: "certificado", titulo: "Certificado digital A1", alvo: "emissao-cert", acao: "Enviar certificado", destino: "Configurações › Emissão › Certificado", foco: "emissao-pfx",
-      ok: (sc.estado === "ok" || sc.estado === "vencendo") && !certOutroCnpj,
-      detalhe: certOutroCnpj ? certOutroCnpj.msg : sc.texto },
-    { id: "csc", titulo: "CSC da NFC-e (homologação)", alvo: "emissao-csc", acao: "Cadastrar CSC", destino: "Configurações › Emissão › CSC da NFC-e", foco: "emissao-csc-id",
-      ok: !nfce || cscHom,
-      detalhe: !nfce ? "Não se aplica (loja sem NFC-e)." : cscHom ? "Guardado no cofre." : "Cadastre o ID e o código CSC que a SEFAZ forneceu (usado na contingência da NFC-e)." },
-    { id: "series", titulo: "Séries e numeração (homologação)", alvo: "emissao-series", acao: "Cadastrar série", destino: "Configurações › Emissão › Séries", foco: "emissao-serie-num", modeloSugerido: modeloSemSerie,
-      ok: (!nfce || temSerie(65)) && (!nfe || temSerie(55)),
-      detalhe: [nfce && !temSerie(65) ? "falta a série da NFC-e" : "", nfe && !temSerie(55) ? "falta a série da NF-e" : ""].filter(Boolean).join(" e ") || "Cadastradas." },
-    { id: "pagamentos", titulo: "Pagamentos e taxa de serviço", alvo: "emissao-pag", acao: "Mapear pagamentos", destino: "Configurações › Emissão › Pagamentos", foco: formaPendente ? `emissao-tpag-${formaPendente.id}` : "emissao-taxa",
-      ok: mapa.ok && taxaOk,
-      detalhe: [!mapa.ok ? `Código fiscal a corrigir em: ${textoProblemasMeios(mapa)}` : "", !taxaOk ? "defina com o contador se a taxa de serviço entra na nota" : ""].filter(Boolean).join("; ") || "Configurado." },
-    { id: "produtos", titulo: "Produtos com regra fiscal", alvo: "produtos",
-      // Só falta o crédito do Simples (CSOSN 101)? Ele se informa em lote na mesma tela da Tributação.
-      acao: semFiscal.length && semFiscal.every((x) => x.pendencias.every((t) => /Crédito do Simples/.test(t))) ? "Informar crédito do Simples" : "Corrigir produtos",
-      destino: "Configurações › Tributação › Produtos (só os que faltam; o crédito do Simples se informa em lote ali)",
-      ok: ativos > 0 && semFiscal.length === 0,
-      detalhe: ativos === 0 ? "Nenhum produto ativo." : semFiscal.length ? `${semFiscal.length} de ${ativos} produto(s) sem regra fiscal completa.` : `Todos os ${ativos} produtos prontos.`,
-      lista: semFiscal.slice(0, 10) },
-    { id: "teste", titulo: "Teste de conexão com a SEFAZ", alvo: "emissao-cert", acao: cert ? "Testar conexão" : "Enviar certificado", destino: "Configurações › Emissão › Certificado", foco: cert ? "emissao-testar-65" : "emissao-pfx",
-      ok: !!teste?.ok, detalhe: teste?.ok ? "SEFAZ respondeu: em operação." : teste ? (teste.texto || "O último teste falhou.") : "Clique em \"Testar conexão\" depois de cadastrar o certificado." },
+    passoEmpresa({ habilitada: temNfce || temNfe, pendencias, errosEmpresa }),
+    passoCertificado({ situacao, certificadoDeOutroCnpj }),
+    passoCsc({ temNfce, temCscHomologacao }),
+    passoSeries({ temNfce, temNfe, temSerie }),
+    passoPagamentos({ mapa, taxaOk, formaPendente }),
+    passoProdutos({ semFiscal, ativos }),
+    passoTesteDeConexao({ certificado, teste }),
   ];
-  const prontos = passos.every((p) => p.ok);
-  const ligada = ["homologacao", "producao"].includes(e.nfceAmbiente);
-  passos.push({ id: "ligar", titulo: "Ligar a emissão em homologação", alvo: "ligar", acao: "Ligar", destino: "Configurações › Emissão",
-    ok: ligada, detalhe: ligada ? `Ligada (${e.nfceAmbiente === "producao" ? "produção" : "homologação"}).` : prontos ? "Tudo pronto: pode ligar." : "Conclua os passos acima antes." });
-  return { passos, prontos, ligada, feitos: passos.filter((p) => p.ok).length, total: passos.length };
+  const prontos = passos.every((passo) => passo.ok);
+  const ligada = [AMBIENTE_HOMOLOGACAO, "producao"].includes(empresa.nfceAmbiente);
+  passos.push(passoLigar({ ligada, prontos, ambienteLigado: empresa.nfceAmbiente }));
+  return { passos, prontos, ligada, feitos: passos.filter((passo) => passo.ok).length, total: passos.length };
 }

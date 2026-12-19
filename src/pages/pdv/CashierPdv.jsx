@@ -1,15 +1,114 @@
-import { confirmar } from "../../lib/confirmar.js";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { semFormaIfood } from "../../lib/ifood";
+// Pacotes externos
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { X } from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
+import { confirmar } from "../../lib/confirmar.js";
+import { semFormaIfood } from "../../lib/ifood";
+import {
+  demonstrativoDaConta,
+  estornarParcial,
+  parciaisDaConta,
+  receberParcial,
+  useContaParciais,
+} from "../../lib/contaParcial";
+import {
+  ehAdministrador,
+  TELAS_EXTERNAS_FISCAIS,
+} from "../../lib/telasExternasFiscais";
+import {
+  lerAtalhosPersonalizadosPdv,
+  teclaPadraoEquivalente,
+  lerAtalhosCtrlPersonalizados,
+  teclaPadraoEquivalenteCtrl,
+} from "../../lib/pdvAtalhosLayout";
+import {
+  resumoDoCaixa,
+  resumoPorFinalizadora,
+} from "../../lib/caixaResumo";
+import { montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
+import { verificarPinSupervisor } from "../../lib/supervisorPdv";
+import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
+import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
+import {
+  criarClienteConvenio,
+  vincularClienteConvenio,
+} from "../../lib/supabase";
+import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
+import {
+  seloFiscalDaConta,
+  PREVIA_FISCAL_PDV_ATIVA,
+} from "../../lib/fiscal/seloFiscal";
+import {
+  emitirNotaDaVenda,
+  EMISSAO_FISCAL_PDV_ATIVA,
+  ambienteNfceDaLoja,
+  ambienteNfeDaLoja,
+  postarApiFiscal,
+  dadosDaNotaNoCaixa,
+  motivoSemNota,
+  NOTA_VAZIA,
+  upsertPasso,
+} from "../../lib/fiscal/emissaoPdv";
+import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
+import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
+import { enderecoEmLinha } from "../../lib/enderecoEntrega";
+import { useEnderecoDoPedido } from "../../hooks/useEnderecoDoPedido";
+import {
+  buscarEmitenteFiscal,
+  buscarConfigFiscalVenda,
+  configVendaParaSelo,
+  buscarVinculosFiscaisDosProdutos,
+  buscarLojaFiscalRegrasFrescas,
+} from "../../lib/fiscal/fiscalApi";
+import { useEnvioFiscalAutomatico } from "../../hooks/useEnvioFiscalAutomatico";
+import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
+import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
+import {
+  comPrazo,
+  guardarVendaPendente,
+  listarVendasPendentes,
+  marcarVendaPendente,
+  removerVendaPendente,
+  vendasParaAvisar,
+} from "../../lib/fiscal/vendaPendenteNota";
+import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
+import {
+  imprimirNotaFiscal as imprimirDanfe,
+  abrirJanelaDeImpressao,
+  fecharJanelasDeImpressao,
+} from "../../lib/fiscal/imprimirNota";
+import { abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
+import {
+  emCentavos,
+  limiteEmReais,
+} from "../../lib/parametrosCaixa";
+import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
+import { despachoDaConta } from "../../lib/entregadoresApi";
+import { numeroPedido } from "../../lib/numeroPedido";
+
+// Módulos do PDV
 import PdvTopoCaixa from "./PdvTopoCaixa";
 import PdvListaUnica from "./PdvListaUnica";
 import PdvStatsBar from "./PdvStatsBar";
 import PdvMobileNav from "./PdvMobileNav";
 import PdvVendaConcluida from "./PdvVendaConcluida";
 import {
-  itensComObservacao, itensComQuantidade, linhasDaDivisao, lerObsInterna, parcelaDaDivisao, quantidadeManualEmItemPesado,
-  refObsConta, retiradaAtingeParteJaPaga, salvarObsInterna, totalEmKg,
+  itensComObservacao,
+  itensComQuantidade,
+  linhasDaDivisao,
+  lerObsInterna,
+  parcelaDaDivisao,
+  quantidadeManualEmItemPesado,
+  refObsConta,
+  retiradaAtingeParteJaPaga,
+  salvarObsInterna,
+  totalEmKg,
 } from "./pdvCaixaApoio";
 import PdvMesaDetail from "./PdvMesaDetail";
 import PdvVendaCentro from "./PdvVendaCentro";
@@ -21,39 +120,39 @@ import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
-import { demonstrativoDaConta, estornarParcial, parciaisDaConta, receberParcial, useContaParciais } from "../../lib/contaParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
-import { catalogoFuncoes, teclaAbrePaleta, lerAtalhoFuncoes, salvarAtalhoFuncoes } from "./pdvFuncoes";
-import { ehAdministrador, TELAS_EXTERNAS_FISCAIS } from "../../lib/telasExternasFiscais";
+import {
+  catalogoFuncoes,
+  teclaAbrePaleta,
+  lerAtalhoFuncoes,
+  salvarAtalhoFuncoes,
+} from "./pdvFuncoes";
 import PdvPassos from "./PdvPassos";
 import PdvPassoFechar from "./PdvPassoFechar";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
-import { resolverAtalho, atalhoBloqueiaPadraoDoNavegador, foraDeCampoDeTexto } from "./pdvAtalhos";
 import {
-  lerAtalhosPersonalizadosPdv, teclaPadraoEquivalente,
-  lerAtalhosCtrlPersonalizados, teclaPadraoEquivalenteCtrl,
-} from "../../lib/pdvAtalhosLayout";
+  resolverAtalho,
+  atalhoBloqueiaPadraoDoNavegador,
+  foraDeCampoDeTexto,
+} from "./pdvAtalhos";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvSangria from "./PdvSangria";
 import PdvFechamentoCaixa from "./PdvFechamentoCaixa";
 import PdvFitaFechamentoCaixa from "./PdvFitaFechamentoCaixa";
-import { resumoDoCaixa, resumoPorFinalizadora } from "../../lib/caixaResumo";
-import { montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
 import PdvNovaVenda from "./PdvNovaVenda";
 import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
-import { lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
+import {
+  lerConfigPdv,
+  salvarConfigPdv,
+} from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
-import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import PdvFaixaTurno from "./PdvFaixaTurno";
-import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
-import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import PdvReceberDividido from "./PdvReceberDividido";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
 import PdvVincularConvenio from "./PdvVincularConvenio";
-import { criarClienteConvenio, vincularClienteConvenio } from "../../lib/supabase";
 import PdvAjuda from "./PdvAjuda";
 import {
   ModalCliente,
@@ -77,53 +176,87 @@ import {
   rotuloPedidosDaConta,
 } from "./pdvHelpers";
 import {
-  escolherConta, filtrarMesas, formaEmUso, formaPadraoDe, formasAtivasDe, mesasQuePodemJuntar, montarContaDeVarios,
-  montarContasAbertas, montarMesas, pedidosDaContaEscolhida, pedidosPagosNoDia, pendenciasDoFechamento, resumoDoDia,
-  somaDosPagamentos, valoresDaConta,
+  escolherConta,
+  filtrarMesas,
+  formaEmUso,
+  formaPadraoDe,
+  formasAtivasDe,
+  mesasQuePodemJuntar,
+  montarContaDeVarios,
+  montarContasAbertas,
+  montarMesas,
+  pedidosDaContaEscolhida,
+  pedidosPagosNoDia,
+  pendenciasDoFechamento,
+  resumoDoDia,
+  somaDosPagamentos,
+  valoresDaConta,
 } from "./pdvContas";
-import { acoesDaMesa, historicoDaMesa, itensDosPedidos, observacoesDosItens, semConta } from "./pdvAcoesMesa";
-import { acoesDeSelecao, fichaDaMesa } from "./pdvSelecao";
-import { auditoriaDaVenda, dadosDaVendaConcluida, impedimentoDoFechamento, montarBaixa } from "./pdvFechamento";
+import {
+  acoesDaMesa,
+  historicoDaMesa,
+  itensDosPedidos,
+  observacoesDosItens,
+  semConta,
+} from "./pdvAcoesMesa";
+import {
+  acoesDeSelecao,
+  fichaDaMesa,
+} from "./pdvSelecao";
+import {
+  auditoriaDaVenda,
+  dadosDaVendaConcluida,
+  impedimentoDoFechamento,
+  montarBaixa,
+} from "./pdvFechamento";
 import { exclusaoDeItem } from "./pdvExclusaoItem";
 import PdvExcluirItem from "./PdvExcluirItem";
 import { acoesDeLancamento } from "./pdvLancamento";
 import {
-  desfechoDaReemissao, extrasDoCupomFiscal as extrasFiscaisDoCupom, mesclarVinculosFiscais, motivoSemPagamentoParcial,
-  planoDeParcelasAGuardar, proximaAcaoDoFechar, textoDaNota,
+  desfechoDaReemissao,
+  extrasDoCupomFiscal as extrasFiscaisDoCupom,
+  mesclarVinculosFiscais,
+  motivoSemPagamentoParcial,
+  planoDeParcelasAGuardar,
+  proximaAcaoDoFechar,
+  textoDaNota,
 } from "./pdvFechamentoApoio";
 import {
-  useAutorizacaoSupervisor, useEntradaDePagamento, useJanelasDoCaixa, useMapasPorConta, usePagarVarios,
+  useAutorizacaoSupervisor,
+  useEntradaDePagamento,
+  useJanelasDoCaixa,
+  useMapasPorConta,
+  usePagarVarios,
 } from "./useEstadoDoCaixa";
 import {
-  alterarDaConta, avisoDoConvenio, daConta, dadosDoAutorizador, dinheiroAposSangria, ESTILO_RAIZ_PDV, fidelidadeDaConta,
-  horaDaUltimaSangria, idsAindaEmAberto, impressorasAutomaticas, indicadoresDoPainel, mensagemClienteDoCaixa, numeroDoCaixa,
-  numerosDeMesasOcupadas, pontosAGanhar, proximoItemEmFoco,
+  alterarDaConta,
+  avisoDoConvenio,
+  daConta,
+  dadosDoAutorizador,
+  dinheiroAposSangria,
+  ESTILO_RAIZ_PDV,
+  fidelidadeDaConta,
+  horaDaUltimaSangria,
+  idsAindaEmAberto,
+  impressorasAutomaticas,
+  indicadoresDoPainel,
+  mensagemClienteDoCaixa,
+  numeroDoCaixa,
+  numerosDeMesasOcupadas,
+  pontosAGanhar,
+  proximoItemEmFoco,
 } from "./pdvPainelCaixa";
-import { comprovanteDaVenda, contextoDoCupom, enviarCupom, impressoesDaConta } from "./pdvImpressoes";
+import {
+  comprovanteDaVenda,
+  contextoDoCupom,
+  enviarCupom,
+  impressoesDaConta,
+} from "./pdvImpressoes";
 import { acoesDeProduto } from "./pdvProdutos";
 import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { useCupomDoCaixa } from "./useCupomDoCaixa";
-import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
-import { seloFiscalDaConta, PREVIA_FISCAL_PDV_ATIVA } from "../../lib/fiscal/seloFiscal";
-import { emitirNotaDaVenda, EMISSAO_FISCAL_PDV_ATIVA, ambienteNfceDaLoja, ambienteNfeDaLoja, postarApiFiscal, dadosDaNotaNoCaixa, motivoSemNota, NOTA_VAZIA, upsertPasso } from "../../lib/fiscal/emissaoPdv";
-import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
-import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
-import { enderecoEmLinha } from "../../lib/enderecoEntrega";
-import { useEnderecoDoPedido } from "../../hooks/useEnderecoDoPedido";
-import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo, buscarVinculosFiscaisDosProdutos, buscarLojaFiscalRegrasFrescas } from "../../lib/fiscal/fiscalApi";
-import { useEnvioFiscalAutomatico } from "../../hooks/useEnvioFiscalAutomatico";
-import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
-import { listarDocumentosFiscais } from "../../lib/fiscal/notasFiscais";
-import { comPrazo, guardarVendaPendente, listarVendasPendentes, marcarVendaPendente, removerVendaPendente, vendasParaAvisar } from "../../lib/fiscal/vendaPendenteNota";
-import { AvisoFiscalPdv } from "../../components/fiscal/AlertasFiscais";
-import { imprimirNotaFiscal as imprimirDanfe, abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
-import { abrirGavetaViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
-import { emCentavos, limiteEmReais } from "../../lib/parametrosCaixa";
-import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import PdvDespachar from "./PdvDespachar.jsx";
-import { despachoDaConta } from "../../lib/entregadoresApi";
-import { numeroPedido } from "../../lib/numeroPedido";
 import {
   abrirCupomTermico,
   htmlPreConta,
@@ -135,93 +268,133 @@ import {
 
 /** Relógio da tela: uma data nova a cada `intervaloMs`. */
 function useAgora(intervaloMs) {
-  const [agora, setAgora] = useState(() => new Date());
+  const [horaAtual, setHoraAtual] = useState(() => new Date());
   useEffect(() => {
-    const temporizador = setInterval(() => setAgora(new Date()), intervaloMs);
-    return () => clearInterval(temporizador);
+    const relogio = setInterval(() => setHoraAtual(new Date()), intervaloMs);
+    return () => clearInterval(relogio);
   }, [intervaloMs]);
-  return agora;
+  return horaAtual;
 }
 
-// Defaults estáveis (evitam recalcular o selo fiscal a cada render).
+// Objetos vazios congelados e compartilhados: mantêm a mesma referência entre
+// renders e assim o selo fiscal não é recalculado à toa.
 const SEM_CTX_FISCAL = Object.freeze({});
 const SEM_CONFIG_FISCAL = Object.freeze({});
 
-// Fora da tela: usam relógio e sorteio, e só rodam quando o operador age.
+// Intervalos e prazos da tela, em milissegundos.
+const INTERVALO_RELOGIO_MS = 30000;
+const DURACAO_DESTAQUE_ULTIMO_ITEM_MS = 4000;
+const PRAZO_EMISSAO_NOTA_MS = 90000;
+
+// Código curto do pagamento (últimos 8 dígitos do relógio). Depende de Date.now,
+// por isso só é chamado quando o operador fecha a venda, nunca durante o render.
 const novoCodigoDePagamento = () => `PAG-${Date.now().toString().slice(-8)}`;
 
+// Avisos repetidos mais de uma vez nesta tela.
+const AVISO_SEM_CAIXA_ABERTO = "Nenhum caixa aberto.";
+const AVISO_SEM_PRODUTO_POR_PESO = "Nenhum produto está marcado como \"Vendido por peso\" no cadastro.";
+
+// Nome da forma de pagamento para comparar: sem espaços nas pontas e em minúsculas.
+const nomeNormalizadoDaForma = (nome) => String(nome || "").trim().toLowerCase();
+
+// Número do caixa para exibição: os dois últimos dígitos do id, com zero à esquerda.
+const numeroDoCaixaParaExibir = (caixa) => (caixa?.id != null ? String(caixa.id).slice(-2).padStart(2, "0") : "");
+
+// Texto da janela de PIN do supervisor, conforme a ação que está esperando autorização.
+function descricaoDaAutorizacao(pendencia) {
+  switch (pendencia.tipo) {
+    case "cancelarConta":
+      return `Cancelar a conta ${pendencia.titulo} (${pendencia.motivo}) exige o PIN de um supervisor.`;
+    case "excluirItem":
+      return "Cancelar este item exige o PIN de um supervisor.";
+    case "estornoPagamento":
+      return "Estornar este pagamento exige o PIN de um supervisor.";
+    case "sangria":
+      return "Sangria de caixa exige o PIN de um supervisor.";
+    case "fecharCaixa":
+      return "Encerrar o caixa exige o PIN de um supervisor.";
+    default:
+      return "Valor acima do limite — exige o PIN de um supervisor.";
+  }
+}
+
 // ════════════════════════════════════════════════════════════════════════
-// Orquestrador do PDV — organizado para espelhar a especificação V3 Premium
-// (PDV-Premium-V3-especificacao.md): estado/handlers primeiro (anotados por
-// seção do documento), composição visual (JSX) por último, na mesma ordem
-// das seções 3 e 4 do documento. A lógica fiscal/pagamento/auditoria já
-// validada em produção não muda de comportamento nesta reorganização —
-// só ganha comentários indicando a qual seção da V3 ela atende.
+// Orquestrador do PDV. A ordem do arquivo segue a especificação V3 Premium
+// (PDV-Premium-V3-especificacao.md): primeiro o estado e as ações, cada um
+// ligado à sua seção do documento, e por último o JSX, na ordem das seções
+// 3 e 4. A lógica fiscal, de pagamento e de auditoria é a que já roda em
+// produção; aqui ela só recebe comentários dizendo a que seção atende.
 // ════════════════════════════════════════════════════════════════════════
 /**
- * PDV Pedido Prime — layout do mockup alimentado pelos dados atuais do sistema
- * (pedidos, mesas, formas de pagamento e clientes da loja). Finaliza via baixarComandas.
+ * Tela do PDV do Pedido Prime. Monta o layout do mockup com os dados do
+ * sistema (pedidos, mesas, formas de pagamento e clientes da loja) e fecha
+ * as vendas por `baixarComandas`.
  */
 export default function CashierPdv({
+  // ── Dados da loja ──
   orders = [],
   blocoIfood,
-  // Cadastro de comandas da loja (tab_comandas): Nova venda e Pesagem por comanda conferem a comanda lida.
-  comandasRegistradas = [],
   mesas = [],
   clientes = [],
-  baixarComandas = async () => {},
+  products = [],
+  categories = [],
+  setores = [],
   formasPagamento = [],
   lojaInfo,
+  // Cadastro de comandas da loja (tab_comandas): Nova venda e Pesagem por comanda conferem a comanda lida.
+  comandasRegistradas = [],
+  // Migration 258/267: razão social e CNPJ para o comprovante de convênio assinado.
+  empresasConvenio = [],
+  fidCaixa = null,
+  impressoras = [],
+  // ── Usuário e caixa ──
   currentUser,
   caixaAberto = null,
   operadorCaixaAtual = null,
   fetchMovimentosCaixa = null,
   registrarMovimentoCaixa = null,
-  empresasConvenio = [], // migration 258/267: razão social/CNPJ p/ o comprovante de convênio assinado
-  auditar = () => {},
-  conexaoOk = true,
+  // ── Ações vindas do App ──
+  baixarComandas = async () => {},
   editarItensPedido = async () => {},
   criarPedidoCaixa = async () => null,
-  // Cancelar a conta inteira (App.jsx → app_pedido_atualizar_status), depois do PIN do supervisor.
-  cancelarContaCaixa = async () => ({ ok: false, erro: "Cancelar conta indisponível." }),
-  products = [],
-  categories = [],
-  setores = [],
-  fidCaixa = null,
   atualizarClientePedidos = async () => {},
   transferirMesaPedidos = async () => {},
   separarItensPedidos = async () => {},
-  notify = () => {},
+  // Cancela a conta inteira (App.jsx → app_pedido_atualizar_status), só depois do PIN do supervisor.
+  cancelarContaCaixa = async () => ({ ok: false, erro: "Cancelar conta indisponível." }),
   validarCupom = async () => ({ ok: false, motivo: "Cupons indisponíveis." }),
+  auditar = () => {},
+  notify = () => {},
+  conexaoOk = true,
+  supabase = null,
+  // ── Navegação ──
   onSair,
   onVoltarPainelAdmin,
-  // Etapa 1c (fiscal): emitente da loja, contexto de regras e configuração de venda.
+  // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
+  onAbrirNotasFiscais = null,
+  // F12 / barra superior: com `fecharCaixa`, abre a conferência cega (PdvFechamentoCaixa)
+  // sem sair do PDV. `onAbrirFecharCaixa` é o plano B (ex.: ainda não há caixa aberto) e
+  // também é o que liga o "F12" do rodapé quando `fecharCaixa` não foi passada.
+  onAbrirFecharCaixa = null,
+  fecharCaixa = null,
+  // ── Fiscal (etapa 1c): emitente, regras e configuração da venda ──
   emitenteFiscal = null,
   ctxFiscal = SEM_CTX_FISCAL,
   configFiscalVenda = SEM_CONFIG_FISCAL,
-  supabase = null,
-  impressoras = [],
-  // Atalho do aviso de nota com problema (AvisoFiscalPdv) direto para Fiscal › Notas Emitidas.
-  onAbrirNotasFiscais = null,
-  // Fechar caixa (F12, barra superior): quando `fecharCaixa` é passada, abre a tela de
-  // conferência cega de verdade (PdvFechamentoCaixa, mockup 05/12/2026) sem sair do PDV;
-  // `onAbrirFecharCaixa` continua como fallback (ex.: nenhum caixa aberto ainda) e também
-  // é o que habilita o rodapé "F12" mesmo sem a função de fechar de verdade disponível.
-  onAbrirFecharCaixa = null,
-  fecharCaixa = null,
-  // Auditoria da loja (App.jsx, fetchAuditoria) — usada só pro Relatório de Fechamento de
-  // Caixa (F12) reconstruir descontos/cupons/cancelamentos/reimpressões da sessão; limitada
-  // às últimas 500 entradas da loja (ver App.jsx), então um caixa MUITO movimentado pode
-  // perder entradas antigas — limitação conhecida, nunca um número inventado por causa dela.
+  // Auditoria da loja (App.jsx, fetchAuditoria), usada só para o Relatório de Fechamento
+  // (F12) remontar descontos, cupons, cancelamentos e reimpressões da sessão. Vem limitada
+  // às últimas 500 entradas: num caixa muito movimentado as mais antigas podem faltar, e
+  // isso nunca vira número inventado.
   auditoria = [],
 }) {
   // ───────────────────────────────────────────────────────────────────────
-  // ESTADO LOCAL DA TELA — cada bloco comentado indica a seção da V3 que atende.
+  // ESTADO LOCAL DA TELA — cada bloco indica a seção da V3 que ele atende.
   // ───────────────────────────────────────────────────────────────────────
-  // Taxa e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
+  // Taxa de serviço e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
   const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const SERVICE_FEE = parametrosCaixa.taxaServico;
-  const taxaPct = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar" ? SERVICE_FEE.percent : 0;
+  const cobraTaxaDeServico = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar";
+  const taxaPct = cobraTaxaDeServico ? SERVICE_FEE.percent : 0;
 
   // Configurações por estabelecimento (seção 10 da V3): aba inicial da central e modo
   // balcão — guardadas por aparelho/loja (ver pdvConfigEstabelecimento.js).
@@ -233,10 +406,10 @@ export default function CashierPdv({
     bloqueioProdutos, setBloqueioProdutos, itensCanceladosPorConta, setItensCanceladosPorConta,
   } = useMapasPorConta();
   const {
-    formaSelecionada, setFormaSelecionada, bufferEntrada, setBufferEntrada, cupomProcessando, setCupomProcessando,
+    formaSelecionada, setFormaSelecionada, bufferEntrada: valorDigitado, setBufferEntrada: definirValorDigitado, cupomProcessando, setCupomProcessando,
     cupomStatusUi, setCupomStatusUi, avisoCliente, setAvisoCliente,
   } = useEntradaDePagamento();
-  const { deliveryMultiAtivo, setDeliveryMultiAtivo, deliveryIdsSel, setDeliveryIdsSel } = usePagarVarios();
+  const { deliveryMultiAtivo: pagarVariosAtivo, setDeliveryMultiAtivo: definirPagarVariosAtivo, deliveryIdsSel: idsParaPagarJuntos, setDeliveryIdsSel: definirIdsParaPagarJuntos } = usePagarVarios();
   const {
     autorizacaoPendente, setAutorizacaoPendente, autorizacaoErro, setAutorizacaoErro,
     autorizacaoProcessando, setAutorizacaoProcessando,
@@ -244,48 +417,51 @@ export default function CashierPdv({
   const {
     sangriaModal, setSangriaModal, fechamentoModal, setFechamentoModal, fitaFechamentoModal, setFitaFechamentoModal,
   } = useJanelasDoCaixa();
-  const [busca, setBusca] = useState("");
-  const [selecionadaKey, setSelecionadaKey] = useState(null);
-  // Mesa livre em foco (sem conta aberta) — a coluna esquerda vira a ficha da mesa.
-  const [mesaLivreSel, setMesaLivreSel] = useState(null);
-  const [ajudaAberta, setAjudaAberta] = useState(false);
-  // Novo layout: paleta de funções (*), passo da conta (Produtos → Pagamento → Fechar), modal de ajuste (desconto/acréscimo/cupom) e resumo do turno.
-  const [paletaAberta, setPaletaAberta] = useState(false);
-  // Atalho de 1 tecla configurável pelo operador pra abrir a paleta (padrão "f";
-  // * /F12/Ctrl+K continuam valendo sempre). Preferência do aparelho (localStorage).
-  const [atalhoFuncoes, setAtalhoFuncoes] = useState(() => lerAtalhoFuncoes());
-  // Atalhos fixos (F2–F12) remapeados pela tela "Atalhos do Caixa" (Configurações →
-  // Financeiro). Preferência do aparelho/loja (localStorage) — ver src/lib/pdvAtalhosLayout.js.
+  // ── Seleção da conta e busca ──
+  const [termoBusca, definirTermoBusca] = useState("");
+  const [chaveSelecionada, definirChaveSelecionada] = useState(null);
+  // Mesa livre em foco (sem conta aberta): a coluna esquerda mostra a ficha da mesa.
+  const [mesaLivreEmFoco, definirMesaLivreEmFoco] = useState(null);
+  // O passo é por conta: ao trocar de conta a tela volta ao 1º (Produtos).
+  const [passoState, setPassoState] = useState({ key: null, passo: 0 });
+  // ── Janelas e painéis abertos ──
+  const [ajudaVisivel, definirAjudaVisivel] = useState(false);
+  // Paleta de funções (tecla *): catálogo completo de ações do caixa.
+  const [paletaVisivel, definirPaletaVisivel] = useState(false);
+  const [turnoVisivel, definirTurnoVisivel] = useState(false);
+  // null | desconto | acrescimo | cupom
+  const [ajusteAberto, definirAjusteAberto] = useState(null);
+  // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar | novaVenda
+  const [janelaAtual, definirJanela] = useState(null);
+  // Modal do log da SEFAZ durante a emissão de NF-e/NFC-e: { codigo, nfe, numero, passos: [], resultado }.
+  const [emissaoFiscalModal, setEmissaoFiscalModal] = useState(null);
+  // ── Atalhos configuráveis (preferências do aparelho, guardadas no localStorage) ──
+  // Tecla única que abre a paleta (padrão "f"); *, F12 e Ctrl+K valem sempre.
+  const [teclaDaPaleta, definirTeclaDaPaleta] = useState(() => lerAtalhoFuncoes());
+  // Atalhos fixos (F2–F12 e Ctrl+letra) remapeados em Configurações → Financeiro → "Atalhos do Caixa"
+  // (ver src/lib/pdvAtalhosLayout.js).
   const [atalhosPdvPersonalizados] = useState(() => lerAtalhosPersonalizadosPdv(lojaInfo?.id));
   const [atalhosCtrlPersonalizados] = useState(() => lerAtalhosCtrlPersonalizados(lojaInfo?.id));
-  const [ajusteModal, setAjusteModal] = useState(null); // null | desconto | acrescimo | cupom
-  const [turnoAberto, setTurnoAberto] = useState(false);
-  const [ultimaNota, setUltimaNota] = useState(null); // { documentoId, numero } da última NFC-e emitida nesta sessão (função 33: reimprimir)
-  const [passoState, setPassoState] = useState({ key: null, passo: 0 }); // o passo é por conta: ao trocar de conta volta ao 1º
-  const [processando, setProcessando] = useState(false);
-  const [sucesso, setSucesso] = useState(null);
-  const [emissaoFiscalModal, setEmissaoFiscalModal] = useState(null); // { codigo, nfe, numero, passos:[], resultado } — NF-e/NFC-e em emissão (log da SEFAZ)
-  const [modal, setModal] = useState(null); // null | incluir | cliente | transferir | separar | historico | observacoes | dividir | identificar | novaVenda
-  // Itens cancelados nesta visita ao caixa, por conta — só para exibição riscada na grade
-  // (seção 3.4 da V3); não afeta items/totais/nota fiscal, já tratados por alterarQtdItem.
-  // Último item lançado, com faixa laranja por alguns segundos (seção 3.4 da V3: "Último
-  // item lançado destacado com faixa laranja").
-  const [ultimoItemLancado, setUltimoItemLancado] = useState(null); // { orderId, index } | null
-  // Seleção de item por teclado (seção 3.4/6, mockup 05/12/2026): achado testando o Del
-  // em homologação — o hint do rodapé ("↑↓ seleciona o item · +/− altera quantidade · Del
-  // cancela o item") nunca tinha sido implementado, só existiam os botões de clique por
-  // linha. Guarda a `key` (mesmo formato "<orderId>-<index>" de itensParaSeparar/PdvVendaCentro);
-  // some sozinha quando o item some da lista ou a conta muda (chave deixa de bater).
+  // ── Venda em andamento ──
+  const [vendaEmAndamento, definirVendaEmAndamento] = useState(false);
+  // Dados da venda recém-concluída (tela "Pagamento concluído").
+  const [vendaConcluida, setSucesso] = useState(null);
+  // Última NFC-e emitida nesta sessão, para reimprimir (função 33): { documentoId, numero }.
+  const [ultimaNota, setUltimaNota] = useState(null);
+  // Último item lançado: ganha faixa laranja por alguns segundos (seção 3.4 da V3): { orderId, index } | null.
+  const [ultimoItemLancado, setUltimoItemLancado] = useState(null);
+  // Item escolhido pelo teclado (seção 3.4/6): ↑↓ move, +/− muda a quantidade, Del cancela.
+  // Guarda a `key` no formato "<orderId>-<index>" (o mesmo de itensParaSeparar/PdvVendaCentro) e
+  // some sozinha quando o item sai da lista ou a conta muda, porque a chave deixa de bater.
   const [itemFocoKey, setItemFocoKey] = useState(null);
-  // "+Venda balcão" (comanda automática) ou "+Comanda" (operador digita), seção 3.2 da V3.
+  // Comanda digitada em "+ Comanda" (a "+ Venda balcão" gera a dela sozinha), seção 3.2 da V3.
   const [comandaNovaVenda, setComandaNovaVenda] = useState("");
-  const [excluirPendente, setExcluirPendente] = useState(null); // { orderId, index, name, quantity }
-  // Autorização de supervisor por PIN (seção 4.3/7 da V3): desconto/acréscimo acima
-  // do limite, e cancelar item. null | { tipo: "excluirItem" } | { tipo: "ajuste", valor, motivo }
-  const [acaoProcessando, setAcaoProcessando] = useState(false);
-  // Sangria de caixa (F11, mockup 05/12/2026): movimentos do caixa aberto, carregados
-  // junto quando o caixa muda — mesma conta da tela de Fechamento de Caixa (caixaResumo.js).
-  // Prévia do Relatório de Fechamento (F12) depois de encerrar — { relatorio, meta } | null.
+  // Item que aguarda confirmação de cancelamento: { orderId, index, name, quantity }.
+  const [itemParaExcluir, definirItemParaExcluir] = useState(null);
+  // Ação (cliente, item, venda nova…) rodando em segundo plano; bloqueia os botões da janela aberta.
+  const [acaoEmAndamento, definirAcaoEmAndamento] = useState(false);
+  // Movimentos do caixa aberto (sangria F11, fechamento F12): recarregados quando o caixa
+  // muda, com a mesma conta da tela de Fechamento de Caixa (caixaResumo.js).
   const [movimentosCaixa, setMovimentosCaixa] = useState([]);
   useEffect(() => {
     let vivo = true;
@@ -295,11 +471,10 @@ export default function CashierPdv({
     carregar.then((m) => { if (vivo) setMovimentosCaixa(m || []); });
     return () => { vivo = false; };
   }, [caixaAberto?.id, fetchMovimentosCaixa]);
-  // Achado testando um fechamento completo em homologação: movimentosCaixa só recarregava na
-  // ABERTURA do caixa (efeito acima) — uma venda feita durante o turno nunca atualizava esse
-  // estado sozinha, então o "esperado" da Sangria (F11) e do Fechamento (F12) podia ficar
-  // desatualizado (mostrou "0 vendas" com uma venda real já registrada no banco). Chamada antes
-  // de abrir os dois, pra sempre partir do que está no banco agora, não do que tinha na abertura.
+  // O efeito acima só lê os movimentos quando o caixa abre; uma venda feita no meio do turno
+  // não os atualizava, e o "esperado" da Sangria (F11) e do Fechamento (F12) aparecia defasado
+  // (já mostrou "0 vendas" com uma venda gravada no banco). Por isso esta função roda antes
+  // de abrir as duas janelas: elas partem do que está no banco agora.
   function recarregarMovimentosCaixa() {
     if (!fetchMovimentosCaixa || !caixaAberto?.id) return Promise.resolve();
     return fetchMovimentosCaixa(caixaAberto.id).then((m) => setMovimentosCaixa(m || [])).catch(() => {});
@@ -307,40 +482,39 @@ export default function CashierPdv({
   const resumoCaixaSangria = useMemo(() => resumoDoCaixa(movimentosCaixa, caixaAberto?.valorAbertura || 0), [movimentosCaixa, caixaAberto?.valorAbertura]);
   const sangriasHojeMovs = useMemo(() => movimentosCaixa.filter((m) => m.tipo === "sangria"), [movimentosCaixa]);
   const sangriasHojeUltimaHora = useMemo(() => horaDaUltimaSangria(sangriasHojeMovs), [sangriasHojeMovs]);
-  // Mobile/tablet: Conta (produtos) | Mesa | Pagar — abre em Conta (pedido em destaque).
-  const [painelMobile, setPainelMobile] = useState("conta");
-  // Delivery: pagar vários pedidos/comandas no mesmo fechamento.
-  const processandoRef = useRef(false);
-  // Ponte pros atalhos Alt+M/D/C/A/L (seção 6) — a lista única controla o filtro
-  // internamente (ver PdvListaUnica.jsx); achado testando os 5 atalhos em
-  // homologação: eles só gravavam no `canal` vestigial, sem efeito na tela.
-  const listaUnicaRef = useRef(null);
+  // Celular/tablet: painel visível entre Conta (produtos), Mesa e Pagar; abre em Conta.
+  const [painelCelular, definirPainelCelular] = useState("conta");
+  // Trava de fechamento em andamento. É ref (não estado) para valer já no mesmo clique, antes do re-render.
+  const fechamentoEmCursoRef = useRef(false);
+  // Ponte para os atalhos Alt+M/D/C/A/L (seção 6): o filtro da lista única mora dentro
+  // dela (PdvListaUnica.jsx), então os atalhos o acionam por este ref.
+  const refListaUnica = useRef(null);
 
-  const agora = useAgora(30000);
-  // Vendas pagas cuja NFC-e ainda não saiu (emissão interrompida ou com falha): ficam na fila do aparelho até a nota existir.
+  const agora = useAgora(INTERVALO_RELOGIO_MS);
+  // Vendas já pagas sem NFC-e (emissão interrompida ou com falha): ficam na fila do aparelho até a nota sair.
   const [vendasSemNotaVersao, setVendasSemNotaVersao] = useState(0);
   const [reemitindoSemNota, setReemitindoSemNota] = useState("");
   const vendasSemNota = useMemo(
-    () => vendasParaAvisar(listarVendasPendentes(lojaInfo?.id), { agora: agora.getTime() }).filter((v) => !(sucesso && sucesso.codigo === v.codigo)),
+    () => vendasParaAvisar(listarVendasPendentes(lojaInfo?.id), { agora: agora.getTime() }).filter((v) => !(vendaConcluida && vendaConcluida.codigo === v.codigo)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lojaInfo?.id, vendasSemNotaVersao, agora, sucesso],
+    [lojaInfo?.id, vendasSemNotaVersao, agora, vendaConcluida],
   );
 
-  // Faixa laranja do último item (seção 3.4 da V3) desaparece sozinha.
+  // A faixa laranja do último item lançado (seção 3.4 da V3) some sozinha.
   useEffect(() => {
     if (!ultimoItemLancado) return undefined;
-    const t = setTimeout(() => setUltimoItemLancado(null), 4000);
-    return () => clearTimeout(t);
+    const apagarDestaque = setTimeout(() => setUltimoItemLancado(null), DURACAO_DESTAQUE_ULTIMO_ITEM_MS);
+    return () => clearTimeout(apagarDestaque);
   }, [ultimoItemLancado]);
 
-  // Seleção múltipla só considera pedidos ainda em aberto.
-  const deliveryIdsEfetivos = useMemo(() => idsAindaEmAberto(deliveryIdsSel, orders), [deliveryIdsSel, orders]);
+  // "Pagar vários" só enxerga pedidos que continuam em aberto.
+  const deliveryIdsEfetivos = useMemo(() => idsAindaEmAberto(idsParaPagarJuntos, orders), [idsParaPagarJuntos, orders]);
 
   const formasAtivas = useMemo(() => formasAtivasDe(formasPagamento), [formasPagamento]);
   // A finalizadora "iFood" é só da integração: não é opção de recebimento (mas entra no fechamento).
   const formasDoCaixa = useMemo(() => semFormaIfood(formasAtivas), [formasAtivas]);
   const formaPadrao = useMemo(() => formaPadraoDe(formasDoCaixa), [formasDoCaixa]);
-  const formaAtual = formaEmUso(formaSelecionada, formasDoCaixa, formaPadrao);
+  const formaEscolhida = formaEmUso(formaSelecionada, formasDoCaixa, formaPadrao);
 
   // Contas em aberto e a conta da vez (regras em pdvContas.js).
   const contasAbertas = useMemo(
@@ -349,67 +523,68 @@ export default function CashierPdv({
   );
 
   const selecionadaEfetiva = useMemo(
-    () => escolherConta({ escolhida: selecionadaKey, contas: contasAbertas, mesaLivreEmFoco: !!mesaLivreSel, pagandoVarios: deliveryMultiAtivo }),
-    [selecionadaKey, contasAbertas, mesaLivreSel, deliveryMultiAtivo],
+    () => escolherConta({ escolhida: chaveSelecionada, contas: contasAbertas, mesaLivreEmFoco: !!mesaLivreEmFoco, pagandoVarios: pagarVariosAtivo }),
+    [chaveSelecionada, contasAbertas, mesaLivreEmFoco, pagarVariosAtivo],
   );
 
-  const contaSelSimples = contasAbertas.find((c) => c.key === selecionadaEfetiva) || null;
+  const contaDaListaSimples = contasAbertas.find((conta) => conta.key === selecionadaEfetiva) || null;
 
   const contaMultiDelivery = useMemo(
-    () => (deliveryMultiAtivo
+    () => (pagarVariosAtivo
       ? montarContaDeVarios({ ids: deliveryIdsEfetivos, orders, taxaPct, clientes, configCrm: lojaInfo?.configCrm })
       : null),
-    [deliveryMultiAtivo, deliveryIdsEfetivos, orders, taxaPct, clientes, lojaInfo?.configCrm],
+    [pagarVariosAtivo, deliveryIdsEfetivos, orders, taxaPct, clientes, lojaInfo?.configCrm],
   );
 
-  const contaSel = contaMultiDelivery || (deliveryMultiAtivo ? null : contaSelSimples);
-  const pedidosSel = useMemo(() => pedidosDaContaEscolhida(contaSel, orders), [orders, contaSel]);
-  // Despacho da entrega (não em "Pagar vários"): é por PEDIDO. Mesmo cliente com 2 pedidos
-  // de entrega cai na mesma conta (comanda EXT-…) — cada pedido pronto sai com o seu
-  // entregador e o seu código; com mais de um, o botão abre a escolha do pedido.
-  const despachoConta = despachoDaConta({ multiPagamento: !!contaSel?.multiPagamento, pedidos: pedidosSel, numero: numeroPedido });
-  const ajusteSel = daConta(ajustePorConta, contaSel, {});
-  // Cupom validado para esta conta — o desconto reduz o que será cobrado.
-  const cupomSel = daConta(cupomPorConta, contaSel, null);
-  const valoresSel = valoresDaConta({ conta: contaSel, ajuste: ajusteSel, cupom: cupomSel, pedidos: pedidosSel, taxaPct });
-  // Number()/Boolean() dizem ao analisador do React que são valores simples (sem isso ele acha que podem mudar depois).
-  const taxaRemovida = Boolean(valoresSel.taxaRemovida);
-  const subtotalSel = Number(valoresSel.subtotal);
-  const acrescimoSel = Number(valoresSel.acrescimo);
-  const descontoManualSel = Number(valoresSel.descontoManual);
-  const taxaValorSel = Number(valoresSel.taxaValor);
-  const totalSel = Number(valoresSel.total);
-  const descontoCupom = Number(valoresSel.descontoCupom);
-  const taxaEntregaSel = Number(valoresSel.taxaEntrega);
-  const totalCobrar = Number(valoresSel.totalCobrar);
-  const limiteDescontoSel = limiteEmReais(parametrosCaixa.desconto, subtotalSel);
-  const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalSel);
-  const motivoAjusteSel = String(ajusteSel.motivo || "");
+  const contaAtual = contaMultiDelivery || (pagarVariosAtivo ? null : contaDaListaSimples);
+  const pedidosDaConta = useMemo(() => pedidosDaContaEscolhida(contaAtual, orders), [orders, contaAtual]);
+  // Despacho da entrega (fora do "Pagar vários"): é feito por PEDIDO. Um cliente com 2 pedidos
+  // de entrega cai na mesma conta (comanda EXT-…), mas cada pedido pronto sai com o seu
+  // entregador e o seu código; havendo mais de um, o botão abre a escolha do pedido.
+  const despachoConta = despachoDaConta({ multiPagamento: !!contaAtual?.multiPagamento, pedidos: pedidosDaConta, numero: numeroPedido });
+  const ajusteDaConta = daConta(ajustePorConta, contaAtual, {});
+  // Cupom já validado desta conta: o desconto dele reduz o valor cobrado.
+  const cupomDaConta = daConta(cupomPorConta, contaAtual, null);
+  const valoresDaContaAtual = valoresDaConta({ conta: contaAtual, ajuste: ajusteDaConta, cupom: cupomDaConta, pedidos: pedidosDaConta, taxaPct });
+  // Number()/Boolean() avisam o analisador do React que são valores simples; sem eles ele os trata como mutáveis.
+  const taxaRemovida = Boolean(valoresDaContaAtual.taxaRemovida);
+  const subtotalDaConta = Number(valoresDaContaAtual.subtotal);
+  const acrescimoDaConta = Number(valoresDaContaAtual.acrescimo);
+  const descontoDaConta = Number(valoresDaContaAtual.descontoManual);
+  const valorTaxaServico = Number(valoresDaContaAtual.taxaValor);
+  const totalDaConta = Number(valoresDaContaAtual.total);
+  const descontoCupom = Number(valoresDaContaAtual.descontoCupom);
+  const taxaEntregaDaConta = Number(valoresDaContaAtual.taxaEntrega);
+  const valorACobrar = Number(valoresDaContaAtual.totalCobrar);
+  const limiteDescontoSel = limiteEmReais(parametrosCaixa.desconto, subtotalDaConta);
+  const limiteAcrescimoSel = limiteEmReais(parametrosCaixa.acrescimo, subtotalDaConta);
+  const motivoAjusteSel = String(ajusteDaConta.motivo || "");
 
   // Cupom: aplicar, remover e conferir de novo quando a conta muda (useCupomDoCaixa.js).
   const { aplicarCupom, prevalidarCupomDigitado, removerCupom } = useCupomDoCaixa({
-    conta: contaSel, cupom: cupomSel, total: totalSel, validarCupom, notify,
-    setCupomPorConta, setStatus: setCupomStatusUi, setProcessando: setCupomProcessando, setBufferEntrada,
+    conta: contaAtual, cupom: cupomDaConta, total: totalDaConta, validarCupom, notify,
+    setCupomPorConta, setStatus: setCupomStatusUi, setProcessando: setCupomProcessando, setBufferEntrada: definirValorDigitado,
   });
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 4.3 — Desconto e acréscimo (venda inteira ou item, com motivo e
   // limite por perfil) · SEÇÃO 7 — Autorização do supervisor por PIN.
   // ───────────────────────────────────────────────────────────────────────
-  /** Liga o aviso "ação em andamento" enquanto a tarefa roda e devolve o resultado dela. */
+  /** Marca "ação em andamento" enquanto a tarefa roda e devolve o que ela devolver. */
   async function comAcaoEmAndamento(tarefa) {
-    setAcaoProcessando(true);
+    definirAcaoEmAndamento(true);
     try {
       return await tarefa();
     } finally {
-      setAcaoProcessando(false);
+      definirAcaoEmAndamento(false);
     }
   }
 
-  function patchAjuste(patch) {
-    if (!contaSel) return;
-    setAjustePorConta(alterarDaConta(contaSel.key, (ajuste) => ({ ...ajuste, ...patch })));
-    setBufferEntrada("");
+  /** Mescla `alteracoes` no ajuste (desconto/acréscimo/taxa) da conta aberta e limpa o valor digitado. */
+  function patchAjuste(alteracoes) {
+    if (!contaAtual) return;
+    setAjustePorConta(alterarDaConta(contaAtual.key, (ajusteAtual) => ({ ...ajusteAtual, ...alteracoes })));
+    definirValorDigitado("");
   }
 
   /**
@@ -420,10 +595,10 @@ export default function CashierPdv({
    */
   function aplicarAjusteConfirmado(tipo, valor, motivo, autorizadoPor = null) {
     const campo = tipo === "desconto" ? "desconto" : "acrescimo";
-    const valorAnterior = tipo === "desconto" ? descontoManualSel : acrescimoSel;
+    const valorAnterior = tipo === "desconto" ? descontoDaConta : acrescimoDaConta;
     patchAjuste({ [campo]: valor, motivo });
-    auditar(tipo === "desconto" ? "aplicar_desconto" : "aplicar_acrescimo", "pedido", contaSel?.pedidosIds?.[0] ?? null, {
-      mesa: contaSel?.mesa,
+    auditar(tipo === "desconto" ? "aplicar_desconto" : "aplicar_acrescimo", "pedido", contaAtual?.pedidosIds?.[0] ?? null, {
+      mesa: contaAtual?.mesa,
       valorAnterior,
       valorNovo: valor,
       motivo,
@@ -439,12 +614,12 @@ export default function CashierPdv({
     const ok = await registrarMovimentoCaixa("sangria", valor, descricao);
     if (!ok) return;
     if (fetchMovimentosCaixa && caixaAberto?.id) {
-      fetchMovimentosCaixa(caixaAberto.id).then((m) => setMovimentosCaixa(m || [])).catch(() => {});
+      fetchMovimentosCaixa(caixaAberto.id).then((movimentos) => setMovimentosCaixa(movimentos || [])).catch(() => {});
     }
     imprimirComprovanteSangria({
       lojaInfo,
       caixaNumero: numeroDoCaixa(caixaAberto),
-      operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+      operadorNome: nomeOperadorTela,
       autorizadoPorNome: autorizadoPor?.nome || "",
       valor,
       motivo,
@@ -477,14 +652,14 @@ export default function CashierPdv({
           autorizadoPor: r.usuario?.nome || null, autorizadoPorId: r.usuario?.id ?? null,
         });
         notify("success", `Conta ${titulo} cancelada.`);
-        if (contaSel) limparEstadoDaConta(contaSel.key);
+        if (contaAtual) limparEstadoDaConta(contaAtual.key);
         setAutorizacaoPendente(null);
-        setSelecionadaKey(null);
+        definirChaveSelecionada(null);
         return;
       }
       if (autorizacaoPendente.tipo === "ajuste") {
-        aplicarAjusteConfirmado(ajusteModal, autorizacaoPendente.valor, autorizacaoPendente.motivo, r.usuario);
-        setAjusteModal(null);
+        aplicarAjusteConfirmado(ajusteAberto, autorizacaoPendente.valor, autorizacaoPendente.motivo, r.usuario);
+        definirAjusteAberto(null);
       } else if (autorizacaoPendente.tipo === "excluirItem") {
         await confirmarExclusaoItem(r.usuario);
       } else if (autorizacaoPendente.tipo === "estornoPagamento") {
@@ -501,9 +676,9 @@ export default function CashierPdv({
     }
   }
 
-  // Fidelidade: só cliente identificado acumula e resgata pontos.
-  const fidelidade = fidelidadeDaConta(fidCaixa, contaSel);
-  const fidAtiva = Boolean(fidelidade.ativa);
+  // Fidelidade: só o cliente identificado acumula e resgata pontos.
+  const fidelidade = fidelidadeDaConta(fidCaixa, contaAtual);
+  const fidelidadeLigada = Boolean(fidelidade.ativa);
   const telefoneConta = String(fidelidade.telefone);
   const pontosPorReal = Number(fidelidade.pontosPorReal);
   const valorPorPonto = Number(fidelidade.valorPorPonto);
@@ -511,84 +686,81 @@ export default function CashierPdv({
   const saldoPontos = Number(fidelidade.saldo);
   const pontosEmReais = Number(fidelidade.saldoEmReais);
 
-  // Convênio (migration 258): a forma selecionada é tipo='convenio'? o cliente
-  // da conta precisa existir e estar vinculado a uma empresa — senão
-  // app_fechar_conta recusa no servidor. Só avisa (mensagemCliente já existente);
-  // não trava o botão aqui para não alterar o fluxo de confirmação já existente.
-  // Nomes das formas marcadas tipo='convenio' (mesmo padrão de CentralDoCaixa.jsx) — usado
-  // depois de fechar a conta pra saber se imprime o comprovante de convênio (2 vias, assinado).
-  const formasConvenioNomes = useMemo(
-    () => new Set((formasPagamento || []).filter((f) => f.tipo === "convenio").map((f) => (f.nome || "").trim().toLowerCase())),
-    [formasPagamento]
-  );
-  const avisoConvenioPdv = avisoDoConvenio({ forma: formaAtual, telefone: telefoneConta, clientes });
-  // Convênio é obrigatório ter cliente vinculado (pedido do usuário, 04/12/2026): o aviso acima
-  // trava o "Registrar" (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
-  const mensagemClientePdv = mensagemClienteDoCaixa({ avisoConvenio: avisoConvenioPdv, avisoCliente, conta: contaSel, clienteIdentificado });
+  // Convênio (migration 258): quando a forma escolhida é do tipo 'convenio', o cliente da conta
+  // precisa existir e estar vinculado a uma empresa, senão app_fechar_conta recusa no servidor.
+  // Nomes das formas tipo 'convenio' (mesmo padrão de CentralDoCaixa.jsx): depois de fechar a
+  // conta, decidem se sai o comprovante de convênio (2 vias, assinado).
+  const formasConvenioNomes = useMemo(() => {
+    const formasDeConvenio = (formasPagamento || []).filter((forma) => forma.tipo === "convenio");
+    return new Set(formasDeConvenio.map((forma) => nomeNormalizadoDaForma(forma.nome)));
+  }, [formasPagamento]);
+  const avisoConvenioPdv = avisoDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes });
+  // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
+  // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
+  const mensagemClientePdv = mensagemClienteDoCaixa({ avisoConvenio: avisoConvenioPdv, avisoCliente, conta: contaAtual, clienteIdentificado });
 
-  // Pagamento dividido: cada OK vira uma parcela; o painel cobra só o restante.
-  // Pagamentos parciais gravados no banco (migration 324): valem em qualquer aparelho e entram junto
-  // com as parcelas lançadas agora nesta tela.
-  const { disponivel: parcialDisponivel, parciais, recarregar: recarregarParciais } = useContaParciais(supabase, lojaInfo?.id ?? null, orders);
-  const parciaisSel = contaSel ? parciaisDaConta(parciais, contaSel.pedidosIds) : [];
-  const parcelasLocaisSel = daConta(pagamentosPorConta, contaSel, []);
-  const pagamentosSel = [
-    ...parciaisSel.map((p) => ({ ...p, id: `srv-${p.id}`, parcialId: p.id, gravado: true })),
+  // Pagamento dividido: cada OK vira uma parcela e o painel cobra só o restante.
+  // Os parciais gravados no banco (migration 324) valem em qualquer aparelho e somam com as
+  // parcelas lançadas agora nesta tela.
+  const { disponivel: pagamentoParcialDisponivel, parciais, recarregar: recarregarParciais } = useContaParciais(supabase, lojaInfo?.id ?? null, orders);
+  const parciaisGravadas = contaAtual ? parciaisDaConta(parciais, contaAtual.pedidosIds) : [];
+  // Parciais do servidor entram na lista com id "srv-…", marcados como já gravados.
+  const parcelasLocaisSel = daConta(pagamentosPorConta, contaAtual, []);
+  const pagamentosDaConta = [
+    ...parciaisGravadas.map((p) => ({ ...p, id: `srv-${p.id}`, parcialId: p.id, gravado: true })),
     ...parcelasLocaisSel,
   ];
-  const demonstrativoSel = demonstrativoDaConta(pedidosSel, pagamentosSel);
+  const demonstrativoAtual = demonstrativoDaConta(pedidosDaConta, pagamentosDaConta);
   const {
-    recebido: recebidoEfetivo, pontosUsados: pontosJaUsados, restante: restanteSel, troco: trocoSel,
-  } = somaDosPagamentos(pagamentosSel, totalCobrar);
-  const trocoLiberado = formaPermiteTroco(formaAtual);
+    recebido: totalRecebido, pontosUsados: pontosJaUsados, restante: restanteDaConta, troco: trocoDaConta,
+  } = somaDosPagamentos(pagamentosDaConta, valorACobrar);
+  const trocoLiberado = formaPermiteTroco(formaEscolhida);
   const pontosDisponiveisReais = Math.max(0, emCentavos(pontosEmReais) - emCentavos(pontosJaUsados)) / 100;
 
-  // Etapa 1c — selo "Nota fiscal" (só prévia; null quando a loja não emite nota).
-  const seloFiscal = useMemo(() => seloFiscalDaConta({
+  // Etapa 1c: selo "Nota fiscal" da conta (só prévia; fica null quando a loja não emite nota).
+  const seloNotaFiscal = useMemo(() => seloFiscalDaConta({
     ativo: PREVIA_FISCAL_PDV_ATIVA,
     emitente: emitenteFiscal,
-    pedidos: pedidosSel,
+    pedidos: pedidosDaConta,
     produtos: products,
     composicao: composicaoDaConta({
-      subtotal: subtotalSel, taxaServico: taxaValorSel, acrescimo: acrescimoSel,
-      descontoManual: descontoManualSel, descontoCupom, taxaEntrega: taxaEntregaSel,
+      subtotal: subtotalDaConta, taxaServico: valorTaxaServico, acrescimo: acrescimoDaConta,
+      descontoManual: descontoDaConta, descontoCupom, taxaEntrega: taxaEntregaDaConta,
     }),
-    pagamentos: [...(contaSel ? parciaisDaConta(parciais, contaSel.pedidosIds) : []), ...daConta(pagamentosPorConta, contaSel, [])],
+    pagamentos: [...(contaAtual ? parciaisDaConta(parciais, contaAtual.pedidosIds) : []), ...daConta(pagamentosPorConta, contaAtual, [])],
     formas: formasPagamento,
     config: configFiscalVenda,
     ctxFiscal,
-  }), [emitenteFiscal, pedidosSel, products, subtotalSel, taxaValorSel, acrescimoSel, descontoManualSel, descontoCupom, taxaEntregaSel, contaSel, pagamentosPorConta, parciais, formasPagamento, configFiscalVenda, ctxFiscal]);
+  }), [emitenteFiscal, pedidosDaConta, products, subtotalDaConta, valorTaxaServico, acrescimoDaConta, descontoDaConta, descontoCupom, taxaEntregaDaConta, contaAtual, pagamentosPorConta, parciais, formasPagamento, configFiscalVenda, ctxFiscal]);
 
-  // E8: nota fiscal da venda (CPF/CNPJ na nota e NF-e para empresa).
-  // Os dados digitados valem só para a conta em que foram digitados: CPF e endereço de um cliente não passam para outra conta.
+  // E8: dados da nota fiscal da venda (CPF/CNPJ na nota e NF-e para empresa).
+  // Valem só para a conta em que foram digitados: o CPF e o endereço de um cliente não vão para outra conta.
   const [notaState, setNotaState] = useState({ key: null, valor: NOTA_VAZIA });
-  const chaveDaNota = contaSel?.key ?? null;
-  const notaCaixa = notaState.key === chaveDaNota ? notaState.valor : NOTA_VAZIA;
-  const setNotaCaixa = (valor) => setNotaState({ key: chaveDaNota, valor });
-  const nfceNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
-  const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
-  // NFC-e de entrega a domicílio: só quando a loja ligou em Configurações › Emissão (migration 206).
-  const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
-  // Venda Balcão: impressora(s) marcada(s) em Setor Impressoras (migration 241, agora aceitando
-  // mais de uma) — não fala com a SEFAZ, imprime sozinha (uma cópia por impressora marcada) assim
-  // que a conta fecha.
+  const chaveDaNota = contaAtual?.key ?? null;
+  const dadosDaNota = notaState.key === chaveDaNota ? notaState.valor : NOTA_VAZIA;
+  const definirDadosDaNota = (valor) => setNotaState({ key: chaveDaNota, valor });
+  const lojaEmiteNfce = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
+  const lojaEmiteNfe = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
+  // NFC-e de entrega a domicílio: exige que a loja tenha ligado em Configurações › Emissão (migration 206).
+  const entregaNaLoja = lojaEmiteNfce && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
+  // Impressoras marcadas em Setor Impressoras (migration 241, aceita mais de uma por finalidade).
+  // Venda Balcão não fala com a SEFAZ: imprime sozinha, uma cópia por impressora marcada, ao fechar a conta.
   const {
     vendaBalcao: impressorasVendaBalcao, comprovante: impressorasComprovante, nfce: impressorasNfce, nfe: impressorasNfe,
   } = impressorasAutomaticas(impressoras);
-  // Comprovante de pagamento (mesa/comanda) pelo botão/teclas P e C na tela "Pagamento concluído":
-  // antes NUNCA passava pelo QZ Tray (nem recebia `impressorasQz`) — por isso sempre abria a janela
-  // com o diálogo do sistema, mesmo com o QZ Tray instalado e configurado em Setor Impressoras.
-  // NFC-e/NF-e: mesma trava (impressora(s) ativa(s) marcada(s) "imprime sozinho" em Setor
-  // Impressoras) — com elas, a nota sai sozinha na térmica de 80mm (uma cópia por impressora
-  // marcada) assim que a SEFAZ autoriza, sem esperar o clique em "Sim, visualizar" do modal de
-  // emissão. Sem nenhuma impressora marcada, nada muda: o modal continua perguntando, igual sempre foi.
-  // Endereço que o cliente informou no cardápio. Em pagamento de várias entregas juntas não vale (são clientes diferentes).
-  const enderecoDoPedido = useEnderecoDoPedido(supabase, contaSel?.multiPagamento ? [] : pedidosSel);
-  // E9 parte 2: alertas fiscais (prazos, rejeitadas, certificado) no topo do PDV.
-  const alertasFiscaisPdv = useAlertasFiscais({ supabase, lojaId: lojaInfo?.id ?? emitenteFiscal?.lojaId ?? null, ativo: nfceNaLoja || nfeNaLoja });
-  // E8 parte 4: com o caixa aberto, envia sozinho as notas de contingência.
+  // Comprovante de pagamento (mesa/comanda), pelo botão ou pelas teclas P e C da tela "Pagamento
+  // concluído", passa pelo QZ Tray quando há impressora marcada; sem isso abre a janela com o
+  // diálogo do sistema. NFC-e/NF-e seguem a mesma regra: com impressora ativa marcada como
+  // "imprime sozinho" em Setor Impressoras, a nota sai na térmica de 80mm (uma cópia por impressora)
+  // assim que a SEFAZ autoriza, sem esperar o "Sim, visualizar" do modal de emissão. Sem impressora
+  // marcada o modal continua perguntando.
+  // Endereço que o cliente informou no cardápio; no pagamento de várias entregas juntas não vale (são clientes diferentes).
+  const enderecoInformado = useEnderecoDoPedido(supabase, contaAtual?.multiPagamento ? [] : pedidosDaConta);
+  // E9 parte 2: alertas fiscais (prazos, notas rejeitadas, certificado) exibidos no topo do PDV.
+  const alertasFiscaisDoCaixa = useAlertasFiscais({ supabase, lojaId: lojaInfo?.id ?? emitenteFiscal?.lojaId ?? null, ativo: lojaEmiteNfce || lojaEmiteNfe });
+  // E8 parte 4: com o caixa aberto, as notas emitidas em contingência são enviadas sozinhas.
   useEnvioFiscalAutomatico({
-    ativo: (nfceNaLoja || nfeNaLoja) && !!caixaAberto,
+    ativo: (lojaEmiteNfce || lojaEmiteNfe) && !!caixaAberto,
     lojaId: lojaInfo?.id ?? emitenteFiscal?.lojaId ?? null,
     buscar: (corpo) => postarApiFiscal(supabase, corpo),
     // U1: também tenta de novo as notas que ficaram reservadas sem envio.
@@ -599,61 +771,67 @@ export default function CashierPdv({
     },
   });
 
-  // Forma virtual "Pontos" — aparece só com cliente identificado e saldo.
+  // Forma virtual "Pontos": só existe com cliente identificado e saldo disponível.
   const formasComPontos = useMemo(() => {
-    if (!fidAtiva || !telefoneConta || pontosDisponiveisReais <= 0) return formasDoCaixa;
-    return [...formasDoCaixa, {
+    const semPontosParaUsar = !fidelidadeLigada || !telefoneConta || pontosDisponiveisReais <= 0;
+    if (semPontosParaUsar) return formasDoCaixa;
+    const formaPontos = {
       id: "__pontos",
       nome: "Pontos",
       tipo: "pontos",
       pontos: true,
       maxValor: pontosDisponiveisReais,
-    }];
-  }, [formasDoCaixa, fidAtiva, telefoneConta, pontosDisponiveisReais]);
+    };
+    return [...formasDoCaixa, formaPontos];
+  }, [formasDoCaixa, fidelidadeLigada, telefoneConta, pontosDisponiveisReais]);
 
-  // Base de consulta da identificação: cliente da loja + saldo de pontos.
+  // Base consultada na identificação do cliente: cadastro da loja + saldo de pontos.
   const clientesComPontos = useMemo(
-    () => clientes.map((c) => ({ ...c, pontos: fidCaixa?.saldoPorTelefone?.[c.telefone] ?? null })),
+    () => clientes.map((cliente) => ({ ...cliente, pontos: fidCaixa?.saldoPorTelefone?.[cliente.telefone] ?? null })),
     [clientes, fidCaixa],
   );
 
-  const formaEhPontos = !!formaAtual?.pontos;
-  // Pontos ganhos: sobre o total pago (sem a parte paga com pontos) — a mesma conta do crédito.
+  const formaEhPontos = !!formaEscolhida?.pontos;
+  // Pontos a ganhar: calculados sobre o total pago (sem a parte paga em pontos), a mesma conta do crédito.
   const pontosGanhar = pontosAGanhar({
-    ativa: fidAtiva, telefone: telefoneConta, valorPorPonto, conta: contaSel, recebido: recebidoEfetivo, totalCobrar, taxaEntrega: taxaEntregaSel,
+    ativa: fidelidadeLigada, telefone: telefoneConta, valorPorPonto, conta: contaAtual, recebido: totalRecebido, totalCobrar: valorACobrar, taxaEntrega: taxaEntregaDaConta,
     pontosUsados: pontosJaUsados, taxaServico: SERVICE_FEE,
   });
 
-  // Fechamento: exige o total coberto pelas parcelas registradas.
-  const podeFechar = !!contaSel
+  // Só fecha com o total coberto pelas parcelas já registradas (tolerância de 1 milésimo).
+  const podeFechar = !!contaAtual
     && formasAtivas.length > 0
-    && totalCobrar > 0
-    && recebidoEfetivo + 0.001 >= totalCobrar;
+    && valorACobrar > 0
+    && totalRecebido + 0.001 >= valorACobrar;
 
-  const produtosBloqueados = !!daConta(bloqueioProdutos, contaSel, false);
-  // Produto por peso escolhido em "Adicionar item"/"+ Comanda": { produto, comanda, destino }.
+  const edicaoBloqueada = !!daConta(bloqueioProdutos, contaAtual, false);
+  // Produto por peso escolhido em "Adicionar item" ou "+ Comanda", aguardando a pesagem: { produto, comanda, destino }.
   const [pesagemPendente, setPesagemPendente] = useState(null);
-  // Loja com comida por quilo (produto marcado "Vendido por peso"): mostra o "Pesar prato".
+  // Loja de comida por quilo (algum produto "Vendido por peso"): é o que mostra o "Pesar prato".
   const temProdutoPorPeso = useMemo(() => (products || []).some((p) => p.active !== false && produtoPorPeso(p)), [products]);
   // "Lançar em" da pesagem: mesa/balcão + código da comanda (o operador confere com o cartão).
-  const comandasDaConta = (contaSel?.comandas || []).filter((c) => c && c !== contaSel?.mesa);
-  const tituloContaPesagem = [contaSel?.mesa || "Conta", comandasDaConta.length ? `comanda ${comandasDaConta.join(", ")}` : ""].filter(Boolean).join(" · ");
+  const comandasDaConta = (contaAtual?.comandas || []).filter((c) => c && c !== contaAtual?.mesa);
+  const tituloContaPesagem = [contaAtual?.mesa || "Conta", comandasDaConta.length ? `comanda ${comandasDaConta.join(", ")}` : ""].filter(Boolean).join(" · ");
 
   // Chamados de mesa (migration 044) pendentes desta loja — base do estado
   // "chamando garçom" da seção 3.3 da V3. Tempo real quando o supabase
   // recebido oferece `channel()`; poll curto como rede de segurança.
   const chamadosAbertos = useChamadosMesaPdv({ supabase, lojaId: lojaInfo?.id ?? null, ativo: true });
 
-  const mesasPainel = useMemo(
+  const mesasDoPainel = useMemo(
     () => montarMesas({ mesas, orders, contas: contasAbertas, chamados: chamadosAbertos, pagamentosPorConta }),
     [mesas, orders, contasAbertas, chamadosAbertos, pagamentosPorConta],
   );
-  const mesasFiltradas = useMemo(() => filtrarMesas(mesasPainel, busca), [mesasPainel, busca]);
+  const mesasFiltradas = useMemo(() => filtrarMesas(mesasDoPainel, termoBusca), [mesasDoPainel, termoBusca]);
+  // Painel em modo "caixa aberto": número e operador mostrados nas janelas do caixa.
+  const numeroCaixaTela = numeroDoCaixaParaExibir(caixaAberto);
+  const nomeOperadorTela = operadorCaixaAtual?.nome || currentUser?.name || "";
 
   const pagosHoje = useMemo(() => pedidosPagosNoDia(orders), [orders]);
   const { faturamento: faturamentoDia, ticketMedio } = resumoDoDia(pagosHoje, taxaPct);
+  // Contagens do painel de turno: mesas livres/ocupadas e situação dos pagamentos.
   const statusCozinha = useMemo(() => resumoCozinha(orders), [orders]);
-  const { mesasDisponiveis, mesasOcupadas, pagamentoPendente, pagamentoFinalizado } = indicadoresDoPainel({ contasAbertas, mesasPainel, pagosHoje });
+  const { mesasDisponiveis, mesasOcupadas, pagamentoPendente, pagamentoFinalizado } = indicadoresDoPainel({ contasAbertas, mesasPainel: mesasDoPainel, pagosHoje });
   // Pendências do Fechamento de Caixa (F12, mockup 05/12/2026): o mockup original tinha
   // "mesas abertas / pedidos por link / delivery a receber", mas o projeto não distingue
   // "por link" de delivery (mesmo ajuste já feito em PdvListaUnica.jsx) — aqui ficam os três
@@ -668,8 +846,8 @@ export default function CashierPdv({
   // Juntar mesas (plano em docs/dev/juntar-mesas.md): outras contas de MESA abertas. A mesa com
   // pagamento parcial já lançado aparece apagada (o pago ficaria preso na conta antiga).
   const mesasParaJuntar = useMemo(
-    () => mesasQuePodemJuntar(contasAbertas, contaSel?.key, pagamentosPorConta),
-    [contasAbertas, contaSel?.key, pagamentosPorConta],
+    () => mesasQuePodemJuntar(contasAbertas, contaAtual?.key, pagamentosPorConta),
+    [contasAbertas, contaAtual?.key, pagamentosPorConta],
   );
 
   /** Configurações do PDV (seção 10 da V3) — salva e aplica na hora. */
@@ -692,14 +870,16 @@ export default function CashierPdv({
   // passar para o próximo cliente da mesma mesa. Uma releitura vazia dos pedidos não apaga nada.
   const pedidosDaContaRef = useRef(new Map());
   useEffect(() => {
-    if (processandoRef.current || processando || acaoProcessando) return;
+    if (fechamentoEmCursoRef.current || vendaEmAndamento || acaoEmAndamento) return;
     const abertos = new Map();
     const conhecidos = new Set();
     orders.forEach((o) => {
       conhecidos.add(o.id);
-      if (o.status === "cancelled" || o.paymentStatus === "paid") return;
+      const contaJaEncerrada = o.status === "cancelled" || o.paymentStatus === "paid";
+      if (contaJaEncerrada) return;
       const chave = chaveConta(o) || "-";
       abertos.set(chave, [...(abertos.get(chave) || []), o.id]);
+      // Cada chave guarda os ids dos pedidos ainda abertos daquela conta.
     });
     const vistos = pedidosDaContaRef.current;
     vistos.forEach((ids, chave) => {
@@ -715,24 +895,22 @@ export default function CashierPdv({
       vistos.delete(chave);
     });
     abertos.forEach((ids, chave) => vistos.set(chave, ids));
-  }, [orders, processando, acaoProcessando]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orders, vendaEmAndamento, acaoEmAndamento]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Escolha da conta, "Pagar vários" e busca (pdvSelecao.js).
   const { sairDeVarios, selecionarConta, selecionarDelivery, toggleDeliveryMulti, executarBusca } = acoesDeSelecao({
-    contasAbertas, contaSelSimples, orders, mesas: mesasFiltradas, busca, selecionadaKey, deliveryMultiAtivo, deliveryIdsEfetivos,
-    setFormaSelecionada, setAvisoCliente, setCupomStatusUi, setSelecionadaKey, setMesaLivreSel, setBufferEntrada,
-    setModal, setPainelMobile, setDeliveryMultiAtivo, setDeliveryIdsSel,
+    contasAbertas, contaSelSimples: contaDaListaSimples, orders, mesas: mesasFiltradas, busca: termoBusca, selecionadaKey: chaveSelecionada, deliveryMultiAtivo: pagarVariosAtivo, deliveryIdsEfetivos,
+    setFormaSelecionada, setAvisoCliente, setCupomStatusUi, setSelecionadaKey: definirChaveSelecionada, setMesaLivreSel: definirMesaLivreEmFoco, setBufferEntrada: definirValorDigitado,
+    setModal: definirJanela, setPainelMobile: definirPainelCelular, setDeliveryMultiAtivo: definirPagarVariosAtivo, setDeliveryIdsSel: definirIdsParaPagarJuntos,
   });
 
   // Escolher a forma, digitar e lançar cada pagamento (pdvLancamento.js).
   const { selecionarForma, tecladoDefinir, lancarValorTotal, registrarPagamentoParcial } = acoesDeLancamento({
-    conta: contaSel, formaAtual, restante: restanteSel, digitado: bufferEntrada, pontosDisponiveis: pontosDisponiveisReais,
+    conta: contaAtual, formaAtual: formaEscolhida, restante: restanteDaConta, digitado: valorDigitado, pontosDisponiveis: pontosDisponiveisReais,
     aceitaTroco: trocoLiberado, pontosPorReal, telefone: telefoneConta,
-    setFormaSelecionada, setPainelMobile, setBufferEntrada, setPagamentosPorConta, notify, auditar,
+    setFormaSelecionada, setPainelMobile: definirPainelCelular, setBufferEntrada: definirValorDigitado, setPagamentosPorConta, notify, auditar,
   });
 
-  /** Canal da conta selecionada — usado na validação do cupom (interno × externo). */
-  /** Identificação do cliente no pagamento — habilita acúmulo e resgate. */
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.3 (aba Clientes) — Identificar cliente na conta.
   // ───────────────────────────────────────────────────────────────────────
@@ -748,8 +926,8 @@ export default function CashierPdv({
         const cli = clienteId
           ? await vincularClienteConvenio(clienteId, { empresaConvenioId, documento: documento || undefined, nome })
           : await criarClienteConvenio({ nome, telefone, lojaId: lojaInfo?.id ?? null, empresaConvenioId, documento: documento || null });
-        if (contaSel) await atualizarClientePedidos(pedidosSel.map((o) => o.id), { customer: cli.nome, clienteTelefone: cli.telefone });
-        setModal(null);
+        if (contaAtual) await atualizarClientePedidos(pedidosDaConta.map((o) => o.id), { customer: cli.nome, clienteTelefone: cli.telefone });
+        definirJanela(null);
         notify("success", `Cliente vinculado ao convênio · ${cli.nome}`);
       } catch (e) {
         onErro?.(e?.message || "Não foi possível vincular o cliente ao convênio.");
@@ -763,8 +941,8 @@ export default function CashierPdv({
    * auditoria com quem autorizou, a forma e o valor estornado.
    */
   async function removerPagamentoParcial(id, autorizadoPor = null, pin = "") {
-    if (!contaSel) return { ok: true };
-    const pagamento = pagamentosSel.find((p) => p.id === id);
+    if (!contaAtual) return { ok: true };
+    const pagamento = pagamentosDaConta.find((p) => p.id === id);
     if (pagamento?.gravado) {
       try {
         await estornarParcial(supabase, { id: pagamento.parcialId, pin, caixaId: caixaAberto?.id ?? null });
@@ -774,11 +952,11 @@ export default function CashierPdv({
       await recarregarParciais();
       recarregarMovimentosCaixa();
     }
-    setPagamentosPorConta(alterarDaConta(contaSel.key, (lista) => (lista || []).filter((p) => p.id !== id)));
-    setBufferEntrada("");
+    setPagamentosPorConta(alterarDaConta(contaAtual.key, (lista) => (lista || []).filter((parcela) => parcela.id !== id)));
+    definirValorDigitado("");
     if (pagamento) {
-      auditar("estornar_pagamento", "pedido", contaSel.pedidosIds?.[0] ?? null, {
-        mesa: contaSel.mesa,
+      auditar("estornar_pagamento", "pedido", contaAtual.pedidosIds?.[0] ?? null, {
+        mesa: contaAtual.mesa,
         forma: pagamento.forma,
         valor: pagamento.valor,
         ...dadosDoAutorizador(autorizadoPor),
@@ -794,60 +972,64 @@ export default function CashierPdv({
     setAutorizacaoPendente({ tipo: "estornoPagamento", pagamentoId: id });
   }
 
-  const passo = contaSel && passoState.key === contaSel.key ? passoState.passo : 0;
-  const setPasso = (n) => setPassoState({ key: contaSel?.key ?? null, passo: n });
+  // O passo só vale para a conta em que foi definido; em outra conta volta a ser 0 (Produtos).
+  const passo = contaAtual && passoState.key === contaAtual.key ? passoState.passo : 0;
+  const setPasso = (numeroDoPasso) => setPassoState({ key: contaAtual?.key ?? null, passo: numeroDoPasso });
 
-  // Versão nova do sistema: o caixa se atualiza sozinho, mas só sem venda em andamento e com a tela parada
-  // (ver lib/atualizacaoAutomatica.js). Caso real: iPhone com o caixa aberto há horas lançou kg sem pesar.
+  // Versão nova do sistema: o caixa se atualiza sozinho, mas só sem venda em andamento e com a tela
+  // parada (ver lib/atualizacaoAutomatica.js). Motivo real: um iPhone com o caixa aberto havia horas lançou kg sem pesar.
   const { versaoApp, auto: autoAtualizacao, emAndamento: emAndamentoAtualizacao } = useAtualizacaoCaixa({
-    processando, acaoProcessando, cupomProcessando, autorizacaoProcessando, emissaoFiscalModal, sucesso,
-    pagamentosPorConta, cupomPorConta, ajustePorConta, passo, formaSelecionada, bufferEntrada, busca, comandaNovaVenda,
-    modal, ajusteModal, excluirPendente, autorizacaoPendente, sangriaModal, fechamentoModal, fitaFechamentoModal,
-    paletaAberta, configPdvAberta, ajudaAberta, deliveryMultiAtivo, deliveryIdsSel,
+    processando: vendaEmAndamento, acaoProcessando: acaoEmAndamento, cupomProcessando, autorizacaoProcessando, emissaoFiscalModal, sucesso: vendaConcluida,
+    pagamentosPorConta, cupomPorConta, ajustePorConta, passo, formaSelecionada, bufferEntrada: valorDigitado, busca: termoBusca, comandaNovaVenda,
+    modal: janelaAtual, ajusteModal: ajusteAberto, excluirPendente: itemParaExcluir, autorizacaoPendente, sangriaModal, fechamentoModal, fitaFechamentoModal,
+    paletaAberta: paletaVisivel, configPdvAberta, ajudaAberta: ajudaVisivel, deliveryMultiAtivo: pagarVariosAtivo, deliveryIdsSel: idsParaPagarJuntos,
   });
 
-  // F5 / função 50: com o total coberto leva ao passo Fechar; já no passo Fechar, fecha a conta (emite e imprime a NFC-e).
   // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 4.2 — Fechamento da venda: habilita Finalizar/F12, decide entre
-  // abrir o pagamento, avançar para Fechar, ou concluir e emitir a nota.
+  // SEÇÃO 4.2 — Fechamento da venda. F9 e a função 50 da paleta: com o total
+  // coberto levam ao passo Fechar; já no passo Fechar, fecham a conta (emitem
+  // e imprimem a NFC-e).
   // ───────────────────────────────────────────────────────────────────────
-  /** Botão de fechar: sem o total coberto, leva ao pagamento; antes do último passo, avança. */
+  /** Botão de fechar: sem o total coberto leva ao pagamento; antes do último passo avança; no último conclui. */
   function acionarFechar() {
-    if (processandoRef.current) return;
-    const acao = proximaAcaoDoFechar({ conta: contaSel, podeFechar, passo });
-    if (acao === "sem-conta") {
-      notify("error", "Selecione uma conta para fechar.");
-    } else if (acao === "pagar") {
-      notify("error", `Ainda faltam ${formatCurrency(restanteSel)}. Escolha a forma de pagamento e registre o valor.`);
-      setPasso(1);
-    } else if (acao === "avancar") {
-      setPasso(2);
-    } else {
-      confirmarEFinalizar();
+    if (fechamentoEmCursoRef.current) return;
+    const proximaAcao = proximaAcaoDoFechar({ conta: contaAtual, podeFechar, passo });
+    switch (proximaAcao) {
+      case "sem-conta":
+        notify("error", "Selecione uma conta para fechar.");
+        break;
+      case "pagar":
+        notify("error", `Ainda faltam ${formatCurrency(restanteDaConta)}. Escolha a forma de pagamento e registre o valor.`);
+        setPasso(1);
+        break;
+      case "avancar":
+        setPasso(2);
+        break;
+      default:
+        confirmarEFinalizar();
     }
   }
-  // Vínculo fiscal dos produtos lido AGORA do banco (não o que está em memória desde o login): pode
-  // ter sido cadastrado DEPOIS da carga inicial — sem reler agora, a emissão recusa a venda por
-  // "pendência fiscal" num produto que já tem NCM, só porque esta aba ainda não recebeu a atualização
-  // (realtime/poll de produtos não cobre a aba admin). Mesmo padrão já usado aqui para o emitente/
-  // config fiscal "velhos" (linhas abaixo). Nunca lança: sem conexão, mantém o `products` em memória.
+  // Lê AGORA do banco o vínculo fiscal dos produtos, em vez de confiar no que está em memória desde o
+  // login: ele pode ter sido cadastrado depois da carga inicial, e sem reler a emissão recusaria a venda
+  // por "pendência fiscal" num produto que já tem NCM (o realtime de produtos não alcança a aba admin).
+  // É o mesmo cuidado aplicado abaixo ao emitente e à configuração fiscal. Nunca lança: sem conexão
+  // mantém o `products` que já está em memória.
   async function produtosFrescosParaEmissao() {
     if (!supabase?.rpc || lojaInfo?.id == null) return products;
     const vinculos = await buscarVinculosFiscaisDosProdutos(supabase, lojaInfo.id);
     return mesclarVinculosFiscais(products, vinculos);
   }
-  // Regras fiscais da loja lidas AGORA do banco — mesmo motivo acima, mas para o catálogo de
-  // regras (ctxFiscal.lojaFiscalRegras): ele só chega por assinatura realtime desde o login, e se
-  // ela cair em silêncio numa aba aberta há muito tempo, a emissão recusa a venda por "Sem
-  // configuração fiscal" com a regra intacta e correta no banco. Nunca lança: sem conexão ou lista
-  // vazia, mantém o `ctxFiscal` em memória.
+  // Mesmo motivo da função acima, agora para as regras fiscais da loja (ctxFiscal.lojaFiscalRegras).
+  // Elas só chegam por assinatura realtime desde o login; se a assinatura cair em silêncio numa aba
+  // aberta há muito tempo, a emissão recusaria a venda por "Sem configuração fiscal" mesmo com a
+  // regra correta no banco. Nunca lança: sem conexão ou com lista vazia mantém o `ctxFiscal` da memória.
   async function ctxFiscalFrescoParaEmissao() {
     if (!supabase?.from || lojaInfo?.id == null) return ctxFiscal;
     const regras = await buscarLojaFiscalRegrasFrescas(supabase, lojaInfo.id);
     if (!regras || !regras.length) return ctxFiscal;
     return { ...ctxFiscal, lojaFiscalRegras: regras };
   }
-  // Venda paga que ficou sem nota: emite de novo com os mesmos dados. A chave de idempotência vem dos pedidos: nunca duplica.
+  // Venda paga que ficou sem nota: emite de novo com os mesmos dados. A chave de idempotência vem dos pedidos, então nunca duplica.
   async function emitirVendaSemNota(v) {
     if (reemitindoSemNota) return;
     setReemitindoSemNota(v.codigo);
@@ -861,7 +1043,7 @@ export default function CashierPdv({
       const n = await comPrazo(emitirNotaDaVenda({
         supabase, emitente, pedidos: v.pedidos, produtos: produtosFrescos, composicao: v.composicao, pagamento: v.pagamento, formas: formasPagamento,
         config: configFiscalVenda, ctxFiscal: ctxFiscalFresco, modelo: v.modelo, cpf: v.cpf, destinatario: v.destinatario, entrega: v.entrega, entregaOpcoes: v.entregaOpcoes,
-      }), 90000, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. Tente de novo." }));
+      }), PRAZO_EMISSAO_NOTA_MS, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. Tente de novo." }));
       const desfecho = desfechoDaReemissao(n);
       if (desfecho.sairDaFila) {
         removerVendaPendente(lojaInfo?.id, v.codigo);
@@ -884,80 +1066,81 @@ export default function CashierPdv({
     setVendasSemNotaVersao((x) => x + 1);
   }
 
-  /** Venda gravada: a tela esquece tudo o que era desta conta e mostra a mesa livre. */
+  /** Venda gravada: a tela esquece tudo o que era desta conta e passa a mostrar a mesa livre. */
   function esquecerContaFechada(contaKey, mesaFechada) {
-    setNotaCaixa(NOTA_VAZIA);
-    setBufferEntrada("");
+    definirDadosDaNota(NOTA_VAZIA);
+    definirValorDigitado("");
     setFormaSelecionada(null);
     setAvisoCliente(null);
     setCupomStatusUi({ status: "vazio" });
     limparEstadoDaConta(contaKey);
-    setSelecionadaKey(null);
-    setDeliveryIdsSel([]);
+    definirChaveSelecionada(null);
+    definirIdsParaPagarJuntos([]);
     const numero = numeroMesaDe(mesaFechada);
     if (!numero) return;
-    const cadastro = mesasPainel.find((m) => m.numero === numero);
+    const cadastro = mesasDoPainel.find((mesa) => mesa.numero === numero);
     const rotulo = rotuloMesa(numero);
-    setMesaLivreSel(fichaDaMesa({
+    definirMesaLivreEmFoco(fichaDaMesa({
       key: rotulo, label: rotulo, numero, nome: cadastro?.nome || "",
       capacidade: cadastro?.capacidade || null, localizacao: cadastro?.localizacao || "",
     }));
   }
 
   async function confirmarEFinalizar() {
-    if (processandoRef.current || !contaSel) return;
+    if (fechamentoEmCursoRef.current || !contaAtual) return;
     const impedimento = impedimentoDoFechamento({
-      recebido: recebidoEfetivo, totalCobrar, desconto: descontoManualSel, limiteDesconto: limiteDescontoSel,
-      acrescimo: acrescimoSel, limiteAcrescimo: limiteAcrescimoSel, motivo: motivoAjusteSel,
+      recebido: totalRecebido, totalCobrar: valorACobrar, desconto: descontoDaConta, limiteDesconto: limiteDescontoSel,
+      acrescimo: acrescimoDaConta, limiteAcrescimo: limiteAcrescimoSel, motivo: motivoAjusteSel,
     });
     if (impedimento) {
       notify("error", impedimento.erro);
-      if (impedimento.abrirAjuste) setAjusteModal(impedimento.abrirAjuste);
+      if (impedimento.abrirAjuste) definirAjusteAberto(impedimento.abrirAjuste);
       return;
     }
-    // E8: confere o CPF/CNPJ (e a NF-e) antes de fechar; corrigir ou apagar o campo libera.
-    const notaCx = nfceNaLoja || nfeNaLoja ? dadosDaNotaNoCaixa(notaCaixa, { nfceDisponivel: nfceNaLoja, nfeDisponivel: nfeNaLoja, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
+    // E8: confere CPF/CNPJ (e a NF-e) antes de fechar; corrigir ou apagar o campo libera o fechamento.
+    const notaCx = lojaEmiteNfce || lojaEmiteNfe ? dadosDaNotaNoCaixa(dadosDaNota, { nfceDisponivel: lojaEmiteNfce, nfeDisponivel: lojaEmiteNfe, entregaDisponivel: entregaNaLoja, ufEmitente: emitenteFiscal?.uf }) : { ok: true, modelo: 65, cpf: "", destinatario: null };
     if (!notaCx.ok) {
       notify("error", notaCx.erro);
       return;
     }
-    processandoRef.current = true;
-    setProcessando(true);
-    // NFC-e/NF-e não abrem mais a impressão sozinhas: o modal de emissão pergunta ao operador se
-    // quer visualizar o DANFE/cupom (onVisualizarNota) ou só deixar salvo em Notas Emitidas.
-    // Venda Balcão continua igual — a janela precisa abrir AGORA (no clique), senão o navegador
-    // bloqueia o pop-up depois do "await" da baixa do pagamento.
+    fechamentoEmCursoRef.current = true;
+    definirVendaEmAndamento(true);
+    // NFC-e/NF-e não imprimem sozinhas pelo navegador: o modal de emissão pergunta se o operador
+    // quer ver o DANFE/cupom (onVisualizarNota) ou só deixar salvo em Notas Emitidas.
+    // Na Venda Balcão a janela tem de abrir AGORA, no clique; depois do "await" da baixa o
+    // navegador bloquearia o pop-up.
     const vaiAutoImprimirBalcao = notaCx.balcao === true && impressorasVendaBalcao.length > 0;
     const janelasBalcao = vaiAutoImprimirBalcao ? impressorasVendaBalcao.map(() => abrirJanelaDeImpressao()) : [];
     if (vaiAutoImprimirBalcao && !janelasBalcao.some(Boolean)) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
     let janelaBalcaoEmUso = false;
-    // NFC-e/NF-e com impressora marcada: a(s) janela(s) precisa(m) abrir JÁ NO CLIQUE (a SEFAZ
-    // demora alguns segundos — abrir depois desse "await" seria bloqueada pelo navegador). Só
-    // fica de fato em uso (e só então dispara a impressão sozinha) se a venda realmente for emitir
-    // nota (ver `emiteNota` mais abaixo); senão é fechada sem nunca ter sido escrita.
+    // NFC-e/NF-e com impressora marcada: as janelas também abrem JÁ NO CLIQUE, porque a SEFAZ
+    // demora alguns segundos e um pop-up aberto depois desse "await" seria bloqueado. A janela só
+    // passa a ser usada (e imprime sozinha) se a venda realmente emitir nota (ver `emiteNota`
+    // adiante); caso contrário é fechada sem nunca ter sido escrita.
     const ehNfeAntecipado = notaCx.modelo === 55;
     const impressorasAlvoNota = notaCx.balcao !== true ? (ehNfeAntecipado ? impressorasNfe : impressorasNfce) : [];
     const vaiAutoImprimirNota = impressorasAlvoNota.length > 0;
     const janelasNotaFiscalAuto = vaiAutoImprimirNota ? impressorasAlvoNota.map(() => abrirJanelaDeImpressao()) : [];
     if (vaiAutoImprimirNota && !janelasNotaFiscalAuto.some(Boolean)) notify("error", "Permita pop-ups para a nota fiscal imprimir sozinha. Use \"Imprimir nota fiscal\" ao final.");
     let janelaNotaFiscalAutoEmUso = false;
-    const contaKey = contaSel.key;
-    const mesaFechada = contaSel.mesa;
+    const contaKey = contaAtual.key;
+    const mesaFechada = contaAtual.mesa;
     try {
       const valores = {
-        subtotal: subtotalSel, taxaValor: taxaValorSel, taxaRemovida, acrescimo: acrescimoSel, descontoManual: descontoManualSel,
-        total: totalSel, descontoCupom, taxaEntrega: taxaEntregaSel, totalCobrar,
+        subtotal: subtotalDaConta, taxaValor: valorTaxaServico, taxaRemovida, acrescimo: acrescimoDaConta, descontoManual: descontoDaConta,
+        total: totalDaConta, descontoCupom, taxaEntrega: taxaEntregaDaConta, totalCobrar: valorACobrar,
       };
       const info = montarBaixa({
-        conta: contaSel, pedidos: pedidosSel, pagamentos: pagamentosSel, parciais: parciaisSel, parcelasLocais: parcelasLocaisSel,
-        valores, troco: trocoSel, motivo: motivoAjusteSel, cupom: cupomSel,
+        conta: contaAtual, pedidos: pedidosDaConta, pagamentos: pagamentosDaConta, parciais: parciaisGravadas, parcelasLocais: parcelasLocaisSel,
+        valores, troco: trocoDaConta, motivo: motivoAjusteSel, cupom: cupomDaConta,
       });
       const { detalhes } = info;
-      const baixa = await baixarComandas(contaSel.comandas, info);
+      const baixa = await baixarComandas(contaAtual.comandas, info);
       recarregarParciais();
-      if (baixa?.recusado) { fecharJanelasDeImpressao(janelasNotaFiscalAuto); return; } // nada foi gravado: a conta e os recebimentos continuam na tela
+      // Baixa recusada: nada foi gravado, a conta e os recebimentos continuam na tela.
+      if (baixa?.recusado) { fecharJanelasDeImpressao(janelasNotaFiscalAuto); return; }
       auditar("finalizar_pagamento", "comanda", null, auditoriaDaVenda({
-        conta: contaSel, info, valores, motivo: motivoAjusteSel, cupom: cupomSel, temEndereco: !!enderecoDoPedido,
+        conta: contaAtual, info, valores, motivo: motivoAjusteSel, cupom: cupomDaConta, temEndereco: !!enderecoInformado,
       }));
       const codigoPagamento = novoCodigoDePagamento();
       // E8: NFC-e da venda em segundo plano — nunca trava nem desfaz a venda.
@@ -982,23 +1165,24 @@ export default function CashierPdv({
       // Regras fiscais frescas (ver comentário em ctxFiscalFrescoParaEmissao): evita recusar a
       // venda por "Sem configuração fiscal" com a regra existindo e correta no banco.
       const ctxFiscalVenda = !balcao && EMISSAO_FISCAL_PDV_ATIVA ? await ctxFiscalFrescoParaEmissao() : ctxFiscal;
-      // A nota sai sempre que o PAGAMENTO foi gravado (os pedidos constam como pagos): falha só em estoque/histórico/caixa não pode impedir a NFC-e.
-      // Pagamento recusado (sem retorno) ou não gravado: nada de nota (nenhum número é reservado).
+      // Há nota sempre que o PAGAMENTO foi gravado (os pedidos já constam como pagos): uma falha só
+      // no estoque, no histórico ou no caixa não pode impedir a NFC-e. Com o pagamento recusado
+      // (sem retorno) ou não gravado não há nota, e nenhum número é reservado.
       const vendaGravada = !!baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true);
-      // Convênio: além da NFC-e/NF-e normal da venda (segue o fluxo abaixo como qualquer
-      // outra forma), sempre imprime as 2 vias do comprovante de convênio — 1ª para o cliente
-      // assinar, 2ª fica assinada com o estabelecimento — mesma regra já usada em
-      // CentralDoCaixa.jsx (Operação Mobile), que faltava aqui no PDV principal.
-      if (vendaGravada && detalhes.some((d) => formasConvenioNomes.has(String(d.forma || "").trim().toLowerCase()))) {
-        const telCli = String(contaSel?.telefone || "").replace(/\D/g, "");
+      // Convênio: além da NFC-e/NF-e normal da venda (que segue o fluxo abaixo como em qualquer
+      // outra forma), sempre saem as 2 vias do comprovante de convênio: a 1ª o cliente assina e a
+      // 2ª fica assinada com o estabelecimento. É a regra de CentralDoCaixa.jsx (Operação Mobile),
+      // que faltava neste PDV principal.
+      if (vendaGravada && detalhes.some((detalhe) => formasConvenioNomes.has(nomeNormalizadoDaForma(detalhe.forma)))) {
+        const telCli = String(contaAtual?.telefone || "").replace(/\D/g, "");
         const cliConv = telCli ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telCli) : null;
         const empresaConv = cliConv?.empresaConvenioId != null ? empresasConvenio.find((e) => e.id === cliConv.empresaConvenioId) : null;
-        // Migration 282: a empresa conveniada pode desligar a impressão do comprovante
-        // (padrão true — sem a coluna, ou empresa não encontrada, imprime como sempre).
+        // Migration 282: a empresa conveniada pode desligar o comprovante. O padrão é imprimir:
+        // sem a coluna, ou sem a empresa encontrada, imprime como sempre.
         if (empresaConv?.imprimirComprovante !== false) {
           imprimirComprovanteConvenio({
-            lojaInfo, mesa: mesaFechada, cliente: contaSel.cliente || "", itens: pedidosSel.flatMap((o) => o.items || []),
-            subtotal: subtotalSel, total: totalCobrar, taxaServico: taxaValorSel,
+            lojaInfo, mesa: mesaFechada, cliente: contaAtual.cliente || "", itens: pedidosDaConta.flatMap((pedido) => pedido.items || []),
+            subtotal: subtotalDaConta, total: valorACobrar, taxaServico: valorTaxaServico,
             documentoCliente: cliConv?.documento || "",
             empresaRazaoSocial: empresaConv?.razaoSocial || "",
             empresaCnpj: empresaConv?.documentoTipo === "cpf" ? empresaConv?.cpf : empresaConv?.cnpj,
@@ -1015,19 +1199,19 @@ export default function CashierPdv({
       if (vendaGravada && EMISSAO_FISCAL_PDV_ATIVA && supabase && lojaInfo?.id != null) {
         registrarVendaCaixa(supabase, {
           lojaId: lojaInfo.id, codigo: codigoPagamento, tipo: balcao ? "balcao" : ehNfe ? "nfe" : "nfce", mesa: mesaFechada,
-          pedidos: pedidosSel, composicao: info.composicao, pagamento: { total: totalCobrar, troco: trocoSel, detalhes },
+          pedidos: pedidosDaConta, composicao: info.composicao, pagamento: { total: valorACobrar, troco: trocoDaConta, detalhes },
           // CPF/CNPJ, endereço de entrega etc digitados aqui no caixa — vai junto pra pré-preencher a
           // emissão manual em Venda Balcão (sem isso, o operador tinha que digitar tudo de novo).
-          notaCaixa,
+          dadosDaNota,
         }).then((r) => { if (!r.ok && balcao) notify("error", `A venda foi paga, mas não ficou guardada para emitir a nota depois: ${r.erro}`); });
       }
       const dadosSucesso = dadosDaVendaConcluida({
-        conta: contaSel, pedidos: pedidosSel, info, valores, pontosGanhos: pontosGanhar, codigo: codigoPagamento, baixa,
+        conta: contaAtual, pedidos: pedidosDaConta, info, valores, pontosGanhos: pontosGanhar, codigo: codigoPagamento, baixa,
         notaFiscal: emiteNota ? { estado: "emitindo", titulo: "Emitindo nota fiscal…" }
           : balcao && vendaGravada ? { estado: "balcao", titulo: "Venda Balcão: sem nota fiscal", detalhe: "Para emitir depois, abra Fiscal › Venda Balcão." }
           : motivoSem ? { estado: "desligada", titulo: "Nota fiscal não emitida", detalhe: motivoSem } : null,
         // No comprovante de entrega vale o endereço conferido na nota; sem ele, o do pedido.
-        endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoDoPedido),
+        endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoInformado),
       });
       setSucesso(dadosSucesso);
       // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do
@@ -1051,24 +1235,25 @@ export default function CashierPdv({
         const concluirModal = (n) => setEmissaoFiscalModal((cur) => (cur && cur.codigo === codigoPagamento ? { ...cur, numero: cur.numero ?? n.numero ?? null, resultado: n } : cur));
         const lojaIdFila = lojaInfo?.id ?? null;
         guardarVendaPendente(lojaIdFila, {
-          codigo: codigoPagamento, total: totalCobrar, mesa: mesaFechada, pedidos: pedidosSel, composicao: info.composicao,
-          pagamento: { total: totalCobrar, troco: trocoSel, detalhes }, cpf: notaCx.cpf, modelo: notaCx.modelo, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
+          codigo: codigoPagamento, total: valorACobrar, mesa: mesaFechada, pedidos: pedidosDaConta, composicao: info.composicao,
+          pagamento: { total: valorACobrar, troco: trocoDaConta, detalhes }, cpf: notaCx.cpf, modelo: notaCx.modelo, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
         });
         setVendasSemNotaVersao((v) => v + 1);
         // A emissão nunca fica eternamente em "Emitindo…": passou do prazo, a venda segue na fila para emitir de novo (sem duplicar).
         comPrazo(emitirNotaDaVenda({
-          supabase, emitente: emitenteVenda, pedidos: pedidosSel, produtos: produtosVenda, composicao: info.composicao,
-          pagamento: { total: totalCobrar, troco: trocoSel, detalhes }, formas: formasPagamento,
+          supabase, emitente: emitenteVenda, pedidos: pedidosDaConta, produtos: produtosVenda, composicao: info.composicao,
+          pagamento: { total: valorACobrar, troco: trocoDaConta, detalhes }, formas: formasPagamento,
           config: configVenda, ctxFiscal: ctxFiscalVenda, modelo: notaCx.modelo, cpf: notaCx.cpf, destinatario: notaCx.destinatario, entrega: notaCx.entrega, entregaOpcoes: notaCx.entregaOpcoes,
           onPasso: atualizarPasso,
-        }), 90000, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. A venda ficou em \"Venda sem nota fiscal\": use Emitir agora (não duplica a nota)." })).then((n) => {
+        }), PRAZO_EMISSAO_NOTA_MS, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. A venda ficou em \"Venda sem nota fiscal\": use Emitir agora (não duplica a nota)." })).then((n) => {
           // A nota existe (ou o documento está reservado em Notas emitidas): sai da fila. Senão, a venda fica com o motivo.
           if (n.documentoId || ["autorizada", "contingencia", "fora"].includes(n.estado)) removerVendaPendente(lojaIdFila, codigoPagamento);
-          else marcarVendaPendente(lojaIdFila, codigoPagamento, n.estado === "pendente" ? "pendente" : "erro", [n.titulo, n.detalhe].filter(Boolean).join(": "));
+          else marcarVendaPendente(lojaIdFila, codigoPagamento, n.estado === "pendente" ? "pendente" : "erro", textoDaNota(n));
           setVendasSemNotaVersao((v) => v + 1);
           atualizarNota(n);
           concluirModal(n);
-          if (n.documentoId && ["autorizada", "contingencia"].includes(n.estado)) setUltimaNota({ documentoId: n.documentoId, numero: n.numero ?? null });
+          const notaAutorizada = n.documentoId && ["autorizada", "contingencia"].includes(n.estado);
+          if (notaAutorizada) setUltimaNota({ documentoId: n.documentoId, numero: n.numero ?? null });
           auditar("nota_fiscal_venda", "comanda", null, { mesa: mesaFechada, estado: n.estado, numero: n.numero ?? null });
           // Autorizada/contingência: com impressora marcada em Setor Impressoras, sai sozinha na
           // janela já aberta no clique — sem esperar o clique em "Sim, visualizar" do modal.
@@ -1094,57 +1279,56 @@ export default function CashierPdv({
       }
       esquecerContaFechada(contaKey, mesaFechada);
     } catch (err) {
-      // baixarComandas agora propaga falha terminal do checkout (Operation Registry
-      // esgotou seu contrato) — sem este catch, o pagamento falhava em silêncio e o
-      // botão só reabilitava, sem avisar o operador do caixa.
+      // baixarComandas propaga a falha terminal do checkout (o Operation Registry esgotou o
+      // contrato). Sem este catch o pagamento falharia em silêncio e o botão só reabilitaria,
+      // sem avisar o operador.
       notify("error", "Não foi possível finalizar o pagamento: " + (err?.message || "tente novamente."));
     } finally {
-      if (!janelaBalcaoEmUso) fecharJanelasDeImpressao(janelasBalcao); // venda recusada/sem gravar: não deixa a(s) janela(s) do cupom em branco
-      if (!janelaNotaFiscalAutoEmUso) fecharJanelasDeImpressao(janelasNotaFiscalAuto); // idem, pro cupom/DANFE da NFC-e/NF-e
-      processandoRef.current = false;
-      setProcessando(false);
+      // Venda recusada ou não gravada: nenhuma janela de cupom (balcão ou DANFE) fica em branco.
+      if (!janelaBalcaoEmUso) fecharJanelasDeImpressao(janelasBalcao);
+      if (!janelaNotaFiscalAutoEmUso) fecharJanelasDeImpressao(janelasNotaFiscalAuto);
+      fechamentoEmCursoRef.current = false;
+      definirVendaEmAndamento(false);
     }
   }
 
-  /** Dados dos cupons de 80mm da conta aberta (pdvImpressoes.js). */
+  /** Contexto dos cupons de 80mm da conta aberta (montado em pdvImpressoes.js). */
   function ctxCupomConta(extras = {}) {
     return contextoDoCupom({
-      lojaInfo, conta: contaSel, pedidos: pedidosSel, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas: formasDoCaixa,
-      demonstrativo: demonstrativoSel, pagamentos: pagamentosSel,
-      observacao: contaSel ? lerObsInterna(lojaInfo?.id, refObsConta(contaSel)) : "",
-      documentoNaNota: notaCaixa.documento,
+      lojaInfo, conta: contaAtual, pedidos: pedidosDaConta, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas: formasDoCaixa,
+      demonstrativo: demonstrativoAtual, pagamentos: pagamentosDaConta,
+      observacao: contaAtual ? lerObsInterna(lojaInfo?.id, refObsConta(contaAtual)) : "",
+      documentoNaNota: dadosDaNota.documento,
       valores: {
-        subtotal: subtotalSel, taxaValor: taxaValorSel, taxaRemovida, acrescimo: acrescimoSel, descontoManual: descontoManualSel,
-        descontoCupom, taxaEntrega: taxaEntregaSel, total: totalSel, totalCobrar,
+        subtotal: subtotalDaConta, taxaValor: valorTaxaServico, taxaRemovida, acrescimo: acrescimoDaConta, descontoManual: descontoDaConta,
+        descontoCupom, taxaEntrega: taxaEntregaDaConta, total: totalDaConta, totalCobrar: valorACobrar,
       },
-      cupom: cupomSel, taxaPct, extras,
+      cupom: cupomDaConta, taxaPct, extras,
     });
   }
 
-  /** Pré-conta (modelo 5) — documento sem valor fiscal para o cliente. */
   // ───────────────────────────────────────────────────────────────────────
-  // SEÇÃO 4.5 — Pré-conta · impressão de comprovantes e cupons de cozinha.
+  // SEÇÃO 4.5 — Pré-conta, comprovantes e cupons de cozinha.
   // ───────────────────────────────────────────────────────────────────────
-  // Pedido do usuário (04/12/2026): antes de imprimir direto, mostra o cupom
-  // renderizado num modal — o operador confere e só então dispara a impressão.
+  // Pedido de 04/12/2026: em vez de imprimir direto, mostra o cupom renderizado num
+  // modal, para o operador conferir e só então mandar imprimir.
   const [preContaPreview, setPreContaPreview] = useState(null);
+  /** Pré-conta (modelo 5): documento sem valor fiscal entregue ao cliente. */
   function imprimirPreConta() {
-    if (!contaSel || pedidosSel.length === 0) {
+    if (!contaAtual || pedidosDaConta.length === 0) {
       notify("error", "Selecione uma conta com produtos para imprimir a pré-conta.");
       return;
     }
     const ctx = ctxCupomConta();
-    setPreContaPreview({ titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`, corpoHtml: htmlPreConta(ctx), mesa: contaSel.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta" });
+    setPreContaPreview({ titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`, corpoHtml: htmlPreConta(ctx), mesa: contaAtual.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta" });
   }
 
   /**
-   * Pré-conta de UMA PARTE da divisão (achado testando "Dividir a conta" em
-   * homologação: o botão existia mas sempre avisava "ainda não disponível").
-   * Cada modo de divisão calcula seu próprio valor em PdvReceberDividido —
-   * aqui só monta o cupom com o que a tela já calculou (dadosParteAtual).
+   * Pré-conta de UMA PARTE da divisão. Cada modo de divisão calcula o próprio valor em
+   * PdvReceberDividido; aqui só se monta o cupom com o que a tela já calculou (dadosParteAtual).
    */
   function imprimirPreContaPorParte(parte) {
-    if (!contaSel || !(parte?.valor > 0)) {
+    if (!contaAtual || !(parte?.valor > 0)) {
       notify("error", "Escolha a parte ou preencha o valor antes de imprimir a pré-conta.");
       return;
     }
@@ -1152,45 +1336,50 @@ export default function CashierPdv({
     setPreContaPreview({
       titulo: `Pré-conta · parte · ${ctx.mesa || ctx.comanda}`,
       corpoHtml: htmlPreContaPorParte({ ...ctx, parte }),
-      mesa: contaSel.mesa,
+      mesa: contaAtual.mesa,
       total: parte.valor,
       acaoAuditoria: "imprimir_pre_conta_por_parte",
     });
   }
   // ── Pagamento parcial (a mesa continua aberta) ──────────────────────────
   function abrirPagamentoParcial() {
-    const motivo = motivoSemPagamentoParcial({ conta: contaSel, pedidos: pedidosSel, caixaAberto, restante: restanteSel });
+    const motivo = motivoSemPagamentoParcial({ conta: contaAtual, pedidos: pedidosDaConta, caixaAberto, restante: restanteDaConta });
     if (motivo) { notify("error", motivo); return; }
-    setModal("parcial");
+    definirJanela("parcial");
   }
   async function confirmarPagamentoParcial({ troco, ...dados }) {
-    const conta = contaSel;
+    const conta = contaAtual;
     const gravado = await receberParcial(supabase, { ...dados, pedidoIds: conta.pedidosIds, caixaId: caixaAberto?.id ?? null });
     auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length });
-    setModal(null);
+    definirJanela(null);
     await recarregarParciais();
     recarregarMovimentosCaixa();
     notify("success", troco > 0
       ? `${formatCurrency(dados.valor)} recebido · troco ${formatCurrency(troco)}. A mesa continua aberta.`
       : `${formatCurrency(dados.valor)} recebido. A mesa continua aberta.`);
-    // Demonstrativo atualizado na tela, pronto para entregar a quem pagou.
+    // Abre o demonstrativo já atualizado, pronto para entregar a quem pagou.
     const ctx = ctxCupomConta();
-    const pagamentos = [...pagamentosSel, gravado];
+    const pagamentos = [...pagamentosDaConta, gravado];
     setPreContaPreview({
       titulo: `Pré-conta · ${ctx.mesa || ctx.comanda}`,
-      corpoHtml: htmlPreConta({ ...ctx, parcial: { ...demonstrativoDaConta(pedidosSel, pagamentos), pagamentos } }),
+      corpoHtml: htmlPreConta({ ...ctx, parcial: { ...demonstrativoDaConta(pedidosDaConta, pagamentos), pagamentos } }),
       mesa: conta.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta",
     });
   }
   /** Grava como parciais as parcelas já lançadas na tela, para não se perderem com a mesa aberta. */
   async function guardarParcelasEmAberto() {
-    if (!contaSel || parcelasLocaisSel.length === 0) { setModal(null); setPasso(0); return; }
+    if (!contaAtual || parcelasLocaisSel.length === 0) { definirJanela(null); setPasso(0); return; }
     if (parcelasLocaisSel.some((p) => p.pontos)) { notify("error", "Pontos só no fechamento: estorne a parcela em pontos para guardar o restante."); return; }
-    const key = contaSel.key;
-    const plano = planoDeParcelasAGuardar({ parcelas: parcelasLocaisSel, totalCobrar, jaGravadas: parciaisSel });
+    const key = contaAtual.key;
+    const plano = planoDeParcelasAGuardar({ parcelas: parcelasLocaisSel, totalCobrar: valorACobrar, jaGravadas: parciaisGravadas });
     for (const { parcela: p, valor } of plano) {
       try {
-        if (valor > 0) await receberParcial(supabase, { chave: p.id, pedidoIds: contaSel.pedidosIds, forma: p.forma, valor, itens: p.itens, pagador: p.pagador, caixaId: caixaAberto?.id ?? null });
+        if (valor > 0) {
+          await receberParcial(supabase, {
+            chave: p.id, pedidoIds: contaAtual.pedidosIds, forma: p.forma, valor, itens: p.itens, pagador: p.pagador,
+            caixaId: caixaAberto?.id ?? null,
+          });
+        }
       } catch (e) {
         notify("error", e.message);
         break;
@@ -1199,11 +1388,11 @@ export default function CashierPdv({
     }
     await recarregarParciais();
     recarregarMovimentosCaixa();
-    setModal(null);
+    definirJanela(null);
     setPasso(0);
     notify("success", "Pagamento guardado. A mesa continua aberta com o restante.");
   }
-  // Botão de pré-conta na lista de contas: seleciona a conta e abre a pré-conta dela já com os valores certos.
+  // Botão de pré-conta da lista de contas: seleciona a conta e abre a pré-conta dela com os valores certos.
   const [preContaPedida, setPreContaPedida] = useState(null);
   const preContaAtendida = useRef(null);
   function preContaDaLista(conta) {
@@ -1211,7 +1400,7 @@ export default function CashierPdv({
     setPreContaPedida({ key: conta.key });
   }
   useEffect(() => {
-    if (!preContaPedida || preContaAtendida.current === preContaPedida || contaSel?.key !== preContaPedida.key) return;
+    if (!preContaPedida || preContaAtendida.current === preContaPedida || contaAtual?.key !== preContaPedida.key) return;
     preContaAtendida.current = preContaPedida;
     imprimirPreConta();
   });
@@ -1223,7 +1412,8 @@ export default function CashierPdv({
       notify("error", "Permita pop-ups para imprimir a pré-conta na impressora de cupom.");
       return;
     }
-    auditar(preContaPreview.acaoAuditoria || "imprimir_pre_conta", "comanda", null, { mesa: preContaPreview.mesa, total: preContaPreview.total });
+    const { acaoAuditoria, mesa, total } = preContaPreview;
+    auditar(acaoAuditoria || "imprimir_pre_conta", "comanda", null, { mesa, total });
     setPreContaPreview(null);
   }
   async function confirmarImpressaoFitaFechamento() {
@@ -1236,46 +1426,55 @@ export default function CashierPdv({
 
   // Conferência/retirada e cupons da cozinha (pdvImpressoes.js).
   const { emitirComprovanteMesa, imprimirCuponsCozinha } = impressoesDaConta({
-    conta: contaSel, pedidos: pedidosSel, montarContexto: ctxCupomConta, operador: currentUser?.name || "",
-    enderecoDoPedido, setBloqueioProdutos, notify, auditar,
+    conta: contaAtual, pedidos: pedidosDaConta, montarContexto: ctxCupomConta, operador: currentUser?.name || "",
+    enderecoDoPedido: enderecoInformado, setBloqueioProdutos, notify, auditar,
   });
 
-  // Informações de controle do estabelecimento impressas junto do cupom da NFC-e (nunca fazem
-  // parte do XML/protocolo da SEFAZ): PDV fixo do caixa, operador, e nº de cupom interno (usa o
-  // código da venda/pagamento — mesma referência de "Ver venda" no financeiro/convênio).
-  // Operador de caixa (migration 266) tem prioridade sobre o usuário do painel: é quem está de
-  // fato na frente da gaveta nesta sessão — currentUser só entra se o caixa não tiver operador.
-  const extrasDoCupomFiscal = (codigoVenda = sucesso?.codigo) => extrasFiscaisDoCupom({
+  // Dados de controle do estabelecimento impressos junto do cupom da NFC-e (nunca entram no
+  // XML nem no protocolo da SEFAZ): PDV fixo do caixa, operador e nº do cupom interno, que usa
+  // o código da venda/pagamento (a mesma referência do "Ver venda" no financeiro/convênio).
+  // O operador do caixa (migration 266) tem prioridade sobre o usuário do painel, pois é quem
+  // está de fato na frente da gaveta; currentUser só entra se o caixa não tiver operador.
+  const extrasDoCupomFiscal = (codigoVenda = vendaConcluida?.codigo) => extrasFiscaisDoCupom({
     operadorCaixa: operadorCaixaAtual, usuario: currentUser, codigoVenda,
   });
 
-  /** E8: DANFE NFC-e da venda (a janela abre no clique; os dados vêm do XML no servidor). */
+  /** E8: imprime o DANFE NFC-e da venda (a janela abre no clique; os dados vêm do XML, no servidor). */
   async function imprimirNotaFiscal(nota) {
-    const r = await imprimirDanfe({
-      documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), extras: extrasDoCupomFiscal(),
-      // 2ª via "cupom não fiscal" com assinatura do cliente — fica com o estabelecimento como
-      // prova do consumo (cobrar depois, se precisar comprovar algo).
-      segundaViaNaoFiscal: { cliente: { nome: sucesso?.cliente || "", telefone: sucesso?.telefone || "" } },
+    const resultado = await imprimirDanfe({
+      documentoId: nota.documentoId,
+      buscar: (corpo) => postarApiFiscal(supabase, corpo),
+      extras: extrasDoCupomFiscal(),
+      // 2ª via "cupom não fiscal", assinada pelo cliente, que o estabelecimento guarda como
+      // prova do consumo caso precise comprovar algo depois.
+      segundaViaNaoFiscal: { cliente: { nome: vendaConcluida?.cliente || "", telefone: vendaConcluida?.telefone || "" } },
     });
-    if (!r.ok) notify("error", r.erro);
+    if (!resultado.ok) notify("error", resultado.erro);
     else auditar("imprimir_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
 
-  /** Modal de emissão: "Sim, visualizar" — abre o DANFE/cupom na tela, sem disparar a impressão sozinho. */
+  /** Modal de emissão, "Sim, visualizar": mostra o DANFE/cupom na tela sem disparar a impressão. */
   async function visualizarNotaFiscal(nota) {
-    const r = await imprimirDanfe({ documentoId: nota.documentoId, buscar: (corpo) => postarApiFiscal(supabase, corpo), imprimir: false, extras: extrasDoCupomFiscal() });
-    if (!r.ok) notify("error", r.erro);
+    const resultado = await imprimirDanfe({
+      documentoId: nota.documentoId,
+      buscar: (corpo) => postarApiFiscal(supabase, corpo),
+      imprimir: false,
+      extras: extrasDoCupomFiscal(),
+    });
+    if (!resultado.ok) notify("error", resultado.erro);
     else auditar("visualizar_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
   }
 
-  /** Modal de emissão: "Não, só salvar" — a nota já está gravada; só confirma, sem abrir janela nenhuma. */
+  /** Modal de emissão, "Não, só salvar": a nota já está gravada, então só registra a escolha, sem abrir janela. */
   function salvarNotaFiscal(nota) {
-    auditar("salvar_nota_fiscal", "comanda", null, { numero: nota.numero ?? null });
+    const { numero } = nota;
+    auditar("salvar_nota_fiscal", "comanda", null, { numero: numero ?? null });
   }
 
   /**
-   * Comprovante da venda concluída. `janela`: a(s) já aberta(s) no clique, porque abrir depois de
-   * esperar a gravação é bloqueado pelo navegador. `destinos`: impressoras, na mesma ordem.
+   * Imprime o comprovante da venda concluída. `janela` traz a(s) janela(s) abertas no clique
+   * (abrir depois de esperar a gravação seria bloqueado pelo navegador) e `destinos` as
+   * impressoras, na mesma ordem das janelas.
    */
   async function imprimirComprovante(dados, variante = "completo", janela = null, destinos = null) {
     if (!dados) return;
@@ -1286,15 +1485,15 @@ export default function CashierPdv({
   }
 
   /**
-   * Chamado pelo botão/teclas P e C na tela "Pagamento concluído". Com impressora(s) marcada(s)
-   * em Setor Impressoras → "Comprovante (mesa/comanda)", abre a(s) janela(s) JÁ no clique (senão o
-   * navegador bloqueia o pop-up, pois o QZ Tray só responde depois de um await) e tenta o QZ Tray
-   * primeiro — sem nenhuma marcada, cai no caminho de sempre (janela com o diálogo do sistema).
+   * Chamado pelo botão ou pelas teclas P e C da tela "Pagamento concluído". Havendo impressora
+   * marcada em Setor Impressoras → "Comprovante (mesa/comanda)", abre as janelas JÁ no clique (o
+   * QZ Tray só responde depois de um await e o navegador bloquearia o pop-up) e tenta o QZ Tray
+   * primeiro. Sem nenhuma marcada, segue o caminho de sempre: janela com o diálogo do sistema.
    */
   function imprimirComprovanteAuto(dados, variante) {
-    const destinos = impressorasComprovante.map((i) => i.destino);
-    const janelas = destinos.length ? destinos.map(() => abrirJanelaDeImpressao()) : null;
-    imprimirComprovante(dados, variante, janelas, destinos);
+    const destinos = impressorasComprovante.map((impressora) => impressora.destino);
+    const janelasJaAbertas = destinos.length ? destinos.map(() => abrirJanelaDeImpressao()) : null;
+    imprimirComprovante(dados, variante, janelasJaAbertas, destinos);
   }
 
   /** Ctrl+G (seção 6): abre a gaveta de dinheiro via QZ Tray — achado testando em homologação, o
@@ -1353,7 +1552,9 @@ export default function CashierPdv({
     const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, autorizadoPor?.id ?? null, informados);
     if (!caixaFechado) return;
     const fechadoEmISO = new Date().toISOString();
-    const auditoriaSessao = auditoria.filter((a) => a.lojaId === lojaInfo?.id && a.criadoEmISO >= (caixaAberto.abertoEmISO || "") && a.criadoEmISO <= fechadoEmISO);
+    const auditoriaSessao = auditoria.filter((registro) => registro.lojaId === lojaInfo?.id
+      && registro.criadoEmISO >= (caixaAberto.abertoEmISO || "")
+      && registro.criadoEmISO <= fechadoEmISO);
     let notasFiscais = [];
     try { notasFiscais = supabase && lojaInfo?.id != null ? await listarDocumentosFiscais(supabase, lojaInfo.id, { limite: 200 }) : []; } catch { /* sem notas fiscais, segue sem essa parte do relatório */ }
     const relatorio = montarRelatorioFechamento({
@@ -1366,7 +1567,7 @@ export default function CashierPdv({
       meta: {
         lojaInfo,
         caixaNumero: numeroDoCaixa(caixaAberto),
-        operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+        operadorNome: nomeOperadorTela,
         supervisorNome: autorizadoPor?.nome || "",
         abertoEmISO: caixaAberto.abertoEmISO,
         fechadoEmISO,
@@ -1378,8 +1579,8 @@ export default function CashierPdv({
 
   // Cancelar item, com PIN do supervisor (pdvExclusaoItem.js).
   const { pedirExclusaoItem, confirmarExclusaoItem } = exclusaoDeItem({
-    orders, produtosBloqueados, conta: contaSel, pendente: excluirPendente, alterarQtdItem, notify, auditar,
-    setPendente: setExcluirPendente, setProcessando: setAcaoProcessando, setItensCancelados: setItensCanceladosPorConta,
+    orders, produtosBloqueados: edicaoBloqueada, conta: contaAtual, pendente: itemParaExcluir, alterarQtdItem, notify, auditar,
+    setPendente: definirItemParaExcluir, setProcessando: definirAcaoEmAndamento, setItensCancelados: setItensCanceladosPorConta,
   });
 
   // ───────────────────────────────────────────────────────────────────────
@@ -1387,19 +1588,20 @@ export default function CashierPdv({
   // PIN de supervisor, fica riscado na grade) e incluir produto na conta.
   // ───────────────────────────────────────────────────────────────────────
   async function alterarQtdItem(orderId, index, novaQtd, { autorizado = false } = {}) {
+    // Quantidade zerada é cancelamento: passa pelo PIN do supervisor (salvo se já veio autorizado).
     if (novaQtd <= 0 && !autorizado) {
       pedirExclusaoItem(orderId, index);
       return false;
     }
-    if (produtosBloqueados) {
+    if (edicaoBloqueada) {
       notify("error", "Comprovante emitido — alteração dos itens atuais bloqueada. Inclua novos produtos pela comanda do cliente.");
       return false;
     }
-    const pedido = orders.find((o) => o.id === orderId);
+    const pedido = orders.find((pedidoDaLista) => pedidoDaLista.id === orderId);
     if (!pedido) return false;
     const itensAtuais = pedido.items || [];
     const alvo = itensAtuais[index];
-    if (retiradaAtingeParteJaPaga({ alvo, novaQtd, pagos: demonstrativoSel.pagos, pedidos: pedidosSel })) {
+    if (retiradaAtingeParteJaPaga({ alvo, novaQtd, pagos: demonstrativoAtual.pagos, pedidos: pedidosDaConta })) {
       notify("error", `${alvo.name} já tem parte paga. Estorne o pagamento parcial antes de retirar.`);
       return false;
     }
@@ -1412,6 +1614,7 @@ export default function CashierPdv({
     }
     const itens = itensComQuantidade(itensAtuais, index, novaQtd);
     if (itens.length === 0) {
+      // Remover o último item deixaria a conta vazia; o caminho certo é cancelar a conta.
       notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
       return false;
     }
@@ -1420,21 +1623,21 @@ export default function CashierPdv({
 
   // Lançar produto na conta ou em venda nova (pdvProdutos.js).
   const { incluirProduto, criarVendaAvulsa } = acoesDeProduto({
-    conta: contaSel, pedidos: pedidosSel, produtosBloqueados, fidelidadeAtiva: fidAtiva, clienteIdentificado,
-    editarItensPedido, criarPedidoCaixa, notify, setProcessando: setAcaoProcessando, setUltimoItemLancado, setModal, setAvisoCliente,
-    setMesaLivreSel, setSelecionadaKey, sairDeVarios, setPainelMobile,
+    conta: contaAtual, pedidos: pedidosDaConta, produtosBloqueados: edicaoBloqueada, fidelidadeAtiva: fidelidadeLigada, clienteIdentificado,
+    editarItensPedido, criarPedidoCaixa, notify, setProcessando: definirAcaoEmAndamento, setUltimoItemLancado, setModal: definirJanela, setAvisoCliente,
+    setMesaLivreSel: definirMesaLivreEmFoco, setSelecionadaKey: definirChaveSelecionada, sairDeVarios, setPainelMobile: definirPainelCelular,
   });
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
   // ───────────────────────────────────────────────────────────────────────
   function abrirNovaVendaBalcao() {
-    setModal("novaVendaBalcao");
+    definirJanela("novaVendaBalcao");
   }
 
   function abrirPesagemComanda() {
-    if (!temProdutoPorPeso) { notify("error", "Nenhum produto está marcado como \"Vendido por peso\" no cadastro."); return; }
-    setModal("pesagemComanda");
+    if (!temProdutoPorPeso) { notify("error", AVISO_SEM_PRODUTO_POR_PESO); return; }
+    definirJanela("pesagemComanda");
   }
 
   // Conta já aberta com essa comanda: balcão (mesma chave) → os itens entram nela; mesa → fica separada.
@@ -1468,7 +1671,7 @@ export default function CashierPdv({
     await comAcaoEmAndamento(async () => {
       const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObservacao(items, observacao) });
       if (!criado) return;
-      setModal(null);
+      definirJanela(null);
       // `criado` é o PEDIDO, não a conta: a conta é achada pela chave (comanda/mesa). Antes ia o pedido
       // direto (sem `.key`) e o caixa caía na conta aberta mais antiga — "Receber" abria o pagamento de
       // OUTRO cliente (achado em HML, 07/12/2026). O passo fica preso à chave da venda nova: se ela ainda
@@ -1482,20 +1685,26 @@ export default function CashierPdv({
 
   function abrirNovaComanda() {
     setComandaNovaVenda("");
-    setModal("novaVenda");
+    definirJanela("novaVenda");
+  }
+
+  /** Produto por peso escolhido nas janelas de lançar: guarda o destino e abre a pesagem antes de lançar. */
+  function pedirPesagemDoProduto(produto, comanda, destino) {
+    setPesagemPendente({ produto, comanda, destino });
+    definirJanela("pesarProduto");
   }
 
   // Cliente, transferir, juntar e separar (pdvAcoesMesa.js). Ctrl+J abre o juntar mesas.
   const { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
-    contaSel, pedidosSel, contasAbertas, pagamentosPorConta,
+    contaSel: contaAtual, pedidosSel: pedidosDaConta, contasAbertas, pagamentosPorConta,
     atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
-    setProcessando: setAcaoProcessando, setModal, setSelecionadaKey,
+    setProcessando: definirAcaoEmAndamento, setModal: definirJanela, setSelecionadaKey: definirChaveSelecionada,
     setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
   });
 
-  const historicoMesaPedidos = useMemo(() => historicoDaMesa(contaSel, orders), [orders, contaSel]);
-  const itensParaSeparar = useMemo(() => itensDosPedidos(pedidosSel), [pedidosSel]);
-  const obsItens = useMemo(() => observacoesDosItens(pedidosSel), [pedidosSel]);
+  const pedidosDoHistorico = useMemo(() => historicoDaMesa(contaAtual, orders), [orders, contaAtual]);
+  const itensDaConta = useMemo(() => itensDosPedidos(pedidosDaConta), [pedidosDaConta]);
+  const obsItens = useMemo(() => observacoesDosItens(pedidosDaConta), [pedidosDaConta]);
 
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 6 — Mapa de atalhos: captura o teclado, bloqueia o comportamento
@@ -1504,85 +1713,86 @@ export default function CashierPdv({
   useEffect(() => {
     function onKey(e) {
       // Paleta com o catálogo completo de funções: * (teclado numérico), Ctrl+K ou o atalho
-      // configurável (ex.: "f"). F12 é, desde a V3 (seção 6), a tecla fixa "Finalizar" — não
-      // abre mais a paleta (ver pdvFuncoes.teclaAbrePaleta).
-      if (teclaAbrePaleta(e, atalhoFuncoes)) {
+      // configurável (ex.: "f"). Pela V3 (seção 6) o F12 é a tecla fixa de fechar o caixa e
+      // não abre a paleta (ver pdvFuncoes.teclaAbrePaleta).
+      if (teclaAbrePaleta(e, teclaDaPaleta)) {
         e.preventDefault();
-        if (!paletaAberta && !ajudaAberta && !modal && !ajusteModal && !sucesso && !excluirPendente && !configPdvAberta) setPaletaAberta(true);
+        const haJanelaAberta = paletaVisivel || ajudaVisivel || janelaAtual || ajusteAberto || vendaConcluida || itemParaExcluir || configPdvAberta;
+        if (!haJanelaAberta) definirPaletaVisivel(true);
         return;
       }
-      // Com uma janela aberta a tecla não faz nada no PDV, mas F5 não pode recarregar a página
-      // (perderia parcelas e desconto). F1 continua valendo para fechar a ajuda.
+      // Com uma janela aberta a tecla não faz nada no PDV, mas o F5 não pode recarregar a página
+      // (perderia parcelas e desconto). O F1 continua valendo para fechar a ajuda.
       if (!e.ctrlKey && !e.altKey && !e.metaKey && atalhoBloqueiaPadraoDoNavegador(e.key)) e.preventDefault();
-      const modalAberto = paletaAberta || ajusteModal || ajudaAberta || !!excluirPendente || !!modal || !!sucesso || !!autorizacaoPendente || configPdvAberta
+      const modalAberto = paletaVisivel || ajusteAberto || ajudaVisivel || !!itemParaExcluir || !!janelaAtual || !!vendaConcluida || !!autorizacaoPendente || configPdvAberta
         || sangriaModal || fechamentoModal || !!fitaFechamentoModal || !!preContaPreview;
-      // Traduz a tecla pressionada para a tecla PADRÃO equivalente, segundo os
-      // overrides de "Atalhos do Caixa" — sem override, é sempre um no-op (ver
-      // teclaPadraoEquivalente). O resto desta função nunca precisa saber que a
-      // tecla foi remapeada: continua decidindo tudo pela tecla padrão de sempre.
-      // As duas traduções são independentes (F2–F12 vs. Ctrl+<letra>): encadear é
-      // seguro porque cada uma só mexe nas combinações do seu próprio catálogo.
+      // Converte a tecla apertada na tecla PADRÃO equivalente, conforme os remapeamentos de
+      // "Atalhos do Caixa"; sem remapeamento nada muda (ver teclaPadraoEquivalente). O resto desta
+      // função decide tudo pela tecla padrão e nem sabe que houve remapeamento. As duas traduções
+      // são independentes (F2–F12 e Ctrl+letra), então podem ser encadeadas: cada uma só mexe nas
+      // combinações do seu próprio catálogo.
       const combinacao = teclaPadraoEquivalenteCtrl(
-        teclaPadraoEquivalente(resolverAtalho(e, { modalAberto: modalAberto && !(ajudaAberta && e.key === "F1") }), atalhosPdvPersonalizados),
+        teclaPadraoEquivalente(resolverAtalho(e, { modalAberto: modalAberto && !(ajudaVisivel && e.key === "F1") }), atalhosPdvPersonalizados),
         atalhosCtrlPersonalizados,
       );
-      // F1–F12 nunca abrem menu/ajuda do navegador enquanto o PDV está em foco (seção 6),
-      // mesmo quando um diálogo modal está aberto e a tecla em si não faz nada aqui.
+      // Enquanto o PDV está em foco, F1–F12 nunca abrem menu/ajuda do navegador (seção 6),
+      // nem com uma janela modal aberta e a tecla sem função aqui.
       if (combinacao && atalhoBloqueiaPadraoDoNavegador(combinacao)) e.preventDefault();
       // Ctrl+B (Pesar prato): o Firefox abriria a barra de favoritos.
       if (combinacao === "ctrl+b") e.preventDefault();
-      if (paletaAberta || ajusteModal) return;
+      // Paleta e janelas de ajuste (desconto/acréscimo/cupom) cuidam do próprio teclado.
+      if (paletaVisivel || ajusteAberto) return;
       if (combinacao === "F1") {
-        setAjudaAberta((a) => !a);
+        definirAjudaVisivel((aberta) => !aberta);
         return;
       }
-      if (ajudaAberta) {
-        if (combinacao === "esc") setAjudaAberta(false);
+      if (ajudaVisivel) {
+        if (combinacao === "esc") definirAjudaVisivel(false);
         return;
       }
-      if (excluirPendente) {
-        if (combinacao === "esc") setExcluirPendente(null);
+      if (itemParaExcluir) {
+        if (combinacao === "esc") definirItemParaExcluir(null);
         return;
       }
-      if (modal || sucesso) {
+      if (janelaAtual || vendaConcluida) {
         if (combinacao === "esc") {
-          setModal(null);
+          definirJanela(null);
           setSucesso(null);
-        } else if (sucesso && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          // Tela "Pagamento concluído": P imprime o comprovante principal (completo ou
-          // retirada/entrega), C o cupom simplificado do cliente — agiliza o dia a dia
-          // sem precisar do mouse. Esc (acima) já fecha ("Voltar ao PDV").
+        } else if (vendaConcluida && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // Na tela "Pagamento concluído", P imprime o comprovante principal (completo, ou de
+          // retirada/entrega) e C o cupom simplificado do cliente, sem precisar do mouse.
+          // O Esc (acima) fecha e volta ao PDV.
           const tecla = String(e.key).toLowerCase();
-          if (tecla === "p") { e.preventDefault(); imprimirComprovanteAuto(sucesso, sucesso.externo ? "entrega" : "completo"); }
-          else if (tecla === "c" && !sucesso.externo) { e.preventDefault(); imprimirComprovanteAuto(sucesso, "simplificado"); }
+          if (tecla === "p") { e.preventDefault(); imprimirComprovanteAuto(vendaConcluida, vendaConcluida.externo ? "entrega" : "completo"); }
+          else if (tecla === "c" && !vendaConcluida.externo) { e.preventDefault(); imprimirComprovanteAuto(vendaConcluida, "simplificado"); }
         }
         return;
       }
-      // Esc na tela "Receber pagamento" (passo 1): mesmo "Voltar" do botão — tratado
-      // aqui (não só no onKeyDown local do PdvReceberPagamento) porque o foco pode
-      // estar fora da tela (ex.: depois de escolher a forma pelas teclas 1–9, sem
-      // clique nenhum) e aí o evento nunca chegaria no handler local por bolha.
+      // Esc na tela "Receber pagamento" (passo 1) faz o mesmo que o botão "Voltar". Fica aqui, e
+      // não só no onKeyDown de PdvReceberPagamento, porque o foco pode estar fora dela (por
+      // exemplo após escolher a forma com as teclas 1–9, sem clicar em nada) e então o evento
+      // nunca chegaria ao handler local por propagação.
       if (passo === 1 && combinacao === "esc") {
         setPasso(0);
         return;
       }
-      // 1–9 (seção 4.2 da V3): no passo de pagamento, escolhem a forma pela posição —
-      // só fora de campo de texto, pra não atrapalhar quem digita cupom/motivo/busca.
-      if (/^[1-9]$/.test(combinacao) && passo === 1 && contaSel && foraDeCampoDeTexto(e)) {
+      // 1–9 (seção 4.2 da V3): no passo de pagamento escolhem a forma pela posição, mas só
+      // fora de campo de texto, para não atrapalhar quem digita cupom, motivo ou busca.
+      if (/^[1-9]$/.test(combinacao) && passo === 1 && contaAtual && foraDeCampoDeTexto(e)) {
         const forma = formasComPontos[Number(combinacao) - 1];
         if (forma) selecionarForma(forma);
         return;
       }
-      // ↑↓/+/−/Del (seção 3.4/6, mockup 05/12/2026): seleção de item por teclado — mesmo
-      // portão de "edicaoAtiva" que já libera os botões de +/−/remover por linha
-      // (PdvVendaCentro): conta aberta, sem multiPagamento, sem comprovante emitido.
-      if (contaSel && !contaSel.multiPagamento && !produtosBloqueados && foraDeCampoDeTexto(e)) {
+      // ↑↓, +, − e Del (seção 3.4/6): escolha de item pelo teclado, com a mesma condição de
+      // "edicaoAtiva" que libera os botões +/−/remover de cada linha (PdvVendaCentro): conta
+      // aberta, sem multiPagamento e sem comprovante emitido.
+      if (contaAtual && !contaAtual.multiPagamento && !edicaoBloqueada && foraDeCampoDeTexto(e)) {
         if (combinacao === "ArrowDown" || combinacao === "ArrowUp") {
           e.preventDefault();
-          if (itensParaSeparar.length) setItemFocoKey((atual) => proximoItemEmFoco(itensParaSeparar, atual, combinacao));
+          if (itensDaConta.length) setItemFocoKey((atual) => proximoItemEmFoco(itensDaConta, atual, combinacao));
           return;
         }
-        const itemFoco = itensParaSeparar.find((it) => it.key === itemFocoKey);
+        const itemFoco = itensDaConta.find((it) => it.key === itemFocoKey);
         if (itemFoco && (combinacao === "+" || combinacao === "-")) {
           e.preventDefault();
           alterarQtdItem(itemFoco.orderId, itemFoco.index, (Number(itemFoco.quantity) || 1) + (combinacao === "+" ? 1 : -1));
@@ -1600,14 +1810,15 @@ export default function CashierPdv({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // Sem lista de dependências de propósito: o atalho (F12 = fechar conta etc.) tem de enxergar SEMPRE o estado atual. Com a lista
-    // antiga ele usava um CPF/CNPJ velho (vazio) e a nota saía sem o documento do consumidor digitado no passo Fechar.
+    // Sem lista de dependências de propósito: o atalho (fechar a conta etc.) precisa enxergar SEMPRE o estado
+    // atual. Com a lista antiga ele usava o CPF/CNPJ de antes (vazio) e a nota saía sem o documento do
+    // consumidor digitado no passo Fechar.
   });
 
   /**
-   * Teclas fixas da seção 6 (F2–F12), fora dos casos já tratados acima (F1, Esc por
-   * contexto). Também é chamada pelo clique no rodapé de atalhos (PdvRodapeAtalhos) —
-   * mouse/touch e teclado disparam sempre a mesma ação.
+   * Teclas fixas da seção 6 (F2–F12 e combinações), exceto o que já foi tratado acima (F1 e o
+   * Esc por contexto). O clique no rodapé de atalhos (PdvRodapeAtalhos) também passa por aqui,
+   * então teclado e toque disparam sempre a mesma ação.
    */
   function acionarAtalhoFixo(combinacao) {
     switch (combinacao) {
@@ -1620,8 +1831,8 @@ export default function CashierPdv({
       case "F4":
         abrirNovaVendaBalcao();
         break;
-      // F5–F9 remapeadas (mockup do usuário, 04/12/2026): Desconto/Acréscimo/Cupom/Dividir
-      // sobem uma posição, e "Pagar" (F9) assume o antigo lugar do Finalizar (F12).
+      // F5–F9 seguem o mockup de 04/12/2026: Desconto, Acréscimo, Cupom e Dividir subiram uma
+      // posição e o "Pagar" (F9) ficou com o lugar que era do Finalizar (F12).
       case "F5":
         acoesPdv.desconto();
         break;
@@ -1635,72 +1846,70 @@ export default function CashierPdv({
         acoesPdv.dividir();
         break;
       case "F9":
-        if (contaSel) acionarFechar();
+        if (contaAtual) acionarFechar();
         break;
       case "F10":
-        if (contaSel) imprimirPreConta();
+        if (contaAtual) imprimirPreConta();
         break;
-      // F11 (seção 6, mockup 05/12/2026): sangria de caixa — exige caixa aberto.
+      // F11 (seção 6): sangria de caixa; exige caixa aberto.
       case "F11":
         acoesPdv.sangria();
         break;
-      // F12 passa a ser "Fechar caixa" (barra superior) — encerra o turno, não a venda;
-      // reaproveita o fluxo real já existente no painel administrativo (CaixaSessaoAdmin).
+      // F12 é "Fechar caixa" (barra superior): encerra o turno, não a venda, e reaproveita o
+      // fluxo que já existe no painel administrativo (CaixaSessaoAdmin).
       case "F12":
         if (typeof fecharCaixa === "function" || typeof onAbrirFecharCaixa === "function") abrirFechamentoCaixa();
         else notify("error", "Fechar caixa não está disponível aqui — abra pelo painel administrativo.");
         break;
-      // Alt+M/D/C/A/L (seção 6): filtro da lista única, de qualquer lugar da tela.
-      // Alt+A vai para "Todos" (não existe mais aba "Em aberto" separada) e Alt+L
-      // foca a busca (não existe mais aba "Clientes" — a busca já localiza por
-      // nome/telefone, ver comentário de PdvListaUnica.jsx).
+      // Alt+M/D/C/A/L (seção 6): escolhem o filtro da lista única de qualquer ponto da tela.
+      // O Alt+A leva a "Todos" (não há mais aba "Em aberto" separada) e o Alt+L foca a busca
+      // (não há mais aba "Clientes": a busca já acha por nome/telefone, ver PdvListaUnica.jsx).
       case "alt+m":
-        setPainelMobile("salao");
-        listaUnicaRef.current?.irParaFiltro("mesa");
+        definirPainelCelular("salao");
+        refListaUnica.current?.irParaFiltro("mesa");
         break;
       case "alt+d":
-        setPainelMobile("salao");
-        listaUnicaRef.current?.irParaFiltro("delivery");
+        definirPainelCelular("salao");
+        refListaUnica.current?.irParaFiltro("delivery");
         break;
       case "alt+c":
-        setPainelMobile("salao");
-        listaUnicaRef.current?.irParaFiltro("comanda");
+        definirPainelCelular("salao");
+        refListaUnica.current?.irParaFiltro("comanda");
         break;
       case "alt+a":
-        setPainelMobile("salao");
-        listaUnicaRef.current?.irParaFiltro("todos");
+        definirPainelCelular("salao");
+        refListaUnica.current?.irParaFiltro("todos");
         break;
       case "alt+l":
-        setPainelMobile("salao");
-        listaUnicaRef.current?.focarBusca();
+        definirPainelCelular("salao");
+        refListaUnica.current?.focarBusca();
         break;
-      // Ctrl+T (seção 6): liga/desliga a taxa de serviço da conta aberta.
+      // Ctrl+T (seção 6): liga ou desliga a taxa de serviço da conta aberta.
       case "ctrl+t":
-        if (contaSel && taxaPct > 0) acoesPdv.alternarTaxa();
+        if (contaAtual && taxaPct > 0) acoesPdv.alternarTaxa();
         break;
-      // Ctrl+E (seção 6): estornar pagamento — sem um pagamento "selecionado" na tela,
-      // estorna o último lançado (o mais recente), sempre com PIN de supervisor.
+      // Ctrl+E (seção 6): estorna um pagamento. Como a tela não tem pagamento "selecionado",
+      // estorna o último lançado, sempre com PIN de supervisor.
       case "ctrl+e":
-        if (pagamentosSel.length > 0) pedirEstornoPagamento(pagamentosSel[pagamentosSel.length - 1].id);
+        if (pagamentosDaConta.length > 0) pedirEstornoPagamento(pagamentosDaConta[pagamentosDaConta.length - 1].id);
         break;
-      // Ctrl+J (seção 6): juntar mesas — abre o mesmo modal do botão (ou avisa por que não dá).
+      // Ctrl+J (seção 6): juntar mesas. Abre a mesma janela do botão (ou avisa por que não dá).
       case "ctrl+j":
-        if (contaSel) acoesPdv.juntarMesas();
+        if (contaAtual) acoesPdv.juntarMesas();
         break;
-      // Ctrl+O (seção 6, "Observação do item"): achado testando em homologação — o atalho
-      // não fazia nada, e o PDV nunca teve observação POR ITEM editável (só na hora de
-      // criar a venda). Por decisão do usuário, liga na nota da CONTA (mesa) que já existe
-      // de verdade — mais perto do atalho documentado do que deixá-lo sem nenhum efeito.
+      // Ctrl+O (seção 6, "Observação do item"): o PDV nunca teve observação POR ITEM editável
+      // (só na criação da venda). Por decisão do usuário, o atalho abre a observação da CONTA
+      // (mesa), que já existe; fica mais perto do documentado do que um atalho sem efeito.
       case "ctrl+o":
-        if (contaSel) acoesPdv.observacoes();
+        if (contaAtual) acoesPdv.observacoes();
         break;
-      // Ctrl+G (seção 6, "Abrir gaveta"): achado testando em homologação — não existia NENHUM
-      // jeito de abrir a gaveta no projeto (nem botão, nem comando). Por decisão do usuário,
-      // implementado de verdade via QZ Tray (acoesPdv.abrirGaveta já faz o aviso sem caixa aberto).
+      // Ctrl+G (seção 6, "Abrir gaveta"): o projeto não tinha nenhum modo de abrir a gaveta.
+      // Por decisão do usuário, abre de verdade via QZ Tray (acoesPdv.abrirGaveta já avisa
+      // quando não há caixa aberto).
       case "ctrl+g":
         acoesPdv.abrirGaveta();
         break;
-      // Ctrl+B: pesar o prato na balança e lançar na conta aberta (comida por quilo).
+      // Ctrl+B: pesa o prato na balança e lança na conta aberta (comida por quilo).
       case "ctrl+b":
         acoesPdv.pesarPrato();
         break;
@@ -1709,108 +1918,119 @@ export default function CashierPdv({
     }
   }
 
-  /** Mesmo mapa de acionarAtalhoFixo, mas para o clique no rodapé (seção 3.6): F1 e Esc têm regra própria por contexto (modal/ajuda abertos). */
+  /** Mesmo mapa de acionarAtalhoFixo, agora para o clique no rodapé (seção 3.6); F1 e Esc têm regra própria conforme a janela aberta. */
   function onCliqueAtalhoFixo(tecla) {
-    if (tecla === "F1") { setAjudaAberta((a) => !a); return; }
+    if (tecla === "F1") { definirAjudaVisivel((aberta) => !aberta); return; }
     if (tecla === "Esc") {
-      if (ajudaAberta) setAjudaAberta(false);
-      else if (excluirPendente) setExcluirPendente(null);
-      else if (modal || sucesso) { setModal(null); setSucesso(null); }
+      if (ajudaVisivel) definirAjudaVisivel(false);
+      else if (itemParaExcluir) definirItemParaExcluir(null);
+      else if (janelaAtual || vendaConcluida) { definirJanela(null); setSucesso(null); }
       return;
     }
     acionarAtalhoFixo(tecla);
   }
 
-  const temConta = !!contaSel;
-  const emiteNotaTela = nfceNaLoja || nfeNaLoja;
-  // Ações da venda que não valem no "Pagar vários" (conta com vários pedidos).
-  const emPagarVarios = !!contaSel?.multiPagamento;
-  const fecharModal = () => setModal(null);
+  const haContaAberta = !!contaAtual;
+  const emiteNotaTela = lojaEmiteNfce || lojaEmiteNfe;
+  // Várias ações da venda não valem no "Pagar vários" (conta com vários pedidos).
+  const emPagarVarios = !!contaAtual?.multiPagamento;
+  const fecharModal = () => definirJanela(null);
   const prefixoDaLoja = lojaInfo?.prefixo || "";
-  // Valores da venda que o resumo e o passo "Fechar" mostram do mesmo jeito.
+  // Valores da venda que o resumo e o passo "Fechar" exibem do mesmo jeito.
   const valoresDaVendaProps = {
-    taxaPct, taxaRemovida, acrescimo: acrescimoSel, descontoManual: descontoManualSel, descontoCupom,
-    cupomCodigo: cupomSel?.codigo || "",
+    taxaPct, taxaRemovida, acrescimo: acrescimoDaConta, descontoManual: descontoDaConta, descontoCupom,
+    cupomCodigo: cupomDaConta?.codigo || "",
   };
   const resumoDoTurnoProps = { agora, faturamentoDia, ticketMedio, mesasDisponiveis, pagamentoPendente };
+  // Abre a rota numa aba nova, sem dar acesso à janela de origem.
   const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
+  // Pede ao supervisor o PIN de uma ação que o exige (a janela de PIN mostra o texto conforme o tipo).
+  const pedirAutorizacaoSupervisor = (pendencia) => { setAutorizacaoErro(""); setAutorizacaoPendente(pendencia); };
   const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
   const souAdmin = ehAdministrador(currentUser);
-  // Ações reais do PDV, por nome — a paleta (catálogo completo) e as teclas fixas da V3
-  // (acionarAtalhoFixo, seção 6) chamam as mesmas funções, para nunca haver dois jeitos
-  // de fazer a mesma coisa com comportamentos diferentes.
+  // Ações reais do PDV, por nome. A paleta (catálogo completo) e as teclas fixas da V3
+  // (acionarAtalhoFixo, seção 6) chamam as mesmas funções, para nunca existirem dois
+  // caminhos com comportamentos diferentes para a mesma tarefa.
   const acoesPdv = {
-    incluirProduto: () => setModal("incluir"),
-    // Cancelar conta: motivo → PIN do supervisor → cancela todos os pedidos da conta (cancelarContaCaixa).
+    incluirProduto: () => definirJanela("incluir"),
+    // Cancelar conta: motivo, depois PIN do supervisor, depois cancela todos os pedidos da conta (cancelarContaCaixa).
     cancelarConta: () => {
-      if (!contaSel || contaSel.multiPagamento) { notify("error", "Selecione a conta que quer cancelar."); return; }
-      if (!pedidosSel.length) { notify("error", "Nenhum pedido em aberto nesta conta."); return; }
-      if (pagamentosSel.length) { notify("error", "Esta conta tem pagamento lançado. Estorne o pagamento antes de cancelar."); return; }
-      setModal("cancelarConta");
+      if (!contaAtual || contaAtual.multiPagamento) { notify("error", "Selecione a conta que quer cancelar."); return; }
+      if (!pedidosDaConta.length) { notify("error", "Nenhum pedido em aberto nesta conta."); return; }
+      if (pagamentosDaConta.length) { notify("error", "Esta conta tem pagamento lançado. Estorne o pagamento antes de cancelar."); return; }
+      definirJanela("cancelarConta");
     },
     pesarPrato: () => {
-      if (!temProdutoPorPeso) { notify("error", "Nenhum produto está marcado como \"Vendido por peso\" no cadastro."); return; }
-      if (!contaSel || contaSel.multiPagamento) { notify("error", "Abra a comanda do cliente (leia o QR do cartão) antes de pesar o prato."); return; }
-      if (produtosBloqueados) { notify("error", "Esta conta já tem comprovante emitido. Abra a comanda do cliente para pesar um prato novo."); return; }
-      setModal("pesar");
+      if (!temProdutoPorPeso) { notify("error", AVISO_SEM_PRODUTO_POR_PESO); return; }
+      if (!contaAtual || contaAtual.multiPagamento) { notify("error", "Abra a comanda do cliente (leia o QR do cartão) antes de pesar o prato."); return; }
+      if (edicaoBloqueada) { notify("error", "Esta conta já tem comprovante emitido. Abra a comanda do cliente para pesar um prato novo."); return; }
+      definirJanela("pesar");
     },
-    consultarPreco: () => setModal("consultaPreco"),
+    consultarPreco: () => definirJanela("consultaPreco"),
     buscar: () => document.getElementById("pdv-busca-global")?.focus(),
-    transferir: () => setModal("transferir"),
-    separar: () => setModal("separar"),
-    observacoes: () => setModal("observacoes"),
-    historico: () => setModal("historico"),
-    dividir: () => { setPasso(1); setModal("dividir"); },
-    desconto: () => setAjusteModal("desconto"),
-    acrescimo: () => setAjusteModal("acrescimo"),
+    transferir: () => definirJanela("transferir"),
+    separar: () => definirJanela("separar"),
+    observacoes: () => definirJanela("observacoes"),
+    historico: () => definirJanela("historico"),
+    dividir: () => { setPasso(1); definirJanela("dividir"); },
+    desconto: () => definirAjusteAberto("desconto"),
+    acrescimo: () => definirAjusteAberto("acrescimo"),
     alternarTaxa: () => patchAjuste({ taxaRemovida: !taxaRemovida }),
-    cupom: () => { setAjusteModal("cupom"); if (cupomSel) prevalidarCupomDigitado(cupomSel.codigo); },
-    pontos: () => { setPasso(1); const f = formasComPontos.find((x) => x.pontos); if (f) selecionarForma(f); },
+    cupom: () => { definirAjusteAberto("cupom"); if (cupomDaConta) prevalidarCupomDigitado(cupomDaConta.codigo); },
+    pontos: () => {
+      setPasso(1);
+      const formaPontos = formasComPontos.find((forma) => forma.pontos);
+      if (formaPontos) selecionarForma(formaPontos);
+    },
     registrarParcial: () => { setPasso(1); registrarPagamentoParcial(); },
-    identificarCliente: () => setModal("identificar"),
+    identificarCliente: () => definirJanela("identificar"),
     novaComanda: abrirNovaComanda,
     pesagemComanda: abrirPesagemComanda,
     juntarMesas: () => {
-      if (!contaSel || contaSel.multiPagamento || categoriaDaConta(contaSel) !== "mesa") { notify("error", "Juntar mesas só vale para conta de mesa: abra uma mesa."); return; }
-      if ((pagamentosPorConta[contaSel.key] || []).length > 0) { notify("error", "Esta mesa já tem pagamento. Termine de receber ou estorne antes de juntar."); return; }
+      if (!contaAtual || contaAtual.multiPagamento || categoriaDaConta(contaAtual) !== "mesa") { notify("error", "Juntar mesas só vale para conta de mesa: abra uma mesa."); return; }
+      if ((pagamentosPorConta[contaAtual.key] || []).length > 0) { notify("error", "Esta mesa já tem pagamento. Termine de receber ou estorne antes de juntar."); return; }
       if (mesasParaJuntar.length === 0) { notify("error", "Não há outras mesas ocupadas para juntar."); return; }
-      setModal("juntar");
+      definirJanela("juntar");
     },
-    sangria: () => { if (caixaAberto) { recarregarMovimentosCaixa(); setSangriaModal(true); } else notify("error", "Nenhum caixa aberto."); },
-    abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", "Nenhum caixa aberto."); },
-    cpfNaNota: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."); },
-    nfe: () => { if (podeFechar) setPasso(2); else notify("error", "Receba o valor total primeiro: a NF-e é informada no passo Fechar."); },
+    sangria: () => { if (caixaAberto) { recarregarMovimentosCaixa(); setSangriaModal(true); } else notify("error", AVISO_SEM_CAIXA_ABERTO); },
+    abrirGaveta: () => { if (caixaAberto) abrirGaveta(); else notify("error", AVISO_SEM_CAIXA_ABERTO); },
+    cpfNaNota: () => irParaFecharSePago("Receba o valor total primeiro: o CPF na nota é informado no passo Fechar."),
+    nfe: () => irParaFecharSePago("Receba o valor total primeiro: a NF-e é informada no passo Fechar."),
     preConta: imprimirPreConta,
     comprovante: emitirComprovanteMesa,
     cozinha: imprimirCuponsCozinha,
     reimprimirNfce: () => imprimirNotaFiscal({ documentoId: ultimaNota?.documentoId, numero: ultimaNota?.numero }),
     notasEmitidas: () => abrirTelaExterna("notas-fiscais"),
     // Administrador: tela completa do painel. Caixa: janela no PDV com PIN do supervisor (migration 304).
-    cancelarNfce: () => (souAdmin ? abrirTelaExterna("cancelamento-nfce") : setModal("cancelarNfce")),
+    cancelarNfce: () => (souAdmin ? abrirTelaExterna("cancelamento-nfce") : definirJanela("cancelarNfce")),
     cancelarNfe: () => abrirTelaExterna("cancelamento-nfe"),
     xmls: () => abrirTelaExterna("xmls-fiscais"),
     fecharConta: acionarFechar,
-    resumoTurno: () => setTurnoAberto(true),
-    // Mesmo caminho do atalho Alt+M (seção 6) — achado testando a paleta Ctrl+K: este
-    // item ("Voltar às mesas") ainda chamava o trocarCanal() vestigial, sem efeito.
-    mesas: () => { setPainelMobile("salao"); listaUnicaRef.current?.irParaFiltro("mesa"); },
-    ajuda: () => setAjudaAberta(true),
-    atalhos: () => setAjudaAberta(true),
+    resumoTurno: () => definirTurnoVisivel(true),
+    // "Voltar às mesas": segue o mesmo caminho do atalho Alt+M (seção 6).
+    mesas: () => { definirPainelCelular("salao"); refListaUnica.current?.irParaFiltro("mesa"); },
+    ajuda: () => definirAjudaVisivel(true),
+    atalhos: () => definirAjudaVisivel(true),
   };
+  // CPF/NF-e só são informados no passo Fechar, que exige o total já recebido.
+  function irParaFecharSePago(avisoSePendente) {
+    if (podeFechar) setPasso(2);
+    else notify("error", avisoSePendente);
+  }
   // O catálogo só guarda as ações; os refs que elas usam são lidos quando o operador escolhe uma função.
   // eslint-disable-next-line react-hooks/refs
   const funcoesPdv = catalogoFuncoes({
     e: {
-      temConta, externo: !!contaSel?.externo, contaMulti: !!contaSel?.multiPagamento, temItensParaSeparar: itensParaSeparar.length > 0,
-      semRestante: restanteSel <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidAtiva || !formasComPontos.some((f) => f.pontos),
-      emiteNota: emiteNotaTela, nfeDisponivel: nfeNaLoja, temUltimaNota: !!ultimaNota, souAdmin, temProdutoPorPeso,
+      temConta: haContaAberta, externo: !!contaAtual?.externo, contaMulti: !!contaAtual?.multiPagamento, temItensParaSeparar: itensDaConta.length > 0,
+      semRestante: restanteDaConta <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidelidadeLigada || !formasComPontos.some((f) => f.pontos),
+      emiteNota: emiteNotaTela, nfeDisponivel: lojaEmiteNfe, temUltimaNota: !!ultimaNota, souAdmin, temProdutoPorPeso,
     },
     a: acoesPdv,
   });
-  // NF-e/NFC-e de verdade (não "balcao"/"desligada"): o modal de emissão (passos da SEFAZ +
-  // "Deseja visualizar?") já mostra o resultado da nota e o botão de abrir o DANFE/cupom — repetir
-  // isso na tela "Pagamento concluído" só duplicava a mesma informação.
-  const notaJaMostradaNoModal = !!sucesso?.notaFiscal && !["balcao", "desligada"].includes(sucesso.notaFiscal.estado);
+  // Em NF-e/NFC-e de verdade (não "balcao" nem "desligada") o modal de emissão (passos da SEFAZ e
+  // "Deseja visualizar?") já mostra o resultado da nota e o botão do DANFE/cupom; repetir isso na
+  // tela "Pagamento concluído" só duplicaria a informação.
+  const notaJaMostradaNoModal = !!vendaConcluida?.notaFiscal && !["balcao", "desligada"].includes(vendaConcluida.notaFiscal.estado);
 
   // ═══════════════════════════════════════════════════════════════════════
   // SEÇÃO 3 — LAYOUT DA TELA: barra de status (3.1), cabeçalho com busca
@@ -1818,15 +2038,12 @@ export default function CashierPdv({
   // linha de mensagens (3.5) e rodapé de atalhos (3.6). "Fechamento" (4.2) e
   // as demais telas auxiliares (4.1/4.3/4.4/4.5) aparecem como overlays.
   // ═══════════════════════════════════════════════════════════════════════
-  // `tema-claro-area` foi removida daqui (achado comparando localhost x HML,
-  // skill paridade-localhost-homologacao): era herdada de uma versão antiga
-  // do caixa, anterior ao `.pdv-tema` dedicado, e sua regra geral
-  // `.bg-white/10 { background-color: #F5F4F0 !important; }` (pensada pra
-  // navbars escuras genéricas tipo slate-800/blue-950 de outras telas)
-  // achatava os badges translúcidos do caixa (ex.: status do caixa aberto/
-  // fechado) pra um branco opaco só em produção — o preview isolado local
-  // não reproduzia isso por não montar o mesmo wrapper. `.pdv-tema` já tem
-  // seu próprio teto de peso 600 independente, então nada se perde.
+  // A classe `tema-claro-area` não é mais usada nesta raiz. Ela vinha de uma versão antiga do
+  // caixa, anterior ao `.pdv-tema`, e a regra geral `.bg-white/10 { background-color: #F5F4F0
+  // !important; }` (feita para navbars escuras de outras telas) deixava os badges translúcidos
+  // do caixa, como o status aberto/fechado, num branco opaco só em produção; o preview local
+  // não mostrava isso porque não monta o mesmo wrapper. O `.pdv-tema` já tem o próprio teto de
+  // peso 600, então nada se perde.
   return (
     <div
       data-theme="light"
@@ -1837,22 +2054,22 @@ export default function CashierPdv({
         <AvisoVersaoNovaCaixa rodando={versaoApp.rodando} publicada={versaoApp.publicada} auto={autoAtualizacao} emAndamento={emAndamentoAtualizacao} />
       )}
       <PdvTopoCaixa
+        agora={agora}
         caixaAberto={caixaAberto}
-        operadorCaixaAtual={operadorCaixaAtual}
         currentUser={currentUser}
         lojaInfo={lojaInfo}
-        agora={agora}
-        onAbrirAjuda={() => setAjudaAberta(true)}
+        operadorCaixaAtual={operadorCaixaAtual}
+        onAbrirAjuda={() => definirAjudaVisivel(true)}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onAbrirFecharCaixa={abrirFechamentoCaixa}
-        onVoltarPainelAdmin={onVoltarPainelAdmin}
         onSair={onSair}
+        onVoltarPainelAdmin={onVoltarPainelAdmin}
       />
       {configPdvAberta && (
         <PdvConfiguracoes
           config={configPdv}
-          onSalvar={salvarConfigPdvNoAparelho}
           onFechar={() => setConfigPdvAberta(false)}
+          onSalvar={salvarConfigPdvNoAparelho}
         />
       )}
 
@@ -1871,31 +2088,29 @@ export default function CashierPdv({
           {vendasSemNota.length > 3 && <p className="mt-1 text-[11px] text-[#8A5200]">e mais {vendasSemNota.length - 3} venda(s) sem nota.</p>}
         </section>
       )}
-      {/* Resumo do turno (seção 3.1 do mockup, 04/12/2026): o mockup não tem uma
-          faixa fixa ocupando espaço — virou um painel sob demanda, aberto pela
-          paleta de funções (código 51 "Resumo do turno", Ctrl+K) ou por
-          resumoTurno(); nada de funcionalidade foi perdido, só parou de ocupar
-          espaço sempre. */}
-      {turnoAberto && (
+      {/* Resumo do turno (seção 3.1 do mockup de 04/12/2026): em vez de uma faixa fixa que
+          ocupa espaço o tempo todo, é um painel sob demanda, aberto pela paleta de funções
+          (código 51 "Resumo do turno", Ctrl+K) ou por resumoTurno(). A informação é a mesma. */}
+      {turnoVisivel && (
         <div className="absolute inset-x-0 top-14 z-40 shadow-lg">
           <PdvFaixaTurno
             {...resumoDoTurnoProps}
-            nfceAtiva={nfceNaLoja || nfeNaLoja}
-            alertasFiscais={alertasFiscaisPdv.length}
+            nfceAtiva={emiteNotaTela}
+            alertasFiscais={alertasFiscaisDoCaixa.length}
             aberta
-            onAlternar={() => setTurnoAberto(false)}
+            onAlternar={() => definirTurnoVisivel(false)}
             versao={versaoApp.rodando}
           >
-            <AvisoFiscalPdv alertas={alertasFiscaisPdv} onAbrirNotasFiscais={onAbrirNotasFiscais} />
+            <AvisoFiscalPdv alertas={alertasFiscaisDoCaixa} onAbrirNotasFiscais={onAbrirNotasFiscais} />
             <PdvStatsBar
               {...resumoDoTurnoProps}
+              taxaPct={taxaPct}
               cozinha={statusCozinha}
-              mesasOcupadas={mesasOcupadas}
-              totalMesas={mesasPainel.length}
-              pagamentoFinalizado={pagamentoFinalizado}
               contasAbertas={contasAbertas}
               pagosHoje={pagosHoje}
-              taxaPct={taxaPct}
+              mesasOcupadas={mesasOcupadas}
+              totalMesas={mesasDoPainel.length}
+              pagamentoFinalizado={pagamentoFinalizado}
             />
           </PdvFaixaTurno>
         </div>
@@ -1903,117 +2118,118 @@ export default function CashierPdv({
 
       {!configPdv.modoBalcao && (
         <PdvMobileNav
-          ativo={painelMobile}
-          onChange={setPainelMobile}
-          temConta={temConta}
-          totalLabel={temConta ? formatCurrency(recebidoEfetivo > 0 ? restanteSel : totalSel) : ""}
+          ativo={painelCelular}
+          temConta={haContaAberta}
+          totalLabel={haContaAberta ? formatCurrency(totalRecebido > 0 ? restanteDaConta : totalDaConta) : ""}
+          onChange={definirPainelCelular}
         />
       )}
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Esquerda — lista única de pedidos em aberto (reescrita do mockup, 04/12/2026):
-            substitui a central de atendimento em abas (Mesas/Delivery/Comandas/Em
-            aberto/Clientes) das etapas anteriores. Modo balcão (seção 10 da V3):
-            escondida, a grade de itens ocupa a tela inteira — layout da V2. */}
+        {/* Coluna esquerda: lista única de pedidos em aberto (mockup de 04/12/2026), no lugar da
+            central de atendimento em abas (Mesas/Delivery/Comandas/Em aberto/Clientes) das
+            etapas anteriores. No modo balcão (seção 10 da V3) fica escondida e a grade de itens
+            ocupa a tela toda, como no layout da V2. */}
         <main
-          className={configPdv.modoBalcao ? "hidden" : `${painelMobile === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[340px]`}
+          className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[340px]`}
         >
           <PdvListaUnica
-            ref={listaUnicaRef}
+            ref={refListaUnica}
+            agora={agora}
+            blocoIfood={blocoIfood}
+            busca={termoBusca}
             contas={contasAbertas}
-            busca={busca}
-            onBuscaChange={setBusca}
+            deliveryIdsSel={deliveryIdsEfetivos}
+            deliveryMultiAtivo={pagarVariosAtivo}
+            parciais={parciais}
+            selecionadaKey={contaAtual?.key}
+            onBuscaChange={definirTermoBusca}
             onBuscar={executarBusca}
-            selecionadaKey={contaSel?.key}
-            onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
             onNovaVendaBalcao={abrirNovaVendaBalcao}
             onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
-            agora={agora}
-            deliveryMultiAtivo={deliveryMultiAtivo}
-            deliveryIdsSel={deliveryIdsEfetivos}
-            onToggleDeliveryMulti={toggleDeliveryMulti}
-            onSelecionarDelivery={selecionarDelivery}
-            parciais={parciais}
             onPreConta={preContaDaLista}
-            blocoIfood={blocoIfood}
+            onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
+            onSelecionarDelivery={selecionarDelivery}
+            onToggleDeliveryMulti={toggleDeliveryMulti}
           />
         </main>
 
-        {/* Centro + direita — "Venda selecionada" (seção 3.4 do mockup): título grande +
-            grade de itens em tabela (PdvVendaCentro) e resumo/pagamento (PdvVendaResumo),
-            SEMPRE visíveis juntos quando há conta. Sem conta/mesa livre: PdvMesaDetail
-            ocupa o espaço inteiro. "Fechamento" (CPF completo/NFC-e, seção 4.2) é a tela
-            auxiliar aberta pelo Finalizar/F9 — não mais uma aba que troca de lugar. */}
+        {/* Centro e direita: "Venda selecionada" (seção 3.4 do mockup), com o título grande, a grade
+            de itens em tabela (PdvVendaCentro) e o resumo/pagamento (PdvVendaResumo), sempre juntos
+            quando há conta. Sem conta, ou com mesa livre, o PdvMesaDetail ocupa o espaço todo. O
+            "Fechamento" (CPF completo e NFC-e, seção 4.2) é a tela auxiliar aberta pelo Finalizar/F9,
+            e não mais uma aba que troca de lugar. */}
         <div
           aria-label="Conta"
           data-testid="painel-conta"
           className={configPdv.modoBalcao
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--pp-surface)] md:overflow-hidden md:flex-row"
-            : `${painelMobile === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-y-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:overflow-hidden md:border-l md:border-t-0 md:flex-row`}
+            : `${painelCelular === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-y-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:overflow-hidden md:border-l md:border-t-0 md:flex-row`}
         >
-          {temConta ? (
+          {haContaAberta ? (
             <>
               <PdvVendaCentro
-                conta={contaSel}
-                pedidos={pedidosSel}
                 agora={agora}
-                enderecoEntrega={enderecoEmLinha(enderecoDoPedido)}
-                onEditarCliente={emPagarVarios ? undefined : () => setModal("cliente")}
-                onIncluirProduto={emPagarVarios ? undefined : () => setModal("incluir")}
-                onPesar={temProdutoPorPeso && !emPagarVarios ? acoesPdv.pesarPrato : undefined}
-                onAlterarQtd={emPagarVarios ? undefined : alterarQtdItem}
-                onRemoverItem={emPagarVarios ? undefined : pedirExclusaoItem}
-                itemFocoKey={itemFocoKey}
-                produtosBloqueados={produtosBloqueados}
-                itensCancelados={itensCanceladosPorConta[contaSel.key] || []}
-                ultimoItemLancado={ultimoItemLancado}
-                onTransferir={emPagarVarios ? undefined : () => setModal("transferir")}
-                onJuntarMesas={!emPagarVarios && categoriaDaConta(contaSel) === "mesa" && mesasParaJuntar.length > 0 ? acoesPdv.juntarMesas : undefined}
-                onCancelarConta={emPagarVarios || produtosBloqueados ? undefined : acoesPdv.cancelarConta}
+                conta={contaAtual}
                 despacho={despachoConta.despachos}
-                onDespachar={despachoConta.despachaveis.length ? () => setModal("despachar") : undefined}
+                // Linha única do endereço que o cliente informou no cardápio.
+                enderecoEntrega={enderecoEmLinha(enderecoInformado)}
+                itemFocoKey={itemFocoKey}
+                itensCancelados={itensCanceladosPorConta[contaAtual.key] || []}
+                pedidos={pedidosDaConta}
+                produtosBloqueados={edicaoBloqueada}
                 rotuloDespachar={despachoConta.rotulo}
+                ultimoItemLancado={ultimoItemLancado}
+                onAlterarQtd={emPagarVarios ? undefined : alterarQtdItem}
+                onCancelarConta={emPagarVarios || edicaoBloqueada ? undefined : acoesPdv.cancelarConta}
+                onDespachar={despachoConta.despachaveis.length ? () => definirJanela("despachar") : undefined}
+                onEditarCliente={emPagarVarios ? undefined : () => definirJanela("cliente")}
+                onIncluirProduto={emPagarVarios ? undefined : () => definirJanela("incluir")}
+                onJuntarMesas={!emPagarVarios && categoriaDaConta(contaAtual) === "mesa" && mesasParaJuntar.length > 0 ? acoesPdv.juntarMesas : undefined}
+                onPesar={temProdutoPorPeso && !emPagarVarios ? acoesPdv.pesarPrato : undefined}
+                onRemoverItem={emPagarVarios ? undefined : pedirExclusaoItem}
+                onTransferir={emPagarVarios ? undefined : () => definirJanela("transferir")}
                 className="md:min-h-0 md:min-w-0 md:flex-1"
               />
               <PdvVendaResumo
-                itensCount={pedidosSel.reduce((s, o) => s + (o.items || []).length, 0)}
-                subtotal={subtotalSel}
-                taxaServico={taxaValorSel}
-                taxaEntrega={taxaEntregaSel}
+                itensCount={pedidosDaConta.reduce((soma, pedido) => soma + (pedido.items || []).length, 0)}
+                subtotal={subtotalDaConta}
+                taxaServico={valorTaxaServico}
+                taxaEntrega={taxaEntregaDaConta}
                 {...valoresDaVendaProps}
                 onAlternarTaxa={acoesPdv.alternarTaxa}
-                total={totalCobrar > 0 ? totalCobrar : totalSel}
-                restante={restanteSel}
+                total={valorACobrar > 0 ? valorACobrar : totalDaConta}
+                restante={restanteDaConta}
                 onFinalizar={acionarFechar}
                 finalizarDesabilitado={
-                  !pedidosSel.some((o) => (o.items || []).length > 0)
-                  || processando
-                  // A partir do passo "Pagamento" (1), só libera quando o total já estiver
-                  // coberto (mesma regra que já existia na barra de ação antiga, seção 4.2).
+                  !pedidosDaConta.some((pedido) => (pedido.items || []).length > 0)
+                  || vendaEmAndamento
+                  // Do passo "Pagamento" (1) em diante só libera com o total já coberto
+                  // (regra da antiga barra de ação, seção 4.2).
                   || (passo >= 1 && !podeFechar)
                 }
                 onAbrirDesconto={acoesPdv.desconto}
                 onAbrirAcrescimo={acoesPdv.acrescimo}
                 onAbrirCupom={acoesPdv.cupom}
-                onDividirConta={restanteSel > 0.001 ? acoesPdv.dividir : undefined}
-                cpfNota={notaCaixa.documento || ""}
-                onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
+                onDividirConta={restanteDaConta > 0.001 ? acoesPdv.dividir : undefined}
+                cpfNota={dadosDaNota.documento || ""}
+                onCpfChange={(v) => definirDadosDaNota({ ...dadosDaNota, documento: v })}
                 emiteNota={emiteNotaTela}
-                pago={recebidoEfetivo}
+                pago={totalRecebido}
                 onPreConta={imprimirPreConta}
-                onPagamentoParcial={parcialDisponivel && !emPagarVarios && restanteSel > 0.001 ? abrirPagamentoParcial : undefined}
+                onPagamentoParcial={pagamentoParcialDisponivel && !emPagarVarios && restanteDaConta > 0.001 ? abrirPagamentoParcial : undefined}
                 className="md:w-[240px] md:flex-none lg:w-[340px]"
               />
             </>
           ) : (
-            <PdvMesaDetail conta={contaSel} mesaLivre={mesaLivreSel} className="min-h-0 min-w-0 flex-1" />
+            <PdvMesaDetail conta={contaAtual} mesaLivre={mesaLivreEmFoco} className="min-h-0 min-w-0 flex-1" />
           )}
         </div>
       </div>
 
-      {/* "Fechamento" (seção 4.2 da V3): tela auxiliar sobreposta, aberta pelo
-          Finalizar/F12 — Produtos continua visível por baixo, intacto. */}
-      {passo > 0 && temConta && (
+      {/* "Fechamento" (seção 4.2 da V3): tela auxiliar sobreposta, aberta pelo Finalizar;
+          a lista de produtos continua intacta por baixo. */}
+      {passo > 0 && haContaAberta && (
         <div className="fixed inset-0 z-[116] flex flex-col bg-[var(--pp-surface)]" role="dialog" aria-modal="true" aria-label={passo === 2 ? "Fechar venda" : "Pagamento"}>
           {passo !== 1 && (
           <div className="flex shrink-0 items-center gap-2 border-b border-[var(--pp-border)] p-2">
@@ -2027,74 +2243,74 @@ export default function CashierPdv({
               <X size={16} aria-hidden="true" />
             </button>
             <PdvPassos
-              passo={passo}
-              onPasso={setPasso}
               desabilitado={false}
               maxPasso={podeFechar ? 2 : 1}
+              passo={passo}
+              onPasso={setPasso}
             />
           </div>
           )}
           <div className="min-h-0 flex-1 overflow-hidden">
             {passo === 1 && (
             <PdvReceberPagamento
-              mesa={contaSel?.mesa}
-              operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
-              caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
-              totalCobrar={totalCobrar}
-              recebido={recebidoEfetivo}
-              restante={restanteSel}
-              troco={trocoSel}
-              permiteTroco={trocoLiberado && !formaEhPontos}
-              pagamentos={pagamentosSel}
-              formasPagamento={formasComPontos}
-              formaSelecionada={formaAtual}
-              cliente={contaSel ? { nome: contaSel.cliente, telefone: contaSel.telefone } : null}
-              saldoPontos={saldoPontos}
-              pontosGanhar={pontosGanhar}
-              fidelidadeAtiva={fidAtiva}
-              mensagemCliente={mensagemClientePdv}
-              seloFiscal={seloFiscal}
-              cpfNota={notaCaixa.documento || ""}
+              bufferEntrada={valorDigitado}
+              caixaNumero={numeroCaixaTela}
+              cliente={contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null}
+              confirmarDesabilitado={!contaAtual || valorACobrar <= 0 || restanteDaConta <= 0.001 || !!avisoConvenioPdv}
+              cpfNota={dadosDaNota.documento || ""}
+              dividirDesabilitado={!contaAtual || restanteDaConta <= 0.001}
               emiteNota={emiteNotaTela}
-              bufferEntrada={bufferEntrada}
-              confirmarDesabilitado={!contaSel || totalCobrar <= 0 || restanteSel <= 0.001 || !!avisoConvenioPdv}
-              dividirDesabilitado={!contaSel || restanteSel <= 0.001}
-              finalizarDesabilitado={!podeFechar || processando}
-              onSelecionarForma={selecionarForma}
-              onRemoverPagamento={pedirEstornoPagamento}
-              onDividir={() => setModal("dividir")}
-              onIdentificarCliente={temConta ? () => setModal("identificar") : undefined}
-              onResolverConvenio={temConta ? () => setModal("convenio") : undefined}
-              onDefinirValor={tecladoDefinir}
-              onValorTotal={lancarValorTotal}
+              fidelidadeAtiva={fidelidadeLigada}
+              finalizarDesabilitado={!podeFechar || vendaEmAndamento}
+              formaSelecionada={formaEscolhida}
+              formasPagamento={formasComPontos}
+              mensagemCliente={mensagemClientePdv}
+              mesa={contaAtual?.mesa}
+              operadorNome={nomeOperadorTela}
+              pagamentos={pagamentosDaConta}
+              permiteTroco={trocoLiberado && !formaEhPontos}
+              pontosGanhar={pontosGanhar}
+              recebido={totalRecebido}
+              restante={restanteDaConta}
+              saldoPontos={saldoPontos}
+              seloFiscal={seloNotaFiscal}
+              totalCobrar={valorACobrar}
+              troco={trocoDaConta}
               onConfirmar={registrarPagamentoParcial}
-              onCpfChange={(v) => setNotaCaixa({ ...notaCaixa, documento: v })}
+              onCpfChange={(v) => definirDadosDaNota({ ...dadosDaNota, documento: v })}
+              onDefinirValor={tecladoDefinir}
+              onDeixarEmAberto={pagamentoParcialDisponivel && parcelasLocaisSel.length > 0 && restanteDaConta > 0.001 ? guardarParcelasEmAberto : undefined}
+              onDividir={() => definirJanela("dividir")}
               onFinalizar={acionarFechar}
+              onIdentificarCliente={haContaAberta ? () => definirJanela("identificar") : undefined}
               onImprimirPreConta={imprimirPreConta}
-              onDeixarEmAberto={parcialDisponivel && parcelasLocaisSel.length > 0 && restanteSel > 0.001 ? guardarParcelasEmAberto : undefined}
+              onRemoverPagamento={pedirEstornoPagamento}
+              onResolverConvenio={haContaAberta ? () => definirJanela("convenio") : undefined}
+              onSelecionarForma={selecionarForma}
+              onValorTotal={lancarValorTotal}
               onVoltar={() => setPasso(0)}
             />
           )}
           {passo === 2 && (
             <PdvPassoFechar
-              pedidoComEndereco={enderecoDoPedido ? { endereco: enderecoDoPedido, cliente: contaSel?.cliente } : null}
+              pedidoComEndereco={enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null}
               entregaConfig={configFiscalVenda?.entregaNfce}
-              conta={contaSel}
-              subtotal={subtotalSel}
+              conta={contaAtual}
+              subtotal={subtotalDaConta}
               {...valoresDaVendaProps}
-              taxaValor={taxaValorSel}
-              taxaEntrega={taxaEntregaSel}
-              total={totalCobrar}
-              pagamentos={pagamentosSel}
-              recebido={recebidoEfetivo}
-              troco={trocoSel}
+              taxaValor={valorTaxaServico}
+              taxaEntrega={taxaEntregaDaConta}
+              total={valorACobrar}
+              pagamentos={pagamentosDaConta}
+              recebido={totalRecebido}
+              troco={trocoDaConta}
               pontosGanhar={pontosGanhar}
-              mostraNota={nfceNaLoja || nfeNaLoja}
-              notaCaixa={notaCaixa}
-              onNotaChange={setNotaCaixa}
-              nfeDisponivel={nfeNaLoja}
+              mostraNota={lojaEmiteNfce || lojaEmiteNfe}
+              notaCaixa={dadosDaNota}
+              onNotaChange={definirDadosDaNota}
+              nfeDisponivel={lojaEmiteNfe}
               entregaDisponivel={entregaNaLoja}
-              emiteNota={nfceNaLoja}
+              emiteNota={lojaEmiteNfce}
             />
             )}
           </div>
@@ -2104,7 +2320,7 @@ export default function CashierPdv({
                 type="button"
                 data-testid="btn-concluir-venda"
                 onClick={acionarFechar}
-                disabled={processando}
+                disabled={vendaEmAndamento}
                 className="btn-laranja flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Concluir venda
@@ -2116,32 +2332,31 @@ export default function CashierPdv({
 
       <PdvRodapeAtalhos
         onAtalho={onCliqueAtalhoFixo}
-        desabilitadas={{ F5: !temConta, F6: !temConta, F7: !temConta, F8: !temConta || restanteSel <= 0.001, F9: !temConta, F10: !temConta, F12: !fecharCaixa && !onAbrirFecharCaixa }}
+        desabilitadas={{ F5: !haContaAberta, F6: !haContaAberta, F7: !haContaAberta, F8: !haContaAberta || restanteDaConta <= 0.001, F9: !haContaAberta, F10: !haContaAberta, F12: !fecharCaixa && !onAbrirFecharCaixa }}
       />
-      {/* Sem rodapé: a conexão só aparece quando há problema. */}
+      {/* Não há rodapé de conexão: o aviso só aparece quando a conexão cai. */}
       {!conexaoOk && (
         <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[var(--pp-laranja)] shadow-lg">
           Reconectando…
         </p>
       )}
 
-      {modal === "consultaPreco" && (
+      {janelaAtual === "consultaPreco" && (
         <PdvConsultaPreco products={products} onFechar={fecharModal} />
       )}
-      {modal === "cancelarConta" && contaSel && (
+      {janelaAtual === "cancelarConta" && contaAtual && (
         <PdvCancelarConta
           titulo={tituloContaPesagem}
-          total={contaSel.total ?? contaSel.subtotal}
-          qtdPedidos={pedidosSel.length}
+          total={contaAtual.total ?? contaAtual.subtotal}
+          qtdPedidos={pedidosDaConta.length}
           onFechar={fecharModal}
           onContinuar={(motivo) => {
-            setModal(null);
-            setAutorizacaoErro("");
-            setAutorizacaoPendente({ tipo: "cancelarConta", motivo, pedidoIds: pedidosSel.map((o) => o.id), titulo: tituloContaPesagem });
+            definirJanela(null);
+            pedirAutorizacaoSupervisor({ tipo: "cancelarConta", motivo, pedidoIds: pedidosDaConta.map((pedido) => pedido.id), titulo: tituloContaPesagem });
           }}
         />
       )}
-      {modal === "cancelarNfce" && (
+      {janelaAtual === "cancelarNfce" && (
         <PdvCancelarNfce
           supabase={supabase}
           lojaInfo={lojaInfo}
@@ -2155,371 +2370,361 @@ export default function CashierPdv({
           }}
         />
       )}
-      {modal === "pesar" && contaSel && (
+      {janelaAtual === "pesar" && contaAtual && (
         <PdvPesarPrato
-          products={products}
-          lojaId={lojaInfo?.id}
           contaTitulo={tituloContaPesagem}
-          processando={acaoProcessando}
-          onLancar={(produto, prato) => incluirProduto(produto, { pesagem: prato })}
+          lojaId={lojaInfo?.id}
+          processando={acaoEmAndamento}
+          products={products}
           onFechar={fecharModal}
+          onLancar={(produto, prato) => incluirProduto(produto, { pesagem: prato })}
         />
       )}
-      {/* Produto por peso clicado em "Adicionar item" ou "+ Comanda": pesa antes de lançar. */}
-      {modal === "pesarProduto" && pesagemPendente && (
+      {/* Produto por peso escolhido em "Adicionar item" ou "+ Comanda": é pesado antes de ser lançado. */}
+      {janelaAtual === "pesarProduto" && pesagemPendente && (
         <PdvPesarPrato
+          contaTitulo={pesagemPendente.destino === "novaComanda" ? `Nova comanda ${pesagemPendente.comanda}` : tituloContaPesagem}
+          lojaId={lojaInfo?.id}
+          processando={acaoEmAndamento}
           products={products}
           produtoFixo={pesagemPendente.produto}
-          lojaId={lojaInfo?.id}
-          contaTitulo={pesagemPendente.destino === "novaComanda" ? `Nova comanda ${pesagemPendente.comanda}` : tituloContaPesagem}
-          processando={acaoProcessando}
+          onFechar={() => { setPesagemPendente(null); definirJanela(null); }}
           onLancar={(produto, prato) => (pesagemPendente.destino === "novaComanda"
             ? criarVendaAvulsa(produto, { comanda: pesagemPendente.comanda, pesagem: prato })
             : incluirProduto(produto, { comanda: pesagemPendente.comanda, pesagem: prato }))}
-          onFechar={() => { setPesagemPendente(null); setModal(null); }}
         />
       )}
-      {modal === "incluir" && (
+      {janelaAtual === "incluir" && (
         <ModalIncluirProduto
-          products={products}
-          onPesarProduto={(produto, { comanda }) => { setPesagemPendente({ produto, comanda, destino: "incluir" }); setModal("pesarProduto"); }}
-          onIncluir={incluirProduto}
-          onFechar={fecharModal}
-          exigeComanda={produtosBloqueados}
-          fidelidadeAtiva={fidAtiva}
           clienteIdentificado={clienteIdentificado}
-          prefixoLoja={prefixoDaLoja}
           comandasRegistradas={comandasRegistradas}
+          exigeComanda={edicaoBloqueada}
+          fidelidadeAtiva={fidelidadeLigada}
           lojaId={lojaInfo?.id}
-          processando={acaoProcessando}
+          prefixoLoja={prefixoDaLoja}
+          processando={acaoEmAndamento}
+          products={products}
+          onFechar={fecharModal}
+          onIncluir={incluirProduto}
+          onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "incluir")}
         />
       )}
-      {modal === "novaVendaBalcao" && (
+      {janelaAtual === "novaVendaBalcao" && (
         <PdvNovaVenda
-          products={products}
-          categories={categories}
-          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
           caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
-          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
-          prefixoLoja={prefixoDaLoja}
+          caixaNumero={numeroCaixaTela}
+          categories={categories}
+          comandasRegistradas={comandasRegistradas}
+          contaDaComanda={contaDaComanda}
           lojaId={lojaInfo?.id}
-          processando={acaoProcessando}
+          operadorNome={nomeOperadorTela}
+          prefixoLoja={prefixoDaLoja}
+          processando={acaoEmAndamento}
+          products={products}
+          onAbrirAtalhos={() => definirAjudaVisivel(true)}
+          onAbrirPedidosAbertos={() => definirJanela(null)}
+          onAbrirPesagemComanda={temProdutoPorPeso ? () => definirJanela("pesagemComanda") : undefined}
           onCriar={criarNovaVendaCompleta}
           onFechar={fecharModal}
-          onAbrirPedidosAbertos={() => setModal(null)}
-          onAbrirAtalhos={() => setAjudaAberta(true)}
-          contaDaComanda={contaDaComanda}
-          comandasRegistradas={comandasRegistradas}
-          onAbrirPesagemComanda={temProdutoPorPeso ? () => setModal("pesagemComanda") : undefined}
         />
       )}
-      {modal === "pesagemComanda" && (
+      {janelaAtual === "pesagemComanda" && (
         <PdvPesagemComanda
-          products={products}
           categories={categories}
+          comandasRegistradas={comandasRegistradas}
+          contaDaComanda={contaDaComanda}
           lojaId={lojaInfo?.id}
           prefixoLoja={prefixoDaLoja}
-          processando={acaoProcessando}
-          contaDaComanda={contaDaComanda}
-          comandasRegistradas={comandasRegistradas}
+          processando={acaoEmAndamento}
+          products={products}
+          onFechar={fecharModal}
           onLancarNaComanda={lancarPesagemNaComanda}
           onReceberAgora={({ command, items }) => criarNovaVendaCompleta({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items, observacao: "", finalizarComo: "receber" })}
-          onFechar={fecharModal}
         />
       )}
-      {modal === "novaVenda" && (
+      {janelaAtual === "novaVenda" && (
         <ModalIncluirProduto
-          products={products}
-          onIncluir={criarVendaAvulsa}
-          onPesarProduto={(produto, { comanda }) => { setPesagemPendente({ produto, comanda, destino: "novaComanda" }); setModal("pesarProduto"); }}
-          onFechar={fecharModal}
-          exigeComanda
-          comandaInicial={comandaNovaVenda}
-          tituloPersonalizado="Nova comanda"
-          subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
           avisoComandaPersonalizado="Informe a comanda do cliente."
-          fidelidadeAtiva={false}
           clienteIdentificado={false}
-          prefixoLoja={prefixoDaLoja}
+          comandaInicial={comandaNovaVenda}
           comandasRegistradas={comandasRegistradas}
+          exigeComanda
+          fidelidadeAtiva={false}
           lojaId={lojaInfo?.id}
-          processando={acaoProcessando}
-        />
-      )}
-      {modal === "cliente" && contaSel && (
-        <ModalCliente
-          cliente={contaSel.cliente}
-          telefone={contaSel.telefone}
-          onSalvar={salvarCliente}
+          prefixoLoja={prefixoDaLoja}
+          processando={acaoEmAndamento}
+          products={products}
+          subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
+          tituloPersonalizado="Nova comanda"
           onFechar={fecharModal}
-          salvando={acaoProcessando}
+          onIncluir={criarVendaAvulsa}
+          onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "novaComanda")}
         />
       )}
-      {modal === "despachar" && despachoConta.despachaveis.length > 0 && (
+      {janelaAtual === "cliente" && contaAtual && (
+        <ModalCliente
+          cliente={contaAtual.cliente}
+          salvando={acaoEmAndamento}
+          telefone={contaAtual.telefone}
+          onFechar={fecharModal}
+          onSalvar={salvarCliente}
+        />
+      )}
+      {janelaAtual === "despachar" && despachoConta.despachaveis.length > 0 && (
         <PdvDespachar pedidos={despachoConta.despachaveis} notify={notify} onFechar={fecharModal} />
       )}
 
-      {modal === "juntar" && contaSel && (
+      {janelaAtual === "juntar" && contaAtual && (
         <ModalJuntarMesas
-          mesaAtual={contaSel.mesa}
-          comandasAtuais={contaSel.comandas || []}
-          totalAtual={contaSel.total}
           candidatas={mesasParaJuntar}
+          comandasAtuais={contaAtual.comandas || []}
+          mesaAtual={contaAtual.mesa}
+          processando={acaoEmAndamento}
+          totalAtual={contaAtual.total}
           onConfirmar={confirmarJuntada}
           onFechar={fecharModal}
-          processando={acaoProcessando}
         />
       )}
 
-      {modal === "transferir" && contaSel && (
+      {janelaAtual === "transferir" && contaAtual && (
         <ModalTransferirMesa
-          mesaAtual={contaSel.mesa}
+          mesaAtual={contaAtual.mesa}
           mesas={mesas}
           mesasOcupadas={mesasOcupadasNums}
+          processando={acaoEmAndamento}
           onConfirmar={confirmarTransferencia}
           onFechar={fecharModal}
-          processando={acaoProcessando}
         />
       )}
-      {modal === "separar" && contaSel && (
+      {janelaAtual === "separar" && contaAtual && (
         <ModalSepararItens
-          itens={itensParaSeparar}
+          itens={itensDaConta}
+          mesaAtual={contaAtual.mesa}
           mesas={mesas}
-          mesaAtual={contaSel.mesa}
           mesasOcupadas={mesasOcupadasNums}
+          processando={acaoEmAndamento}
           onConfirmar={confirmarSeparacao}
           onFechar={fecharModal}
-          processando={acaoProcessando}
         />
       )}
-      {excluirPendente && (
+      {itemParaExcluir && (
         <PdvExcluirItem
-          item={excluirPendente}
-          removendo={acaoProcessando}
-          onExcluir={() => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "excluirItem" }); }}
-          onFechar={() => setExcluirPendente(null)}
+          item={itemParaExcluir}
+          removendo={acaoEmAndamento}
+          onExcluir={() => pedirAutorizacaoSupervisor({ tipo: "excluirItem" })}
+          onFechar={() => definirItemParaExcluir(null)}
         />
       )}
-      {modal === "historico" && contaSel && (
+      {janelaAtual === "historico" && contaAtual && (
         <ModalHistoricoMesa
-          mesa={contaSel.mesa}
-          pedidos={historicoMesaPedidos}
+          mesa={contaAtual.mesa}
+          pedidos={pedidosDoHistorico}
           onFechar={fecharModal}
         />
       )}
-      {ajudaAberta && (
+      {ajudaVisivel && (
         <PdvAjuda
           contexto={{
             nomeLoja: lojaInfo?.nome,
             formasPagamento: formasAtivas,
-            fidelidadeAtiva: fidAtiva,
+            fidelidadeAtiva: fidelidadeLigada,
             pontosPorReal,
             valorPorPonto,
-            totalMesas: mesasPainel.length,
+            totalMesas: mesasDoPainel.length,
             taxaServico: taxaPct,
           }}
-          onFechar={() => setAjudaAberta(false)}
+          onFechar={() => definirAjudaVisivel(false)}
         />
       )}
-      {modal === "convenio" && contaSel && (
+      {janelaAtual === "convenio" && contaAtual && (
         <PdvVincularConvenio
-          telefoneInicial={contaSel.telefone}
-          nomeInicial={contaSel.cliente}
-          empresasConvenio={empresasConvenio}
           clientes={clientes}
+          empresasConvenio={empresasConvenio}
+          nomeInicial={contaAtual.cliente}
+          salvando={acaoEmAndamento}
+          telefoneInicial={contaAtual.telefone}
           onConfirmar={vincularClienteAoConvenio}
           onFechar={fecharModal}
-          salvando={acaoProcessando}
         />
       )}
-      {modal === "identificar" && contaSel && (
+      {janelaAtual === "identificar" && contaAtual && (
         <ModalIdentificarCliente
           clientes={clientesComPontos}
-          telefoneInicial={contaSel.telefone}
-          nomeInicial={contaSel.cliente}
+          nomeInicial={contaAtual.cliente}
           pontosPorReal={pontosPorReal}
+          salvando={acaoEmAndamento}
+          telefoneInicial={contaAtual.telefone}
           onConfirmar={identificarCliente}
           onFechar={fecharModal}
-          salvando={acaoProcessando}
         />
       )}
-      {modal === "dividir" && contaSel && (
+      {janelaAtual === "dividir" && contaAtual && (
         <PdvReceberDividido
-          mesa={contaSel.mesa || "Balcão"}
-          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
-          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
-          total={totalCobrar}
-          recebido={recebidoEfetivo}
-          itens={linhasDaDivisao(itensParaSeparar, demonstrativoSel.abertos, { taxaPct, taxaRemovida })}
+          mesa={contaAtual.mesa || "Balcão"}
+          operadorNome={nomeOperadorTela}
+          caixaNumero={numeroCaixaTela}
+          total={valorACobrar}
+          recebido={totalRecebido}
+          itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}
           formasPagamento={formasDoCaixa}
-          pagamentos={pagamentosSel}
+          pagamentos={pagamentosDaConta}
           onLancarPagamento={(lancamento) => {
             const { forma, valor } = lancamento;
             const parcela = parcelaDaDivisao(lancamento, {
-              itens: itensParaSeparar,
-              abertos: demonstrativoSel.abertos,
+              itens: itensDaConta,
+              abertos: demonstrativoAtual.abertos,
               id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             });
-            setPagamentosPorConta((cur) => ({ ...cur, [contaSel.key]: [...(cur[contaSel.key] || []), parcela] }));
+            setPagamentosPorConta((cur) => ({ ...cur, [contaAtual.key]: [...(cur[contaAtual.key] || []), parcela] }));
             notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
           }}
           onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
           onImprimirPreContaPorParte={imprimirPreContaPorParte}
           onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
-          onDeixarParteEmAberto={parcialDisponivel ? guardarParcelasEmAberto : () => { setModal(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); }}
+          onDeixarParteEmAberto={pagamentoParcialDisponivel ? guardarParcelasEmAberto : () => { definirJanela(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); }}
           onFechar={fecharModal}
         />
       )}
-      {modal === "observacoes" && contaSel && (
+      {janelaAtual === "observacoes" && contaAtual && (
         <ModalObservacoes
-          mesa={contaSel.mesa}
+          mesa={contaAtual.mesa}
           obsItens={obsItens}
-          valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaSel))}
+          valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaAtual))}
           onSalvar={(texto) => {
-            salvarObsInterna(lojaInfo?.id, refObsConta(contaSel), texto);
+            salvarObsInterna(lojaInfo?.id, refObsConta(contaAtual), texto);
             notify("success", "Observação interna salva.");
-            setModal(null);
+            definirJanela(null);
           }}
           onFechar={fecharModal}
         />
       )}
 
       <PdvPaletaFuncoes
-        aberta={paletaAberta}
+        aberta={paletaVisivel}
+        atalho={teclaDaPaleta}
         funcoes={funcoesPdv}
-        atalho={atalhoFuncoes}
-        onAtalhoChange={(tecla) => { if (salvarAtalhoFuncoes(tecla)) { setAtalhoFuncoes(tecla); notify("success", `Atalho da paleta: tecla "${tecla.toUpperCase()}".`); } }}
-        onFechar={() => setPaletaAberta(false)}
-        onExecutar={(f) => { setPaletaAberta(false); f.executar(); }}
+        onAtalhoChange={(tecla) => { if (salvarAtalhoFuncoes(tecla)) { definirTeclaDaPaleta(tecla); notify("success", `Atalho da paleta: tecla "${tecla.toUpperCase()}".`); } }}
         onBloqueada={(txt) => notify("error", txt)}
+        onExecutar={(f) => { definirPaletaVisivel(false); f.executar(); }}
+        onFechar={() => definirPaletaVisivel(false)}
       />
-      {ajusteModal === "desconto" && (
+      {ajusteAberto === "desconto" && (
         <PdvDesconto
-          mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
-          itens={itensParaSeparar}
-          subtotal={subtotalSel}
-          taxaValor={taxaValorSel}
-          acrescimo={acrescimoSel}
-          descontoAtual={descontoManualSel}
-          motivoAtual={motivoAjusteSel}
+          acrescimo={acrescimoDaConta}
+          cupom={cupomDaConta}
+          descontoAtual={descontoDaConta}
+          itens={itensDaConta}
           limite={parametrosCaixa.desconto}
-          cupom={cupomSel}
-          totalAntes={totalCobrar}
-          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("desconto", v, motivo); setAjusteModal(null); }}
-          onRemover={() => { patchAjuste({ desconto: 0 }); setAjusteModal(null); }}
-          onFechar={() => setAjusteModal(null)}
-          onPedirAutorizacaoSupervisor={(valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
-        />
-      )}
-      {ajusteModal === "acrescimo" && (
-        <PdvAcrescimo
-          mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
-          itens={itensParaSeparar}
-          pessoas={contaSel?.pessoas || 0}
-          subtotal={subtotalSel}
-          taxaValor={taxaValorSel}
-          descontoManual={descontoManualSel}
-          acrescimoAtual={acrescimoSel}
+          mesa={contaAtual?.mesa || "Balcão"}
           motivoAtual={motivoAjusteSel}
-          limite={parametrosCaixa.acrescimo}
-          cupom={cupomSel}
-          totalAntes={totalCobrar}
-          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("acrescimo", v, motivo); setAjusteModal(null); }}
-          onRemover={() => { patchAjuste({ acrescimo: 0 }); setAjusteModal(null); }}
-          onFechar={() => setAjusteModal(null)}
-          onPedirAutorizacaoSupervisor={(valor, motivo) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "ajuste", valor, motivo }); }}
+          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
+          subtotal={subtotalDaConta}
+          taxaValor={valorTaxaServico}
+          totalAntes={valorACobrar}
+          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("desconto", v, motivo); definirAjusteAberto(null); }}
+          onFechar={() => definirAjusteAberto(null)}
+          onPedirAutorizacaoSupervisor={(valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo })}
+          onRemover={() => { patchAjuste({ desconto: 0 }); definirAjusteAberto(null); }}
         />
       )}
-      {ajusteModal === "cupom" && (
+      {ajusteAberto === "acrescimo" && (
+        <PdvAcrescimo
+          acrescimoAtual={acrescimoDaConta}
+          cupom={cupomDaConta}
+          descontoManual={descontoDaConta}
+          itens={itensDaConta}
+          limite={parametrosCaixa.acrescimo}
+          mesa={contaAtual?.mesa || "Balcão"}
+          motivoAtual={motivoAjusteSel}
+          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
+          pessoas={contaAtual?.pessoas || 0}
+          subtotal={subtotalDaConta}
+          taxaValor={valorTaxaServico}
+          totalAntes={valorACobrar}
+          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("acrescimo", v, motivo); definirAjusteAberto(null); }}
+          onFechar={() => definirAjusteAberto(null)}
+          onPedirAutorizacaoSupervisor={(valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo })}
+          onRemover={() => { patchAjuste({ acrescimo: 0 }); definirAjusteAberto(null); }}
+        />
+      )}
+      {ajusteAberto === "cupom" && (
         <PdvCupom
-          mesa={contaSel?.mesa || "Balcão"}
-          pedidoRef={rotuloPedidosDaConta(pedidosSel)}
-          statusUi={cupomStatusUi}
-          totalSemCupom={totalSel}
-          cupomAtual={cupomSel}
+          cupomAtual={cupomDaConta}
+          mesa={contaAtual?.mesa || "Balcão"}
+          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
           processando={cupomProcessando}
+          statusUi={cupomStatusUi}
+          totalSemCupom={totalDaConta}
+          onAplicar={(v) => aplicarCupom(v, () => definirAjusteAberto(null))}
+          onFechar={() => definirAjusteAberto(null)}
+          onRemover={() => { removerCupom(); definirAjusteAberto(null); }}
           onValidar={prevalidarCupomDigitado}
-          onAplicar={(v) => aplicarCupom(v, () => setAjusteModal(null))}
-          onRemover={() => { removerCupom(); setAjusteModal(null); }}
-          onFechar={() => setAjusteModal(null)}
         />
       )}
       {sangriaModal && (
         <PdvSangria
-          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
-          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
+          caixaNumero={numeroCaixaTela}
           dinheiroNaGaveta={resumoCaixaSangria.esperadoEmDinheiro}
           fundoCaixa={caixaAberto?.valorAbertura || 0}
+          operadorNome={nomeOperadorTela}
           sangriasHojeQtd={sangriasHojeMovs.length}
           sangriasHojeTotal={resumoCaixaSangria.sangrias}
           sangriasHojeUltimaHora={sangriasHojeUltimaHora}
-          onConfirmar={(valor, motivo, observacao) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "sangria", valor, motivo, observacao }); }}
+          onConfirmar={(valor, motivo, observacao) => pedirAutorizacaoSupervisor({ tipo: "sangria", valor, motivo, observacao })}
           onFechar={() => setSangriaModal(false)}
         />
       )}
       {fechamentoModal && (
         <PdvFechamentoCaixa
-          caixaNumero={caixaAberto?.id != null ? String(caixaAberto.id).slice(-2).padStart(2, "0") : ""}
-          operadorNome={operadorCaixaAtual?.nome || currentUser?.name || ""}
           abertoEmISO={caixaAberto?.abertoEmISO}
-          fundoCaixa={caixaAberto?.valorAbertura || 0}
+          caixaNumero={numeroCaixaTela}
           formasPagamento={formasAtivas}
+          fundoCaixa={caixaAberto?.valorAbertura || 0}
+          operadorNome={nomeOperadorTela}
           pendencias={pendenciasFechamento}
           processando={autorizacaoProcessando}
-          onEncerrar={(informados, cedulasDinheiro) => { setAutorizacaoErro(""); setAutorizacaoPendente({ tipo: "fecharCaixa", informados, cedulasDinheiro }); }}
+          onEncerrar={(informados, cedulasDinheiro) => pedirAutorizacaoSupervisor({ tipo: "fecharCaixa", informados, cedulasDinheiro })}
           onFechar={() => setFechamentoModal(false)}
         />
       )}
       {fitaFechamentoModal && (
         <PdvFitaFechamentoCaixa
-          relatorio={fitaFechamentoModal.relatorio}
           meta={fitaFechamentoModal.meta}
+          relatorio={fitaFechamentoModal.relatorio}
           onFechar={() => setFitaFechamentoModal(null)}
           onImprimir={confirmarImpressaoFitaFechamento}
         />
       )}
       {autorizacaoPendente && (
         <PdvSenhaSupervisor
-          titulo="Autorização do supervisor"
-          descricao={autorizacaoPendente.tipo === "cancelarConta"
-            ? `Cancelar a conta ${autorizacaoPendente.titulo} (${autorizacaoPendente.motivo}) exige o PIN de um supervisor.`
-            : autorizacaoPendente.tipo === "excluirItem"
-            ? "Cancelar este item exige o PIN de um supervisor."
-            : autorizacaoPendente.tipo === "estornoPagamento"
-              ? "Estornar este pagamento exige o PIN de um supervisor."
-              : autorizacaoPendente.tipo === "sangria"
-                ? "Sangria de caixa exige o PIN de um supervisor."
-                : autorizacaoPendente.tipo === "fecharCaixa"
-                  ? "Encerrar o caixa exige o PIN de um supervisor."
-                  : "Valor acima do limite — exige o PIN de um supervisor."}
+          descricao={descricaoDaAutorizacao(autorizacaoPendente)}
           erro={autorizacaoErro}
           processando={autorizacaoProcessando}
+          titulo="Autorização do supervisor"
           onConfirmar={confirmarAutorizacaoSupervisor}
           onFechar={() => { setAutorizacaoPendente(null); setAutorizacaoErro(""); }}
         />
       )}
 
-      {sucesso && (
+      {vendaConcluida && (
         <PdvVendaConcluida
-          venda={sucesso}
-          notaJaNaJanela={notaJaMostradaNoModal}
+          aoImprimir={(modelo) => imprimirComprovanteAuto(vendaConcluida, modelo)}
           aoImprimirNota={imprimirNotaFiscal}
-          aoImprimir={(modelo) => imprimirComprovanteAuto(sucesso, modelo)}
           aoVoltar={() => setSucesso(null)}
+          notaJaNaJanela={notaJaMostradaNoModal}
+          venda={vendaConcluida}
         />
       )}
 
-      {modal === "parcial" && contaSel && (
+      {janelaAtual === "parcial" && contaAtual && (
         <PdvPagamentoParcial
-          titulo={contaSel.mesa || contaSel.comandas?.[0] || ""}
-          demonstrativo={demonstrativoSel}
-          subtotal={subtotalSel}
-          totalSemEntrega={Math.max(0, totalCobrar - taxaEntregaSel)}
-          total={totalCobrar}
-          restante={Math.round(restanteSel * 100) / 100}
+          demonstrativo={demonstrativoAtual}
           formasPagamento={formasDoCaixa}
+          restante={Math.round(restanteDaConta * 100) / 100}
+          subtotal={subtotalDaConta}
+          titulo={contaAtual.mesa || contaAtual.comandas?.[0] || ""}
+          total={valorACobrar}
+          totalSemEntrega={Math.max(0, valorACobrar - taxaEntregaDaConta)}
           onConfirmar={confirmarPagamentoParcial}
           onFechar={fecharModal}
         />
@@ -2527,8 +2732,8 @@ export default function CashierPdv({
 
       {preContaPreview && (
         <PdvPreContaModal
-          titulo={preContaPreview.titulo}
           corpoHtml={preContaPreview.corpoHtml}
+          titulo={preContaPreview.titulo}
           onFechar={() => setPreContaPreview(null)}
           onImprimir={confirmarImpressaoPreConta}
         />
@@ -2540,9 +2745,9 @@ export default function CashierPdv({
           numero={emissaoFiscalModal.numero}
           passos={emissaoFiscalModal.passos}
           resultado={emissaoFiscalModal.resultado}
-          onVisualizar={visualizarNotaFiscal}
-          onSalvar={salvarNotaFiscal}
           onFechar={() => setEmissaoFiscalModal(null)}
+          onSalvar={salvarNotaFiscal}
+          onVisualizar={visualizarNotaFiscal}
         />
       )}
     </div>

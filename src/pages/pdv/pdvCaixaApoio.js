@@ -1,7 +1,17 @@
 // Peças da tela do caixa que não dependem de React nem do estado: anotação interna da conta,
 // regras de quantidade dos itens e os dados que a divisão da conta recebe.
-import { abertoPorLinha, itensDaDivisao } from "../../lib/contaParcial";
-import { ehMesaBalcao, itemPorPeso } from "./pdvHelpers";
+
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  abertoPorLinha,
+  itensDaDivisao,
+} from "../../lib/contaParcial";
+
+// Módulos do PDV
+import {
+  ehMesaBalcao,
+  itemPorPeso,
+} from "./pdvHelpers";
 
 // ── Anotação interna (fica só neste aparelho) ───────────────────────
 

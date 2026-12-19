@@ -1,7 +1,33 @@
-import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Scale, Search, Trash2, UserRound } from "lucide-react";
+// Pacotes externos
+import {
+  ArrowLeftRight,
+  Ban,
+  Bike,
+  Combine,
+  HandCoins,
+  Minus,
+  Pencil,
+  Plus,
+  Scale,
+  Search,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import { mascaraTelefone } from "../../lib/masks";
-import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
-import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from "./pdvHelpers";
+import {
+  rotuloNumeroPedido,
+  rotuloComanda,
+} from "../../lib/numeroPedido";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  itemPorPeso,
+  rotuloQuantidade,
+  tempoAbertoISO,
+} from "./pdvHelpers";
 
 /**
  * Coluna central "venda selecionada" (mockup enviado pelo usuário, 04/12/2026):
@@ -307,12 +333,12 @@ export default function PdvVendaCentro({
                 {g.itens.map((it) => (
                   <LinhaDoItem
                     key={it.key}
-                    item={it}
-                    podeEditar={edicaoAtiva && !conta.multiPagamento}
-                    destacado={ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index}
-                    emFoco={it.key === itemFocoKey}
                     aoAlterarQtd={onAlterarQtd}
                     aoRemover={onRemoverItem}
+                    destacado={ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index}
+                    emFoco={it.key === itemFocoKey}
+                    item={it}
+                    podeEditar={edicaoAtiva && !conta.multiPagamento}
                   />
                 ))}
                 {g.itens.length === 0 && (

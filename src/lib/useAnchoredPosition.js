@@ -1,64 +1,94 @@
 import { useCallback, useEffect, useState } from "react";
 
-// Posição do popover ancorado ao botão-gatilho (desktop/tablet, >=640px —
-// mesmo breakpoint `sm:` já usado no resto do projeto) — computada via
-// getBoundingClientRect() e recalculada em resize/orientationchange/scroll
-// (qualquer ancestral rolável, não só a página — listener em capture),
-// com colisão: alinha a borda direita do popover à do botão por padrão,
-// desloca pra caber na tela; abre pra cima quando não há espaço suficiente
-// abaixo. Abaixo de 640px devolve `pos: null` — quem usa o hook decide
-// renderizar em modo "sheet" (mobile) nesse caso.
+// Popover ancorado ao botão que o abre (desktop e tablet, a partir de 640px,
+// o mesmo breakpoint `sm:` do resto do projeto).
+//
+// A posição sai de getBoundingClientRect() e é refeita em resize,
+// orientationchange e scroll (de qualquer ancestral rolável, não só da página:
+// o listener de scroll usa capture). Há tratamento de colisão: a borda direita
+// do popover acompanha a do botão e, se não couber, ele é deslocado para dentro
+// da tela; sem espaço suficiente abaixo, ele abre para cima.
+//
+// Abaixo de 640px o hook devolve `pos: null`: quem o usa decide renderizar em
+// modo "sheet" (celular) nesse caso.
+
+const CONSULTA_DESKTOP = "(min-width: 640px)";
+// Altura mínima/máxima do popover e espaço abaixo que já justifica abrir para baixo.
+const ALTURA_MINIMA_PX = 200;
+const ALTURA_MAXIMA_PX = 600;
+const ESPACO_CONFORTAVEL_ABAIXO_PX = 240;
+
+const limitarAltura = (espaco) => Math.max(ALTURA_MINIMA_PX, Math.min(ALTURA_MAXIMA_PX, espaco));
+
+// Calcula { top, left, width, maxHeight } para o retângulo do gatilho.
+function posicionarPopover(gatilho, { gap, margin, width }) {
+  const larguraTela = window.innerWidth;
+  const alturaTela = window.innerHeight;
+  const largura = Math.min(width, larguraTela - margin * 2);
+
+  // Alinha a borda direita ao gatilho e, se sair da tela, empurra para dentro.
+  let left = gatilho.right - largura;
+  if (left < margin) left = margin;
+  if (left + largura > larguraTela - margin) left = larguraTela - margin - largura;
+
+  const espacoAbaixo = alturaTela - gatilho.bottom - gap - margin;
+  const espacoAcima = gatilho.top - gap - margin;
+  const abreParaBaixo = espacoAbaixo >= ESPACO_CONFORTAVEL_ABAIXO_PX || espacoAbaixo >= espacoAcima;
+
+  if (abreParaBaixo) {
+    return { top: gatilho.bottom + gap, left, width: largura, maxHeight: limitarAltura(espacoAbaixo) };
+  }
+  const maxHeight = limitarAltura(espacoAcima);
+  return { top: Math.max(margin, gatilho.top - gap - maxHeight), left, width: largura, maxHeight };
+}
+
 export function useAnchoredPosition(anchorRef, ativo, { gap = 8, margin = 16, width = 384 } = {}) {
-  const [ehDesktop, setEhDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches);
+  const [ehDesktop, setEhDesktop] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(CONSULTA_DESKTOP).matches,
+  );
   const [pos, setPos] = useState(null);
 
+  // Acompanha o breakpoint desktop/celular.
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 640px)");
-    const atualizar = () => setEhDesktop(mq.matches);
-    atualizar();
-    mq.addEventListener("change", atualizar);
-    return () => mq.removeEventListener("change", atualizar);
+    const consulta = window.matchMedia(CONSULTA_DESKTOP);
+    const sincronizar = () => setEhDesktop(consulta.matches);
+    sincronizar();
+    consulta.addEventListener("change", sincronizar);
+    return () => consulta.removeEventListener("change", sincronizar);
   }, []);
 
   const calcular = useCallback(() => {
     if (!anchorRef.current) return;
-    const a = anchorRef.current.getBoundingClientRect();
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const larguraReal = Math.min(width, vw - margin * 2);
-
-    let left = a.right - larguraReal;
-    if (left < margin) left = margin;
-    if (left + larguraReal > vw - margin) left = vw - margin - larguraReal;
-
-    const espacoAbaixo = vh - a.bottom - gap - margin;
-    const espacoAcima = a.top - gap - margin;
-    let top, maxHeight;
-    if (espacoAbaixo >= 240 || espacoAbaixo >= espacoAcima) {
-      top = a.bottom + gap;
-      maxHeight = Math.max(200, Math.min(600, espacoAbaixo));
-    } else {
-      maxHeight = Math.max(200, Math.min(600, espacoAcima));
-      top = Math.max(margin, a.top - gap - maxHeight);
-    }
-    setPos({ top, left, width: larguraReal, maxHeight });
+    setPos(posicionarPopover(anchorRef.current.getBoundingClientRect(), { gap, margin, width }));
   }, [anchorRef, gap, margin, width]);
 
+  // Enquanto aberto no desktop, recalcula a cada evento que possa mover o gatilho.
   useEffect(() => {
-    // queueMicrotask: evita que este setPos(null) seja considerado
-    // "síncrono dentro do efeito" (mesmo idiom já usado em
-    // NotificationSettings.jsx/recarregarStatus).
-    if (!ativo || !ehDesktop) { queueMicrotask(() => setPos(null)); return; }
+    // O queueMicrotask evita que este setPos(null) seja tratado como "síncrono
+    // dentro do efeito" (mesmo idioma de NotificationSettings.jsx, em
+    // recarregarStatus).
+    if (!ativo || !ehDesktop) {
+      queueMicrotask(() => setPos(null));
+      return;
+    }
     calcular();
-    let raf = 0;
-    const onRecalcular = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; calcular(); }); };
-    window.addEventListener("resize", onRecalcular);
-    window.addEventListener("orientationchange", onRecalcular);
-    window.addEventListener("scroll", onRecalcular, { passive: true, capture: true });
+
+    let quadro = 0;
+    const recalcular = () => {
+      if (quadro) return;
+      quadro = requestAnimationFrame(() => {
+        quadro = 0;
+        calcular();
+      });
+    };
+    window.addEventListener("resize", recalcular);
+    window.addEventListener("orientationchange", recalcular);
+    window.addEventListener("scroll", recalcular, { passive: true, capture: true });
     return () => {
-      window.removeEventListener("resize", onRecalcular);
-      window.removeEventListener("orientationchange", onRecalcular);
-      window.removeEventListener("scroll", onRecalcular, { capture: true });
-      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", recalcular);
+      window.removeEventListener("orientationchange", recalcular);
+      window.removeEventListener("scroll", recalcular, { capture: true });
+      if (quadro) cancelAnimationFrame(quadro);
     };
   }, [ativo, ehDesktop, calcular]);
 

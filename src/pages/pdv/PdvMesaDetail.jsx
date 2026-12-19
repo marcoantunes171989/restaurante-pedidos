@@ -1,3 +1,4 @@
+// Pacotes externos
 import { Users } from "lucide-react";
 
 const SEPARADOR = "border-[var(--pp-border)]";

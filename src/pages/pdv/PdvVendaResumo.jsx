@@ -1,6 +1,11 @@
+// Pacotes externos
 import { Printer } from "lucide-react";
-import { formatCurrency } from "./pdvHelpers";
+
+// Bibliotecas, hooks e componentes compartilhados
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
+
+// Módulos do PDV
+import { formatCurrency } from "./pdvHelpers";
 
 /**
  * Coluna direita "resumo e pagamento" (mockup enviado pelo usuário, 04/12/2026):
@@ -105,11 +110,11 @@ export default function PdvVendaResumo({
         <div className="mt-2.5">
           <CampoDocumentoFiscal
             id="pdv-cpf-nota"
-            testId="campo-cpf-nota"
             label="CPF/CNPJ na NFC-e (opcional)"
+            labelClassName="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]"
+            testId="campo-cpf-nota"
             value={cpfNota}
             onChange={onCpfChange}
-            labelClassName="mb-0.5 block text-[10px] font-semibold text-[var(--pp-text-muted)]"
             className="h-9 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
         </div>

@@ -10,9 +10,10 @@
 //   { acao: "transmitir_contingencia", documentoId } → envia a nota off-line
 //   { acao: "pendentes_contingencia", lojaId }    → fila de notas off-line
 //   { acao: "xml", documentoId }                  → XML guardado (consulta/download)
-//   { acao: "conferir", documentoId } → confere a nota na base nacional da SEFAZ (só lê; grava no histórico)
-//   { acao: "inutilizar", documentoId, motivo } → inutiliza/descarta número que nunca foi autorizado (consulta a SEFAZ antes; protocolo onde o serviço existe)
-//   { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo, alteracoes, transmitir } → manutenção fiscal (admin da loja)
+//   { acao: "conferir", documentoId }             → compara a nota com a base nacional da SEFAZ (só leitura; registra no histórico)
+//   { acao: "inutilizar", documentoId, motivo }   → descarta um número que nunca foi autorizado (antes consulta a SEFAZ; há protocolo onde o serviço existe)
+//   { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo, alteracoes, transmitir }
+//                                                 → manutenção fiscal (administrador da loja)
 //   { acao: "enviar_email_xml", ids:[documentoId...], destinatario } → envia XML(s) guardado(s) por e-mail, em anexo
 //
 //  Permissões conferidas no banco com o TOKEN DO USUÁRIO:
@@ -266,11 +267,23 @@ export function criarDeps(token) {
     // 206: parâmetros da NFC-e de entrega da loja (falha → desligado, e a nota de entrega não é montada).
     entregaNfce: async (lojaId) => { try { const r = await doServidor("app_fiscal_entrega_nfce_servidor", { p_loja_id: lojaId }); return r?.ok ? r.entrega_nfce : null; } catch { return null; } },
     salvarDados: (p) => doServidor("app_fiscal_documento_salvar_dados", { p_documento_id: p.documentoId, p_chave: p.chave, p_dados: p.dados }),
-    // 193: manutenção fiscal. O usuário logado vem do banco com o TOKEN dele; a gravação (com log) é só do servidor.
-    usuarioAtual: async () => { try { return await rpc("app_fiscal_usuario_atual", {}, token); } catch { return null; } },
+    // Manutenção fiscal (migration 193): quem está logado é lido do banco com o TOKEN
+    // dele; a gravação (com registro no histórico) é feita só pelo servidor.
+    usuarioAtual: async () => {
+      try {
+        return await rpc("app_fiscal_usuario_atual", {}, token);
+      } catch {
+        return null;
+      }
+    },
     salvarManutencao: (p) => doServidor("app_fiscal_documento_manutencao_salvar", {
-      p_documento_id: p.documentoId, p_dados: p.dados, p_usuario_id: p.usuario?.id ?? null, p_usuario_nome: p.usuario?.nome ?? null,
-      p_usuario_email: p.usuario?.email ?? null, p_motivo: p.motivo, p_alteracoes: p.alteracoes,
+      p_documento_id: p.documentoId,
+      p_dados: p.dados,
+      p_usuario_id: p.usuario?.id ?? null,
+      p_usuario_nome: p.usuario?.nome ?? null,
+      p_usuario_email: p.usuario?.email ?? null,
+      p_motivo: p.motivo,
+      p_alteracoes: p.alteracoes,
     }),
     // 197: inutilização / número não usado (com o protocolo da SEFAZ onde o serviço existe).
     registrarInutilizacao: (p) => doServidor("app_fiscal_inutilizacao_registrar", {
@@ -287,8 +300,12 @@ export function criarDeps(token) {
       ? doServidor("app_fiscal_producao_primeira_nota_modelo", { p_loja_id: lojaId, p_modelo: 55 })
       : doServidor("app_fiscal_producao_primeira_nota", { p_loja_id: lojaId })),
     limitePrimeiraNota: Number(process.env.FISCAL_PRIMEIRA_NOTA_LIMITE) > 0 ? Number(process.env.FISCAL_PRIMEIRA_NOTA_LIMITE) : 30,
-    // 192: grava a data-hora de emissão renovada no reenvio (a consulta posterior recompõe o MESMO XML transmitido).
-    renovarDhEmissao: (p) => doServidor("app_fiscal_documento_renovar_dh_emissao", { p_documento_id: p.documentoId, p_dh_emi: p.dhEmi }),
+    // Reenvio (migration 192): guarda a nova data-hora de emissão, para que a consulta
+    // seguinte remonte exatamente o mesmo XML que foi transmitido.
+    renovarDhEmissao: (p) => doServidor("app_fiscal_documento_renovar_dh_emissao", {
+      p_documento_id: p.documentoId,
+      p_dh_emi: p.dhEmi,
+    }),
     pendentes: (lojaId) => doServidor("app_fiscal_contingencia_pendentes", { p_loja_id: lojaId, p_limite: 50 }),
     timeoutMs: 30000,
     // Cadeia ICP-Brasil das SEFAZ (ausente do armazenamento padrão do Node).

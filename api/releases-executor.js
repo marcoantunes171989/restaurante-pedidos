@@ -33,10 +33,15 @@ const ALLOWED_METHODS = "POST";
 const STALE_VALIDATING_MS = 2 * 60 * 1000;
 const EXECUTOR_SECRET_MIN_BYTES = 32;
 
+// Respostas sempre em JSON e sem cache.
+const RESPONSE_HEADERS = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
 function json(res, status, body) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  RESPONSE_HEADERS.forEach(([name, value]) => res.setHeader(name, value));
   res.end(JSON.stringify(body));
 }
 
@@ -76,13 +81,14 @@ function checkAuth(req) {
 
 // Grava VALIDATING -> DISPATCHED.
 async function persistDispatched(release, execResult) {
+  const githubRun = {
+    github_run_id: execResult.githubRunId ?? null,
+    github_run_url: execResult.githubRunUrl || null,
+  };
   const transitioned = await transitionRelease(release.id, {
     fromStatuses: ["VALIDATING"],
     status: "DISPATCHED",
-    extra: {
-      github_run_id: execResult.githubRunId ?? null,
-      github_run_url: execResult.githubRunUrl || null,
-    },
+    extra: githubRun,
     event: {
       statusFrom: "VALIDATING",
       source: "executor",
@@ -193,7 +199,7 @@ async function runExecutorCycle(res) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
+  if (req.method !== ALLOWED_METHODS) {
     res.setHeader("Allow", ALLOWED_METHODS);
     return json(res, 405, { error: "method_not_allowed" });
   }

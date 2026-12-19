@@ -1,14 +1,51 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Scale, Settings } from "lucide-react";
-import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
-import { MOTIVOS_PESO, VELOCIDADES_TOLEDO, calcularPrato, formatarKg, interpretarRespostaToledo } from "../../lib/balanca/protocoloToledo";
+// Pacotes externos
 import {
-  MENSAGENS_PORTA, abrirTransporte, definirPesoSimulado, descreverPorta, escolherPortaWebSerial, lerConfigBalanca, lerPesoEstavel,
-  pedidosAoEmulador, portaAutorizadaWebSerial, salvarConfigBalanca, simulacaoPermitida, webSerialDisponivel,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Scale,
+  Settings,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  MOTIVOS_PESO,
+  VELOCIDADES_TOLEDO,
+  calcularPrato,
+  formatarKg,
+  interpretarRespostaToledo,
+} from "../../lib/balanca/protocoloToledo";
+import {
+  MENSAGENS_PORTA,
+  abrirTransporte,
+  definirPesoSimulado,
+  descreverPorta,
+  escolherPortaWebSerial,
+  lerConfigBalanca,
+  lerPesoEstavel,
+  pedidosAoEmulador,
+  portaAutorizadaWebSerial,
+  salvarConfigBalanca,
+  simulacaoPermitida,
+  webSerialDisponivel,
 } from "../../lib/balanca/conexaoBalanca";
 import {
-  INTERVALO_LEITURA_MS, avancarPesagem, estadoInicialPesagem, marcarBalancaVazia, marcarPratoLancado,
+  INTERVALO_LEITURA_MS,
+  avancarPesagem,
+  estadoInicialPesagem,
+  marcarBalancaVazia,
+  marcarPratoLancado,
 } from "../../lib/balanca/pesagemAutomatica";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  produtoPorPeso,
+} from "./pdvHelpers";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Pesar prato (Ctrl+B) — comida por quilo com balança Toledo Prix ligada
@@ -197,17 +234,17 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   // Teclas: Esc fecha; 1–9 escolhem o produto; Enter lança (ou pesa de novo no manual).
   // Fase de captura + stopPropagation: não chegam à tela de trás (Nova venda / PDV).
   useEffect(() => {
-    function onKey(e) {
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onFechar?.(); return; }
-      if (tela !== "pesar" || e.target?.tagName === "INPUT" || e.target?.tagName === "SELECT") return;
-      if (etapa === "produto" && /^[1-9]$/.test(e.key)) {
-        const p = produtosPeso[Number(e.key) - 1];
-        if (p) { e.preventDefault(); e.stopPropagation(); escolherProduto(p); }
+    function onKey(evento) {
+      if (evento.key === "Escape") { evento.preventDefault(); evento.stopPropagation(); onFechar?.(); return; }
+      if (tela !== "pesar" || evento.target?.tagName === "INPUT" || evento.target?.tagName === "SELECT") return;
+      if (etapa === "produto" && /^[1-9]$/.test(evento.key)) {
+        const p = produtosPeso[Number(evento.key) - 1];
+        if (p) { evento.preventDefault(); evento.stopPropagation(); escolherProduto(p); }
         return;
       }
-      if (e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
+      if (evento.key === "Enter") {
+        evento.preventDefault();
+        evento.stopPropagation();
         if (etapa === "produto") { if (produto) escolherProduto(produto); return; }
         if (podeLancarAgora) lancarAgora();
         else if (!auto && leitura.estado !== "lendo") pesar();
@@ -287,7 +324,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         aria-label="Pesar prato"
         data-testid="modal-pesar-prato"
         data-fase={tela === "pesar" ? (etapa === "produto" ? "produto" : auto ? (envio || st.fase) : leitura.estado) : "config"}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(evento) => evento.stopPropagation()}
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
@@ -322,7 +359,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               <div className="flex flex-wrap items-center gap-1.5">
                 <label className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--pp-text)]">
                   Peso do prato
-                  <input value={simulado} onChange={(e) => setSimulado(e.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
+                  <input value={simulado} onChange={(evento) => setSimulado(evento.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
                     className="h-9 w-24 rounded-lg border border-[var(--pp-border)] px-2 text-right tabular-nums" /> kg
                 </label>
                 <button type="button" onClick={colocarPratoSimulado} className={botaoSim} data-testid="sim-colocar">Colocar prato</button>
@@ -380,27 +417,27 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                 <label className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-[13px] font-semibold text-[var(--pp-text)]">Usar balança neste computador</span>
-                  <input type="checkbox" checked={config.ativa} onChange={(e) => salvar({ ativa: e.target.checked })} className="h-5 w-5 accent-[#012E46]" data-testid="balanca-ativa" />
+                  <input checked={config.ativa} type="checkbox" onChange={(evento) => salvar({ ativa: evento.target.checked })} className="h-5 w-5 accent-[#012E46]" data-testid="balanca-ativa" />
                 </label>
                 <label className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold text-[var(--pp-text)]">Lançar sozinho quando o peso parar</span>
                     <span className="block text-[11px] text-[var(--pp-text-muted)]">Desligado: você confere e aperta Enter.</span>
                   </span>
-                  <input type="checkbox" checked={auto} onChange={(e) => salvar({ autoLancar: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#012E46]" data-testid="balanca-auto" />
+                  <input checked={auto} type="checkbox" onChange={(evento) => salvar({ autoLancar: evento.target.checked })} className="h-5 w-5 shrink-0 accent-[#012E46]" data-testid="balanca-auto" />
                 </label>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className={rotulo} htmlFor="balanca-conexao">Como a balança se conecta</label>
-                <select id="balanca-conexao" value={config.conexao} onChange={(e) => salvar({ conexao: e.target.value })} className={caixaInput}>
+                <select id="balanca-conexao" value={config.conexao} onChange={(evento) => salvar({ conexao: evento.target.value })} className={caixaInput}>
                   {CONEXOES.filter((c) => c.id !== "simulada" || podeSimular).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
               </div>
               {config.conexao !== "simulada" && (
                 <div>
                   <label className={rotulo} htmlFor="balanca-velocidade">Velocidade</label>
-                  <select id="balanca-velocidade" value={config.velocidade} onChange={(e) => salvar({ velocidade: Number(e.target.value) })} className={caixaInput}>
+                  <select id="balanca-velocidade" value={config.velocidade} onChange={(evento) => salvar({ velocidade: Number(evento.target.value) })} className={caixaInput}>
                     {VELOCIDADES_TOLEDO.map((v) => <option key={v} value={v}>{v}{v === 2400 ? " (padrão)" : ""}</option>)}
                   </select>
                 </div>
@@ -409,7 +446,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               {config.conexao === "qz" && (
                 <div>
                   <label className={rotulo} htmlFor="balanca-porta">Porta da balança</label>
-                  <input id="balanca-porta" value={config.porta} onChange={(e) => salvar({ porta: e.target.value.toUpperCase().trim() })} placeholder="COM3" className={caixaInput} />
+                  <input id="balanca-porta" placeholder="COM3" value={config.porta} onChange={(evento) => salvar({ porta: evento.target.value.toUpperCase().trim() })} className={caixaInput} />
                   <p className="mt-0.5 hidden text-[11px] text-[var(--pp-text-muted)] sm:block">Windows: Gerenciador de Dispositivos → Portas (COM).</p>
                 </div>
               )}

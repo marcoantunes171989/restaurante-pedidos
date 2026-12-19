@@ -1,8 +1,22 @@
 // Cálculos do caixa que não dependem da tela: fidelidade, convênio, impressoras,
 // indicadores do painel e pequenos ajudantes de estado por conta.
-import { ehPedidoExterno, numeroMesaDe } from "./pdvHelpers";
-import { reaisDosPontos, pontosDaVenda, pontosDoCliente } from "../../lib/fidelidade";
-import { taxaEntregaDoPedido, totalDoPedido } from "../../lib/parametrosCaixa";
+
+// Bibliotecas, hooks e componentes compartilhados
+import {
+  reaisDosPontos,
+  pontosDaVenda,
+  pontosDoCliente,
+} from "../../lib/fidelidade";
+import {
+  taxaEntregaDoPedido,
+  totalDoPedido,
+} from "../../lib/parametrosCaixa";
+
+// Módulos do PDV
+import {
+  ehPedidoExterno,
+  numeroMesaDe,
+} from "./pdvHelpers";
 
 const soDigitos = (valor) => String(valor || "").replace(/\D/g, "");
 

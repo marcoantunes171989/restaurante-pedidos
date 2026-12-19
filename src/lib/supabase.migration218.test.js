@@ -73,7 +73,7 @@ describe("app: fechamento pelo servidor", () => {
     expect(comandas).not.toMatch(/lerConfigTaxaServico/);
   });
   it("PDV e Central do Caixa informam os pedidos da conta", () => {
-    expect(ler("src/pages/CentralDoCaixa.jsx")).toMatch(/fechamento: \{ pedidoIds: \[o\.id\] \}/);
+    expect(ler("src/pages/CentralDoCaixa.jsx")).toMatch(/fechamento: \{ pedidoIds: \[pedido\.id\] \}/);
     expect(ler("src/pages/pdv/CashierPdv.jsx")).toMatch(/fechamento/);
   });
 });

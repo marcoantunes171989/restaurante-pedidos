@@ -1,6 +1,13 @@
 // Ações da conta que não mexem em dinheiro: cliente, transferir, juntar e separar mesas,
 // e o que essas janelas mostram (itens, observações e histórico do dia).
-import { categoriaDaConta, ehMesaBalcao, ehPedidoExterno, numeroMesaDe } from "./pdvHelpers";
+
+// Módulos do PDV
+import {
+  categoriaDaConta,
+  ehMesaBalcao,
+  ehPedidoExterno,
+  numeroMesaDe,
+} from "./pdvHelpers";
 
 // ── O que as janelas mostram ────────────────────────────────────────
 

@@ -1,17 +1,19 @@
-// Fluxo Admin → Operação Mobile: navegação SEMPRE na MESMA aba.
+// Fluxo Admin → Operação Mobile: a navegação acontece SEMPRE na MESMA aba.
 //
 // Antes, no desktop, o item abria `window.open(rota, "_blank", "noopener")`.
-// Pela spec HTML, uma auxiliary browsing context aberta com `noopener` perde
-// o vínculo com o `opener` e cai num browsing-context-group novo — o
-// `sessionStorage` da aba original (incluindo o marcador `pp_sessao_ativa`)
-// NÃO é herdado. A nova aba nascia "deslogada" (mesmo com o JWT válido em
-// localStorage), o app forçava `/login`, e o pouso pós-credenciais nunca
-// restaura a rota anterior (regra de segurança propositalmente preservada
-// em `aplicarLogin`) — daí o usuário cair em `/app/tablet` em vez de
-// `/operacional`. Navegando na mesma aba, sessionStorage e JWT continuam
-// intactos e a rota cai direto em `/operacional`.
+// Pela spec HTML, um contexto de navegação aberto com `noopener` perde o
+// vínculo com o `opener` e cai num grupo de contextos novo, então o
+// sessionStorage da aba original (inclusive o marcador `pp_sessao_ativa`) NÃO
+// é herdado. A aba nova nascia "deslogada" mesmo com o JWT válido em
+// localStorage, o app forçava `/login` e o pouso pós-credenciais nunca
+// restaura a rota anterior (regra de segurança mantida de propósito em
+// `aplicarLogin`). O usuário acabava em `/app/tablet` em vez de
+// `/operacional`. Na mesma aba, sessionStorage e JWT continuam intactos e a
+// rota cai direto em `/operacional`.
+const ROTA_OPERACAO_MOBILE = "/operacional";
+
 export function rotaOperacaoMobile(origin) {
-  return `${origin}/operacional`;
+  return `${origin}${ROTA_OPERACAO_MOBILE}`;
 }
 
 export function abrirOperacaoMobile(loc = window.location) {

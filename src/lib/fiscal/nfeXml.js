@@ -25,18 +25,37 @@ const esc = (s) => String(s).replace(/[&<>]/g, (c) => ESC[c]);
 
 // Caracteres "tipográficos" que teclado/Word/WhatsApp inserem e que não existem no padrão (Latin-1) da nota: viram o equivalente simples.
 // (Códigos Unicode em número, para o arquivo não ter caracteres invisíveis.)
-const faixa = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const intervalo = (inicio, fim) => Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i);
+const paraCada = (codigos, substituto) => codigos.map((codigo) => [codigo, substituto]);
+
+const ASPAS_DUPLAS = [0x201c, 0x201d, 0x201e, 0x201f, 0x2033, 0xab, 0xbb];
+const ASPAS_SIMPLES = [0x2018, 0x2019, 0x201a, 0x201b, 0x2032, 0xb4, 0x60];
+const TRACOS = [...intervalo(0x2010, 0x2015), 0x2212];
+const MARCADORES_DE_LISTA = [0x2022, 0x25cf, 0x25aa, 0x2023];
+const INVISIVEIS = [0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0xfe0f];
+
 const SUBSTITUICOES = new Map([
-  ...[0x201C, 0x201D, 0x201E, 0x201F, 0x2033, 0xAB, 0xBB].map((c) => [c, '"']),
-  ...[0x2018, 0x2019, 0x201A, 0x201B, 0x2032, 0xB4, 0x60].map((c) => [c, "'"]),
-  ...[...faixa(0x2010, 0x2015), 0x2212].map((c) => [c, "-"]),
+  ...paraCada(ASPAS_DUPLAS, '"'),
+  ...paraCada(ASPAS_SIMPLES, "'"),
+  ...paraCada(TRACOS, "-"),
   [0x2026, "..."],
-  ...[0x2022, 0x25CF, 0x25AA, 0x2023].map((c) => [c, "-"]),
-  [0x2122, ""], [0x20AC, "EUR"], [0xD7, "x"], [0x2715, "x"],
-  ...[0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xFE0F].map((c) => [c, ""]),
+  ...paraCada(MARCADORES_DE_LISTA, "-"),
+  [0x2122, ""],
+  [0x20ac, "EUR"],
+  [0xd7, "x"],
+  [0x2715, "x"],
+  ...paraCada(INVISIVEIS, ""),
   // Letras sem decomposição de acento
-  [0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x152, "OE"], [0x153, "oe"], [0x1E9E, "SS"],
+  [0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x152, "OE"], [0x153, "oe"], [0x1e9e, "SS"],
 ]);
+
+const CODIGO_TAB = 9;
+const CODIGO_LF = 10;
+const CODIGO_CR = 13;
+const ULTIMO_CODIGO_LATIN1 = 0xff;
+
+/** Caractere aceito no TString: ASCII imprimível (0x20–0x7E) ou Latin-1 acima de 0xA0 (0xA0–0xFF). */
+const cabeNoTString = (codigo) => (codigo >= 0x20 && codigo <= 0x7e) || (codigo >= 0xa0 && codigo <= ULTIMO_CODIGO_LATIN1);
 
 /**
  * Texto no formato TString do leiaute: só caracteres de espaço (0x20) a
@@ -45,29 +64,31 @@ const SUBSTITUICOES = new Map([
  * Latin-1 perdem o acento (ex.: ő → o); emojis e símbolos são removidos.
  * `max` corta no tamanho do campo (o leiaute rejeita texto maior).
  */
-export function textoFiscal(v, max = 0) {
-  let r = "";
-  for (const ch of String(v ?? "").normalize("NFC")) {
-    const c = ch.codePointAt(0);
-    if (SUBSTITUICOES.has(c)) { r += SUBSTITUICOES.get(c); continue; }
-    if (c === 9 || c === 10 || c === 13) { r += " "; continue; }
-    if ((c >= 0x20 && c <= 0x7E) || (c >= 0xA0 && c <= 0xFF)) { r += ch; continue; }
-    if (c > 0xFF) {
+export function textoFiscal(valor, max = 0) {
+  let resultado = "";
+  for (const caractere of String(valor ?? "").normalize("NFC")) {
+    const codigo = caractere.codePointAt(0);
+    if (SUBSTITUICOES.has(codigo)) {
+      resultado += SUBSTITUICOES.get(codigo);
+    } else if (codigo === CODIGO_TAB || codigo === CODIGO_LF || codigo === CODIGO_CR) {
+      resultado += " ";
+    } else if (cabeNoTString(codigo)) {
+      resultado += caractere;
+    } else if (codigo > ULTIMO_CODIGO_LATIN1) {
       // Sem acento: ő → o. O que continuar fora do padrão (emoji, símbolo) é descartado.
-      for (const base of ch.normalize("NFKD")) {
-        const b = base.codePointAt(0);
-        if ((b >= 0x20 && b <= 0x7E) || (b >= 0xA0 && b <= 0xFF)) r += base;
+      for (const letraBase of caractere.normalize("NFKD")) {
+        if (cabeNoTString(letraBase.codePointAt(0))) resultado += letraBase;
       }
     }
   }
-  r = r.replace(/\s+/g, " ").trim();
-  if (max > 0 && r.length > max) r = r.slice(0, max).trim();
-  return r;
+  resultado = resultado.replace(/\s+/g, " ").trim();
+  if (max > 0 && resultado.length > max) resultado = resultado.slice(0, max).trim();
+  return resultado;
 }
 
 /** Descrição do produto (xProd): 1 a 120 caracteres válidos para NFC-e e NF-e. Vazio se não sobrar nada. */
 export const XPROD_MAX = 120;
-export const descricaoProdutoFiscal = (v) => textoFiscal(v, XPROD_MAX);
+export const descricaoProdutoFiscal = (valor) => textoFiscal(valor, XPROD_MAX);
 
 /** Número com `casas` decimais (ponto), sem notação científica. */
 export function dec(v, casas = 2) {
@@ -101,13 +122,29 @@ export function dataHoraFiscal(data, fuso = "-03:00") {
 
 // ── Montagem de tags ───────────────────────────────────────
 // t("x", valor) → <x>valor</x>; omitido quando valor é null/undefined/"".
+// Com { texto: true } o valor passa por textoFiscal (e é cortado em `max`, se informado).
 function t(nome, valor, { texto = false, max = 0 } = {}) {
   if (valor === null || valor === undefined || valor === "") return "";
-  const v = texto ? textoFiscal(valor, max) : String(valor);
-  if (v === "") return "";
-  return `<${nome}>${esc(v)}</${nome}>`;
+  const conteudo = texto ? textoFiscal(valor, max) : String(valor);
+  if (conteudo === "") return "";
+  return `<${nome}>${esc(conteudo)}</${nome}>`;
+}
+/** Tag de texto livre do leiaute: limpa com textoFiscal e corta em 60 posições (tamanho padrão dos campos de endereço e nome). */
+const tTexto60 = (nome, valor) => t(nome, valor, { texto: true, max: TAMANHO_TEXTO_CURTO });
+/**
+ * Grupo de endereço (enderEmit / enderDest): mesma ordem de tags do leiaute nos dois casos.
+ * CEP e telefone saem só com dígitos; país é sempre Brasil (1058).
+ */
+function grupoEndereco(nomeDoGrupo, endereco) {
+  return g(nomeDoGrupo,
+    tTexto60("xLgr", endereco.xLgr) + tTexto60("nro", endereco.nro) + tTexto60("xCpl", endereco.xCpl) +
+    tTexto60("xBairro", endereco.xBairro) + t("cMun", endereco.cMun) + tTexto60("xMun", endereco.xMun) + t("UF", endereco.UF) +
+    t("CEP", endereco.CEP ? somenteDig(endereco.CEP) : "") + t("cPais", CODIGO_PAIS_BRASIL) + t("xPais", "Brasil") +
+    t("fone", endereco.fone ? somenteDig(endereco.fone) : ""));
 }
 const g = (nome, conteudo, attrs = "") => (conteudo ? `<${nome}${attrs}>${conteudo}</${nome}>` : "");
+const TAMANHO_TEXTO_CURTO = 60;
+const CODIGO_PAIS_BRASIL = "1058";
 
 function exigir(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -264,10 +301,8 @@ export function montarXmlNFe(d = {}) {
   exigir(["1", "2", "3", "4"].includes(String(e.CRT)), "CRT do emitente inválido.");
   exigir(/^[0-9]{8}$/.test(somenteDig(en.CEP)), "CEP do emitente inválido.");
   const emitXml = g("emit",
-    (e.CNPJ ? t("CNPJ", e.CNPJ) : t("CPF", e.CPF)) + t("xNome", e.xNome, { texto: true, max: 60 }) + t("xFant", e.xFant, { texto: true, max: 60 }) +
-    g("enderEmit", t("xLgr", en.xLgr, { texto: true, max: 60 }) + t("nro", en.nro, { texto: true, max: 60 }) + t("xCpl", en.xCpl, { texto: true, max: 60 }) +
-      t("xBairro", en.xBairro, { texto: true, max: 60 }) + t("cMun", en.cMun) + t("xMun", en.xMun, { texto: true, max: 60 }) + t("UF", en.UF) +
-      t("CEP", somenteDig(en.CEP)) + t("cPais", "1058") + t("xPais", "Brasil") + t("fone", en.fone ? somenteDig(en.fone) : "")) +
+    (e.CNPJ ? t("CNPJ", e.CNPJ) : t("CPF", e.CPF)) + tTexto60("xNome", e.xNome) + tTexto60("xFant", e.xFant) +
+    grupoEndereco("enderEmit", en) +
     // IM e CNAE formam um grupo só no leiaute (XSD): CNAE sem IM é rejeitado pela SEFAZ
     // ("Element CNAE: This element is not expected" — já aconteceu em produção/HML com
     // lojas que só têm CNAE cadastrado, sem Inscrição Municipal). Por isso CNAE só sai
@@ -281,10 +316,9 @@ export function montarXmlNFe(d = {}) {
     // NF-e (55): nome e endereço obrigatórios (MOC 7.0 Anexo I, rejeição 726).
     if (mod === 55) exigir(ds.xNome && ds.ender, "NF-e (55) exige nome e endereço do destinatário.");
     const de = ds.ender;
-    const enderDest = de ? g("enderDest", t("xLgr", de.xLgr, { texto: true, max: 60 }) + t("nro", de.nro, { texto: true, max: 60 }) + t("xCpl", de.xCpl, { texto: true, max: 60 }) +
-      t("xBairro", de.xBairro, { texto: true, max: 60 }) + t("cMun", de.cMun) + t("xMun", de.xMun, { texto: true, max: 60 }) + t("UF", de.UF) +
-      t("CEP", de.CEP ? somenteDig(de.CEP) : "") + t("cPais", "1058") + t("xPais", "Brasil") + t("fone", de.fone ? somenteDig(de.fone) : "")) : "";
-    destXml = g("dest", (ds.CNPJ ? t("CNPJ", ds.CNPJ) : t("CPF", somenteDig(ds.CPF))) + t("xNome", Number(ide.tpAmb) === 2 ? XNOME_DEST_HOMOLOGACAO : ds.xNome, { texto: true, max: 60 }) + enderDest +
+    const enderDest = de ? grupoEndereco("enderDest", de) : "";
+    const nomeDest = Number(ide.tpAmb) === 2 ? XNOME_DEST_HOMOLOGACAO : ds.xNome;
+    destXml = g("dest", (ds.CNPJ ? t("CNPJ", ds.CNPJ) : t("CPF", somenteDig(ds.CPF))) + tTexto60("xNome", nomeDest) + enderDest +
       t("indIEDest", ds.indIEDest ?? "9") + t("IE", ds.IE ? somenteDig(ds.IE) : ""));
   } else if (mod === 55) {
     throw new Error("NF-e (55) exige destinatário.");
@@ -306,7 +340,8 @@ export function montarXmlNFe(d = {}) {
     const qCom = dec(it.qCom, 4);
     const vUn = decUnit(it.vUnCom);
     const cEAN = it.cEAN || "SEM GTIN";
-    const prod = t("cProd", it.cProd, { texto: true }) + t("cEAN", cEAN) + t("xProd", i === 0 && Number(ide.tpAmb) === 2 ? XPROD_HOMOLOGACAO : it.xProd, { texto: true, max: XPROD_MAX }) + t("NCM", it.NCM) +
+    const descricao = i === 0 && Number(ide.tpAmb) === 2 ? XPROD_HOMOLOGACAO : it.xProd; // 1º item em homologação: texto oficial de teste
+    const prod = t("cProd", it.cProd, { texto: true }) + t("cEAN", cEAN) + t("xProd", descricao, { texto: true, max: XPROD_MAX }) + t("NCM", it.NCM) +
       t("CEST", it.CEST) + t("CFOP", it.CFOP) + t("uCom", it.uCom, { texto: true }) + t("qCom", qCom) + t("vUnCom", vUn) +
       t("vProd", dec(vProd)) + t("cEANTrib", it.cEANTrib || cEAN) + t("uTrib", it.uTrib || it.uCom, { texto: true }) +
       t("qTrib", dec(it.qTrib ?? it.qCom, 4)) + t("vUnTrib", decUnit(it.vUnTrib ?? it.vUnCom)) +

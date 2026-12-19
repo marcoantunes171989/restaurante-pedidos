@@ -1,182 +1,193 @@
-// ════════════════════════════════════════════════════════════
-//  Vercel Serverless Function: /api/login-banco
-//  Valida e-mail + senha contra tab_usuarios (fonte da verdade do
-//  cadastro no Admin) e alinha o Supabase Auth para o signIn
-//  do front funcionar com a mesma senha.
+// ═══════════════════════════════════════════════════
+//  Função serverless (Vercel): /api/login-banco
+//
+//  Confere e-mail e senha contra tab_usuarios (a fonte da verdade do cadastro
+//  no Admin) e deixa o Supabase Auth com a mesma senha, para o signIn do
+//  front funcionar.
 //
 //  Fluxo do app:
 //    1) POST /api/login-banco { email, senha }
-//    2) front chama supabase.auth.signInWithPassword
+//    2) o front chama supabase.auth.signInWithPassword
 //
-//  Requer SUPABASE_SERVICE_ROLE_KEY na Vercel (Production + Preview).
-// ════════════════════════════════════════════════════════════
+//  Precisa de SUPABASE_SERVICE_ROLE_KEY na Vercel (Production e Preview).
+// ═══════════════════════════════════════════════════
 
 import { createHash } from "node:crypto";
 
-const SENHA_MIN = 6;
-const POR_PAGINA_AUTH = 200;
-const MAX_PAGINAS_AUTH = 50;
+const TAMANHO_MINIMO_SENHA = 6;
+const ITENS_POR_PAGINA_AUTH = 200;
+const LIMITE_PAGINAS_AUTH = 50;
+const ESPERA_APOS_BLOQUEIO_SEGUNDOS = "900";
 
-const lerEnv = (...nomes) => nomes.map((n) => process.env[n]).find(Boolean) || "";
-const supabaseUrl = () => lerEnv("SUPABASE_URL", "VITE_SUPABASE_URL");
-const serviceKey = () => lerEnv("SUPABASE_SERVICE_ROLE_KEY");
+const primeiraVariavel = (...nomes) => nomes.map((nome) => process.env[nome]).find(Boolean) || "";
+const urlSupabase = () => primeiraVariavel("SUPABASE_URL", "VITE_SUPABASE_URL");
+const chaveServico = () => primeiraVariavel("SUPABASE_SERVICE_ROLE_KEY");
 
-function responder(res, status, corpo) {
+// Toda resposta é JSON e não pode ficar em cache.
+const CABECALHOS_DA_RESPOSTA = [
+  ["Content-Type", "application/json; charset=utf-8"],
+  ["Cache-Control", "no-store"],
+];
+
+function enviarJson(res, status, corpo) {
   res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
+  for (const [nome, valor] of CABECALHOS_DA_RESPOSTA) res.setHeader(nome, valor);
   res.end(JSON.stringify(corpo));
 }
 
-// Respostas de erro fixas (texto e código que o front espera).
-const respostaInvalida = (res) =>
-  responder(res, 401, { error: "E-mail ou senha incorretos.", code: "INVALID_CREDENTIALS" });
+// Credencial recusada: texto e código fixos, que o front espera.
+const negarCredenciais = (res) =>
+  enviarJson(res, 401, { error: "E-mail ou senha incorretos.", code: "INVALID_CREDENTIALS" });
 
-// JSON da resposta, ou null quando vem vazio/inválido.
-async function jsonOuNulo(r) {
+// JSON da resposta; null quando vem vazia ou inválida.
+async function lerJsonOuNulo(resposta) {
   try {
-    return await r.json();
+    return await resposta.json();
   } catch {
     return null;
   }
 }
 
-const cabecalhosServico = (extra = {}) => ({
-  apikey: serviceKey(),
-  authorization: `Bearer ${serviceKey()}`,
-  ...extra,
+const cabecalhosDeServico = (adicionais = {}) => ({
+  apikey: chaveServico(),
+  authorization: `Bearer ${chaveServico()}`,
+  ...adicionais,
 });
 
-async function authAdmin(caminho, { method = "GET", body } = {}) {
-  const r = await fetch(`${supabaseUrl()}/auth/v1${caminho}`, {
+async function chamarAuthAdmin(caminho, { method = "GET", body } = {}) {
+  const resposta = await fetch(`${urlSupabase()}/auth/v1${caminho}`, {
     method,
-    headers: cabecalhosServico({ "content-type": "application/json" }),
+    headers: cabecalhosDeServico({ "content-type": "application/json" }),
     body: body ? JSON.stringify(body) : undefined,
   });
-  const dados = await jsonOuNulo(r);
-  if (!r.ok) {
-    const msg = dados?.msg || dados?.error_description || dados?.message || dados?.error || `Auth Admin HTTP ${r.status}`;
-    throw Object.assign(new Error(msg), { status: r.status });
+  const dados = await lerJsonOuNulo(resposta);
+  if (!resposta.ok) {
+    const mensagem = dados?.msg || dados?.error_description || dados?.message || dados?.error
+      || `Auth Admin HTTP ${resposta.status}`;
+    throw Object.assign(new Error(mensagem), { status: resposta.status });
   }
   return dados;
 }
 
-// Fase 7.2.1: a validação da senha é feita SÓ pela RPC app_validar_login,
-// que compara por hash (bcrypt) no servidor. A API nunca lê tab_usuarios.senha
-// nem a senha_hash — só recebe o perfil operacional (sem credencial).
-async function rpcValidarLogin(email, senha) {
-  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/app_validar_login`, {
+// A senha é conferida SÓ pela RPC app_validar_login, que compara o hash (bcrypt) no
+// banco. A API nunca lê tab_usuarios.senha nem senha_hash: recebe apenas o perfil
+// operacional, sem credencial.
+async function validarLoginNoBanco(email, senha) {
+  const resposta = await fetch(`${urlSupabase()}/rest/v1/rpc/app_validar_login`, {
     method: "POST",
-    headers: cabecalhosServico({ "content-type": "application/json", accept: "application/json" }),
+    headers: cabecalhosDeServico({ "content-type": "application/json", accept: "application/json" }),
     body: JSON.stringify({ p_email: email, p_senha: senha }),
   });
-  const dados = await jsonOuNulo(r);
-  if (!r.ok) throw new Error((dados && (dados.message || dados.error)) || `RPC HTTP ${r.status}`);
+  const dados = await lerJsonOuNulo(resposta);
+  if (!resposta.ok) throw new Error((dados && (dados.message || dados.error)) || `RPC HTTP ${resposta.status}`);
   return dados && typeof dados === "object" ? dados : { ok: false, code: "INVALID_CREDENTIALS" };
 }
 
 // ── limite de tentativas (migration 351) ─────────────────────
-// O banco conta; aqui só vão os resumos SHA-256, para a tabela não guardar IP nem
-// e-mail de quem errou a senha.
-const resumo = (valor) => createHash("sha256").update(String(valor)).digest("hex");
 
-function ipDaRequisicao(req) {
-  const xff = req.headers["x-forwarded-for"];
-  const primeiro = Array.isArray(xff) ? xff[0] : xff;
+// O banco faz a contagem; daqui só seguem resumos SHA-256, para a tabela não guardar
+// o IP nem o e-mail de quem errou a senha.
+const resumirSha256 = (valor) => createHash("sha256").update(String(valor)).digest("hex");
+
+// Primeiro IP da cadeia x-forwarded-for; sem ela, x-real-ip e depois o socket.
+function ipDoCliente(req) {
+  const encaminhado = req.headers["x-forwarded-for"];
+  const primeiro = Array.isArray(encaminhado) ? encaminhado[0] : encaminhado;
   const ip = primeiro || req.headers["x-real-ip"] || req.socket?.remoteAddress || "";
   return String(ip).split(",")[0].trim();
 }
 
-async function rpcLimite(nome, chaves) {
-  const r = await fetch(`${supabaseUrl()}/rest/v1/rpc/${nome}`, {
+async function chamarRpcDeLimite(nome, chaves) {
+  const resposta = await fetch(`${urlSupabase()}/rest/v1/rpc/${nome}`, {
     method: "POST",
-    headers: cabecalhosServico({ "content-type": "application/json" }),
+    headers: cabecalhosDeServico({ "content-type": "application/json" }),
     body: JSON.stringify(chaves),
   });
-  if (!r.ok) throw new Error(`${nome} HTTP ${r.status}`);
-  return jsonOuNulo(r);
+  if (!resposta.ok) throw new Error(`${nome} HTTP ${resposta.status}`);
+  return lerJsonOuNulo(resposta);
 }
 
-// Falha aberta: sem a migration 351 (ou com o banco instável) o login não pode parar.
-async function tentativaPermitida(chaves) {
+// Falha aberta: sem a migration 351, ou com o banco instável, o login não pode parar.
+async function registrarTentativa(chaves) {
   try {
-    return (await rpcLimite("app_login_tentativa", chaves)) !== false;
-  } catch (e) {
-    console.warn("[login-banco] limite de tentativas indisponível:", e?.message);
+    return (await chamarRpcDeLimite("app_login_tentativa", chaves)) !== false;
+  } catch (erro) {
+    console.warn("[login-banco] limite de tentativas indisponível:", erro?.message);
     return true;
   }
 }
 
 // ── contas do Supabase Auth ──────────────────────────────────
 
-const mesmoEmail = (alvo) => (u) => (u.email || "").toLowerCase() === alvo;
+const contaComEmail = (procurado) => (conta) => (conta.email || "").toLowerCase() === procurado;
 
-async function encontrarAuthPorEmail(email) {
-  const alvo = String(email || "").trim().toLowerCase();
-  if (!alvo) return null;
-  // Filtro direto (GoTrue); se falhar, pagina a lista inteira.
+async function buscarContaAuthPorEmail(email) {
+  const procurado = String(email || "").trim().toLowerCase();
+  if (!procurado) return null;
+  // Primeiro o filtro direto do GoTrue; se falhar, percorre a lista inteira.
   try {
-    const dados = await authAdmin(`/admin/users?email=${encodeURIComponent(alvo)}`);
-    const achado = (dados?.users || (dados?.id ? [dados] : [])).find(mesmoEmail(alvo));
-    if (achado) return achado;
-  } catch { /* fallback paginado */ }
-  for (let pagina = 1; pagina <= MAX_PAGINAS_AUTH; pagina += 1) {
-    const dados = await authAdmin(`/admin/users?page=${pagina}&per_page=${POR_PAGINA_AUTH}`);
-    const usuarios = dados?.users || [];
-    const achado = usuarios.find(mesmoEmail(alvo));
-    if (achado) return achado;
-    if (usuarios.length < POR_PAGINA_AUTH) return null;
+    const dados = await chamarAuthAdmin(`/admin/users?email=${encodeURIComponent(procurado)}`);
+    const candidatas = dados?.users || (dados?.id ? [dados] : []);
+    const encontrada = candidatas.find(contaComEmail(procurado));
+    if (encontrada) return encontrada;
+  } catch { /* segue para a busca paginada */ }
+  for (let pagina = 1; pagina <= LIMITE_PAGINAS_AUTH; pagina += 1) {
+    const dados = await chamarAuthAdmin(`/admin/users?page=${pagina}&per_page=${ITENS_POR_PAGINA_AUTH}`);
+    const contas = dados?.users || [];
+    const encontrada = contas.find(contaComEmail(procurado));
+    if (encontrada) return encontrada;
+    if (contas.length < ITENS_POR_PAGINA_AUTH) return null;
   }
   return null;
 }
 
-const JA_EXISTE = /already|registered|exists|duplicate/i;
+const MENSAGEM_DE_CONTA_JA_EXISTENTE = /already|registered|exists|duplicate/i;
 
-async function localizarOuCriarAuth(email, senha, meta) {
-  const existente = await encontrarAuthPorEmail(email);
+async function buscarOuCriarContaAuth(email, senha, metadados) {
+  const existente = await buscarContaAuthPorEmail(email);
   if (existente) return existente;
   try {
-    const criado = await authAdmin("/admin/users", {
+    const criada = await chamarAuthAdmin("/admin/users", {
       method: "POST",
-      body: { email, password: senha, email_confirm: true, user_metadata: meta },
+      body: { email, password: senha, email_confirm: true, user_metadata: metadados },
     });
-    return { id: criado?.id || criado?.user?.id || null, user_metadata: meta };
-  } catch (e) {
-    if (!JA_EXISTE.test(String(e.message || ""))) throw e;
-    // Criada por outra requisição no meio do caminho: usa a que já existe.
-    const outra = await encontrarAuthPorEmail(email);
-    if (!outra) throw e;
-    return outra;
+    return { id: criada?.id || criada?.user?.id || null, user_metadata: metadados };
+  } catch (erro) {
+    if (!MENSAGEM_DE_CONTA_JA_EXISTENTE.test(String(erro.message || ""))) throw erro;
+    // Outra requisição criou a conta no meio do caminho: aproveita a que já existe.
+    const criadaPorOutra = await buscarContaAuthPorEmail(email);
+    if (!criadaPorOutra) throw erro;
+    return criadaPorOutra;
   }
 }
 
-// SELF-HEALING FAIL-CLOSED (fase 7.2.3, §3/§6/§7): a sessão do app depende
-// do JWT do Supabase Auth. Alinhar o Auth com a senha DIGITADA (nunca lida
-// do banco) é OBRIGATÓRIO — se não conseguir, quem chama NÃO retorna ok:true.
-//  • Auth ausente        → cria com a senha digitada;
-//  • Auth com senha ≠     → atualiza a senha para a digitada;
-//  • Auth correto         → confirma metadata.
-async function alinharAuth(email, senha, meta) {
-  const authUser = await localizarOuCriarAuth(email, senha, meta);
-  if (!authUser?.id) throw new Error("Conta Auth não pôde ser criada/localizada.");
-  await authAdmin(`/admin/users/${authUser.id}`, {
+// Auto-correção com falha fechada (fase 7.2.3): a sessão do app depende do JWT do
+// Supabase Auth, então alinhar o Auth com a senha DIGITADA (nunca lida do banco) é
+// obrigatório. Se não der, quem chama NÃO responde ok:true.
+//  - conta ausente            → cria com a senha digitada;
+//  - conta com senha diferente → troca pela digitada;
+//  - conta correta            → só confirma os metadados.
+async function alinharContaAuth(email, senha, metadados) {
+  const conta = await buscarOuCriarContaAuth(email, senha, metadados);
+  if (!conta?.id) throw new Error("Conta Auth não pôde ser criada/localizada.");
+  await chamarAuthAdmin(`/admin/users/${conta.id}`, {
     method: "PUT",
     body: {
       password: senha,
       email_confirm: true,
-      user_metadata: { ...(authUser.user_metadata || {}), ...meta },
+      user_metadata: { ...(conta.user_metadata || {}), ...metadados },
     },
   });
-  return authUser.id;
+  return conta.id;
 }
 
-// Chave service-role inválida vs. falha de sincronização.
-const ROLE_INVALIDA = /invalid (jwt|api key|token)|jwt (expired|malformed)|signature|not authorized/i;
+// Distingue chave service-role inválida de uma falha comum de sincronização.
+const MENSAGEM_DE_CHAVE_INVALIDA = /invalid (jwt|api key|token)|jwt (expired|malformed)|signature|not authorized/i;
 
-function codigoFalhaAuth(erro) {
+function classificarFalhaDoAuth(erro) {
   const status = erro?.status;
-  const invalida = status === 401 || status === 403 || ROLE_INVALIDA.test(String(erro?.message || ""));
-  return invalida ? "SERVICE_ROLE_INVALID" : "AUTH_SYNC_FAILED";
+  const chaveInvalida = status === 401 || status === 403 || MENSAGEM_DE_CHAVE_INVALIDA.test(String(erro?.message || ""));
+  return chaveInvalida ? "SERVICE_ROLE_INVALID" : "AUTH_SYNC_FAILED";
 }
 
 // ── entrada ──────────────────────────────────────────────────
@@ -199,75 +210,77 @@ function lerCorpo(req) {
 
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") return responderPreflight(res);
-  if (req.method !== "POST") return responder(res, 405, { error: "Método não permitido." });
+  if (req.method !== "POST") return enviarJson(res, 405, { error: "Método não permitido." });
 
-  if (!serviceKey() || !supabaseUrl()) {
-    return responder(res, 503, {
+  if (!chaveServico() || !urlSupabase()) {
+    return enviarJson(res, 503, {
       error: "Configuração do Supabase ausente na Vercel.",
       code: "SERVICE_ROLE_MISSING",
     });
   }
 
-  const body = lerCorpo(req);
-  const email = String(body.email || "").trim().toLowerCase();
-  const senha = body.senha != null ? String(body.senha) : "";
+  const corpo = lerCorpo(req);
+  const email = String(corpo.email || "").trim().toLowerCase();
+  const senha = corpo.senha != null ? String(corpo.senha) : "";
 
   if (!email || !email.includes("@") || !senha) {
-    return responder(res, 400, { error: "Informe e-mail e senha.", code: "INVALID_INPUT" });
+    return enviarJson(res, 400, { error: "Informe e-mail e senha.", code: "INVALID_INPUT" });
   }
-  if (senha.length < SENHA_MIN) return respostaInvalida(res);
+  if (senha.length < TAMANHO_MINIMO_SENHA) return negarCredenciais(res);
 
   try {
-    const chaves = { p_ip: resumo(ipDaRequisicao(req)), p_email: resumo(email) };
-    if (!(await tentativaPermitida(chaves))) {
-      res.setHeader("Retry-After", "900");
-      return responder(res, 429, { error: "Muitas tentativas. Aguarde 15 minutos e tente de novo.", code: "TOO_MANY_ATTEMPTS" });
+    const chaves = { p_ip: resumirSha256(ipDoCliente(req)), p_email: resumirSha256(email) };
+    if (!(await registrarTentativa(chaves))) {
+      res.setHeader("Retry-After", ESPERA_APOS_BLOQUEIO_SEGUNDOS);
+      return enviarJson(res, 429, { error: "Muitas tentativas. Aguarde 15 minutos e tente de novo.", code: "TOO_MANY_ATTEMPTS" });
     }
 
-    // Validação por hash, server-side (nunca lê a senha armazenada).
-    const val = await rpcValidarLogin(email, senha);
+    // Conferência por hash no servidor (a senha armazenada nunca é lida).
+    const validacao = await validarLoginNoBanco(email, senha);
     // Senha certa (mesmo de usuário inativo) zera a contagem deste IP + e-mail.
-    if (val.ok || val.code === "INACTIVE") await rpcLimite("app_login_acertou", chaves).catch(() => {});
-    if (!val.ok) {
-      if (val.code === "INACTIVE") {
-        return responder(res, 403, {
+    if (validacao.ok || validacao.code === "INACTIVE") {
+      await chamarRpcDeLimite("app_login_acertou", chaves).catch(() => {});
+    }
+    if (!validacao.ok) {
+      if (validacao.code === "INACTIVE") {
+        return enviarJson(res, 403, {
           error: "Usuário inativo, entre em contato com o administrador do sistema.",
           code: "INACTIVE",
         });
       }
-      // Resposta genérica — não revela se o e-mail existe.
-      return respostaInvalida(res);
+      // Resposta genérica: não revela se o e-mail existe.
+      return negarCredenciais(res);
     }
-    const linha = val.usuario || {};
+    const linha = validacao.usuario || {};
 
-    // Credenciais OK no banco → login liberado. Auth é obrigatório (JWT/RLS).
-    const meta = { nome: linha.nome || "", loja_id: linha.loja_id ?? null, perfil: linha.perfil || "" };
-    let authId;
+    // Credenciais certas no banco liberam o login, mas o Auth é obrigatório (JWT e RLS).
+    const metadados = { nome: linha.nome || "", loja_id: linha.loja_id ?? null, perfil: linha.perfil || "" };
+    let idAuth;
     try {
-      authId = await alinharAuth(email, senha, meta);
-    } catch (e) {
-      const code = codigoFalhaAuth(e);
-      // Log seguro (sem senha, sem chave).
-      console.error(`[login-banco] ${code} ao alinhar Auth:`, String(e?.message || ""));
-      return responder(res, 503, {
+      idAuth = await alinharContaAuth(email, senha, metadados);
+    } catch (erro) {
+      const code = classificarFalhaDoAuth(erro);
+      // Log sem senha e sem chave.
+      console.error(`[login-banco] ${code} ao alinhar Auth:`, String(erro?.message || ""));
+      return enviarJson(res, 503, {
         error: "Não foi possível concluir a autenticação. Tente novamente em instantes.",
         code,
       });
     }
 
-    // Nunca devolver a senha ao cliente — remove-a do payload.
+    // A senha nunca volta ao cliente: sai do payload.
     const { senha: _senha, ...usuarioSemSenha } = linha;
-    return responder(res, 200, {
+    return enviarJson(res, 200, {
       ok: true,
       email,
-      authId,
+      authId: idAuth,
       authAlinhado: true,
       usuarioId: linha.id,
       usuario: usuarioSemSenha,
     });
-  } catch (e) {
-    console.error("[login-banco]", e);
-    return responder(res, 500, {
+  } catch (erro) {
+    console.error("[login-banco]", erro);
+    return enviarJson(res, 500, {
       error: "Não foi possível validar o acesso no banco.",
       code: "SERVER_ERROR",
     });

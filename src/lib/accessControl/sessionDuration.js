@@ -11,13 +11,16 @@ const FAIXAS_PRESENCA = [
   [ACCESS_PRESENCE.INATIVO_MS, "inativo"],
 ];
 
+const PRESENCAS_VALIDAS = ["online", "inativo", "offline"];
+
 /** Classifica presença a partir de last_activity_at + status. */
 export function classificarPresenca(sessao, agora = Date.now()) {
   if (!sessao) return "offline";
   const { presence, status } = sessao;
+  const sessaoFechada = status === "closed";
   // A presença calculada pelo banco manda; em sessão fechada vale qualquer valor informado.
-  if (presence && (status === "closed" || ["online", "inativo", "offline"].includes(presence))) return presence;
-  if (status === "closed") return "offline";
+  if (presence && (sessaoFechada || PRESENCAS_VALIDAS.includes(presence))) return presence;
+  if (sessaoFechada) return "offline";
 
   const ociosoMs = agora - instante(sessao.last_activity_at || sessao.lastActivityAt);
   const faixa = FAIXAS_PRESENCA.find(([limite]) => ociosoMs <= limite);
@@ -51,14 +54,14 @@ export function formatarTempoRelativo(iso, agora = Date.now()) {
   const quando = instante(iso);
   if (Number.isNaN(quando)) return "—";
 
-  const seg = Math.max(0, Math.floor((agora - quando) / 1000));
-  const min = Math.floor(seg / 60);
-  const horas = Math.floor(min / 60);
+  const segundos = Math.max(0, Math.floor((agora - quando) / 1000));
+  const minutos = Math.floor(segundos / 60);
+  const horas = Math.floor(minutos / 60);
   const dias = Math.floor(horas / 24);
 
-  if (seg < 10) return "agora";
-  if (seg < 60) return `há ${seg} segundos`;
-  if (min < 60) return `há ${min} min`;
+  if (segundos < 10) return "agora";
+  if (segundos < 60) return `há ${segundos} segundos`;
+  if (minutos < 60) return `há ${minutos} min`;
   if (horas < 48) return `há ${horas}h`;
   return `há ${dias} dia${dias > 1 ? "s" : ""}`;
 }

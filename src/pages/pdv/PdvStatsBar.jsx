@@ -1,14 +1,40 @@
 // Faixa de resumo do turno do caixa: um botão que abre o detalhe na janela central do sistema.
+
+// Pacotes externos
 import { useState } from "react";
 import {
-  Bike, CheckCircle2, ChefHat, ChevronDown, DoorClosed, DoorOpen, Flame, Hourglass, PackageCheck,
-  Percent, PieChart, Ticket, TrendingUp, UtensilsCrossed, Wallet,
+  Bike,
+  CheckCircle2,
+  ChefHat,
+  ChevronDown,
+  DoorClosed,
+  DoorOpen,
+  Flame,
+  Hourglass,
+  PackageCheck,
+  Percent,
+  PieChart,
+  Ticket,
+  TrendingUp,
+  UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import ModalCentral from "../../components/ModalCentral.jsx";
-import { rotuloNumeroPedido, rotuloMesa, rotuloComanda } from "../../lib/numeroPedido";
+import {
+  rotuloNumeroPedido,
+  rotuloMesa,
+  rotuloComanda,
+} from "../../lib/numeroPedido";
 import { resumoDosPedidos } from "../../lib/parametrosCaixa";
+
+// Módulos do PDV
 import { analisarTurno } from "./pdvAnaliseTurno";
-import { ehPedidoExterno, formatCurrency } from "./pdvHelpers";
+import {
+  ehPedidoExterno,
+  formatCurrency,
+} from "./pdvHelpers";
 
 const COZINHA_VAZIA = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
 const PAGAMENTOS_NA_LISTA = 30;
@@ -60,10 +86,10 @@ export default function PdvStatsBar({ agora, ...resumo }) {
   return (
     <section className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-4 lg:px-4 lg:py-1.5" style={borda}>
       <FaixaDoTurno
+        aoAbrir={() => setAberto(true)}
         faturamentoDia={faturamentoDia}
         mesasDisponiveis={mesasDisponiveis}
         pagamentoPendente={pagamentoPendente}
-        aoAbrir={() => setAberto(true)}
       />
       {aberto && <ResumoDoTurno agora={agora} {...resumo} onFechar={() => setAberto(false)} />}
     </section>
@@ -108,11 +134,11 @@ function ResumoDoTurno({
   return (
     <ModalCentral
       ariaLabel="Resumo do turno"
-      titulo="Resumo do turno"
-      subtitulo={<span className="inline-block first-letter:uppercase">{dia} · {hora}</span>}
       camada="z-[120]"
-      onFechar={onFechar}
       rodape={botaoFechar}
+      subtitulo={<span className="inline-block first-letter:uppercase">{dia} · {hora}</span>}
+      titulo="Resumo do turno"
+      onFechar={onFechar}
     >
       <Grade colunas="sm:grid-cols-3" cartoes={cartoesDoTurno} />
 
@@ -317,11 +343,11 @@ function PagamentoFeito({ pedido, taxaPct }) {
   const detalhe = [pedido.customer || "Cliente", rotuloNumeroPedido(pedido), pedido.pagamentoForma].filter(Boolean).join(" · ");
   return (
     <LinhaDeConta
+      corValor={COR.verde}
+      detalhe={detalhe}
       selos={<Selo cor={corDoSelo(externo)}>{externo ? "Delivery" : "Mesa"}</Selo>}
       titulo={rotuloMesa(pedido.table) || rotuloComanda(pedido.command)}
-      detalhe={detalhe}
       valor={formatCurrency(resumoDosPedidos([pedido], taxaPct).total)}
-      corValor={COR.verde}
     />
   );
 }

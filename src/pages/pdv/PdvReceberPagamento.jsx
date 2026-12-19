@@ -1,7 +1,21 @@
-import { BadgeCheck, Gift, SplitSquareHorizontal, UserPlus } from "lucide-react";
-import { formatCurrency, numeroParaMoeda, rotuloFormaCurto } from "./pdvHelpers";
-import PdvSeloFiscal from "./PdvSeloFiscal";
+// Pacotes externos
+import {
+  BadgeCheck,
+  Gift,
+  SplitSquareHorizontal,
+  UserPlus,
+} from "lucide-react";
+
+// Bibliotecas, hooks e componentes compartilhados
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
+
+// Módulos do PDV
+import {
+  formatCurrency,
+  numeroParaMoeda,
+  rotuloFormaCurto,
+} from "./pdvHelpers";
+import PdvSeloFiscal from "./PdvSeloFiscal";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Receber pagamento (passo 1 do fechamento) — mockup do usuário, 04/12/2026.
@@ -128,19 +142,19 @@ export default function PdvReceberPagamento({
   // Sem foco automático no campo de propósito: a tela abre com o atalho 1–9 (escolher a
   // forma pela posição, seção 4.2 da V3) pronto pra usar — se o campo já viesse focado,
   // digitar "1".."9" cairia direto no valor em vez de selecionar a forma.
-  function aoDigitarValor(e) {
-    onDefinirValor?.(e.target.value);
+  function aoDigitarValor(evento) {
+    onDefinirValor?.(evento.target.value);
   }
 
-  function lancar(e) {
-    e?.preventDefault();
+  function lancar(evento) {
+    evento?.preventDefault();
     onConfirmar?.();
   }
 
   return (
     <div
       className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]"
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onVoltar?.(); } }}
+      onKeyDown={(evento) => { if (evento.key === "Escape") { evento.stopPropagation(); onVoltar?.(); } }}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--pp-primary-text)] px-3 py-2 text-white sm:px-4">
         <button
@@ -230,10 +244,10 @@ export default function PdvReceberPagamento({
                   {formas.map((forma, i) => (
                     <BotaoForma
                       key={forma.id ?? forma.nome}
-                      forma={forma}
-                      posicao={i + 1}
-                      marcada={ehFormaEscolhida(forma, formaSelecionada)}
                       aoEscolher={onSelecionarForma}
+                      forma={forma}
+                      marcada={ehFormaEscolhida(forma, formaSelecionada)}
+                      posicao={i + 1}
                     />
                   ))}
                 </div>
@@ -303,11 +317,11 @@ export default function PdvReceberPagamento({
 
             {emiteNota && (
               <CampoDocumentoFiscal
-                testId="campo-cpf-nota"
                 label="CPF/CNPJ na NFC-e (opcional)"
+                labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
+                testId="campo-cpf-nota"
                 value={cpfNota}
                 onChange={onCpfChange}
-                labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
                 className="min-h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
               />
             )}

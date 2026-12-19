@@ -3,6 +3,8 @@
  * (o modo local) e a conversão do motivo devolvido pelo banco (cupom_validar, migrations 075/076),
  * que é quem decide de verdade, em um status fixo que a tela entende.
  */
+
+// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
 const legenda = (tom, texto) => ({ tom, texto });
