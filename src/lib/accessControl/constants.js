@@ -1,10 +1,9 @@
-/** Limiares de presença — Controle de Acessos (centralizado). */
-export const ACCESS_PRESENCE = {
-  ONLINE_MS: 2 * 60 * 1000,
-  INATIVO_MS: 10 * 60 * 1000,
-};
+const MINUTO_MS = 60 * 1000;
 
-export const ACCESS_HEARTBEAT_MS = 45_000;
+// Limiares de presença do Controle de Acessos, num lugar só.
+export const ACCESS_PRESENCE = { ONLINE_MS: 2 * MINUTO_MS, INATIVO_MS: 10 * MINUTO_MS };
+
+export const ACCESS_HEARTBEAT_MS = 45 * 1000;
 
 export const ACCESS_SESSION_KEY = "pp_access_session_token";
 
@@ -27,17 +26,21 @@ const NOMES_DE_EVENTO = [
 
 export const ACCESS_EVENT = Object.fromEntries(NOMES_DE_EVENTO.map((nome) => [nome, nome]));
 
-export const MSG_DISPOSITIVO_BLOQUEADO =
-  "Este dispositivo está bloqueado. Procure o canal de suporte para auxiliar com o acesso.";
+export const MSG_DISPOSITIVO_BLOQUEADO = [
+  "Este dispositivo está bloqueado.",
+  "Procure o canal de suporte para auxiliar com o acesso.",
+].join(" ");
 
-/** Tipos exibidos na aba Segurança. */
-export const ACCESS_SECURITY_TYPES = [
+const doEvento = (nomes) => nomes.map((nome) => ACCESS_EVENT[nome]);
+
+// Tipos exibidos na aba Segurança.
+export const ACCESS_SECURITY_TYPES = doEvento([
   "LOGIN_DENIED", "SESSION_EXPIRED", "SESSION_TIMEOUT", "PASSWORD_CHANGED", "DEVICE_CHANGED",
   "UNUSUAL_HOUR", "UNUSUAL_LOCATION", "ADMIN_SESSION_TERMINATED", "DEVICE_BLOCKED", "DEVICE_UNBLOCKED",
-].map((nome) => ACCESS_EVENT[nome]);
+]);
 
-/** Alertas “ao vivo” (banner) — novo dispositivo / horário / localização. */
-export const ACCESS_ALERT_TYPES = ["DEVICE_CHANGED", "UNUSUAL_HOUR", "UNUSUAL_LOCATION"].map((nome) => ACCESS_EVENT[nome]);
+// Alertas "ao vivo" (banner): novo dispositivo, horário ou localização incomuns.
+export const ACCESS_ALERT_TYPES = doEvento(["DEVICE_CHANGED", "UNUSUAL_HOUR", "UNUSUAL_LOCATION"]);
 
 const ROTULOS_EVENTO = Object.fromEntries([
   [ACCESS_EVENT.LOGIN, "Login"],
@@ -55,6 +58,4 @@ const ROTULOS_EVENTO = Object.fromEntries([
   [ACCESS_EVENT.CONTEXT_CHANGED, "Empresa em foco alterada"],
 ]);
 
-export function rotuloEventoAcesso(tipo) {
-  return ROTULOS_EVENTO[tipo] || tipo || "—";
-}
+export const rotuloEventoAcesso = (tipo) => ROTULOS_EVENTO[tipo] || tipo || "—";

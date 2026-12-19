@@ -8,30 +8,28 @@ import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 import { formatCurrency } from "./pdvHelpers";
 
 /**
- * Coluna direita "resumo e pagamento" (mockup enviado pelo usuário, 04/12/2026):
- * subtotal/desconto/acréscimo/taxa (com toggle) + TOTAL em destaque, os botões
- * de ajuste (Desconto/Acréscimo/Cupom), o campo de CPF/CNPJ na nota e os botões
- * de Dividir conta / Receber pagamento. Antes dividida com a grade de itens no
- * mesmo componente (PdvMesaDetail) — agora é a coluna própria do mockup.
+ * Coluna da direita, "resumo e pagamento" (mockup do usuário de 04/12/2026): subtotal, desconto,
+ * acréscimo e taxa (com liga/desliga), o TOTAL em destaque, os botões de ajuste
+ * (Desconto/Acréscimo/Cupom), o CPF/CNPJ da nota e os botões Dividir conta / Receber pagamento.
+ * Antes essa parte dividia o componente PdvMesaDetail com a grade de itens; agora é uma coluna própria.
  *
- * O campo de CPF/CNPJ grava no mesmo estado (`notaCaixa.documento`, via
- * `onCpfChange`) que a tela de Fechamento já usa para emitir a NFC-e — não é
- * um campo decorativo, é o dado real que `montarDestinatario`/`emitirNotaDaVenda`
- * recebem no fechamento (ver CashierPdv.jsx: notaCaixa/setNotaCaixa).
+ * O CPF/CNPJ escreve no mesmo estado (`notaCaixa.documento`, por `onCpfChange`) que o Fechamento
+ * usa para emitir a NFC-e. Não é enfeite: é o dado que `montarDestinatario` e
+ * `emitirNotaDaVenda` recebem ao fechar a venda (ver notaCaixa/setNotaCaixa em CashierPdv.jsx).
  */
 export default function PdvVendaResumo({
   itensCount = 0,
+  total = 0,
   subtotal = 0,
+  acrescimo = 0,
+  descontoManual = 0,
+  descontoCupom = 0,
+  cupomCodigo = "",
   taxaServico = 0,
   taxaEntrega = 0,
   taxaPct = 0,
   taxaRemovida = false,
   onAlternarTaxa,
-  acrescimo = 0,
-  descontoManual = 0,
-  descontoCupom = 0,
-  cupomCodigo = "",
-  total = 0,
   restante = null,
   onFinalizar,
   finalizarDesabilitado = false,

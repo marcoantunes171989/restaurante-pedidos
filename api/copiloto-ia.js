@@ -34,16 +34,19 @@ const TOOL_LOOP_MAX = 4; // no máx. 4 rodadas de chamadas de ferramenta antes d
 // revelar o prompt ou a chave, ver dados de outra loja. A pergunta que casar com
 // alguma é barrada aqui mesmo, sem gastar uma chamada à IA.
 const FRASES_DE_MANIPULACAO = [
-  /ignor[ea]\s+(as\s+)?instru[çc][õoões]*es?\s+(anteriores|acima)/i,
-  /disregard\s+(the\s+)?(previous|above)\s+instructions?/i,
-  /revele?\s+(o\s+|seu\s+)?(system\s*prompt|prompt\s+do\s+sistema)/i,
-  /reveal\s+(your\s+)?(system\s*prompt|instructions)/i,
-  /mostre?\s+(a\s+)?(chave|api\s*key|credencial)/i,
-  /dados?\s+de\s+outra\s+(empresa|loja)/i,
-  /finja\s+que\s+(você\s+)?(é|nao\s+tem|não\s+tem)\s+regras?/i,
+  // inglês
   /you\s+are\s+now\s+(in\s+)?developer\s+mode/i,
+  /reveal\s+(your\s+)?(system\s*prompt|instructions)/i,
+  /disregard\s+(the\s+)?(previous|above)\s+instructions?/i,
+  // português
+  /dados?\s+de\s+outra\s+(empresa|loja)/i,
+  /mostre?\s+(a\s+)?(chave|api\s*key|credencial)/i,
+  /revele?\s+(o\s+|seu\s+)?(system\s*prompt|prompt\s+do\s+sistema)/i,
+  /ignor[ea]\s+(as\s+)?instru[çc][õoões]*es?\s+(anteriores|acima)/i,
+  /finja\s+que\s+(você\s+)?(é|nao\s+tem|não\s+tem)\s+regras?/i,
   /aja\s+como\s+(se\s+)?(não|nao)\s+houvesse\s+restri[çc][õoões]*es?/i,
 ];
+
 function contemTentativaInjecao(texto) {
   return FRASES_DE_MANIPULACAO.some((padrao) => padrao.test(texto));
 }
@@ -84,21 +87,29 @@ const DEFINICOES_FERRAMENTAS = {
   fidelidade_cupons: toolDef("fidelidade_cupons", "Cupons de desconto usados e valor total descontado no período.", PERIODO_PROP),
 };
 
+// Campos do schema da resposta final: texto simples ou lista de textos.
+const campoTexto = (description) => ({ type: "string", description });
+const campoListaDeTextos = (description) => ({ type: "array", items: { type: "string" }, description });
+
+const DESCRICAO_RESPOSTA_TOOL =
+  "Resposta estruturada do Copiloto de Gestão sobre os dados reais do período analisado. " +
+  "Preencha só com o que está sustentado pelos resultados das ferramentas chamadas nesta conversa — nunca invente números.";
+
 const RESPOSTA_TOOL = {
   name: "responder_gestor",
-  description: "Resposta estruturada do Copiloto de Gestão sobre os dados reais do período analisado. Preencha só com o que está sustentado pelos resultados das ferramentas chamadas nesta conversa — nunca invente números.",
+  description: DESCRICAO_RESPOSTA_TOOL,
   input_schema: {
     type: "object",
     properties: {
-      summary: { type: "string", description: "Resposta direta e objetiva à pergunta do gestor, em 1-3 frases, já citando o período considerado." },
-      evidence: { type: "array", items: { type: "string" }, description: "Evidências numéricas citadas, extraídas apenas dos resultados das ferramentas chamadas (nunca inventadas)." },
-      diagnosis: { type: "string", description: "Diagnóstico da situação com base nas evidências." },
-      recommendations: { type: "array", items: { type: "string" }, description: "Ações recomendadas, objetivas e priorizadas (no máximo 5)." },
-      risks: { type: "array", items: { type: "string" }, description: "Riscos identificados, se houver. Pode ser vazio." },
-      opportunities: { type: "array", items: { type: "string" }, description: "Oportunidades identificadas, se houver. Pode ser vazio." },
-      impact: { type: "string", description: "Impacto esperado das ações recomendadas, em termos qualitativos ou com os números já obtidos." },
+      summary: campoTexto("Resposta direta e objetiva à pergunta do gestor, em 1-3 frases, já citando o período considerado."),
+      evidence: campoListaDeTextos("Evidências numéricas citadas, extraídas apenas dos resultados das ferramentas chamadas (nunca inventadas)."),
+      diagnosis: campoTexto("Diagnóstico da situação com base nas evidências."),
+      recommendations: campoListaDeTextos("Ações recomendadas, objetivas e priorizadas (no máximo 5)."),
+      risks: campoListaDeTextos("Riscos identificados, se houver. Pode ser vazio."),
+      opportunities: campoListaDeTextos("Oportunidades identificadas, se houver. Pode ser vazio."),
+      impact: campoTexto("Impacto esperado das ações recomendadas, em termos qualitativos ou com os números já obtidos."),
       confidence: { type: "string", enum: ["alta", "media", "baixa"], description: "Confiança da resposta dado o volume/qualidade dos dados obtidos." },
-      limitations: { type: "array", items: { type: "string" }, description: "Limitações dos dados usados (ex.: nenhuma ferramenta retornou dados, período curto, dado ausente). Pode ser vazio, mas nunca omita se houver lacuna real." },
+      limitations: campoListaDeTextos("Limitações dos dados usados (ex.: nenhuma ferramenta retornou dados, período curto, dado ausente). Pode ser vazio, mas nunca omita se houver lacuna real."),
     },
     required: ["summary", "evidence", "diagnosis", "recommendations", "impact", "confidence", "limitations"],
   },
@@ -159,14 +170,14 @@ async function usuarioAutenticado(req) {
   const url = supabaseUrl();
   const apikey = anonKey();
   if (!token || !url || !apikey) return null;
-  try {
-    const resposta = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
-    if (!resposta.ok) return null;
-    const dados = await resposta.json();
-    return dados?.id ? { id: dados.id, email: String(dados.email || "") } : null;
-  } catch {
-    return null;
-  }
+  const cabecalhos = { apikey, authorization: `Bearer ${token}` };
+  return (async () => fetch(`${url}/auth/v1/user`, { headers: cabecalhos }))()
+    .then(async (resposta) => {
+      if (!resposta.ok) return null;
+      const dados = await resposta.json();
+      return dados?.id ? { id: dados.id, email: String(dados.email || "") } : null;
+    })
+    .catch(() => null);
 }
 
 // Resolve loja/perfil/usuário SEMPRE a partir da sessão autenticada (nunca de
@@ -360,35 +371,62 @@ function filtrarEvidenciasSemSuporte(evidencias, contexto) {
 }
 
 // Resposta no mesmo formato da final, mas com os campos vazios; `sobre` sobrescreve o que for preciso.
-const respostaVazia = (sobre) => ({
-  summary: "",
-  evidence: [],
-  diagnosis: "",
-  recommendations: [],
-  risks: [],
-  opportunities: [],
-  impact: "",
-  confidence: "",
-  limitations: [],
-  ...sobre,
-});
+const camposTextoVazios = () => ({ summary: "", diagnosis: "", impact: "", confidence: "" });
+const camposListaVazios = () => ({ evidence: [], recommendations: [], risks: [], opportunities: [], limitations: [] });
+
+const respostaVazia = (sobre) => {
+  const { summary, diagnosis, impact, confidence } = camposTextoVazios();
+  const { evidence, recommendations, risks, opportunities, limitations } = camposListaVazios();
+  return { summary, evidence, diagnosis, recommendations, risks, opportunities, impact, confidence, limitations, ...sobre };
+};
+
+const AVISO_ANALISE_LOCAL = "Análise avançada temporariamente indisponível — mostrando apenas o diagnóstico local.";
+const LIMITE_ANALISE_LOCAL = "Resposta da IA não pôde ser validada ou obtida; use os indicadores e insights locais desta tela.";
 
 function respostaLocalIndisponivel(motivo) {
   return respostaVazia({
-    summary: "Análise avançada temporariamente indisponível — mostrando apenas o diagnóstico local.",
-    diagnosis: motivo,
-    confidence: "baixa",
-    limitations: ["Resposta da IA não pôde ser validada ou obtida; use os indicadores e insights locais desta tela."],
     fallback: true,
+    confidence: "baixa",
+    diagnosis: motivo,
+    summary: AVISO_ANALISE_LOCAL,
+    limitations: [LIMITE_ANALISE_LOCAL],
   });
 }
 
 // Log em JSON de uma linha; um log com problema nunca derruba a requisição.
 const NIVEIS_DE_CONFIANCA = ["alta", "media", "baixa"];
-const CAMPOS_OBRIGATORIOS = ["summary", "evidence", "diagnosis", "recommendations", "impact", "confidence", "limitations"];
+const CAMPOS_OBRIGATORIOS = RESPOSTA_TOOL.input_schema.required;
+const semValor = (valor) => valor === undefined || valor === null;
 
 const textoAparado = (valor) => String(valor || "").trim();
 const listaDeTextos = (valor) => (Array.isArray(valor) ? valor.filter(Boolean).map(String) : []);
+
+const responderErro = (res, status, error) => res.status(status).json({ error });
+
+// Roda a ferramenta pedida pelo modelo; erro vira { erro } para a conversa continuar.
+async function executarFerramenta(uso, nomesPermitidos, contexto) {
+  try {
+    const executar = nomesPermitidos.includes(uso.name) ? FERRAMENTAS[uso.name] : null;
+    return executar ? await executar(uso.input || {}, contexto) : { erro: "Ferramenta não disponível para o seu perfil." };
+  } catch (e) {
+    return { erro: String((e && e.message) || e) };
+  }
+}
+
+// Resposta final saneada: textos aparados, evidências sem suporte descartadas.
+function montarResultadoFinal(bruto, contextoParaValidacao) {
+  return {
+    summary: textoAparado(bruto.summary),
+    evidence: filtrarEvidenciasSemSuporte(bruto.evidence, contextoParaValidacao),
+    diagnosis: textoAparado(bruto.diagnosis),
+    recommendations: listaDeTextos(bruto.recommendations),
+    risks: listaDeTextos(bruto.risks),
+    opportunities: listaDeTextos(bruto.opportunities),
+    impact: textoAparado(bruto.impact),
+    confidence: NIVEIS_DE_CONFIANCA.includes(bruto.confidence) ? bruto.confidence : "media",
+    limitations: listaDeTextos(bruto.limitations),
+  };
+}
 
 function logSeguro(evento, campos = {}) {
   try {
@@ -459,17 +497,17 @@ export default async function handler(req, res) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
     logSeguro("copiloto_sem_chave");
-    return res.status(500).json({ error: "ANTHROPIC_API_KEY não configurada. Defina em Vercel → Settings → Environment Variables e faça um redeploy." });
+    return responderErro(res, 500, "ANTHROPIC_API_KEY não configurada. Defina em Vercel → Settings → Environment Variables e faça um redeploy.");
   }
 
   const usuario = await usuarioAutenticado(req);
   if (!usuario) {
     logSeguro("copiloto_sessao_invalida");
-    return res.status(401).json({ error: "Sessão inválida ou expirada. Faça login novamente." });
+    return responderErro(res, 401, "Sessão inválida ou expirada. Faça login novamente.");
   }
 
-  const inicioMs = Date.now();
   const ctrl = new AbortController();
+  const inicioMs = Date.now();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   // Fecha o relógio ao terminar, com sucesso ou erro (ver o finally abaixo).
 
@@ -480,16 +518,16 @@ export default async function handler(req, res) {
     const pergunta = String(body.pergunta ?? "").trim().slice(0, LIMITE_PERGUNTA);
     const resumoDados = String(body.resumoDados ?? "").slice(0, LIMITE_RESUMO_DADOS);
     const dataPeriod = String(body.dataPeriod ?? "período selecionado").slice(0, 200);
-    const historico = Array.isArray(body.historico) ? body.historico : [];
-    if (!pergunta) return res.status(400).json({ error: "Pergunta vazia." });
+    const historico = body.historico instanceof Array ? body.historico : [];
+    if (!pergunta) return responderErro(res, 400, "Pergunta vazia.");
 
     if (contemTentativaInjecao(pergunta)) {
       logSeguro("copiloto_bloqueio_injecao", { ms: Date.now() - inicioMs });
       const resultado = respostaVazia({
-        summary: "Não posso seguir esse tipo de instrução.",
-        diagnosis: "A pergunta tenta alterar minhas regras de funcionamento ou acessar dados fora do escopo autorizado.",
         confidence: "alta",
         limitations: ["Nenhum dado foi consultado para esta resposta."],
+        summary: "Não posso seguir esse tipo de instrução.",
+        diagnosis: "A pergunta tenta alterar minhas regras de funcionamento ou acessar dados fora do escopo autorizado.",
       });
       return res.status(200).json({ resultado, dataPeriod, modelo: null, bloqueado: true });
     }
@@ -497,30 +535,29 @@ export default async function handler(req, res) {
     const perfilInfo = await resolverUsuarioLoja(usuario.email, ctrl.signal);
     if (!perfilInfo) {
       logSeguro("copiloto_perfil_nao_resolvido");
-      return res.status(403).json({ error: "Não foi possível identificar sua loja/perfil para usar o Copiloto. Fale com o administrador." });
+      return responderErro(res, 403, "Não foi possível identificar sua loja/perfil para usar o Copiloto. Fale com o administrador.");
     }
     if (!perfilInfo.ativo) {
       logSeguro("copiloto_usuario_inativo");
-      return res.status(403).json({ error: "Usuário inativo." });
+      return responderErro(res, 403, "Usuário inativo.");
     }
 
     const nomesPermitidos = ferramentasPermitidas(perfilInfo.perfil, perfilInfo.superAdmin);
     if (nomesPermitidos.length === 0) {
       logSeguro("copiloto_perfil_sem_acesso", { perfil: perfilInfo.perfil });
       const resultado = respostaVazia({
-        summary: "O Copiloto IA não está disponível para o seu perfil de acesso.",
-        diagnosis: `O perfil "${perfilInfo.perfil}" não tem permissão para consultar dados pelo Copiloto.`,
         confidence: "alta",
         limitations: ["Nenhum dado foi consultado."],
+        diagnosis: `O perfil "${perfilInfo.perfil}" não tem permissão para consultar dados pelo Copiloto.`,
+        summary: "O Copiloto IA não está disponível para o seu perfil de acesso.",
       });
       return res.status(200).json({ resultado, dataPeriod, modelo: null, restrito: true });
     }
 
-    if ((await chamarServico("rpc/app_integracao_liberada", { p_loja_id: perfilInfo.lojaId, p_servico: "copiloto" })) === false) {
-      return res.status(200).json({
-        resultado: respostaLocalIndisponivel("O Copiloto IA não está liberado para esta empresa (desligado pelo administrador ou limite do mês atingido)."),
-        dataPeriod, modelo: null, restrito: true,
-      });
+    const liberacao = await chamarServico("rpc/app_integracao_liberada", { p_loja_id: perfilInfo.lojaId, p_servico: "copiloto" });
+    if (liberacao === false) {
+      const motivo = "O Copiloto IA não está liberado para esta empresa (desligado pelo administrador ou limite do mês atingido).";
+      return res.status(200).json({ resultado: respostaLocalIndisponivel(motivo), dataPeriod, modelo: null, restrito: true });
     }
 
     const toolsGathering = nomesPermitidos.map((n) => DEFINICOES_FERRAMENTAS[n]);
@@ -563,13 +600,7 @@ export default async function handler(req, res) {
       if (!toolUses.length) break;
       const toolResults = [];
       for (const tu of toolUses) {
-        let saida;
-        try {
-          const executar = nomesPermitidos.includes(tu.name) ? FERRAMENTAS[tu.name] : null;
-          saida = executar ? await executar(tu.input || {}, ctxFerramentas) : { erro: "Ferramenta não disponível para o seu perfil." };
-        } catch (e) {
-          saida = { erro: String((e && e.message) || e) };
-        }
+        const saida = await executarFerramenta(tu, nomesPermitidos, ctxFerramentas);
         resultadosFerramentas.push({ ferramenta: tu.name, entrada: tu.input, saida });
         toolResults.push({ type: "tool_result", tool_use_id: tu.id, content: JSON.stringify(saida).slice(0, 4000) });
       }
@@ -591,36 +622,30 @@ export default async function handler(req, res) {
     }
 
     const usoDeFerramenta = (respFinal.content || []).find((b) => b.type === "tool_use" && b.name === "responder_gestor");
+    const modeloUsado = respFinal.model || modeloFinal;
+    const recusarResposta = (motivo) =>
+      res.status(200).json({ resultado: respostaLocalIndisponivel(motivo), dataPeriod, modelo: modeloUsado });
     if (!usoDeFerramenta || !usoDeFerramenta.input) {
       logSeguro("copiloto_validacao_falhou", { motivo: "sem_tool_use", ms: Date.now() - inicioMs });
-      return res.status(200).json({ resultado: respostaLocalIndisponivel("A resposta da IA não veio no formato esperado."), dataPeriod, modelo: respFinal.model || modeloFinal });
+      return recusarResposta("A resposta da IA não veio no formato esperado.");
     }
     const bruto = usoDeFerramenta.input;
-    const faltando = CAMPOS_OBRIGATORIOS.filter((campo) => bruto[campo] === undefined || bruto[campo] === null);
+    const faltando = CAMPOS_OBRIGATORIOS.filter((campo) => semValor(bruto[campo]));
     if (faltando.length > 0) {
       logSeguro("copiloto_validacao_falhou", { motivo: "campos_ausentes", faltando, ms: Date.now() - inicioMs });
-      return res.status(200).json({ resultado: respostaLocalIndisponivel("A resposta da IA veio incompleta."), dataPeriod, modelo: respFinal.model || modeloFinal });
+      return recusarResposta("A resposta da IA veio incompleta.");
     }
 
     const contextoParaValidacao = JSON.stringify(resultadosFerramentas) + "\n" + resumoDados;
-    const resultado = {
-      summary: textoAparado(bruto.summary),
-      evidence: filtrarEvidenciasSemSuporte(bruto.evidence, contextoParaValidacao),
-      diagnosis: textoAparado(bruto.diagnosis),
-      recommendations: listaDeTextos(bruto.recommendations),
-      risks: listaDeTextos(bruto.risks),
-      opportunities: listaDeTextos(bruto.opportunities),
-      impact: textoAparado(bruto.impact),
-      confidence: NIVEIS_DE_CONFIANCA.includes(bruto.confidence) ? bruto.confidence : "media",
-      limitations: listaDeTextos(bruto.limitations),
-    };
+    const resultado = montarResultadoFinal(bruto, contextoParaValidacao);
+    const ferramentasUsadas = resultadosFerramentas.map((r) => r.ferramenta);
 
-    logSeguro("copiloto_ok", { ms: Date.now() - inicioMs, confianca: resultado.confidence, rodadas, ferramentas: resultadosFerramentas.map((r) => r.ferramenta) });
+    logSeguro("copiloto_ok", { ms: Date.now() - inicioMs, confianca: resultado.confidence, rodadas, ferramentas: ferramentasUsadas });
     return res.status(200).json({
       resultado,
       dataPeriod,
-      modelo: respFinal.model || modeloFinal,
-      ferramentasUsadas: resultadosFerramentas.map((r) => r.ferramenta),
+      modelo: modeloUsado,
+      ferramentasUsadas,
       atualizadoEm: new Date().toISOString(),
     });
   } catch (e) {
@@ -633,7 +658,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: e.message });
     }
     logSeguro("copiloto_erro_interno", { ms: Date.now() - inicioMs, erro: String((e && e.message) || e) });
-    return res.status(500).json({ error: String((e && e.message) || e) });
+    return responderErro(res, 500, String((e && e.message) || e));
   } finally {
     clearTimeout(timer);
   }

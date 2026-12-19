@@ -48,7 +48,8 @@ export function fidelidadeDaConta(fidCaixa, conta) {
   const telefone = soDigitos(conta?.telefone);
   const saldos = fidCaixa?.saldoPorTelefone;
   const pontosPorReal = Number(fidCaixa?.pontosPorReal) || 100;
-  const saldo = ativa && telefone ? (saldos?.[conta.telefone] || saldos?.[telefone] || 0) : 0;
+  const identificado = ativa && telefone;
+  const saldo = identificado ? (saldos?.[conta.telefone] || saldos?.[telefone] || 0) : 0;
   return {
     ativa,
     telefone,
@@ -152,11 +153,13 @@ export function proximoItemEmFoco(itens, chaveAtual, direcao) {
   return itens[destino]?.key ?? null;
 }
 
-/** Estilo da raiz do PDV: ocupa a tela toda respeitando as áreas seguras do aparelho. */
+/** Estilo da raiz do PDV: ocupa a tela toda e respeita as áreas seguras do aparelho (entalhe, bordas). */
+const area = (lado) => `env(safe-area-inset-${lado})`;
+const ALTURA_DA_TELA = "100dvh";
 export const ESTILO_RAIZ_PDV = Object.freeze({
-  height: "100dvh",
-  maxHeight: "100dvh",
-  paddingTop: "env(safe-area-inset-top)",
-  paddingLeft: "env(safe-area-inset-left)",
-  paddingRight: "env(safe-area-inset-right)",
+  height: ALTURA_DA_TELA,
+  maxHeight: ALTURA_DA_TELA,
+  paddingTop: area("top"),
+  paddingLeft: area("left"),
+  paddingRight: area("right"),
 });

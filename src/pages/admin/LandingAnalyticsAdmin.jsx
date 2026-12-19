@@ -183,17 +183,16 @@ function LandingAnalyticsAdmin() {
     const { silent = false } = opcoes;
     if (!silent) setLoading(true);
     setError("");
-    try {
+    const buscarPagina = async () => {
       const headers = await autorizacao();
       const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?${parametros({ page: String(page) })}`, { headers, cache: "no-store" });
       const corpo = await resposta.json();
       if (!resposta.ok) throw new Error(corpo.error || "Falha ao carregar métricas.");
       setData(corpo);
-    } catch (falha) {
-      setError(falha.message);
-    } finally {
-      setLoading(false);
-    }
+    };
+    await buscarPagina()
+      .catch((falha) => setError(falha.message))
+      .finally(() => setLoading(false));
   }, [parametros, page]);
 
   // A busca por texto só dispara depois de uma pausa na digitação.
@@ -206,7 +205,7 @@ function LandingAnalyticsAdmin() {
   }, [searchInput]);
 
   // Primeira carga (e nova carga a cada mudança de filtro ou página).
-  useEffect(() => {
+  useEffect(function primeiraCarga() {
     const espera = window.setTimeout(load, 0);
     return () => window.clearTimeout(espera);
   }, [load]);
@@ -220,15 +219,14 @@ function LandingAnalyticsAdmin() {
   const recarregarEmSilencio = () => load({ silent: true });
 
   async function removeVisit(visita) {
-    try {
+    const excluir = async () => {
       const headers = await autorizacao();
       const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?id=${encodeURIComponent(visita.id)}`, { method: "DELETE", headers });
       const corpo = await resposta.json();
       if (!resposta.ok) throw new Error(corpo.error || "Não foi possível excluir.");
       await recarregarEmSilencio();
-    } catch (falha) {
-      setError(falha.message);
-    }
+    };
+    await excluir().catch((falha) => setError(falha.message));
   }
 
   function clearFilters() {
@@ -241,15 +239,14 @@ function LandingAnalyticsAdmin() {
   }
 
   async function exportarCsv() {
-    try {
+    const exportar = async () => {
       const headers = await autorizacao();
       const resposta = await fetch(`${ENDPOINT_AUDIENCIA}?${parametros({ export: "1" })}`, { headers });
       const corpo = await resposta.json();
       if (!resposta.ok) throw new Error(corpo.error || "Falha ao exportar.");
       baixarCsv(corpo.visits);
-    } catch (falha) {
-      setError(falha.message);
-    }
+    };
+    await exportar().catch((falha) => setError(falha.message));
   }
 
   // Trocar o período (incl. data personalizada) sempre volta para a página 1 —

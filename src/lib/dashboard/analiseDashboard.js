@@ -3,14 +3,18 @@ import { CANAIS, canalDoPedido, ehCancelado, variacaoPct } from "../relatorios/a
 
 /** Mesas de salão com pedido ainda não pago (externo e balcão não contam). */
 export function mesasAbertasAgora(orders) {
-  const abertas = (orders || []).filter((o) => (
-    o.paymentStatus !== "paid" && !ehCancelado(o) && o.table && canalDoPedido(o) === CANAIS[0]
-  ));
-  return new Set(abertas.map((o) => o.table)).size;
+  const mesas = new Set();
+  for (const o of orders || []) {
+    const mesaEmAberto = o.paymentStatus !== "paid" && !ehCancelado(o) && o.table && canalDoPedido(o) === CANAIS[0];
+    if (mesaEmAberto) mesas.add(o.table);
+  }
+  return mesas.size;
 }
 
 export function clientesNoPeriodo(orders) {
-  return new Set((orders || []).filter((o) => !ehCancelado(o)).map((o) => o.clienteTelefone || o.customer).filter(Boolean)).size;
+  const ativos = (orders || []).filter((o) => !ehCancelado(o));
+  const identificados = ativos.map((o) => o.clienteTelefone || o.customer).filter(Boolean);
+  return new Set(identificados).size;
 }
 
 /**

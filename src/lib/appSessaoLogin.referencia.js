@@ -40,18 +40,17 @@ export function montarReferencia() {
     const a = acessosOperacionais(user);
     return a.pedidos || a.cozinha || a.bar || a.caixa || a.entregas;
   }
+  const idsDoUsuario = (user) => user.accessIds || [];
   function temMenuPrincipal(user) {
-    if (!user || !user.active) return false;
-    if (user.superAdmin) return true;
-    const ids = user.accessIds || [];
-    return MENU_PRINCIPAL.some((id) => ids.includes(id));
+    if (!(user && user.active)) return false;
+    return Boolean(user.superAdmin) || MENU_PRINCIPAL.some((id) => idsDoUsuario(user).includes(id));
   }
   function abaInicialDoUsuario(user) {
-    if (!user || !user.active) return "blocked";
-    const ids = user.accessIds || [];
+    if (!(user && user.active)) return "blocked";
+    const ids = idsDoUsuario(user);
     if (user.superAdmin || ids.includes("admin")) return "admin";
-    for (const id of ["tablet", "kitchen", "panel", "cashier"]) if (ids.includes(id)) return id;
-    return temAcessoOperacional(user) ? "opmobile" : "blocked";
+    const primeira = ["tablet", "kitchen", "panel", "cashier"].find((id) => ids.includes(id));
+    return primeira ?? (temAcessoOperacional(user) ? "opmobile" : "blocked");
   }
   const usuarioSemModuloLiberado = (user) => !!user && user.active !== false && abaInicialDoUsuario(user) === "blocked";
   const perfilExclusivoOperacional = (user) => !!user && temAcessoOperacional(user) && !temMenuPrincipal(user);
@@ -65,14 +64,14 @@ export function montarReferencia() {
       sessionStorage.removeItem(CHAVES.email);
       sessionStorage.removeItem(CHAVES.restore);
     } catch { /* indisponível */ }
-    limparRedirectPosLogin();
-    limparLojaContextoPersistido();
+    [limparRedirectPosLogin, limparLojaContextoPersistido].forEach((limpar) => limpar());
   }
-  function forcarUrlLogin() {
+  const forcarUrlLogin = () => {
     try {
-      aplicarEscritaHistorico(window.history, decidirHistoricoLogout(window.location.pathname));
+      const decisao = decidirHistoricoLogout(window.location.pathname);
+      aplicarEscritaHistorico(window.history, decisao);
     } catch { /* ignora */ }
-  }
+  };
   /** Trecho do efeito de licença do App antigo, reescrito como função. */
   function motivoBloqueioDaEmpresa(currentUser, lojas) {
     if (!currentUser || currentUser.superAdmin) return null;

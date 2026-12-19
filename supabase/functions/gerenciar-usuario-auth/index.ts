@@ -1,5 +1,5 @@
-// ════════════════════════════════════════════════════════════
-//  Edge Function: gerenciar-usuario-auth
+// ============================================================
+//  Edge Function (Deno): gerenciar-usuario-auth
 //
 //  Espelho da função da Vercel /api/gerenciar-usuario-auth. Usa a service
 //  role para criar, atualizar e excluir usuários no Auth E em tab_usuarios
@@ -7,20 +7,20 @@
 //
 //  Publicação (opcional, se a rota da Vercel já estiver ativa com a env):
 //    supabase functions deploy gerenciar-usuario-auth
-// ════════════════════════════════════════════════════════════
+// ============================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const TAMANHO_MINIMO_SENHA = 6;
 const ITENS_POR_PAGINA_AUTH = 200;
 const LIMITE_PAGINAS_AUTH = 50;
 
-const CABECALHOS_CORS = {
+const CABECALHOS_CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": ["authorization", "x-client-info", "apikey", "content-type"].join(", "),
+  "Access-Control-Allow-Methods": ["POST", "OPTIONS"].join(", "),
 };
 
 const responderJson = (corpo: unknown, status = 200) =>
@@ -31,9 +31,8 @@ const responderJson = (corpo: unknown, status = 200) =>
 
 const negar = (mensagem: string, status: number) => responderJson({ error: mensagem }, status);
 
-const banco = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
+const OPCOES_SEM_SESSAO = { auth: { autoRefreshToken: false, persistSession: false } };
+const banco = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, OPCOES_SEM_SESSAO);
 
 type Operador = { email: string; lojaId: unknown; superAdmin: boolean };
 
@@ -62,11 +61,18 @@ async function buscarUsuarioPorEmail(email: string, colunas: string): Promise<an
 // coluna foi zerada (NULL) pela migration 112 e assim deve ficar. A credencial
 // vira hash pela RPC app_definir_senha_hash (ver definirHashDaSenha); nenhum
 // mecanismo criptográfico novo existe aqui e o hash nunca é gerado no navegador.
-function montarLinhaDeUsuario(dados: {
-  email: string; nome: string; lojaId: unknown;
-  perfil: string; cargoId: unknown; ativo: boolean; idsAcesso: unknown[];
-}) {
-  const preenchido = (valor: unknown) => valor != null && valor !== "";
+type DadosDeUsuario = {
+  email: string;
+  nome: string;
+  lojaId: unknown;
+  perfil: string;
+  cargoId: unknown;
+  ativo: boolean;
+  idsAcesso: unknown[];
+};
+
+function montarLinhaDeUsuario(dados: DadosDeUsuario) {
+  const preenchido = (valor: unknown) => valor !== undefined && valor !== null && valor !== "";
   const linha: Record<string, unknown> = {
     email: dados.email,
     nome: dados.nome || dados.email,
@@ -84,13 +90,11 @@ function montarLinhaDeUsuario(dados: {
 // claro e nunca devolve o hash.
 async function definirHashDaSenha(id: number | string, senha: string) {
   if (id == null || !senha) return;
-  const { data, error } = await banco.rpc("app_definir_senha_hash", {
-    p_id: Number(id),
-    p_senha: senha,
-  });
+  const { data, error } = await banco.rpc("app_definir_senha_hash", { p_id: Number(id), p_senha: senha });
   if (error) throw error;
-  if (data && (data as { ok?: boolean }).ok === false) {
-    throw new Error(`Falha ao gravar a credencial (hash): ${(data as { code?: string }).code || "erro"}`);
+  const retorno = data as { ok?: boolean; code?: string } | null;
+  if (retorno && retorno.ok === false) {
+    throw new Error(`Falha ao gravar a credencial (hash): ${retorno.code || "erro"}`);
   }
 }
 
@@ -122,24 +126,24 @@ const perfilEhAdministrativo = (perfil: unknown) => PERFIS_ADMINISTRATIVOS.has(S
 // Identifica quem chamou pelo JWT e confere o cadastro; null se não puder administrar.
 async function identificarOperador(req: Request): Promise<Operador | null> {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token) return null;
+  if (token === "") return null;
   const { data, error } = await banco.auth.getUser(token);
-  if (error || !data?.user?.email) return null;
-  const cadastro = await buscarUsuarioPorEmail(data.user.email, "id, email, loja_id, ativo, super_admin, ids_acesso, perfil");
+  const emailDoToken = error ? undefined : data?.user?.email;
+  if (!emailDoToken) return null;
+  const cadastro = await buscarUsuarioPorEmail(emailDoToken, "id, email, loja_id, ativo, super_admin, ids_acesso, perfil");
   if (!cadastro || cadastro.ativo === false) return null;
   const idsAcesso = Array.isArray(cadastro.ids_acesso) ? cadastro.ids_acesso : [];
   // Administra quem é super_admin, tem "admin" em ids_acesso ou perfil administrativo.
   // O isolamento por loja vem depois, em operadorPodeNaLoja.
   const administrador = cadastro.super_admin || idsAcesso.includes("admin") || perfilEhAdministrativo(cadastro.perfil);
   if (!administrador) return null;
-  return { email: data.user.email, lojaId: cadastro.loja_id ?? null, superAdmin: !!cadastro.super_admin };
+  return { email: emailDoToken, lojaId: cadastro.loja_id ?? null, superAdmin: !!cadastro.super_admin };
 }
 
 // O administrador geral mexe em qualquer loja; os demais, só na própria.
 function operadorPodeNaLoja(operador: { superAdmin: boolean; lojaId: unknown }, lojaAlvo: unknown) {
-  if (operador.superAdmin) return true;
-  const lojaIndefinida = lojaAlvo == null || lojaAlvo === "";
-  return !lojaIndefinida && String(operador.lojaId) === String(lojaAlvo);
+  const lojaIndefinida = lojaAlvo === undefined || lojaAlvo === null || lojaAlvo === "";
+  return operador.superAdmin || (!lojaIndefinida && String(operador.lojaId) === String(lojaAlvo));
 }
 
 // Operador de loja não mexe em usuário de outra loja; só o administrador geral.
@@ -218,20 +222,17 @@ async function criar(operador: Operador, pedido: Pedido) {
   let idAuth: string | null = null;
   const contaExistente = await buscarContaAuthPorEmail(email);
   if (contaExistente) {
+    const metadados = { ...(contaExistente.user_metadata || {}), nome, loja_id: lojaId };
     const { error } = await banco.auth.admin.updateUserById(contaExistente.id, {
       password: senha,
       email_confirm: true,
-      user_metadata: { ...(contaExistente.user_metadata || {}), nome, loja_id: lojaId },
+      user_metadata: metadados,
     });
     if (error) throw error;
     idAuth = contaExistente.id;
   } else {
-    const { data, error } = await banco.auth.admin.createUser({
-      email,
-      password: senha,
-      email_confirm: true,
-      user_metadata: { nome, loja_id: lojaId },
-    });
+    const novaConta = { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaId } };
+    const { data, error } = await banco.auth.admin.createUser(novaConta);
     if (error) throw error;
     idAuth = data.user?.id ?? null;
   }
@@ -271,21 +272,18 @@ async function atualizar(operador: Operador, pedido: Pedido) {
   let idAuth: string | null = null;
   if (!conta) {
     if (!senha) return negar("Informe a senha para criar o login deste usuário.", 400);
-    const { data, error } = await banco.auth.admin.createUser({
-      email,
-      password: senha,
-      email_confirm: true,
-      user_metadata: { nome, loja_id: lojaEfetiva },
-    });
+    const novaConta = { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaEfetiva } };
+    const { data, error } = await banco.auth.admin.createUser(novaConta);
     if (error) throw error;
     idAuth = data.user?.id ?? null;
   } else {
+    const metadadosAtuais = conta.user_metadata || {};
     const alteracao: Record<string, unknown> = {
       email_confirm: true,
-      user_metadata: { ...(conta.user_metadata || {}), nome, loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id },
+      user_metadata: { ...metadadosAtuais, nome, loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id },
     };
-    if (senha) alteracao.password = senha;
-    if (email && email !== (conta.email || "").toLowerCase()) alteracao.email = email;
+    if (senha) Object.assign(alteracao, { password: senha });
+    if (email && email !== (conta.email || "").toLowerCase()) Object.assign(alteracao, { email });
     const { error } = await banco.auth.admin.updateUserById(conta.id, alteracao);
     if (error) throw error;
     idAuth = conta.id;
@@ -302,18 +300,13 @@ async function atualizar(operador: Operador, pedido: Pedido) {
       ativo: pedido.ativo,
       idsAcesso: pedido.idsAcessoEnviado ? pedido.idsAcesso : (linha?.ids_acesso || []),
     });
-    if (linha?.id) {
-      const { data, error } = await banco.from("tab_usuarios").update(colunas).eq("id", linha.id)
-        .select(COLUNAS_PUBLICAS_USUARIO).single();
-      if (error) throw error;
-      usuario = data;
-    } else {
-      if (!senha) return negar("Informe a senha para criar o registro do usuário no banco.", 400);
-      const { data, error } = await banco.from("tab_usuarios").upsert(colunas, { onConflict: "email" })
-        .select(COLUNAS_PUBLICAS_USUARIO).single();
-      if (error) throw error;
-      usuario = data;
-    }
+    if (!linha?.id && !senha) return negar("Informe a senha para criar o registro do usuário no banco.", 400);
+    const gravacao = linha?.id
+      ? banco.from("tab_usuarios").update(colunas).eq("id", linha.id)
+      : banco.from("tab_usuarios").upsert(colunas, { onConflict: "email" });
+    const { data, error } = await gravacao.select(COLUNAS_PUBLICAS_USUARIO).single();
+    if (error) throw error;
+    usuario = data;
     // Credencial (se enviada): só o hash (bcrypt), nunca texto claro.
     if (senha && usuario?.id) await definirHashDaSenha(usuario.id, senha);
   }

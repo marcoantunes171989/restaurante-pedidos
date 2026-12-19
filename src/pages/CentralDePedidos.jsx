@@ -1,36 +1,48 @@
 import { cloneElement, useState } from "react";
 import OperationalBottomNav from "../components/OperationalBottomNav";
-import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersSummary from "../components/orders/OrdersSummary";
-import OrdersViewToggle from "../components/orders/OrdersViewToggle";
-import OrdersKanban from "../components/orders/OrdersKanban";
-import OrdersList from "../components/orders/OrdersList";
+import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
+import { useBuscaPersistida } from "../lib/useBuscaPersistida";
+import { usePedidoDestacado } from "../lib/usePedidoDestacado";
 import OrderCard from "../components/orders/OrderCard";
 import OrdersBusca from "../components/orders/OrdersBusca";
-import { useBuscaPersistida } from "../lib/useBuscaPersistida";
-import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
-import { usePedidoDestacado } from "../lib/usePedidoDestacado";
-import { CLASSE_SECAO_OPERACIONAL, variantePorStatus, textoContagemDePedidos } from "./operacionalComum";
+import OrdersHeader from "../components/orders/OrdersHeader";
+import OrdersKanban from "../components/orders/OrdersKanban";
+import OrdersList from "../components/orders/OrdersList";
+import OrdersSummary from "../components/orders/OrdersSummary";
+import OrdersViewToggle from "../components/orders/OrdersViewToggle";
+import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
-/**
- * Pedidos (/operacional/pedidos), em tema claro. Os dados e as ações
- * (aceitar, entregar, mudar status) chegam prontos de OperacaoMobileView
- * (src/App.jsx); aqui só se monta a apresentação.
- */
-export default function CentralDePedidos({
-  usuarioNome = "",
-  lojaInfo,
-  onFechar,
-  navItems = [],
-  onNavigate,
-  nivelAcesso = "",
-  colunas = {}, // { novos: [], preparo: [], prontos: [] }
-  listaTodos = [],
-  origemDe, haTxt, numeroPedido, setoresPresentes, itensDoSetor, metaSetor,
-  acaoPrincipal,
-  podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
-  blocoIfood,
-}) {
+// Cabeçalho do fluxo: título, contagem de pedidos e o seletor de visão (kanban/lista).
+function CabecalhoDoFluxo({ contagem, children }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
+        <p className="text-xs text-[var(--pp-text-muted)]">{contagem}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// Pedidos (/operacional/pedidos), em tema claro. Os dados e as ações (aceitar, entregar,
+// mudar status) chegam prontos de OperacaoMobileView (src/App.jsx); aqui só se monta a
+// apresentação.
+export default function CentralDePedidos(props) {
+  const {
+    usuarioNome = "",
+    lojaInfo,
+    onFechar,
+    navItems = [],
+    onNavigate,
+    nivelAcesso = "",
+    colunas = {}, // { novos: [], preparo: [], prontos: [] }
+    listaTodos = [],
+    origemDe, haTxt, numeroPedido, setoresPresentes, itensDoSetor, metaSetor,
+    acaoPrincipal,
+    podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
+    blocoIfood,
+  } = props;
   const [busca, setBusca] = useBuscaPersistida("pedidos");
   const [view, setView] = useState("kanban"); // sem persistência: o projeto não tem um padrão para isso
   const { destacadoId, destacadoRef } = usePedidoDestacado();
@@ -38,11 +50,8 @@ export default function CentralDePedidos({
   // Busca completa (lib/buscaPedido): número, tipo, pagamento, cliente, telefone, itens, valor...
   const termo = busca.trim();
   const combinaComBusca = (pedido) => pedidoCombinaBuscaCompleta(pedido, termo);
-  const colunasFiltradas = {
-    novos: (colunas.novos || []).filter(combinaComBusca),
-    preparo: (colunas.preparo || []).filter(combinaComBusca),
-    prontos: (colunas.prontos || []).filter(combinaComBusca),
-  };
+  const filtrar = (lista) => (lista || []).filter(combinaComBusca);
+  const colunasFiltradas = { novos: filtrar(colunas.novos), preparo: filtrar(colunas.preparo), prontos: filtrar(colunas.prontos) };
   const listaFiltrada = listaTodos.filter(combinaComBusca);
 
   const renderizarCard = (pedido, variante) => {
@@ -75,29 +84,18 @@ export default function CentralDePedidos({
         <OrdersHeader titulo="Pedidos" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
         <div className="mt-6">
-          <OrdersSummary
-            novos={colunas.novos?.length || 0}
-            preparo={colunas.preparo?.length || 0}
-            prontos={colunas.prontos?.length || 0}
-          />
+          <OrdersSummary novos={colunas.novos?.length || 0} preparo={colunas.preparo?.length || 0} prontos={colunas.prontos?.length || 0} />
         </div>
 
         <section aria-label="Fluxo de pedidos" className={CLASSE_SECAO_OPERACIONAL}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
-              <p className="text-xs text-[var(--pp-text-muted)]">
-                {textoContagemDePedidos({ termo, filtrados: listaFiltrada.length, total: listaTodos.length })}
-              </p>
-            </div>
+          <CabecalhoDoFluxo contagem={textoContagemDePedidos({ termo, filtrados: listaFiltrada.length, total: listaTodos.length })}>
             <OrdersViewToggle view={view} onChange={setView} />
-          </div>
+          </CabecalhoDoFluxo>
           <OrdersBusca valor={busca} onChange={setBusca} />
           {blocoIfood && cloneElement(blocoIfood, { busca })}
 
-          {view === "kanban" ? (
-            <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderizarCard} />
-          ) : (
+          {view === "kanban" && <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderizarCard} />}
+          {view !== "kanban" && (
             <OrdersList
               pedidos={listaFiltrada}
               deriveVariant={variantePorStatus}
@@ -119,7 +117,7 @@ export default function CentralDePedidos({
         </section>
       </div>
 
-      <OperationalBottomNav items={navItems} active="pedidos" onNavigate={onNavigate} />
+      <OperationalBottomNav active="pedidos" items={navItems} onNavigate={onNavigate} />
     </div>
   );
 }

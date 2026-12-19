@@ -7,8 +7,8 @@
 
 import { Buffer } from "node:buffer";
 import { lerCertificadoPfx } from "./certificado.js";
-import { COD_UF } from "./sefaz/ufs.js";
 import { janelaCancelamentoNfce } from "../../src/lib/fiscal/prazoCancelamento.js";
+import { COD_UF } from "./sefaz/ufs.js";
 import { detCancelamento, detCancelamentoSubstituicao, detCartaCorrecao, montarEvento, assinarEvento, enviarEvento } from "./sefaz/eventos.js";
 
 const TIPO = { cancelar: "110111", substituir: "110112", cce: "110110" };
@@ -86,7 +86,8 @@ export async function processarEvento(body, deps) {
   const cUF = COD_UF[uf];
   if (!cUF) return falha("UF_NAO_SUPORTADA");
 
-  if (acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id) {
+  const ehCancelamentoDeNfceNormal = acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id;
+  if (ehCancelamentoDeNfceNormal) {
     const foraDoPrazo = await conferirPrazoDoCancelamento(doc, uf, autorizadoPor, deps);
     if (foraDoPrazo) return foraDoPrazo;
   }

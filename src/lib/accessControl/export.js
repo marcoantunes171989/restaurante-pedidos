@@ -1,16 +1,6 @@
 import { rotuloEventoAcesso } from "./constants.js";
-import {
-  formatarLocalizacao,
-  formatarMarcaModelo,
-  mascararIp,
-  rotuloDispositivo,
-} from "./deviceInfo.js";
-import {
-  classificarPresenca,
-  duracaoSessaoMs,
-  formatarDataHora,
-  formatarDuracao,
-} from "./sessionDuration.js";
+import { rotuloDispositivo, mascararIp, formatarMarcaModelo, formatarLocalizacao } from "./deviceInfo.js";
+import { formatarDataHora, formatarDuracao, classificarPresenca, duracaoSessaoMs } from "./sessionDuration.js";
 
 // Cada coluna é [cabeçalho, função que tira o valor da linha]. Assim o
 // cabeçalho e o valor de uma coluna nunca saem de ordem. O CSV deixa a célula
@@ -84,21 +74,21 @@ function escCsv(valor) {
   return `"${String(valor ?? "").replace(/"/g, '""')}"`;
 }
 
+const ENTIDADES_HTML = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+
 function escHtml(valor) {
-  return String(valor ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return String(valor ?? "").replace(/[&<>]/g, (caractere) => ENTIDADES_HTML[caractere]);
 }
 
-function dataDoArquivo() {
-  return new Date().toISOString().slice(0, 10);
-}
+const dataDoArquivo = () => new Date().toISOString().split("T")[0];
 
 /** Dispara o download de um texto como arquivo. */
 function baixarTexto(conteudo, nomeArquivo, mime) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: mime }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: nomeArquivo });
+  const arquivo = new Blob([conteudo], { type: mime });
+  const url = URL.createObjectURL(arquivo);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nomeArquivo;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -118,26 +108,27 @@ function nomeDoCsv(tipo) {
   return `controle-acessos-${tipo}-${dataDoArquivo()}.csv`;
 }
 
-/** Exporta sessões como CSV (separador `;`, BOM) — abre no Excel. */
-export function exportarSessoesExcel(sessoes = [], { aba = "historico" } = {}) {
+// Sessões em CSV (separador `;`, BOM), para abrir no Excel.
+export function exportarSessoesExcel(sessoes = [], opcoes = {}) {
+  const { aba = "historico" } = opcoes;
   baixarCsv(COLUNAS_SESSAO_CSV, sessoes, nomeDoCsv(aba));
 }
 
-/** Exporta eventos de segurança como CSV (Excel). */
-export function exportarEventosExcel(eventos = []) {
-  baixarCsv(COLUNAS_EVENTO_CSV, eventos, nomeDoCsv("seguranca"));
-}
+// Eventos de segurança em CSV, também para o Excel.
+export const exportarEventosExcel = (eventos = []) => baixarCsv(COLUNAS_EVENTO_CSV, eventos, nomeDoCsv("seguranca"));
 
-const ESTILO_PDF = `
-    @page { size: A4 landscape; margin: 12mm; } * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; color:#012E46; margin:0; }
-    h1 { font-size: 18px; margin: 0 0 4px; color:#012E46; }
-    p.sub { color:#6B7280; font-size: 11px; margin: 0 0 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th { text-align: left; text-transform: uppercase; letter-spacing: .4px; font-size: 9px;
-         color: #6B7280; border-bottom: 2px solid #D1D5DB; padding: 6px 8px; }
-    td { padding: 7px 8px; border-bottom: 1px solid #F3F4F6; color:#111111; }
-  `;
+const ESTILO_PDF = [
+  "",
+  "    @page { size: A4 landscape; margin: 12mm; } * { box-sizing: border-box; }",
+  "    body { font-family: 'Segoe UI', Arial, sans-serif; color:#012E46; margin:0; }",
+  "    h1 { font-size: 18px; margin: 0 0 4px; color:#012E46; }",
+  "    p.sub { color:#6B7280; font-size: 11px; margin: 0 0 14px; }",
+  "    table { width: 100%; border-collapse: collapse; font-size: 11px; }",
+  "    th { text-align: left; text-transform: uppercase; letter-spacing: .4px; font-size: 9px;",
+  "         color: #6B7280; border-bottom: 2px solid #D1D5DB; padding: 6px 8px; }",
+  "    td { padding: 7px 8px; border-bottom: 1px solid #F3F4F6; color:#111111; }",
+  "  ",
+].join("\n");
 
 /** Página HTML da impressão. Título e subtítulo trazem o nome da empresa: sempre escapados. */
 function montarHtmlPdf({ titulo, subtitulo, colunas, linhas, vazio }) {
@@ -157,10 +148,11 @@ function montarHtmlPdf({ titulo, subtitulo, colunas, linhas, vazio }) {
 function abrirPdf(tabela) {
   const html = montarHtmlPdf(tabela);
   const janela = window.open("", "_blank", "width=1100,height=800");
-  if (!janela) return false;
-  janela.document.write(html);
-  janela.document.close();
-  return true;
+  if (janela) {
+    janela.document.write(html);
+    janela.document.close();
+  }
+  return Boolean(janela);
 }
 
 function geradoEm() {
@@ -170,25 +162,25 @@ function geradoEm() {
 /** Linha única da tabela vazia, ocupando todas as colunas. */
 const semRegistros = (colunas) => `<tr><td colspan="${colunas.length}">Nenhum registro</td></tr>`;
 
-/** PDF via janela de impressão (estrutura fase 2). */
-export function exportarSessoesPdf(sessoes = [], { aba = "historico", empresa = "Pedido Prime" } = {}) {
-  const colunas = COLUNAS_SESSAO_PDF;
+// Impressão das sessões numa janela do navegador (devolve false se o pop-up foi bloqueado).
+export function exportarSessoesPdf(sessoes = [], opcoes = {}) {
+  const { aba = "historico", empresa = "Pedido Prime" } = opcoes;
   return abrirPdf({
     titulo: `Controle de Acessos — ${empresa}`,
     subtitulo: `${sessoes.length} sessão(ões) · aba ${aba} · gerado em ${geradoEm()}`,
-    colunas,
+    colunas: COLUNAS_SESSAO_PDF,
     linhas: sessoes,
-    vazio: semRegistros(colunas),
+    vazio: semRegistros(COLUNAS_SESSAO_PDF),
   });
 }
 
-export function exportarEventosPdf(eventos = [], { empresa = "Pedido Prime" } = {}) {
-  const colunas = COLUNAS_EVENTO_PDF;
+export function exportarEventosPdf(eventos = [], opcoes = {}) {
+  const { empresa = "Pedido Prime" } = opcoes;
   return abrirPdf({
     titulo: `Alertas de segurança — ${empresa}`,
     subtitulo: `${eventos.length} evento(s) · gerado em ${geradoEm()}`,
-    colunas,
+    colunas: COLUNAS_EVENTO_PDF,
     linhas: eventos,
-    vazio: semRegistros(colunas),
+    vazio: semRegistros(COLUNAS_EVENTO_PDF),
   });
 }

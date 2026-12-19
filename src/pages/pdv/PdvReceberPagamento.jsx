@@ -94,6 +94,227 @@ function LinhaPagamento({ pagamento: p, aoEstornar }) {
   );
 }
 
+/** Faixa com os três valores da conta: total, já pago e o que falta. */
+function ResumoDaConta({ totalCobrar, recebido, restante, quitado }) {
+  const percentualPago = totalCobrar > 0 ? Math.min(100, Math.round((recebido / totalCobrar) * 100)) : 0;
+  return (
+    <>
+      {/* Uma faixa só: total · já pago · falta. */}
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+          <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Total da conta</p>
+          <p className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+          <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Já pago</p>
+          <p className="text-base font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
+        </div>
+        <div className="rounded-xl bg-[var(--pp-primary-text)] px-3 py-2">
+          <p className="text-[11px] font-semibold text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
+          <p className="text-base font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
+        </div>
+      </div>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
+        <div className="h-full rounded-full bg-[#1F7A3D] transition-all" style={{ width: `${percentualPago}%` }} />
+      </div>
+    </>
+  );
+}
+
+/** Botão do cliente, pontos que a compra rende e mensagem de situação do cliente. */
+function LinhaDoCliente({
+  cliente, saldoPontos, pontosGanhar, fidelidadeAtiva, mensagemCliente,
+  onIdentificarCliente, onResolverConvenio,
+}) {
+  if (!onIdentificarCliente && !mensagemCliente) return null;
+  const identificado = !!(cliente?.nome || cliente?.telefone);
+  const estiloBotao = identificado
+    ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]"
+    : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]";
+  const IconeCliente = identificado ? BadgeCheck : UserPlus;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {onIdentificarCliente && (
+        <button
+          type="button"
+          onClick={onIdentificarCliente}
+          className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${estiloBotao}`}
+        >
+          <IconeCliente size={14} aria-hidden="true" />
+          {identificado ? (cliente.nome || cliente.telefone) : "Identificar cliente"}
+          {identificado && saldoPontos > 0 && <span className="font-semibold">· {saldoPontos} pts</span>}
+        </button>
+      )}
+      {fidelidadeAtiva && pontosGanhar > 0 && (
+        <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]">
+          <Gift size={13} aria-hidden="true" /> Ganha {pontosGanhar} {pontosGanhar === 1 ? "ponto" : "pontos"}
+        </span>
+      )}
+      {mensagemCliente && (
+        <span className={`flex items-center gap-1.5 text-xs font-semibold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
+          {mensagemCliente.texto}
+          {mensagemCliente.acao === "convenio" && onResolverConvenio && (
+            <button type="button" onClick={onResolverConvenio} className="rounded-md border border-current px-1.5 py-0.5 text-[10px] font-semibold">
+              Cadastrar/vincular
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Grade com as formas de pagamento ativas, numeradas para os atalhos 1–9. */
+function GradeDeFormas({ formas, formaSelecionada, onSelecionarForma }) {
+  return (
+    <div>
+      <h3 className="sr-only">Forma de pagamento</h3>
+      {formas.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
+          Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
+        </p>
+      ) : (
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(112px,1fr))]">
+          {formas.map((forma, indice) => (
+            <BotaoForma
+              key={forma.id ?? forma.nome}
+              aoEscolher={onSelecionarForma}
+              forma={forma}
+              marcada={ehFormaEscolhida(forma, formaSelecionada)}
+              posicao={indice + 1}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const VALORES_RAPIDOS = [50, 100, 200];
+
+/** Campo do valor, botão Lançar e atalhos de valor. Não leva foco automático (ver nota no componente principal). */
+function FormularioDeValor({
+  formaLabel, bufferEntrada, restante, confirmarDesabilitado, onDefinirValor, onValorTotal, onConfirmar,
+}) {
+  const valorNoCampo = Number(bufferEntrada || 0) / 100;
+  const lancar = (evento) => {
+    evento?.preventDefault();
+    onConfirmar?.();
+  };
+  return (
+    <form onSubmit={lancar}>
+      <h3 className="sr-only">Valor a pagar</h3>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label className="min-w-0 flex-1 rounded-lg border-2 border-[var(--pp-primary-text)] bg-white px-3 py-1.5">
+          <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">
+            {formaLabel ? `Valor recebido em ${formaLabel}` : "Escolha a forma de pagamento acima"}
+          </span>
+          <input
+            value={valorNoCampo === 0 ? "" : numeroParaMoeda(valorNoCampo)}
+            onChange={(evento) => onDefinirValor?.(evento.target.value)}
+            inputMode="numeric"
+            placeholder="0,00"
+            aria-label="Valor a pagar"
+            data-testid="receber-pagamento-valor"
+            className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={confirmarDesabilitado}
+          data-testid="receber-pagamento-lancar"
+          style={{ backgroundColor: "#F38525" }}
+          className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Lançar <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
+        </button>
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {restante > 0.001 && (
+          <ChipValor onClick={onValorTotal}>Valor que falta</ChipValor>
+        )}
+        {VALORES_RAPIDOS.map((reais) => (
+          <ChipValor key={reais} onClick={() => onDefinirValor?.(String(Math.round(reais * 100)))}>{`R$ ${reais}`}</ChipValor>
+        ))}
+      </div>
+    </form>
+  );
+}
+
+/** Coluna da direita: pagamentos lançados, CPF da nota e botões de encerrar. */
+function ColunaDeFechamento({
+  pagamentos, emiteNota, cpfNota, finalizarDesabilitado,
+  onRemoverPagamento, onCpfChange, onFinalizar, onDeixarEmAberto, onImprimirPreConta,
+}) {
+  return (
+    <div className="w-full shrink-0 space-y-2 lg:w-[340px]">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+        <h3 className="mb-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">
+          Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
+        </h3>
+        {pagamentos.length === 0 ? (
+          <p className="text-xs font-semibold text-[var(--pp-text-muted)]">
+            Nenhum pagamento ainda.
+          </p>
+        ) : (
+          <ul className="space-y-1.5">
+            {pagamentos.map((p) => <LinhaPagamento key={p.id} pagamento={p} aoEstornar={onRemoverPagamento} />)}
+          </ul>
+        )}
+      </div>
+
+      {emiteNota && (
+        <CampoDocumentoFiscal
+          label="CPF/CNPJ na NFC-e (opcional)"
+          labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
+          testId="campo-cpf-nota"
+          value={cpfNota}
+          onChange={onCpfChange}
+          className="min-h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+        />
+      )}
+
+      <button
+        type="button"
+        onClick={onFinalizar}
+        disabled={finalizarDesabilitado}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
+      >
+        Finalizar
+      </button>
+      {typeof onDeixarEmAberto === "function" && (
+        <button
+          type="button"
+          onClick={onDeixarEmAberto}
+          data-testid="guardar-parcial"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
+        >
+          Guardar pagamento e manter a mesa aberta
+        </button>
+      )}
+      {typeof onImprimirPreConta === "function" && (
+        <button
+          type="button"
+          onClick={onImprimirPreConta}
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
+        >
+          Imprimir pré-conta <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">F10</kbd>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Aviso do troco que o caixa precisa devolver. */
+function AvisoDeTroco({ troco }) {
+  return (
+    <div className="flex items-center justify-between rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2">
+      <span className="text-sm font-semibold text-[#8A5200]">Troco a devolver</span>
+      <span className="text-xl font-semibold tabular-nums text-[#8A5200]">{formatCurrency(troco)}</span>
+    </div>
+  );
+}
+
 export default function PdvReceberPagamento({
   mesa = "",
   operadorNome = "",
@@ -103,9 +324,10 @@ export default function PdvReceberPagamento({
   restante = 0,
   troco = 0,
   permiteTroco = false,
-  pagamentos = [],
+  bufferEntrada = "",
   formasPagamento = [],
   formaSelecionada,
+  pagamentos = [],
   cliente = null,
   saldoPontos = 0,
   pontosGanhar = 0,
@@ -114,10 +336,10 @@ export default function PdvReceberPagamento({
   seloFiscal = null,
   cpfNota = "",
   emiteNota = false,
-  bufferEntrada = "",
   confirmarDesabilitado = false,
   dividirDesabilitado = false,
   finalizarDesabilitado = false,
+  onVoltar,
   onSelecionarForma,
   onRemoverPagamento,
   onDividir,
@@ -130,32 +352,22 @@ export default function PdvReceberPagamento({
   onFinalizar,
   onImprimirPreConta,
   onDeixarEmAberto,
-  onVoltar,
 }) {
-  const formas = formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim());
-  const valorCampo = Number(bufferEntrada || 0) / 100;
+  const formasAtivas = formasPagamento.filter((forma) => forma.active !== false && (forma.nome || "").trim());
   const formaLabel = formaSelecionada?.nome ? rotuloFormaCurto(formaSelecionada.nome) : "";
-  const identificado = !!(cliente?.nome || cliente?.telefone);
-  const pct = totalCobrar > 0 ? Math.min(100, Math.round((recebido / totalCobrar) * 100)) : 0;
   const quitado = restante <= 0.001 && totalCobrar > 0;
 
   // Sem foco automático no campo de propósito: a tela abre com o atalho 1–9 (escolher a
-  // forma pela posição, seção 4.2 da V3) pronto pra usar — se o campo já viesse focado,
-  // digitar "1".."9" cairia direto no valor em vez de selecionar a forma.
-  function aoDigitarValor(evento) {
-    onDefinirValor?.(evento.target.value);
-  }
-
-  function lancar(evento) {
-    evento?.preventDefault();
-    onConfirmar?.();
-  }
+  // forma pela posição, seção 4.2 da V3) pronto para uso. Com o campo já focado, digitar
+  // "1".."9" iria direto para o valor em vez de selecionar a forma.
+  const aoTeclar = (evento) => {
+    if (evento.key !== "Escape") return;
+    evento.stopPropagation();
+    onVoltar?.();
+  };
 
   return (
-    <div
-      className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]"
-      onKeyDown={(evento) => { if (evento.key === "Escape") { evento.stopPropagation(); onVoltar?.(); } }}
-    >
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pp-bg)]" onKeyDown={aoTeclar}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--pp-primary-text)] px-3 py-2 text-white sm:px-4">
         <button
           type="button"
@@ -183,177 +395,40 @@ export default function PdvReceberPagamento({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-col gap-3 p-3 sm:p-4 lg:flex-row">
           <div className="min-w-0 flex-1 space-y-2">
-            {/* Resumo em uma faixa só (antes eram 3 cartões altos + barra): total · já pago · falta. */}
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Total da conta</p>
-                <p className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalCobrar)}</p>
-              </div>
-              <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Já pago</p>
-                <p className="text-base font-semibold tabular-nums text-[#1F7A3D]">{formatCurrency(recebido)}</p>
-              </div>
-              <div className="rounded-xl bg-[var(--pp-primary-text)] px-3 py-2">
-                <p className="text-[11px] font-semibold text-[#F38525]">{quitado ? "Conta quitada" : "Falta pagar"}</p>
-                <p className="text-base font-semibold tabular-nums text-white">{formatCurrency(restante)}</p>
-              </div>
-            </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--pp-border)]">
-              <div className="h-full rounded-full bg-[#1F7A3D] transition-all" style={{ width: `${pct}%` }} />
-            </div>
-
-            {(onIdentificarCliente || mensagemCliente) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {onIdentificarCliente && (
-                  <button
-                    type="button"
-                    onClick={onIdentificarCliente}
-                    className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${identificado ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
-                  >
-                    {identificado ? <BadgeCheck size={14} aria-hidden="true" /> : <UserPlus size={14} aria-hidden="true" />}
-                    {identificado ? (cliente.nome || cliente.telefone) : "Identificar cliente"}
-                    {identificado && saldoPontos > 0 && <span className="font-semibold">· {saldoPontos} pts</span>}
-                  </button>
-                )}
-                {fidelidadeAtiva && pontosGanhar > 0 && (
-                  <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]">
-                    <Gift size={13} aria-hidden="true" /> Ganha {pontosGanhar} {pontosGanhar === 1 ? "ponto" : "pontos"}
-                  </span>
-                )}
-                {mensagemCliente && (
-                  <span className={`flex items-center gap-1.5 text-xs font-semibold ${mensagemCliente.tom || "text-[var(--pp-text-muted)]"}`}>
-                    {mensagemCliente.texto}
-                    {mensagemCliente.acao === "convenio" && onResolverConvenio && (
-                      <button type="button" onClick={onResolverConvenio} className="rounded-md border border-current px-1.5 py-0.5 text-[10px] font-semibold">
-                        Cadastrar/vincular
-                      </button>
-                    )}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <div>
-              <h3 className="sr-only">Forma de pagamento</h3>
-              {formas.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
-                  Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
-                </p>
-              ) : (
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(112px,1fr))]">
-                  {formas.map((forma, i) => (
-                    <BotaoForma
-                      key={forma.id ?? forma.nome}
-                      aoEscolher={onSelecionarForma}
-                      forma={forma}
-                      marcada={ehFormaEscolhida(forma, formaSelecionada)}
-                      posicao={i + 1}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={lancar}>
-              <h3 className="sr-only">Valor a pagar</h3>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <label className="min-w-0 flex-1 rounded-lg border-2 border-[var(--pp-primary-text)] bg-white px-3 py-1.5">
-                  <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-                    {formaLabel ? `Valor recebido em ${formaLabel}` : "Escolha a forma de pagamento acima"}
-                  </span>
-                  <input
-                    value={valorCampo === 0 ? "" : numeroParaMoeda(valorCampo)}
-                    onChange={aoDigitarValor}
-                    inputMode="numeric"
-                    placeholder="0,00"
-                    aria-label="Valor a pagar"
-                    data-testid="receber-pagamento-valor"
-                    className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={confirmarDesabilitado}
-                  data-testid="receber-pagamento-lancar"
-                  style={{ backgroundColor: "#F38525" }}
-                  className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Lançar <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
-                </button>
-              </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {restante > 0.001 && (
-                  <ChipValor onClick={onValorTotal}>Valor que falta</ChipValor>
-                )}
-                {[50, 100, 200].map((v) => (
-                  <ChipValor key={v} onClick={() => onDefinirValor?.(String(Math.round(v * 100)))}>{`R$ ${v}`}</ChipValor>
-                ))}
-              </div>
-            </form>
-
-            {permiteTroco && troco > 0 && (
-              <div className="flex items-center justify-between rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2">
-                <span className="text-sm font-semibold text-[#8A5200]">Troco a devolver</span>
-                <span className="text-xl font-semibold tabular-nums text-[#8A5200]">{formatCurrency(troco)}</span>
-              </div>
-            )}
+            <ResumoDaConta totalCobrar={totalCobrar} recebido={recebido} restante={restante} quitado={quitado} />
+            <LinhaDoCliente
+              cliente={cliente}
+              saldoPontos={saldoPontos}
+              pontosGanhar={pontosGanhar}
+              fidelidadeAtiva={fidelidadeAtiva}
+              mensagemCliente={mensagemCliente}
+              onIdentificarCliente={onIdentificarCliente}
+              onResolverConvenio={onResolverConvenio}
+            />
+            <GradeDeFormas formas={formasAtivas} formaSelecionada={formaSelecionada} onSelecionarForma={onSelecionarForma} />
+            <FormularioDeValor
+              formaLabel={formaLabel}
+              bufferEntrada={bufferEntrada}
+              restante={restante}
+              confirmarDesabilitado={confirmarDesabilitado}
+              onDefinirValor={onDefinirValor}
+              onValorTotal={onValorTotal}
+              onConfirmar={onConfirmar}
+            />
+            {permiteTroco && troco > 0 && <AvisoDeTroco troco={troco} />}
           </div>
 
-          <div className="w-full shrink-0 space-y-2 lg:w-[340px]">
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-              <h3 className="mb-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">
-                Pagamentos lançados {pagamentos.length > 0 && <span className="text-[var(--pp-text-body)]">({pagamentos.length})</span>}
-              </h3>
-              {pagamentos.length === 0 ? (
-                <p className="text-xs font-semibold text-[var(--pp-text-muted)]">
-                  Nenhum pagamento ainda.
-                </p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {pagamentos.map((p) => <LinhaPagamento key={p.id} pagamento={p} aoEstornar={onRemoverPagamento} />)}
-                </ul>
-              )}
-            </div>
-
-            {emiteNota && (
-              <CampoDocumentoFiscal
-                label="CPF/CNPJ na NFC-e (opcional)"
-                labelClassName="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]"
-                testId="campo-cpf-nota"
-                value={cpfNota}
-                onChange={onCpfChange}
-                className="min-h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
-              />
-            )}
-
-            <button
-              type="button"
-              onClick={onFinalizar}
-              disabled={finalizarDesabilitado}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-muted)] transition enabled:bg-[var(--pp-primary-text)] enabled:text-white disabled:cursor-not-allowed"
-            >
-              Finalizar
-            </button>
-            {typeof onDeixarEmAberto === "function" && (
-              <button
-                type="button"
-                onClick={onDeixarEmAberto}
-                data-testid="guardar-parcial"
-                className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
-              >
-                Guardar pagamento e manter a mesa aberta
-              </button>
-            )}
-            {typeof onImprimirPreConta === "function" && (
-              <button
-                type="button"
-                onClick={onImprimirPreConta}
-                className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]"
-              >
-                Imprimir pré-conta <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">F10</kbd>
-              </button>
-            )}
-          </div>
+          <ColunaDeFechamento
+            pagamentos={pagamentos}
+            emiteNota={emiteNota}
+            cpfNota={cpfNota}
+            finalizarDesabilitado={finalizarDesabilitado}
+            onRemoverPagamento={onRemoverPagamento}
+            onCpfChange={onCpfChange}
+            onFinalizar={onFinalizar}
+            onDeixarEmAberto={onDeixarEmAberto}
+            onImprimirPreConta={onImprimirPreConta}
+          />
         </div>
       </div>
     </div>

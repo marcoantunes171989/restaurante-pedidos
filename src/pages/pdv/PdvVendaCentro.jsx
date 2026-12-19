@@ -101,14 +101,14 @@ function subtituloDaConta(conta, pedidos, agora) {
   const referencia = vários
     ? `${pedidos.length} pedidos`
     : (primeiro ? rotuloNumeroPedido(primeiro) : (rotuloComanda(conta.comandas?.[0]) || "—"));
-  const abertura = conta.aberturaISO
+  const horaDeAbertura = conta.aberturaISO
     ? new Date(conta.aberturaISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : null;
-  const aberta = tempoAbertoISO(conta.aberturaISO, agora);
+  const tempoAberta = tempoAbertoISO(conta.aberturaISO, agora);
   return [
     referencia,
     conta.garcom ? `Garçom ${conta.garcom}` : null,
-    abertura ? `aberta às ${abertura}` : (aberta ? `${aberta} aberta` : null),
+    horaDeAbertura ? `aberta às ${horaDeAbertura}` : (tempoAberta ? `${tempoAberta} aberta` : null),
     conta.pessoas ? `${conta.pessoas} pessoas` : null,
   ].filter(Boolean).join(" · ");
 }
@@ -156,21 +156,66 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
   );
 }
 
+/** Faixa de topo da lista de itens: botão "Adicionar item" (abre a busca), quantidade e, se houver balança, "Pesar prato". */
+function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados }) {
+  const dicaDoBotao = produtosBloqueados
+    ? "Comprovante emitido — informe a comanda para vincular nova venda"
+    : "Adicionar item: código, nome ou leitor de código de barras";
+  return (
+    <div className="flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
+      <button
+        type="button"
+        onClick={onIncluirProduto}
+        title={dicaDoBotao}
+        data-testid="campo-adicionar-item"
+        className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
+      >
+        <Search size={14} aria-hidden="true" className="shrink-0" />
+        <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
+      </button>
+      <span className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+        Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
+      </span>
+      {typeof onPesar === "function" && (
+        <button
+          type="button"
+          onClick={onPesar}
+          data-testid="botao-pesar-prato"
+          title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
+          className="btn-laranja inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
+        >
+          <Scale size={15} aria-hidden="true" /> Pesar prato
+          <kbd className="hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline">Ctrl B</kbd>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Despachos da conta como lista: aceita um só objeto, uma lista ou nada, e ignora quem ainda não tem entregador. */
+function listaDeDespachos(despacho) {
+  let todos = [];
+  if (Array.isArray(despacho)) todos = despacho;
+  else if (despacho) todos = [despacho];
+  return todos.filter((d) => d?.entregadorNome);
+}
+
 export default function PdvVendaCentro({
   conta,
   pedidos = [],
   agora,
+  className = "",
+  itensCancelados = [],
+  ultimoItemLancado = null,
+  itemFocoKey = null,
+  enderecoEntrega = "",
+  produtosBloqueados = false,
   onEditarCliente,
   onIncluirProduto,
   // Balança (produto vendido por peso): abre a pesagem do prato. Ausente = loja sem produto por peso.
   onPesar,
   onAlterarQtd,
   onRemoverItem,
-  produtosBloqueados = false,
-  enderecoEntrega = "",
-  itensCancelados = [],
-  ultimoItemLancado = null,
-  itemFocoKey = null,
   onTransferir,
   onJuntarMesas,
   // Cancelar a conta inteira (motivo + PIN de supervisor).
@@ -181,14 +226,13 @@ export default function PdvVendaCentro({
   onDespachar,
   // Texto do botão quando a tela já sabe qual é (ex.: "Despachar (2)"); senão, Despachar/Trocar entregador.
   rotuloDespachar,
-  className = "",
 }) {
   const grupos = pedidos.map((pedido) => gruposDoPedido(pedido, conta));
-  const despachos = (Array.isArray(despacho) ? despacho : despacho ? [despacho] : []).filter((d) => d?.entregadorNome);
-  const agrupar = !!(conta.multiPagamento || pedidos.length > 1);
+  const despachos = listaDeDespachos(despacho);
+  const agrupar = conta.multiPagamento || pedidos.length > 1 ? true : false;
   const titulo = tituloDaConta(conta, pedidos.length);
   const subtitulo = subtituloDaConta(conta, pedidos, agora);
-  const edicaoAtiva = typeof onAlterarQtd === "function" && !produtosBloqueados;
+  const edicaoAtiva = !produtosBloqueados && typeof onAlterarQtd === "function";
 
   return (
     <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
@@ -271,34 +315,8 @@ export default function PdvVendaCentro({
           enquanto PdvVendaResumo ocupa o resto. A partir de md (2 colunas lado a lado,
           cada uma com sua própria rolagem), o comportamento de sempre é mantido. */}
       <div className="md:min-h-0 md:flex-1 md:overflow-y-auto overscroll-contain">
-        {typeof onIncluirProduto === "function" && !conta.multiPagamento && (
-          <div className="flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
-            <button
-              type="button"
-              onClick={onIncluirProduto}
-              title={produtosBloqueados ? "Comprovante emitido — informe a comanda para vincular nova venda" : "Adicionar item: código, nome ou leitor de código de barras"}
-              data-testid="campo-adicionar-item"
-              className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
-            >
-              <Search size={14} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
-            </button>
-            <span className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
-              Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
-            </span>
-            {typeof onPesar === "function" && (
-              <button
-                type="button"
-                onClick={onPesar}
-                data-testid="botao-pesar-prato"
-                title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
-                className="btn-laranja inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
-              >
-                <Scale size={15} aria-hidden="true" /> Pesar prato
-                <kbd className="hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline">Ctrl B</kbd>
-              </button>
-            )}
-          </div>
+        {!conta.multiPagamento && typeof onIncluirProduto === "function" && (
+          <BarraDeAdicionarItem onIncluirProduto={onIncluirProduto} onPesar={onPesar} produtosBloqueados={produtosBloqueados} />
         )}
 
         {produtosBloqueados && (

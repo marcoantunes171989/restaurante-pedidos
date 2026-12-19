@@ -227,13 +227,14 @@ export function htmlCupomSemValorFiscal(d) {
   const cliente = d.cliente || null;
   const aviso = `<div class="alerta">${AVISO_CUPOM_NAO_FISCAL}</div>`;
   const ajuste = linhasDeAjuste(t);
+  const tituloDoCupom = esc(d.titulo || "Cupom de conferência da venda");
   const linhaDoCnpj = so(e.cnpj) ? `<div>CNPJ: ${esc(mascaraCnpj(e.cnpj))}</div>` : "";
   const linhaDoEndereco = e.endereco ? `<div>${esc(e.endereco)}</div>` : "";
   const identificacao = d.identificacao ? `<div class="c">${esc(d.identificacao)}</div>` : "";
   const dataDaVenda = d.dhVenda ? `<div class="c b">Venda em ${esc(dataHoraLocal(d.dhVenda))}</div>` : "";
   return `<div class="danfe">
   <div class="c">${linhaDoCnpj}<div class="b">${esc(e.nome)}</div>${linhaDoEndereco}
-  <div class="b">${esc(d.titulo || "Cupom de conferência da venda")}</div></div>
+  <div class="b">${tituloDoCupom}</div></div>
   ${aviso}
   <div class="sep"></div>
   ${tabelaDeItens(d.itens)}
@@ -253,26 +254,32 @@ export function htmlCupomSemValorFiscal(d) {
 </div>`;
 }
 
-/**
- * Monta os dados da 2ª via "cupom não fiscal" (mesmo layout do DANFE NFC-e) a partir do
- * danfe JÁ AUTORIZADO pela SEFAZ (mesmo objeto usado em `umaVia`/`escreverDanfeNfce`) — reaproveita
- * emitente/itens/totais/pagamentos, só remapeando o formato de pagamento pro esperado por
- * `htmlCupomSemValorFiscal`. Fica com o estabelecimento, assinada pelo cliente, como prova
- * do consumo (cobrar depois, se precisar comprovar algo) — nunca é o documento fiscal em si.
- */
-export function dadosSegundaViaNaoFiscal(d, { cliente = null, titulo = "2ª via — comprovante não fiscal" } = {}) {
-  return {
-    emitente: d.emitente,
-    titulo,
-    itens: d.itens || [],
-    totais: d.totais || {},
-    pagamentos: (d.pagamentos || []).map((p) => ({ forma: nomeMeioPagamento(p.tPag, p.xPag), valor: p.vPag })),
-    troco: d.troco || 0,
-    identificacao: d.numero ? `Referente à NFC-e nº ${d.numero}` : "",
-    dhVenda: d.dhEmi,
-    cliente,
-    assinatura: true,
+/** Prepara os dados da 2ª via "cupom não fiscal", que usa o layout do DANFE NFC-e.
+ * A origem é o danfe já autorizado pela SEFAZ (o mesmo objeto de `umaVia` e de
+ * `escreverDanfeNfce`): emitente, itens e totais seguem como estão e apenas os pagamentos
+ * são convertidos para o formato de `htmlCupomSemValorFiscal`. O estabelecimento guarda
+ * a via assinada pelo cliente como comprovante de consumo; ela nunca vale como documento fiscal. */
+export function dadosSegundaViaNaoFiscal(
+  d,
+  { cliente = null, titulo = "2ª via — comprovante não fiscal" } = {},
+) {
+  const emitente = d.emitente;
+  const itens = d.itens || [];
+  const totais = d.totais || {};
+  const troco = d.troco || 0;
+  const dhVenda = d.dhEmi;
+  const pagamentos = (d.pagamentos || []).map((p) => ({
+    forma: nomeMeioPagamento(p.tPag, p.xPag),
+    valor: p.vPag,
+  }));
+  const identificacao = d.numero ? `Referente à NFC-e nº ${d.numero}` : "";
+  const via = {
+    emitente, titulo,
+    itens, totais, pagamentos, troco,
+    identificacao, dhVenda,
+    cliente, assinatura: true,
   };
+  return via;
 }
 
 /** Página completa do cupom sem valor fiscal. `imprimir`: abre o diálogo de impressão ao carregar. */
@@ -290,21 +297,29 @@ export async function qrCodeDataUrl(texto, gerar) {
   return biblioteca.toDataURL(String(texto), { errorCorrectionLevel: "M", margin: 4, width: 320 });
 }
 
-// Botão "Imprimir" visível só na tela (some na folha impressa): usado quando o operador escolheu
-// visualizar antes de imprimir, em vez do print() automático ao carregar.
-const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:6px;background:#012E46"><button onclick="window.print()" style="min-height:38px;padding:0 16px;border-radius:9px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:13px;cursor:pointer">Imprimir</button></div>`;
+// Barra com o botão "Imprimir", visível apenas na tela (a regra de impressão a esconde na folha).
+// Entra no modo "visualizar antes de imprimir", no lugar do print() automático.
+const BARRA_VISUALIZAR = [
+  `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:6px;background:#012E46">`,
+  `<button onclick="window.print()" style="min-height:38px;padding:0 16px;border-radius:9px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:13px;cursor:pointer">Imprimir</button>`,
+  "</div>",
+].join("");
 
-/**
- * Escreve o DANFE numa janela já aberta (aberta no clique, por causa do bloqueio de pop-up).
- * `imprimir`: true (padrão) dispara o diálogo de impressão sozinho ao carregar e fecha a janela
- * em seguida — reimpressão e o caminho antigo continuam assim. false: só mostra o cupom para o
- * operador conferir, com um botão "Imprimir" na tela e sem fechar a janela sozinho.
- */
-export function escreverDanfeNfce(janela, d, qrDataUrl, { imprimir = true } = {}) {
-  const barra = imprimir ? "" : BARRA_VISUALIZAR;
+/** Grava o cupom numa janela que já foi aberta pelo clique do operador (assim o
+ * navegador não bloqueia o pop-up).
+ * Com `imprimir` = true (padrão), o diálogo de impressão abre sozinho ao carregar e a
+ * janela se fecha depois, como na reimpressão e no fluxo antigo. Com false, o cupom só é
+ * exibido para conferência, com o botão "Imprimir" na tela, e a janela permanece aberta. */
+export function escreverDanfeNfce(
+  janela,
+  d,
+  qrDataUrl,
+  { imprimir = true } = {},
+) {
+  const faixaImprimir = imprimir ? "" : BARRA_VISUALIZAR;
   const script = imprimir ? SCRIPT_IMPRIMIR_AO_CARREGAR : "";
   const ocultarBarraNaImpressao = "@media print{.pp-barra{display:none}}";
   janela.document.open();
-  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}${ocultarBarraNaImpressao}</style></head><body>${barra}${htmlDanfeNfce(d, { qrDataUrl })}${script}</body></html>`);
+  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}${ocultarBarraNaImpressao}</style></head><body>${faixaImprimir}${htmlDanfeNfce(d, { qrDataUrl })}${script}</body></html>`);
   janela.document.close();
 }

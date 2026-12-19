@@ -1,4 +1,4 @@
-// ══════════════════════════════════════════════════════
+// ------------------------------------------------------
 //  Conferência do bloco "-- Rollback:" das migrations.
 //
 //  Usa a MESMA leitura do "Atualizar Produção" (parseRollbackSql e
@@ -8,12 +8,12 @@
 //  quebraria com erro de sintaxe em PROD.
 //
 //  Quem usa:
-//    • tests/server/migrations-rollback.test.js: impede commit ou publicação
-//      de migration nova sem rollback válido (lint + build + testes);
+//    • tests/server/migrations-rollback.test.js: barra commit ou publicação
+//      de migration nova que não tenha rollback válido (lint + build + testes);
 //    • .claude/skills/migrations-supabase/hook-on-migration-change.sh: avisa
-//      na hora em que a migration é criada ou editada.
-// ══════════════════════════════════════════════════════
-import { parseRollbackSql, escopoDaMigration } from "./release-prod-migrate.js";
+//      assim que a migration é criada ou editada.
+// ------------------------------------------------------
+import { escopoDaMigration, parseRollbackSql } from "./release-prod-migrate.js";
 
 /** A partir desta migration todas precisam de rollback (as anteriores já estão em PROD). */
 export const PRIMEIRA_MIGRATION_COM_ROLLBACK_OBRIGATORIO = 245;
@@ -39,10 +39,11 @@ const motivoComProsa = (linha) =>
   `o rollback contém texto que não é SQL ("${linha.slice(0, 80)}") — deixe uma linha em branco (ou a borda ═══) logo após o bloco "-- Rollback:"`;
 
 /**
- * { ok: true } ou { ok: false, motivo } — motivo em português, pronto para mostrar.
+ * Devolve { ok: true, escopo, ... } ou { ok: false, motivo } — o motivo vem em português, pronto para exibir.
  */
 export function verificarRollbackMigration(sqlTexto, arquivo) {
-  if (escopoDaMigration(sqlTexto, arquivo) === "hml") return { ok: true, escopo: "hml" };
+  const somenteHml = escopoDaMigration(sqlTexto, arquivo) === "hml";
+  if (somenteHml) return { ok: true, escopo: "hml" };
 
   const rollback = parseRollbackSql(sqlTexto);
   if (!rollback) return recusar(MOTIVO_SEM_BLOCO);
@@ -51,7 +52,7 @@ export function verificarRollbackMigration(sqlTexto, arquivo) {
   const prosa = linhaDeProsa(linhas);
   if (prosa) return recusar(motivoComProsa(prosa));
 
-  const ultimaLinha = linhas[linhas.length - 1] || "";
+  const ultimaLinha = linhas.at(-1) || "";
   if (!/;\s*$/.test(ultimaLinha)) return recusar(MOTIVO_SEM_PONTO_E_VIRGULA);
 
   return { ok: true, escopo: "prod", rollback };

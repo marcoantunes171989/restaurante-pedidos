@@ -1,22 +1,25 @@
-// ════════════════════════════════════════════════════════════
-//  Manutenção fiscal de uma nota (NFC-e / NF-e) que ainda NÃO foi autorizada.
+// Manutenção fiscal de uma nota (NFC-e ou NF-e) que ainda não foi autorizada.
 //
-//  Este módulo responde a três perguntas:
-//    1. QUAIS campos do XML podem ser editados (celulasDaNota);
-//    2. COMO cada tipo de campo é normalizado e validado (REGRAS_POR_TIPO);
-//    3. COMO a alteração é aplicada sobre os dados da nota (aplicarAlteracoes).
+// O módulo responde a três perguntas:
+//   1. quais campos do XML podem ser editados (celulasDaNota);
+//   2. como cada tipo de campo é normalizado e validado (REGRAS_POR_TIPO);
+//   3. como a alteração é aplicada aos dados da nota (aplicarAlteracoes).
 //
-//  A tela usa as células editáveis; o servidor NUNCA confia no navegador e
-//  reaplica/revalida cada alteração com as mesmas funções.
+// A tela trabalha com as células editáveis. O servidor nunca confia no que vem do
+// navegador: reaplica e revalida cada alteração com as mesmas funções.
 //
-//  Ficam travados (mudariam a venda ou a chave de acesso): identificação
-//  (modelo, série, número, chave, ambiente, datas), CNPJ do emitente,
-//  UF/município, quantidades, valores, descontos, totais e valores dos
-//  pagamentos. Para esses, a correção é feita no pedido/venda.
-// ════════════════════════════════════════════════════════════
+// Ficam bloqueados os campos que mudariam a venda ou a chave de acesso: identificação
+// (modelo, série, número, chave, ambiente, datas), CNPJ do emitente, UF e município,
+// quantidades, valores, descontos, totais e valores dos pagamentos. A correção desses
+// é feita no pedido ou na venda.
 
-import { textoFiscal, descricaoProdutoFiscal } from "./nfeXml.js";
-import { grupoPisCofinsPorCst } from "./nfeDaVenda.js";
+import {
+  textoFiscal,
+  descricaoProdutoFiscal,
+} from "./nfeXml.js";
+import {
+  grupoPisCofinsPorCst,
+} from "./nfeDaVenda.js";
 import { csosnPermitidosMei, cfopPermitidoMei } from "./validacaoPreEmissao.js";
 import {
   validarDocumentoFiscal,
@@ -28,16 +31,27 @@ import {
 
 // ─── Quando a nota aceita manutenção ─────────────────────────
 
-/** Situações em que a nota pode receber manutenção: a SEFAZ ainda não autorizou (uma "enviada" pode ter sido; consulte antes). */
-export const STATUS_MANUTENCAO = ["reservado", "rejeitado", "erro"];
+/**
+ * Situações que permitem manutenção: a SEFAZ ainda não autorizou a nota.
+ * Uma nota "enviada" talvez já tenha sido autorizada, então ela fica de fora e
+ * deve ser consultada antes.
+ */
+export const STATUS_MANUTENCAO = [
+  "reservado",
+  "rejeitado",
+  "erro",
+];
 
 const TIPO_EMISSAO_NORMAL = 1;
 
-export function podeManutencao(doc) {
-  if (!doc) return false;
-  const statusPermitido = STATUS_MANUTENCAO.includes(doc.status);
-  const emissaoNormal = Number(doc.tpEmis ?? doc.tp_emis ?? TIPO_EMISSAO_NORMAL) === TIPO_EMISSAO_NORMAL;
-  return statusPermitido && emissaoNormal && !doc.contingenciaNumero;
+export function podeManutencao(documento) {
+  if (!documento) {
+    return false;
+  }
+  const statusPermitido = STATUS_MANUTENCAO.includes(documento.status);
+  const tipoEmissao = Number(documento.tpEmis ?? documento.tp_emis ?? TIPO_EMISSAO_NORMAL);
+  const emissaoNormal = tipoEmissao === TIPO_EMISSAO_NORMAL;
+  return statusPermitido && emissaoNormal && !documento.contingenciaNumero;
 }
 
 // ─── Constantes e utilitários de texto ───────────────────────
@@ -100,8 +114,14 @@ function validarDocumentoDestinatario(valor) {
 const REGRAS_POR_TIPO = {
   texto60: regraTexto(60),
   texto60Obrig: regraTextoObrigatorio(60, "Campo"),
-  xProd: { normalizar: (v) => descricaoProdutoFiscal(v), validar: (v) => (v ? "" : "Descrição vazia: use letras ou números.") },
-  natOp: { normalizar: (v) => textoFiscal(v, 60), validar: (v) => (v.length >= 1 ? "" : "Natureza da operação obrigatória.") },
+  xProd: {
+    normalizar: (v) => descricaoProdutoFiscal(v),
+    validar: (v) => (v ? "" : "Descrição vazia: use letras ou números."),
+  },
+  natOp: {
+    normalizar: (v) => textoFiscal(v, 60),
+    validar: (v) => (v.length >= 1 ? "" : "Natureza da operação obrigatória."),
+  },
   ncm: { normalizar: somenteDigitos, validar: (v) => (/^\d{8}$/.test(v) ? "" : "NCM precisa ter 8 números.") },
   cest: { normalizar: somenteDigitos, validar: (v) => (v === "" || /^\d{7}$/.test(v) ? "" : "CEST precisa ter 7 números (ou ficar vazio).") },
   cfop: { normalizar: somenteDigitos, validar: validarCfop },
@@ -268,11 +288,11 @@ function celulaInformacoesAdicionais(dados) {
   return celulaEditavel("infAdic.infCpl", "Informações adicionais", "Complemento", "Informações complementares (infCpl)", "infCpl", dados.infAdic?.infCpl);
 }
 
-/**
- * Lista todas as células da nota (editáveis e travadas), na ordem em que aparecem na tela.
- * @returns {{caminho:string, secao:string, grupo:string, rotulo:string, tipo:string, valor:string, editavel:boolean, opcoes?:string[], motivo?:string}[]}
- */
-export function celulasDaNota(dados) {
+/** Devolve todas as células da nota, editáveis ou bloqueadas, na ordem em que a tela as exibe.
+ * @returns {{caminho:string, secao:string, grupo:string, rotulo:string, tipo:string, valor:string, editavel:boolean, opcoes?:string[], motivo?:string}[]} */
+export function celulasDaNota(
+  dados,
+) {
   const nota = dados || {};
   return [
     ...celulasIdentificacao(nota),
@@ -330,13 +350,39 @@ function aplicarUnidadeComercial(nota, caminho, valor) {
   if (tributavelAcompanha) item.uTrib = valor;
 }
 
-/**
- * Aplica as alterações pedidas SOBRE uma cópia dos dados. Só aceita células editáveis; normaliza e valida cada valor.
- * @param {object} dados
- * @param {{caminho:string, valor:any}[]} alteracoes
- * @returns {{ dados:object, aplicadas:{caminho:string,rotulo:string,de:string,para:string}[], erros:string[], errosPorCaminho:Record<string,string> }}
- */
-export function aplicarAlteracoes(dados, alteracoes = []) {
+/** Grava um valor já validado na célula da nota, escolhendo o tratamento do tipo de campo.
+ * @returns {string|undefined} mensagem de erro, quando a regra de CST rejeita o valor */
+function gravarAlteracao(nota, celula, valor, antes) {
+  const itemComRegraPropria = CAMINHO_ITEM_COM_REGRA_PROPRIA.exec(celula.caminho);
+  if (itemComRegraPropria && itemComRegraPropria[2] === "icms.CSOSN") {
+    aplicarCsosn(nota, Number(itemComRegraPropria[1]), valor);
+    return undefined;
+  }
+  if (itemComRegraPropria) {
+    const campo = itemComRegraPropria[2].split(".")[0];
+    return aplicarCstPisCofins(nota, Number(itemComRegraPropria[1]), campo, valor, antes, celula);
+  }
+  if (celula.tipo === "docDest") {
+    gravarPorCaminho(nota, celula.caminho, valor);
+    return undefined;
+  }
+  if (celula.caminho.startsWith("itens.") && CAMINHO_UNIDADE_DO_ITEM.test(celula.caminho)) {
+    aplicarUnidadeComercial(nota, celula.caminho, valor);
+    return undefined;
+  }
+  gravarPorCaminho(nota, celula.caminho, valor === "" ? undefined : valor);
+  return undefined;
+}
+
+/** Aplica as alterações pedidas sobre uma cópia dos dados. Só aceita células editáveis e
+ * normaliza e valida cada valor.
+ * @param {object} dados        dados atuais da nota (não são alterados: a função trabalha numa cópia)
+ * @param {{caminho:string, valor:any}[]} alteracoes  lista de células a alterar, com o novo valor
+ * @returns {{ dados:object, aplicadas:{caminho:string,rotulo:string,de:string,para:string}[], erros:string[], errosPorCaminho:Record<string,string> }} */
+export function aplicarAlteracoes(
+  dados,
+  alteracoes = [],
+) {
   const nota = JSON.parse(JSON.stringify(dados || {}));
   const modelo = Number(nota.ide?.mod);
   const contexto = { modelo, crt: String(nota.emit?.CRT ?? "") };
@@ -345,7 +391,7 @@ export function aplicarAlteracoes(dados, alteracoes = []) {
   const erros = [];
   const errosPorCaminho = {};
 
-  // A mensagem curta (sem "Grupo › Rótulo: ") é a que a tela mostra junto da célula.
+  // A tela mostra junto da célula a mensagem curta, sem o prefixo "Grupo › Rótulo: ".
   const registrarErro = (celula, texto) => {
     erros.push(texto);
     if (celula) errosPorCaminho[celula.caminho] = texto.replace(/^.*? › .*?: /, "");
@@ -371,32 +417,23 @@ export function aplicarAlteracoes(dados, alteracoes = []) {
     }
 
     const antes = String(lerPorCaminho(nota, celula.caminho) ?? "");
-    if (valor === antes) continue;
+    if (antes === valor) continue;
 
-    const itemComRegraPropria = CAMINHO_ITEM_COM_REGRA_PROPRIA.exec(celula.caminho);
-    if (itemComRegraPropria && itemComRegraPropria[2] === "icms.CSOSN") {
-      aplicarCsosn(nota, Number(itemComRegraPropria[1]), valor);
-    } else if (itemComRegraPropria) {
-      const campo = itemComRegraPropria[2].split(".")[0];
-      const erroCst = aplicarCstPisCofins(nota, Number(itemComRegraPropria[1]), campo, valor, antes, celula);
-      if (erroCst) {
-        registrarErro(celula, erroCst);
-        continue;
-      }
-    } else if (celula.tipo === "docDest") {
-      gravarPorCaminho(nota, celula.caminho, valor);
-    } else if (celula.caminho.startsWith("itens.") && CAMINHO_UNIDADE_DO_ITEM.test(celula.caminho)) {
-      aplicarUnidadeComercial(nota, celula.caminho, valor);
-    } else {
-      gravarPorCaminho(nota, celula.caminho, valor === "" ? undefined : valor);
+    const erroCst = gravarAlteracao(nota, celula, valor, antes);
+    if (erroCst) {
+      registrarErro(celula, erroCst);
+      continue;
     }
     aplicadas.push({ caminho: celula.caminho, rotulo: `${celula.grupo} › ${celula.rotulo}`, de: antes, para: valor });
   }
   return { dados: nota, aplicadas, erros, errosPorCaminho };
 }
 
-/** Compara dois conjuntos de dados e lista o que mudou nas células editáveis (a tela mostra o "antes → depois"). */
-export function diferencas(antes, depois) {
+/** Lista o que mudou nas células editáveis entre dois conjuntos de dados (a tela exibe "antes → depois"). */
+export function diferencas(
+  antes,
+  depois,
+) {
   const celulasAntes = new Map(celulasDaNota(antes).map((celula) => [celula.caminho, celula]));
   const mudancas = [];
   for (const celula of celulasDaNota(depois)) {

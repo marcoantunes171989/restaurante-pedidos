@@ -9,8 +9,8 @@
 //   { acao: "contingencia", documentoId, xJust }  → NFC-e off-line (tpEmis 9) da venda que falhou
 //   { acao: "transmitir_contingencia", documentoId } → envia a nota off-line
 //   { acao: "pendentes_contingencia", lojaId }    → fila de notas off-line
-//   { acao: "xml", documentoId }                  → XML guardado (consulta/download)
-//   { acao: "conferir", documentoId }             → compara a nota com a base nacional da SEFAZ (só leitura; registra no histórico)
+//   { acao: "xml", documentoId }                  → devolve o XML guardado (consulta/download)
+//   { acao: "conferir", documentoId }             → confronta a nota com a base nacional da SEFAZ (só leitura; fica no histórico)
 //   { acao: "inutilizar", documentoId, motivo }   → descarta um número que nunca foi autorizado (antes consulta a SEFAZ; há protocolo onde o serviço existe)
 //   { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo, alteracoes, transmitir }
 //                                                 → manutenção fiscal (administrador da loja)
@@ -276,14 +276,14 @@ export function criarDeps(token) {
         return null;
       }
     },
-    salvarManutencao: (p) => doServidor("app_fiscal_documento_manutencao_salvar", {
-      p_documento_id: p.documentoId,
-      p_dados: p.dados,
-      p_usuario_id: p.usuario?.id ?? null,
-      p_usuario_nome: p.usuario?.nome ?? null,
-      p_usuario_email: p.usuario?.email ?? null,
-      p_motivo: p.motivo,
-      p_alteracoes: p.alteracoes,
+    salvarManutencao: ({ documentoId, dados, usuario, motivo, alteracoes }) => doServidor("app_fiscal_documento_manutencao_salvar", {
+      p_documento_id: documentoId,
+      p_dados: dados,
+      p_usuario_id: usuario?.id ?? null,
+      p_usuario_nome: usuario?.nome ?? null,
+      p_usuario_email: usuario?.email ?? null,
+      p_motivo: motivo,
+      p_alteracoes: alteracoes,
     }),
     // 197: inutilização / número não usado (com o protocolo da SEFAZ onde o serviço existe).
     registrarInutilizacao: (p) => doServidor("app_fiscal_inutilizacao_registrar", {

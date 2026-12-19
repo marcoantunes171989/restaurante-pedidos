@@ -198,7 +198,8 @@ export async function emitirNotaDaVenda({
   }
   passo({ chave: "venda", estado: "ok", titulo: "Venda conferida" });
 
-  // Confere os dados fiscais ANTES de gastar um número de nota: se algo estiver errado, a nota não é reservada e a tela diz o que corrigir.
+  // A validação vem antes da reserva do número: com algum dado errado, nenhum número
+  // é consumido e a tela mostra o que precisa ser corrigido.
   passo({ chave: "validacao", estado: "andamento", titulo: "Validando os dados fiscais" });
   const pre = validarAntesDeEmitir({ emitente, modelo: nfe ? 55 : 65, ambiente, venda, destinatario, cpfConsumidor: nfe ? "" : cpf, ibsCbsSn: config?.ibsCbsSn, entrega: emEntrega, entregaNfce: config?.entregaNfce, entregaOpcoes });
   if (!pre.ok) {

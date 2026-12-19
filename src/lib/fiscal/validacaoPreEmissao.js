@@ -1,28 +1,15 @@
-// ════════════════════════════════════════════════════════════
-//  Validação ANTES de emitir NFC-e (65) e NF-e (55).
+// Validação anterior à emissão de NFC-e (65) e NF-e (55).
 //
-//  Confere, no nosso sistema, o que a SEFAZ conferiria: se algo estiver errado
-//  a nota nem é montada, o número não é gasto e a tela diz exatamente o que
-//  corrigir (e onde), em vez de a SEFAZ rejeitar depois.
+// O sistema confere por conta própria o que a SEFAZ conferiria. Havendo erro, a nota
+// nem chega a ser montada, nenhum número é consumido e a tela informa o que corrigir
+// e onde, em vez de a SEFAZ rejeitar a nota depois.
 //
-//  Funções puras (sem rede): usadas pelo caixa, pelo servidor de emissão e
-//  pelo Painel Fiscal. Cada problema tem o formato { codigo, msg, onde };
-//  `onde` aponta a tela de correção.
-// ════════════════════════════════════════════════════════════
+// São funções puras, sem rede, usadas pelo caixa, pelo servidor de emissão e pelo
+// Painel Fiscal. Cada problema tem o formato { codigo, msg, onde }, em que `onde`
+// indica a tela de correção.
 
-import {
-  normalizarDocumentoFiscal,
-  validarDocumentoFiscal,
-  pendenciasEmitenteNfce,
-  ufValida,
-  codigoUf,
-  cepValido,
-  codigoMunicipioIbgeValido,
-  inscricaoEstadualValida,
-  ieSpConfere,
-  normalizarInscricaoEstadual,
-} from "../emitenteFiscalService.js";
-import { descricaoProdutoFiscal } from "./nfeXml.js";
+import { normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, ufValida, codigoUf, cepValido, codigoMunicipioIbgeValido, inscricaoEstadualValida, ieSpConfere, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
+import { descricaoProdutoFiscal as descricaoDoProduto } from "./nfeXml.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn } from "./ibsCbsSimples.js";
 import { normalizarEntregaNfce, transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 
@@ -42,8 +29,15 @@ const ONDE_ENTREGA = "Configurações › Emissão › Entrega a domicílio";
 const ONDE_IBSCBS = "Configurações › Emissão › IBS/CBS do Simples";
 const ONDE_CAIXA = "Caixa";
 
-const CSOSN_VALIDOS = new Set(["101", "102", "103", "201", "202", "203", "300", "400", "500", "900"]);
-const CST_ICMS_VALIDOS = new Set(["00", "10", "20", "30", "40", "41", "50", "51", "60", "70", "90"]);
+const CSOSN_VALIDOS = new Set([
+  "101", "102", "103",
+  "201", "202", "203",
+  "300", "400", "500", "900",
+]);
+const CST_ICMS_VALIDOS = new Set([
+  "00", "10", "20", "30", "40", "41",
+  "50", "51", "60", "70", "90",
+]);
 const CST_PIS_COFINS_VALIDOS = new Set([
   "01", "02", "03", "04", "05", "06", "07", "08", "09", "49",
   "50", "51", "52", "53", "54", "55", "56", "60", "61", "62", "63", "64", "65", "66", "67",
@@ -88,13 +82,15 @@ function problemasDoEnderecoDaEmpresa(emitente, acrescentar) {
   if (emitente.cep && !cepValido(emitente.cep)) acrescentar("CEP_INVALIDO", "CEP deve ter 8 números.");
 }
 
-/**
- * Dados da empresa (emitente) que a SEFAZ confere em TODA nota.
- * @param {object} emitente  cadastro fiscal (formato dbParaEmitente)
- * @param {string} documento CNPJ da loja (quando disponível; no caixa pode faltar)
- * @returns {{codigo:string,msg:string,onde:string}[]}
- */
-export function problemasDaEmpresa(emitente, documento = "", { confereDocumento = true } = {}) {
+/** Confere os dados da empresa (emitente) que a SEFAZ verifica em toda nota.
+ * @param {object} emitente  cadastro fiscal, no formato de dbParaEmitente
+ * @param {string} documento CNPJ da loja, quando houver (o caixa pode não tê-lo)
+ * @returns {{codigo:string,msg:string,onde:string}[]} */
+export function problemasDaEmpresa(
+  emitente,
+  documento = "",
+  { confereDocumento = true } = {},
+) {
   const empresa = emitente || {};
   const problemas = [];
   const acrescentar = (codigo, msg) => problemas.push({ codigo, msg, onde: ONDE_EMPRESA });
@@ -103,8 +99,9 @@ export function problemasDaEmpresa(emitente, documento = "", { confereDocumento 
     acrescentar(`FALTA_${pendencia}`, `Falta preencher: ${pendencia}.`);
   }
 
-  // CNPJ: dígitos verificadores (rejeição 207 da SEFAZ).
-  if (normalizarDocumentoFiscal(documento)) {
+  // Dígitos verificadores do CNPJ (rejeição 207 da SEFAZ).
+  const documentoDaLoja = normalizarDocumentoFiscal(documento);
+  if (documentoDaLoja) {
     const resultado = validarDocumentoFiscal(documento);
     if (!resultado.valido || resultado.tipo === "cpf") {
       acrescentar("CNPJ_INVALIDO", `CNPJ da empresa inválido (${resultado.motivo}) Corrija em Dados da Empresa.`);
@@ -124,12 +121,17 @@ function mensagemSemCsc(ambiente) {
   return `Cadastre o CSC da NFC-e (${nomeAmbiente}): o QR Code normal (versão 3) não usa CSC, mas ele é exigido no QR Code da contingência off-line (versão 2).`;
 }
 
-/**
- * Certificado A1 e CSC da NFC-e. `credenciais` = resumo sem segredos (tipo, validadeFim, documentoTitular, ambiente).
- * Só confere o que foi informado: sem a lista, não inventa problema.
- */
-export function problemasDoCertificado({ credenciais = null, documento = "", modelo = MODELO_NFCE, ambiente = "homologacao", agora = new Date() } = {}) {
-  if (!Array.isArray(credenciais)) return [];
+/** Confere o certificado A1 e o CSC da NFC-e. `credenciais` é um resumo sem segredos, com
+ * tipo, validadeFim, documentoTitular e ambiente. Só avalia o que foi informado: sem a
+ * lista, nenhum problema é inventado. */
+export function problemasDoCertificado({
+  credenciais = null,
+  documento = "",
+  modelo = MODELO_NFCE,
+  ambiente = "homologacao",
+  agora = new Date(),
+} = {}) {
+  if (Array.isArray(credenciais) === false) return [];
   const problemas = [];
   const certificado = credenciais.find((c) => c.tipo === "certificado_a1");
   if (!certificado) return [{ codigo: "SEM_CERTIFICADO", msg: "Cadastre o certificado digital A1 da empresa.", onde: ONDE_CERTIFICADO }];
@@ -138,10 +140,12 @@ export function problemasDoCertificado({ credenciais = null, documento = "", mod
     problemas.push({ codigo: "CERT_VENCIDO", msg: "O certificado digital A1 está vencido. Envie um novo.", onde: ONDE_CERTIFICADO });
   }
 
-  // A SEFAZ confere a raiz do CNPJ (8 primeiros dígitos) do certificado com a do emitente (rejeição 213/280).
+  // A SEFAZ compara a raiz do CNPJ (os 8 primeiros dígitos) do certificado com a do emitente
+  // (rejeições 213 e 280).
   const titular = normalizarDocumentoFiscal(certificado.documentoTitular);
-  const cnpj = normalizarDocumentoFiscal(documento);
-  if (titular && cnpj && titular.slice(0, 8) !== cnpj.slice(0, 8)) {
+  const cnpjDaEmpresa = normalizarDocumentoFiscal(documento);
+  const raizDoCnpj = (numero) => numero.slice(0, 8);
+  if (titular && cnpjDaEmpresa && raizDoCnpj(titular) !== raizDoCnpj(cnpjDaEmpresa)) {
     problemas.push({ codigo: "CERT_OUTRO_CNPJ", msg: "O certificado digital pertence a outro CNPJ (a raiz do CNPJ do certificado não bate com a da empresa).", onde: ONDE_CERTIFICADO });
   }
 
@@ -208,11 +212,9 @@ function problemasDeImpostoDoItem(fiscal, simples, acrescentar) {
   if (fiscal.cest && !/^\d{7}$/.test(somenteDigitos(fiscal.cest))) acrescentar("CEST", `CEST "${fiscal.cest}" inválido (7 números).`);
 }
 
-/**
- * Itens da venda: o que cada produto precisa para a nota sair certa.
- * @param {object[]} itens  venda.itens (com .nome, .fiscal, .valorBruto, .quantidade)
- * @param {{crt?:string, modelo?:number}} contexto
- */
+/** Confere os itens da venda: o que cada produto precisa ter para a nota sair correta.
+ * @param {object[]} itens  venda.itens, com .nome, .fiscal, .valorBruto e .quantidade
+ * @param {{crt?:string, modelo?:number}} contexto */
 export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE } = {}) {
   const problemas = [];
   const simples = CRTS_SIMPLES.includes(String(crt));
@@ -221,7 +223,7 @@ export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE }
     const nome = item?.nome || "Item";
     const acrescentar = (codigo, msg) => problemas.push({ codigo, msg: `${nome}: ${msg}`, onde: ONDE_PRODUTO, itemId: item?.produtoId ?? item?.seq });
 
-    if (descricaoProdutoFiscal(item?.nome) === "") acrescentar("DESCRICAO", "o nome não tem texto válido para a nota (use letras ou números).");
+    if (descricaoDoProduto(item?.nome) === "") acrescentar("DESCRICAO", "o nome não tem texto válido para a nota (use letras ou números).");
     if (!(Number(item?.quantidade) > 0)) acrescentar("QUANTIDADE", "quantidade deve ser maior que zero.");
     if (!(Number(item?.valorBruto) > 0)) acrescentar("VALOR", "valor deve ser maior que zero.");
     if (!/^\d{8}$/.test(somenteDigitos(fiscal.ncm))) acrescentar("NCM", `NCM "${fiscal.ncm || ""}" inválido: precisa ter 8 números.`);
@@ -272,17 +274,21 @@ function problemasDeValorDaNfce(valorTotal, cpfConsumidor, acrescentar) {
   }
 }
 
-/**
- * Pagamentos e destinatário.
- * @param {object} parametros { modelo, cpfConsumidor, destinatario, valorTotal, entrega }
- */
-export function problemasDaVenda({ modelo = MODELO_NFCE, cpfConsumidor = "", destinatario = null, valorTotal = 0, entrega = false } = {}) {
+/** Confere os pagamentos e o destinatário.
+ * @param {object} parametros { modelo, cpfConsumidor, destinatario, valorTotal, entrega } */
+export function problemasDaVenda({
+  modelo = MODELO_NFCE,
+  cpfConsumidor = "",
+  destinatario = null,
+  valorTotal = 0,
+  entrega = false,
+} = {}) {
   const problemas = [];
   const acrescentar = (codigo, msg, onde = ONDE_CAIXA) => problemas.push({ codigo, msg, onde });
   const ehNfce = ehModelo(modelo, MODELO_NFCE);
 
   if (ehNfce) problemasDeValorDaNfce(valorTotal, cpfConsumidor, acrescentar);
-  // Código fiscal das formas de pagamento: já conferido ao montar a venda (venda.pendencias).
+  // O código fiscal das formas de pagamento já foi conferido na montagem da venda (venda.pendencias).
   if (ehNfce && cpfConsumidor) {
     const documento = validarDocumentoFiscal(cpfConsumidor);
     if (!documento.valido) acrescentar("CPF_CONSUMIDOR", `CPF/CNPJ do consumidor inválido (${documento.motivo})`);
@@ -356,10 +362,9 @@ function semRepetidos(problemas) {
   });
 }
 
-/**
- * Tudo junto. Devolve { ok, problemas, texto }: `texto` é a mensagem pronta para a tela.
- * Sem `documento` (o caixa não tem o CNPJ da loja; o servidor confere de novo com ele) a conferência do CNPJ é pulada.
- */
+/** Reúne todas as conferências e devolve { ok, problemas, texto }, sendo `texto` a mensagem
+ * pronta para a tela. Sem `documento` (o caixa não conhece o CNPJ da loja; o servidor
+ * confere de novo com ele) a conferência do CNPJ é ignorada. */
 export function validarAntesDeEmitir({
   emitente,
   documento = "",
@@ -385,22 +390,44 @@ export function validarAntesDeEmitir({
   const faltaIbsCbs = ibsCbsAplica ? pendenciasIbsCbsSn(ibsCbsSn) : [];
   const nfeForaDaUf = ehModelo(modelo, MODELO_NFE) && !permitirInterestadual ? problemaNfeForaDaUf(destinatario?.ender?.UF, emitente?.uf) : null;
 
-  const problemas = [
-    ...problemasDaEmpresa(emitente, documento, { confereDocumento }),
-    ...problemasDoCertificado({ credenciais, documento, modelo, ambiente, agora }),
-    ...problemasDosItens(venda?.itens || [], { crt: emitente?.crt, modelo }),
-    ...problemasDaVenda({ modelo, cpfConsumidor, destinatario, valorTotal: venda?.totais?.vNF, entrega: emEntrega }),
+  const todos = [
+    ...problemasDaEmpresa(
+      emitente,
+      documento,
+      { confereDocumento },
+    ),
+    ...problemasDoCertificado({
+      credenciais,
+      documento,
+      modelo,
+      ambiente,
+      agora,
+    }),
+    ...problemasDosItens(
+      venda?.itens || [],
+      { crt: emitente?.crt, modelo },
+    ),
+    ...problemasDaVenda({
+      modelo,
+      cpfConsumidor,
+      destinatario,
+      valorTotal: venda?.totais?.vNF,
+      entrega: emEntrega,
+    }),
     ...(nfeForaDaUf ? [{ codigo: "DEST_FORA_UF", msg: nfeForaDaUf, onde: ONDE_CAIXA }] : []),
     ...problemasEntrega,
     ...(faltaIbsCbs.length ? [{ codigo: "IBSCBS_SN", msg: `IBS/CBS do Simples incompleto: falta ${faltaIbsCbs.join(", ")}.`, onde: ONDE_IBSCBS }] : []),
   ];
-  const unicos = semRepetidos(problemas);
-  return { ok: unicos.length === 0, problemas: unicos, texto: textoDosProblemas(unicos) };
+  const unicos = semRepetidos(todos);
+  const ok = unicos.length === 0;
+  return { ok, problemas: unicos, texto: textoDosProblemas(unicos) };
 }
 
-/** Lista curta e legível para a tela: até 4 problemas, com onde corrigir. */
-export function textoDosProblemas(problemas = []) {
-  if (!problemas.length) return "";
+/** Texto curto e legível para a tela: no máximo 4 problemas, seguidos de onde corrigir. */
+export function textoDosProblemas(
+  problemas = [],
+) {
+  if (Boolean(problemas.length) === false) return "";
   const LIMITE_NA_TELA = 4;
   const ondes = [...new Set(problemas.map((p) => p.onde).filter(Boolean))];
   const lista = problemas.slice(0, LIMITE_NA_TELA).map((p) => p.msg).join(" ");

@@ -1,52 +1,47 @@
-// ════════════════════════════════════════════════════════════
-//  QR Code de login — gera/lê um payload compacto para preencher o
-//  login por leitura de QR. Prefixo próprio para nunca ser confundido
-//  com um QR de comanda/mesa (o scanner só aceita este formato).
-//  Compartilhado entre a tela de login (leitura) e a tela de Usuários
-//  do admin (geração do selo).
+// QR Code de login: gera e lê um payload compacto para preencher o login por
+// leitura de QR. O prefixo é próprio para nunca ser confundido com o QR de
+// comanda/mesa (o scanner só aceita este formato). Serve à tela de login (leitura)
+// e à tela de Usuários do admin (geração do selo).
 //
-//  Login por usuário (migration 298): o QR leva SÓ o usuário (e a
-//  empresa, para conferência) — NUNCA a senha. Ler o QR preenche o
-//  usuário e a pessoa digita a senha. Assim um cartão impresso perdido
-//  não dá acesso a ninguém.
-// ════════════════════════════════════════════════════════════
+// Login por usuário (migration 298): o QR leva SÓ o usuário (e a empresa, para
+// conferência), NUNCA a senha. Ler o QR preenche o usuário e a pessoa digita a
+// senha; assim um cartão impresso perdido não dá acesso a ninguém.
 const LOGIN_QR_PREFIX = "PPLOGIN2:";
 const LOGIN_QR_PREFIX_ANTIGO = "PPLOGIN1:";
 
-function codificar(obj) {
-  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-}
+const codificar = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
 
-function decodificar(texto) {
-  return JSON.parse(decodeURIComponent(escape(atob(texto))));
-}
+const decodificar = (texto) => JSON.parse(decodeURIComponent(escape(atob(texto))));
 
 export function gerarLoginQRTexto(user) {
   try {
     const usuario = String(user?.usuario || "").trim();
-    if (!usuario) return "";
+    if (usuario === "") return "";
     return LOGIN_QR_PREFIX + codificar({ u: usuario, l: user?.lojaId ?? null });
-  } catch { return ""; }
+  } catch {
+    return "";
+  }
 }
 
-// Devolve { usuario, lojaId } ou null. QR antigo (PPLOGIN1, e-mail+senha)
-// vira só o usuário (trecho antes do "@"); a senha dele é ignorada.
+// Devolve { usuario, lojaId } ou null. QR antigo (PPLOGIN1, e-mail+senha) vira só o
+// usuário (trecho antes do "@"); a senha dele é ignorada.
 export function lerLoginQRTexto(texto) {
-  const t = String(texto || "").trim();
+  const conteudo = String(texto || "").trim();
+  const conteudoDe = (prefixo) => decodificar(conteudo.slice(prefixo.length));
   try {
-    if (t.startsWith(LOGIN_QR_PREFIX)) {
-      const o = decodificar(t.slice(LOGIN_QR_PREFIX.length));
-      if (o && typeof o.u === "string" && o.u.trim()) {
-        return { usuario: o.u.trim(), lojaId: o.l ?? null };
-      }
-      return null;
+    if (conteudo.startsWith(LOGIN_QR_PREFIX)) {
+      const dados = conteudoDe(LOGIN_QR_PREFIX);
+      const valido = dados && typeof dados.u === "string" && dados.u.trim();
+      return valido ? { usuario: dados.u.trim(), lojaId: dados.l ?? null } : null;
     }
-    if (t.startsWith(LOGIN_QR_PREFIX_ANTIGO)) {
-      const o = decodificar(t.slice(LOGIN_QR_PREFIX_ANTIGO.length));
-      if (o && typeof o.e === "string" && o.e.includes("@")) {
-        return { usuario: o.e.split("@")[0].trim().toLowerCase(), lojaId: null };
+    if (conteudo.startsWith(LOGIN_QR_PREFIX_ANTIGO)) {
+      const dados = conteudoDe(LOGIN_QR_PREFIX_ANTIGO);
+      if (dados && typeof dados.e === "string" && dados.e.includes("@")) {
+        return { usuario: dados.e.split("@")[0].trim().toLowerCase(), lojaId: null };
       }
     }
     return null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }

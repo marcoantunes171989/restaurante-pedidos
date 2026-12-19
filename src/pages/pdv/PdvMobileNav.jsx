@@ -36,13 +36,12 @@ function BotaoAba({ aba: [id, rotulo, Icone, dica], ativa, total, aoEscolher }) 
 }
 
 /**
- * Navegação do celular (< md) — prioriza Conta (produtos) e Pagar. A partir
- * de md (tablet, 768px+) os dois painéis já ficam lado a lado e esta barra
- * some.
+ * Barra de abas do celular (abaixo de md) que alterna entre Conta, Mesa e Pagar.
+ * Do tablet (768px) em diante os painéis ficam lado a lado e a barra desaparece.
  */
 export default function PdvMobileNav({ ativo = "conta", onChange, temConta = false, totalLabel = "" }) {
-  // O total só aparece na aba Pagar, e só quando há conta aberta.
-  const totalDaAba = (id) => (id === "pagamento" && temConta && totalLabel ? totalLabel : "");
+  // Só a aba Pagar mostra o total, e apenas com uma conta aberta.
+  const totalDaAba = (id) => (id === "pagamento" && temConta ? totalLabel : "");
   return (
     <nav
       aria-label="Áreas do PDV"

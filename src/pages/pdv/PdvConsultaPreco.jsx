@@ -13,15 +13,29 @@ import {
 // Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
-// ════════════════════════════════════════════════════════════════════════
-//  Consulta de preço (F3) — mockup do usuário, 04/12/2026. Só LEITURA: nunca
-//  inclui item na conta (isso já existe no botão "Adicionar item" da conta
-//  selecionada, em PdvVendaCentro.jsx). Serve para o operador checar preço,
-//  estoque e disponibilidade sem mexer em nenhuma venda em andamento —
-//  por isso funciona mesmo sem conta selecionada.
-// ════════════════════════════════════════════════════════════════════════
+// Consulta de preço (F3), conforme o mockup de 04/12/2026. É só leitura: jamais coloca item na
+// conta (para isso existe o botão "Adicionar item" em PdvVendaCentro.jsx). O operador confere
+// preço, estoque e disponibilidade sem mexer na venda em andamento, e a janela abre até sem
+// conta selecionada.
 
 const norm = (v) => String(v ?? "").toLowerCase();
+const LIMITE_RESULTADOS = 30;
+
+/** Produtos ativos que combinam com a busca (nome, categoria ou código); sem busca, ordem alfabética. */
+function produtosDaConsulta(produtos, busca) {
+  const termo = norm(busca).trim();
+  const ativos = (produtos || []).filter((produto) => produto.active !== false);
+  const porNome = (a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR");
+  if (!termo) return [...ativos].sort(porNome).slice(0, LIMITE_RESULTADOS);
+  const posicaoDoTermo = (produto) => {
+    const posicao = norm(produto.name).indexOf(termo);
+    return posicao === -1 ? 999 : posicao;
+  };
+  return ativos
+    .filter((p) => norm(p.name).includes(termo) || norm(p.category).includes(termo) || String(p.id).includes(termo))
+    .sort((a, b) => (posicaoDoTermo(a) - posicaoDoTermo(b)) || porNome(a, b))
+    .slice(0, LIMITE_RESULTADOS);
+}
 
 function precoDe(p) {
   return p?.precoPromocional != null ? Number(p.precoPromocional) : Number(p?.price) || 0;
@@ -60,34 +74,20 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
     setSelecionado(0);
   }
 
-  const lista = useMemo(() => {
-    const q = norm(busca).trim();
-    const disponiveis = (products || []).filter((p) => p.active !== false);
-    if (!q) {
-      return [...disponiveis].sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR")).slice(0, 30);
-    }
-    return disponiveis
-      .filter((p) => norm(p.name).includes(q) || norm(p.category).includes(q) || String(p.id).includes(q))
-      .sort((a, b) => {
-        const ai = norm(a.name).indexOf(q);
-        const bi = norm(b.name).indexOf(q);
-        if (ai !== bi) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-        return norm(a.name).localeCompare(norm(b.name), "pt-BR");
-      })
-      .slice(0, 30);
-  }, [products, busca]);
+  const lista = useMemo(() => produtosDaConsulta(products, busca), [products, busca]);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   useEffect(() => {
-    function onKey(evento) {
-      if (evento.key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
-      if (evento.key === "ArrowDown") { evento.preventDefault(); setSelecionado((i) => Math.min(lista.length - 1, i + 1)); return; }
-      if (evento.key === "ArrowUp") { evento.preventDefault(); setSelecionado((i) => Math.max(0, i - 1)); return; }
-      if (evento.key === "Enter") { evento.preventDefault(); mudarBusca(""); inputRef.current?.focus(); }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const tratarTecla = (evento) => {
+      const { key } = evento;
+      if (key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
+      if (key === "ArrowDown") { evento.preventDefault(); setSelecionado((i) => Math.min(lista.length - 1, i + 1)); return; }
+      if (key === "ArrowUp") { evento.preventDefault(); setSelecionado((i) => Math.max(0, i - 1)); return; }
+      if (key === "Enter") { evento.preventDefault(); mudarBusca(""); inputRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", tratarTecla);
+    return () => window.removeEventListener("keydown", tratarTecla);
   }, [lista.length, onFechar]);
 
   const atual = lista[selecionado] || null;

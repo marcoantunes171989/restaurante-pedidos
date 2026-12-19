@@ -10,7 +10,13 @@
 // petróleo da paleta oficial = gestão/dados).
 import { Loader2 } from "lucide-react";
 
-const VARIANTES = {
+const CLASSE_BASE_DO_CARD =
+  "group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
+const CLASSE_DO_CARD_CLICAVEL =
+  "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]";
+
+// Cada variante define o fundo e a cor do ícone; "financial" também ganha borda e fundo próprios.
+const ESTILO_DA_VARIANTE = {
   neutral: { fundoIcone: "bg-[var(--pp-bg)]", corIcone: "text-[var(--pp-text-muted)]", borda: "" },
   primary: { fundoIcone: "bg-[var(--pp-primary-soft)]", corIcone: "text-[var(--pp-primary-text)]", borda: "" },
   info: { fundoIcone: "bg-[var(--pp-info-soft)]", corIcone: "text-[var(--pp-info)]", borda: "" },
@@ -26,18 +32,34 @@ const VARIANTES = {
   },
 };
 
-const CLASSE_CARD_BASE =
-  "group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
-const CLASSE_CARD_CLICAVEL =
-  "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]";
-
-function SetaDoCardClicavel() {
+function IndicadorDeClique() {
   return (
     <span aria-hidden="true" className="text-[var(--pp-text-muted)] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 6l6 6-6 6" />
       </svg>
     </span>
+  );
+}
+
+function ChipDoIcone({ estilo, carregando, Icone }) {
+  return (
+    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${estilo.fundoIcone}`}>
+      {carregando ? (
+        <Loader2 aria-hidden="true" size={17} className="animate-spin text-[var(--pp-text-muted)]" />
+      ) : (
+        Icone && <Icone aria-hidden="true" size={17} className={estilo.corIcone} strokeWidth={2} />
+      )}
+    </span>
+  );
+}
+
+function ValorDaMetrica({ carregando, valor }) {
+  if (carregando) return <div className="h-7 w-16 animate-pulse rounded-md bg-[var(--pp-bg)]" aria-hidden="true" />;
+  return (
+    <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">
+      {valor}
+    </p>
   );
 }
 
@@ -50,36 +72,25 @@ export default function OperationalMetricCard({
   loading = false,
   onClick,
 }) {
-  const estilo = VARIANTES[variant] || VARIANTES.neutral;
+  const estilo = ESTILO_DA_VARIANTE[variant] || ESTILO_DA_VARIANTE.neutral;
   const clicavel = typeof onClick === "function";
-  const Elemento = clicavel ? "button" : "div";
+  const Tag = clicavel ? "button" : "div";
+  const classes = `${CLASSE_BASE_DO_CARD} ${estilo.borda} ${clicavel ? CLASSE_DO_CARD_CLICAVEL : ""}`;
 
   return (
-    <Elemento
+    <Tag
       type={clicavel ? "button" : undefined}
       onClick={clicavel ? onClick : undefined}
       aria-label={clicavel ? title : undefined}
-      className={`${CLASSE_CARD_BASE} ${estilo.borda} ${clicavel ? CLASSE_CARD_CLICAVEL : ""}`}
+      className={classes}
       style={variant === "financial" ? { backgroundColor: estilo.fundoCard } : undefined}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${estilo.fundoIcone}`}>
-          {loading ? (
-            <Loader2 aria-hidden="true" size={17} className="animate-spin text-[var(--pp-text-muted)]" />
-          ) : (
-            Icone && <Icone aria-hidden="true" size={17} className={estilo.corIcone} strokeWidth={2} />
-          )}
-        </span>
-        {clicavel && <SetaDoCardClicavel />}
+        <ChipDoIcone estilo={estilo} carregando={loading} Icone={Icone} />
+        {clicavel && <IndicadorDeClique />}
       </div>
 
-      {loading ? (
-        <div className="h-7 w-16 animate-pulse rounded-md bg-[var(--pp-bg)]" aria-hidden="true" />
-      ) : (
-        <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">
-          {value}
-        </p>
-      )}
+      <ValorDaMetrica carregando={loading} valor={value} />
 
       <div>
         <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>
@@ -87,6 +98,6 @@ export default function OperationalMetricCard({
           <p className="mt-0.5 text-xs leading-tight text-[var(--pp-text-body)]">{description}</p>
         )}
       </div>
-    </Elemento>
+    </Tag>
   );
 }

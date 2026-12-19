@@ -188,12 +188,16 @@ export default function CardapioMeusPedidos({
     );
   };
   const semNada = meusPedidos.length === 0 && anteriores.length === 0;
+  const rotuloDoFechamento = solicitando ? "Enviando…" : contaSolicitada ? "Reenviar solicitação ao caixa" : "Solicitar fechamento da conta";
   const tituloConta = contaSolicitada ? "Fechamento solicitado" : contaPaga ? "Pagamento confirmado" : podeFechar ? "Fechamento disponível" : "Conta em aberto";
-  const fraseConta = contaSolicitada ? "O caixa foi notificado e dará continuidade ao pagamento."
-    : contaPaga ? "O pagamento desta conta já foi confirmado pelo caixa."
-    : podeFechar ? "Todos os pedidos foram entregues — você já pode solicitar o fechamento."
-    : pagamentoPosteriorConta ? "Você pagará somente após o consumo, no fechamento da conta."
-    : "Acompanhe o preparo — o fechamento fica disponível quando todos os pedidos forem entregues.";
+  const frasesDaConta = [
+    [contaSolicitada, "O caixa foi notificado e dará continuidade ao pagamento."],
+    [contaPaga, "O pagamento desta conta já foi confirmado pelo caixa."],
+    [podeFechar, "Todos os pedidos foram entregues — você já pode solicitar o fechamento."],
+    [pagamentoPosteriorConta, "Você pagará somente após o consumo, no fechamento da conta."],
+  ];
+  const fraseConta = frasesDaConta.find(([vale]) => vale)?.[1]
+    ?? "Acompanhe o preparo — o fechamento fica disponível quando todos os pedidos forem entregues.";
 
   return (
     <div className="cx cx-tela cx-tela--sobre">
@@ -271,7 +275,7 @@ export default function CardapioMeusPedidos({
                     <>
                       <button type="button" className="cx-cta" onClick={onSolicitarFechamento} disabled={!podeFechar || solicitando} aria-disabled={!podeFechar || solicitando} aria-busy={solicitando}>
                         {solicitando && <CkIconSpinner />}
-                        {solicitando ? "Enviando…" : contaSolicitada ? "Reenviar solicitação ao caixa" : "Solicitar fechamento da conta"}
+                        {rotuloDoFechamento}
                       </button>
                       {!podeFechar && <p className="cx-nota">Disponível quando todos os pedidos forem entregues.</p>}
                     </>

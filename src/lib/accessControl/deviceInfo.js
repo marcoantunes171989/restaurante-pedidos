@@ -10,17 +10,15 @@ function gerarIdAparelho() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/**
- * Identificador do aparelho, guardado no localStorage para sobreviver a novos logins.
- * Serve ao bloqueio de dispositivos e às sessões. Sem localStorage devolve null.
- */
+// Identificador do aparelho, guardado no localStorage para sobreviver a novos logins.
+// Serve ao bloqueio de dispositivos e às sessões. Sem localStorage devolve null.
 export function obterDeviceIdEstavel() {
   try {
-    const guardado = localStorage.getItem(CHAVE_DEVICE_ID);
-    if (guardado) return guardado;
-    const novo = gerarIdAparelho();
-    localStorage.setItem(CHAVE_DEVICE_ID, novo);
-    return novo;
+    const existente = localStorage.getItem(CHAVE_DEVICE_ID);
+    if (existente) return existente;
+    const gerado = gerarIdAparelho();
+    localStorage.setItem(CHAVE_DEVICE_ID, gerado);
+    return gerado;
   } catch {
     return null;
   }
@@ -87,26 +85,22 @@ function marcaModeloWindows(texto) {
   return microsoft ? { brand: "Microsoft", model: microsoft[1] } : { brand: "PC", model: "Windows" };
 }
 
-/**
- * Tenta descobrir marca e modelo pelo User-Agent (melhor esforço).
- * Devolve { brand, model }; quando o UA é opaco, o modelo repete o tipo genérico.
- */
+// Tenta descobrir marca e modelo pelo User-Agent (melhor esforço). Devolve { brand, model };
+// quando o UA é opaco, o modelo repete o tipo genérico.
 export function extrairMarcaModelo(ua = "", deviceType = "Desktop") {
   const texto = ua || "";
   const minusculo = texto.toLowerCase();
+  const casa = ([padrao]) => padrao.test(minusculo);
 
-  const apple = APPLE.find(([padrao]) => padrao.test(minusculo));
+  const apple = APPLE.find(casa);
   if (apple) return { brand: "Apple", model: apple[1] };
 
   const modelo = modeloAndroid(texto);
   if (modelo !== null) return marcaModeloAndroid(modelo, deviceType);
 
   if (minusculo.includes("windows")) return marcaModeloWindows(texto);
-  const desktop = DESKTOP_GENERICO.find(([padrao]) => padrao.test(minusculo));
-  if (desktop) return { ...desktop[1] };
-
-  const modeloDeReserva = deviceType || "—";
-  return { brand: null, model: modeloDeReserva };
+  const desktop = DESKTOP_GENERICO.find(casa);
+  return desktop ? { ...desktop[1] } : { brand: null, model: deviceType || "—" };
 }
 
 const NOME_GENERICO = /^(desktop|notebook|tablet|smartphone)$/i;
@@ -119,14 +113,10 @@ function juntarMarcaModelo(brand, model) {
 export function formatarMarcaModelo(sessao) {
   const nomeInformado = (sessao?.deviceName || "").trim();
   const tipo = (sessao?.deviceType || "").trim();
-  const nomeEspecifico = nomeInformado && nomeInformado !== tipo && !NOME_GENERICO.test(nomeInformado);
-  if (nomeEspecifico) return nomeInformado;
+  if (nomeInformado && nomeInformado !== tipo && !NOME_GENERICO.test(nomeInformado)) return nomeInformado;
 
-  let deduzido = "";
-  if (sessao?.userAgent) {
-    const { brand, model } = extrairMarcaModelo(sessao.userAgent, tipo || "Desktop");
-    deduzido = juntarMarcaModelo(brand, model);
-  }
+  const { brand, model } = sessao?.userAgent ? extrairMarcaModelo(sessao.userAgent, tipo || "Desktop") : {};
+  const deduzido = sessao?.userAgent ? juntarMarcaModelo(brand, model) : "";
   return deduzido || tipo || "—";
 }
 
@@ -162,39 +152,39 @@ function nomeDoSistema(plataforma, minusculo) {
   return plataforma.so === "outro" && /linux/.test(minusculo) ? "Linux" : "Outro";
 }
 
-/**
- * Extrai informações técnicas do ambiente para auditoria de sessão.
- * Função pura + leitura opcional de navigator (quando disponível).
- */
-export function coletarInfoDispositivo(ua = typeof navigator !== "undefined" ? navigator.userAgent : "") {
+// Informações técnicas do ambiente para a auditoria de sessão: lógica pura sobre o
+// User-Agent, mais a leitura opcional de `navigator` quando ele existe.
+const lerUserAgentDoNavegador = () => (typeof navigator !== "undefined" ? navigator.userAgent : "");
+
+export function coletarInfoDispositivo(ua = lerUserAgentDoNavegador()) {
   const texto = ua || "";
   const minusculo = texto.toLowerCase();
   const plataforma = detectarPlataforma(texto);
   const deviceType = tipoDoAparelho(minusculo);
   const { brand, model } = extrairMarcaModelo(texto, deviceType);
 
-  const nomeDoAparelho = juntarMarcaModelo(brand, model) || deviceType;
   return {
     deviceId: obterDeviceIdEstavel(),
     deviceType,
-    deviceName: nomeDoAparelho,
+    deviceName: juntarMarcaModelo(brand, model) || deviceType,
     deviceBrand: brand || null,
     deviceModel: model || null,
     os: nomeDoSistema(plataforma, minusculo),
     browser: NAVEGADORES[plataforma.navegador] || "Outro",
     browserVersion: versaoDoNavegador(texto),
-    isPwa: typeof window !== "undefined" ? ehStandalone() : false,
+    isPwa: typeof window === "undefined" ? false : ehStandalone(),
     userAgent: texto.slice(0, 500),
   };
 }
 
-/** Rótulo curto para tabela: marca/modelo em destaque + SO • navegador. */
+// Rótulo curto para tabela: marca/modelo em destaque + SO • navegador.
 export function rotuloDispositivo(sessao) {
   const marcaModelo = formatarMarcaModelo(sessao);
   const software = [sessao?.os, sessao?.browser, sessao?.isPwa && "PWA"].filter(Boolean).join(" • ");
+  const semMarcaModelo = !marcaModelo || marcaModelo === "—";
 
-  if (!marcaModelo || marcaModelo === "—") return software || sessao?.deviceType || "—";
-  return software ? `${marcaModelo} · ${software}` : marcaModelo;
+  if (semMarcaModelo) return software || sessao?.deviceType || "—";
+  return software ? [marcaModelo, software].join(" · ") : marcaModelo;
 }
 
 const SEM_IP = new Set(["—", "unknown"]);
@@ -204,17 +194,12 @@ export function mascararIp(ip) {
   const texto = String(ip);
 
   const ipv4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(texto);
-  if (ipv4) return `${ipv4[1]}.${ipv4[2]}.xxx.xxx`;
-  const ehIpv6 = texto.includes(":");
-  if (ehIpv6) return `${texto.split(":", 3).join(":")}:xxxx`;
+  if (ipv4) return [ipv4[1], ipv4[2], "xxx", "xxx"].join(".");
+  if (texto.includes(":")) return `${texto.split(":", 3).join(":")}:xxxx`;
   return ip;
 }
 
-function parteUtil(parte) {
-  if (!parte) return false;
-  const texto = String(parte).trim();
-  return texto !== "" && texto !== "—";
-}
+const parteUtil = (parte) => Boolean(parte) && !["", "—"].includes(String(parte).trim());
 
 export function formatarLocalizacao(sessao) {
   const partes = [sessao?.city, sessao?.state, sessao?.country].filter(parteUtil);

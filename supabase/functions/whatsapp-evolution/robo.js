@@ -197,10 +197,12 @@ export function linkCardapio(origem, prefixo, codigo = "") {
   const base = String(origem || "https://pedidoprime.com.br").replace(/\/+$/, "");
   const identificador = String(prefixo || "");
   // Link curto da conversa (/c/<PREFIXO>/<código>): assim sabemos quando o cliente abre.
-  const prefixoValido = /^[A-Za-z0-9_-]{1,20}$/.test(identificador);
-  const codigoValido = /^[A-Za-z0-9]{6,16}$/.test(codigo);
-  if (codigo && prefixoValido && codigoValido) return `${base}/c/${identificador}/${codigo}`;
-  return `${base}/cardapio?e=${encodeURIComponent(identificador)}`;
+  const podeUsarLinkCurto = Boolean(codigo)
+    && /^[A-Za-z0-9_-]{1,20}$/.test(identificador)
+    && /^[A-Za-z0-9]{6,16}$/.test(codigo);
+  return podeUsarLinkCurto
+    ? `${base}/c/${identificador}/${codigo}`
+    : `${base}/cardapio?e=${encodeURIComponent(identificador)}`;
 }
 
 // Sem i, l, o, I, O, 0 e 1, que se confundem na leitura.
@@ -209,12 +211,12 @@ const TAMANHO_DO_CODIGO = 8;
 
 /** Código aleatório do link curto (8 letras e números, sem caracteres ambíguos). */
 export function novoCodigoLink(aleatorio = () => Math.random()) {
-  let codigo = "";
+  const letras = [];
   for (let i = 0; i < TAMANHO_DO_CODIGO; i += 1) {
     const posicao = Math.floor(aleatorio() * ALFABETO_DO_CODIGO.length) % ALFABETO_DO_CODIGO.length;
-    codigo += ALFABETO_DO_CODIGO[posicao];
+    letras.push(ALFABETO_DO_CODIGO[posicao]);
   }
-  return codigo;
+  return letras.join("");
 }
 
 export function textoBoasVindas({ loja, link, mensagem, comIa }) {

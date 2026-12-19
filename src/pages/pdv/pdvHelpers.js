@@ -1,8 +1,8 @@
-// Funções puras do PDV (produtos, contas, mesas, busca, formas de pagamento), separadas do App.jsx
-// para não criar dependência circular.
-export { formatCurrency } from "../../lib/formatCurrency.js";
+// Funções puras do PDV: produtos, contas, mesas, busca e formas de pagamento.
+// Ficam fora do App.jsx para evitar dependência circular.
 import { produtoIdDoItem } from "../../lib/pedidoItem";
-import { numeroPedido, rotuloNumeroPedido, numeroComCanal, pedidoCombinaBusca } from "../../lib/numeroPedido";
+import { numeroComCanal, numeroPedido, pedidoCombinaBusca, rotuloNumeroPedido } from "../../lib/numeroPedido";
+export { formatCurrency } from "../../lib/formatCurrency.js";
 import { chaveComanda, extrairCodigoComanda, numeroDaComanda, numeroDosDigitos, situacaoComanda } from "../../lib/comandaCadastro";
 
 /**
@@ -67,21 +67,22 @@ export function itemDeProduto(produto, quantidade = 1, pesagem = null) {
   return item;
 }
 
-// Padrão da taxa de serviço quando a loja nada configurou: 10%, cobrada só se o operador deixar.
+// Taxa de serviço usada quando a loja não configurou nada: 10%, e só entra na conta se o operador aceitar.
 export const TAXA_SERVICO_DEFAULT = Object.freeze({
-  percent: 10,
   enabled: true,
-  partialStrategy: "proporcional_itens",
   chargingRule: "opcional",
+  percent: 10,
+  partialStrategy: "proporcional_itens",
 });
 
 const CHAVE_TAXA = "pedidoPrime:taxaServico:";
 
-/** Taxa guardada neste aparelho para a loja; se não houver (ou estiver ilegível), vale o padrão. */
+/** Lê a taxa salva neste aparelho para a loja; sem nada salvo (ou com texto ilegível) vale o padrão. */
 export function lerConfigTaxaServico(lojaId) {
+  const chave = `${CHAVE_TAXA}${lojaId || "geral"}`;
   try {
-    const guardado = JSON.parse(localStorage.getItem(`${CHAVE_TAXA}${lojaId || "geral"}`) || "{}");
-    return { ...TAXA_SERVICO_DEFAULT, ...guardado };
+    const salvo = JSON.parse(localStorage.getItem(chave) || "{}");
+    return { ...TAXA_SERVICO_DEFAULT, ...salvo };
   } catch {
     return { ...TAXA_SERVICO_DEFAULT };
   }
@@ -94,11 +95,9 @@ const valorDoItem = (item) => {
   return Math.round(bruto * 100) / 100;
 };
 
-/** Total do pedido somando cada item já arredondado (igual à nota: 0,642 kg × 79,90 = 51,2958 vira 51,30). */
+/** Total do pedido: soma das linhas já arredondadas, como na nota (0,642 kg × 79,90 = 51,2958 → 51,30). */
 export function orderTotal(order) {
-  let total = 0;
-  for (const item of order?.items || []) total += valorDoItem(item);
-  return total;
+  return (order?.items || []).reduce((acumulado, item) => acumulado + valorDoItem(item), 0);
 }
 
 /**
@@ -111,22 +110,26 @@ export function cotaPorPessoa(total, pessoas) {
   return centavos > 0 && n > 0 ? Math.ceil(centavos / n) / 100 : 0;
 }
 
-/** 75 → "1h 15min"; abaixo de uma hora, só os minutos ("45min"). */
+/** Minutos em texto: 75 → "1h 15min"; menos de uma hora mostra só os minutos ("45min"). */
 export function formatarDuracaoMin(mins) {
-  const total = Math.max(0, Math.round(Number(mins) || 0));
-  const [horas, minutos] = [Math.floor(total / 60), total % 60];
-  return horas ? `${horas}h ${String(minutos).padStart(2, "0")}min` : `${minutos}min`;
+  const totalMinutos = Math.max(0, Math.round(Number(mins) || 0));
+  const horas = Math.floor(totalMinutos / 60);
+  const resto = totalMinutos - horas * 60;
+  if (horas === 0) return `${resto}min`;
+  return `${horas}h ${String(resto).padStart(2, "0")}min`;
 }
 
-/** Texto de um campo de dinheiro (só os dígitos contam; os dois últimos são centavos) → número. */
+/** Converte o texto de um campo de dinheiro em número: só os dígitos valem e os dois últimos são os centavos. */
 export function moedaParaNumero(str) {
-  return Number(soDigitos(str)) / 100;
+  const centavos = Number(soDigitos(str));
+  return centavos / 100;
 }
 
 const FORMATO_DECIMAL = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** Número no formato brasileiro com duas casas, sem "R$": 1234.5 → "1.234,50". */
+/** Escreve o número no padrão brasileiro com duas casas e sem "R$": 1234.5 → "1.234,50". */
 export function numeroParaMoeda(num) {
-  return FORMATO_DECIMAL.format(Number(num || 0));
+  const valor = Number(num || 0);
+  return FORMATO_DECIMAL.format(valor);
 }
 
 const MESA_EXTERNA = /^Externo\b/i;
@@ -154,22 +157,23 @@ export function chaveConta(pedido) {
   return usaComanda ? pedido.command : pedido.table;
 }
 
-/** Primeiro número que aparece no texto da mesa ("Mesa 07" → 7); sem número, null. */
+/** Primeiro número do texto da mesa ("Mesa 07" → 7); se não houver número, null. */
 export function numeroMesaDe(table) {
-  const digitos = String(table || "").match(/\d+/)?.[0];
-  return digitos === undefined ? null : Number(digitos);
+  const achado = /\d+/.exec(String(table || ""));
+  return achado ? Number(achado[0]) : null;
 }
 
-/** 7 → "Mesa 07". */
+/** Escreve o número como "Mesa 07". */
 export function rotuloMesa(n) {
-  return `Mesa ${String(n).padStart(2, "0")}`;
+  const dois = String(n).padStart(2, "0");
+  return `Mesa ${dois}`;
 }
 
 /**
- * Como a mesa aparece no salão: "livre", "chamando", "pendente", "parcial" ou "ocupada".
- * Sem conta, ou com conta já paga/finalizada, a mesa está livre. Quando mais de um estado
- * vale ao mesmo tempo, vence o mais urgente: chamando garçom, depois conta pedida, depois
- * pagamento parcial. `chamandoGarcom` e `pagamentoParcial` chegam de fora, para a função seguir pura.
+ * Estado visual da mesa no salão: "livre", "chamando", "pendente", "parcial" ou "ocupada".
+ * Mesa sem conta, ou com a conta paga/finalizada, é "livre". Se vários estados valem juntos, o
+ * mais urgente ganha: chamando garçom, depois conta pedida, depois pagamento parcial.
+ * `chamandoGarcom` e `pagamentoParcial` vêm de fora para a função continuar pura.
  */
 export function situacaoMesaVisual(conta, { chamandoGarcom = false, pagamentoParcial = false } = {}) {
   if (!conta || conta.paymentStatus === "paid" || conta.situacao === "finalizada") return "livre";
@@ -213,30 +217,34 @@ const STATUS_PEDIDO_META = {
 const SEM_STATUS = situacaoDoPedido("Em aberto", "#EDF0F4", "#52606D");
 const ANDAMENTO = ["received", "preparing", "ready", "delivered"];
 
-/** Rótulo e cor do status do pedido (o valor guardado é em inglês; a tela mostra em português). */
+/** Texto e cor do status do pedido (o banco guarda em inglês; a tela mostra em português). */
 export function rotuloStatusPedido(status) {
-  return STATUS_PEDIDO_META[status] || SEM_STATUS;
+  return STATUS_PEDIDO_META[status] ?? SEM_STATUS;
 }
 
-/** Status da conta: vale o estágio menos avançado entre os pedidos não cancelados (null sem pedidos). */
+/** Status da conta = a etapa menos avançada entre os pedidos não cancelados (sem pedidos, null). */
 export function statusPedidosConta(pedidos = []) {
-  const ativos = pedidos.filter((pedido) => pedido?.status !== "cancelled").map((pedido) => pedido.status);
-  if (!ativos.length) return null;
-  const id = ANDAMENTO.find((etapa) => ativos.includes(etapa)) || "delivered";
+  const statusAtivos = [];
+  for (const pedido of pedidos) {
+    if (pedido?.status !== "cancelled") statusAtivos.push(pedido.status);
+  }
+  if (statusAtivos.length === 0) return null;
+  const id = ANDAMENTO.find((etapa) => statusAtivos.includes(etapa)) || "delivered";
   return { id, ...STATUS_PEDIDO_META[id] };
 }
 
-/** Só dinheiro/espécie (ou forma marcada com troco) devolve troco ao cliente. */
+/** Só dá troco a forma em dinheiro/espécie ou a que o cadastro marcou com troco. */
 export function formaPermiteTroco(forma) {
-  return !!forma && (forma.permiteTroco === true || estiloFormaPagamento(forma.nome) === "dinheiro");
+  if (!forma) return false;
+  return forma.permiteTroco === true || estiloFormaPagamento(forma.nome) === "dinheiro";
 }
 
 const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
 
-/** Minúsculas e sem acento, para a busca casar "Joao" com "João". */
+/** Deixa o texto em minúsculas e sem acento, para a busca achar "João" digitando "Joao". */
 export function normalizarBusca(texto) {
-  const semAcento = String(texto || "").normalize("NFD").replace(MARCAS_DE_ACENTO, "");
-  return semAcento.toLowerCase().trim();
+  const decomposto = String(texto || "").normalize("NFD");
+  return decomposto.replace(MARCAS_DE_ACENTO, "").toLowerCase().trim();
 }
 
 /** O valor escrito como o caixa pode digitar: "12,50" e "12.50". */
@@ -307,19 +315,20 @@ export function contaCombinaNumero(conta, pedidos, termo) {
     || (olhaComanda && comandas().some((comanda) => numeroDaComanda(comanda) === n));
 }
 
-/** Todas as palavras digitadas (em qualquer ordem) precisam aparecer no índice da conta. */
+/** Casa quando TODAS as palavras digitadas, em qualquer ordem, existem no índice da conta. */
 export function combinaBusca(indice, termo) {
-  return normalizarBusca(termo).split(/\s+/).filter(Boolean).every((palavra) => indice.includes(palavra));
+  const palavras = normalizarBusca(termo).split(/\s+/).filter(Boolean);
+  return palavras.every((palavra) => indice.includes(palavra));
 }
 
 const canal = (id, label, dica) => ({ id, label, dica });
-// Abas de localização da conta no PDV.
+// Formas de localizar uma conta no PDV (as abas da busca).
 export const CANAIS_PDV = [
   canal("mesa", "Mesa", "Mesas do atendimento"),
   canal("delivery", "Delivery", "Pedidos de entrega e retirada"),
   canal("comanda", "Comanda", "Comandas em aberto"),
-  // "aberto" (seção 3.3 da V3): todos os pedidos em aberto, de qualquer origem, numa
-  // tabela só. Não substitui "pedido" (que já existia e tem uso próprio) — fica a mais.
+  // "aberto" (seção 3.3 da V3) reúne numa tabela só todos os pedidos em aberto, de qualquer
+  // origem. Ele convive com "pedido", que já existia e tem uso próprio.
   canal("aberto", "Em aberto", "Todos os pedidos em aberto, de qualquer origem"),
   canal("cliente", "Cliente", "Clientes identificados"),
   canal("pedido", "Pedido", "Pedidos em aberto"),
@@ -327,7 +336,7 @@ export const CANAIS_PDV = [
 
 const COLUNA_DA_COZINHA = { received: "recebido", preparing: "preparando", ready: "pronto", delivered: "retirado" };
 
-/** Contagem por etapa da cozinha; "retirado" é o já entregue ao cliente, só dos pedidos de hoje. */
+/** Quantos pedidos há em cada etapa da cozinha; "retirado" (já entregue ao cliente) conta só os de hoje. */
 export function resumoCozinha(orders = []) {
   const resumo = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
   const hoje = new Date().toDateString();
@@ -360,16 +369,16 @@ export function resumoComandas(cards = []) {
   return { quantidade: cards.length, soma, maisAntiga: maisAntiga?.comanda || null };
 }
 
-/** Tempo desde a abertura da conta, em texto ("1h 05min"); sem horário, null. */
+/** Há quanto tempo a conta está aberta, em texto ("1h 05min"); sem horário de abertura, null. */
 export function tempoAbertoISO(iso, agora = new Date()) {
   if (!iso) return null;
-  const minutos = Math.round((agora.getTime() - new Date(iso).getTime()) / 60000);
-  return formatarDuracaoMin(Math.max(0, minutos));
+  const decorridoMs = agora.getTime() - new Date(iso).getTime();
+  return formatarDuracaoMin(Math.max(0, Math.round(decorridoMs / 60000)));
 }
 
 export const CRM_CFG_PADRAO = Object.freeze({ vipPedidos: 5, vipValor: 200, inatividadeDias: 30 });
 
-/** O cliente é VIP? Vale a regra do CRM da loja (a mesma do painel de clientes): pedidos pagos ou valor gasto. */
+/** O cliente é VIP? Usa a regra de CRM da loja (a mesma do painel de clientes): número de pedidos pagos ou valor gasto. */
 export function clienteEhVip({ telefone, orders = [], configCrm = {} }) {
   const digitos = soDigitos(telefone);
   if (!digitos) return false;
@@ -383,12 +392,13 @@ export function clienteEhVip({ telefone, orders = [], configCrm = {} }) {
   return pagosDoCliente.length >= pedidosMinimos || gastoTotal >= gastoMinimo;
 }
 
-/** Nome do cliente no pedido; se faltar, o do cadastro de clientes pelo telefone. */
+/** Nome do cliente do pedido; faltando, procura no cadastro de clientes pelo telefone. */
 export function nomeClienteDe(pedido, clientes = []) {
   if (pedido?.customer) return pedido.customer;
-  const digitos = soDigitos(pedido?.clienteTelefone);
-  if (!digitos) return "";
-  return clientes.find((cliente) => soDigitos(cliente.telefone) === digitos)?.nome || "";
+  const telefone = soDigitos(pedido?.clienteTelefone);
+  if (!telefone) return "";
+  const cadastrado = clientes.find((cliente) => soDigitos(cliente.telefone) === telefone);
+  return cadastrado?.nome || "";
 }
 
 // Palavras do nome cadastrado que identificam a forma. A ordem importa: vale a primeira que casar.
@@ -402,9 +412,10 @@ const ESTILOS = [
 ];
 const casaCom = (texto) => ([, palavras]) => palavras.some((p) => texto.includes(p));
 
-/** Estilo (ícone) da forma de pagamento, deduzido do nome cadastrado na loja. */
+/** Estilo (ícone) da forma de pagamento, deduzido do nome que a loja cadastrou. */
 export function estiloFormaPagamento(nome) {
-  return ESTILOS.find(casaCom((nome || "").toLowerCase()))?.[0] ?? "outro";
+  const achado = ESTILOS.find(casaCom((nome || "").toLowerCase()));
+  return achado ? achado[0] : "outro";
 }
 
 const LIMITE_ROTULO = 16;

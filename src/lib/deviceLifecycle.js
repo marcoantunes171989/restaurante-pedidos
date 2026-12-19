@@ -1,5 +1,5 @@
-import { registrarDispositivo } from "./supabase.js";
 import { obterDeviceIdEstavel } from "./accessControl/deviceInfo.js";
+import { registrarDispositivo } from "./supabase.js";
 
 // Metadados do aparelho enviados ao registrar ou atualizar tab_dispositivos. O
 // heartbeat periódico, a associação explícita de mesa e a limpeza do logout, em
@@ -12,7 +12,7 @@ export function infoAparelhoAtual() {
     window.navigator.standalone
   );
   const plataforma = (navigator.userAgent || "").slice(0, 180);
-  return { versao, standalone, plataforma };
+  return { versao, plataforma, standalone };
 }
 
 // Libera a mesa do aparelho (mesa: null) logo no início do logout, ANTES de
@@ -23,8 +23,8 @@ export function infoAparelhoAtual() {
 // registra um aviso. Se a mesa ficar presa, o fallback operacional é o TTL de
 // 5 min da checagem de exclusividade (migration 125).
 export async function liberarMesaDispositivoNoLogout({ tableNumber, lojaId }) {
-  if (!(tableNumber && Number(tableNumber) > 0)) return;
-  const deviceId = obterDeviceIdEstavel();
+  const temMesa = Boolean(tableNumber) && Number(tableNumber) > 0;
+  const deviceId = temMesa ? obterDeviceIdEstavel() : null;
   if (!deviceId) return;
   try {
     const { versao, standalone, plataforma } = infoAparelhoAtual();

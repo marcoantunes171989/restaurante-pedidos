@@ -46,7 +46,10 @@ describe("migration 212 — senhas fora do navegador e travas nas funções", ()
   });
 
   it("o app não manda pagar pedido cancelado e avisa quando o cancelamento é recusado", () => {
-    expect(app).toContain('const alvo = orders.filter((o) => ehAlvo(o) && o.paymentStatus !== "paid" && o.status !== "cancelled");');
-    expect(app).toContain('includes("pedido_pago_nao_pode_ser_cancelado")');
+    const baixa = readFileSync("src/app/acoesComandas.js", "utf8");
+    expect(baixa).toContain('const naoEstaPaga = (pedido) => pedido.paymentStatus !== "paid" && pedido.status !== "cancelled";');
+    expect(baixa).toContain('const alvo = ctx.orders.filter((o) => ehAlvo(o) && naoEstaPaga(o));');
+    // A tradução da recusa do cancelamento saiu do App para as ações de pedidos.
+    expect(readFileSync("src/app/acoesPedidos.js", "utf8")).toContain('includes("pedido_pago_nao_pode_ser_cancelado")');
   });
 });

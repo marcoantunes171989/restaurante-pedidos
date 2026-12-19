@@ -235,25 +235,31 @@ export default function PdvNovaVenda({
   }
 
   useEffect(() => {
-    function onKey(evento) {
-      if (consultaPrecoAberta || pesando || cameraAberta) return; // elas cuidam do próprio Esc/Enter
-      const tag = String(evento.target?.tagName || "").toUpperCase();
-      const foraDeCampo = !(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
-      if (evento.key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
-      if (evento.key === "F2") { evento.preventDefault(); onAbrirPedidosAbertos?.(); return; }
-      if (evento.key === "F3") { evento.preventDefault(); setConsultaPrecoAberta(true); return; }
-      if (evento.key === "F1") { evento.preventDefault(); onAbrirAtalhos?.(); return; }
-      if ((evento.key === "F5" || evento.key === "F6" || evento.key === "F7") && foraDeCampo) {
+    const tratarAtalho = (evento) => {
+      // Consulta de preço, pesagem e câmera tratam o próprio Esc/Enter.
+      if (consultaPrecoAberta || pesando || cameraAberta) return;
+      const { key } = evento;
+      const nomeDoAlvo = String(evento.target?.tagName || "").toUpperCase();
+      const digitando = nomeDoAlvo === "INPUT" || nomeDoAlvo === "TEXTAREA" || nomeDoAlvo === "SELECT";
+      const comCtrl = (letra) => evento.ctrlKey && key.toLowerCase() === letra;
+      if (key === "Escape") { evento.preventDefault(); onFechar?.(); return; }
+      if (key === "F2") { evento.preventDefault(); onAbrirPedidosAbertos?.(); return; }
+      if (key === "F3") { evento.preventDefault(); setConsultaPrecoAberta(true); return; }
+      if (key === "F1") { evento.preventDefault(); onAbrirAtalhos?.(); return; }
+      // F5–F7 não fazem nada aqui, mas o navegador não pode recarregar/abrir menu fora de um campo.
+      if (["F5", "F6", "F7"].includes(key) && !digitando) { evento.preventDefault(); return; }
+      if (key === "F9") { evento.preventDefault(); finalizar("receber"); return; }
+      if (comCtrl("k")) { evento.preventDefault(); clienteRef.current?.focus(); return; }
+      if (comCtrl("m")) {
         evento.preventDefault();
+        if (canal !== "balcao") setCanal("balcao");
+        setTimeout(() => comandaRef.current?.focus(), 0);
         return;
       }
-      if (evento.key === "F9") { evento.preventDefault(); finalizar("receber"); return; }
-      if (evento.ctrlKey && evento.key.toLowerCase() === "k") { evento.preventDefault(); clienteRef.current?.focus(); return; }
-      if (evento.ctrlKey && evento.key.toLowerCase() === "m") { evento.preventDefault(); if (canal !== "balcao") setCanal("balcao"); setTimeout(() => comandaRef.current?.focus(), 0); return; }
-      if (evento.ctrlKey && evento.key.toLowerCase() === "s") { evento.preventDefault(); finalizar("cozinha"); }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+      if (comCtrl("s")) { evento.preventDefault(); finalizar("cozinha"); }
+    };
+    window.addEventListener("keydown", tratarAtalho);
+    return () => window.removeEventListener("keydown", tratarAtalho);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consultaPrecoAberta, pesando, cameraAberta, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
 

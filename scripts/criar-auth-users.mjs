@@ -12,10 +12,10 @@
 //  É IDEMPOTENTE: rodar de novo só cria os que faltam.
 //  Dica: rode primeiro numa BRANCH do Supabase para validar.
 // ════════════════════════════════════════════════════════════
-import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@supabase/supabase-js";
 
 const LINHA_DE_VARIAVEL = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/;
 const ASPAS_NAS_PONTAS = /^["']|["']$/g;
@@ -24,6 +24,7 @@ const ASPAS_NAS_PONTAS = /^["']|["']$/g;
 // já definiu. Assim dá para rodar sem mexer no shell.
 function carregarVariaveisLocais() {
   try {
+    // o arquivo fica ao lado deste script
     const pastaDoScript = dirname(fileURLToPath(import.meta.url));
     const conteudo = readFileSync(join(pastaDoScript, ".env"), "utf8");
     for (const linha of conteudo.split(/\r?\n/)) {

@@ -63,6 +63,8 @@ const BOTAO_NUMERO_PAGINA = "flex h-8 min-w-[32px] items-center justify-center r
 const NUMERO_PAGINA_ATUAL = "bg-[#F38525] text-[#012E46]";
 const NUMERO_PAGINA_OUTRO = "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
 
+const RESOLVIDA = { precisaIntervencao: false };
+
 // ---- Ações sobre uma fila ----------------------------------------------------------------------
 // Cada ação trava os botões da linha enquanto grava e destrava no fim, com sucesso ou erro.
 function useAcoesDaFila(lojaInfo, atualizarStatus) {
@@ -71,14 +73,11 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
 
   const comLinhaTravada = async (fila, executar) => {
     setFilaOcupada(fila.id);
-    const terminar = () => setFilaOcupada(null);
     try {
       await executar();
-    } catch (erro) {
-      terminar();
-      throw erro;
+    } finally {
+      setFilaOcupada(null);
     }
-    terminar();
   };
 
   const reimprimir = (fila) => comLinhaTravada(fila, async () => {
@@ -88,7 +87,7 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
       await atualizarStatus(fila.id, {
         status: jaEstavaImpresso ? "reimpresso" : "impresso",
         tentativas: contarTentativa(fila),
-        precisaIntervencao: false,
+        ...RESOLVIDA,
       });
       return;
     }
@@ -102,14 +101,11 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
 
   const marcarImpresso = (fila) => comLinhaTravada(fila, () => atualizarStatus(fila.id, {
     status: "impresso",
-    precisaIntervencao: false,
+    ...RESOLVIDA,
     tentativas: contarTentativa(fila),
   }));
 
-  const cancelar = (fila) => comLinhaTravada(fila, () => atualizarStatus(fila.id, {
-    status: "cancelado",
-    precisaIntervencao: false,
-  }));
+  const cancelar = (fila) => comLinhaTravada(fila, () => atualizarStatus(fila.id, { status: "cancelado", ...RESOLVIDA }));
 
   return { processandoId: filaOcupada, reimprimir, marcarImpresso, cancelar };
 }
@@ -133,29 +129,29 @@ function FiltrosDeStatus({ selecionado, onEscolher }) {
   );
 }
 
+const TEXTO_CABECALHO = "Acompanhe se as comandas saíram automaticamente por setor. Itens em atenção precisam de manutenção ou reimpressão manual.";
+
+function TituloDaTela() {
+  return (
+    <div className="flex items-start gap-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]">
+        <Printer size={22} aria-hidden="true" />
+      </span>
+      <div>
+        <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Impressões Setores</h3>
+        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">{TEXTO_CABECALHO}</p>
+      </div>
+    </div>
+  );
+}
+
 function Cabecalho({ onRecarregar }) {
-  const recarregar = () => onRecarregar?.();
+  const classeDoBotao = `inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA_LEVE} transition hover:bg-[rgba(1,46,70,0.04)]`;
   return (
     <div className={`relative overflow-hidden rounded-[2rem] ${BORDA_PADRAO} bg-white p-6 ${SOMBRA_LEVE}`}>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]">
-            <Printer size={22} aria-hidden="true" />
-          </span>
-          <div>
-            <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">
-              Impressões Setores
-            </h3>
-            <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">
-              Acompanhe se as comandas saíram automaticamente por setor. Itens em atenção precisam de manutenção ou reimpressão manual.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={recarregar}
-          className={`inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA_LEVE} transition hover:bg-[rgba(1,46,70,0.04)]`}
-        >
+        <TituloDaTela />
+        <button type="button" onClick={() => onRecarregar?.()} className={classeDoBotao}>
           <RefreshCw size={14} aria-hidden="true" /> Atualizar
         </button>
       </div>
@@ -175,7 +171,7 @@ function AvisoManutencao({ emAtencao, impressoras, categorias }) {
     <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]">
       <p className="flex items-center gap-2 font-semibold text-[#F38525]">
         <AlertTriangle size={16} aria-hidden="true" />
-        Manutenção necessária
+        {"Manutenção necessária"}
       </p>
       <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-[var(--pp-text-body)]">
         {emAtencao > 0 && (
@@ -217,13 +213,9 @@ function Resumo({ impressoes, emAtencao }) {
 }
 
 function BotaoDaFila({ estilo, travado, onClick, children }) {
+  const classe = `rounded-xl border ${estilo.borda} bg-white px-3 py-1.5 text-xs font-semibold ${estilo.texto} ${SOMBRA_LEVE} transition ${estilo.hover} disabled:opacity-50`;
   return (
-    <button
-      type="button"
-      disabled={travado}
-      onClick={onClick}
-      className={`rounded-xl border ${estilo.borda} bg-white px-3 py-1.5 text-xs font-semibold ${estilo.texto} ${SOMBRA_LEVE} transition ${estilo.hover} disabled:opacity-50`}
-    >
+    <button type="button" disabled={travado} onClick={onClick} className={classe}>
       {children}
     </button>
   );
@@ -336,14 +328,15 @@ function ListaVazia() {
  * Painel administrativo: monitora a fila de impressão por setor.
  * Mostra o que está pendente ou com erro, e permite reimprimir, marcar como impresso ou cancelar.
  */
-export default function ImpressoesCozinhaAdmin({
-  impressoes = [],
-  impressoras = [],
-  categorias = [],
-  lojaInfo = null,
-  onAtualizarStatus = async () => {},
-  onRecarregar = async () => {},
-}) {
+export default function ImpressoesCozinhaAdmin(propriedades) {
+  const {
+    impressoes = [],
+    impressoras = [],
+    categorias = [],
+    lojaInfo = null,
+    onAtualizarStatus = async () => {},
+    onRecarregar = async () => {},
+  } = propriedades;
   const [filtroAtivo, setFiltroAtivo] = useState("atencao");
   const [paginaPedida, setPaginaPedida] = useState(1);
   const { processandoId, reimprimir, marcarImpresso, cancelar } = useAcoesDaFila(lojaInfo, onAtualizarStatus);

@@ -54,7 +54,7 @@ function rotaCozinhaAdmin(search, user, ctx) {
   if (rota.acao === "admin_bloqueado" || rota.acao === "painel_bloqueado") {
     ctx.setCozinhaBloqueadaPlano(true);
     ctx.setActiveTab(rota.acao === "admin_bloqueado" ? "admin" : "kitchen");
-    return { aceita: true, path: ADMIN_COZINHA_NAV.rota, bloqueadaPlano: true };
+    return { bloqueadaPlano: true, aceita: true, path: ADMIN_COZINHA_NAV.rota };
   }
   ctx.setCozinhaSetorInicial(rota.setor);
   ctx.setCozinhaBloqueadaPlano(false);

@@ -1,14 +1,8 @@
-/**
- * Destino de cada item de um pedido na produção.
- *
- * Setor (painel da cozinha e comanda por área): o do produto e, sem ele, o da
- * categoria. Impressora: a do produto e, sem ela, a da categoria; se nenhuma
- * existir no cadastro, vale a que ainda estiver escrita no próprio setor
- * (legado, migration 077).
- *
- * Cada comanda vira uma linha em `tab_impressoes_cozinha`, acompanhada no
- * painel administrativo.
- */
+// Para onde vai cada item de um pedido na produção.
+//  - Setor (painel da cozinha e comanda por área): vale o do produto; se faltar, o da categoria.
+//  - Impressora: vale a do produto; se faltar, a da categoria; se nenhuma estiver no
+//    cadastro, usa-se a que ainda estiver escrita no próprio setor (legado da migration 077).
+// Cada comanda gera uma linha em `tab_impressoes_cozinha`, que o painel administrativo acompanha.
 import { rotuloNumeroPedido, numeroPedidoDigitos } from "./numeroPedido";
 
 /* ------------------------------------------------------------------ */
@@ -47,7 +41,8 @@ function escolherVinculo(campo, produto, item, obterCategoria) {
 /* ------------------------------------------------------------------ */
 
 /** Setor do item: produto, depois categoria. */
-export function resolverSetorDoItem(item, { products = [], categories = [], setores = [] } = {}) {
+export function resolverSetorDoItem(item, contexto = {}) {
+  const { products = [], categories = [], setores = [] } = contexto;
   const produto = localizarProduto(item, products);
   const vinculo = escolherVinculo("setorId", produto, item, () => localizarCategoria(produto, item, categories));
   const setor = vinculo.id == null ? null : porId(setores, vinculo.id);
@@ -66,10 +61,8 @@ function impressoraLegada(setor) {
   };
 }
 
-/**
- * Impressora do item: produto, depois categoria, depois o legado do setor.
- * Devolve também o setor resolvido, para montar a comanda.
- */
+// Impressora do item: produto, depois categoria, depois o legado do setor.
+// Devolve também o setor resolvido, para montar a comanda.
 export function resolverImpressoraDoItem(item, ctx = {}) {
   const { categories = [], impressoras = [] } = ctx;
   const doSetor = resolverSetorDoItem(item, ctx);
@@ -130,37 +123,30 @@ function ordenarGrupos(grupos, setores) {
   );
 }
 
-/**
- * Agrupa os itens por setor + impressora (itens sem setor ficam à parte), para
- * cada driver receber só os itens daquele setor.
- */
+// Agrupa os itens por setor + impressora (itens sem setor ficam à parte), para
+// cada driver receber só os itens daquele setor.
 export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
-  const porChave = new Map();
-  const semSetor = [];
+  const gruposPorChave = new Map();
+  const itensSemSetor = [];
 
-  for (let indice = 0; indice < itens.length; indice += 1) {
-    const item = itens[indice];
+  for (const [_idx, item] of Array.from(itens).entries()) {
     // Prato pesado na balança (comida por quilo) já saiu do buffet e não vai
     // para a produção.
     if (item?.unidade === "kg") continue;
 
     const destino = resolverImpressoraDoItem(item, ctx);
     if (!destino.setorId || !destino.setor) {
-      semSetor.push({ ...item, _idx: indice });
+      itensSemSetor.push({ ...item, _idx });
       continue;
     }
 
     const chave = chaveDoGrupo(destino);
-    if (!porChave.has(chave)) porChave.set(chave, novoGrupo(destino));
-    porChave.get(chave).itens.push({
-      ...item,
-      _idx: indice,
-      _origemVinculo: destino.origem,
-      _origemImpressora: destino.origemImpressora,
-    });
+    const grupo = gruposPorChave.get(chave) ?? novoGrupo(destino);
+    gruposPorChave.set(chave, grupo);
+    grupo.itens.push({ ...item, _idx, _origemVinculo: destino.origem, _origemImpressora: destino.origemImpressora });
   }
 
-  return { grupos: ordenarGrupos([...porChave.values()], ctx.setores || []), semSetor };
+  return { grupos: ordenarGrupos(Array.from(gruposPorChave.values()), ctx.setores || []), semSetor: itensSemSetor };
 }
 
 /* ------------------------------------------------------------------ */
@@ -194,10 +180,9 @@ function itemDaFila(item, grupo) {
   };
 }
 
-/** Payload das filas de impressão (uma por comanda) de um pedido. */
+// Payload das filas de impressão (uma por comanda) de um pedido.
 export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema") {
-  const itens = Array.isArray(pedido?.items) ? pedido.items : [];
-  const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, ctx);
+  const { grupos, semSetor } = agruparItensPorSetorCadastro(Array.isArray(pedido?.items) ? pedido.items : [], ctx);
   const mesa = pedido?.table || "";
 
   // O que é igual em todas as comandas do pedido.
@@ -207,6 +192,7 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
     atendimento: descreverAtendimento(pedido, mesa),
     garcom: pedido?.garcom || ctx.garcom || "",
   };
+  const estadoInicial = { status: "pendente", origem, tentativas: 0 };
   const lojaId = pedido?.lojaId ?? ctx.lojaId ?? null;
   const pedidoId = String(pedido?.id || "");
   const pedidoNumero = numeroPedidoDigitos(pedido);
@@ -223,13 +209,10 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
     impressaoAuto: grupo.impressaoAuto !== false,
     ...identificacao,
     itens: grupo.itens.map((item) => itemDaFila(item, grupo)),
-    status: "pendente",
-    origem,
     precisaIntervencao: !(grupo.impressoraNome || "").trim(),
-    tentativas: 0,
   }));
 
-  return { filas, semSetor, grupos };
+  return { filas: filas.map((fila) => ({ ...fila, ...estadoInicial })), semSetor, grupos };
 }
 
 /* ------------------------------------------------------------------ */
@@ -245,21 +228,15 @@ const STATUS_IMPRESSAO = new Map([
   ["reimpresso", { label: "Reimpresso", chip: "bg-[#E0F0F4] text-[#012E46]" }],
 ]);
 
-export function rotuloStatusImpressao(status) {
-  const conhecido = STATUS_IMPRESSAO.get(status);
-  return conhecido ? { ...conhecido } : { label: status || "—", chip: CHIP_NEUTRO };
-}
+export const rotuloStatusImpressao = (status) => ({ ...(STATUS_IMPRESSAO.get(status) ?? { label: status || "—", chip: CHIP_NEUTRO }) });
 
 export const TIPOS_IMPRESSORA = [
-  { id: "local", label: "Local (driver instalado)" },
-  { id: "rede", label: "Rede (IP / porta)" },
-  { id: "compartilhada", label: "Compartilhamento Windows" },
-];
+  ["local", "Local (driver instalado)"],
+  ["rede", "Rede (IP / porta)"],
+  ["compartilhada", "Compartilhamento Windows"],
+].map(([id, label]) => ({ id, label }));
 
-export function rotuloTipoImpressora(tipo) {
-  const encontrado = TIPOS_IMPRESSORA.find((t) => t.id === tipo);
-  return encontrado?.label || tipo || "Local";
-}
+export const rotuloTipoImpressora = (tipo) => TIPOS_IMPRESSORA.find((t) => t.id === tipo)?.label || tipo || "Local";
 
 /* ------------------------------------------------------------------ */
 /* Cupom de teste da impressora                                        */
@@ -294,8 +271,6 @@ export function htmlTesteImpressora(impressora, lojaInfo = null) {
     .map((trecho) => `  ${trecho}`)
     .join("\n");
 
-  return `
-<div class="c" style="font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;width:72mm;padding:4mm;color:#000">
-${corpo}
-</div>`;
+  const abertura = `<div class="c" style="font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;width:72mm;padding:4mm;color:#000">`;
+  return ["", abertura, corpo, "</div>"].join("\n");
 }

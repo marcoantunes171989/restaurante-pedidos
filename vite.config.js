@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
-import react from '@vitejs/plugin-react'
 import { readFileSync, writeFileSync } from 'fs'
+import react from '@vitejs/plugin-react'
 import { isAbsolute, join, resolve } from 'path'
 import { execSync } from 'child_process'
 
@@ -103,8 +103,8 @@ export default defineConfig(({ mode }) => {
     __APP_VERSION__: JSON.stringify(APP_VERSAO),
   },
   build: {
-    chunkSizeWarningLimit: 1200,
     // Bibliotecas em arquivos separados: continuam no cache do navegador entre uma publicação e outra.
+    chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -118,8 +118,8 @@ export default defineConfig(({ mode }) => {
     },
   },
   ...(apiProxy ? { server: { proxy: { '/api': { target: apiProxy, changeOrigin: true, secure: true, bypass: (req) => (rotaLocal && ROTAS_API_LOCAIS.some((r) => req.url?.startsWith(r)) ? req.url : undefined) } } } } : {}),
-  // Valores fictícios exclusivos do Vitest.
-  // Evitam depender de .env/segredos reais; src/lib/supabase.js continua fail-closed em runtime.
+  // Configuração do Vitest. As variáveis abaixo são fictícias e só existem nos testes:
+  // assim nada depende de .env nem de segredos reais (src/lib/supabase.js segue fail-closed em runtime).
   test: {
     // preview-guard.test.mjs usa node:test (sem vitest) → roda via `npm run test:node`.
     exclude: ['**/node_modules/**', '**/dist/**', '**/dist-vpn/**', '**/.git/**', 'tests/scripts/preview-guard.test.mjs'],
@@ -127,8 +127,8 @@ export default defineConfig(({ mode }) => {
       // Fuso fixo: datas e horas dos cupons, das impressões e dos testes "idênticos ao anterior" saem
       // no horário do Brasil. Sem isto o GitHub (UTC) gera outros textos e o workflow de produção barra.
       TZ: 'America/Sao_Paulo',
-      VITE_SUPABASE_URL: 'https://pedido-prime-test.invalid',
       VITE_SUPABASE_ANON_KEY: 'pedido-prime-test-anon-key',
+      VITE_SUPABASE_URL: 'https://pedido-prime-test.invalid',
     },
     // Corrida de teste (já existia): um componente termina uma chamada assíncrona DEPOIS de o jsdom ser desmontado e o React tenta ler
     // `window` ("window is not defined", origem react-dom). Não é falha do teste nem do produto, mas derrubava de forma INTERMITENTE o

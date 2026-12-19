@@ -1,6 +1,6 @@
 // Fluxo Admin → Operação Mobile: a navegação acontece SEMPRE na MESMA aba.
 //
-// Antes, no desktop, o item abria `window.open(rota, "_blank", "noopener")`.
+// Antes, no desktop, o item chamava `window.open(rota, "_blank", "noopener")`.
 // Pela spec HTML, um contexto de navegação aberto com `noopener` perde o
 // vínculo com o `opener` e cai num grupo de contextos novo, então o
 // sessionStorage da aba original (inclusive o marcador `pp_sessao_ativa`) NÃO
@@ -12,10 +12,9 @@
 // rota cai direto em `/operacional`.
 const ROTA_OPERACAO_MOBILE = "/operacional";
 
-export function rotaOperacaoMobile(origin) {
-  return `${origin}${ROTA_OPERACAO_MOBILE}`;
-}
+export const rotaOperacaoMobile = (origin) => origin + ROTA_OPERACAO_MOBILE;
 
 export function abrirOperacaoMobile(loc = window.location) {
-  loc.assign(rotaOperacaoMobile(loc.origin));
+  const destino = rotaOperacaoMobile(loc.origin);
+  loc.assign(destino);
 }

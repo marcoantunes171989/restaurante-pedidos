@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════
+// ------------------------------------------------------------
 //  GET  /api/access-event — ex-/api/session-meta: IP do cliente
 //       (headers Vercel/proxy) e localização aproximada. Sem
 //       secrets, sem autenticação — só metadados de rede.
@@ -8,13 +8,13 @@
 //  POST /api/access-event?scope=qz-sign { toSign } — assina o resumo
 //       SHA-256 que o QZ Tray pede, com a chave privada do certificado
 //       deste site (env QZ_PRIVATE_KEY_PEM). Só para usuário logado e
-//       ativo (Authorization: Bearer <token>). É o que permite o QZ Tray
-//       imprimir sem o diálogo manual "Action Required" em toda
-//       impressão (site assinado/confiável, sem segredo nenhum no
-//       navegador — só a chave pública, que é pública mesmo).
+//       ativo (Authorization: Bearer <token>). Com isso o QZ Tray imprime
+//       sem abrir o diálogo manual "Action Required" a cada impressão:
+//       o site passa a ser assinado/confiável e nenhum segredo vai ao
+//       navegador (lá só fica a chave pública).
 //  As três rotas ficam no mesmo arquivo para caber no limite de
 //  funções serverless do plano Vercel (Hobby: no máximo 12).
-// ════════════════════════════════════════════════════════════
+// ------------------------------------------------------------
 
 import forge from "node-forge";
 
@@ -31,8 +31,8 @@ const CABECALHOS_DA_RESPOSTA = {
 };
 
 function responder(res, status, corpo) {
-  res.statusCode = status;
-  Object.entries(CABECALHOS_DA_RESPOSTA).forEach(([nome, valor]) => res.setHeader(nome, valor));
+  Object.assign(res, { statusCode: status });
+  for (const [nome, valor] of Object.entries(CABECALHOS_DA_RESPOSTA)) res.setHeader(nome, valor);
   res.end(JSON.stringify(corpo));
 }
 
@@ -144,27 +144,24 @@ const PROVEDORES_GEO = [
 ];
 
 async function geoFromIp(ip) {
-  if (isPrivateIp(ip)) return {};
+  const semLocalizacao = {};
+  if (isPrivateIp(ip)) return semLocalizacao;
   for (const provedor of PROVEDORES_GEO) {
-    const local = provedor.ler(await fetchJson(provedor.url(ip)));
+    const resposta = await fetchJson(provedor.url(ip));
+    const local = provedor.ler(resposta);
     if (local) return local;
   }
-  return {};
+  return semLocalizacao;
 }
 
 async function handleSessionMeta(req, res) {
-  const ip = ipFromReq(req);
   const edge = geoFromEdgeHeaders(req);
-  const precisaConsultar = !edge.city && !edge.region;
-  const consultado = precisaConsultar ? await geoFromIp(ip) : {};
+  const ip = ipFromReq(req);
+  const consultado = !edge.city && !edge.region ? await geoFromIp(ip) : {};
   const region = edge.region || consultado.region || null;
-  return responder(res, 200, {
-    ip: ip || null,
-    city: edge.city || consultado.city || null,
-    region,
-    state: region,
-    country: edge.country || consultado.country || null,
-  });
+  const city = edge.city || consultado.city || null;
+  const country = edge.country || consultado.country || null;
+  return responder(res, 200, { ip: ip || null, city, region, state: region, country });
 }
 
 // ── POST: evento de acesso pré-login ─────────────────────────
@@ -172,14 +169,11 @@ async function handleSessionMeta(req, res) {
 const cabecalhosDeServico = (chave) => ({ apikey: chave, authorization: `Bearer ${chave}` });
 
 async function restInsert(tabela, linha) {
-  const url = supabaseUrl();
   const chave = serviceKey();
+  const url = supabaseUrl();
   if (!url || !chave) return { ok: false, error: "missing_config" };
-  const resposta = await fetch(`${url}/rest/v1/${tabela}`, {
-    method: "POST",
-    headers: { ...cabecalhosDeServico(chave), "content-type": "application/json", prefer: "return=minimal" },
-    body: JSON.stringify(linha),
-  });
+  const cabecalhos = { ...cabecalhosDeServico(chave), "content-type": "application/json", prefer: "return=minimal" };
+  const resposta = await fetch(`${url}/rest/v1/${tabela}`, { method: "POST", headers: cabecalhos, body: JSON.stringify(linha) });
   if (resposta.ok) return { ok: true };
   const detalhe = await resposta.text().catch(() => "");
   // O detalhe do banco fica só no log do servidor: a rota é aberta a quem não fez login.
@@ -202,10 +196,9 @@ function montarEvento(body, eventType, ip) {
     ip: texto(ip, 64),
     user_agent: texto(body.userAgent, 500),
   };
+  const semVinculos = { session_id: null, user_id: null, loja_id: null };
   return {
-    session_id: null,
-    user_id: null,
-    loja_id: null,
+    ...semVinculos,
     event_type: eventType,
     route: texto(body.route, 200) || "/login",
     description: texto(body.description, 300) || "Tentativa de login negada",
@@ -216,13 +209,15 @@ function montarEvento(body, eventType, ip) {
 async function handleAccessEvent(req, res) {
   const body = lerCorpo(req);
   const eventType = String(body.eventType || "").trim().toUpperCase();
-  if (!eventType) return responder(res, 400, { error: "event_type_required" });
+  if (eventType === "") return responder(res, 400, { error: "event_type_required" });
   if (!EVENTOS_PERMITIDOS.has(eventType)) return responder(res, 403, { error: "event_not_allowed" });
 
-  const resultado = await restInsert("tab_access_events", montarEvento(body, eventType, ipFromReq(req)));
+  const evento = montarEvento(body, eventType, ipFromReq(req));
+  const { ok, error } = await restInsert("tab_access_events", evento);
   // Tabela pode ainda não existir no ambiente — não quebra o login
-  if (!resultado.ok) return responder(res, 200, { ok: false, skipped: true, error: resultado.error });
-  return responder(res, 200, { ok: true });
+  return ok
+    ? responder(res, 200, { ok: true })
+    : responder(res, 200, { ok: false, skipped: true, error });
 }
 
 // ── POST ?scope=qz-sign ──────────────────────────────────────
@@ -265,22 +260,24 @@ async function usuarioAtivo(req) {
 const SHA256_HEXADECIMAL = /^[0-9a-f]{64}$/i;
 
 async function handleQzSign(req, res) {
-  if (!(await usuarioAtivo(req).catch(() => false))) return responder(res, 401, { error: "login_required" });
+  const logado = await usuarioAtivo(req).catch(() => false);
+  if (!logado) return responder(res, 401, { error: "login_required" });
 
-  const body = lerCorpo(req);
-  const toSign = typeof body.toSign === "string" ? body.toSign : "";
-  if (!toSign) return responder(res, 400, { error: "to_sign_required" });
+  const { toSign: pedido } = lerCorpo(req);
+  const toSign = typeof pedido === "string" ? pedido : "";
+  if (toSign === "") return responder(res, 400, { error: "to_sign_required" });
   // O QZ Tray sempre manda o SHA-256 do pedido em hexadecimal; nada além disso é assinado.
   if (!SHA256_HEXADECIMAL.test(toSign)) return responder(res, 400, { error: "to_sign_invalid" });
 
   const pem = qzPrivateKeyPem();
-  if (!pem) return responder(res, 503, { error: "qz_private_key_not_configured" });
+  if (pem === "") return responder(res, 503, { error: "qz_private_key_not_configured" });
 
   try {
     const chavePrivada = forge.pki.privateKeyFromPem(pem);
     const resumo = forge.md.sha512.create();
     resumo.update(toSign, "utf8");
-    return responder(res, 200, { signature: forge.util.encode64(chavePrivada.sign(resumo)) });
+    const signature = forge.util.encode64(chavePrivada.sign(resumo));
+    return responder(res, 200, { signature });
   } catch (erro) {
     console.error("[access-event] qz-sign:", erro?.message || erro);
     return responder(res, 500, { error: "sign_failed" });

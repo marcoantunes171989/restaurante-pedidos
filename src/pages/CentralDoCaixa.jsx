@@ -2,11 +2,11 @@ import { useMemo, useRef, useState } from "react";
 import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
-import OrdersHeader from "../components/orders/OrdersHeader";
-import CashierSummary from "../components/orders/CashierSummary";
-import CashierStatusFilters from "../components/orders/CashierStatusFilters";
 import AccountCard from "../components/orders/AccountCard";
+import CashierStatusFilters from "../components/orders/CashierStatusFilters";
+import CashierSummary from "../components/orders/CashierSummary";
 import OrdersEmptyState from "../components/orders/OrdersEmptyState";
+import OrdersHeader from "../components/orders/OrdersHeader";
 import CashierCheckout from "../components/orders/checkout/CashierCheckout";
 import AvisoNotaFiscal from "../components/fiscal/AvisoNotaFiscal";
 import {
@@ -33,12 +33,21 @@ const FORMAS_PADRAO = ["Pix", "Cartão", "Dinheiro"];
 const ESTADOS_NOTA_EMITIDA = ["autorizada", "contingencia"];
 const PDV_DO_CAIXA_OPERACIONAL = "PDV-OPERACIONAL";
 
-const TEXTO_VAZIO_POR_FILTRO = {
-  todas: { titulo: "Nenhuma conta encontrada.", descricao: "As contas da operação aparecerão aqui." },
-  aguardando: { titulo: "Nenhuma conta aguardando pagamento.", descricao: "Novas solicitações aparecerão aqui." },
-  em_aberto: { titulo: "Nenhuma conta em aberto.", descricao: "As contas ainda não finalizadas aparecerão aqui." },
-  pago: { titulo: "Nenhum pagamento encontrado.", descricao: "Os pagamentos confirmados aparecerão aqui." },
-};
+const TEXTO_VAZIO_POR_FILTRO = Object.fromEntries([
+  ["todas", "Nenhuma conta encontrada.", "As contas da operação aparecerão aqui."],
+  ["aguardando", "Nenhuma conta aguardando pagamento.", "Novas solicitações aparecerão aqui."],
+  ["em_aberto", "Nenhuma conta em aberto.", "As contas ainda não finalizadas aparecerão aqui."],
+  ["pago", "Nenhum pagamento encontrado.", "Os pagamentos confirmados aparecerão aqui."],
+].map(([filtro, titulo, descricao]) => [filtro, { titulo, descricao }]));
+
+// Só emite nota se o pagamento foi gravado (recusa por falta de permissão ou conta já paga
+// não devolve objeto). Falha só em estoque/histórico não impede a NFC-e.
+const pagamentoFoiGravado = (baixa) => Boolean(baixa) && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true);
+
+// Grade de contas: auto-fit + minmax(min(100%,280px),1fr), para a coluna nunca ficar mais
+// estreita que o card e a grade se ajustar ao espaço real (1 coluna até ~700px, 2 em
+// tablet, 3 a partir de ~1200px) sem breakpoint frágil.
+const CLASSE_GRADE_DE_CONTAS = "grid min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))]";
 
 // A categoria só alimenta o selo e o filtro visual; nunca decide o que a conta
 // pode fazer (pagar antecipado é sempre permitido).
@@ -190,7 +199,7 @@ export default function CentralDoCaixa({
   produtos = [],
   clientes = [], // migration 258: resolve o cliente da conta para exigir vínculo de convênio no checkout
   currentUser = null, // mesma regra do PDV principal: telas fiscais externas só para administrador
-  operadorCaixaAtual = null, // migration 266: operador de caixa que abriu a sessão atual
+  operadorCaixaAtual = null, // migration 266: operador que abriu a sessão de caixa atual
   empresasConvenio = [], // migration 258/267: razão social/CNPJ para o comprovante de convênio assinado
   blocoIfood,
   impressoras = [], // Setor Impressoras: mesma trava do PDV principal para a NFC-e/NF-e sair sozinha
@@ -234,12 +243,16 @@ export default function CentralDoCaixa({
   // Dados de controle impressos no cupom fiscal, como no PDV principal
   // (migrations 265/266): PDV fixo, operador do caixa (ou o usuário logado) e
   // os 6 últimos dígitos do id como número do cupom interno.
-  const extrasDoCupomFiscal = (pedido) => ({
-    pdv: PDV_DO_CAIXA_OPERACIONAL,
-    operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
-    operadorCodigo: operadorCaixaAtual?.codigo || (currentUser?.id != null ? String(currentUser.id) : ""),
-    numeroCupom: pedido?.id ? (String(pedido.id).replace(/\D/g, "").slice(-6) || String(pedido.id)) : "",
-  });
+  const extrasDoCupomFiscal = (pedido) => {
+    const idDoUsuario = currentUser?.id == null ? "" : String(currentUser.id);
+    const digitosDoId = pedido?.id ? String(pedido.id).replace(/\D/g, "").slice(-6) : "";
+    return {
+      pdv: PDV_DO_CAIXA_OPERACIONAL,
+      operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
+      operadorCodigo: operadorCaixaAtual?.codigo || idDoUsuario,
+      numeroCupom: pedido?.id ? (digitosDoId || String(pedido.id)) : "",
+    };
+  };
 
   // E8: a NFC-e da venda sai em segundo plano e nunca trava nem desfaz o pagamento.
   // tituloConvenioId (migration 260): quando há parcela de Convênio, a nota
@@ -266,10 +279,11 @@ export default function CentralDoCaixa({
         // abertas no clique de pagar (ou direto na impressora, pelo QZ Tray).
         // Qualquer outro resultado fecha as janelas.
         if ((janelas.some(Boolean) || impressorasQz.some(Boolean)) && nota?.documentoId && emitida) {
+          const clienteDaSegundaVia = { nome: pedido?.customer || "", telefone: pedido?.clienteTelefone || "" };
           imprimirDanfe({
             documentoId: nota.documentoId, janelas, impressorasQz, buscar: (corpo) => postarApiFiscal(supabase, corpo),
             extras: extrasDoCupomFiscal(pedido),
-            segundaViaNaoFiscal: { cliente: { nome: pedido?.customer || "", telefone: pedido?.clienteTelefone || "" } },
+            segundaViaNaoFiscal: { cliente: clienteDaSegundaVia },
           }).then((r) => { if (!r.ok) atualizar({ ...nota, detalhe: r.erro }); });
         } else {
           fecharJanelasDeImpressao(janelas);
@@ -369,7 +383,7 @@ export default function CentralDoCaixa({
       });
     }
 
-    let janelaEmUso = false;
+    let janelasUsadas = false;
     try {
       const detalhes = linhas.map((l) => ({ forma: l.forma, valor: Number(l.valor) || 0 }));
       const dadosNota = dadosNotaContaOperacional({ pedido, subtotal: subtotalDe ? subtotalDe(pedido) : total, total, detalhes });
@@ -381,10 +395,7 @@ export default function CentralDoCaixa({
         },
         { manterStatus: true, somenteId: pedido.id },
       );
-      // Só emite se o pagamento foi gravado (recusa por falta de permissão ou
-      // conta já paga não devolve objeto). Falha só em estoque/histórico não
-      // impede a NFC-e.
-      if (baixa && typeof baixa === "object" && (!baixa.erro || baixa.pagamentoGravado === true)) {
+      if (pagamentoFoiGravado(baixa)) {
         const balcao = notaCx.balcao === true;
         const marca = `${pedido.id}-${Date.now()}`;
         const rotulo = nomeDaMesa(pedido);
@@ -405,7 +416,7 @@ export default function CentralDoCaixa({
           });
         }
         if (!balcao) {
-          janelaEmUso = true;
+          janelasUsadas = true;
           emitirNotaDaConta(pedido, dadosNota, notaCx, janelasNota, temConvenio ? baixa.tituloConvenioId : null, impressorasAlvoNota.map((i) => i.destino));
         }
         if (temConvenio) imprimirReciboDoConvenio(pedido, total);
@@ -413,7 +424,7 @@ export default function CentralDoCaixa({
       }
     } catch { /* feedback já tratado no backend */ }
     // Pagamento recusado ou sem nota: não deixa janela(s) em branco.
-    if (!janelaEmUso) fecharJanelasDeImpressao(janelasNota);
+    if (!janelasUsadas) fecharJanelasDeImpressao(janelasNota);
     pagandoIdsRef.current.delete(pedido.id);
     setPagando(null);
     setConfirmacao(null);
@@ -453,8 +464,8 @@ export default function CentralDoCaixa({
     <PdvNotaFiscalCampos
       valor={notaCaixa}
       onChange={(v) => { setNotaCaixa(v); setErroConfirmacao(""); }}
-      nfceDisponivel={nfceNaLoja}
       nfeDisponivel={nfeNaLoja}
+      nfceDisponivel={nfceNaLoja}
       entregaDisponivel={entregaNaLoja}
       entregaConfig={configFiscalVenda?.entregaNfce}
       pedidoDeEntrega={/entreg/i.test(confirmacao.o.table || "")}
@@ -473,12 +484,7 @@ export default function CentralDoCaixa({
         <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
         <div className="mt-6">
-          <CashierSummary
-            aguardando={contagens.aguardando}
-            abertas={contas.length}
-            totalReceber={formatCurrency(totalReceber)}
-            faturadoHoje={formatCurrency(faturadoHoje)}
-          />
+          <CashierSummary aguardando={contagens.aguardando} abertas={contas.length} totalReceber={formatCurrency(totalReceber)} faturadoHoje={formatCurrency(faturadoHoje)} />
         </div>
 
         <section aria-label="Contas do caixa" className={CLASSE_SECAO_OPERACIONAL}>
@@ -487,13 +493,9 @@ export default function CentralDoCaixa({
           </div>
           {blocoIfood && <div className="mb-4 empty:hidden">{blocoIfood}</div>}
 
-          {visiveis.length === 0 ? (
-            <OrdersEmptyState variante="lista" titulo={textoVazio.titulo} descricao={textoVazio.descricao} />
-          ) : (
-            // auto-fit + minmax(min(100%,280px),1fr): a coluna nunca fica mais
-            // estreita que o card, e a grade se ajusta ao espaço real (1 coluna
-            // até ~700px, 2 em tablet, 3 a partir de ~1200px) sem breakpoint frágil.
-            <div className="grid min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))]">
+          {visiveis.length === 0 && <OrdersEmptyState variante="lista" titulo={textoVazio.titulo} descricao={textoVazio.descricao} />}
+          {visiveis.length > 0 && (
+            <div className={CLASSE_GRADE_DE_CONTAS}>
               {visiveis.map(({ o, categoria }) => (
                 <AccountCard
                   key={o.id}

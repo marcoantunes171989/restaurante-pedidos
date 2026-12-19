@@ -105,31 +105,23 @@ import {
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
-import { pedidoCombinaBuscaCompleta, itemCombinaBusca } from "./lib/buscaPedido";
+import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
-import { rotuloStatusPedido } from "./pages/pdv/pdvHelpers";
+import {  } from "./pages/pdv/pdvHelpers";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
-import {
-  identificacaoPedido,
-  rotuloComanda,
-  rotuloMesa,
-  rotuloNumeroPedidoDia,
-} from "./lib/numeroPedido";
+import { rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
 import ConfirmModal from "./components/ConfirmModal.jsx";
 import { ehDominioProducao } from "./lib/ehDominioProducao.js";
 import { formatarDuracaoMin } from "./lib/duracaoMin.js";
-import { OP_MODULOS } from "./lib/modulosOperacionais.js";
+import {  } from "./lib/modulosOperacionais.js";
 import CategoriaAdmin from "./pages/admin/CategoriaAdmin.jsx";
 import CuponsAdmin from "./pages/admin/CuponsAdmin.jsx";
 import SetoresCozinhaAdmin from "./pages/admin/SetoresCozinhaAdmin.jsx";
 import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
-import { SidebarTrilho } from "./components/admin/MenuLateral";
-import {
-  ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, aoAcionarCozinhaAdmin,
-  filtrarBuscaTelas, montarSecoesBuscaAdmin,
-} from "./lib/adminCozinhaNav";
+import {  } from "./components/admin/MenuLateral";
+import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, aoAcionarCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
 import { carregarCuponsDaLoja, criarAcoesCupom, filtrarCuponsDaLoja } from "./lib/appCupons";
@@ -143,7 +135,7 @@ import {
   CHAVE_RESTORE_ONCE, CHAVE_SESSAO_ATIVA, MSG_SEM_MODULO_LIBERADO, abaInicialDoUsuario, acessosOperacionais, forcarUrlLogin,
   limparRedirectPosLogin, marcarSessaoAtiva, motivoBloqueioDaEmpresa, temAcessoOperacional, usuarioSemModuloLiberado,
 } from "./lib/appSessaoLogin";
-import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
+import { ehIdRelatorioValido } from "./lib/relatoriosNav";
 import { TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { lojaVendePorPeso } from "./lib/relatorios/vendasPorQuilo.js";
 import { useUpgradeModais } from "./components/upgrade/UpgradeModais";
@@ -151,11 +143,11 @@ import { QRScannerModal } from "./components/QRScanner";
 import { LogoPP } from "./components/BrandLogo";
 import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { mensagemErroAcesso, mensagemPorCodigoAuth } from "./login/authMessages";
-import { acessosIniciaisDoPerfil, rotuloAcesso, textoBuscaUsuario } from "./lib/usuarioForm";
+import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 
 // Login por usuário (migration 298): nas listas o acesso aparece como
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
-import { numeroWhatsAppValido } from "./lib/whatsappPedido";
+import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
@@ -164,23 +156,46 @@ import { entrarTelaCheia, sairTelaCheia } from "./app/telaCheia";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";
-import { RelatorioEstoque } from "./app/relatorios/RelatorioEstoque.jsx";
+import {  } from "./app/relatorios/RelatorioEstoque.jsx";
 import { MesaAdmin } from "./app/MesaAdmin.jsx";
+import { AvisoSelecioneEmpresa, CabecalhoMobileAdmin, GavetaMobileDoAdmin, MenuLateralDoAdmin } from "./app/ShellAdmin.jsx";
+import { RELATORIOS_SUBMENU_ITENS } from "./app/relatoriosMenu.js";
+import { CommandPalette } from "./app/PaletaComandos.jsx";
+import { ReautenticarAdminModal, TagsInput, SeletorCategoria } from "./app/camposAdmin.jsx";
+import { PromocoesAdmin } from "./app/PromocoesAdmin.jsx";
+import { promoResumoDesconto, promocaoVigente } from "./app/promocaoRegras.js";
+import { AcessosOperacionaisAdmin } from "./app/AcessosOperacionaisAdmin.jsx";
+import { CardapioQrConfigAdmin } from "./app/CardapioQrConfigAdmin.jsx";
+import { CardapioExternoAdmin } from "./app/CardapioExternoAdmin.jsx";
+import { qrMesaEnabled, externalOrderingEnabled } from "./app/modoDeUsoEmpresa.js";
+export { qrMesaEnabled, externalOrderingEnabled };
+import { RelatoriosAdmin, AlternarVisao } from "./app/RelatoriosAdmin.jsx";
+import { CardMetrica } from "./app/CardMetrica.jsx";
+import { SecaoErrorBoundary } from "./app/SecaoErrorBoundary.jsx";
+import { criarAcoesTablet } from "./app/acoesTablet.js";
+import { criarBaixaDeComandas, criarAcoesComandas } from "./app/acoesComandas.js";
+import { criarAcoesStatusPedido, criarAcoesChamados } from "./app/acoesPedidos.js";
+import { criarAcoesOpcoes, criarAcoesIcmsNcm, criarAcoesFiscalLote } from "./app/acoesFiscaisBasicos.js";
+import { criarAcoesProdutos } from "./app/acoesProdutos.js";
+import { criarAcoesCategoriasBasicas, criarAcoesEmpresa, criarAcoesPromocoes, criarAcoesFidelidade, criarAcoesCaixa } from "./app/acoesGestao.js";
+import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, mensagemErroMesa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
+import { rawParaMoeda, moedaParaNum, handleMoeda } from "./app/moedaDigitada.js";
+export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
-import { AdminUserActions, MobileAdminDrawer, SidebarHeader, SidebarNavItems, juntarClasses } from "./app/MenuLateralAdmin.jsx";
-import { RelatorioSatisfacao } from "./app/relatorios/RelatorioSatisfacao.jsx";
-import { RelatorioPermanencia } from "./app/relatorios/RelatorioPermanencia.jsx";
-import { CAMPO_FILTRO, ROTULO_FILTRO } from "./app/relatorios/estilosDosRelatorios.js";
-import { RelatorioCupom } from "./app/relatorios/RelatorioCupom.jsx";
-import { CupomNaoFiscalModal } from "./app/relatorios/CupomNaoFiscalModal.jsx";
-import { CuponsProdutoModal } from "./app/relatorios/CuponsProdutoModal.jsx";
-import { BadgeCliente, IconAcaoCliente } from "./app/relatorios/emblemas.jsx";
-import { CLIENTE_STATUS, CLIENTE_TIER } from "./app/relatorios/coresDosEmblemas.js";
-import { minutosEntreISO } from "./app/relatorios/tempoEContato.js";
-import { ClientePerfilPainel } from "./app/relatorios/perfilCliente.jsx";
-import { ModalVisualizarCupom } from "./app/relatorios/cupomVisual.jsx";
-import { DropdownSelect } from "./app/relatorios/menusFlutuantes.jsx";
-import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
+import {  } from "./app/MenuLateralAdmin.jsx";
+import {  } from "./app/relatorios/RelatorioSatisfacao.jsx";
+import {  } from "./app/relatorios/RelatorioPermanencia.jsx";
+import {  } from "./app/relatorios/estilosDosRelatorios.js";
+import {  } from "./app/relatorios/RelatorioCupom.jsx";
+import {  } from "./app/relatorios/CupomNaoFiscalModal.jsx";
+import {  } from "./app/relatorios/CuponsProdutoModal.jsx";
+import {  } from "./app/relatorios/emblemas.jsx";
+import {  } from "./app/relatorios/coresDosEmblemas.js";
+import {  } from "./app/relatorios/tempoEContato.js";
+import {  } from "./app/relatorios/perfilCliente.jsx";
+import {  } from "./app/relatorios/cupomVisual.jsx";
+import {  } from "./app/relatorios/menusFlutuantes.jsx";
+import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto } from "./app/pedidoUtil";
 import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
 import {
   ACESSOS_PADRAO,
@@ -203,7 +218,7 @@ import { isValidCommand } from "./app/comanda";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
-import { IconRelatorios, IconProdutos, IconMesas, IconPagamento, IconQr, IconCardapio, IconUsuarios, IconPermissoes, IconEmpresa, IconBusca, IconPromocao, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
+import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
@@ -225,20 +240,19 @@ import FiscalAdmin from "./pages/admin/CadastrosFiscaisAdmin";
 import { PP_INP, PP_LBL } from "./lib/classesCampoAdmin.js";
 import { fallbackImage } from "./lib/fallbackImage.js";
 import { soDigitos } from "./lib/soDigitosTexto.js";
-import { formatarDataBR } from "./lib/formatarDataBR.js";
+import {  } from "./lib/formatarDataBR.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
 import { consultarCnpj } from "./lib/cnpjLookup";
-import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador, Paginador, Ranking, SituacaoDados, Vazio } from "./components/graficos/Graficos.jsx";
-import { ContextoDadosVendas, useDadosVendas } from "./components/graficos/contextoDados.js";
-import { totalPedido, intervaloPeriodo, canalDoPedido, concentracao, ehPago, intervaloAnterior, mapaDeProdutos, margemDosPedidos, media as mediaDe, mediana, pedidosNoIntervalo, resumoVendas, variacaoPct } from "./lib/relatorios/analiseVendas.js";
-import { baixarCsv, escHtml } from "./lib/relatorios/exportacao.js";
+import { Carregando } from "./components/graficos/Graficos.jsx";
+import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
+import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
+import { escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
-import { dataLocal, hojeISO as hojeLocal, horaCurta } from "./lib/periodos.js";
-import LojaCadastroModal from "./components/admin/loja/LojaCadastroModal";
-import { normalizarFuncionamento, gradeDoCanal, avaliarFuncionamentoLoja } from "./lib/horarioFuncionamentoService";
+import { hojeISO as hojeLocal } from "./lib/periodos.js";
+import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
 import { MSG_SESSAO_ENCERRADA, MSG_SESSAO_SEM_CONEXAO } from "./lib/sessaoAuth";
@@ -253,95 +267,14 @@ import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import { // estilos e cores compartilhados do painel
-  AVATAR_USUARIO,
-  AVISO_EMPRESA_CAIXA,
-  AVISO_LARANJA_SUAVE,
-  AVISO_SEM_CADASTRO,
-  BARRA_PETROLEO,
-  BOTAO_ADICIONAR_BRANCO,
-  BOTAO_CRIAR_GRUPO,
-  BOTAO_EDITAR_RECOMPENSA,
-  BOTAO_LIMPAR_FILTROS,
-  BOTAO_PADRAO_LEGADO,
-  BRANCO_CSS,
-  CAIXA_ESTOQUE_BAIXO,
-  CAIXA_ESTOQUE_BASE,
-  CAIXA_ESTOQUE_OK,
-  CAIXA_INFO_LARANJA,
-  CAIXA_INFO_PETROLEO,
-  CAIXA_PETROLEO_SUAVE,
-  CAMPO_BUSCA_ARREDONDADO_XL,
-  CARTAO_ABA_ATIVO,
-  CARTAO_ABA_BASE,
-  CARTAO_ABA_INATIVO,
-  CARTAO_ABA_MOBILE_INATIVO,
-  CARTAO_ADMIN,
-  CARTAO_ADMIN_FOLGADO,
-  CARTAO_INDICADOR,
-  CARTAO_PRODUTO_TOPO,
-  CARTAO_USUARIO,
-  CATEGORIA_LINHA,
-  CHIP_NEUTRO,
-  FUNDO_BRANCO,
-  FUNDO_LARANJA,
-  ICONE_LARANJA_10,
-  ICONE_LARANJA_6,
-  ICONE_LARANJA_7,
-  ICONE_LARANJA_9,
-  ICONE_PETROLEO_7,
-  ICONE_VAZIO_EMPRESA,
-  ITEM_ATALHO_ATIVO,
-  ITEM_ATALHO_BASE,
-  LARANJA,
-  LINHA_ETAPA_PETROLEO,
-  LINHA_ITEM_BRANCA,
-  MENU_ACAO_ABERTO,
-  MENU_ACAO_BASE,
-  MENU_ACAO_FECHADO,
-  MOLDURA_FOTO_64,
-  MOLDURA_FOTO_80,
-  NOME_USUARIO,
-  OPCAO_CATEGORIA_LIVRE,
-  OPCAO_CATEGORIA_MARCADA,
-  OPCAO_PETROLEO_LIVRE,
-  OPCAO_PETROLEO_MARCADA,
-  PETROLEO,
-  PONTO_BASE_6,
-  PONTO_LARANJA_6,
-  PONTO_LARANJA_8,
-  SELETOR_EMPRESA_ABERTO,
-  SELETOR_EMPRESA_BASE,
-  SELETOR_EMPRESA_FECHADO,
-  SELETOR_EMPRESA_ICONE,
-  SELETOR_EMPRESA_LISTA,
-  SELETOR_EMPRESA_OPCAO_BASE,
-  SELO_ACESSO_TOTAL,
-  SELO_CHAMADO_LARANJA,
-  SELO_CHAMADO_LARANJA_TEXTO_PETROLEO,
-  SELO_FISCAL_BASE,
-  SELO_FISCAL_PRONTO,
-  SELO_INATIVO,
-  SELO_LARANJA,
-  SELO_LARANJA_TEXTO_PETROLEO,
-  SELO_OBRIGATORIO,
-  SELO_PETROLEO,
-  SETA_SELETOR_BASE,
-  TAG_PETROLEO,
-  TEXTO_AVISO_CINZA,
-  TEXTO_ITEM_ATALHO_BASE,
-  TEXTO_MUTED_11,
-  TEXTO_PADRAO,
-  TEXTO_PETROLEO,
-  TITULO_LARANJA,
-  TITULO_PETROLEO,
-} from "./lib/estilosAdmin.js";
+  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_CRIAR_GRUPO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ABA_ATIVO, CARTAO_ABA_BASE, CARTAO_ABA_INATIVO, CARTAO_ABA_MOBILE_INATIVO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_LARANJA, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, Clock, TrendingUp, CheckCircle2, Hourglass, Receipt, Wallet, SearchX, Star, Scale, ChevronRight, Store, ShoppingBag, Download, LockKeyhole, Copy, Crown, Eye, MessageCircle, Package, Phone, Repeat, SlidersHorizontal, UserPlus, Users } from "lucide-react";
+import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole } from "lucide-react";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
@@ -359,14 +292,8 @@ const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin
 const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
 const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
-const RelatorioVisaoGeral = React.lazy(() => import("./pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
-const RelatorioControleCanais = React.lazy(() => import("./pages/admin/relatorios/RelatorioControleCanais.jsx"));
-const RelatorioVendas = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendas.jsx"));
-const RelatorioVendasPorQuilo = React.lazy(() => import("./pages/admin/relatorios/RelatorioVendasPorQuilo.jsx"));
-const HistoricoVendas = React.lazy(() => import("./pages/admin/relatorios/HistoricoVendas.jsx"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
 const HistoricoDoCliente = React.lazy(() => import("./pages/admin/fidelidade/HistoricoDoCliente.jsx"));
-const MovimentacoesEstoque = React.lazy(() => import("./pages/admin/relatorios/MovimentacoesEstoque.jsx"));
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
 const AtualizarProducaoAdmin = React.lazy(() => import("./pages/admin/AtualizarProducaoAdmin"));
 const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/MonitoramentoBancoAdmin"));
@@ -393,23 +320,6 @@ const XmlsFiscais = preguicoso(() => import("./components/admin/fiscal/XmlsFisca
 const VendasSemNotaFiscal = preguicoso(() => import("./components/admin/fiscal/VendasSemNotaFiscal.jsx"));
 const GeradorComandas = preguicoso(() => import("./components/QRComandas").then((m) => ({ default: m.GeradorComandas })));
 
-// Rótulos do submenu na ordem alfabética das chaves; a ordem de exibição vem
-// de RELATORIOS_IDS.
-const RELATORIOS_SUBMENU_LABELS = {
-  canais: "Canais",
-  clientes: "Clientes",
-  cupom: "Cupom / Mesa / Comanda",
-  estoque: "Estoque",
-  geral: "Visão geral",
-  permanencia: "Permanência",
-  quilo: "Vendas por quilo",
-  satisfacao: "Satisfação",
-  vendas: "Vendas",
-};
-const RELATORIOS_SUBMENU_ITENS = Object.freeze(
-  RELATORIOS_IDS.map((id) => Object.freeze({ id, label: RELATORIOS_SUBMENU_LABELS[id] })),
-);
-
 // Aparência dos status do pedido e rótulos do tablet: continuam exportados daqui.
 export { statusMap, STATUS_TABLET_LABEL, itemDetails };
 
@@ -421,19 +331,6 @@ export { formatarDuracaoMin };
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
 export { isValidCommand };
 
-// Regras do "Modo de uso da empresa" (migration 026: interno | externo | ambos).
-// São as únicas fontes da verdade para habilitar o QR por mesa (recurso local)
-// ou o link/pedido externo. Ficam aqui para que o admin (CardapioExternoAdmin) e
-// o cardápio público (CardapioPublico.jsx) nunca dupliquem a condicional; o
-// backend repete a mesma regra em public.pub_validar_pedido_mesa (migration 065).
-const MODOS_COM_QR_DE_MESA = ["interno", "ambos"];
-const MODOS_COM_PEDIDO_EXTERNO = ["externo", "ambos"];
-export function qrMesaEnabled(modoUso) {
-  return MODOS_COM_QR_DE_MESA.includes(modoUso);
-}
-export function externalOrderingEnabled(modoUso) {
-  return MODOS_COM_PEDIDO_EXTERNO.includes(modoUso);
-}
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
 // Identificador estável do aparelho (guardado no localStorage); usado nas versões e no bloqueio de acesso.
@@ -465,7 +362,6 @@ async function sairIgnorandoFalha(logoutRef) {
     await logoutRef.current();
   } catch { /* ignore */ }
 }
-const MSG_IMPRESSORA_CATEGORIA_OBRIGATORIA = "Selecione a impressora da categoria (obrigatória).";
 const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
 if (typeof window !== "undefined") executarAutoTestes();
@@ -473,10 +369,6 @@ if (typeof window !== "undefined") executarAutoTestes();
 // Mensagem (toast) sem texto: estado inicial e o que clearMessage() restaura.
 const MENSAGEM_VAZIA = { type: "", text: "" };
 
-// Aviso padrão das ações que exigem o acesso administrativo.
-const MSG_SEM_PERMISSAO_ADMIN = "Usuário sem permissão administrativa.";
-// Aviso genérico de ação sem permissão (cozinha, caixa).
-const MSG_SEM_PERMISSAO = "Usuário sem permissão.";
 
 function Metric({ label, value }) {
   return (
@@ -1440,395 +1332,26 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  function addToCart(product) {
-    clearMessage();
-    setCart((atual) => {
-      const existente = atual.find((i) => i.id === product.id && !i.comboId);
-      if (existente) return atual.map((i) => (i.id === product.id && !i.comboId) ? { ...i, quantity: i.quantity + 1 } : i);
-      return [...atual, createCartItem(product)];
-    });
-  }
-
-  // Adiciona ao carrinho o item já personalizado no modal de detalhes
-  function addConfiguredToCart(configurado) {
-    clearMessage();
-    setCart((atual) => {
-      const existente = atual.find((i) => i.id === configurado.id && !i.comboId);
-      if (existente) {
-        // Já está no carrinho (fora de combo): soma a quantidade e fica com a
-        // personalização mais recente
-        return atual.map((i) => (i.id === configurado.id && !i.comboId)
-          ? { ...configurado, quantity: i.quantity + configurado.quantity }
-          : i);
-      }
-      return [...atual, configurado];
-    });
-  }
-
-  function removeFromCart(pid) {
-    setCart((atual) => atual
-      .map((i) => (i.id === pid && !i.comboId) ? { ...i, quantity: i.quantity - 1 } : i)
-      .filter((i) => i.quantity > 0));
-  }
-
-  // ── Combos no tablet — adiciona todos os produtos do combo de uma vez, com
-  //    preço fechado distribuído proporcionalmente (mesma regra do cardápio do cliente).
+  // Combo que o cliente está desfazendo no tablet (abre a confirmação).
   const [comboRemoverTablet, setComboRemoverTablet] = useState(null);
-  function adicionarComboTablet(combo) {
-    clearMessage();
-    const inst = `${combo.promo.id}-${Date.now()}`;
-    const fator = combo.somaOriginal > 0 ? combo.precoCombo / combo.somaOriginal : 1;
-    let acumulado = 0; const n = combo.itens.length;
-    const novos = combo.itens.map((it, idx) => {
-      const original = Number(it.price) || 0;
-      const preco = idx === n - 1 ? Math.round((combo.precoCombo - acumulado) * 100) / 100 : Math.round(original * fator * 100) / 100;
-      acumulado += preco;
-      return { ...createCartItem(it), price: preco, precoOriginal: original, economiaUnit: Math.max(0, original - preco), comboId: inst, comboNome: combo.promo.nome, _uid: Date.now() + Math.random() + idx };
-    });
-    setCart((cur) => [...cur, ...novos]);
-    notify("success", `Combo "${combo.promo.nome}" adicionado!`);
-  }
-  function desfazerComboTablet(item) {
-    setCart((cur) => cur
-      .filter((i) => i._uid !== item._uid)
-      .map((i) => i.comboId === item.comboId ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined } : i));
-    setComboRemoverTablet(null);
-    notify("success", "Combo desfeito — os itens restantes voltaram ao preço normal.");
-  }
+  // Carrinho, combos, envio do pedido e pedido de conta do tablet — app/acoesTablet.js.
+  // A fila de impressão e os chamados vêm de blocos mais abaixo: entram por funções, lidas só quando a ação roda.
+  const { addToCart, addConfiguredToCart, removeFromCart, adicionarComboTablet, desfazerComboTablet, handleSendOrder, requestBill } = criarAcoesTablet({
+    currentUser, canAccess, notify, clearMessage, dbReady, lojaAtual, lojaInfo, cart, setCart, tableNumber, currentTable, commandCode, setCommandCode,
+    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+    enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
+    registrarChamadoFn: (...args) => registrarChamadoFn(...args),
+    servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa, mensagemDeItemRecusado, ORIGEM_FILA_TABLET },
+  });
 
-  // codigoOverride: o scanner passa o código direto para evitar o atraso do estado
-  async function handleSendOrder(codigoOverride) {
-    if (!canAccess(currentUser, "tablet")) return notify("error", "Usuário sem permissão para realizar pedido no tablet.");
-    if (cart.length === 0) return notify("error", "Adicione pelo menos um produto antes de enviar.");
-    // A mesa é obrigatória; o nome do cliente é opcional
-    if (!tableNumber || Number(tableNumber) <= 0) return notify("error", "Informe o número da mesa antes de enviar.");
-    // A comanda é obrigatória e vem da leitura do QR Code
-    const codigo = (codigoOverride || commandCode || "").trim().toUpperCase();
-    if (!isValidCommand(codigo)) return notify("error", "Escaneie o QR Code da comanda para gerar o pedido.");
-    // Multi-loja: o prefixo da comanda precisa ser o da loja atual
-    if (lojaInfo && lojaInfo.prefixo) {
-      const prefixoComanda = codigo.split("-")[0];
-      if (prefixoComanda !== lojaInfo.prefixo) {
-        return notify("error", `Comanda inválida! Verifique a comanda da loja atual. Esta comanda (${prefixoComanda}) não pertence à ${lojaInfo.nome} (${lojaInfo.prefixo}).`);
-      }
-    }
-    // A comanda precisa ter sido GERADA no sistema para esta empresa (só vale
-    // quando o registro de comandas está disponível — migration 019).
-    if (comandasCarregadas) {
-      const encontrada = comandas.find((c) => c.codigo === codigo && c.lojaId === lojaAtual);
-      if (!encontrada) {
-        return notify(
-          "error",
-          "Comanda inválida ou não corresponde a esta empresa. Gere a comanda no sistema (Comandas QR).",
-        );
-      }
-      if (encontrada.ativo === false) {
-        return notify("error", `Comanda ${codigo} está inativa e não aceita novos pedidos. Reative-a no painel Administrativo > Comandas QR.`);
-      }
-    }
-    clearMessage();
-    // ID único: timestamp + sufixo aleatório (evita colisão de chave primária)
-    const sufixoAleatorio = Math.floor(Math.random() * 90 + 10);
-    const newOrder = {
-      id: `PED-${Date.now().toString().slice(-7)}${sufixoAleatorio}`,
-      table: currentTable,
-      command: codigo,
-      customer: customerName.trim() || "Cliente",
-      status: "received",
-      paymentStatus: "open",
-      createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      // productId (aditivo) liga o item ao cadastro — base da nota fiscal (src/lib/pedidoItem.js).
-      items: cart.map(itemPersistidoDoCarrinho),
-      lojaId: lojaAtual,
-    };
-
-    if (dbReady) {
-      // Grava no Supabase; se falhar, MOSTRA o erro (não esconde)
-      try {
-        const salvo = await inserirPedido(newOrder);
-        setOrders((cur) => [salvo, ...cur.filter((o) => o.id !== salvo.id)]);
-        await enfileirarImpressaoPedido(salvo, ORIGEM_FILA_TABLET);
-        // O Realtime propaga o pedido para a cozinha e o painel sozinho
-      } catch (erro) {
-        console.error("Falha ao salvar pedido no Supabase:", erro);
-        return notify("error", mensagemDeItemRecusado(erro) || `Erro ao salvar o pedido no banco: ${erro.message || erro}. Tente novamente.`);
-      }
-    } else {
-      // Modo offline: o pedido fica só neste aparelho
-      setOrders((cur) => [newOrder, ...cur]);
-      await enfileirarImpressaoPedido(newOrder, ORIGEM_FILA_TABLET);
-    }
-
-    // Mantém a MESA fixa do tablet, mas SEMPRE limpa a comanda e o carrinho —
-    // cada novo pedido exige ler/informar uma nova comanda (sem carregar a
-    // comanda anterior).
-    setCustomerName("");
-    setCart([]);
-    setCommandCode("");
-    notify("success", `✅ Pedido enviado! Comanda ${codigo} vinculada à ${currentTable}.`);
-    return true;
-  }
-
-  async function updateOrderStatus(oid, status) {
-    if (!canAccess(currentUser, "kitchen")) {
-      notify("error", "Usuário sem permissão para alterar status da cozinha.");
-      return { blocked: true, motivo: "permissao" };
-    }
-
-    // Trava síncrona por ID: pedidos diferentes podem ser processados ao mesmo
-    // tempo, mas o mesmo pedido nunca dispara duas RPCs concorrentes.
-    if (statusAtualizandoRef.current.has(oid)) {
-      return { blocked: true, motivo: "concorrencia" };
-    }
-
-    statusAtualizandoRef.current.add(oid);
-    setStatusAtualizandoIds((atual) => new Set(atual).add(oid));
-
-    const statusDb = STATUS_APP_PARA_DB[status] ?? status;
-
-    try {
-      if (dbReady) {
-        // Com o banco conectado, a UI só muda de coluna DEPOIS que a RPC
-        // confirma. Isso elimina o vai-e-vem recebido -> preparando -> recebido.
-        const pedidoAtualizado = await atualizarStatusPedido(oid, statusDb);
-        if (!pedidoAtualizado) throw new Error("pedido_atualizado_nao_retornado");
-
-        setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, ...pedidoAtualizado } : o)));
-        return { blocked: false, pedido: pedidoAtualizado };
-      }
-
-      // O fallback local só vale quando o banco não está ativo.
-      const agora = new Date().toISOString();
-      const marcas = {};
-      if (status === "preparing") marcas.preparoEmISO = agora;
-      if (status === "ready") marcas.prontoEmISO = agora;
-
-      setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status, ...marcas } : o)));
-      return { blocked: false };
-    } catch (erro) {
-      console.error("Erro ao atualizar status:", erro);
-      notify("error", "Não foi possível alterar o status do pedido. Tente novamente.");
-      return { blocked: true, motivo: "persistencia" };
-    } finally {
-      statusAtualizandoRef.current.delete(oid);
-      setStatusAtualizandoIds((atual) => {
-        const restantes = new Set(atual);
-        restantes.delete(oid);
-        return restantes;
-      });
-    }
-  }
-
-  // Devolve { blocked, motivo } além de disparar o aviso de sempre: quem chama
-  // (ex.: o cartão da cozinha) pode usar o retorno para mostrar uma orientação
-  // mais completa (modal), sem duplicar a regra aqui.
-  async function marcarEntregue(oid) {
-    if (!canAccess(currentUser, "kitchen")) { notify("error", MSG_SEM_PERMISSAO); return { blocked: true, motivo: "permissao" }; }
-    // Trava síncrona contra clique/toque duplo: sem ela, dois cliques rápidos
-    // (ou um clique com o cartão ainda visível por um instante) podiam gravar
-    // duas vezes o mesmo pedido ao mesmo tempo.
-    if (entregandoRef.current) return { blocked: true, motivo: "concorrencia" };
-    // Pedido externo de RETIRADA ou ENTREGA só sai depois do pagamento total:
-    // o cliente leva o produto embora, então precisa estar quitado. "Consumo no
-    // local" (mesmo vindo do canal externo, ver enviar() em CardapioPublico.jsx)
-    // NÃO entra na trava: por regra de negócio o pagamento desse tipo é sempre
-    // depois, no fechamento da conta.
-    const ped = orders.find((o) => o.id === oid);
-    if (pedidoAguardandoPagamento(ped)) {
-      notify("error", "Pagamento pendente — finalize o pagamento antes de liberar a entrega.");
-      return { blocked: true, motivo: "pagamento", pedido: ped };
-    }
-    entregandoRef.current = true;
-    setEntregandoId(oid);
-    // Tira o pedido da visão ativa na hora (interface responsiva)
-    setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "delivered" } : o));
-    // Grava no banco pelo mesmo caminho confiável do updateOrderStatus (helper
-    // atualizarStatusPedido() + mapeamento oficial STATUS_APP_PARA_DB, em que
-    // delivered vira 'entregue'). Não chamamos updateOrderStatus() direto porque
-    // ela engole os erros sem repassar a falha a quem chamou, e aqui precisamos
-    // saber se deu certo para desfazer a atualização otimista e avisar o usuário,
-    // sem mudar o comportamento de Preparar/Finalizar.
-    const statusDb = STATUS_APP_PARA_DB.delivered; // 'entregue'
-    if (dbReady) {
-      try {
-        await atualizarStatusPedido(oid, statusDb);
-      } catch (erro) {
-        console.error("Erro ao marcar como entregue:", erro);
-        // Desfaz a atualização otimista; sem isso o cartão continuaria como
-        // "entregue" na tela mesmo com a gravação tendo falhado no banco.
-        setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "ready" } : o));
-        notify("error", "Não foi possível marcar o pedido como entregue. Tente novamente.");
-      }
-    }
-    setEntregandoId(null);
-    entregandoRef.current = false;
-    return { blocked: false };
-  }
-
-  // Confirma a retirada do produto no balcão a partir do financeiro (Caixa).
-  // Conclui o pedido já pago; o caixa OU a cozinha podem confirmar.
-  async function confirmarRetirada(oid) {
-    if (!(canAccess(currentUser, "cashier") || canAccess(currentUser, "kitchen"))) return notify("error", MSG_SEM_PERMISSAO);
-    const statusAnterior = ordersAll.find((o) => o.id === oid)?.status;
-    setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "delivered" } : o));
-    if (dbReady) {
-      try {
-        await atualizarStatusPedido(oid, "entregue");
-      }
-      catch (err) {
-        console.error("Erro ao confirmar retirada:", err);
-        setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: statusAnterior ?? o.status } : o));
-        notify("error", "Não foi possível confirmar a retirada. Tente novamente.");
-      }
-    }
-  }
-
-  // Marca o setor (cozinha/bar) de um pedido como pronto. O status GERAL só
-  // avança para "pronto" quando TODOS os setores com itens estão prontos —
-  // até lá fica "preparing" (a Operação Mobile mostra "parcialmente pronto").
-  async function marcarSetorPronto(oid, setor, presentes = []) {
-    if (!canAccess(currentUser, "kitchen")) return notify("error", MSG_SEM_PERMISSAO);
-    const agora = new Date().toISOString();
-    const alvo = orders.find((o) => o.id === oid);
-    if (!alvo) return;
-    const novoSetor = { ...(alvo.setorStatus || {}), [setor]: "ready" };
-    const lista = presentes.length ? presentes : [setor];
-    const todosProntos = lista.every((s) => novoSetor[s] === "ready");
-    const novoStatus = todosProntos ? "ready" : (alvo.status === "received" ? "preparing" : alvo.status);
-    setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, setorStatus: novoSetor, status: novoStatus, ...(todosProntos ? { prontoEmISO: agora } : {}) } : o));
-    if (dbReady) {
-      // O servidor recalcula o merge/todosProntos/status a partir do setor e
-      // dos presentes (nunca recebe o setor_status inteiro do navegador).
-      try { await marcarSetorProntoPedido(oid, setor, presentes); }
-      catch (err) {
-        console.error("Erro ao marcar setor pronto:", err);
-        setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, setorStatus: alvo.setorStatus, status: alvo.status, prontoEmISO: alvo.prontoEmISO } : o));
-        notify("error", "Não foi possível marcar o setor como pronto. Tente novamente.");
-      }
-    }
-  }
-
-  const motivoDaRecusaDoCancelamento = (err) => String(err?.message || "").includes("pedido_pago_nao_pode_ser_cancelado")
-    ? "Este pedido já está pago e não pode ser cancelado."
-    : "Não foi possível cancelar o pedido.";
-
-  // Cancela um pedido registrando a justificativa (ex.: DESISTÊNCIA)
-  async function cancelarPedido(oid, motivo) {
-    if (!canAccess(currentUser, "kitchen")) return notify("error", MSG_SEM_PERMISSAO);
-    const anterior = ordersAll.find((o) => o.id === oid);
-    setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o)));
-    if (dbReady) {
-      try {
-        await atualizarStatusPedido(oid, "cancelado", motivo);
-      }
-      catch (err) {
-        console.error("Erro ao cancelar pedido:", err);
-        if (anterior) setOrders((cur) => cur.map((o) => o.id === oid ? anterior : o));
-        return notify("error", motivoDaRecusaDoCancelamento(err));
-      }
-    }
-    auditar("cancelar", "pedido", null, { pedido: oid, motivo });
-    notify("success", `Pedido cancelado (${motivo}).`);
-  }
-
-  // Cancelar a CONTA inteira pelo caixa (achado testando a balança em HML, 07/12/2026: o caixa
-  // mandava "usar o cancelamento da conta", que não existia). O PIN do supervisor é pedido antes,
-  // no caixa (mesmo jeito do cancelar item). Usa a mesma função do servidor da cozinha
-  // (app_pedido_atualizar_status), que decide quem pode: acesso cozinha/tablet ou administrador.
-  // Migration 304 (07/12/2026): com o PIN, vai por app_caixa_cancelar_conta — o SERVIDOR confere o PIN do
-  // supervisor/fiscal de caixa e cancela tudo ou nada; assim o usuário só "caixa" também cancela. Banco sem
-  // a 304 (PROD antes do Atualizar Produção): volta ao caminho antigo, pedido a pedido.
-  // Devolve { ok } ou { ok:false, erro } — quem chama mostra a mensagem.
-  async function cancelarContaCaixa(pedidoIds, motivo, { pin = "", autorizadoPor = "" } = {}) {
-    const ids = [...new Set((pedidoIds || []).filter(Boolean))];
-    if (!ids.length) return { ok: false, erro: "Nenhum pedido em aberto nesta conta." };
-    const gravado = (nome) => (nome ? `${motivo} — autorizado por ${nome}` : motivo);
-    if (pin && dbReady) {
-      try {
-        const r = await cancelarContaCaixaComPin(ids, motivo, pin);
-        const motivoFinal = gravado(r?.autorizador?.nome || autorizadoPor || "supervisor");
-        setOrders((cur) => cur.map((o) => ids.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivoFinal } : o));
-        return { ok: true, cancelados: Number(r?.cancelados) || ids.length, autorizador: r?.autorizador || null };
-      } catch (err) {
-        if (err?.code !== "RPC_AUSENTE") {
-          console.error("Erro ao cancelar conta no caixa:", err);
-          const texto = String(err?.message || "");
-          const erro = texto.includes("pin_supervisor_invalido") ? "PIN incorreto."
-            : texto.includes("forbidden") ? "Seu usuário não pode cancelar contas desta loja."
-              : texto.includes("transicao_status_invalida") ? "Esta conta tem pedido já entregue/fechado e não pode ser cancelada."
-                : texto.includes("pedido_pago_nao_pode_ser_cancelado") ? "Esta conta já tem pagamento registrado e não pode ser cancelada."
-                  : texto.includes("write_fence") || texto.includes("maintenance") ? "Sistema em manutenção. Tente de novo em alguns minutos."
-                    : "Não foi possível cancelar a conta.";
-          return { ok: false, erro };
-        }
-      }
-    }
-    motivo = gravado(autorizadoPor);
-    const cancelados = [];
-    for (const oid of ids) {
-      try {
-        if (dbReady) await atualizarStatusPedido(oid, "cancelado", motivo);
-        cancelados.push(oid);
-      } catch (err) {
-        console.error("Erro ao cancelar conta no caixa:", err);
-        const texto = String(err?.message || "");
-        const erro = texto.includes("forbidden")
-          ? "Seu usuário não tem permissão para cancelar pedidos. Peça a um gerente (acesso à cozinha ou administrador) para cancelar a conta."
-          : texto.includes("transicao_status_invalida")
-            ? "Pedido já entregue não pode ser cancelado."
-            : motivoDaRecusaDoCancelamento(err);
-        if (cancelados.length) setOrders((cur) => cur.map((o) => cancelados.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivo } : o));
-        return { ok: false, erro: cancelados.length ? `${erro} (${cancelados.length} de ${ids.length} pedidos já foram cancelados.)` : erro };
-      }
-    }
-    setOrders((cur) => cur.map((o) => ids.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivo } : o));
-    return { ok: true, cancelados: ids.length };
-  }
-
-  // Cancelamento pelo CLIENTE no tablet — permitido só enquanto o pedido está
-  // "na fila" (received) ou "preparando" (preparing). Depois disso, não.
-  async function cancelarPedidoTablet(oid, motivo = "Cancelado pelo cliente") {
-    if (!canAccess(currentUser, "tablet")) return notify("error", "Sem permissão para cancelar.");
-    const alvo = orders.find((o) => o.id === oid);
-    if (!alvo) return;
-    if (alvo.status !== "received" && alvo.status !== "preparing") {
-      return notify("error", "Este pedido já avançou na cozinha e não pode mais ser cancelado pelo tablet.");
-    }
-    setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o)));
-    if (dbReady) {
-      try {
-        await atualizarStatusPedido(oid, "cancelado", motivo);
-      }
-      catch (err) {
-        console.error("Erro ao cancelar pedido (tablet):", err);
-        setOrders((cur) => cur.map((o) => o.id === oid ? alvo : o));
-        return notify("error", motivoDaRecusaDoCancelamento(err));
-      }
-    }
-    notify("success", "Pedido cancelado.");
-  }
-
-  async function requestBill() {
-    if (!canAccess(currentUser, "tablet") && !canAccess(currentUser, "cashier")) return notify("error", "Usuário sem permissão para solicitar conta.");
-    if (currentTableOrders.length === 0) return notify("error", "Não existe pedido vinculado à mesa/comanda para solicitar a conta.");
-    // Só permite solicitar a conta quando TODOS os pedidos foram ENTREGUES pela cozinha
-    if (!currentTableOrders.every((o) => o.status === "delivered")) {
-      return notify("error", "Aguarde a cozinha entregar todos os pedidos antes de solicitar o fechamento.");
-    }
-    // Atômico por mesa: o servidor trava e revalida TODOS os pedidos da mesa antes de marcar
-    // qualquer um como 'solicitado' (mesma invariável do every(...) acima, agora no banco).
-    if (dbReady) try {
-      await solicitarContaMesa(currentTable, lojaAtual);
-    } catch (err) {
-      console.error("Erro ao solicitar a conta:", err);
-      return notify("error", "Não foi possível solicitar a conta. Tente novamente.");
-    }
-    const idsDaConta = new Set(currentTableOrders.map((o) => o.id));
-    setOrders((cur) => cur.map((o) => idsDaConta.has(o.id) ? { ...o, paymentStatus: "requested" } : o));
-    registrarChamadoFn("conta");
-    if (canAccess(currentUser, "cashier")) setActiveTab("cashier");
-    notify("success", "Conta solicitada ao caixa. Aguarde a conferência dos itens da mesa.");
-  }
+  // Status da cozinha, entrega, retirada e cancelamentos — app/acoesPedidos.js.
+  const {
+    updateOrderStatus, marcarEntregue, confirmarRetirada, marcarSetorPronto, cancelarPedido, cancelarContaCaixa, cancelarPedidoTablet,
+  } = criarAcoesStatusPedido({
+    currentUser, canAccess, notify, dbReady, orders, ordersAll, setOrders,
+    statusAtualizandoRef: () => statusAtualizandoRef, setStatusAtualizandoIds, entregandoRef: () => entregandoRef, setEntregandoId,
+    servicos: { STATUS_APP_PARA_DB, atualizarStatusPedido, marcarSetorProntoPedido, cancelarContaCaixaComPin, pedidoAguardandoPagamento, auditar },
+  });
 
   // ── Auditoria (migration 045) — registra ação relevante (tolerante) ──
   function auditar(acao, entidade, entidadeId = null, dados = null, usuario = null) {
@@ -1850,32 +1373,10 @@ export default function RestaurantePedidoApp() {
   }
 
   // ── Chamados de mesa (migration 044) ────────────────────────
-  async function registrarChamadoFn(tipo) {
-    if (!dbReady) return;
-    try { const c = await criarChamado({ lojaId: lojaAtual, mesa: currentTable, comanda: commandCode || "", tipo }); setChamados((cur) => [c, ...cur]); }
-    catch { /* falha aqui não impede o restante */ }
-  }
-  async function atenderChamadoFn(id) {
-    const anterior = chamados.find((c) => c.id === id);
-    setChamados((cur) => cur.map((c) => c.id === id ? { ...c, status: "atendido", atendidoPor: c.atendidoPor ?? currentUser?.id ?? null } : c));
-    if (dbReady) try { await atualizarChamado(id, { status: "atendido", atendidoPor: currentUser?.id ?? null }); }
-    catch (e) {
-      if (anterior) setChamados((cur) => cur.map((c) => c.id === id ? anterior : c));
-      notify("error", "Não foi possível atender o chamado: " + (e.message || e));
-    }
-  }
-  // "Assumir" — atribui o chamado ao usuário atual SEM fechá-lo (fica "em
-  // atendimento"): mantém status pendente e grava atendido_por. Reaproveita
-  // atualizarChamado (que só grava atendido_em quando status = "atendido").
-  async function assumirChamadoFn(id) {
-    const anterior = chamados.find((c) => c.id === id);
-    setChamados((cur) => cur.map((c) => c.id === id ? { ...c, atendidoPor: currentUser?.id ?? null } : c));
-    if (dbReady) try { await atualizarChamado(id, { status: "pendente", atendidoPor: currentUser?.id ?? null }); }
-    catch (e) {
-      if (anterior) setChamados((cur) => cur.map((c) => c.id === id ? anterior : c));
-      notify("error", "Não foi possível assumir o chamado: " + (e.message || e));
-    }
-  }
+  const { registrarChamadoFn, atenderChamadoFn, assumirChamadoFn } = criarAcoesChamados({
+    currentUser, notify, dbReady, lojaAtual, currentTable, commandCode, chamados, setChamados,
+    servicos: { criarChamado, atualizarChamado },
+  });
 
   // PDV — ações sobre pedidos (criar venda, editar itens, cliente, transferir e separar mesa).
   // Lógica em lib/appPedidosPdv.js (ctx remontado a cada render). A fila de impressão é declarada
@@ -1887,227 +1388,12 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirPedido, atualizarItensPedido, atualizarClientePedido, upsertCliente, transferirMesaPedido },
   });
 
-  // Baixa das comandas após o pagamento: marca os pedidos NÃO PAGOS como pagos e
-  // entregues (libera a comanda). Baixa completa = pagamento + estoque + registro.
-  // info = { mesa, total, troco, detalhes }
-  async function baixarComandas(comandas, info = null, opts = {}) {
-    // manterStatus: registra o pagamento SEM concluir a entrega (cliente pagou antes
-    // de retirar — pedido continua aguardando o produto). Usado pela Operação Mobile.
-    const { manterStatus = false, somenteId = null } = opts;
-    if (!canAccess(currentUser, "cashier")) return notify("error", "Usuário sem permissão para finalizar pagamento.");
-    // somenteId: paga exatamente UM pedido (preciso, mesmo sem comanda — caso de delivery externo);
-    // senão, fecha todos os pedidos das comandas informadas.
-    // Fechamento no servidor (migration 218): valem exatamente os pedidos que a tela somou.
-    const fechamento = dbReady && info?.fechamento?.pedidoIds?.length ? info.fechamento : null;
-    const idsDaConta = fechamento ? new Set(fechamento.pedidoIds) : null;
-    const ehAlvo = (o) => {
-      if (idsDaConta) return idsDaConta.has(o.id);
-      if (somenteId) return o.id === somenteId;
-      return comandas.includes(o.command);
-    };
-    // Trava de idempotência pela chave do alvo: uma 2ª chamada concorrente para
-    // o MESMO pedido/comanda (clique duplo, re-render, callback repetido) é
-    // ignorada enquanto a 1ª não termina, evitando baixa/estoque/financeiro em dobro.
-    const chave = somenteId != null ? `id:${somenteId}` : `cmd:${[...comandas].sort().join(",")}`;
-    if (processandoBaixaRef.current.has(chave)) return notify("error", "Pagamento já está sendo processado.");
-    const alvo = orders.filter((o) => ehAlvo(o) && o.paymentStatus !== "paid" && o.status !== "cancelled");
-    if (alvo.length === 0) {
-      return notify("error", "Nenhum pedido em aberto para essas comandas.");
-    }
-    processandoBaixaRef.current.add(chave);
-    try {
-      // Itens vendidos (base da baixa de estoque)
-      const itensVendidos = alvo.flatMap((o) => o.items.map(({ name, quantity }) => ({ name, quantity })));
-      // Forma(s) de pagamento REAL do caixa (info.detalhes) — grava no pedido para
-      // o Financeiro/relatórios agruparem por forma (PIX, Dinheiro, Pontos…). Sem
-      // isso, pagamentos internos apareciam como "Não informado". Formas distintas
-      // ordenadas por valor; múltiplas viram "Dinheiro + Pontos".
-      const formaLabel = (() => {
-        const det = Array.isArray(info?.detalhes) ? info.detalhes : [];
-        if (!det.length) return null;
-        const porF = {};
-        det.forEach((d) => { const f = String(d.forma || "").trim() || "Pagamento"; porF[f] = (porF[f] || 0) + (Number(d.valor) || 0); });
-        return Object.entries(porF).sort((a, b) => b[1] - a[1]).map(([f]) => f).join(" + ") || null;
-      })();
-      let noServidor = false; // o servidor conferiu a conta e gravou pedidos, pagamento, caixa e cupom de uma vez
-      let totalDoServidor = null; // total que o servidor cobrou (base dos pontos de fidelidade)
-      let pontosNoServidor = false; // o banco já gravou resgate e ganho de pontos (migration 222)
-      let tituloConvenioId = null; // título de Convênio criado (260) — p/ vincular a nota individual, se a venda emitir uma
-      if (fechamento) {
-        try {
-          const r = await fecharContaNoServidor(supabase, { ...fechamento, parcelas: fechamento.parcelasNovas ?? info.detalhes, manterStatus, caixaId: caixaAberto?.id ?? null });
-          noServidor = !r.ausente;
-          totalDoServidor = r.data?.total ?? null;
-          pontosNoServidor = r.data?.pontos?.noServidor === true;
-          tituloConvenioId = r.data?.tituloConvenioId ?? null;
-          const lancados = pontosNoServidor ? (r.data.pontos.lancamentos || []).map(transacaoDoBanco) : [];
-          if (lancados.length) setFidTransacoes((cur) => juntarTransacoes(lancados, cur));
-        } catch (err) {
-          console.error("Pagamento recusado:", err);
-          notify("error", mensagemDeRecusaDoCaixa(err) || `Não foi possível registrar o pagamento: ${err?.message || "erro"}. Confira a conta antes de repetir.`);
-          try { const ords = await fetchPedidos(); if (Array.isArray(ords) && ords.length > 0) setOrders(ords); } catch { /* a atualização periódica cobre */ }
-          return { alertas: [], erro: true, recusado: true, pagamentoGravado: false };
-        }
-      }
-      // Banco sem a migration 218: o cupom é consumido pelo caminho anterior, antes de marcar o pagamento.
-      if (!noServidor && info?.cupomPendente) {
-        const uso = await consumirCupomCaixa(info.cupomPendente);
-        if (!uso?.ok) {
-          const motivoRecusa = uso?.motivo || "Cupom indisponível. Remova o cupom para concluir o pagamento.";
-          notify("error", motivoRecusa);
-          return { alertas: [], erro: true, recusado: true, pagamentoGravado: false };
-        }
-      }
-      setOrders((cur) => cur.map((o) => (ehAlvo(o) && o.paymentStatus !== "paid" && o.status !== "cancelled") ? { ...o, paymentStatus: "paid", ...(formaLabel ? { pagamentoForma: formaLabel } : {}), ...(manterStatus ? {} : { status: "delivered" }) } : o));
-      let alertasEstoque = [];
-      let pagamentoGravado = noServidor; // os pedidos já constam como PAGOS no banco (o que a nota fiscal exige), mesmo que estoque/histórico falhem depois
-      // erro real ao gravar a venda no banco (antes só ia para o console e a tela dizia "sucesso")
-      let falhaGravacao = null;
-      if (dbReady) {
-        try {
-          if (!noServidor) {
-            await Promise.all(alvo.map((o) => marcarPagoPedido(o.id, formaLabel || null, manterStatus ? null : "entregue")));
-            pagamentoGravado = true;
-          }
-          const r = await baixarEstoque(itensVendidos, lojaAtual, comandas); // baixa correta por loja + registro
-          alertasEstoque = r?.alertas || [];
-          if (info && !noServidor) await registrarPagamento({ ...info, comandas }); // histórico de pagamento
-          // Caixa aberto: registra a venda como movimento (por forma de pagamento), sem o troco. Tolerante.
-          if (info && caixaAberto && !noServidor) {
-            try {
-              const formas = Array.isArray(info.detalhes) && info.detalhes.length ? parcelasNoCaixa(info.detalhes, info.total, formasPagamentoLoja) : [{ forma: "Pagamento", valor: info.total }];
-              await Promise.all(formas.map((d) => registrarMovimentoCaixa({ caixaId: caixaAberto.id, lojaId: lojaAtual, tipo: "venda", valor: d.valor, descricao: `Venda ${d.forma || ""} · ${info.mesa || ""}`.trim(), usuarioId: currentUser?.id ?? null })));
-            } catch { /* falha aqui não impede o restante */ }
-          }
-          // Fidelidade em banco sem a migration 222: RESGATE e ganho lançados daqui (com ela, o banco grava junto
-          // com a venda). Tolerante — nunca derruba a baixa.
-          if (fidRegraAtual && !pontosNoServidor) {
-            try {
-              const detalhes = Array.isArray(info?.detalhes) ? info.detalhes : [];
-              // Valor pago com a forma "Pontos" nesta baixa (0 se não usou pontos).
-              const valorPontos = detalhes.filter((d) => /pontos/i.test(d.forma || "")).reduce((s, d) => s + (Number(d.valor) || 0), 0);
-              const pontosPorReal = Number(fidRegraAtual.pontosPorReal) || 100;
-              // Cliente da conta (os pedidos do alvo compartilham o mesmo telefone).
-              const telConta = alvo.map((o) => o.clienteTelefone).find(Boolean) || null;
-              const cliConta = telConta ? clientes.find((c) => c.telefone === telConta && (c.lojaId == null || c.lojaId === lojaAtual)) : null;
-              // 1) Resgate: debita os pontos correspondentes ao valor pago em pontos
-              //    (clamp ao saldo real — o front já limita, isto é defensivo).
-              if (cliConta && valorPontos > 0) {
-                const saldoAtual = fidTransacoes.reduce((s, t) => s + (t.clienteId === cliConta.id ? (Number(t.pontos) || 0) : 0), 0);
-                const ptsResgate = Math.min(saldoAtual, Math.round(valorPontos * pontosPorReal));
-                if (ptsResgate > 0) { const t = await lancarFidelidadeTransacao({ lojaId: lojaAtual, clienteId: cliConta.id, pontos: -ptsResgate, tipo: "redeem", descricao: `Pagamento com pontos ${formatCurrency(valorPontos)}` }); setFidTransacoes((cur) => [t, ...cur]); }
-              }
-              // 2) Ganho: pontos sobre o TOTAL PAGO — exceto a parcela paga em pontos.
-              if (fidRegraAtual.valorPorPonto > 0) {
-                // A taxa de entrega (migration 291) não gera pontos — mesma regra do servidor.
-                const valorDoPedido = (o) => totalDoPedido(o, parametrosTablet.taxaServico) - taxaEntregaDoPedido(o);
-                const cobrado = { total: totalDoServidor ?? info?.total ?? alvo.reduce((s, o) => s + totalDoPedido(o, parametrosTablet.taxaServico), 0) };
-                const porCliente = pontosDaVenda({
-                  pedidos: alvo, total: Math.max(0, cobrado.total - taxaEntregaDosPedidos(alvo)),
-                  pagoComPontos: valorPontos, valorPorPonto: fidRegraAtual.valorPorPonto, valorDoPedido,
-                });
-                for (const [tel, { valor, pontos: pts }] of Object.entries(porCliente)) {
-                  const cli = clientes.find((c) => c.telefone === tel && (c.lojaId == null || c.lojaId === lojaAtual));
-                  if (cli && pts > 0) { const t = await lancarFidelidadeTransacao({ lojaId: lojaAtual, clienteId: cli.id, pontos: pts, tipo: "earn", descricao: `Compra ${formatCurrency(valor)}` }); setFidTransacoes((cur) => [t, ...cur]); }
-                }
-              }
-            } catch { /* falha aqui não impede o restante */ }
-          }
-        } catch (err) { console.error("Erro ao finalizar pagamento:", err); falhaGravacao = err; }
-        // Relê do banco o que a venda mudou (pedidos pagos e estoque dos produtos) em vez de depender só do
-        // Realtime: se o Realtime estiver desligado ou atrasado no ambiente, o PDV e o cardápio ainda atualizam.
-        try {
-          const [ords, prods] = await Promise.all([fetchPedidos(), fetchProdutos()]);
-          if (Array.isArray(ords) && ords.length > 0) setOrders(ords);
-          if (Array.isArray(prods) && prods.length > 0) setProducts(prods);
-        } catch { /* a atualização periódica e o Realtime cobrem */ }
-      }
-      if (falhaGravacao) {
-        notify("error", `⚠️ A venda não foi totalmente gravada: ${falhaGravacao?.message || "erro ao registrar o pagamento ou baixar o estoque"}. Confira o pedido e o estoque antes de repetir.`);
-        return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId };
-      }
-      notify("success", manterStatus ? "✅ Pagamento registrado · aguardando retirada do produto." : `✅ Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
-      return { alertas: alertasEstoque, tituloConvenioId };
-    } finally {
-      processandoBaixaRef.current.delete(chave);
-    }
-  }
-
-  // ── Comandas geradas (registro para validação) ──────────────
-  async function registrarComandas(codigos) {
-    if (!lojaAtual || !Array.isArray(codigos) || codigos.length === 0) return;
-    const novos = codigos.map((c) => ({ codigo: c, lojaId: lojaAtual }));
-    setComandas((cur) => {
-      // Mesma comanda = mesmo prefixo + número ("HAM-0002" e "HAM-000002" não entram as duas).
-      const existentes = new Set(cur.map((x) => chaveComanda(x.codigo) || x.codigo));
-      return [...cur, ...novos.filter((n) => !existentes.has(chaveComanda(n.codigo) || n.codigo))];
-    });
-    setComandasCarregadas(true);
-    if (dbReady) try { await inserirComandas(codigos, lojaAtual); } catch (e) { console.warn("Falha ao registrar comandas:", e.message); }
-  }
-
-  // ── Gestão de comandas (excluir / renomear) ──────────────────
-  async function excluirComandaFn(codigo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setComandas((cur) => cur.filter((c) => c.codigo !== codigo));
-    if (dbReady) try { await excluirComanda(codigo); } catch (e) { notify("error", "Erro ao excluir comanda: " + e.message); return; }
-    notify("success", "Comanda excluída.");
-  }
-  async function toggleComandaFn(codigo, ativo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setComandas((cur) => cur.map((c) => c.codigo === codigo ? { ...c, ativo } : c));
-    if (dbReady) try { await toggleComandaAtivo(codigo, ativo); } catch (e) { notify("error", "Erro ao atualizar comanda: " + e.message); }
-    notify("success", ativo ? "Comanda reativada." : "Comanda inativada. Referências preservadas.");
-  }
-  async function renomearComandaFn(codigoAntigo, codigoNovo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    if (!codigoNovo?.trim()) return notify("error", "Informe o novo código.");
-    if (chaveComanda(codigoNovo) === "") return notify("error", "Comanda inválida: use PREFIXO-NÚMERO, com o número de 1 a 9999.");
-    if (comandas.some((c) => c.codigo !== codigoAntigo && (c.codigo === codigoNovo || chaveComanda(c.codigo) === chaveComanda(codigoNovo))))
-      return notify("error", "Já existe uma comanda com este número.");
-    setComandas((cur) => cur.map((c) => c.codigo === codigoAntigo ? { ...c, codigo: codigoNovo } : c));
-    if (dbReady) try { await renomearComanda(codigoAntigo, codigoNovo, lojaAtual); } catch (e) { notify("error", "Erro ao renomear: " + e.message); return; }
-    notify("success", "Comanda atualizada com sucesso.");
-  }
-
   // ── Formas de pagamento (admin) ──────────────────────────────
   // ── Categorias (admin) ──────────────────────────────────────
-  async function addCategoria(nomeInformado, extras = {}) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const n = nomeInformado.trim();
-    if (!n) return notify("error", "Informe o nome da categoria.");
-    if (categoriasDb.some((c) => c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Categoria já existe.");
-    try {
-      const numeroOuNulo = (valor) => (valor != null && valor !== "" ? Number(valor) : null);
-      const setorId = numeroOuNulo(extras.setorId);
-      const impressoraId = numeroOuNulo(extras.impressoraId);
-      if (!impressoraId) return notify("error", MSG_IMPRESSORA_CATEGORIA_OBRIGATORIA);
-      let nova;
-      if (dbReady) nova = await inserirCategoria(n, lojaAtual, { setorId, impressoraId });
-      else nova = { id: Date.now(), nome: n, active: true, lojaId: lojaAtual, setorId, impressoraId };
-      setCategoriasDb((cur) => [...cur, nova]);
-      notify("success", "Categoria cadastrada.");
-      return true;
-    } catch (err) { notify("error", "Erro ao cadastrar: " + err.message); }
-  }
-  async function toggleCategoria(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const c = categoriasDb.find((x) => x.id === id);
-    const active = !c?.active;
-    setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
-    if (dbReady) try { await atualizarCategoria(id, { ativo: active }); }
-    catch (e) {
-      setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
-      notify("error", "Não foi possível salvar a categoria: " + (e.message || e));
-    }
-  }
-  async function removerCategoria(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const excluida = categoriasDb.find((x) => x.id === id);
-    setCategoriasDb((cur) => cur.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirCategoria(id); } catch (e) { if (excluida) setCategoriasDb((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
-    notify("success", "Categoria excluída.");
-  }
+  const { addCategoria, toggleCategoria, removerCategoria } = criarAcoesCategoriasBasicas({
+    currentUser, canAccess, notify, dbReady, lojaAtual, categoriasDb, setCategoriasDb,
+    servicos: { inserirCategoria, atualizarCategoria, excluirCategoria },
+  });
   // Renomear/editar categoria — lib/appCategorias.js (ctx remontado a cada render).
   const { renomearCategoria, editarCategoriaCampos } = criarAcoesCategorias({
     currentUser, canAccess, notify, dbReady, categoriasDb, setCategoriasDb, setProducts,
@@ -2115,117 +1401,15 @@ export default function RestaurantePedidoApp() {
   });
 
   // ── Lojas (multi-empresa) ───────────────────────────────────
-  async function toggleLoja(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const l = lojas.find((x) => x.id === id);
-    const active = !l?.active;
-    // Atualiza a empresa e, em cascata, todos os usuários dela (estado imediato, sem refresh)
-    setLojas((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
-    setUsers((cur) => cur.map((u) => (u.lojaId === id && !u.superAdmin) ? { ...u, active } : u));
-    if (dbReady) {
-      try {
-        await atualizarLoja(id, { ativo: active });
-        // Persiste o vínculo: ativa/inativa todos os usuários da empresa no banco
-        await atualizarUsuariosPorLoja(id, { ativo: active });
-      } catch (err) { notify("error", "Erro ao salvar no banco: " + err.message); return; }
-    }
-    const qtd = users.filter((u) => u.lojaId === id && !u.superAdmin).length;
-    notify("success", active
-      ? `Empresa "${l?.nome || ""}" reativada — ${qtd} usuário(s) reativado(s).`
-      : `Empresa "${l?.nome || ""}" inativada — ${qtd} usuário(s) inativado(s).`);
-  }
-  // ── Logo da empresa (usada nas comandas QR) ──────────────────
-  async function salvarLogoEmpresa(id, logoUrl) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    if (!id) return notify("error", "Selecione uma empresa em foco para salvar a logo.");
-    setLojas((cur) => cur.map((x) => x.id === id ? { ...x, logoUrl } : x));
-    if (dbReady) try { await atualizarLoja(id, { logo_url: logoUrl }); }
-    catch (e) { notify("error", "Erro ao salvar a logo: " + e.message); return; }
-    notify("success", logoUrl ? "Logo da empresa salva." : "Logo removida.");
-    return true;
-  }
-
-  // ── Modo de uso da empresa (interno | externo | ambos) ──────
-  // Modo de uso é editado exclusivamente pelo Cadastro da Empresa (editarLoja →
-  // tab_lojas.modo_uso). Não há segunda via de escrita — fonte única de verdade.
-
-  // Salva as configurações do cardápio externo (migration 033) — config_externo jsonb
-  async function salvarConfigExterno(id, config) {
-    if (!canAccess(currentUser, "admin")) { notify("error", MSG_SEM_PERMISSAO_ADMIN); return false; }
-    if (!id) { notify("error", "Selecione uma empresa em foco."); return false; }
-    if (dbReady) try { await atualizarLoja(id, { config_externo: config }); }
-    catch (e) { notify("error", "Erro ao salvar configurações: " + (e.message || e)); return false; }
-    // Só confirma no estado local depois que o banco aceitou a atualização.
-    setLojas((cur) => cur.map((x) => x.id === id ? { ...x, configExterno: config } : x));
-    notify("success", "Configurações do cardápio externo salvas.");
-    return true;
-  }
-
-  // Salva as regras do CRM (migration 060) — config_crm jsonb { vipPedidos, vipValor, inatividadeDias }
-  async function salvarConfigCrm(config) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const id = lojaAtual;
-    if (!id) return notify("error", "Selecione uma empresa em foco para salvar as regras do CRM.");
-    setLojas((cur) => cur.map((x) => x.id === id ? { ...x, configCrm: config } : x));
-    if (dbReady) try { await atualizarLoja(id, { config_crm: config }); }
-    catch (e) { notify("error", "Erro ao salvar regras do CRM: " + (e.message || e)); return; }
-    notify("success", "Regras do CRM salvas.");
-    return true;
-  }
-
-  // ── Assinatura/plano por empresa (somente administrador geral) ──
-  async function definirLiberacao(ajuste) {
-    if (!isSuperAdmin) return notify("error", "Somente o administrador geral altera os módulos da empresa.");
-    if (!ajuste.lojaId) return notify("error", "Selecione a empresa em foco.");
-    try {
-      await salvarLiberacao(ajuste);
-      setLiberacoes(await fetchLiberacoes());
-      auditar("alterar_modulo", "plano", ajuste.lojaId, { alvo: `${ajuste.alvoTipo}:${ajuste.alvo}`, acao: ajuste.acao });
-      notify("success", "Módulos da empresa atualizados.");
-      return true;
-    } catch (err) { notify("error", "Erro ao salvar o módulo: " + (err.message || err)); }
-  }
-  async function definirAssinatura(lojaId, campos) {
-    if (!isSuperAdmin) return notify("error", "Somente o administrador geral altera o plano da empresa.");
-    if (!lojaId) return notify("error", "Selecione a empresa em foco.");
-    try {
-      const nova = await salvarAssinatura(lojaId, campos);
-      setAssinaturas((cur) => { const resto = cur.filter((a) => a.lojaId !== lojaId); return [...resto, nova]; });
-      auditar("alterar_plano", "plano", lojaId, { status: campos.status, planoId: campos.planoId });
-      notify("success", "Plano/assinatura atualizado.");
-      return true;
-    } catch (err) { notify("error", "Erro ao salvar assinatura: " + (err.message || err)); }
-  }
-
-  // ── Promoções (migration 039) ──────────────────────────────
-  async function addPromocao(dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    if (!dados.nome?.trim()) return notify("error", "Informe o nome da promoção.");
-    const nova = { ...dados, lojaId: lojaAtual };
-    if (dbReady) { try { const r = await inserirPromocao(nova); setPromocoes((cur) => [r, ...cur]); } catch (e) { return notify("error", "Erro ao criar promoção: " + (e.message || e)); } }
-    else setPromocoes((cur) => [{ ...nova, id: Date.now() }, ...cur]);
-    notify("success", "Promoção criada.");
-    return true;
-  }
-  async function editarPromocao(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setPromocoes((cur) => cur.map((p) => p.id === id ? { ...p, ...dados } : p));
-    if (dbReady) try { await atualizarPromocao(id, { ...dados, lojaId: lojaAtual }); } catch (e) { return notify("error", "Erro ao salvar: " + (e.message || e)); }
-    notify("success", "Promoção atualizada.");
-    return true;
-  }
-  async function togglePromocao(id) {
-    const p = promocoes.find((x) => x.id === id);
-    const ativo = !p?.ativo;
-    setPromocoes((cur) => cur.map((x) => x.id === id ? { ...x, ativo } : x));
-    if (dbReady) try { await atualizarPromocao(id, { ...p, ativo, lojaId: p?.lojaId ?? lojaAtual }); } catch { /* falha aqui não impede o restante */ }
-  }
-  async function removerPromocao(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setPromocoes((cur) => cur.filter((p) => p.id !== id));
-    if (dbReady) try { await excluirPromocao(id); } catch (e) { notify("error", "Erro ao excluir: " + (e.message || e)); return; }
-    notify("success", "Promoção excluída.");
-  }
+  // Empresas, cardápio externo, CRM e plano — app/acoesGestao.js.
+  const { toggleLoja, salvarLogoEmpresa, salvarConfigExterno, salvarConfigCrm, definirLiberacao, definirAssinatura } = criarAcoesEmpresa({
+    currentUser, canAccess, notify, dbReady, lojaAtual, isSuperAdmin, lojas, users, setLojas, setUsers, setLiberacoes, setAssinaturas, auditar,
+    servicos: { atualizarLoja, atualizarUsuariosPorLoja, salvarLiberacao, fetchLiberacoes, salvarAssinatura },
+  });
+  const { addPromocao, editarPromocao, togglePromocao, removerPromocao } = criarAcoesPromocoes({
+    currentUser, canAccess, notify, dbReady, lojaAtual, promocoes, setPromocoes,
+    servicos: { inserirPromocao, atualizarPromocao, excluirPromocao },
+  });
 
   // ── Cupons de desconto (migration 075/121) ──────────────────
   // Regras, mensagens e ações em lib/appCupons.js (ctx remontado a cada render).
@@ -2243,6 +1427,25 @@ export default function RestaurantePedidoApp() {
 
   // ── Fidelidade (migration 043) ─────────────────────────────
   const fidRegraAtual = fidRegras.find((r) => (lojaAtual == null || r.lojaId === lojaAtual) && fidelidadeHabilitada(r)) || null;
+
+  // Baixa das comandas após o pagamento (pagamento + estoque + registro) e gestão das
+  // comandas geradas — app/acoesComandas.js. O cupom e a fidelidade vêm de blocos mais abaixo,
+  // por isso entram por funções/valores lidos só quando a baixa roda.
+  const { baixarComandas } = criarBaixaDeComandas({
+    currentUser, canAccess, notify, dbReady, lojaAtual, orders, clientes, caixaAberto, fidRegraAtual, fidTransacoes, formasPagamentoLoja, parametrosTablet,
+    processandoBaixaRef: () => processandoBaixaRef, setOrders, setProducts, setFidTransacoes,
+    consumirCupomCaixa: (...args) => consumirCupomCaixa(...args),
+    servicos: {
+      supabase, fecharContaNoServidor, transacaoDoBanco, juntarTransacoes, mensagemDeRecusaDoCaixa, fetchPedidos, fetchProdutos,
+      marcarPagoPedido, baixarEstoque, registrarPagamento, parcelasNoCaixa, registrarMovimentoCaixa, lancarFidelidadeTransacao,
+      formatCurrency, totalDoPedido, taxaEntregaDoPedido, taxaEntregaDosPedidos, pontosDaVenda,
+    },
+  });
+  const { registrarComandas, excluirComandaFn, toggleComandaFn, renomearComandaFn } = criarAcoesComandas({
+    currentUser, canAccess, notify, dbReady, lojaAtual, comandas, setComandas, setComandasCarregadas,
+    servicos: { chaveComanda, inserirComandas, excluirComanda, toggleComandaAtivo, renomearComanda },
+  });
+
   // Fidelidade no CAIXA: saldo de pontos por telefone do cliente + valor de
   // resgate (pontos por R$1). Alimenta a forma de pagamento "Pontos".
   const fidCaixa = (() => {
@@ -2252,73 +1455,22 @@ export default function RestaurantePedidoApp() {
     clientes.forEach((c) => { if (c.telefone) saldoPorTelefone[c.telefone] = saldoPorId[c.id] || 0; });
     return { pontosPorReal: Number(fidRegraAtual?.pontosPorReal) || 100, valorPorPonto: Number(fidRegraAtual?.valorPorPonto) || 0, ativo: !!fidRegraAtual, saldoPorTelefone };
   })();
-  async function salvarRegraFid(campos) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão.");
-    try { await salvarFidelidadeRegra(lojaAtual, campos); setFidRegras(await fetchFidelidadeRegras()); notify("success", "Regra de fidelidade salva."); }
-    catch (e) { notify("error", "Erro ao salvar regra: " + (e.message || e)); }
-  }
-  async function addRecompensaFid(dados) {
-    if (!dados.nome?.trim()) return notify("error", "Informe o nome da recompensa.");
-    try { const r = await inserirRecompensa({ ...dados, lojaId: lojaAtual }); setFidRecompensas((cur) => [...cur, r].sort((a, b) => a.pontosNecessarios - b.pontosNecessarios)); notify("success", "Recompensa criada."); }
-    catch (e) { notify("error", "Erro ao criar recompensa: " + (e.message || e)); }
-  }
-  async function removerRecompensaFid(id) {
-    setFidRecompensas((cur) => cur.filter((r) => r.id !== id));
-    try { await excluirRecompensa(id); } catch (e) { notify("error", "Erro ao excluir: " + (e.message || e)); }
-  }
-  async function editarRecompensaFid(id, campos) {
-    if (campos.nome != null && !campos.nome.trim()) return notify("error", "Informe o nome da recompensa.");
-    setFidRecompensas((cur) => cur.map((r) => r.id === id ? { ...r, ...campos, pontosNecessarios: campos.pontosNecessarios != null ? Number(campos.pontosNecessarios) || 0 : r.pontosNecessarios } : r).sort((a, b) => a.pontosNecessarios - b.pontosNecessarios));
-    try { await atualizarRecompensa(id, campos); notify("success", "Recompensa atualizada."); }
-    catch (e) { notify("error", "Erro ao atualizar: " + (e.message || e)); }
-  }
-  async function lancarPontos(clienteId, pontos, tipo, descricao, recompensaId = null) {
-    if (!clienteId || !pontos) return;
-    try { const t = await lancarPontosManual({ lojaId: lojaAtual, clienteId, pontos, tipo, descricao, recompensaId }); setFidTransacoes((cur) => juntarTransacoes([t], cur)); notify("success", tipo === "redeem" ? "Resgate registrado." : "Pontos lançados."); }
-    catch (e) { notify("error", "Erro ao lançar pontos: " + mensagemDeRecusaDePontos(e)); }
-  }
+  const { salvarRegraFid, addRecompensaFid, removerRecompensaFid, editarRecompensaFid, lancarPontos } = criarAcoesFidelidade({
+    currentUser, canAccess, notify, lojaAtual, setFidRegras, setFidRecompensas, setFidTransacoes,
+    servicos: { salvarFidelidadeRegra, fetchFidelidadeRegras, inserirRecompensa, excluirRecompensa, atualizarRecompensa, lancarPontosManual, juntarTransacoes, mensagemDeRecusaDePontos },
+  });
 
   // ── Fechamento de Caixa (migration 042) ────────────────────
-  async function abrirCaixaFn(valorAbertura, operadorAberturaId = null) {
-    if (!canAccess(currentUser, "cashier") && !canAccess(currentUser, "admin")) return notify("error", "Sem permissão para abrir o caixa.");
-    if (caixaAberto) return notify("error", "Já existe um caixa aberto.");
-    if (!dbReady) return notify("error", "Sistema offline.");
-    try { const c = await abrirCaixa({ lojaId: lojaAtual, valorAbertura, abertoPor: currentUser?.id ?? null, operadorAberturaId }); setCaixas((cur) => [c, ...cur]); auditar("abrir_caixa", "caixa", c.id, { abertura: valorAbertura, operadorAberturaId }); notify("success", "Caixa aberto."); return c; }
-    catch (e) { notify("error", "Erro ao abrir caixa: " + (e.message || e)); }
-  }
-  async function movimentarCaixaFn(tipo, valor, descricao) {
-    if (!caixaAberto) return notify("error", "Nenhum caixa aberto.");
-    if (!(Number(valor) > 0)) return notify("error", "Informe um valor válido.");
-    try { await registrarMovimentoCaixa({ caixaId: caixaAberto.id, lojaId: lojaAtual, tipo, valor, descricao, usuarioId: currentUser?.id ?? null }); notify("success", tipo === "suprimento" ? "Suprimento registrado." : "Sangria registrada."); return true; }
-    catch (e) { notify("error", "Erro ao registrar: " + (e.message || e)); }
-  }
-  async function fecharCaixaFn(valorContado, esperado, diferenca, operadorFechamentoId = null, valoresInformados = null) {
-    if (!caixaAberto) return notify("error", "Nenhum caixa aberto.");
-    try { const c = await fecharCaixa(caixaAberto.id, { valorFechamento: valorContado, valorEsperado: esperado, diferenca, fechadoPor: currentUser?.id ?? null, operadorFechamentoId, valoresInformados }); setCaixas((cur) => cur.map((x) => x.id === c.id ? c : x)); auditar("fechar_caixa", "caixa", c.id, { contado: valorContado, esperado, diferenca, operadorFechamentoId, valoresInformados }); notify("success", "Caixa fechado."); return c; }
-    catch (e) { notify("error", "Erro ao fechar caixa: " + (e.message || e)); }
-  }
-  // Conferência da tesouraria (migration 278, Relatório de Fechamento F12): o caixa fecha
-  // "pendente de conferência" sempre — alguém do financeiro confere o dinheiro físico contra a
-  // fita e marca aqui, já deixando definido o fundo de troco do próximo turno.
-  async function conferirTesourariaFn(caixaId, proximoFundoTroco) {
-    try { const c = await conferirTesouraria(caixaId, { conferidoPor: currentUser?.id ?? null, proximoFundoTroco }); setCaixas((cur) => cur.map((x) => x.id === c.id ? c : x)); auditar("conferir_tesouraria", "caixa", caixaId, { proximoFundoTroco }); notify("success", "Conferência da tesouraria registrada."); return true; }
-    catch (e) { notify("error", "Erro ao registrar conferência: " + (e.message || e)); }
-  }
+  const { abrirCaixaFn, movimentarCaixaFn, fecharCaixaFn, conferirTesourariaFn } = criarAcoesCaixa({
+    currentUser, canAccess, notify, dbReady, lojaAtual, caixaAberto, setCaixas, auditar,
+    servicos: { abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria },
+  });
 
-  // ── Operador de caixa (migration 266) — cadastro simples (nome + código), distinto do usuário do painel ──
-  async function criarOperadorCaixaFn(dados) {
-    try { const o = await inserirOperadorCaixa({ ...dados, lojaId: lojaAtual }); setOperadoresCaixa((cur) => [...cur, o]); notify("success", "Operador cadastrado."); return o; }
-    catch (e) { notify("error", "Erro ao cadastrar operador: " + (e.message || e)); }
-  }
-  async function editarOperadorCaixaFn(id, dados) {
-    try { const o = await atualizarOperadorCaixa(id, dados); setOperadoresCaixa((cur) => cur.map((x) => (x.id === id ? o : x))); notify("success", "Operador atualizado."); return o; }
-    catch (e) { notify("error", "Erro ao atualizar operador: " + (e.message || e)); }
-  }
-  async function removerOperadorCaixaFn(id) {
-    if ((await confirmar({ titulo: "Remover operador de caixa", mensagem: "Remover este operador de caixa?", confirmar: "Remover" })) === null) return;
-    try { await excluirOperadorCaixa(id); setOperadoresCaixa((cur) => cur.filter((x) => x.id !== id)); notify("success", "Operador removido."); }
-    catch (e) { notify("error", "Erro ao remover operador: " + (e.message || e)); }
-  }
+  // Operador de caixa (migration 266) — lib em app/acoesCadastrosBasicos.js.
+  const { criarOperadorCaixaFn, editarOperadorCaixaFn, removerOperadorCaixaFn } = criarAcoesOperadoresCaixa({
+    notify, lojaAtual, setOperadoresCaixa, confirmar,
+    servicos: { inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa },
+  });
 
   // ── Setores de cozinha (migration 041) ─────────────────────
   // Ações em lib/appCadastroCozinha.js (ctx remontado a cada render).
@@ -2344,190 +1496,34 @@ export default function RestaurantePedidoApp() {
     <EstacaoImpressaoAuto ativo impressoes={filtraLoja(impressoesCozinha)} lojaInfo={lojaInfo} onAtualizarStatus={atualizarStatusImpressao} />
   );
 
-  // ── Adicionais e Variações estruturados (migration 040) ─────
-  async function addGrupoOpcoes(produtoId, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão.");
-    if (dbReady) { try { const g = await inserirGrupoOpcoes({ ...dados, produtoId, lojaId: lojaAtual }); setGruposOpcoes((cur) => [...cur, g]); return g; } catch (e) { notify("error", "Erro ao criar grupo: " + (e.message || e)); return; } }
-    const g = { ...dados, produtoId, lojaId: lojaAtual, id: Date.now() }; setGruposOpcoes((cur) => [...cur, g]); return g;
-  }
-  async function editarGrupoOpcoes(id, dados) {
-    setGruposOpcoes((cur) => cur.map((g) => g.id === id ? { ...g, ...dados } : g));
-    if (dbReady) try { await atualizarGrupoOpcoes(id, dados); } catch (e) { notify("error", "Erro ao salvar grupo: " + (e.message || e)); }
-  }
-  async function removerGrupoOpcoes(id) {
-    setGruposOpcoes((cur) => cur.filter((g) => g.id !== id));
-    setOpcoes((cur) => cur.filter((o) => o.grupoId !== id));
-    if (dbReady) try { await excluirGrupoOpcoes(id); } catch (e) { notify("error", "Erro ao excluir grupo: " + (e.message || e)); }
-  }
-  async function addOpcao(grupoId, dados) {
-    if (dbReady) { try { const o = await inserirOpcao({ ...dados, grupoId, lojaId: lojaAtual }); setOpcoes((cur) => [...cur, o]); return o; } catch (e) { notify("error", "Erro ao criar opção: " + (e.message || e)); return; } }
-    const o = { ...dados, grupoId, lojaId: lojaAtual, id: Date.now() }; setOpcoes((cur) => [...cur, o]); return o;
-  }
-  async function editarOpcao(id, dados) {
-    setOpcoes((cur) => cur.map((o) => o.id === id ? { ...o, ...dados } : o));
-    if (dbReady) try { await atualizarOpcao(id, dados); } catch (e) { notify("error", "Erro ao salvar opção: " + (e.message || e)); }
-  }
-  async function removerOpcao(id) {
-    setOpcoes((cur) => cur.filter((o) => o.id !== id));
-    if (dbReady) try { await excluirOpcao(id); } catch (e) { notify("error", "Erro ao excluir opção: " + (e.message || e)); }
-  }
-  // ── Cadastros fiscais normalizados (módulo Fiscal, migration 081) ──
-  //  Regras de ICMS e NCM, vinculados por FK (Produto → NCM → ICMS).
-  async function addFiscalIcms(dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!dados?.nome?.trim()) return notify("error", "Informe um nome para a regra de ICMS.");
-    const p = { ...dados, nome: dados.nome.trim(), lojaId: lojaAtual };
-    try {
-      const saved = dbReady ? await inserirFiscalIcms(p) : { ...p, id: Date.now(), ativo: true };
-      setFiscalIcms((cur) => [...cur, saved].sort((a, b) => a.nome.localeCompare(b.nome)));
-    } catch (e) { notify("error", "Erro ao salvar regra de ICMS: " + (e.message || e)); return; }
-    auditar("criar", "fiscal_icms", null, { nome: p.nome });
-    notify("success", "Regra de ICMS criada.");
-    return true;
-  }
-  async function editarFiscalIcms(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    setFiscalIcms((cur) => cur.map((p) => p.id === id ? { ...p, ...dados } : p));
-    if (dbReady) try { await atualizarFiscalIcms(id, dados); } catch (e) { notify("error", "Erro ao salvar regra de ICMS: " + (e.message || e)); }
-    auditar("editar", "fiscal_icms", id, { nome: dados?.nome });
-    return true;
-  }
-  async function removerFiscalIcms(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    setFiscalIcms((cur) => cur.filter((p) => p.id !== id));
-    // NCMs que apontavam para esta regra ficam sem ICMS (FK on delete set null).
-    setFiscalNcm((cur) => cur.map((n) => n.icmsId === id ? { ...n, icmsId: null } : n));
-    if (dbReady) try { await excluirFiscalIcms(id); } catch (e) { notify("error", "Erro ao excluir regra de ICMS: " + (e.message || e)); }
-    auditar("excluir", "fiscal_icms", id);
-  }
-  async function addFiscalNcm(dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!dados?.codigo?.trim()) return notify("error", "Informe o código do NCM.");
-    // Evita duplicidade: mesmo código (comparando só os dígitos) já cadastrado.
-    if (fiscalNcm.some((n) => soDigitos(n.codigo) === soDigitos(dados.codigo))) return notify("error", `NCM ${dados.codigo} já está cadastrado.`);
-    const p = { ...dados, codigo: dados.codigo.trim(), lojaId: lojaAtual };
-    try {
-      const saved = dbReady ? await inserirFiscalNcm(p) : { ...p, id: Date.now(), ativo: true };
-      setFiscalNcm((cur) => [...cur, saved].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))));
-    } catch (e) { notify("error", "Erro ao salvar NCM: " + (e.message || e)); return; }
-    auditar("criar", "fiscal_ncm", null, { codigo: p.codigo });
-    notify("success", "NCM cadastrado.");
-    return true;
-  }
-  async function editarFiscalNcm(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    setFiscalNcm((cur) => cur.map((p) => p.id === id ? { ...p, ...dados } : p));
-    if (dbReady) try { await atualizarFiscalNcm(id, dados); } catch (e) { notify("error", "Erro ao salvar NCM: " + (e.message || e)); }
-    auditar("editar", "fiscal_ncm", id, { codigo: dados?.codigo });
-    return true;
-  }
-  async function removerFiscalNcm(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    setFiscalNcm((cur) => cur.filter((p) => p.id !== id));
-    if (dbReady) try { await excluirFiscalNcm(id); } catch (e) { notify("error", "Erro ao excluir NCM: " + (e.message || e)); }
-    auditar("excluir", "fiscal_ncm", id);
-  }
-  // NCM em lote (perf): exclusão / ativar-inativar de vários ids de uma vez.
-  async function excluirFiscalNcmEmLote(ids) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!ids?.length) return;
-    const set = new Set(ids.map(String));
-    setFiscalNcm((cur) => cur.filter((n) => !set.has(String(n.id))));
-    if (dbReady) try { await excluirFiscalNcmLote(ids); } catch (e) { notify("error", "Erro ao excluir NCMs: " + (e.message || e)); }
-    auditar("excluir_lote", "fiscal_ncm", null, { qtd: ids.length });
-    notify("success", `${ids.length} NCM(s) excluído(s).`);
-  }
-  async function inativarFiscalNcmEmLote(ids, ativo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!ids?.length) return;
-    const set = new Set(ids.map(String));
-    setFiscalNcm((cur) => cur.map((n) => set.has(String(n.id)) ? { ...n, ativo: !!ativo } : n));
-    if (dbReady) try { await atualizarFiscalNcmLoteAtivo(ids, ativo); } catch (e) { notify("error", "Erro ao atualizar NCMs: " + (e.message || e)); }
-    auditar(ativo ? "ativar_lote" : "inativar_lote", "fiscal_ncm", null, { qtd: ids.length });
-  }
-  // Importação da TIPI (XLSX): insere NCMs válidos em blocos, reportando o
-  // progresso via callback. `linhas` já vem validada e sem duplicatas.
-  async function importarFiscalNcmLote(linhas, onProgress) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Sem permissão administrativa."); return 0; }
-    const CHUNK = 200;
-    let inseridos = [];
-    for (let i = 0; i < linhas.length; i += CHUNK) {
-      const parte = linhas.slice(i, i + CHUNK).map((l) => ({ ...l, lojaId: lojaAtual, ativo: true }));
-      try {
-        const saved = dbReady ? await inserirFiscalNcmLote(parte) : parte.map((l) => ({ ...l, id: gerarIdLocal() }));
-        inseridos = inseridos.concat(saved);
-      } catch (e) { notify("error", "Erro na importação: " + (e.message || e)); break; }
-      onProgress?.(Math.min(i + CHUNK, linhas.length), linhas.length);
-    }
-    if (inseridos.length) {
-      setFiscalNcm((cur) => [...cur, ...inseridos].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))));
-      auditar("importar", "fiscal_ncm", null, { qtd: inseridos.length });
-      notify("success", `${inseridos.length} NCM(s) importado(s) da TIPI.`);
-    }
-    return inseridos.length;
-  }
-  // Atualização fiscal em lote (Fase 3): aplica os vínculos escolhidos aos
-  // produtos informados (objetos), registra cada alteração (valor anterior →
-  // posterior, data, usuário) no histórico e na auditoria, permitindo reverter.
-  const MAPA_FISCAL_COL = { ncmId: "ncm_id", cfopId: "cfop_id", pisId: "pis_id", cofinsId: "cofins_id", ipiId: "ipi_id", cestId: "cest_id" };
-  async function aplicarFiscalLote(afetados, alteracoes) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!afetados?.length || !Object.keys(alteracoes || {}).length) return notify("error", "Selecione produtos e ao menos uma alteração.");
-    const chaves = Object.keys(alteracoes);
-    const patch = {};
-    for (const k of chaves) patch[MAPA_FISCAL_COL[k]] = alteracoes[k] != null ? alteracoes[k] : null;
-    const ids = afetados.map((p) => p.id);
-    const loteId = `L${Date.now().toString(36)}-${gerarTid()}`;
-    // Registros de histórico: só os campos que realmente mudam em cada produto.
-    const registros = [];
-    for (const p of afetados) for (const k of chaves) {
-      if (String(p[k] ?? "") !== String(alteracoes[k] ?? "")) {
-        registros.push({ lojaId: lojaAtual, loteId, produtoId: p.id, produtoNome: p.name, campo: k, valorAnterior: p[k] ?? null, valorPosterior: alteracoes[k] ?? null, usuarioId: currentUser?.id ?? null, usuarioNome: currentUser?.name || currentUser?.email || "—" });
-      }
-    }
-    const idSet = new Set(ids.map(String));
-    setProducts((cur) => cur.map((p) => idSet.has(String(p.id)) ? { ...p, ...alteracoes } : p));
-    if (dbReady) {
-      try { await atualizarProdutosFiscalLote(ids, patch, lojaAtual); } catch (e) { notify("error", "Erro na atualização em lote: " + (e.message || e)); return; }
-      try { const salvos = await inserirFiscalLoteLog(registros); setFiscalLoteLog((cur) => [...salvos, ...cur]); } catch { /* migration 084 pendente — segue sem histórico */ }
-    }
-    auditar("editar_lote", "produto", null, { loteId, qtd: ids.length, campos: chaves, alteracoes: registros.length });
-    notify("success", `Atualização aplicada a ${ids.length} produto(s).`);
-    return true;
-  }
-  // Fase 5 — vincula produtos à configuração fiscal da loja (individual ou lote).
-  // configId null = desvincula. Mantém os campos fiscais atuais intactos.
-  async function vincularProdutosConfigFiscal(ids, configId) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    if (!ids?.length) return notify("error", "Selecione ao menos um produto.");
-    const idSet = new Set(ids.map(String));
-    setProducts((cur) => cur.map((p) => idSet.has(String(p.id)) ? { ...p, lojaFiscalRegraId: configId ?? null } : p));
-    if (dbReady) try { await atualizarProdutosFiscalLote(ids, { loja_fiscal_regra_id: configId ?? null }, lojaAtual); } catch (e) { notify("error", "Erro ao vincular: " + (e.message || e)); return; }
-    auditar("vincular_fiscal", "produto", null, { qtd: ids.length, configId: configId ?? null });
-    notify("success", configId ? `${ids.length} produto(s) vinculado(s) à configuração fiscal.` : `${ids.length} produto(s) desvinculado(s).`);
-    return true;
-  }
-  // Reverter: devolve os campos ao valor anterior registrado. `logs` = linhas do
-  // histórico (de um lote inteiro ou uma só). Marca como revertido.
-  async function reverterFiscalLote(logs) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão administrativa.");
-    const alvo = (logs || []).filter((l) => !l.revertido);
-    if (!alvo.length) return;
-    // Agrupa por produto para montar 1 patch por produto (com os valores anteriores).
-    const porProduto = new Map();
-    for (const l of alvo) { const m = porProduto.get(l.produtoId) || {}; m[l.campo] = l.valorAnterior ?? null; porProduto.set(l.produtoId, m); }
-    for (const [pid, campos] of porProduto) {
-      const patch = {}; for (const k of Object.keys(campos)) patch[MAPA_FISCAL_COL[k]] = campos[k];
-      setProducts((cur) => cur.map((p) => String(p.id) === String(pid) ? { ...p, ...campos } : p));
-      if (dbReady) try { await atualizarProdutosFiscalLote([pid], patch, lojaAtual); } catch (e) { notify("error", "Erro ao reverter: " + (e.message || e)); return; }
-    }
-    const ids = alvo.map((l) => l.id);
-    setFiscalLoteLog((cur) => cur.map((l) => ids.includes(l.id) ? { ...l, revertido: true, revertidoEm: new Date().toISOString() } : l));
-    if (dbReady) try { await marcarFiscalLoteLogRevertido(ids); } catch { /* segue */ }
-    auditar("reverter_lote", "produto", null, { qtd: porProduto.size, alteracoes: alvo.length });
-    notify("success", `${alvo.length} alteração(ões) revertida(s).`);
-    return true;
-  }
+  // Opções (adicionais/variações), ICMS, NCM e atualização fiscal em lote — app/acoesFiscaisBasicos.js.
+  const { addGrupoOpcoes, editarGrupoOpcoes, removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao } = criarAcoesOpcoes({
+    currentUser, canAccess, notify, dbReady, lojaAtual, setGruposOpcoes, setOpcoes,
+    servicos: { inserirGrupoOpcoes, atualizarGrupoOpcoes, excluirGrupoOpcoes, inserirOpcao, atualizarOpcao, excluirOpcao },
+  });
+  const {
+    addFiscalIcms, editarFiscalIcms, removerFiscalIcms, addFiscalNcm, editarFiscalNcm, removerFiscalNcm,
+    excluirFiscalNcmEmLote, inativarFiscalNcmEmLote, importarFiscalNcmLote,
+  } = criarAcoesIcmsNcm({
+    currentUser, canAccess, notify, auditar, dbReady, lojaAtual, fiscalNcm, setFiscalIcms, setFiscalNcm,
+    servicos: {
+      inserirFiscalIcms, atualizarFiscalIcms, excluirFiscalIcms, inserirFiscalNcm, atualizarFiscalNcm, excluirFiscalNcm,
+      excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo, inserirFiscalNcmLote, soDigitos, gerarIdLocal,
+    },
+  });
+  const { aplicarFiscalLote, vincularProdutosConfigFiscal, reverterFiscalLote } = criarAcoesFiscalLote({
+    currentUser, canAccess, notify, auditar, dbReady, lojaAtual, setProducts, setFiscalLoteLog,
+    servicos: { atualizarProdutosFiscalLote, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, gerarTid },
+  });
+
+  // Cadastro, edição e exclusão de produtos — app/acoesProdutos.js.
+  const { addProduct, toggleProduct, editarProduto, aplicarCreditoSimples, vincularProdutoSetor, salvarProdutoQr, removerProduto } = criarAcoesProdutos({
+    currentUser, canAccess, notify, auditar, dbReady, lojaAtual, products, productsAll, setProducts, addGrupoOpcoes, addOpcao,
+    servicos: {
+      inserirProduto, atualizarProduto, excluirProduto, fetchProdutos, atualizarDisponibilidadeDiasProduto,
+      patchVinculosFiscais, percentualCreditoSimples, fiscalComCredito, imagemPadrao: fallbackImage,
+    },
+  });
 
   // Handlers CRUD dos cadastros fiscais simples (CFOP, PIS, COFINS, IPI, CEST).
   // Declarações hoisted (referência estável) que delegam aos genéricos de
@@ -2766,207 +1762,6 @@ export default function RestaurantePedidoApp() {
     return saved || true;
   }
   const emitenteFiscalApi = { fetch: fetchLojaFiscalEmitente, salvar: salvarEmitenteFiscal, salvarIdentidade: salvarIdentidadeLoja };
-  async function addFormaPagamento(forma) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    if (!forma.nome.trim()) return notify("error", "Informe o nome da forma de pagamento.");
-    try {
-      const comLoja = { ...forma, lojaId: lojaAtual };
-      const criada = dbReady ? await inserirFormaPagamento(comLoja) : { ...comLoja, id: Date.now() };
-      setFormasPagamento((atual) => [...atual, criada]);
-      notify("success", "Forma de pagamento cadastrada.");
-      return true;
-    } catch (erro) { notify("error", "Erro ao cadastrar: " + erro.message); }
-  }
-  async function toggleFormaPagamento(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const forma = formasPagamento.find((x) => x.id === id);
-    const active = !forma?.active;
-    setFormasPagamento((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
-    if (dbReady) try { await atualizarFormaPagamento(id, { ativo: active }); }
-    catch (e) {
-      setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
-      notify("error", "Não foi possível salvar a forma de pagamento: " + (e.message || e));
-    }
-  }
-  async function editarFormaPagamento(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const n = dados.nome?.trim();
-    if (!n) return notify("error", "Informe o nome da forma de pagamento.");
-    setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, ...dados, nome: n } : x));
-    if (dbReady) try {
-      await atualizarFormaPagamento(id, { nome: n, tipo: dados.tipo, permite_troco: dados.permiteTroco });
-    } catch (e) { notify("error", "Erro ao atualizar: " + e.message); return; }
-    notify("success", "Forma de pagamento atualizada.");
-    return true;
-  }
-
-  // Cadastro de produto — recebe o objeto COMPLETO do modal de 5 abas (base +
-  // comercial/estoque + operação + fiscal). Números já vêm normalizados.
-  async function addProduct(obj) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const o = obj || {};
-    if (!o.name || !o.name.trim()) return notify("error", "Informe o nome do produto.");
-    // Migration 068: categoria obrigatória, vinculada por ID (nunca por nome)
-    if (o.categoriaId == null) return notify("error", "Selecione uma categoria para o produto.");
-    const precoAdd = Number(o.price) || 0;
-    const custoAdd = Number(o.cost) || 0;
-    if (precoAdd <= 0) return notify("error", "Informe um preço de venda válido.");
-    // Só nome, categoria e preço são obrigatórios; o resto o lojista completa quando quiser.
-    const np = {
-      ...o,
-      name: o.name.trim(), price: precoAdd, cost: custoAdd, active: true, badge: "Admin",
-      description: o.description || "", // sem texto automático: ele aparecia para o cliente no cardápio
-      imageUrl: o.imageUrl || fallbackImage,
-      ingredients: Array.isArray(o.ingredients) ? o.ingredients : [],
-      adicionais: Array.isArray(o.adicionais) ? o.adicionais : [],
-      estoque: Number(o.estoque) || 0,
-      setorId: o.setorId || null, impressoraId: o.impressoraId || null,
-      lojaId: lojaAtual,
-    };
-    let saved;
-    try {
-      saved = dbReady ? await inserirProduto(np) : { ...np, id: Date.now() };
-      // Migration 255 — dias_disponibilidade via RPC dedicada, fora de
-      // inserirProduto/app_criar_produto (write fence do PDB congelado —
-      // ver comentário na Migration 255).
-      if (dbReady && saved?.id && Array.isArray(np.diasDisponibilidade) && np.diasDisponibilidade.length) {
-        await atualizarDisponibilidadeDiasProduto(saved.id, np.diasDisponibilidade);
-        saved = { ...saved, diasDisponibilidade: np.diasDisponibilidade };
-      }
-      setProducts((atual) => [saved, ...atual]);
-    } catch (e) { notify("error", "Erro ao cadastrar: " + (e.message || e)); return; }
-    // Grupos de opções montados na aba "Opções" (modo criar): agora que o produto
-    // tem id, persiste cada grupo + suas opções (best-effort — o produto já existe).
-    if (saved?.id && Array.isArray(o.gruposNovos) && o.gruposNovos.length) {
-      for (const g of o.gruposNovos) {
-        try {
-          const grupo = await addGrupoOpcoes(saved.id, { nome: g.nome, minSelect: g.minSelect ?? 0, maxSelect: g.maxSelect ?? 1, obrigatorio: !!g.obrigatorio, ordem: g.ordem ?? 0 });
-          if (grupo?.id) for (const op of (g.opcoes || [])) await addOpcao(grupo.id, { nome: op.nome, precoDelta: Number(op.precoDelta) || 0 });
-        } catch { /* segue — grupo isolado pode falhar sem abortar o cadastro */ }
-      }
-    }
-    auditar("criar", "produto", null, { nome: np.name });
-    notify("success", "Produto cadastrado com sucesso no administrativo.");
-    return saved;
-  }
-
-  async function toggleProduct(pid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const produto = products.find((p) => p.id === pid);
-    const active = !produto?.active;
-    setProducts((atual) => atual.map((p) => (p.id === pid ? { ...p, active } : p)));
-    if (dbReady) try { await atualizarProduto(pid, { ativo: active }); }
-    catch (e) {
-      setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, active: !active } : p));
-      notify("error", "Não foi possível salvar o produto: " + (e.message || e));
-    }
-  }
-
-  // Edição completa do produto
-  async function editarProduto(pid, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    // Migration 068: categoria obrigatória, vinculada por ID (nunca por nome)
-    if (dados.categoriaId == null) return notify("error", "Selecione uma categoria para o produto.");
-    setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, ...dados } : p));
-    if (dbReady) try {
-      await atualizarProduto(pid, {
-        nome: dados.name,
-        categoria: dados.category,
-        categoria_id: dados.categoriaId,
-        preco: Number(dados.price),
-        custo: Number(dados.cost || 0),
-        tempo_preparo: dados.time, descricao: dados.description, url_imagem: dados.imageUrl,
-        ingredientes: dados.ingredients,
-        estoque: Number(dados.estoque ?? 0),
-        adicionais: Array.isArray(dados.adicionais) ? dados.adicionais : [],
-        // Migration 034 — promoção, estoque avançado e visibilidade por canal
-        ...(dados.precoPromocional != null ? { preco_promocional: dados.precoPromocional > 0 ? dados.precoPromocional : null } : {}),
-        ...(dados.controlaEstoque != null ? { controla_estoque: !!dados.controlaEstoque } : {}),
-        ...(dados.estoqueMinimo != null ? { estoque_minimo: Number(dados.estoqueMinimo) || 0 } : {}),
-        ...(dados.visivelTablet != null ? { visivel_tablet: !!dados.visivelTablet } : {}),
-        ...(dados.visivelQr != null ? { visivel_qr: !!dados.visivelQr } : {}),
-        ...(dados.visivelExterno != null ? { visivel_externo: !!dados.visivelExterno } : {}),
-        // Migration 038 — destaque e disponibilidade
-        ...(dados.isFeatured != null ? { is_featured: !!dados.isFeatured } : {}),
-        ...(dados.featuredLabel !== undefined ? { featured_label: dados.featuredLabel || null } : {}),
-        ...(dados.featuredOrder != null ? { featured_order: Number(dados.featuredOrder) || 0 } : {}),
-        ...(dados.showOnHome != null ? { show_on_home: !!dados.showOnHome } : {}),
-        ...(dados.disponivel != null ? { disponivel: !!dados.disponivel } : {}),
-        // Migration 255 — dias_disponibilidade NÃO entra neste patch: vai por
-        // uma RPC dedicada (atualizarDisponibilidadeDiasProduto) logo abaixo,
-        // de propósito fora de app_atualizar_produto (write fence do PDB
-        // congelado — ver comentário na Migration 255).
-        // Migration 041 — setor de cozinha
-        ...(dados.setorId !== undefined ? { setor_id: dados.setorId || null } : {}),
-        // Migration 078: impressora própria do produto (opcional)
-        ...(dados.impressoraId === undefined ? {} : { impressora_id: dados.impressoraId || null }),
-        // Migration 079 — fiscal (NF-e/NFC-e) e config operacional (JSONB)
-        ...(dados.fiscal && typeof dados.fiscal === "object" ? { fiscal: dados.fiscal } : {}),
-        ...(dados.operacao && typeof dados.operacao === "object" ? { operacao: dados.operacao } : {}),
-        // Vínculos fiscais do formulário (NCM, CFOP, PIS, COFINS, IPI, CEST e configuração fiscal da loja). Antes só o
-        // JSONB era gravado: esses vínculos apareciam salvos na tela e voltavam ao antigo depois de recarregar.
-        ...patchVinculosFiscais(dados),
-        // Ativo/inativo pelo seletor do cabeçalho do modal
-        ...(dados.active != null ? { ativo: !!dados.active } : {}),
-      });
-      if (dados.diasDisponibilidade !== undefined) await atualizarDisponibilidadeDiasProduto(pid, dados.diasDisponibilidade);
-    } catch (e) {
-      notify("error", "Erro ao salvar: " + e.message);
-      try { setProducts(await fetchProdutos()); } catch { /* o Realtime repõe */ } // desfaz a alteração só em memória
-      return;
-    }
-    auditar("editar", "produto", pid, { nome: dados.name });
-    notify("success", "Produto atualizado.");
-  }
-
-  // Configurações › Tributação › Produtos: informa o "Crédito do Simples (%)" (CSOSN 101) em vários produtos de uma vez.
-  // Mescla no JSONB fiscal de cada produto (não apaga origem, unidade etc.) e relê do banco para conferir o que ficou.
-  async function aplicarCreditoSimples(ids = [], percentual) {
-    if (!canAccess(currentUser, "admin")) { notify("error", MSG_SEM_PERMISSAO_ADMIN); return false; }
-    const v = percentualCreditoSimples(percentual);
-    if (v == null) { notify("error", "Informe o crédito do Simples entre 0,01 e 5 (%), conforme o contador."); return false; }
-    const alvos = productsAll.filter((p) => ids.includes(p.id));
-    if (!alvos.length) return false;
-    try {
-      for (const p of alvos) {
-        await atualizarProduto(p.id, { fiscal: fiscalComCredito(p.fiscal, v) });
-      }
-      setProducts(await fetchProdutos());
-      auditar("credito_simples_lote", "produto", null, { produtos: alvos.length, percentual: v });
-      notify("success", `Crédito do Simples de ${String(v).replace(".", ",")}% aplicado em ${alvos.length} produto(s).`);
-      return true;
-    } catch (e) {
-      notify("error", "Não foi possível gravar o crédito do Simples: " + (e?.message || e));
-      return false;
-    }
-  }
-  // Vincula/desvincula um produto a um setor de cozinha (atualiza só setor_id,
-  // sem exigir os demais campos — usado pela tela de Setores de Cozinha)
-  async function vincularProdutoSetor(pid, setorId) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, setorId: setorId ?? null } : p));
-    if (dbReady) try { await atualizarProduto(pid, { setor_id: setorId || null }); } catch (e) { notify("error", "Erro ao vincular produto: " + (e.message || e)); }
-  }
-  // Salva campos QR do produto (visibilidade no QR, setor, ordem) sem exigir os
-  // demais campos — usado pela tela "Cardápio QR". Reaproveita colunas existentes.
-  async function salvarProdutoQr(pid, campos) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, ...campos } : p));
-    const db = {};
-    if (campos.visivelQr !== undefined) db.visivel_qr = !!campos.visivelQr;
-    if (campos.setorId !== undefined) db.setor_id = campos.setorId || null;
-    if (campos.featuredOrder !== undefined) db.featured_order = Number(campos.featuredOrder) || 0;
-    if (dbReady && Object.keys(db).length) try { await atualizarProduto(pid, db); } catch (e) { notify("error", "Erro ao salvar: " + (e.message || e)); }
-  }
-  async function removerProduto(pid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const alvo = products.find((p) => p.id === pid);
-    setProducts((atual) => atual.filter((p) => p.id !== pid));
-    if (dbReady) try { await excluirProduto(pid); } catch (e) { if (alvo) setProducts((cur) => [...cur, alvo]); notify("error", "Erro ao excluir: " + e.message); return; }
-    auditar("excluir", "produto", pid, { nome: alvo?.name });
-    notify("success", "Produto excluído.");
-  }
-
   // Usuários e acessos: ver lib/appUsuarios.js (fluxo canônico e fail-closed).
   const ctxUsuarios = {
     currentUser, canAccess, notify, auditar, dbReady, lojaAtual, isSuperAdmin, users, cargos, userForm, setUsers, setCurrentUser, setReautenticarAdmin,
@@ -2974,92 +1769,17 @@ export default function RestaurantePedidoApp() {
   };
   const { editarUsuario, removerUsuario, addUser, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus } = criarAcoesUsuarios(ctxUsuarios);
 
-  // Formas de pagamento: exclusão
-  async function removerFormaPagamento(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const excluida = formasPagamento.find((f) => f.id === id);
-    setFormasPagamento((atual) => atual.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirFormaPagamento(id); } catch (e) { if (excluida) setFormasPagamento((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
-    notify("success", "Forma de pagamento excluída.");
-  }
-
-  // ── Cargos e perfis ─────────────────────────────────────────
-  async function addCargo({ nome, descricao }) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const nomeLimpo = (nome || "").trim();
-    if (!nomeLimpo) return notify("error", "Informe o nome do cargo.");
-    if (cargos.some((c) => c.nome.toLowerCase() === nomeLimpo.toLowerCase())) return notify("error", "Já existe um cargo com este nome.");
-    const novo = { nome: nomeLimpo, descricao: (descricao || "").trim(), active: true };
-    try {
-      const salvo = dbReady ? await inserirCargo(novo) : { ...novo, id: Date.now() };
-      setCargos((atual) => [...atual, salvo]);
-      notify("success", `Cargo "${nomeLimpo}" cadastrado.`);
-      return true;
-    } catch (erro) { notify("error", "Erro ao cadastrar cargo: " + erro.message); }
-  }
-  async function editarCargo(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const nomeLimpo = (dados.nome || "").trim();
-    const descricaoLimpa = (dados.descricao || "").trim();
-    if (!nomeLimpo) return notify("error", "Informe o nome do cargo.");
-    if (cargos.some((c) => c.id !== id && c.nome.toLowerCase() === nomeLimpo.toLowerCase())) return notify("error", "Já existe outro cargo com este nome.");
-    setCargos((atual) => atual.map((c) => (c.id === id ? { ...c, nome: nomeLimpo, descricao: descricaoLimpa } : c)));
-    // Mantém o nome do perfil sincronizado nos usuários vinculados a este cargo
-    setUsers((atual) => atual.map((u) => (u.cargoId === id ? { ...u, role: nomeLimpo } : u)));
-    if (dbReady) {
-      try {
-        await atualizarCargo(id, { nome: nomeLimpo, descricao: descricaoLimpa });
-      } catch (erro) {
-        notify("error", "Erro: " + erro.message);
-        return;
-      }
-    }
-    notify("success", `Cargo "${nomeLimpo}" atualizado.`);
-  }
-  async function toggleCargo(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const cargo = cargos.find((x) => x.id === id);
-    const active = !cargo?.active;
-    setCargos((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
-    if (dbReady) try { await atualizarCargo(id, { ativo: active }); }
-    catch (e) {
-      setCargos((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
-      notify("error", "Não foi possível salvar o cargo: " + (e.message || e));
-    }
-  }
-  async function removerCargo(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    if (users.some((u) => u.cargoId === id)) return notify("error", "Não é possível excluir: há usuários vinculados a este cargo. Inative-o.");
-    const cargo = cargos.find((x) => x.id === id);
-    setCargos((atual) => atual.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirCargo(id); } catch (e) { if (cargo) setCargos((atual) => [...atual, cargo]); notify("error", "Erro ao excluir: " + e.message); return; }
-    notify("success", `Cargo "${cargo?.nome || ""}" excluído.`);
-  }
+  // Formas de pagamento e cargos: ações em app/acoesCadastrosBasicos.js.
+  const { addFormaPagamento, toggleFormaPagamento, editarFormaPagamento, removerFormaPagamento } = criarAcoesFormasPagamento({
+    currentUser, canAccess, notify, dbReady, lojaAtual, formasPagamento, setFormasPagamento,
+    servicos: { inserirFormaPagamento, atualizarFormaPagamento, excluirFormaPagamento },
+  });
+  const { addCargo, editarCargo, toggleCargo, removerCargo } = criarAcoesCargos({
+    currentUser, canAccess, notify, dbReady, cargos, users, setCargos, setUsers,
+    servicos: { inserirCargo, atualizarCargo, excluirCargo },
+  });
 
   // ── Mesas (migration 122) ───────────────────────────────
-  // Traduz as mensagens de erro das RPCs de mesas (migration 122) para texto
-  // amigável: o erro bruto do Postgres/PostgREST nunca chega à tela.
-  // mesa_exclusao_nao_permitida (hardening final da migration 122): a exclusão
-  // física de mesas é proibida por política (nenhuma tabela histórica guarda um
-  // mesa_id persistente, então checar por texto daria falso positivo/negativo).
-  // O botão "Excluir" saiu de MesaAdmin; este mapeamento fica de defesa para
-  // qualquer chamada antiga ou manual à RPC.
-  function mensagemErroMesa(e, acaoGenerica) {
-    const msg = String(e?.message || e || "");
-    const traducoes = [
-      [/duplicate|unique|idx_tab_mesas_numero_loja|mesa_numero_duplicado/i, "Já existe uma mesa com esse número nesta loja."],
-      [/does not exist|schema cache|PGRST20[24]/i, "RPC de mesas ainda não existe no Supabase. Rode a migration 122 no SQL Editor."],
-      [/not_authenticated/i, "Sessão expirada — faça login novamente."],
-      [/forbidden/i, "Você não tem permissão para administrar mesas desta loja."],
-      [/loja_obrigatoria|loja_invalida/i, "Selecione uma empresa válida antes de continuar."],
-      [/mesa_numero_invalido/i, "Informe um número de mesa válido (1–999)."],
-      [/mesa_possui_historico/i, "Esta mesa possui movimentações registradas e não pode ser excluída. Desative a mesa para preservar o histórico."],
-      [/mesa_exclusao_nao_permitida/i, "Para preservar o histórico da operação, mesas não podem ser excluídas. Desative a mesa quando ela não estiver mais em uso."],
-      [/mesa_nao_encontrada/i, "Mesa não encontrada (pode já ter sido removida)."],
-    ];
-    const traducao = traducoes.find(([padrao]) => padrao.test(msg));
-    return traducao ? traducao[1] : acaoGenerica + msg;
-  }
   // As mesas vêm por uma RPC escopada por loja (app_listar_mesas exige a loja em
   // foco: obrigatória para o super, derivada do JWT para os demais), então não dá
   // para "buscar tudo uma vez" como nos outros módulos. A busca é refeita sempre
@@ -3092,83 +1812,10 @@ export default function RestaurantePedidoApp() {
       cancelado = true;
     };
   }, [dbReady, lojaAtual]);
-  async function addMesa({ numero, nome, capacidade, localizacao }) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const numeroMesa = parseInt(numero, 10);
-    if (!numeroMesa || numeroMesa < 1 || numeroMesa > 999) return notify("error", "Informe um número de mesa válido (1–999).");
-    const lojaId = lojaAtual ?? null;
-    const mesasLoja = mesas.filter((m) => m.lojaId === lojaId || (m.lojaId == null && lojaId == null));
-    if (mesasLoja.some((m) => m.numero === numeroMesa)) return notify("error", `Mesa ${numeroMesa} já cadastrada.`);
-    const nova = { numero: numeroMesa, nome: (nome || "").trim(), capacidade: capacidade ? parseInt(capacidade, 10) : null, lojaId, localizacao: (localizacao || "").trim() || null };
-    try {
-      const salva = dbReady ? await inserirMesa(nova) : { ...nova, id: Date.now(), active: true };
-      setMesas((atual) => [...atual, salva]);
-      notify("success", `Mesa Nº ${String(numeroMesa).padStart(2, "0")} cadastrada.`);
-      return true;
-    } catch (e) { notify("error", mensagemErroMesa(e, "Erro ao cadastrar mesa: ")); }
-  }
-  // Envia o registro COMPLETO para app_atualizar_mesa (é um UPDATE total, não um
-  // patch): mescla o formulário (numero/nome/capacidade/localizacao) com o estado
-  // atual da mesa para não zerar observacao/permiteTablet/permiteQr nem reativar
-  // (ou desativar) `active` sem querer.
-  async function editarMesa(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const atual = mesas.find((m) => m.id === id);
-    if (!atual) return notify("error", "Mesa não encontrada (pode já ter sido removida).");
-    const numeroMesa = parseInt(dados.numero, 10);
-    if (!numeroMesa || numeroMesa < 1 || numeroMesa > 999) return notify("error", "Número de mesa inválido.");
-    const lojaId = lojaAtual ?? null;
-    if (mesas.some((m) => m.id !== id && m.numero === numeroMesa && (m.lojaId === lojaId || (m.lojaId == null && lojaId == null)))) return notify("error", `Mesa ${numeroMesa} já cadastrada.`);
-    const nome = (dados.nome || "").trim();
-    const capacidade = dados.capacidade ? parseInt(dados.capacidade, 10) : null;
-    const localizacao = (dados.localizacao || "").trim() || null;
-    setMesas((cur) => cur.map((m) => m.id === id ? { ...m, numero: numeroMesa, nome, capacidade, localizacao } : m));
-    if (dbReady) {
-      try {
-        await atualizarMesa(id, { ...atual, numero: numeroMesa, nome, capacidade, localizacao });
-      } catch (e) {
-        setMesas((atuais) => atuais.map((m) => (m.id === id ? atual : m)));
-        notify("error", mensagemErroMesa(e, "Erro ao salvar mesa: "));
-        return;
-      }
-    }
-    notify("success", `Mesa Nº ${String(numeroMesa).padStart(2, "0")} atualizada.`);
-  }
-  // Também envia o registro completo (mesma razão de editarMesa). Sem isso,
-  // atualizarMesa(id, { ativo: active }) não batia com o contrato de
-  // app_atualizar_mesa (que lê `m.active`, não `m.ativo`) e sempre reenviava
-  // ativo=true, nunca desativando a mesa de fato.
-  async function toggleMesa(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const mesa = mesas.find((x) => x.id === id);
-    if (!mesa) return;
-    const active = !mesa.active;
-    setMesas((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
-    if (dbReady) {
-      try {
-        await atualizarMesa(id, { ...mesa, active });
-      } catch (e) {
-        setMesas((atual) => atual.map((x) => (x.id === id ? mesa : x)));
-        notify("error", mensagemErroMesa(e, "Erro ao alterar status: "));
-      }
-    }
-  }
-  async function removerMesa(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
-    const mesa = mesas.find((x) => x.id === id);
-    if (!mesa) return;
-    setMesas((atual) => atual.filter((x) => x.id !== id));
-    if (dbReady) {
-      try {
-        await excluirMesa(id);
-      } catch (e) {
-        setMesas((atual) => [...atual, mesa]);
-        notify("error", mensagemErroMesa(e, "Erro ao excluir mesa: "));
-        return;
-      }
-    }
-    notify("success", `Mesa Nº ${String(mesa?.numero || "").padStart(2, "0")} excluída.`);
-  }
+  const { addMesa, editarMesa, toggleMesa, removerMesa } = criarAcoesMesas({
+    currentUser, canAccess, notify, dbReady, lojaAtual, mesas, setMesas,
+    servicos: { inserirMesa, atualizarMesa, excluirMesa },
+  });
 
   async function addAccess() {
     if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
@@ -3595,170 +2242,6 @@ export default function RestaurantePedidoApp() {
 }
 
 // Tela do PDV desktop (rota /app/caixa): src/pages/pdv/CashierPdv.jsx
-
-// ── Máscara de moeda BRL para campos de valor ──────────────────
-function moedaParaNumero(str) {
-  const digitos = String(str).replace(/\D/g, "");
-  return Number(digitos) / 100;
-}
-const FORMATO_MOEDA_BRL = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-function numeroParaMoeda(num) {
-  return Number(num || 0).toLocaleString("pt-BR", FORMATO_MOEDA_BRL);
-}
-
-// Medida única dos dois campos do menu (empresa em foco e busca de telas):
-// mesma altura, raio, ícone e texto — 44px, confortável também no toque.
-const CAMPO_MENU = "flex h-11 w-full items-center gap-2.5 rounded-xl border px-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
-const CAMPO_MENU_ICONE = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-white/80 transition-colors group-hover:text-white";
-
-// CompanySelector — seletor de "Empresa em foco" (super admin). Fica sobre o
-// menu AZUL PETRÓLEO profundo (--pp-nav) e segue o mesmo esquema monocromático:
-// seleção, hover e foco em branco translúcido, como nos itens do menu lateral;
-// o laranja fica reservado às ações principais do sistema.
-const Globo = ({ className = "h-4 w-4" }) => (<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.7-3.8-9S9.5 5.5 12 3Z" /></svg>);
-
-function CompanySelector({ lojas = [], valor, onChange }) {
-  const [aberto, setAberto] = useState(false);
-  const [textoBusca, setTextoBusca]   = useState("");
-  const atual = lojas.find((l) => l.id === valor) || null;
-  const termoNormalizado = textoBusca.trim().toLowerCase();
-  const empresasFiltradas = termoNormalizado ? lojas.filter((l) => `${l.nome} ${l.prefixo}`.toLowerCase().includes(termoNormalizado)) : lojas;
-  const escolherEmpresa = (id) => { onChange(id); setAberto(false); setTextoBusca(""); };
-  const classeItem = (selecionada) => `group flex w-full items-center gap-2 rounded-lg border-l-2 px-2 py-1.5 text-left text-[12.5px] font-normal tracking-[0.01em] transition duration-150 ${selecionada ? "border-l-white/80 bg-white/[0.11] text-white" : "border-l-transparent text-white/75 hover:bg-white/[0.06] hover:text-white"}`;
-  const classeAvatar = (selecionada) => `flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${selecionada ? "border-white/20 bg-white/[0.08] text-white" : "border-white/10 bg-white/[0.04] text-white/65 group-hover:text-white"}`;
-
-  return (
-    <div
-      className="relative"
-      style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}
-    >
-      <button
-        onClick={() => setAberto((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={aberto}
-        className={`group ${CAMPO_MENU} ${aberto ? "border-white/20 bg-white/[0.11]" : "border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]"}`}
-      >
-        <span className={CAMPO_MENU_ICONE}>
-          {atual ? <IconEmpresa /> : <Globo />}
-        </span>
-        <div
-          className="min-w-0 flex-1"
-        >
-          <p className="truncate text-[14px] font-medium leading-tight text-white">{atual ? atual.nome : "Visão geral"}</p>
-          <p className="truncate text-[12px] font-normal leading-tight text-white/55">{atual ? `Comandas: ${atual.prefixo}` : "Todas as empresas"}</p>
-        </div>
-        <svg className={`h-3 w-3 shrink-0 text-white/75 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-      </button>
-
-      {aberto && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setAberto(false)}
-          />
-          <div
-            role="listbox"
-            className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46] shadow-xl"
-          >
-            {lojas.length > 6 && (
-              <div className="border-b border-white/[0.08] p-1.5">
-                <div
-                  className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2 py-1 transition focus-within:border-white/30"
-                >
-                  <span className="shrink-0 text-white/60"><IconBusca /></span>
-                  <input
-                    autoFocus
-                    value={textoBusca}
-                    onChange={(e) => setTextoBusca(e.target.value)}
-                    placeholder="Buscar empresa..."
-                    className="w-full bg-transparent text-[10px] text-white outline-none placeholder:text-white/40"
-                  />
-                </div>
-              </div>
-            )}
-            <div
-              className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1"
-            >
-              <button
-                onClick={() => escolherEmpresa(null)}
-                className={classeItem(valor == null)}
-                role="option"
-                aria-selected={valor == null}
-              >
-                <span className={classeAvatar(valor == null)}><Globo /></span>
-                <span className="flex-1 truncate">Visão geral (todas)</span>
-                {valor == null && <span className="shrink-0 text-white">✓</span>}
-              </button>
-              {empresasFiltradas.map((l) => {
-                const selecionada = valor === l.id;
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => escolherEmpresa(l.id)}
-                    className={classeItem(selecionada)}
-                    role="option"
-                    aria-selected={selecionada}
-                  >
-                    <span className={classeAvatar(selecionada)}><IconEmpresa /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{l.nome}</span>
-                      <span className="block truncate text-[8.5px] text-white/55">
-                        {l.prefixo}
-                        {l.active === false ? " • inativa" : ""}
-                      </span>
-                    </span>
-                    {selecionada && <span className="shrink-0 text-white">✓</span>}
-                  </button>
-                );
-              })}
-              {empresasFiltradas.length === 0 && <p className="px-2 py-3 text-center text-xs text-white/60">Nenhuma empresa.</p>}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-// Seletor de "Empresa em foco" (super admin) na tela clara de aviso — dropdown
-// customizado na PALETA (petróleo), no lugar do <select> nativo (destaque cinza
-// do SO). Campo e realce de seleção em azul petróleo.
-function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
-  const [listaAberta, setListaAberta] = useState(false);
-  const atual = lojas.find((l) => String(l.id) === String(valor)) || null;
-  return (
-    <div className="relative mt-4">
-      <button type="button" onClick={() => setListaAberta((o) => !o)} aria-haspopup="listbox" aria-expanded={listaAberta}
-        className={`${SELETOR_EMPRESA_BASE} ${listaAberta ? SELETOR_EMPRESA_ABERTO : SELETOR_EMPRESA_FECHADO}`}>
-        <span className={SELETOR_EMPRESA_ICONE}><IconEmpresa /></span>
-        <span className={`min-w-0 flex-1 truncate text-sm ${atual ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{atual ? `${atual.nome} (${atual.prefixo})` : "Selecione a empresa…"}</span>
-        <svg className={`${SETA_SELETOR_BASE} ${listaAberta ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-      </button>
-      {listaAberta && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setListaAberta(false)}
-          />
-          <div role="listbox" className={SELETOR_EMPRESA_LISTA}>
-            {lojas.map((l) => {
-              const sel = String(l.id) === String(valor);
-              return (
-                <button key={l.id} type="button" role="option" aria-selected={sel}
-                  onClick={() => { onChange(l.id); setListaAberta(false); }}
-                  className={`${SELETOR_EMPRESA_OPCAO_BASE} ${sel ? OPCAO_PETROLEO_MARCADA : OPCAO_PETROLEO_LIVRE}`}>
-                  <span className="min-w-0 flex-1 truncate">{l.nome} <span className={sel ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span></span>
-                  {sel && <span className="shrink-0" aria-hidden="true">✓</span>}
-                </button>
-              );
-            })}
-            {lojas.length === 0 && <p className="px-3 py-3 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma empresa.</p>}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 // ── Visão Financeira (SOMENTE LEITURA) — consolida dados existentes ──
 // Não cria lançamentos/contas: só agrega receitas, em aberto e formas de
@@ -5876,75 +4359,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   );
 }
 
-// ── Command Palette (Ctrl/Cmd + K) — navegação rápida do admin ──
-// Aditivo: só navega pelas seções existentes (setAdminSection) e Sair.
-function CommandPalette({ open, onClose, sections = [], onNavigate, onSair, pedidos = [], onAbrirPedido }) {
-  const [q, setQ] = useState("");
-  const [idx, setIdx] = useState(0);
-  const inputRef = useRef(null);
-  const listRef = useRef(null);
-  const base = [...sections, ...(onSair ? [{ id: "__sair", label: "Sair do sistema", grupo: "Ações", sair: true }] : [])];
-  const query = q.trim();
-  // Pedidos: acha por número, tipo, pagamento, cliente, telefone, item… (lib/buscaPedido) — até 6, os mais recentes primeiro.
-  const pedidoItens = query && pedidos.length ? pedidos.filter((o) => pedidoCombinaBuscaCompleta(o, query))
-    .sort((a, b) => new Date(b.createdAtISO || 0) - new Date(a.createdAtISO || 0)).slice(0, 6)
-    .map((o) => ({ id: `__pedido:${o.id}`, pedido: o, label: identificacaoPedido(o, { dia: true }), grupo: `Pedido · ${rotuloStatusPedido(o.status).label} · ${o.paymentStatus === "paid" ? "Pago" : "Em aberto"} · ${formatCurrency(totalPedido(o))}` })) : [];
-  const itens = [...filtrarBuscaTelas(base, query), ...pedidoItens];
-  useEffect(() => { if (open) { setQ(""); setIdx(0); const t = setTimeout(() => inputRef.current?.focus(), 20); return () => clearTimeout(t); } }, [open]);
-  useEffect(() => { setIdx(0); }, [q]);
-  useEffect(() => { const el = listRef.current?.querySelector('[data-on="1"]'); el?.scrollIntoView({ block: "nearest" }); }, [idx, q]);
-  if (!open) return null;
-  const escolher = (item) => { if (!item) return; if (item.pedido) { onAbrirPedido?.(item.pedido); return; } if (item.sair) { onClose(); onSair?.(); return; } onNavigate?.(item.id); };
-  const onKey = (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); setIdx((i) => Math.min(itens.length - 1, i + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setIdx((i) => Math.max(0, i - 1)); }
-    else if (e.key === "Enter") { e.preventDefault(); escolher(itens[idx]); }
-    else if (e.key === "Escape") { e.preventDefault(); onClose(); }
-  };
-  return (
-    <div className="fixed inset-0 z-[120] flex items-start justify-center bg-[#012E46]/55 px-3 pt-[10vh] backdrop-blur-sm sm:px-4 sm:pt-[14vh]" onClick={onClose} onKeyDown={onKey} style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Busca rápida de telas" className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[#012E46]/10 px-4 py-3 transition-colors focus-within:border-[#012E46]">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[var(--pp-text-muted)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-          <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
-            placeholder="Digite uma tela, ação ou Pedido Nº, cliente, telefone…"
-            aria-label="Buscar telas, ações e pedidos"
-            className="w-full bg-transparent text-sm text-[#012E46] outline-none placeholder:text-slate-400" />
-          <span className="shrink-0 rounded-md border border-[var(--pp-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">ESC</span>
-        </div>
-        <div ref={listRef} className="max-h-[58dvh] space-y-1 overflow-y-auto p-2">
-          {itens.length === 0 ? (
-            <p className="px-3 py-10 text-center text-sm text-[var(--pp-text-muted)]">Nada encontrado para “{q}”.</p>
-          ) : itens.map((it, i) => {
-            const on = i === idx;
-            return (
-              <button key={it.id + i} data-on={on ? "1" : "0"} onMouseEnter={() => setIdx(i)} onClick={() => escolher(it)}
-                className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${on ? "border-[#012E46]/20 bg-[#E8F0F3]" : "border-transparent hover:bg-[#F4F7F8]"}`}>
-                <span className={`${ITEM_ATALHO_BASE} ${on ? ITEM_ATALHO_ATIVO : CHIP_NEUTRO}`}>
-                  {it.sair
-                    ? <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
-                    : <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`${TEXTO_ITEM_ATALHO_BASE} ${on ? TEXTO_PETROLEO : TEXTO_PADRAO}`}>{it.label}</span>
-                  {it.grupo && <span className="block text-[11px] text-[var(--pp-text-muted)]">{it.grupo}</span>}
-                </span>
-                {it.blocked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" aria-label="Disponível em outro plano" />}
-                {on && !it.blocked && <span className="shrink-0 text-[11px] font-semibold text-[#012E46]">Abrir ↵</span>}
-                {on && it.blocked && <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)]">Indisponível</span>}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#012E46]/10 bg-[#F7F9FA] px-4 py-2 text-[10px] text-slate-500">
-          <span className="font-semibold text-[#012E46]">Navegação rápida e pedidos</span>
-          <span>↑↓ selecionar · Enter abrir · Esc fechar</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── Controle de Comandas (visão gerencial · SOMENTE LEITURA) ──
 // Agrupa os pedidos por comanda e mostra situação, valor e tempo em aberto.
 // Não altera dados: apenas lista/filtra/busca (ações ficam no Caixa/Operacional).
@@ -6695,28 +5109,11 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const dashboardClientes = filtrarPorLojaEstrita(clientes, lojaInfo?.id);
   const abrirProdutos = () => setAdminSection("products");
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
-  const avisoEmpresa = (
-    <main className="mx-auto max-w-lg">
-      <section className={CARTAO_ADMIN_FOLGADO}>
-        <div className="text-center">
-          <span className={ICONE_VAZIO_EMPRESA}>🏪</span>
-          <h3 className="text-lg font-semibold text-[var(--pp-text)]">Selecione uma empresa</h3>
-          <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#F38525]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
-          {isSuperAdmin && <SelectEmpresaFoco lojas={lojas} valor={lojaContexto} onChange={(id) => setLojaContexto(id != null ? Number(id) : null)} />}
-        </div>
-      </section>
-    </main>
-  );
-  const buscaRapida = (aoAbrir = () => setCmdOpen(true)) => (
-    <div className="border-b border-white/10 px-3 py-2">
-      <button onClick={aoAbrir} aria-label="Abrir busca rápida (Ctrl K)"
-        className={`group ${CAMPO_MENU} border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]`}>
-        <span className={CAMPO_MENU_ICONE}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg></span>
-        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-white/80">Buscar telas</span>
-        <span className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
-      </button>
-    </div>
-  );
+  const avisoEmpresa = <AvisoSelecioneEmpresa isSuperAdmin={isSuperAdmin} lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />;
+  const navegacaoMenu = { menu, ativo, setAdminSection: navegarAdmin, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, irParaCozinha };
+  const atalhosRelatorios = { subitensRelatorios: RELATORIOS_SUBMENU_ITENS, relatorioSub, onRelatorioSubChange, vendePorPeso };
+  const empresaFoco = { isSuperAdmin, lojas, lojaContexto, setLojaContexto, lojaInfo };
+  const abrirBuscaRapida = () => setCmdOpen(true);
   return (
     <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 flex bg-white overflow-hidden">
 
@@ -6725,61 +5122,37 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
 
       {pedidoRapido && <PedidoRapido pedido={pedidoRapido} onFechar={() => setPedidoRapido(null)} />}
 
-      {/* ── Menu lateral esquerdo (fixo) — hierarquia oficial: Logo → Usuário
-          → Empresa → Menu (protagonista) → Rodapé → Sair ── */}
-      <aside className={juntarClasses("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", prefMenu.recolhido ? "w-[72px]" : "w-64")}
-        data-recolhido={prefMenu.recolhido ? "true" : "false"}>
-        {prefMenu.recolhido ? (
-          <SidebarTrilho menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
-            assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes} irParaCozinha={irParaCozinha}
-            onExpandir={prefMenu.alternarRecolhido} onBuscar={() => setCmdOpen(true)} />
-        ) : (
-          <>
-            <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onRecolher={prefMenu.alternarRecolhido} />
-            {isSuperAdmin && (
-              <div className="border-b border-white/10 px-3 py-2">
-                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-widest text-white/55">Empresa em foco</label>
-                <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
-              </div>
-            )}
-            {buscaRapida()}
-            <SidebarNavItems subitensRelatorios={RELATORIOS_SUBMENU_ITENS} menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
-              assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes} irParaCozinha={irParaCozinha}
-              relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
-          </>
-        )}
-      </aside>
-
-      {/* ── Drawer de navegação mobile (substitui o menu fixo) — mesma
-          hierarquia e mesmos componentes oficiais do Sidebar desktop ── */}
-      <MobileAdminDrawer open={menuMobileAberto} onClose={() => setMenuMobileAberto(false)} triggerRef={botaoMenuRef} titulo="Menu Pedido Prime">
-        <SidebarHeader subtitulo={isSuperAdmin ? "Administrador geral" : (lojaInfo ? lojaInfo.nome : "Painel gerencial")} onClose={() => setMenuMobileAberto(false)} />
-        {isSuperAdmin && (
-          <div className="border-b border-white/10 px-3 py-2">
-            <label className="mb-1 block text-[12px] font-semibold uppercase tracking-widest text-white/55">Empresa em foco</label>
-            <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
-          </div>
-        )}
-        {buscaRapida(() => { setCmdOpen(true); setMenuMobileAberto(false); })}
-        <SidebarNavItems subitensRelatorios={RELATORIOS_SUBMENU_ITENS} menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
-          assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes}
-          onNavigate={() => setMenuMobileAberto(false)} irParaCozinha={irParaCozinha}
-          relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
-      </MobileAdminDrawer>
+      {/* Menu lateral fixo no computador e gaveta no celular: mesma hierarquia
+          oficial (Logo → Usuário → Empresa → Menu → Rodapé → Sair). */}
+      <MenuLateralDoAdmin
+        recolhido={prefMenu.recolhido}
+        aoAlternarRecolhido={prefMenu.alternarRecolhido}
+        navegacao={navegacaoMenu}
+        relatorios={atalhosRelatorios}
+        empresaFoco={empresaFoco}
+        aoBuscar={abrirBuscaRapida}
+      />
+      <GavetaMobileDoAdmin
+        aberta={menuMobileAberto}
+        aoFechar={() => setMenuMobileAberto(false)}
+        gatilhoRef={botaoMenuRef}
+        navegacao={navegacaoMenu}
+        relatorios={atalhosRelatorios}
+        empresaFoco={empresaFoco}
+        aoBuscar={abrirBuscaRapida}
+      />
 
       {/* ── Conteúdo ─────────────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Cabeçalho mobile/tablet — azul petróleo, mesma cor da sidebar desktop
-            (botão de menu abre o drawer de navegação, lg:hidden) */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DDE4E8] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <button ref={botaoMenuRef} onClick={() => setMenuMobileAberto(true)} aria-label="Abrir menu de navegação" aria-expanded={menuMobileAberto} aria-controls="drawer-admin-mobile"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4E8] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
-            </button>
-          </div>
-          <AdminUserActions currentUser={currentUser} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} onSair={onSair} />
-        </div>
+        <CabecalhoMobileAdmin
+          gatilhoRef={botaoMenuRef}
+          menuAberto={menuMobileAberto}
+          aoAbrirMenu={() => setMenuMobileAberto(true)}
+          currentUser={currentUser}
+          isSuperAdmin={isSuperAdmin}
+          lojaInfo={lojaInfo}
+          onSair={onSair}
+        />
 
         {/* Conteúdo rolável — remonta ao trocar a "Empresa em foco" para refletir a empresa selecionada em todas as telas.
             Padding responsivo: no celular usa p-4 (mais largura útil, sem estourar em telas de 320px);
@@ -7023,796 +5396,6 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   );
 }
 
-// ════════════════════════════════════════════════════════════
-//  Filtro de período + seletor de datas
-// ════════════════════════════════════════════════════════════
-function filtrarPedidosPorPeriodo(orders, periodo, ini, fim) {
-  if (periodo === "tudo") return orders;
-  const [a, b] = intervaloPeriodo(periodo, ini, fim);
-  return orders.filter((o) => {
-    if (!o.createdAtISO) return true;
-    const d = new Date(o.createdAtISO);
-    return d >= a && d <= b;
-  });
-}
-function filtrarPesquisasPorPeriodo(pesquisas, periodo, ini, fim) {
-  if (periodo === "tudo") return pesquisas;
-  const [a, b] = intervaloPeriodo(periodo, ini, fim);
-  return pesquisas.filter((p) => { if (!p.criadoEmISO) return true; const d = new Date(p.criadoEmISO); return d >= a && d <= b; });
-}
-
-
-function SeletorPeriodo({ periodo, setPeriodo, ini, setIni, fim, setFim }) {
-  return <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />;
-}
-
-// `compact` (aditivo, default false) — versão mais enxuta e elegante do card,
-// usada no Dashboard Gerencial (fonte/altura menores). As demais telas seguem
-// idênticas ao passar sem a prop.
-// `cor` (classe Tailwind) sobrepõe a cor do valor em qualquer tema (ex.:
-// status da assinatura no Meu Plano). `escuro` troca o cartão inteiro para o
-// tema escuro/dourado do Caixa (fora do .pp-admin-module) — os dois são
-// independentes: sem nenhum dos dois, o card continua no padrão claro do admin.
-function CardMetrica({ titulo, valor, sub, icon, variacao = null, compact = false, cor = null, escuro = false }) {
-  return (
-    <div className={`flex h-full min-w-0 flex-col rounded-2xl border ${escuro ? "border-white/10 bg-white/[0.04]" : "border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]"} ${compact ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}>
-      <div className="flex items-start justify-between gap-2">
-        <p className={`min-w-0 text-[10.5px] font-semibold uppercase leading-snug tracking-wider ${escuro ? "text-slate-400" : "text-[#667085]"}`}>{titulo}</p>
-        {icon && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm [&>svg]:h-4 [&>svg]:w-4 ${escuro ? "bg-white/10 text-white" : "bg-[#012E46]/[0.07] text-[#012E46]"}`} aria-hidden="true">{icon}</span>}
-      </div>
-      <p className={`mt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums [overflow-wrap:anywhere] ${cor || (escuro ? "text-white" : "text-[#012E46]")}`}>{valor}</p>
-      {variacao != null && (
-        <p className="mt-1 text-[11px] font-semibold" style={{ color: variacao >= 0 ? (escuro ? "#34D399" : "#1F7A3D") : (escuro ? "#F87171" : "#C81E4A") }}>
-          {variacao >= 0 ? "▲ +" : "▼ "}{variacao.toFixed(0)}% em relação ao período anterior
-        </p>
-      )}
-      {sub && <p className={`mt-1 text-[11px] leading-snug ${escuro ? "text-slate-500" : "text-[#667085]"}`}>{sub}</p>}
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Gestão de Acessos Operacionais — libera Pedidos/Cozinha/Bar/Caixa
-//  por usuário (reaproveita ids_acesso; sem tabela nova). Marcador
-//  "op_managed" sinaliza usuário configurado explicitamente.
-// ════════════════════════════════════════════════════════════
-function AcessosOperacionaisAdmin({ users = [], definirAcessos = async () => {} }) {
-  const [busca, setBusca] = useState("");
-  const elegiveis = users.filter((u) => !u.superAdmin);
-  const termo = busca.trim().toLowerCase();
-  const lista = (termo ? elegiveis.filter((u) => `${textoBuscaUsuario(u)} ${u.role}`.toLowerCase().includes(termo)) : elegiveis)
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
-
-  // Aplica um novo conjunto de permissões efetivas, materializando os op_*
-  function aplicar(user, eff) {
-    const base = (user.accessIds || []).filter((id) => id !== "op_managed" && (id === "op_entregas" || !id.startsWith("op_")));
-    const opIds = OP_MODULOS.filter((m) => eff[m.id]).map((m) => m.acesso);
-    definirAcessos(user.id, [...base, "op_managed", ...opIds]);
-  }
-  const setModulo = (user, modId, val) => aplicar(user, { ...acessosOperacionais(user), [modId]: val });
-  const setTotal = (user, val) => aplicar(user, { pedidos: val, cozinha: val, bar: val, caixa: val });
-  function restaurarPadrao(user) {
-    // Remove a configuração operacional → volta ao comportamento legado (acessos do usuário).
-    definirAcessos(user.id, (user.accessIds || []).filter((id) => id !== "op_managed" && (id === "op_entregas" || !id.startsWith("op_"))));
-  }
-
-  return (
-    <main className="space-y-5">
-      <PageHeader icone={<IconPermissoes />} titulo="Acessos Operacionais"
-        descricao="Libere Pedidos, Cozinha, Bar e Caixa para cada usuário. Acesso total libera todos os módulos. Use individual para operadores de um único setor."
-        indicadores={[{ valor: elegiveis.length, rotulo: elegiveis.length === 1 ? "usuário" : "usuários" }]}
-      />
-      <div className={CARTAO_ADMIN}>
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className={CAMPO_BUSCA_ARREDONDADO_XL} />
-        </div>
-        {lista.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
-        <div className="space-y-2">
-          {lista.map((u) => {
-            const eff = acessosOperacionais(u);
-            const admin = !!u.superAdmin || (u.accessIds || []).includes("admin");
-            return (
-              <div key={u.id} className={CARTAO_USUARIO}>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className={AVATAR_USUARIO}>{(u.name || "?").charAt(0)}</span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2"><p className={NOME_USUARIO}>{u.name}</p>{!u.active && <span className={SELO_INATIVO}>Inativo</span>}</div>
-                      <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{u.role || "Operador"}{rotuloAcesso(u) ? ` · ${rotuloAcesso(u)}` : ""}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {admin ? (
-                      <span className={SELO_ACESSO_TOTAL}>⭐ Acesso total (admin)</span>
-                    ) : (<>
-                      <FilterChip size="sm" selected={eff.total} label="Acesso total" onClick={() => setTotal(u, !eff.total)} />
-                      {OP_MODULOS.map((m) => (
-                        <FilterChip key={m.id} size="sm" selected={eff[m.id]} icon={m.ic} label={m.label} onClick={() => setModulo(u, m.id, !eff[m.id])} />
-                      ))}
-                      <button onClick={() => restaurarPadrao(u)} title="Restaurar acesso padrão (legado)" className={BOTAO_PADRAO_LEGADO}>↺ Padrão</button>
-                    </>)}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 Operadores com <b className="font-semibold text-[var(--pp-text-body)]">apenas 1 módulo</b> entram direto nele ao abrir a Operação Mobile; com mais de um, veem a <b className="font-semibold text-[var(--pp-text-body)]">Central Operacional</b>. Usuários nunca configurados aqui seguem os acessos atuais (Cozinha = quem tem "Cozinha"; Caixa = quem tem "Pagamento").</p>
-      </div>
-    </main>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Cardápio QR — configuração por produto (seção 18 do briefing)
-//  Reaproveita campos existentes do produto (visivel_qr, setor_id,
-//  featured_order, ingredients, adicionais, categoria) — sem schema novo.
-// ════════════════════════════════════════════════════════════
-function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdutoQr = async () => {}, irParaProdutos = () => {} }) {
-  const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState("todos"); // todos | qr | foraqr | semsetor
-  const setoresAtivos = setores.filter((s) => s.ativo !== false);
-  const ehBebida = (p) => /bebida|drink|suco/i.test(p.category || "");
-  const termo = busca.trim().toLowerCase();
-  const lista = products
-    .filter((p) => (termo ? `${p.name} ${p.category}`.toLowerCase().includes(termo) : true))
-    .filter((p) => filtro === "todos" ? true : filtro === "qr" ? p.visivelQr !== false : filtro === "foraqr" ? p.visivelQr === false : filtro === "semsetor" ? !p.setorId : true)
-    .sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0) || String(a.name).localeCompare(String(b.name), "pt-BR"));
-  const noQr = products.filter((p) => p.visivelQr !== false).length;
-  const comSetor = products.filter((p) => p.setorId).length;
-  const sugBebidas = products.filter(ehBebida).length;
-  const inp = CAMPO_INPUT_CLS;
-
-  return (
-    <main className="space-y-5">
-      <PageHeader icone={<IconQr />} titulo="Cardápio QR — Configuração"
-        descricao="Defina o que aparece no QR Code da mesa, o setor responsável e a personalização de cada produto. Ingredientes e adicionais são gerenciados em Produtos."
-        indicadores={[
-          { valor: noQr, rotulo: "no QR", tom: "ok" },
-          { valor: comSetor, rotulo: "com setor", tom: "gold" },
-          { valor: sugBebidas, rotulo: "bebidas (sugestão)" },
-        ]}
-        acao={<PrimeButton variante="ghost" onClick={irParaProdutos}>Editar produtos</PrimeButton>}
-      />
-
-      <div className="pp-page-header rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${inp} w-full pl-11`} />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {[["todos", "Todos"], ["qr", "No QR"], ["foraqr", "Fora do QR"], ["semsetor", "Sem setor"]].map(([k, l]) => (
-              <FilterChip key={k} size="sm" selected={filtro === k} label={l} onClick={() => setFiltro(k)} />
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          {lista.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum produto encontrado.</p>}
-          {lista.map((p) => {
-            const noQrP = p.visivelQr !== false;
-            const removivel = (p.ingredients || []).length > 0;
-            const temExtras = (p.adicionais || []).length > 0;
-            return (
-              <div key={p.id} className={`rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${noQrP ? "" : "opacity-60"}`}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[var(--pp-text)]">{p.name}</p>
-                      <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {removivel && <span className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[9px] font-semibold text-[#012E46]">remove ingredientes</span>}
-                        {temExtras && <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[9px] font-semibold text-[#3F6420]">adicionais</span>}
-                        {ehBebida(p) && <span className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[var(--pp-destaque-soft)] px-2 py-0.5 text-[9px] font-semibold text-[#F38525]">sugestão bebida</span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <select value={p.setorId ?? ""} onChange={(e) => salvarProdutoQr(p.id, { setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
-                      <option value="">Sem setor</option>
-                      {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-                    </select>
-                    <button onClick={() => salvarProdutoQr(p.id, { visivelQr: !noQrP })}
-                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${noQrP ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}>
-                      {noQrP ? "✓ No QR" : "Fora do QR"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 "Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-[var(--pp-text-body)]">Produtos</b>.</p>
-      </div>
-    </main>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Relatórios de vendas — filtros + exportação (Excel/PDF/imprimir)
-// ════════════════════════════════════════════════════════════
-// Limite de erro por seção: um crash em uma tela do admin mostra um aviso contido
-// (com a mensagem do erro) em vez de derrubar o app inteiro (tela preta).
-class SecaoErrorBoundary extends React.Component {
-  constructor(p) { super(p); this.state = { erro: null }; }
-  static getDerivedStateFromError(erro) { return { erro }; }
-  componentDidCatch(erro, info) { console.error("Erro ao renderizar a seção do admin:", erro, info); }
-  render() {
-    if (this.state.erro) {
-      return (
-        <div className="rounded-[2rem] border border-red-400/25 bg-red-500/[0.06] p-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/15 text-2xl">⚠️</div>
-          <h2 className="page-title text-lg font-semibold text-white">Não foi possível abrir esta tela</h2>
-          <p className="mt-2 text-sm text-slate-300">Ocorreu um erro ao carregar esta seção. Tente novamente; se persistir, avise o suporte.</p>
-          <p className="mt-2 break-words text-xs text-red-300/80">{String(this.state.erro?.message || this.state.erro)}</p>
-          <button onClick={() => this.setState({ erro: null })} className="mt-4 rounded-2xl bg-gold-400 px-5 py-2.5 text-sm font-semibold text-blue-950 hover:bg-gold-300">Tentar novamente</button>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
-// ── Relatório de clientes ─────────────────────────────────────
-const COR_STATUS_CLIENTE = { novo: "#012E46", recorrente: "#2F9E52", recuperado: "#2A6F92", ativo: "#5591B0", risco: "#F38525", inativo: "#C81E4A", semDados: "#667085" };
-const COLUNAS_CLIENTES = [
-  ["cliente", "Cliente"], ["pedidosPeriodo", "Pedidos"], ["faturamentoPeriodo", "No período"], ["ticketPeriodo", "Ticket"],
-  ["faturamentoTotal", "Histórico"], ["diasSemComprar", "Sem comprar"], ["status", "Status"], ["classificacao", "Classe"],
-];
-
-function RelatorioClientes({ orders, products, filtrados, periodo, ini, fim, lojaInfo }) {
-  const [busca, setBusca] = useState("");
-  const [ordenacao, setOrdenacao] = useState({ campo: "faturamentoPeriodo", dir: "desc" });
-  const [fStatus, setFStatus] = useState("todos");
-  const [fClasse, setFClasse] = useState("todas");
-  const [fCanal, setFCanal] = useState("todos");
-  const [fForma, setFForma] = useState("todas");
-  const [fGastoMin, setFGastoMin] = useState("");
-  const [fGastoMax, setFGastoMax] = useState("");
-  const [fTicketMin, setFTicketMin] = useState("");
-  const [fTicketMax, setFTicketMax] = useState("");
-  const [fPedidosMin, setFPedidosMin] = useState("");
-  const [fDiasMin, setFDiasMin] = useState("");
-  const [mostrarFiltros, setMostrarFiltros] = useState(false);
-  const [pagina, setPagina] = useState(1);
-  const [perfil, setPerfil] = useState(null);
-  const [toast, setToast] = useState({ texto: "", tipo: "success" });
-  const [carregandoAcao, setCarregandoAcao] = useState(null);
-  const [pedidoVisualizar, setPedidoVisualizar] = useState(null);
-  const [cupomSel, setCupomSel] = useState(null);
-  const POR_PAGINA = 10;
-
-  const custoPorNome = Object.fromEntries(products.map((p) => [p.name, Number(p.cost) || 0]));
-  const mapaProd = mapaDeProdutos(products);
-  const chaveDe = (o) => o.customer || o.clienteTelefone;
-  const historico = orders.reduce((m, o) => {
-    const chave = chaveDe(o);
-    if (o.status === "cancelled" || !chave) return m;
-    if (!m[chave]) m[chave] = { telefone: null, pedidos: [] };
-    m[chave].pedidos.push(o);
-    if (!m[chave].telefone && o.clienteTelefone) m[chave].telefone = o.clienteTelefone;
-    return m;
-  }, {});
-  const agora = Date.now();
-  const topo = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-
-  function analisar(chave) {
-    const hist = historico[chave];
-    const pagos = hist.pedidos.filter((o) => o.paymentStatus === "paid");
-    const datas = hist.pedidos.map((o) => (o.createdAtISO ? new Date(o.createdAtISO) : null)).filter(Boolean).sort((a, b) => a - b);
-    const primeira = datas[0] || null;
-    const ultima = datas[datas.length - 1] || null;
-    const penultima = datas.length >= 2 ? datas[datas.length - 2] : null;
-    const faturamentoTotal = pagos.reduce((s, o) => s + totalComTaxa(o), 0);
-    const contagem = { produto: {}, categoria: {}, hora: {}, forma: {}, mesa: {}, canal: {}, pares: {} };
-    const somar = (grupo, k, n = 1) => { contagem[grupo][k] = (contagem[grupo][k] || 0) + n; };
-    pagos.forEach((o) => {
-      o.items.forEach((it) => { somar("produto", it.name, it.quantity); somar("categoria", mapaProd.get(it.name)?.categoria || "Outros", it.quantity); });
-      if (o.createdAtISO) somar("hora", new Date(o.createdAtISO).getHours());
-      somar("forma", o.pagamentoForma || "Não informado");
-      if (o.table) somar("mesa", o.table);
-      somar("canal", canalDoPedido(o));
-      const nomes = Array.from(new Set(o.items.map((it) => it.name))).sort();
-      for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) somar("pares", `${nomes[i]} + ${nomes[j]}`);
-    });
-    const horaTop = topo(contagem.hora);
-    const permanencias = pagos.map((o) => minutosEntreISO(o.createdAtISO, o.updatedAtISO)).filter((v) => v != null);
-    const diasVida = primeira ? Math.max(1, (agora - primeira.getTime()) / 864e5) : null;
-    return {
-      telefone: hist.telefone, totalPedidosVida: hist.pedidos.length, primeira, ultima, penultima,
-      diasSemComprar: ultima ? Math.floor((agora - ultima.getTime()) / 864e5) : null,
-      faturamentoTotal, ticketMedioVida: pagos.length ? faturamentoTotal / pagos.length : 0,
-      maiorCompra: pagos.length ? Math.max(...pagos.map((o) => totalComTaxa(o))) : 0,
-      lucroGerado: margemDosPedidos(pagos, mapaProd).margem ?? 0,
-      frequenciaMensal: diasVida && hist.pedidos.length > 1 ? hist.pedidos.length / (diasVida / 30) : null,
-      parFavorito: topo(contagem.pares), produtoFavorito: topo(contagem.produto), categoriaFavorita: topo(contagem.categoria),
-      horarioPreferido: horaTop != null ? `${String(horaTop).padStart(2, "0")}h` : null,
-      formaPagamentoFavorita: topo(contagem.forma), mesaFavorita: topo(contagem.mesa),
-      canalPredominante: topo(contagem.canal) || "—",
-      tempoMedioPermanencia: mediaDe(permanencias),
-      ultimosPedidos: [...hist.pedidos].sort((x, y) => new Date(y.createdAtISO || 0) - new Date(x.createdAtISO || 0)).slice(0, 50)
-        .map((o) => ({ id: o.id, quando: o.createdAtISO ? new Date(o.createdAtISO) : null, valor: totalComTaxa(o), status: o.status, pago: o.paymentStatus === "paid", pedidoObj: o })),
-    };
-  }
-
-  const resumirPorCliente = (lista) => lista.reduce((m, o) => {
-    const chave = chaveDe(o);
-    if (o.status === "cancelled" || !chave) return m;
-    if (!m[chave]) m[chave] = { pedidos: 0, pagos: 0, faturamento: 0, ultimo: null };
-    m[chave].pedidos += 1;
-    if (o.paymentStatus === "paid") { m[chave].pagos += 1; m[chave].faturamento += totalComTaxa(o); }
-    const d = o.createdAtISO ? new Date(o.createdAtISO) : null;
-    if (d && (!m[chave].ultimo || d > m[chave].ultimo)) m[chave].ultimo = d;
-    return m;
-  }, {});
-  const noPeriodo = resumirPorCliente(filtrados);
-  const antes = resumirPorCliente(pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)));
-  const [inicioP, fimP] = intervaloPeriodo(periodo, ini, fim);
-  const dentro = (d) => d && inicioP.getTime() > 0 && d >= inicioP && d <= fimP;
-
-  function statusDe(c) {
-    if (dentro(c.primeira)) return "novo";
-    if (c.diasSemComprar == null) return "semDados";
-    if (c.totalPedidosVida >= 2 && c.penultima && dentro(c.ultima) && (c.ultima - c.penultima) / 864e5 > 30) return "recuperado";
-    if (c.diasSemComprar > 30) return "inativo";
-    if (c.diasSemComprar > 15) return "risco";
-    return c.totalPedidosVida > 1 ? "recorrente" : "ativo";
-  }
-
-  const base = Object.entries(noPeriodo).map(([cliente, p]) => ({
-    cliente, pedidosPeriodo: p.pedidos, faturamentoPeriodo: p.faturamento, ticketPeriodo: p.pagos ? p.faturamento / p.pagos : 0,
-    ultimaCompraPeriodo: p.ultimo, ...analisar(cliente),
-  }));
-  const porValor = [...base].sort((a, b) => b.faturamentoTotal - a.faturamentoTotal);
-  const classeDe = Object.fromEntries(porValor.map((c, i) => {
-    const posicao = (i + 1) / porValor.length;
-    return [c.cliente, posicao <= 0.1 ? "vip" : posicao <= 0.3 ? "ouro" : posicao <= 0.6 ? "prata" : "bronze"];
-  }));
-  const maiorHistorico = porValor[0]?.faturamentoTotal || 0;
-  const resumo = resumoVendas(filtrados, products);
-  function pontuar(c) {
-    if (!c.totalPedidosVida || c.diasSemComprar == null) return null;
-    const recencia = c.diasSemComprar <= 7 ? 25 : c.diasSemComprar >= 60 ? 0 : Math.round(25 * (1 - (c.diasSemComprar - 7) / 53));
-    const frequencia = Math.min(25, c.totalPedidosVida * 5);
-    const ticket = resumo.ticket > 0 ? Math.min(25, Math.round((c.ticketMedioVida / resumo.ticket) * 12.5)) : 0;
-    const valor = maiorHistorico > 0 ? Math.min(25, Math.round((c.faturamentoTotal / maiorHistorico) * 25)) : 0;
-    return Math.max(0, Math.min(100, recencia + frequencia + ticket + valor));
-  }
-  const ranking = base.map((c) => {
-    const ant = antes[c.cliente] || null;
-    const status = statusDe(c);
-    const score = pontuar(c);
-    const scoreClassificacao = score == null ? null : status === "inativo" || score < 20 ? "Inativo" : score >= 80 ? "VIP" : score >= 60 ? "Frequente" : score >= 40 ? "Em crescimento" : "Em risco";
-    return {
-      ...c, status, score, scoreClassificacao, classificacao: classeDe[c.cliente], frequente: c.pedidosPeriodo >= 3,
-      ticketAnterior: ant?.pagos ? ant.faturamento / ant.pagos : null,
-      variacaoFaturamento: ant ? variacaoPct(c.faturamentoPeriodo, ant.faturamento) : null,
-      variacaoPedidos: ant ? c.pedidosPeriodo - ant.pedidos : null,
-    };
-  });
-
-  const pagosIdent = resumo.pagos.filter(chaveDe);
-  const fatIdent = pagosIdent.reduce((s, o) => s + totalComTaxa(o), 0);
-  const recorrentes = ranking.filter((c) => c.totalPedidosVida > 1);
-  const intervalos = recorrentes.filter((c) => c.primeira && c.ultima).map((c) => (c.ultima - c.primeira) / 864e5 / (c.totalPedidosVida - 1));
-  const topoConc = concentracao(ranking.map((c) => c.faturamentoPeriodo));
-  const contar = (f) => ranking.filter(f).length;
-  const faixa = (rotulo, f) => ({ rotulo, valor: contar(f) });
-
-  const maisValiosos = [...ranking].sort((a, b) => b.faturamentoPeriodo - a.faturamentoPeriodo).filter((c) => c.faturamentoPeriodo > 0).slice(0, 8);
-  const acoes = [
-    { id: "vip", titulo: "VIP sem comprar há 30+ dias", acao: "Contato pessoal e oferta de volta.", lista: ranking.filter((c) => c.classificacao === "vip" && c.diasSemComprar > 30) },
-    { id: "inativo", titulo: "Sem retorno há 30+ dias", acao: "Enviar oferta de reativação.", lista: ranking.filter((c) => c.diasSemComprar > 30 && c.classificacao !== "vip") },
-    { id: "risco", titulo: "Em risco (16 a 30 dias)", acao: "Lembrar antes que esfrie.", lista: ranking.filter((c) => c.status === "risco") },
-    { id: "ticket", titulo: "Ticket caiu mais de 30%", acao: "Sugerir combo ou adicional.", lista: ranking.filter((c) => c.ticketAnterior != null && c.ticketPeriodo < c.ticketAnterior * 0.7) },
-    { id: "uma", titulo: "Compraram uma única vez", acao: "Incentivar a segunda visita.", lista: ranking.filter((c) => c.totalPedidosVida === 1 && c.status !== "inativo") },
-  ].filter((g) => g.lista.length);
-
-  const canais = Array.from(new Set(ranking.map((c) => c.canalPredominante))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const formas = Array.from(new Set(ranking.map((c) => c.formaPagamentoFavorita).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const termo = busca.trim().toLowerCase();
-  const numero = (v) => Number(String(v).replace(",", "."));
-  // Pedidos de cada cliente (pelo telefone) para a busca achar por Pedido Nº, pix, externo…
-  const pedidosPorTelefone = {};
-  for (const o of orders) { const d = String(o.clienteTelefone || "").replace(/\D/g, ""); if (d) (pedidosPorTelefone[d] = pedidosPorTelefone[d] || []).push(o); }
-  const filtradosRanking = ranking.filter((c) => {
-    if (termo && !itemCombinaBusca(busca, [c.cliente, c.telefone, String(c.telefone || "").replace(/\D/g, ""), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao], c.pedidos || pedidosPorTelefone[String(c.telefone || "").replace(/\D/g, "")] || [])) return false;
-    if (fStatus !== "todos" && c.status !== fStatus) return false;
-    if (fClasse !== "todas" && c.classificacao !== fClasse) return false;
-    if (fCanal !== "todos" && c.canalPredominante !== fCanal) return false;
-    if (fForma !== "todas" && c.formaPagamentoFavorita !== fForma) return false;
-    if (fGastoMin && c.faturamentoTotal < numero(fGastoMin)) return false;
-    if (fGastoMax && c.faturamentoTotal > numero(fGastoMax)) return false;
-    if (fTicketMin && c.ticketPeriodo < numero(fTicketMin)) return false;
-    if (fTicketMax && c.ticketPeriodo > numero(fTicketMax)) return false;
-    if (fPedidosMin && c.pedidosPeriodo < Number(fPedidosMin)) return false;
-    if (fDiasMin && (c.diasSemComprar == null || c.diasSemComprar < Number(fDiasMin))) return false;
-    return true;
-  });
-  const ordenados = [...filtradosRanking].sort((x, y) => {
-    const dir = ordenacao.dir === "asc" ? 1 : -1;
-    const campo = ordenacao.campo;
-    if (campo === "cliente" || campo === "status" || campo === "classificacao") return dir * String(x[campo] ?? "").localeCompare(String(y[campo] ?? ""), "pt-BR");
-    return dir * ((x[campo] ?? 0) - (y[campo] ?? 0));
-  });
-  const totalPaginas = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const visiveis = ordenados.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
-  useEffect(() => { setPagina(1); }, [periodo, ini, fim, busca, fStatus, fClasse, fCanal, fForma, fGastoMin, fGastoMax, fTicketMin, fTicketMax, fPedidosMin, fDiasMin, ordenacao]);
-
-  const filtrosAtivos = fStatus !== "todos" || fClasse !== "todas" || fCanal !== "todos" || fForma !== "todas"
-    || !!fGastoMin || !!fGastoMax || !!fTicketMin || !!fTicketMax || !!fPedidosMin || !!fDiasMin;
-  function limparFiltros() {
-    setFStatus("todos"); setFClasse("todas"); setFCanal("todos"); setFForma("todas");
-    setFGastoMin(""); setFGastoMax(""); setFTicketMin(""); setFTicketMax(""); setFPedidosMin(""); setFDiasMin("");
-  }
-  const ordenarPor = (campo) => setOrdenacao((o) => (o.campo === campo ? { campo, dir: o.dir === "desc" ? "asc" : "desc" } : { campo, dir: "desc" }));
-  const abrirPorNome = (nome) => setPerfil(ranking.find((c) => c.cliente === nome) || null);
-
-  // Telefone válido = DDD + número (10 ou 11 dígitos).
-  const telefoneValido = (telefone) => {
-    const digitos = String(telefone || "").replace(/\D/g, "");
-    return digitos.length >= 10 && digitos.length <= 11 ? digitos : null;
-  };
-  function avisar(texto, tipo = "success") {
-    setToast({ texto, tipo });
-    setTimeout(() => setToast({ texto: "", tipo: "success" }), 2000);
-  }
-  async function copiar(chaveAcao, texto, sucesso) {
-    setCarregandoAcao(chaveAcao);
-    try { await navigator.clipboard.writeText(texto); avisar(sucesso); }
-    catch { avisar("Não foi possível copiar.", "error"); }
-    finally { setCarregandoAcao(null); }
-  }
-  function copiarTelefone(c) {
-    if (!telefoneValido(c.telefone)) { avisar("Cliente sem telefone válido cadastrado.", "error"); return; }
-    copiar(`telefone:${c.cliente}`, c.telefone, "Telefone copiado.");
-  }
-  function copiarCadastro(c) {
-    copiar(`cadastro:${c.cliente}`, [
-      `Nome: ${c.cliente}`, `Telefone: ${c.telefone || "—"}`, `Total de pedidos: ${c.totalPedidosVida}`,
-      `Faturamento: ${formatCurrency(c.faturamentoTotal)}`, `Ticket médio: ${formatCurrency(c.ticketMedioVida)}`,
-      `Última compra: ${c.ultima ? c.ultima.toLocaleDateString("pt-BR") : "—"}`, `Status: ${CLIENTE_STATUS[c.status]?.label || c.status}`,
-    ].join("\n"), "Cadastro copiado.");
-  }
-  function abrirWhatsApp(c) {
-    const digitos = telefoneValido(c.telefone);
-    if (!digitos) { avisar("Cliente sem telefone válido cadastrado.", "error"); return; }
-    window.open(`https://wa.me/55${digitos}?text=${encodeURIComponent(`Olá, ${c.cliente}. Tudo bem? Estamos entrando em contato pelo Pedido Prime.`)}`, "_blank");
-  }
-  function exportarHistorico(c) {
-    if (!c.ultimosPedidos?.length) { avisar("Este cliente não tem pedidos para exportar.", "error"); return; }
-    baixarCsv(`historico-${c.cliente.replace(/[^a-z0-9]+/gi, "-")}.csv`,
-      ["Cupom", "Data", "Valor", "Status", "Mesa/Canal", "Itens", "Forma de pagamento"],
-      c.ultimosPedidos.map((p) => [p.id, p.quando ? p.quando.toLocaleString("pt-BR") : "", Number(p.valor.toFixed(2)), statusMap[p.status]?.label || p.status,
-        p.pedidoObj?.table || "Balcão", p.pedidoObj?.items?.reduce((s, it) => s + it.quantity, 0) || 0, p.pedidoObj?.pagamentoForma || ""]));
-    avisar("Histórico exportado.");
-  }
-  function exportarClientes() {
-    baixarCsv(`relatorio-clientes-${periodo}.csv`,
-      ["Cliente", "Telefone", "Pedidos no período", "Faturamento no período", "Pedidos na vida", "Faturamento histórico", "Ticket médio", "Margem estimada", "Primeira compra", "Última compra", "Status", "Classificação", "Canal", "Forma de pagamento"],
-      ordenados.map((c) => [c.cliente, c.telefone || "", c.pedidosPeriodo, Number(c.faturamentoPeriodo.toFixed(2)), c.totalPedidosVida, Number(c.faturamentoTotal.toFixed(2)), Number(c.ticketMedioVida.toFixed(2)), Number(c.lucroGerado.toFixed(2)),
-        c.primeira ? c.primeira.toLocaleDateString("pt-BR") : "", c.ultima ? c.ultima.toLocaleDateString("pt-BR") : "", CLIENTE_STATUS[c.status]?.label || c.status, CLIENTE_TIER[c.classificacao]?.label || "", c.canalPredominante, c.formaPagamentoFavorita || ""]));
-  }
-  const botoesDoCliente = (c) => {
-    const temTelefone = !!telefoneValido(c.telefone);
-    const semTelefone = "Sem telefone válido cadastrado";
-    return (
-      <div className="flex shrink-0 items-center gap-1.5">
-        <IconAcaoCliente icone={<Eye className="h-4 w-4" />} label="Ver perfil" onClick={() => setPerfil(c)} />
-        <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={temTelefone ? "Enviar WhatsApp" : semTelefone} disabled={!temTelefone} onClick={() => abrirWhatsApp(c)} />
-        <IconAcaoCliente icone={<Phone className="h-4 w-4" />} label={temTelefone ? "Copiar telefone" : semTelefone} disabled={!temTelefone} carregando={carregandoAcao === `telefone:${c.cliente}`} onClick={() => copiarTelefone(c)} />
-        <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label="Copiar cadastro" carregando={carregandoAcao === `cadastro:${c.cliente}`} onClick={() => copiarCadastro(c)} />
-      </div>
-    );
-  };
-  const diasTexto = (c) => (c.diasSemComprar == null ? "—" : c.diasSemComprar === 0 ? "hoje" : `${c.diasSemComprar} dia(s)`);
-  const contagemClientes = (v) => `${v} cliente(s)`;
-  const filtroTexto = (rotulo, valor, definir, dica, modo = "decimal") => (
-    <div><label className={ROTULO_FILTRO}>{rotulo}</label><input value={valor} onChange={(e) => definir(e.target.value.replace(modo === "decimal" ? /[^\d.,]/g : /[^\d]/g, ""))} placeholder={dica} inputMode={modo} className={CAMPO_FILTRO} aria-label={rotulo} /></div>
-  );
-  const filtroLista = (rotulo, valor, definir, opcoes) => (
-    <div><label className={ROTULO_FILTRO}>{rotulo}</label><DropdownSelect ariaLabel={rotulo} valor={valor} onSelecionar={definir} className={`${CAMPO_FILTRO} flex items-center justify-between text-left`} opcoes={opcoes} /></div>
-  );
-
-  return (
-    <div className="space-y-3">
-      <BarraDeAcoes>
-        <BotaoAcao icone={Download} onClick={exportarClientes} disabled={!ordenados.length}>Exportar CSV</BotaoAcao>
-      </BarraDeAcoes>
-      {toast.texto && (
-        <div role="status" aria-live="polite" className="pp-anim-fade fixed bottom-5 left-1/2 z-[200] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-xl border bg-white px-4 py-3 text-xs font-semibold shadow-[0_12px_32px_rgba(13,27,42,0.16)]"
-          style={{ borderColor: toast.tipo === "error" ? "#C81E4A" : "#2F9E52", color: toast.tipo === "error" ? "#C81E4A" : "#1F7A3D" }}>
-          {toast.texto}
-        </div>
-      )}
-
-      <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Clientes identificados" valor={ranking.length.toLocaleString("pt-BR")} icone={Users} detalhe="Com nome ou telefone no pedido" />
-        <Indicador rotulo="Clientes novos" valor={periodo === "tudo" ? "—" : contar((c) => c.status === "novo")} icone={UserPlus} detalhe={periodo === "tudo" ? "Escolha um período" : "Primeira compra no período"} />
-        <Indicador rotulo="Fidelização" valor={ranking.length ? `${Math.round((recorrentes.length / ranking.length) * 100)}%` : "—"} icone={Repeat} detalhe={`${recorrentes.length} compraram mais de uma vez`} />
-        <Indicador rotulo="Valor médio por cliente" valor={ranking.length ? formatCurrency(ranking.reduce((s, c) => s + c.faturamentoTotal, 0) / ranking.length) : "—"} icone={Wallet} detalhe="Histórico completo" />
-        <Indicador rotulo="Intervalo entre compras" valor={intervalos.length ? `${Math.round(mediana(intervalos))} dia(s)` : "—"} icone={Clock} detalhe="Mediana de quem voltou" />
-        <Indicador rotulo="Concentração" valor={topoConc ? `${Math.round(topoConc.participacao)}%` : "—"} icone={Crown} detalhe={topoConc ? `das vendas vêm de ${topoConc.clientes} cliente(s) (top 20%)` : "Sem vendas identificadas"} />
-      </GradeIndicadores>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Vendas com cliente identificado" descricao="Quanto do faturamento dá para acompanhar">
-          <Composicao vazio="Nenhuma venda no período."
-            partes={[
-              { rotulo: "Identificadas", valor: fatIdent, cor: "#012E46", detalhe: `${pagosIdent.length} pedido(s)` },
-              { rotulo: "Sem identificação", valor: Math.max(0, resumo.faturamento - fatIdent), cor: "#F38525", detalhe: `${resumo.qtdPagos - pagosIdent.length} pedido(s) · peça nome ou telefone no fechamento` },
-            ]} />
-        </Cartao>
-        <Cartao titulo="Situação da base" descricao="Clientes que compraram no período">
-          <Composicao formatar={contagemClientes} vazio="Sem clientes identificados."
-            partes={["novo", "recorrente", "recuperado", "ativo", "risco", "inativo", "semDados"].map((s) => ({
-              rotulo: s === "semDados" ? "Sem data" : CLIENTE_STATUS[s].label, valor: contar((c) => c.status === s), cor: COR_STATUS_CLIENTE[s],
-            })).filter((p) => p.valor > 0)} />
-        </Cartao>
-        <Cartao titulo="Frequência de compra" descricao="Pedidos de cada cliente em todo o histórico">
-          <GraficoColunas formatar={contagemClientes} formatarEixo={(v) => v} destacarMaior={false} rotuloMaior="Mais comum"
-            dados={[faixa("1", (c) => c.totalPedidosVida === 1), faixa("2–4", (c) => c.totalPedidosVida >= 2 && c.totalPedidosVida <= 4), faixa("5–10", (c) => c.totalPedidosVida >= 5 && c.totalPedidosVida <= 10), faixa("11+", (c) => c.totalPedidosVida > 10)]} />
-        </Cartao>
-        <Cartao titulo="Faixa de ticket" descricao="Ticket médio de cada cliente (R$)">
-          <GraficoColunas formatar={contagemClientes} formatarEixo={(v) => v} destacarMaior={false} rotuloMaior="Mais comum"
-            dados={[faixa("até 30", (c) => c.ticketMedioVida > 0 && c.ticketMedioVida <= 30), faixa("30–70", (c) => c.ticketMedioVida > 30 && c.ticketMedioVida <= 70), faixa("70–150", (c) => c.ticketMedioVida > 70 && c.ticketMedioVida <= 150), faixa("150+", (c) => c.ticketMedioVida > 150)]} />
-        </Cartao>
-        <Cartao titulo="Clientes que mais compraram" descricao="No período · toque para abrir o perfil">
-          <Ranking vazio="Sem clientes identificados no período." aoClicar={(i) => abrirPorNome(i.chave)}
-            itens={maisValiosos.map((c) => ({ chave: c.cliente, rotulo: c.cliente, valor: c.faturamentoPeriodo, detalhe: `${c.pedidosPeriodo} pedido(s)${c.produtoFavorito ? ` · prefere ${c.produtoFavorito}` : ""}` }))} />
-        </Cartao>
-        <Cartao titulo="Ações sugeridas" descricao="Quem procurar e por quê">
-          {acoes.length === 0 ? <Vazio titulo="Nenhuma ação pendente." dica="Sem clientes em risco no período." /> : (
-            <ul className="space-y-2">
-              {acoes.map((g) => (
-                <li key={g.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                  <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold text-[#012E46]"><span>{g.titulo}</span><span>{g.lista.length}</span></p>
-                  <p className="text-xs text-[var(--pp-text-muted)]">{g.acao}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {g.lista.slice(0, 4).map((c) => (
-                      <button key={c.cliente} type="button" onClick={() => setPerfil(c)} className="max-w-full truncate rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
-                    ))}
-                    {g.lista.length > 4 && <span className="self-center text-[11px] text-[var(--pp-text-muted)]">+{g.lista.length - 4}</span>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Cartao>
-      </div>
-
-      <Cartao titulo="Todos os clientes" descricao={`${ordenados.length} cliente(s) identificado(s) no período`}>
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, telefone, Pedido Nº, pix, externo…" aria-label="Buscar cliente" className={`${CAMPO_FILTRO} min-w-0 flex-1`} />
-          <BotaoAcao icone={SlidersHorizontal} ativo={mostrarFiltros || filtrosAtivos} aria-expanded={mostrarFiltros} onClick={() => setMostrarFiltros((v) => !v)}>Filtros{filtrosAtivos ? " •" : ""}</BotaoAcao>
-        </div>
-        {mostrarFiltros && (
-          <div className="pp-anim-fade mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {filtroLista("Status", fStatus, setFStatus, [{ valor: "todos", rotulo: "Todos" }, ...Object.keys(CLIENTE_STATUS).map((s) => ({ valor: s, rotulo: CLIENTE_STATUS[s].label }))])}
-            {filtroLista("Classificação", fClasse, setFClasse, [{ valor: "todas", rotulo: "Todas" }, ...Object.keys(CLIENTE_TIER).map((s) => ({ valor: s, rotulo: CLIENTE_TIER[s].label }))])}
-            {filtroLista("Canal", fCanal, setFCanal, [{ valor: "todos", rotulo: "Todos" }, ...canais.map((c) => ({ valor: c, rotulo: c }))])}
-            {filtroLista("Forma de pagamento", fForma, setFForma, [{ valor: "todas", rotulo: "Todas" }, ...formas.map((c) => ({ valor: c, rotulo: c }))])}
-            {filtroTexto("Gasto mínimo", fGastoMin, setFGastoMin, "R$ 0")}
-            {filtroTexto("Gasto máximo", fGastoMax, setFGastoMax, "R$ 999")}
-            {filtroTexto("Ticket mínimo", fTicketMin, setFTicketMin, "R$ 0")}
-            {filtroTexto("Ticket máximo", fTicketMax, setFTicketMax, "R$ 999")}
-            {filtroTexto("Pedidos (mín.)", fPedidosMin, setFPedidosMin, "0", "numeric")}
-            {filtroTexto("Dias sem comprar (mín.)", fDiasMin, setFDiasMin, "0", "numeric")}
-            {filtrosAtivos && <button type="button" onClick={limparFiltros} className="col-span-2 text-left text-xs font-semibold text-[#012E46] underline lg:col-span-4">Limpar filtros</button>}
-          </div>
-        )}
-
-        {visiveis.length === 0 ? (
-          <Vazio titulo={ranking.length ? "Nenhum cliente encontrado." : "Nenhum cliente identificado no período."} dica={ranking.length ? "Ajuste a busca ou os filtros." : undefined} />
-        ) : (
-          <>
-            <label className="mb-2 block xl:hidden">
-              <span className={ROTULO_FILTRO}>Ordenar por</span>
-              <select value={ordenacao.campo} onChange={(e) => setOrdenacao({ campo: e.target.value, dir: ["cliente", "status", "classificacao"].includes(e.target.value) ? "asc" : "desc" })} className={CAMPO_FILTRO}>
-                {COLUNAS_CLIENTES.map(([campo, rotulo]) => <option key={campo} value={campo}>{rotulo}</option>)}
-              </select>
-            </label>
-            <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
-              {visiveis.map((c) => (
-                <li key={c.cliente} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <button type="button" onClick={() => setPerfil(c)} className="text-left text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{c.cliente}</button>
-                      <p className="text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "Sem telefone"}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></div>
-                  </div>
-                  <dl className="my-2 grid grid-cols-3 gap-2">
-                    <Dado rotulo="No período">{formatCurrency(c.faturamentoPeriodo)}</Dado>
-                    <Dado rotulo="Pedidos">{c.pedidosPeriodo}</Dado>
-                    <Dado rotulo="Última">{diasTexto(c)}</Dado>
-                  </dl>
-                  {botoesDoCliente(c)}
-                </li>
-              ))}
-            </ul>
-            <table className="hidden w-full border-collapse text-[13px] xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
-                <tr>
-                  {COLUNAS_CLIENTES.map(([campo, rotulo]) => (
-                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
-                      <button type="button" onClick={() => ordenarPor(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : ""}</button>
-                    </th>
-                  ))}
-                  <th className="border-b border-[var(--pp-border)] px-2 py-2 text-left">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {visiveis.map((c) => (
-                  <tr key={c.cliente} onClick={() => setPerfil(c)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
-                    <td className="px-2 py-2"><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
-                    <td className="px-2 py-2 text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
-                    <td className="px-2 py-2 font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
-                    <td className="px-2 py-2 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
-                    <td className="px-2 py-2 text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
-                    <td className="px-2 py-2 text-[var(--pp-text-muted)]">{diasTexto(c)}</td>
-                    <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
-                    <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
-                    <td className="px-2 py-2">{botoesDoCliente(c)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-        <Paginador pagina={paginaAtual} total={ordenados.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="cliente(s)" />
-      </Cartao>
-
-      {perfil && (
-        <ClientePerfilPainel cliente={perfil} onFechar={() => setPerfil(null)}
-          onWhatsApp={abrirWhatsApp} onCopiarTelefone={copiarTelefone}
-          onAbrirCupom={setPedidoVisualizar} onExportarHistorico={exportarHistorico} />
-      )}
-      {pedidoVisualizar && (
-        <ModalVisualizarCupom pedido={pedidoVisualizar} lojaInfo={lojaInfo} custoPorNome={custoPorNome}
-          onFechar={() => setPedidoVisualizar(null)}
-          onReimprimir={() => { setCupomSel(pedidoVisualizar); setPedidoVisualizar(null); }}
-          onEnviar={() => { setCupomSel(pedidoVisualizar); setPedidoVisualizar(null); }} />
-      )}
-      {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} />}
-    </div>
-  );
-}
-
-// ── Relatórios: cabeçalho, período e abas ─────────────────────
-const ROTULOS_PERIODO = { hoje: "Hoje", ontem: "Ontem", "7": "Últimos 7 dias", "15": "Últimos 15 dias", "30": "Últimos 30 dias", mes: "Este mês", tudo: "Todo o período" };
-const DESCRICAO_RELATORIO = {
-  geral: "Resultado do período: quanto, quando e por onde você vende.",
-  vendas: "Produtos, categorias e combinações que mais faturam.",
-  canais: "Quanto cada canal representa nos pedidos, com o período anterior.",
-  quilo: "Quilos, pratos e horário de pico do buffet.",
-  cupom: "Cada venda paga: valores, tempos e itens.",
-  estoque: "Situação, reposição e dinheiro parado em estoque.",
-  clientes: "Quem compra, com que frequência e quem procurar.",
-  permanencia: "Quanto tempo cada atendimento leva até o pagamento.",
-  satisfacao: "Notas, NPS e comentários da pesquisa.",
-};
-
-function AtalhoRelatorio({ icone: Icone, titulo, texto, onClick }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="flex min-w-0 items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/10 text-[#012E46]"><Icone className="h-4 w-4" aria-hidden="true" /></span>
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-[#012E46]">{titulo}</span>
-        <span className="block text-[11px] leading-snug text-[var(--pp-text-muted)]">{texto}</span>
-      </span>
-    </button>
-  );
-}
-
-/** Alterna entre as duas visões de uma aba de relatório. */
-function AlternarVisao({ rotulo, valor, onMudar, opcoes }) {
-  return (
-    <div role="group" aria-label={rotulo} className="pp-filter-panel flex flex-wrap gap-2">
-      {opcoes.map(([id, texto]) => <FilterChip key={id} size="sm" selected={valor === id} label={texto} onClick={() => onMudar(id)} />)}
-    </div>
-  );
-}
-
-function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMesas = () => {}, irParaProdutos = () => {}, currentUser = null, aba: abaProp = "geral", onAbaChange = () => {}, vendePorPeso = false }) {
-  const [periodo, setPeriodo] = useState("7");
-  const [ini, setIni] = useState("");
-  const [fim, setFim] = useState("");
-  // Controlado pelo App (Microgate 03) — fonte única de verdade é o estado
-  // central integrado à URL; nenhum useState local para a aba aqui. Sub
-  // inválido/ausente cai em "geral" (mesmo fallback do contrato de rota).
-  // "quilo" (Vendas por quilo) só para loja com produto por peso; sem isso cai na Visão geral.
-  const aba = ehIdRelatorioValido(abaProp) && relatorioVisivelNaLoja(abaProp, { vendePorPeso }) ? abaProp : "geral"; // geral | vendas | quilo | cupom | estoque | clientes | permanencia | satisfacao
-  const [drill, setDrill] = useState(null);  // produto clicado → cupons
-  const [visaoVendas, setVisaoVendas] = useState("analise");   // analise | historico
-  const [visaoEstoque, setVisaoEstoque] = useState("situacao"); // situacao | movimentos
-  const dados = useDadosVendas();
-
-  const filtrados = useMemo(() => filtrarPedidosPorPeriodo(orders, periodo, ini, fim), [orders, periodo, ini, fim]);
-  const rotuloPeriodo = periodo === "periodo" ? `${formatarDataBR(ini) || "início"} a ${formatarDataBR(fim) || "hoje"}` : ROTULOS_PERIODO[periodo];
-  const comum = { orders, products, filtrados, periodo, ini, fim, lojaInfo };
-  // Cupons (pedidos pagos) que contêm um determinado produto
-  const verCupons = (nome) => setDrill({ nome, cupons: filtrados.filter((o) => ehPago(o) && o.items.some((it) => it.name === nome)) });
-
-  return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4">
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="min-w-0">
-          <h2 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_LARANJA_9}><IconRelatorios /></span>
-            {aba === "geral" ? "Relatórios" : `Relatórios — ${RELATORIOS_SUBMENU_LABELS[aba]}`}
-          </h2>
-          <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">{DESCRICAO_RELATORIO[aba]}</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          <div className="pp-filter-panel min-w-0">
-            <SeletorPeriodo periodo={periodo} setPeriodo={setPeriodo} ini={ini} setIni={setIni} fim={fim} setFim={setFim} />
-          </div>
-          <SituacaoDados dados={dados} />
-        </div>
-      </div>
-
-      {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
-
-      {dados.carregando && orders.length === 0 ? <Carregando /> : (
-        // RelatorioVisaoGeral/RelatorioVendas/HistoricoVendas/MovimentacoesEstoque
-        // são React.lazy() sem Suspense próprio: sem este, a 1ª visita a cada
-        // aba (chunk ainda não baixado) bolhava pro Suspense raiz (main.jsx) e
-        // apagava a tela inteira (cabeçalho, menu) em vez de só este painel.
-        <React.Suspense fallback={<FallbackPainel rotulo="Abrindo o relatório…" />}>
-        <>
-          {aba === "geral" && (
-            <>
-              <RelatorioVisaoGeral {...comum} irParaMesas={irParaMesas} irParaVendas={() => onAbaChange("vendas")} />
-              <nav aria-label="Outros relatórios" className="grid gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3">
-                <AtalhoRelatorio icone={Store} titulo="Canais" texto="Entrega, WhatsApp, balcão, mesa…" onClick={() => onAbaChange("canais")} />
-                <AtalhoRelatorio icone={ShoppingBag} titulo="Vendas" texto="Produtos e curva ABC" onClick={() => onAbaChange("vendas")} />
-                {vendePorPeso && <AtalhoRelatorio icone={Scale} titulo="Vendas por quilo" texto="Quilos, pratos e pico do buffet" onClick={() => onAbaChange("quilo")} />}
-                <AtalhoRelatorio icone={Receipt} titulo="Cupom / Mesa / Comanda" texto="Venda a venda" onClick={() => onAbaChange("cupom")} />
-                <AtalhoRelatorio icone={Package} titulo="Estoque" texto="Reposição e cobertura" onClick={() => onAbaChange("estoque")} />
-                <AtalhoRelatorio icone={Users} titulo="Clientes" texto="Frequência e retorno" onClick={() => onAbaChange("clientes")} />
-                <AtalhoRelatorio icone={Clock} titulo="Permanência" texto="Tempo até o pagamento" onClick={() => onAbaChange("permanencia")} />
-                <AtalhoRelatorio icone={Star} titulo="Satisfação" texto="Notas e comentários" onClick={() => onAbaChange("satisfacao")} />
-              </nav>
-            </>
-          )}
-          {aba === "vendas" && (
-            <>
-              <AlternarVisao rotulo="Visão de vendas" valor={visaoVendas} onMudar={setVisaoVendas} opcoes={[["analise", "Análise"], ["historico", "Histórico de vendas"]]} />
-              {visaoVendas === "analise"
-                ? <RelatorioVendas {...comum} rotuloPeriodo={rotuloPeriodo} onVerCupons={verCupons} />
-                : <HistoricoVendas key={lojaInfo?.id ?? "todas"} supabase={supabase} lojaId={lojaInfo?.id ?? null} periodo={periodo} ini={ini} fim={fim} />}
-            </>
-          )}
-          {aba === "canais" && <RelatorioControleCanais orders={orders} filtrados={filtrados} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} rotuloPeriodo={rotuloPeriodo} />}
-          {aba === "quilo" && <RelatorioVendasPorQuilo {...comum} rotuloPeriodo={rotuloPeriodo} />}
-          {aba === "cupom" && <RelatorioCupom pedidos={filtrados} products={products} lojaInfo={lojaInfo} periodo={periodo} ini={ini} fim={fim} currentUser={currentUser} />}
-          {aba === "estoque" && (
-            <>
-              <AlternarVisao rotulo="Visão de estoque" valor={visaoEstoque} onMudar={setVisaoEstoque} opcoes={[["situacao", "Situação"], ["movimentos", "Movimentações"]]} />
-              {visaoEstoque === "situacao"
-                ? <RelatorioEstoque {...comum} irParaProdutos={irParaProdutos} />
-                : <MovimentacoesEstoque key={lojaInfo?.id ?? "todas"} supabase={supabase} lojaId={lojaInfo?.id ?? null} products={products} periodo={periodo} ini={ini} fim={fim} />}
-            </>
-          )}
-          {aba === "clientes" && <RelatorioClientes {...comum} />}
-          {aba === "permanencia" && <RelatorioPermanencia pedidos={filtrados} orders={orders} products={products} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} />}
-          {aba === "satisfacao" && <RelatorioSatisfacao pesquisas={filtrarPesquisasPorPeriodo(pesquisas, periodo, ini, fim)} todasPesquisas={pesquisas} pedidos={filtrados} orders={orders} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} />}
-        </>
-        </React.Suspense>
-      )}
-
-      {/* Drill-down: cupons de um produto */}
-      {drill && <CuponsProdutoModal nome={drill.nome} cupons={drill.cupons} lojaInfo={lojaInfo} onFechar={() => setDrill(null)} />}
-    </div>
-  );
-}
-
 // ── Relatórios por cupom: ver src/app/relatorios/ ────
 
 // ════════════════════════════════════════════════════════════
@@ -7886,457 +5469,6 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
 
 
 // ════════════════════════════════════════════════════════════
-//  Cardápio externo (tela admin) — link + QR + ativar modo
-// ════════════════════════════════════════════════════════════
-// Máscara de moeda enquanto digita: preenche centavos da direita (ex.: "2000" → "20,00").
-function fmtMoedaDigitando(v) {
-  const d = String(v ?? "").replace(/\D/g, "");
-  if (!d) return "";
-  return (parseInt(d, 10) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-// Normaliza um valor já salvo (ex.: "20", "20.5", "20,00") para o formato pt-BR "20,00".
-function normalizaMoedaReais(v) {
-  if (v == null || v === "") return "";
-  let s = String(v).replace(/[^\d.,]/g, "");
-  if (!s) return "";
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  const num = parseFloat(s);
-  if (!isFinite(num)) return "";
-  return num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-const Toggle = ({ on, onClick, label, hint }) => (
-  <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
-    <span><span className="text-sm font-semibold text-[var(--pp-text)]">{label}</span>{hint && <span className="block text-[11px] text-[var(--pp-text-muted)]">{hint}</span>}</span>
-    <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
-  </button>
-);
-
-function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, emitenteFiscalApi = null, salvarConfigExterno = async () => {}, mesas = [] }) {
-  const [qr, setQr] = useState("");
-  const [copiado, setCopiado] = useState(false);
-  const [editarEmpresa, setEditarEmpresa] = useState(false); // abre o cadastro na aba Operação
-  const origem = (typeof window !== "undefined") ? window.location.origin : "";
-  const prefixo = lojaInfo?.prefixo || "";
-  const link = `${origem}/cardapio?e=${prefixo}`;
-  const modo = lojaInfo?.modoUso || "interno";
-  const ativo = externalOrderingEnabled(modo);   // link público / pedido externo
-  const podeMesa = qrMesaEnabled(modo);           // QR por mesa (recurso local)
-
-  // ── QR por mesa (selecionar mesas cadastradas, sem duplicar, gerar em lote) ──
-  const mesasAtivas = (mesas || []).filter((m) => m.ativo !== false).sort((a, b) => a.numero - b.numero);
-  const [selMesas, setSelMesas] = useState([]); // números selecionados
-  const [addNum, setAddNum] = useState("");      // valor do select
-  const [qrMap, setQrMap] = useState({});        // numero -> dataURL
-  const disponiveis = mesasAtivas.filter((m) => !selMesas.includes(m.numero));
-  // `mid` (id persistente da mesa, migration 066) somado ao `mesa=NN` de sempre
-  // — QR novo fica imune a uma futura renumeração; QR já impresso (sem `mid`)
-  // continua funcionando pelo número, sem qualquer mudança.
-  const linkDaMesa = (n) => {
-    const m = mesasAtivas.find((x) => x.numero === n);
-    return `${origem}/cardapio?e=${prefixo}&mesa=${n}${m?.id != null ? `&mid=${m.id}` : ""}`;
-  };
-
-  function adicionar(n) { const num = Number(n); if (!num || selMesas.includes(num)) return; setSelMesas((s) => [...s, num].sort((a, b) => a - b)); setAddNum(""); }
-  function adicionarTodas() { setSelMesas(mesasAtivas.map((m) => m.numero)); }
-  function removerMesaSel(n) { setSelMesas((s) => s.filter((x) => x !== n)); }
-
-  // Gera o QR de cada mesa selecionada
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        const QRCode = (await import("qrcode")).default;
-        const novos = {};
-        for (const n of selMesas) {
-          if (qrMap[n]) { novos[n] = qrMap[n]; continue; }
-          novos[n] = await QRCode.toDataURL(linkDaMesa(n), { width: 520, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } });
-        }
-        if (vivo) setQrMap(novos);
-      } catch { /* Falha de geração afeta apenas a imagem QR desta mesa */ }
-    })();
-    return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selMesas.join(","), prefixo]);
-
-  function imprimirTodas() {
-    if (selMesas.length === 0) return;
-    const w = window.open("", "_blank", "width=820,height=900"); if (!w) return;
-    const cards = selMesas.map((n) => `
-      <div class="card">
-        <p class="t">${(lojaInfo?.nome || "").toUpperCase()}</p>
-        <p class="m">Mesa Nº ${String(n).padStart(2, "0")}</p>
-        <div class="qr"><img src="${qrMap[n] || ""}" /></div>
-        <p class="h">📷 Aponte a câmera e faça seu pedido</p>
-        <p class="s">Peça e acompanhe pelo seu celular</p>
-      </div>`).join("");
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR das mesas — ${lojaInfo?.nome || ""}</title>
-      <style>*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}body{margin:0;padding:16px;color:#0f172a}
-      .grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
-      .card{width:300px;border:2px solid #e2e8f0;border-radius:22px;padding:20px;text-align:center;page-break-inside:avoid}
-      .t{font-size:12px;font-weight:800;color:#475569;letter-spacing:.1em}.m{font-size:26px;font-weight:900;margin:4px 0 2px}
-      .qr{width:230px;height:230px;margin:12px auto}.qr img{width:100%}.h{margin-top:6px;font-size:12px;font-weight:800}.s{margin-top:2px;font-size:10px;color:#94a3b8}</style>
-      </head><body><div class="grid">${cards}</div>
-      <script>window.onload=function(){setTimeout(function(){window.print()},400)}</script></body></html>`);
-    w.document.close();
-  }
-
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try { const QRCode = (await import("qrcode")).default; const u = await QRCode.toDataURL(link, { width: 520, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }); if (vivo) setQr(u); } catch { /* Falha de geração deixa o QR individual sem imagem */ }
-    })();
-    return () => { vivo = false; };
-  }, [link]);
-
-  const copiar = () => { try { navigator.clipboard?.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* Clipboard pode estar indisponível por permissão ou contexto */ } };
-
-  // ── Configurações do cardápio externo (migration 033 — config_externo) ──
-  const CFG_PADRAO = {
-    aceitaPedidoExterno: true, consumoLocal: true, entrega: false, retirada: true, pedidoMinimo: "",
-    pedidoViaWhatsapp: false, whatsappNumero: "", whatsappMensagem: "Olá! Fiz um pedido pelo cardápio digital.",
-    pagOnline: false, pagEntrega: true, pagRetirada: true, pagPix: true, pagCartao: true, pagDinheiro: true,
-    taxaEntrega: "", tempoEntregaMin: "", areaAtendimento: "", areasAtendimento: [], obsEntrega: "",
-    enderecoLoja: "", telefoneLoja: "", // aparecem no cardápio do cliente (migration 285)
-    horarios: { seg: "", ter: "", qua: "", qui: "", sex: "", sab: "", dom: "" }, bloquearForaHorario: false,
-  };
-  const [aba, setAba] = useState("link"); // link | qrmesa | pedido | pagamento | entrega | horarios
-  const [novaArea, setNovaArea] = useState(""); // input do cadastro de áreas de atendimento
-  const montarCfg = () => {
-    const ext = lojaInfo?.configExterno || {};
-    const areas = Array.isArray(ext.areasAtendimento) ? ext.areasAtendimento
-      : (ext.areaAtendimento ? String(ext.areaAtendimento).split(",").map((s) => s.trim()).filter(Boolean) : []);
-    return { ...CFG_PADRAO, ...ext, pedidoMinimo: normalizaMoedaReais(ext.pedidoMinimo), taxaEntrega: normalizaMoedaReais(ext.taxaEntrega), areasAtendimento: areas, horarios: { ...CFG_PADRAO.horarios, ...(ext.horarios || {}) } };
-  };
-  const [cfg, setCfg] = useState(montarCfg);
-  const [salvandoCfg, setSalvandoCfg] = useState(false);
-  const [feedbackCfg, setFeedbackCfg] = useState(null);
-  useEffect(() => { setCfg(montarCfg()); /* eslint-disable-next-line */ }, [lojaInfo?.id]);
-  const setC = (k, v) => { setFeedbackCfg(null); setCfg((c) => ({ ...c, [k]: v })); };
-  // Cadastro de áreas de atendimento (chips)
-  const addArea = () => { const v = novaArea.trim(); if (!v) return; setCfg((c) => ({ ...c, areasAtendimento: [...(c.areasAtendimento || []), v] })); setNovaArea(""); };
-  const removerArea = (i) => setCfg((c) => ({ ...c, areasAtendimento: (c.areasAtendimento || []).filter((_, idx) => idx !== i) }));
-  // Salva sincronizando a string legada areaAtendimento com a lista de áreas
-  async function salvarCfg() {
-    if (cfg.pedidoViaWhatsapp && !numeroWhatsAppValido(cfg.whatsappNumero)) {
-      setFeedbackCfg({ tipo: "error", texto: "Informe um WhatsApp comercial válido com DDI, DDD e número." });
-      return false;
-    }
-    setSalvandoCfg(true);
-    setFeedbackCfg(null);
-    try {
-      const ok = await salvarConfigExterno(lojaInfo?.id, { ...cfg, areaAtendimento: (cfg.areasAtendimento || []).join(", ") });
-      setFeedbackCfg(ok === true
-        ? { tipo: "success", texto: "Configurações do cardápio externo atualizadas com sucesso." }
-        : { tipo: "error", texto: "Não foi possível salvar. Verifique sua permissão e tente novamente." });
-      return ok === true;
-    } catch (e) {
-      setFeedbackCfg({ tipo: "error", texto: `Não foi possível salvar: ${e?.message || "tente novamente."}` });
-      return false;
-    } finally {
-      setSalvandoCfg(false);
-    }
-  }
-
-  const inpCfg = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
-  const lblCfg = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-  const botaoSalvarCfg = () => (
-    <div className="space-y-2 pt-1">
-      {feedbackCfg && (
-        <p role={feedbackCfg.tipo === "error" ? "alert" : "status"} aria-live="polite"
-          className={`rounded-2xl border px-3 py-2.5 text-xs font-semibold ${feedbackCfg.tipo === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
-          {feedbackCfg.tipo === "success" ? "✓ " : "⚠ "}{feedbackCfg.texto}
-        </p>
-      )}
-      <div className="flex justify-end">
-        <PrimeButton variante="gold" onClick={salvarCfg} disabled={salvandoCfg}>{salvandoCfg ? "Salvando…" : feedbackCfg?.tipo === "success" ? "Salvo ✓" : "Salvar configurações"}</PrimeButton>
-      </div>
-    </div>
-  );
-  const ABAS = [
-    ["link", "Link público"], ["qrmesa", "QR por mesa"], ["pedido", "Pedido externo"],
-    ["pagamento", "Pagamento"], ["entrega", "Entrega"], ["horarios", "Horários"],
-  ];
-  const DIAS = [["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"], ["dom", "Domingo"]];
-
-  return (
-    <main className="space-y-5">
-      <PageHeader icone={<IconCardapio />} titulo="Cardápio Digital Externo"
-        descricao={`Cardápio do cliente no celular — visualizar, pedir e acompanhar. Empresa: ${lojaInfo?.nome || "—"}.`}
-        indicadores={[{ valor: ativo ? "Ativo" : "Inativo", rotulo: "canal externo", tom: ativo ? "ok" : "alerta" }, { valor: modo === "ambos" ? "Interno e externo" : modo === "externo" ? "Externo" : "Interno", rotulo: "modo de operação" }]} />
-
-      {/* Modo de uso — SOMENTE LEITURA. Fonte única: Cadastro da Empresa → Operação.
-          Esta tela apenas CONSULTA; a edição acontece no cadastro unificado. */}
-      <div className={CARTAO_ADMIN}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(1,46,70,0.06)] text-xl">{modo === "externo" ? "📱" : modo === "ambos" ? "🔀" : "🖥️"}</span>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Modo de uso</p>
-              <p className="text-base font-semibold text-[var(--pp-text)]">{modo === "externo" ? "Externo" : modo === "ambos" ? "Ambos" : "Interno"}</p>
-              <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
-                {modo === "externo" ? "Cardápio digital acessado pelo celular do cliente através de link ou QR Code."
-                  : modo === "ambos" ? "Atendimento interno e pedidos pelo cardápio digital externo."
-                  : "Uso por tablets e dispositivos dentro do estabelecimento."}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Configurado no Cadastro da Empresa.</p>
-            </div>
-          </div>
-          <button type="button" onClick={() => setEditarEmpresa(true)}
-            className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">✏️ Alterar no Cadastro da Empresa</button>
-        </div>
-        {/* Aviso conforme o modo (derivado do mesmo campo) */}
-        {!ativo && (
-          <div className="mt-3 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2.5">
-            <p className="text-xs font-semibold text-[var(--pp-laranja)]">⚠ Cardápio externo desativado</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">O estabelecimento está configurado somente para atendimento interno. Altere para Externo ou Ambos para disponibilizar link e QR Code aos clientes.</p>
-          </div>
-        )}
-        {ativo && (
-          <p className="mt-3 rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-3 py-2 text-xs font-semibold text-[#3F6420]">
-            {modo === "ambos" ? "✓ Atendimento interno e externo ativos — o link abaixo abre para o cliente." : "✓ Cardápio externo ativo — clientes acessam pelo link ou QR Code."}
-          </p>
-        )}
-      </div>
-
-      {editarEmpresa && (
-        <LojaCadastroModal
-          mode="edit"
-          loja={lojaInfo}
-          emitenteApi={emitenteFiscalApi}
-          initialTab="operacao"
-          onSalvarOperacional={(id, d) => editarLoja(id, d)}
-          onFechar={() => setEditarEmpresa(false)}
-        />
-      )}
-
-      {/* ── Abas (item 19) ─────────────────────────────────── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto">
-        {ABAS.map(([id, label]) => (
-          <FilterChip key={id} selected={aba === id} label={label} onClick={() => setAba(id)} />
-        ))}
-      </div>
-
-      {/* Aba: Link público */}
-      {aba === "link" && (
-      <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
-        <div className={CARTAO_ADMIN}>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Link geral (divulgação)</p>
-          <input readOnly disabled={!ativo} value={ativo ? link : "Disponível apenas nos modos Externo ou Ambos"} onClick={ativo ? (e) => e.target.select() : undefined}
-            className={`mt-2 w-full rounded-2xl border border-[var(--pp-border)] px-4 py-3 font-mono text-xs outline-none ${ativo ? "bg-white text-[#3F6420]" : "cursor-not-allowed select-none bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] opacity-60"}`} />
-          <div className="mt-2 flex gap-2">
-            <button onClick={copiar} disabled={!ativo} className={`rounded-2xl px-4 py-2.5 text-xs font-semibold transition ${ativo ? "border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] pointer-events-none opacity-50"}`}>{copiado ? "✓ Copiado" : "Copiar link"}</button>
-            <a href={link} target="_blank" rel="noreferrer" className={`rounded-2xl px-4 py-2.5 text-xs font-semibold transition ${ativo ? "bg-[#012E46] text-white hover:bg-[#0B4561]" : "border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)] pointer-events-none opacity-50"}`}>🔗 Abrir cardápio</a>
-          </div>
-          <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Por mesa: acrescente <code className="rounded bg-[rgba(1,46,70,0.08)] px-1 text-[#012E46]">&amp;mesa=NN&amp;c=COMANDA</code> ao link (ex.: pedido já vinculado à comanda da mesa).</p>
-        </div>
-        <div className={`flex flex-col items-center justify-center rounded-[2rem] border border-[var(--pp-border)] p-5 ${ativo ? "bg-white" : "bg-[rgba(1,46,70,0.03)]"}`}>
-          {!ativo ? (
-            <div className="flex h-44 w-44 flex-col items-center justify-center gap-2 text-[var(--pp-text-muted)]">
-              <span className="text-3xl">🔒</span>
-              <span className="px-3 text-center text-[11px] font-semibold">QR indisponível no modo Interno</span>
-            </div>
-          ) : qr ? <img src={qr} alt="QR do cardápio" className="h-44 w-44" /> : <div className="flex h-44 w-44 items-center justify-center text-xs text-[var(--pp-text-muted)]">gerando QR…</div>}
-          <p className={`mt-2 text-[11px] font-semibold ${ativo ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-text-muted)]"}`}>{ativo ? "Aponte a câmera no cardápio" : "Ative Externo ou Ambos para gerar"}</p>
-        </div>
-      </div>
-      )}
-
-      {/* Aba: QR por mesa — selecionar mesas cadastradas e gerar em lote */}
-      {aba === "qrmesa" && (
-      <div className={CARTAO_ADMIN}>
-        <h3 className="text-base font-semibold text-[var(--pp-text)]">🪧 QR Code das mesas (colar na mesa)</h3>
-        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione as mesas cadastradas para gerar um QR por mesa. O cliente aponta a câmera, abre o cardápio já na mesa e pede pelo celular.</p>
-
-        {!podeMesa ? (
-          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
-            ⚠️ O QR Code por mesa está disponível nos modos Interno ou Ambos.
-          </p>
-        ) : mesasAtivas.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
-            Nenhuma mesa cadastrada. Cadastre em <b className="text-[var(--pp-text)]">Cadastros → Mesas</b> para gerar os QRs.
-          </p>
-        ) : (
-          <>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-              <label className="flex-1">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Adicionar mesa</span>
-                <select value={addNum} onChange={(e) => adicionar(e.target.value)} disabled={disponiveis.length === 0}
-                  className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50">
-                  <option value="">{disponiveis.length === 0 ? "Todas as mesas já selecionadas" : "Selecione uma mesa…"}</option>
-                  {disponiveis.map((m) => <option key={m.numero} value={m.numero}>Mesa {String(m.numero).padStart(2, "0")}{m.nome ? ` — ${m.nome}` : ""}</option>)}
-                </select>
-              </label>
-              <div className="flex gap-2">
-                <button onClick={adicionarTodas} disabled={disponiveis.length === 0} className="rounded-2xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-4 py-2.5 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.14)] disabled:opacity-40">+ Adicionar todas</button>
-                <button onClick={imprimirTodas} disabled={selMesas.length === 0} className="btn-imprimir rounded-2xl px-4 py-2.5 text-xs font-semibold">🖨️ Imprimir todas ({selMesas.length})</button>
-              </div>
-            </div>
-
-            {selMesas.length === 0 ? (
-              <p className="mt-4 text-xs text-[var(--pp-text-muted)]">Nenhuma mesa selecionada ainda.</p>
-            ) : (
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {selMesas.map((n) => (
-                  <div key={n} className="flex flex-col items-center rounded-3xl border border-[var(--pp-border)] bg-white p-4">
-                    <div className="flex w-full items-center justify-between">
-                      <span className="text-sm font-semibold text-[var(--pp-text)]">Mesa Nº {String(n).padStart(2, "0")}</span>
-                      <button onClick={() => removerMesaSel(n)} title="Remover" className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">✕</button>
-                    </div>
-                    {qrMap[n] ? <img src={qrMap[n]} alt={`QR mesa ${n}`} className="mt-2 h-36 w-36" /> : <div className="mt-2 flex h-36 w-36 items-center justify-center text-xs text-[var(--pp-text-muted)]">gerando…</div>}
-                    <p className="mt-1 text-[10px] font-semibold text-[var(--pp-text-muted)]">📷 Aponte a câmera</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-      )}
-
-      {/* Aba: Pedido externo */}
-      {aba === "pedido" && (
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
-          <h3 className="text-base font-semibold text-[var(--pp-text)]">Pedido externo</h3>
-          <Toggle on={cfg.aceitaPedidoExterno} onClick={() => setC("aceitaPedidoExterno", !cfg.aceitaPedidoExterno)} label="Aceitar pedido externo" hint="Cliente pode pedir pelo link/QR de divulgação" />
-          <Toggle on={cfg.consumoLocal} onClick={() => setC("consumoLocal", !cfg.consumoLocal)} label="Aceita consumo no local" hint="Pedido para consumir no estabelecimento" />
-          <Toggle on={cfg.retirada} onClick={() => setC("retirada", !cfg.retirada)} label="Aceita retirada" hint="Cliente retira no balcão" />
-          <Toggle on={cfg.entrega} onClick={() => setC("entrega", !cfg.entrega)} label="Aceita entrega" hint="Delivery na área de atendimento" />
-          <div>
-            <label className={lblCfg}>Pedido mínimo (R$)</label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-              <input inputMode="numeric" value={cfg.pedidoMinimo} onChange={(e) => setC("pedidoMinimo", fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${inpCfg} pl-11`} />
-            </div>
-          </div>
-          {botaoSalvarCfg()}
-        </div>
-      )}
-
-      {/* Aba: Pagamento */}
-      {aba === "pagamento" && (
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
-          <h3 className="text-base font-semibold text-[var(--pp-text)]">Pagamento</h3>
-          <Toggle on={cfg.pagOnline} onClick={() => setC("pagOnline", !cfg.pagOnline)} label="Aceita pagamento online" hint="Cobrança no momento do pedido" />
-          <Toggle on={cfg.pagEntrega} onClick={() => setC("pagEntrega", !cfg.pagEntrega)} label="Pagamento na entrega" />
-          <Toggle on={cfg.pagRetirada} onClick={() => setC("pagRetirada", !cfg.pagRetirada)} label="Pagamento na retirada" />
-          <div>
-            <label className={lblCfg}>Formas permitidas</label>
-            <div className="flex flex-wrap gap-2">
-              {[["pagPix", "PIX"], ["pagCartao", "Cartão"], ["pagDinheiro", "Dinheiro"]].map(([k, t]) => (
-                <button key={k} type="button" onClick={() => setC(k, !cfg[k])}
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${cfg[k] ? "border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
-                  <span className={`mr-1.5 ${cfg[k] ? "" : "opacity-40"}`}>{cfg[k] ? "✓" : "○"}</span>{t}
-                </button>
-              ))}
-            </div>
-          </div>
-          {botaoSalvarCfg()}
-        </div>
-      )}
-
-      {/* Aba: Entrega e retirada */}
-      {aba === "entrega" && (
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
-          <h3 className="text-base font-semibold text-[var(--pp-text)]">Entrega e retirada</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={lblCfg}>Taxa de entrega (R$)</label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-                <input inputMode="numeric" value={cfg.taxaEntrega} onChange={(e) => setC("taxaEntrega", fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${inpCfg} pl-11`} />
-              </div>
-            </div>
-            <div>
-              <label className={lblCfg}>Tempo médio de entrega (min)</label>
-              <input inputMode="numeric" value={cfg.tempoEntregaMin} onChange={(e) => setC("tempoEntregaMin", e.target.value.replace(/[^\d-]/g, "").slice(0, 7))} placeholder="Ex.: 45 ou 30-45" className={inpCfg} />
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {["20", "30", "40", "45", "60", "30-45", "45-60"].map((t) => (
-                  <button key={t} type="button" onClick={() => setC("tempoEntregaMin", t)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${cfg.tempoEntregaMin === t ? "border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.1)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{t} min</button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div>
-            <label className={lblCfg}>Área de atendimento</label>
-            <div className="flex gap-2">
-              <input value={novaArea} onChange={(e) => setNovaArea(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addArea(); } }} placeholder="Ex.: Centro" className={inpCfg} />
-              <button type="button" onClick={addArea} disabled={!novaArea.trim()} className="shrink-0 rounded-2xl bg-[#012E46] px-4 text-sm font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">+ Adicionar</button>
-            </div>
-            {(cfg.areasAtendimento || []).length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {(cfg.areasAtendimento || []).map((a, i) => (
-                  <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--pp-text)]">📍 {a}
-                    <button type="button" onClick={() => removerArea(i)} className="text-[#C81E4A] hover:opacity-80">✕</button></span>
-                ))}
-              </div>
-            ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Cadastre os bairros/regiões atendidos. Digite e clique em “Adicionar” (ou Enter).</p>}
-          </div>
-          <div>
-            <label className={lblCfg}>Observações de entrega</label>
-            <textarea value={cfg.obsEntrega} onChange={(e) => setC("obsEntrega", e.target.value)} rows={3} maxLength={500} placeholder="Texto livre — ex.: Não entregamos em condomínios fechados após 22h. Pedido mínimo para bairros distantes." className={`${inpCfg} resize-y`} />
-            <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.obsEntrega || "").length}/500</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={lblCfg}>Endereço da loja</label>
-              <input value={cfg.enderecoLoja || ""} onChange={(e) => setC("enderecoLoja", e.target.value.slice(0, 120))} maxLength={120} placeholder="Ex.: Rua das Flores, 123 — Centro" className={inpCfg} />
-            </div>
-            <div>
-              <label className={lblCfg}>Telefone da loja</label>
-              <input inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => setC("telefoneLoja", e.target.value.replace(/D/g, "").slice(0, 11))} placeholder="DDD + número" className={inpCfg} />
-            </div>
-          </div>
-          <p className="text-[11px] text-[var(--pp-text-muted)]">Endereço, telefone, taxa e tempo de entrega aparecem para o cliente no cardápio. A taxa é só um aviso — ela não é somada ao valor do pedido.</p>
-          {botaoSalvarCfg()}
-          <p className="text-[11px] text-[var(--pp-text-muted)]">Os entregadores são cadastrados em Gestão → Entregadores.</p>
-        </div>
-      )}
-
-      {/* Aba: Horários — SOMENTE LEITURA. Fonte única: Cadastro da Empresa → Operação. */}
-      {aba === "horarios" && (() => {
-        const func = normalizarFuncionamento(lojaInfo?.funcionamento, cfg.horarios);
-        const grade = gradeDoCanal(func, "externo");
-        const aval = avaliarFuncionamentoLoja(func, "externo", new Date());
-        return (
-        <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-semibold text-[var(--pp-text)]">Horário de pedidos externos</h3>
-              <p className="text-xs text-[var(--pp-text-muted)]">Somente leitura. Configurado no Cadastro da Empresa → Operação.</p>
-            </div>
-            <button type="button" onClick={() => setEditarEmpresa(true)} className="shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">✏️ Alterar horários</button>
-          </div>
-          <p className={`rounded-2xl border px-3 py-2 text-xs font-semibold ${aval.aberto ? "border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" : "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] text-[var(--pp-laranja)]"}`}>
-            {aval.aberto
-              ? `✓ Aberto agora${aval.intervaloAtual ? ` — fecha às ${aval.intervaloAtual.fecha}` : ""}`
-              : aval.proximaAbertura
-                ? `Fechado para novos pedidos. Próxima abertura: ${aval.proximaAbertura.emDias === 0 ? "hoje" : aval.proximaAbertura.diaRotulo} às ${aval.proximaAbertura.hora}`
-                : "Sem horário configurado."}
-          </p>
-          <div className="space-y-1.5">
-            {DIAS.map(([k, label]) => {
-              const ivs = grade[k] || [];
-              return (
-                <div key={k} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                  <span className="w-24 shrink-0 font-semibold text-[var(--pp-text)]">{label}</span>
-                  {ivs.length ? <span className="text-[var(--pp-text-body)]">{ivs.map((iv) => `${iv.abre}–${iv.fecha}`).join("  ·  ")}</span> : <span className="text-[var(--pp-text-muted)]">Fechado</span>}
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-[var(--pp-text-muted)]">Bloqueio de novos pedidos fora do horário: <b className="text-[var(--pp-text-body)]">{func.bloquearForaHorario ? "ligado" : "desligado"}</b> · Fuso: {func.timezone}</p>
-        </div>
-        );
-      })()}
-    </main>
-  );
-}
-
-
-
-
-// ════════════════════════════════════════════════════════════
 //  Admin — Configurações
 // ════════════════════════════════════════════════════════════
 // Tela elegante exibida quando o módulo não está incluso no plano contratado.
@@ -8364,336 +5496,6 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
 }
 
 // Selo de status da assinatura (sidebar do admin). Some quando não há assinatura.
-
-// ════════════════════════════════════════════════════════════
-//  Admin — Promoções (migration 039)
-// ════════════════════════════════════════════════════════════
-const PROMO_TIPOS = [
-  { id: "percentual", label: "Percentual", icon: "％" },
-  { id: "valor", label: "Valor fixo", icon: "R$" },
-  { id: "combo", label: "Combo", icon: "🍔" },
-  { id: "destaque", label: "Destaque", icon: "⭐" },
-  { id: "horario", label: "Por horário", icon: "⏰" },
-];
-const PROMO_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-function promoLabelTipo(t) { return PROMO_TIPOS.find((x) => x.id === t)?.label || t; }
-export function promoResumoDesconto(p) {
-  if (p.tipo === "percentual" && p.descontoPercent) return `${p.descontoPercent}% OFF`;
-  if (p.tipo === "valor" && p.descontoValor) return `− ${formatCurrency(p.descontoValor)}`;
-  if (p.tipo === "combo" && p.descontoValor) return `Combo ${formatCurrency(p.descontoValor)}`;
-  return promoLabelTipo(p.tipo);
-}
-// Promoção está vigente agora? (data + horário + dia da semana)
-export function promocaoVigente(p, agora = new Date()) {
-  if (!p || p.ativo === false) return false;
-  const hojeISO = hojeLocal(agora);
-  if (p.dataInicio && hojeISO < p.dataInicio) return false;
-  if (p.dataFim && hojeISO > p.dataFim) return false;
-  if (Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && !p.diasSemana.includes(agora.getDay())) return false;
-  if (p.horaInicio || p.horaFim) {
-    const hm = agora.toTimeString().slice(0, 5);
-    if (p.horaInicio && hm < p.horaInicio.slice(0, 5)) return false;
-    if (p.horaFim && hm > p.horaFim.slice(0, 5)) return false;
-  }
-  return true;
-}
-
-function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addPromocao, editarPromocao, togglePromocao, removerPromocao }) {
-  const [fStatus, setFStatus] = useState("todas"); // todas | ativas | inativas
-  const [fTipo, setFTipo] = useState("todos");
-  const [busca, setBusca] = useState("");
-  const [editando, setEditando] = useState(null);  // promo | "novo"
-  const [confirmar, setConfirmar] = useState(null); // promo a excluir
-  const [excluindo, setExcluindo] = useState(false);
-
-  const termo = busca.trim().toLowerCase();
-  const lista = promocoes.filter((p) =>
-    (fStatus === "todas" || (fStatus === "ativas" ? p.ativo : !p.ativo)) &&
-    (fTipo === "todos" || p.tipo === fTipo) &&
-    (!termo || `${p.nome} ${p.descricao || ""} ${promoLabelTipo(p.tipo)}`.toLowerCase().includes(termo))
-  ).sort((a, b) => Number(b.ativo) - Number(a.ativo) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-  const nomeProduto = (id) => produtos.find((x) => x.id === id)?.name || null;
-  const nomeCategoria = (id) => categoriasDb.find((x) => x.id === id)?.nome || null;
-  const totalAtivas = promocoes.filter((p) => p.ativo).length;
-  const totalInativas = promocoes.length - totalAtivas;
-  const totalVigentes = promocoes.filter((p) => promocaoVigente(p)).length;
-  const semFiltro = fStatus === "todas" && fTipo === "todos" && !termo;
-
-  async function confirmarExclusao() {
-    if (!confirmar || excluindo) return; // trava clique duplo
-    setExcluindo(true);
-    await removerPromocao(confirmar.id);
-    setExcluindo(false);
-    setConfirmar(null);
-  }
-
-  return (
-    <main className="space-y-5">
-      <PageHeader icone={<IconPromocao />} titulo="Promoções" descricao="Planeje campanhas, destaque produtos e acompanhe onde cada oferta será exibida."
-        indicadores={[
-          { valor: promocoes.length, rotulo: promocoes.length === 1 ? "promoção" : "promoções" },
-          { valor: totalAtivas, rotulo: "ativas", tom: "ok" },
-          { valor: totalVigentes, rotulo: "vigentes agora" },
-          { valor: totalInativas, rotulo: "inativas" },
-        ]}
-        acao={<PrimeButton onClick={() => setEditando("novo")}><span className="text-lg leading-none">+</span> Nova promoção</PrimeButton>} />
-
-      {/* KPIs — superfícies brancas, acento na paleta oficial */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { l: "Total de promoções", v: promocoes.length, cor: "#012E46" },
-          { l: "Ativas", v: totalAtivas, cor: "#2F9E52" },
-          { l: "Vigentes agora", v: totalVigentes, cor: "#F38525" },
-          { l: "Inativas", v: totalInativas, cor: "#8A7D73" },
-        ].map((c) => (
-          <div key={c.l} className={CARTAO_INDICADOR}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c.cor }}>{c.v}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Filtros */}
-      <section className="rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5" aria-label="Pesquisa e filtros de promoções">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar promoção por nome, descrição ou tipo..." aria-label="Buscar promoção"
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-16 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
-          {busca && <button type="button" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.05)]">Limpar</button>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {[["todas", "Todas"], ["ativas", "Ativas"], ["inativas", "Inativas"]].map(([v, t]) => (
-            <FilterChip key={v} size="sm" selected={fStatus === v} label={t} onClick={() => setFStatus(v)} />
-          ))}
-          <span className="mx-1 hidden h-5 w-px bg-[var(--pp-border)] sm:block" />
-          <select value={fTipo} onChange={(e) => setFTipo(e.target.value)} aria-label="Filtrar por tipo de promoção"
-            className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text)] outline-none transition focus:border-[#012E46]">
-            <option value="todos">Todos os tipos</option>
-            {PROMO_TIPOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-          <span className="ml-auto text-xs font-semibold text-[var(--pp-text-muted)]">{lista.length} {lista.length === 1 ? "resultado" : "resultados"}</span>
-        </div>
-      </section>
-
-      {/* Lista */}
-      {lista.length === 0 ? (
-        <EmptyState icone={<IconPromocao />}
-          titulo={`Nenhuma promoção ${semFiltro ? "cadastrada" : "encontrada neste filtro"}.`}
-          dica={semFiltro ? "Crie sua primeira campanha para destacar ofertas no cardápio e no tablet." : "Ajuste a busca ou os filtros para ver outras promoções."}
-          acao={semFiltro ? <PrimeButton onClick={() => setEditando("novo")}><span className="text-lg leading-none">+</span> Nova promoção</PrimeButton> : null} />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {lista.map((p) => {
-            const vigente = p.ativo && promocaoVigente(p);
-            const produtoIds = Array.isArray(p.produtoIds) && p.produtoIds.length ? p.produtoIds : (p.produtoId ? [p.produtoId] : []);
-            const nomesProdutos = produtoIds.map((id) => nomeProduto(id)).filter(Boolean);
-            return (
-              <article key={p.id} className={`flex flex-col rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:-translate-y-0.5 hover:shadow-md ${p.ativo ? "" : "opacity-70"}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#012E46]">{promoLabelTipo(p.tipo)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${p.ativo ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{p.ativo ? "Ativa" : "Inativa"}</span>
-                </div>
-                <h3 className="page-title mt-3 text-base font-semibold tracking-tight text-[#012E46]">{p.nome}</h3>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[var(--pp-laranja)]">{promoResumoDesconto(p)}</span>
-                  {p.ativo && (vigente
-                    ? <span className="text-[11px] font-semibold text-[#2F9E52]">● vigente agora</span>
-                    : <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">fora de vigência</span>)}
-                </div>
-                {p.descricao && <p className="mt-1.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{p.descricao}</p>}
-                <ul className="mt-3 flex-1 space-y-1 text-[11px] leading-5 text-[var(--pp-text-muted)]">
-                  {(p.dataInicio || p.dataFim) && <li>📅 {p.dataInicio ? dataLocal(p.dataInicio).toLocaleDateString("pt-BR") : "—"} → {p.dataFim ? dataLocal(p.dataFim).toLocaleDateString("pt-BR") : "—"}</li>}
-                  {(p.horaInicio || p.horaFim) && <li>⏰ {horaCurta(p.horaInicio) || "—"} às {horaCurta(p.horaFim) || "—"}</li>}
-                  {Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7 && <li>🗓️ {p.diasSemana.map((d) => PROMO_DIAS[d]).join(", ")}</li>}
-                  {nomesProdutos.length > 0 && <li className="truncate">🍽️ {nomesProdutos.join(", ")}</li>}
-                  {nomeCategoria(p.categoriaId) && <li>📂 {nomeCategoria(p.categoriaId)}</li>}
-                  <li>{[p.mostrarCardapio && "Cardápio", p.mostrarTablet && "Tablet"].filter(Boolean).join(" · ") || "Oculta no cardápio e no tablet"}</li>
-                </ul>
-                <div className="mt-4 flex items-center gap-2 border-t border-[var(--pp-border)] pt-3">
-                  <button type="button" onClick={() => togglePromocao(p.id)} className="min-h-11 flex-1 rounded-xl border border-[var(--pp-border)] bg-white text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:min-h-9">{p.ativo ? "Pausar" : "Ativar"}</button>
-                  <button type="button" onClick={() => setEditando(p)} aria-label={`Editar promoção ${p.nome}`} title="Editar"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] sm:h-9 sm:w-9">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                  </button>
-                  <button type="button" onClick={() => setConfirmar(p)} aria-label={`Excluir promoção ${p.nome}`} title="Excluir"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 sm:h-9 sm:w-9">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {editando && (
-        <PromocaoModal promocao={editando === "novo" ? null : editando} produtos={produtos} categoriasDb={categoriasDb}
-          onFechar={() => setEditando(null)}
-          onSalvar={async (dados) => { const ok = editando === "novo" ? await addPromocao(dados) : await editarPromocao(editando.id, dados); if (ok) setEditando(null); }} />
-      )}
-      {confirmar && (
-        <ConfirmModal tema="claro"
-          titulo="Excluir promoção?"
-          mensagem={<>Você está prestes a excluir a promoção <b className="font-semibold text-[var(--pp-text)]">{confirmar.nome}</b>.<br />Esta ação não poderá ser desfeita.</>}
-          confirmar="Excluir promoção"
-          processando={excluindo}
-          textoProcessando="Excluindo..."
-          focoInicial
-          escFecha
-          onConfirmar={confirmarExclusao}
-          onCancelar={() => !excluindo && setConfirmar(null)}
-        />
-      )}
-    </main>
-  );
-}
-
-function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, onFechar }) {
-  const [f, setF] = useState({
-    nome: promocao?.nome || "", descricao: promocao?.descricao || "", tipo: promocao?.tipo || "percentual",
-    descontoPercent: promocao?.descontoPercent ?? "", descontoValor: promocao?.descontoValor ?? "",
-    produtoIds: Array.isArray(promocao?.produtoIds) && promocao.produtoIds.length ? promocao.produtoIds : (promocao?.produtoId ? [promocao.produtoId] : []),
-    categoriaId: promocao?.categoriaId || "",
-    dataInicio: promocao?.dataInicio || "", dataFim: promocao?.dataFim || "", horaInicio: promocao?.horaInicio || "", horaFim: promocao?.horaFim || "",
-    diasSemana: Array.isArray(promocao?.diasSemana) ? promocao.diasSemana : [],
-    mostrarCardapio: promocao?.mostrarCardapio !== false, mostrarTablet: promocao?.mostrarTablet !== false, ativo: promocao?.ativo !== false,
-  });
-  const [addProd, setAddProd] = useState(""); // select temporário p/ adicionar produto
-  const inp = CAMPO_INPUT_CLS;
-  const lbl = CAMPO_LABEL_CLS;
-  const hojeISO = hojeLocal();
-  const horaAgora = new Date().toTimeString().slice(0, 5);
-  const dataInvalida = f.dataInicio && f.dataFim && f.dataFim < f.dataInicio;
-  const horaInvalida = f.horaInicio && f.horaFim && f.horaFim < f.horaInicio;
-  // Não permite início retroativo (data/hora no passado). Ao EDITAR, mantém o início original (grandfather).
-  const inicioRetroativo = f.dataInicio && f.dataInicio < hojeISO && f.dataInicio !== (promocao?.dataInicio || "");
-  const horaRetroativa = !inicioRetroativo && f.dataInicio === hojeISO && f.horaInicio && f.horaInicio < horaAgora && f.horaInicio !== (promocao?.horaInicio || "");
-  const valorBeneficio = Number(String(f.tipo === "percentual" ? f.descontoPercent : f.descontoValor).replace(",", "."));
-  const beneficioInvalido = f.tipo === "percentual" ? !(valorBeneficio > 0 && valorBeneficio <= 100)
-    : (f.tipo === "valor" || f.tipo === "combo") ? !(valorBeneficio > 0) : false;
-  const valido = f.nome.trim() && !beneficioInvalido && !dataInvalida && !horaInvalida && !inicioRetroativo && !horaRetroativa;
-  const toggleDia = (d) => setF((s) => ({ ...s, diasSemana: s.diasSemana.includes(d) ? s.diasSemana.filter((x) => x !== d) : [...s.diasSemana, d].sort() }));
-  const adicionarProduto = (id) => { const pid = Number(id); if (!pid || f.produtoIds.includes(pid)) return; setF((s) => ({ ...s, produtoIds: [...s.produtoIds, pid] })); };
-  const removerProduto = (id) => setF((s) => ({ ...s, produtoIds: s.produtoIds.filter((x) => x !== id) }));
-  const nomeProd = (id) => produtos.find((p) => p.id === id)?.name || `#${id}`;
-  const produtosDisponiveis = produtos.filter((p) => !f.produtoIds.includes(p.id));
-
-  return (
-    <div className="fixed inset-0 z-[180] flex items-center justify-center bg-[#012E46]/75 p-2 backdrop-blur-sm sm:p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl sm:max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.07)] text-[#012E46]"><IconPromocao /></span>
-            <div><h2 className="page-title text-lg font-semibold tracking-tight text-[#012E46]">{promocao ? "Editar promoção" : "Nova promoção"}</h2><p className="text-xs text-[var(--pp-text-muted)]">Configure benefício, público e período</p></div>
-          </div>
-          <button onClick={onFechar} aria-label="Fechar promoção" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] sm:h-9 sm:w-9">✕</button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-4 py-3 text-xs leading-5 text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">Dica:</b> use um nome curto, descreva o benefício e defina produtos ou categoria. Sem vínculo, a promoção pode ser aplicada de forma geral.</div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <span className={lbl}>Nome da promoção *</span>
-              <input autoFocus value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Terça do Hambúrguer" className={inp} />
-            </div>
-            <div>
-              <span className={lbl}>Descrição</span>
-              <input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Detalhes da oferta" className={inp} />
-            </div>
-          </div>
-          <div>
-            <span className={lbl}>Tipo de promoção</span>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {PROMO_TIPOS.map((t) => (
-                <button key={t.id} type="button" onClick={() => setF({ ...f, tipo: t.id })}
-                  className={`rounded-xl border px-2 py-2.5 text-center transition ${f.tipo === t.id ? "border-[#F38525] bg-[#F38525]/10 shadow-sm" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.04)]"}`}>
-                  <p className="text-base leading-none">{t.icon}</p>
-                  <p className={`mt-1 text-[10px] font-semibold ${f.tipo === t.id ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-          {(f.tipo === "percentual" || f.tipo === "valor") && (
-            <div className="grid grid-cols-2 gap-3">
-              {f.tipo === "percentual" ? (
-                <div><span className={lbl}>Desconto (%)</span><input inputMode="numeric" value={f.descontoPercent} onChange={(e) => setF({ ...f, descontoPercent: e.target.value.replace(/[^\d.]/g, "") })} placeholder="10" className={inp} /></div>
-              ) : (
-                <div><span className={lbl}>Desconto (R$)</span><input inputMode="decimal" value={f.descontoValor} onChange={(e) => setF({ ...f, descontoValor: e.target.value.replace(/[^\d.,]/g, "") })} placeholder="5,00" className={inp} /></div>
-              )}
-            </div>
-          )}
-          {beneficioInvalido && (f.tipo === "percentual" || f.tipo === "valor" || f.tipo === "combo") && (
-            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
-              {f.tipo === "percentual" ? "Informe um desconto entre 1% e 100%." : f.tipo === "combo" ? "Informe um preço de combo maior que zero." : "Informe um desconto maior que zero."}
-            </p>
-          )}
-          {f.tipo === "combo" && (
-            <div>
-              <span className={lbl}>Preço do combo (R$) *</span>
-              <input inputMode="decimal" value={f.descontoValor} onChange={(e) => setF({ ...f, descontoValor: e.target.value.replace(/[^\d.,]/g, "") })} placeholder="49,90" className={inp} />
-              <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Preço fechado do combo. Selecione abaixo os <b className="font-semibold text-[#012E46]">produtos que compõem o combo</b> — o cliente adiciona todos de uma vez por este valor.</p>
-            </div>
-          )}
-          <div>
-            <span className={lbl}>Produtos da oferta (opcional)</span>
-            <div className="flex gap-2">
-              <select value={addProd} onChange={(e) => { adicionarProduto(e.target.value); setAddProd(""); }} className={CAMPO_SELECT_CLS}>
-                <option value="">{produtosDisponiveis.length ? "+ Adicionar produto…" : "Todos os produtos já adicionados"}</option>
-                {produtosDisponiveis.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </div>
-            {f.produtoIds.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {f.produtoIds.map((id) => (
-                  <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-[#F38525]/30 bg-[#F38525]/10 px-3 py-1 text-xs font-semibold text-[var(--pp-laranja)]">🍽️ {nomeProd(id)}
-                    <button type="button" onClick={() => removerProduto(id)} aria-label={`Remover ${nomeProd(id)}`} className="text-red-600 hover:text-red-700">✕</button></span>
-                ))}
-                <button type="button" onClick={() => setF({ ...f, produtoIds: [] })} className="rounded-full px-2 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)] underline hover:text-[var(--pp-text)]">limpar</button>
-              </div>
-            ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Selecione um ou mais produtos. Deixe vazio para a oferta valer no geral.</p>}
-          </div>
-          <div>
-            <span className={lbl}>Categoria vinculada (opcional)</span>
-            <select value={f.categoriaId} onChange={(e) => setF({ ...f, categoriaId: e.target.value ? Number(e.target.value) : "" })} className={CAMPO_SELECT_CLS}>
-              <option value="">— Nenhuma —</option>
-              {categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><span className={lbl}>Início</span><input type="date" min={promocao ? undefined : hojeISO} value={f.dataInicio || ""} onChange={(e) => setF({ ...f, dataInicio: e.target.value })} className={`${inp} ${inicioRetroativo ? "!border-red-400/70" : ""}`} /></div>
-            <div><span className={lbl}>Fim</span><input type="date" min={f.dataInicio || hojeISO} value={f.dataFim || ""} onChange={(e) => setF({ ...f, dataFim: e.target.value })} className={`${inp} ${dataInvalida ? "!border-red-400/70" : ""}`} /></div>
-            <div><span className={lbl}>Hora início</span><input type="time" value={f.horaInicio || ""} onChange={(e) => setF({ ...f, horaInicio: e.target.value })} className={`${inp} ${horaRetroativa ? "!border-red-400/70" : ""}`} /></div>
-            <div><span className={lbl}>Hora fim</span><input type="time" value={f.horaFim || ""} onChange={(e) => setF({ ...f, horaFim: e.target.value })} className={`${inp} ${horaInvalida ? "!border-red-400/70" : ""}`} /></div>
-          </div>
-          {inicioRetroativo && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">⚠ A data de <b>Início</b> não pode ser retroativa. Use a data de hoje ({new Date(hojeISO + "T00:00").toLocaleDateString("pt-BR")}) ou futura.</p>}
-          {horaRetroativa && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">⚠ Como o início é hoje, a <b>Hora início</b> não pode ser anterior ao horário atual ({horaAgora}).</p>}
-          {dataInvalida && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">⚠ A data <b>Fim</b> é anterior à data <b>Início</b>. Assim a promoção nunca fica vigente — ajuste para salvar.</p>}
-          {horaInvalida && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">⚠ A <b>Hora fim</b> é anterior à <b>Hora início</b>. Para promoção que vira a madrugada, deixe a hora fim em branco.</p>}
-          <div>
-            <span className={lbl}>Dias da semana válidos</span>
-            <SeletorDiasSemana selecionados={f.diasSemana} onToggle={toggleDia} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[["mostrarCardapio", "📱 Exibir no cardápio externo"], ["mostrarTablet", "📲 Exibir no tablet"]].map(([k, t]) => (
-              <button key={k} type="button" onClick={() => setF({ ...f, [k]: !f[k] })}
-                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[k] ? "border-[#F38525]/50 bg-[#F38525]/10 text-[var(--pp-laranja)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
-                <span className={`mr-1.5 ${f[k] ? "" : "opacity-40"}`}>{f[k] ? "✓" : "○"}</span>{t}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] bg-white px-5 py-4 sm:px-6">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar(f)} disabled={!valido}
-            className="btn-laranja flex-[2] rounded-2xl py-3.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
-            {promocao ? "Salvar alterações" : "+ Criar promoção"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ════════════════════════════════════════════════════════════
 //  Fidelidade — tela admin
@@ -9559,68 +6361,6 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
 }
 
 
-// Reautenticação pontual: pede de novo a senha do admin quando ela não está
-// mais em memória (depois de um F5/navegação direta), só para autorizar a
-// RPC administrativa em curso — nunca persiste em storage (ver obterSenhaAdminAtual).
-function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
-  const [senha, setSenha] = useState("");
-  return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-      <form
-        onSubmit={(e) => { e.preventDefault(); onConfirmar(senha); }}
-        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"
-      >
-        <p className="text-[15px] font-semibold text-[#012E46]">Confirme sua senha</p>
-        <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
-          Por segurança, essa ação precisa confirmar sua senha de administrador novamente nesta sessão.
-        </p>
-        <input
-          type="password"
-          autoFocus
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          placeholder="Sua senha"
-          className="mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[14px] outline-none focus:border-[#012E46]"
-        />
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={onCancelar} className="rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Cancelar</button>
-          <button type="submit" disabled={!senha} className="rounded-xl bg-[#F38525] px-3 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] disabled:opacity-40">Confirmar</button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-// Campo de tags reutilizável (ingredientes, etc.)
-function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) {
-  const [input, setInput] = useState("");
-  function add() {
-    const novos = input.split(",").map((s) => s.trim()).filter((s) => s && !tags.includes(s));
-    if (novos.length) setTags([...tags, ...novos]);
-    setInput("");
-  }
-  return (
-    <div>
-      <div className="flex gap-2">
-        <input value={input} onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-          placeholder={placeholder} className={`${PP_INP} flex-1`} />
-        <button type="button" onClick={add} className={BOTAO_ADICIONAR_BRANCO}>Adicionar</button>
-      </div>
-      {tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {tags.map((t) => (
-            <span key={t} className={TAG_PETROLEO}>
-              {t}
-              <button type="button" aria-label={`Remover ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1,46,70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(200,30,74,0.2)] hover:text-[#C81E4A]">✕</button>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // Editor de adicionais (extras) do produto: lista de { nome, preco }
 function AdicionaisEditor({ value = [], onChange }) {
   const [nome, setNome] = useState("");
@@ -9660,22 +6400,31 @@ function AdicionaisEditor({ value = [], onChange }) {
 }
 
 function ProductAdmin({ products, categories, categoriasDb = [], addProduct, toggleProduct, editarProduto, removerProduto, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [] }) {
-  const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
-  const [editando, setEditando] = useState(null); // { produto, aba }
-  const [excluir, setExcluir]   = useState(null);
-  const [criando, setCriando]   = useState(false);
-  const cats = categories.filter((c) => c !== "Todos");
-  // Categorias cadastradas e ativas — únicas selecionáveis ao criar/editar
-  // produto (migration 068: vínculo obrigatório por ID, nunca por nome).
-  const categoriasAtivas = categoriasDb.filter((c) => c.active !== false);
+  const [edicao, setEdicao] = useState(null); // { produto, aba }
+  const [paraExcluir, setParaExcluir] = useState(null);
+  const [cadastrando, setCadastrando] = useState(false);
 
-  function abrirCadastro() {
-    // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.
-    setCriando(true);
+  const filtrosDeCategoria = categories.filter((c) => c !== "Todos");
+  // Só categorias cadastradas e ativas podem ser escolhidas ao criar/editar produto
+  // (migration 068: vínculo obrigatório por ID, nunca por nome).
+  const categoriasAtivas = categoriasDb.filter((c) => c.active !== false);
+  const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
+  // O que as duas janelas (criar e editar) recebem igualmente.
+  const propsDaJanela = {
+    categoriasAtivas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras,
+  };
+
+  // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.
+  async function salvarNovo(dados) {
+    if (await addProduct(dados)) setCadastrando(false);
   }
-  async function salvarNovo(obj) {
-    const ok = await addProduct(obj);
-    if (ok) setCriando(false);
+  async function salvarEdicao(dados) {
+    await editarProduto(edicao.produto.id, dados);
+    setEdicao(null);
+  }
+  function excluirConfirmado() {
+    removerProduto(paraExcluir.id);
+    setParaExcluir(null);
   }
 
   return (
@@ -9686,46 +6435,36 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
         descricao="Gerencie os itens vendidos no tablet, QR Code e cardápio externo."
       />
 
-      <ListaProdutos produtos={products} categorias={cats} imagemPadrao={fallbackImage} usaParametroFiscal={lojaFiscalRegras.length > 0}
-        onNovo={abrirCadastro} onAlternar={(p) => toggleProduct(p.id)} onExcluir={setExcluir}
-        onEditar={(p) => setEditando({ produto: p, aba: "geral" })}
-        onOpcoes={opcoesApi ? (p) => setEditando({ produto: p, aba: "opcoes" }) : null} />
+      <ListaProdutos
+        produtos={products}
+        categorias={filtrosDeCategoria}
+        imagemPadrao={fallbackImage}
+        usaParametroFiscal={lojaFiscalRegras.length > 0}
+        onNovo={() => setCadastrando(true)}
+        onAlternar={(p) => toggleProduct(p.id)}
+        onExcluir={setParaExcluir}
+        onEditar={(p) => setEdicao({ produto: p, aba: "geral" })}
+        onOpcoes={opcoesApi ? (p) => setEdicao({ produto: p, aba: "opcoes" }) : null}
+      />
 
-      {criando && (
-        <ProdutoAdminModal modo="criar" categoriasAtivas={categoriasAtivas} lojaId={lojaId}
-          setores={setores} impressoras={impressoras} opcoesApi={opcoesApi} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalVinc={fiscalVinc} lojaFiscalRegras={lojaFiscalRegras}
-          onSalvar={salvarNovo} onFechar={() => setCriando(false)} />
+      {cadastrando && (
+        <ProdutoAdminModal modo="criar" {...propsDaJanela} onSalvar={salvarNovo} onFechar={() => setCadastrando(false)} />
       )}
-      {editando && <ProdutoAdminModal modo="editar" produto={editando.produto} abaInicial={editando.aba} categoriasAtivas={categoriasAtivas} lojaId={lojaId} setores={setores} impressoras={impressoras} opcoesApi={opcoesApi} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalVinc={fiscalVinc} lojaFiscalRegras={lojaFiscalRegras} onSalvar={async (d) => { await editarProduto(editando.produto.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
-      {excluir && (
-        <ConfirmModal tema="claro" titulo="Excluir produto?"
-          mensagem={`Tem certeza que deseja excluir "${excluir.name}"? Esta ação não pode ser desfeita. Dica: você pode apenas inativar o produto.`}
+      {edicao && (
+        <ProdutoAdminModal modo="editar" produto={edicao.produto} abaInicial={edicao.aba} {...propsDaJanela} onSalvar={salvarEdicao} onFechar={() => setEdicao(null)} />
+      )}
+      {paraExcluir && (
+        <ConfirmModal
+          tema="claro"
+          titulo="Excluir produto?"
+          mensagem={`Tem certeza que deseja excluir "${paraExcluir.name}"? Esta ação não pode ser desfeita. Dica: você pode apenas inativar o produto.`}
           confirmar="Sim, excluir"
-          onConfirmar={() => { removerProduto(excluir.id); setExcluir(null); }}
-          onCancelar={() => setExcluir(null)} />
+          onConfirmar={excluirConfirmado}
+          onCancelar={() => setParaExcluir(null)}
+        />
       )}
     </main>
   );
-}
-
-// Modal de cadastro de novo produto (layout minimalista, bound ao adminForm)
-// Converte string raw (só dígitos) para exibição "R$ 0,00"
-function rawParaMoeda(raw) {
-  const digits = raw.replace(/\D/g, "").padStart(3, "0");
-  const cents = digits.slice(-2);
-  const reais = digits.slice(0, -2).replace(/^0+/, "") || "0";
-  return `R$ ${reais},${cents}`;
-}
-// Converte string de exibição "R$ 1.234,56" para número
-function moedaParaNum(raw) {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits || digits === "000") return 0;
-  return Number((parseInt(digits, 10) / 100).toFixed(2));
-}
-// Handler de campo moeda: recebe o evento e retorna { display, num }
-function handleMoeda(e) {
-  const digits = e.target.value.replace(/\D/g, "");
-  return { display: rawParaMoeda(digits), num: moedaParaNum(digits) };
 }
 
 // ── Seletor de imagem (arquivo local + URL) ────────────────────
@@ -10389,33 +7128,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
       </div>
     </div>
   );
-}
 
-// Seletor de categoria minimalista e gourmet (chips com acento dourado/âmbar)
-// Migration 068: seleciona a categoria pelo ID real (nunca pelo nome) —
-// `categorias` recebe objetos { id, nome }, `aoMudar` devolve o objeto
-// inteiro (o chamador grava categoriaId + o nome de exibição).
-function SeletorCategoria({ valorId, aoMudar, categorias }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {categorias.map((c) => {
-        const ativo = valorId === c.id;
-        return (
-          <button key={c.id} type="button" onClick={() => aoMudar(c)}
-            className={`group inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold tracking-tight transition active:scale-95 ${
-              ativo
-                ? OPCAO_CATEGORIA_MARCADA
-                : OPCAO_CATEGORIA_LIVRE
-            }`}>
-            {ativo && <span className="text-[13px] leading-none">✓</span>}
-            {c.nome}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
-
 // ════════════════════════════════════════════════════════════
 //  Admin — Cargos / Perfis (cadastro reutilizável)
 // ════════════════════════════════════════════════════════════

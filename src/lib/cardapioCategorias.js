@@ -12,21 +12,17 @@ const COLACAO = "pt-BR";
 
 const compararTextos = (a, b) => a.localeCompare(b, COLACAO);
 
-/**
- * Gera um identificador estável para categoria em texto livre
- * (tab_produtos.categoria não tem id): remove acentos, normaliza caixa,
- * espaços e símbolos. Ex.: "Promoções!" -> "cat-promocoes".
- */
+// Identificador estável para categoria em texto livre (tab_produtos.categoria não tem
+// id): tira acentos, normaliza caixa, espaços e símbolos. Ex.: "Promoções!" -> "cat-promocoes".
 export function slugify(nome) {
-  const semAcento = String(nome || "")
+  const corpo = String(nome || "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-  const corpo = semAcento
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `${PREFIXO_SLUG}${corpo || "sem-nome"}`;
+  return PREFIXO_SLUG + (corpo || "sem-nome");
 }
 
 // Descobre a que grupo o produto pertence: pelo vínculo real (categoriaId,
@@ -73,20 +69,19 @@ const compararProdutos = (a, b) =>
 
 const compararGrupos = (a, b) => a.ordem - b.ordem || compararTextos(a.nome, b.nome);
 
-/**
- * Agrupa os produtos por categoria (vínculo real primeiro, texto como
- * fallback), ordena grupos por `ordem`/nome e produtos por
- * `ordemExibicao`/nome. Devolve [{ id, nome, produtos }] com ids únicos.
- */
+// Agrupa os produtos por categoria (vínculo real primeiro, texto como fallback),
+// ordena grupos por `ordem`/nome e produtos por `ordemExibicao`/nome.
+// Devolve [{ id, nome, produtos }] com ids únicos.
 export function agruparProdutosPorCategoria(produtos, categorias) {
   const grupos = new Map();
-  (produtos || []).forEach((produto) => {
+  for (const produto of produtos || []) {
     const { chave, ...dados } = identificarGrupo(produto, categorias);
-    if (!grupos.has(chave)) grupos.set(chave, { ...dados, produtos: [] });
-    grupos.get(chave).produtos.push(produto);
-  });
+    const grupo = grupos.get(chave) ?? { ...dados, produtos: [] };
+    grupos.set(chave, grupo);
+    grupo.produtos.push(produto);
+  }
 
-  const lista = [...grupos.values()];
+  const lista = Array.from(grupos.values());
   garantirIdsUnicos(lista);
 
   return lista.sort(compararGrupos).map((grupo) => ({
@@ -96,27 +91,22 @@ export function agruparProdutosPorCategoria(produtos, categorias) {
   }));
 }
 
-/** Itens do carrossel de categorias: "Todos" primeiro, depois os grupos na ordem recebida. */
+// Itens do carrossel de categorias: "Todos" primeiro, depois os grupos na ordem recebida.
 export function montarListaCategorias(grupos) {
-  const itens = (grupos || []).map(({ id, nome }) => ({ id, nome }));
-  return [{ id: CATEGORIA_TODOS, nome: "Todos" }, ...itens];
+  return [{ id: CATEGORIA_TODOS, nome: "Todos" }].concat((grupos || []).map(({ id, nome }) => ({ id, nome })));
 }
 
-/**
- * Categoria ativa pela rolagem: entre as seções que cruzam a linha de
- * referência (`idsNaFaixa`, um Set) vence a primeira na ordem do cardápio;
- * sem nenhuma, volta para "Todos".
- */
+// Categoria ativa pela rolagem: entre as seções que cruzam a linha de referência
+// (`idsNaFaixa`, um Set) vence a primeira na ordem do cardápio; sem nenhuma, "Todos".
 export function escolherCategoriaAtiva(grupos, idsNaFaixa) {
   const ativo = (grupos || []).find((grupo) => idsNaFaixa.has(grupo.id));
-  return ativo ? ativo.id : CATEGORIA_TODOS;
+  return ativo === undefined ? CATEGORIA_TODOS : ativo.id;
 }
 
-/**
- * Posição de rolagem que deixa o alvo logo abaixo dos elementos fixos.
- * Calculada à mão (não por scrollIntoView, inconsistente entre navegadores
- * dentro de containers) e nunca negativa.
- */
-export function calcularDestinoScroll({ rectTop, scrollAtual, stickyOffset }) {
+// Posição de rolagem que deixa o alvo logo abaixo dos elementos fixos. Calculada à
+// mão (scrollIntoView é inconsistente entre navegadores dentro de containers) e
+// nunca negativa.
+export function calcularDestinoScroll(medidas) {
+  const { rectTop, scrollAtual, stickyOffset } = medidas;
   return Math.max(0, rectTop + scrollAtual - stickyOffset);
 }

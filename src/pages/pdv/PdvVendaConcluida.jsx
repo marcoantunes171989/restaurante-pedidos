@@ -13,16 +13,40 @@ const BOTAO_SECUNDARIO = "flex min-h-11 w-full items-center justify-center gap-2
 const TECLA_SECUNDARIA = "border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]";
 
 /** Quem pagou: só quando algum pagamento tem nome ou parte; venda simples fica como antes. */
+function LinhaDePagamento({ pagamento }) {
+  const descricao = [pagamento.pagador, pagamento.forma].filter(Boolean).join(" · ");
+  return (
+    <li className="flex items-start justify-between gap-3 text-[12px]">
+      <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{descricao}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(pagamento.valor)}</span>
+    </li>
+  );
+}
+
 function QuemPagou({ pagamentos }) {
   return (
     <ul data-testid="sucesso-pagamentos" className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-left">
-      {pagamentos.map((p, i) => (
-        <li key={i} className="flex items-start justify-between gap-3 text-[12px]">
-          <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{[p.pagador, p.forma].filter(Boolean).join(" · ")}</span>
-          <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-        </li>
-      ))}
+      {pagamentos.map((pagamento, posicao) => <LinhaDePagamento key={posicao} pagamento={pagamento} />)}
     </ul>
+  );
+}
+
+/** Quadro com o ícone de sucesso no topo da janela. */
+function SeloDeSucesso() {
+  return (
+    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-success)] text-white">
+      <IconCheck width={26} height={26} />
+    </span>
+  );
+}
+
+/** Botão secundário com a tecla de atalho ao lado do texto. */
+function BotaoSecundario({ onClick, tecla, children }) {
+  return (
+    <button type="button" onClick={onClick} className={BOTAO_SECUNDARIO}>
+      {children}
+      <kbd className={`ml-1 rounded ${TECLA_SECUNDARIA}`}>{tecla}</kbd>
+    </button>
   );
 }
 
@@ -36,9 +60,7 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div role="status" className="w-full max-w-sm rounded-3xl border border-[var(--pp-border)] bg-white p-6 text-center shadow-2xl">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pp-success)] text-white">
-          <IconCheck width={26} height={26} />
-        </span>
+        <SeloDeSucesso />
         <h2 className="mt-3 text-xl font-semibold text-[var(--pp-text)]">Pagamento concluído</h2>
         <p className="text-sm text-[var(--pp-text-body)]">{venda.mesa}</p>
         <p className="mt-2 text-2xl font-semibold text-[var(--pp-text)]">{formatCurrency(venda.total)}</p>
@@ -61,10 +83,9 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
             <kbd className="ml-1 rounded border border-white/40 bg-white/15 px-1.5 text-[10px]">P</kbd>
           </button>
           {!externo && (
-            <button type="button" onClick={() => aoImprimir("simplificado")} className={BOTAO_SECUNDARIO}>
+            <BotaoSecundario onClick={() => aoImprimir("simplificado")} tecla="C">
               <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
-              <kbd className={`ml-1 rounded ${TECLA_SECUNDARIA}`}>C</kbd>
-            </button>
+            </BotaoSecundario>
           )}
           <button type="button" onClick={aoVoltar} className={BOTAO_SECUNDARIO}>
             Voltar ao PDV <kbd className={`rounded ${TECLA_SECUNDARIA}`}>Esc</kbd>

@@ -5,21 +5,18 @@ import { supabase } from "./supabase";
 import { estaAberto } from "./horarioAtendimento";
 import { contarConversasForaDaMeta } from "./alertaEspera";
 
-// Cache curto (memória, só desta aba) de "status": a Edge Function fala de
-// verdade com a Evolution API (rede externa) e pode levar alguns segundos —
-// Atendimento e Configurações chamam "status" cada um por conta própria ao
-// montar, então ir de uma tela pra outra em poucos segundos pagava o mesmo
-// custo de rede duas vezes seguidas. O relógio do TTL só começa a contar
-// QUANDO A RESPOSTA CHEGA (não em quem pediu) — a própria chamada já demora
-// uns bons segundos; contar a partir do pedido deixaria quase nenhuma janela
-// de reaproveitamento depois que a tela termina de carregar. Enquanto a
-// chamada ainda está em andamento (`em: Infinity`), uma segunda tela que
-// peça "status" nesse meio-tempo reaproveita a MESMA promessa em vez de
-// disparar outra chamada em paralelo. Qualquer ação que NÃO seja "status"
-// (conectar/reiniciar/desconectar/salvar…) invalida o cache na hora: depois
-// de mexer na conexão, o próximo status() tem que ser de verdade, nunca um
-// valor preso de antes da mudança.
-const CACHE_STATUS_TTL_MS = 15000;
+// Cache curto de "status" (memória, só desta aba). A Edge Function conversa de
+// verdade com a Evolution API (rede externa) e pode levar alguns segundos; como o
+// Atendimento e as Configurações pedem "status" ao montar, ir de uma tela à outra
+// em poucos segundos repetia a mesma chamada.
+//  - O relógio do TTL só começa quando a RESPOSTA chega: a chamada em si já demora,
+//    e contar desde o pedido quase não deixaria janela de reaproveitamento.
+//  - Enquanto a chamada está em andamento (`em: Infinity`), uma segunda tela que
+//    peça "status" reaproveita a MESMA promessa, sem disparar outra em paralelo.
+//  - Qualquer ação que não seja "status" (conectar, reiniciar, desconectar, salvar…)
+//    invalida o cache na hora: depois de mexer na conexão, o próximo status() tem de
+//    ser de verdade, nunca um valor de antes da mudança.
+const CACHE_STATUS_TTL_MS = 15 * 1000;
 const cacheStatus = new Map(); // lojaId → { em, promessa }
 
 async function chamar(acao, lojaId, extra = {}) {
@@ -35,20 +32,22 @@ async function chamar(acao, lojaId, extra = {}) {
 }
 
 function statusComCache(lojaId) {
-  const atual = cacheStatus.get(lojaId);
-  if (atual && Date.now() - atual.em < CACHE_STATUS_TTL_MS) return atual.promessa;
-  const promessa = chamar("status", lojaId);
-  const entry = { em: Infinity, promessa };
-  cacheStatus.set(lojaId, entry);
-  promessa
-    .then(() => { if (cacheStatus.get(lojaId) === entry) entry.em = Date.now(); })
+  const guardado = cacheStatus.get(lojaId);
+  const aindaValido = guardado !== undefined && Date.now() - guardado.em < CACHE_STATUS_TTL_MS;
+  if (aindaValido) return guardado.promessa;
+
+  const registro = { em: Infinity, promessa: chamar("status", lojaId) };
+  const continuaSendoOAtual = () => cacheStatus.get(lojaId) === registro;
+  cacheStatus.set(lojaId, registro);
+  registro.promessa
+    .then(() => { if (continuaSendoOAtual()) registro.em = Date.now(); })
     // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
-    .catch(() => { if (cacheStatus.get(lojaId) === entry) cacheStatus.delete(lojaId); });
-  return promessa;
+    .catch(() => { if (continuaSendoOAtual()) cacheStatus.delete(lojaId); });
+  return registro.promessa;
 }
 
 export const whatsappAutomaticoApi = {
-  status: statusComCache,
+  status: (lojaId) => statusComCache(lojaId),
   conectar: (lojaId) => chamar("conectar", lojaId),
   reiniciar: (lojaId) => chamar("reiniciar", lojaId),
   desconectar: (lojaId) => chamar("desconectar", lojaId),
@@ -71,13 +70,21 @@ export const whatsappAutomaticoApi = {
     const base = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
     const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
       .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
-    // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312; sem elas, segue sem essas informações.
-    let { data, error } = await consultar(`${base}, link_aberto_em, localizacao, status_atendimento`);
-    if (error && /status_atendimento|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(`${base}, link_aberto_em, localizacao`));
-    if (error && /localizacao|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(`${base}, link_aberto_em`));
-    if (error && /link_aberto_em|42703/.test(`${error.code} ${error.message}`)) ({ data, error } = await consultar(base));
-    if (error) throw error;
-    return data || [];
+    // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312.
+    // Faltando alguma, tenta de novo sem a coluna que o banco não conhece, uma de cada vez.
+    const tentativas = [
+      [`${base}, link_aberto_em, localizacao, status_atendimento`, null],
+      [`${base}, link_aberto_em, localizacao`, /status_atendimento|42703/],
+      [`${base}, link_aberto_em`, /localizacao|42703/],
+      [base, /link_aberto_em|42703/],
+    ];
+    let resultado = await consultar(tentativas[0][0]);
+    for (const [campos, colunaAusente] of tentativas.slice(1)) {
+      const falha = resultado.error;
+      if (falha && colunaAusente.test(`${falha.code} ${falha.message}`)) resultado = await consultar(campos);
+    }
+    if (resultado.error) throw resultado.error;
+    return resultado.data || [];
   },
   // ── CRM (migration 310): leitura consolidada + anotações da equipe ──
   crmContatos: async (lojaId) => {

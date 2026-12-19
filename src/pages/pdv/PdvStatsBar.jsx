@@ -3,21 +3,8 @@
 // Pacotes externos
 import { useState } from "react";
 import {
-  Bike,
-  CheckCircle2,
-  ChefHat,
-  ChevronDown,
-  DoorClosed,
-  DoorOpen,
-  Flame,
-  Hourglass,
-  PackageCheck,
-  Percent,
-  PieChart,
-  Ticket,
-  TrendingUp,
-  UtensilsCrossed,
-  Wallet,
+  Bike, CheckCircle2, ChefHat, ChevronDown, DoorClosed, DoorOpen, Flame, Hourglass,
+  PackageCheck, Percent, PieChart, Ticket, TrendingUp, UtensilsCrossed, Wallet,
 } from "lucide-react";
 
 // Bibliotecas, hooks e componentes compartilhados
@@ -58,18 +45,20 @@ const cartao = (Icone, rotulo, valor, cor) => ({ Icone, rotulo, valor, cor });
 
 /** Faixa clicável (celular mostra os números principais; telas maiores só o convite). */
 function FaixaDoTurno({ faturamentoDia, mesasDisponiveis, pagamentoPendente, aoAbrir }) {
+  const faturamentoTexto = formatCurrency(faturamentoDia);
+  const aguardando = pagamentoPendente > 0 && <span className={COR.azul}>{pagamentoPendente} aguardando pagto.</span>;
   return (
     <button
       type="button"
       onClick={aoAbrir}
       className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left active:scale-[0.99] sm:justify-between lg:min-h-9"
     >
-      {/* No celular a faixa de turno não mostra número nenhum: repete aqui. */}
+      {/* No celular a faixa de turno não exibe números; eles são repetidos aqui. */}
       <span className="min-w-0 flex-1 sm:hidden">
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">
-          <span className="tabular-nums">{formatCurrency(faturamentoDia)}</span>
+          <span className="tabular-nums">{faturamentoTexto}</span>
           <span className={COR.verde}>{mesasDisponiveis} livres</span>
-          {pagamentoPendente > 0 && <span className={COR.azul}>{pagamentoPendente} aguardando pagto.</span>}
+          {aguardando}
         </span>
       </span>
       <span className="hidden shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
@@ -87,9 +76,9 @@ export default function PdvStatsBar({ agora, ...resumo }) {
     <section className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-4 lg:px-4 lg:py-1.5" style={borda}>
       <FaixaDoTurno
         aoAbrir={() => setAberto(true)}
-        faturamentoDia={faturamentoDia}
         mesasDisponiveis={mesasDisponiveis}
         pagamentoPendente={pagamentoPendente}
+        faturamentoDia={faturamentoDia}
       />
       {aberto && <ResumoDoTurno agora={agora} {...resumo} onFechar={() => setAberto(false)} />}
     </section>
@@ -172,18 +161,22 @@ function Secao({ Icone, titulo, children }) {
   );
 }
 
+function CartaoDeNumero({ Icone, rotulo, valor, cor }) {
+  return (
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
+      <div className="mb-1 flex items-center gap-1.5 text-[var(--pp-text-muted)]">
+        <Icone size={14} aria-hidden="true" />
+        <p className="text-[10px] font-semibold uppercase tracking-wide">{rotulo}</p>
+      </div>
+      <p className={`truncate text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
+    </div>
+  );
+}
+
 function Grade({ colunas, cartoes }) {
   return (
     <div className={`grid grid-cols-2 gap-2 ${colunas}`}>
-      {cartoes.map(({ Icone, rotulo, valor, cor }) => (
-        <div key={rotulo} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5">
-          <div className="mb-1 flex items-center gap-1.5 text-[var(--pp-text-muted)]">
-            <Icone size={14} aria-hidden="true" />
-            <p className="text-[10px] font-semibold uppercase tracking-wide">{rotulo}</p>
-          </div>
-          <p className={`truncate text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
-        </div>
-      ))}
+      {cartoes.map((dados) => <CartaoDeNumero key={dados.rotulo} {...dados} />)}
     </div>
   );
 }
@@ -205,18 +198,27 @@ function Quadro({ titulo, children }) {
   );
 }
 
+/** Trilho com a barra preenchida; a barra nunca fica menor que 4% para continuar visível. */
+function TrilhoDaForma({ pct }) {
+  const largura = `${Math.max(4, pct)}%`;
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-[#FFFFFF]">
+      <div className="h-full rounded-full bg-[var(--pp-primary)]" style={{ width: largura }} />
+    </div>
+  );
+}
+
 function BarraDaForma({ forma }) {
   const { nome, valor, pct, qtd } = forma;
+  const palavraPagamento = qtd === 1 ? "pagamento" : "pagamentos";
   return (
     <li>
       <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px]">
         <span className="truncate font-semibold text-[var(--pp-text)]">{nome}</span>
         <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#FFFFFF]">
-        <div className="h-full rounded-full bg-[var(--pp-primary)]" style={{ width: `${Math.max(4, pct)}%` }} />
-      </div>
-      <p className="mt-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">{pct}% · {qtd} {qtd === 1 ? "pagamento" : "pagamentos"}</p>
+      <TrilhoDaForma pct={pct} />
+      <p className="mt-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">{pct}% · {qtd} {palavraPagamento}</p>
     </li>
   );
 }
@@ -307,19 +309,26 @@ function ContaAberta({ conta }) {
   return <LinhaDeConta selos={selos} titulo={titulo} detalhe={detalhe} valor={formatCurrency(conta.total)} />;
 }
 
+function CabecalhoDoGrupo({ titulo, Icone, quantidade }) {
+  return (
+    <div className="mb-1.5 flex items-center justify-between gap-2">
+      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
+        <Icone size={13} className={COR.destaque} aria-hidden="true" />
+        {titulo}
+      </p>
+      <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{quantidade}</span>
+    </div>
+  );
+}
+
 function GrupoDeContas({ titulo, Icone, contas, vazio }) {
+  const corpo = contas.length === 0
+    ? <Vazio className="py-3 text-xs">{vazio}</Vazio>
+    : <ul className="space-y-2">{contas.map((c) => <ContaAberta key={c.key} conta={c} />)}</ul>;
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
-          <Icone size={13} className={COR.destaque} aria-hidden="true" />
-          {titulo}
-        </p>
-        <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{contas.length}</span>
-      </div>
-      {contas.length === 0 ? <Vazio className="py-3 text-xs">{vazio}</Vazio> : (
-        <ul className="space-y-2">{contas.map((c) => <ContaAberta key={c.key} conta={c} />)}</ul>
-      )}
+      <CabecalhoDoGrupo titulo={titulo} Icone={Icone} quantidade={contas.length} />
+      {corpo}
     </div>
   );
 }

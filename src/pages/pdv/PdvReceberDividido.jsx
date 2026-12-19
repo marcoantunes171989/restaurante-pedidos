@@ -1,39 +1,19 @@
-// Pacotes externos
-import {
-  useMemo,
-  useState,
-} from "react";
-import {
-  Minus,
-  Plus,
-} from "lucide-react";
-
-// Bibliotecas, hooks e componentes compartilhados
+import { useMemo, useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import { rotuloFracao } from "../../lib/contaParcial";
-
-// Módulos do PDV
 import {
-  formatCurrency,
-  numeroParaMoeda,
-} from "./pdvHelpers";
+  cotaParaBaixo,
+  partesIguaisDaConta,
+  produtosComSaldo,
+  rotuloDoModo,
+  valorDoItemCompartilhado,
+} from "./pdvDivisaoConta";
+import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
 
-// Cota arredondada pra BAIXO (centavos): o centavo de diferença vai pra última
-// parte, que absorve o resto — nunca sobra nem falta centavo na soma total.
-function cotaParaBaixo(total, pessoas) {
-  const centavos = Math.round((Number(total) || 0) * 100);
-  const n = Math.floor(Number(pessoas) || 0);
-  return centavos > 0 && n > 0 ? Math.floor(centavos / n) / 100 : 0;
-}
-
-/**
- * Tela cheia "Receber · dividir a conta" — reescrita 100% igual ao mockup
- * enviado pelo usuário (04/12/2026): cabeçalho escuro com operador/caixa,
- * coluna esquerda com os 6 modos de divisão + grade de partes, coluna
- * direita com o fechamento (forma, valor da parte, valor recebido, troco,
- * lançar pagamento, pagamentos já lançados). Substitui o modal antigo
- * (PdvDividirConta.jsx, que seguia aberto só no botão "Dividir conta") só
- * nesta tela — nada mais no PDV muda.
- */
+// Tela cheia "Receber · dividir a conta", feita conforme o mockup de 04/12/2026:
+// cabeçalho escuro com operador e caixa; à esquerda os 6 modos de divisão e a grade
+// de partes; à direita o fechamento (forma, valor da parte, valor recebido, troco,
+// lançar e pagamentos já lançados). Troca o modal antigo (PdvDividirConta.jsx) só aqui.
 const MODOS = [
   { id: "partesIguais", titulo: "Partes iguais", subtitulo: "Total ÷ nº de pessoas" },
   { id: "porItens", titulo: "Por itens", subtitulo: "Cada um paga o que consumiu" },
@@ -72,6 +52,12 @@ function Stepper({ valor, min = 1, max = 30, onChange }) {
 }
 
 export default function PdvReceberDividido({
+  onFechar,
+  onLancarPagamento,
+  onEstornarPagamento,
+  onImprimirPreContaPorParte,
+  onEmitirUmaNfcePorParte,
+  onDeixarParteEmAberto,
   mesa = "",
   operadorNome = "",
   caixaNumero = "",
@@ -80,12 +66,6 @@ export default function PdvReceberDividido({
   itens = [],
   formasPagamento = [],
   pagamentos = [],
-  onLancarPagamento,
-  onEstornarPagamento,
-  onImprimirPreContaPorParte,
-  onEmitirUmaNfcePorParte,
-  onDeixarParteEmAberto,
-  onFechar,
 }) {
   const [modo, setModo] = useState("partesIguais");
   const [pessoas, setPessoas] = useState(4);
@@ -93,78 +73,68 @@ export default function PdvReceberDividido({
   const [parteSelecionada, setParteSelecionada] = useState(0);
   const [formaSel, setFormaSel] = useState(formasPagamento[0] || null);
   const [valorRecebidoTxt, setValorRecebidoTxt] = useState("");
-  const [nomePagador, setNomePagador] = useState("");
+  const [nomePagador, setNomePagador] = useState(""); // quem está pagando esta parte (opcional)
 
-  // Por valor / por percentual / item compartilhado / por itens — estado simples,
-  // compatível em espírito com o modal antigo (PdvDividirConta.jsx).
+  // Estado dos modos por valor, por percentual, item compartilhado e por itens
+  // (mesma ideia do modal antigo, PdvDividirConta.jsx).
   const [percentual, setPercentual] = useState(50);
   const [valorDigitadoTxt, setValorDigitadoTxt] = useState("");
   const [itensSelecionados, setItensSelecionados] = useState(() => new Set());
 
   const falta = Math.max(0, Math.round((total - recebido) * 100) / 100);
 
-  // Partes iguais: cota arredondada pra baixo, o centavo de diferença vai pra última parte.
+  // Partes iguais: cota arredondada para baixo, e a última parte fica com o centavo restante.
   const cota = cotaParaBaixo(total, pessoas);
-  const partes = useMemo(() => {
-    const lista = [];
-    let somaAnterior = 0;
-    for (let i = 1; i <= pessoas; i++) {
-      const valorParte = i === pessoas ? Math.round((total - somaAnterior) * 100) / 100 : Math.round(cota * 100) / 100;
-      somaAnterior += valorParte;
-      const pagamentosDaParte = pagamentos.filter((p) => p.parte === i);
-      const pagoParte = pagamentosDaParte.reduce((s, p) => s + (Number(p.valor) || 0), 0);
-      const quitada = pagoParte >= valorParte - 0.009;
-      lista.push({ numero: i, valor: valorParte, quitada, forma: pagamentosDaParte[0]?.forma || null });
-    }
-    return lista;
-  }, [pessoas, cota, total, pagamentos]);
+  const partes = useMemo(
+    () => partesIguaisDaConta({ pessoas, total, pagamentos }),
+    [pessoas, total, pagamentos],
+  );
 
   const parteAtual = partes[parteSelecionada] || partes[0] || { numero: 1, valor: 0 };
 
   const valorPercentual = Math.round(((total * percentual) / 100) * 100) / 100;
   const valorDigitado = Number(valorDigitadoTxt || 0) / 100;
-  // Cada produto com o que já foi pago dele (`qtdAberta` vem da conta; sem ela, está tudo em aberto).
-  const produtos = useMemo(() => itens.map((it) => {
-    const qtd = Number(it.quantity) || 0;
-    const aberta = Math.min(Number(it.qtdAberta ?? qtd), qtd);
-    const paga = qtd - aberta;
-    const quitado = aberta < 0.005;
-    const totalAberto = quitado ? 0 : paga < 0.005 ? Number(it.total) || 0 : Math.round(((Number(it.total) || 0) * aberta / qtd) * 100) / 100;
-    return { ...it, aberta, paga: paga < 0.005 ? 0 : paga, quitado, totalAberto };
-  }), [itens]);
+  const produtos = useMemo(() => produtosComSaldo(itens), [itens]);
   const selecionados = produtos.filter((it) => itensSelecionados.has(it.key) && !it.quitado);
-  const valorItensSelecionados = selecionados.reduce((s, it) => s + it.totalAberto, 0);
-  // Item compartilhado: a soma dos itens marcados é dividida entre as pessoas do grupo;
-  // Por itens/Por pessoa lançada: cada item marcado é pago inteiro por essa pessoa.
-  // A cota do item compartilhado é sobre o produto inteiro, limitada ao que ainda falta dele.
-  const valorItemCompartilhado = pessoas > 0 ? Math.round(selecionados.reduce((s, it) => s + Math.min((Number(it.total) || 0) / pessoas, it.totalAberto), 0) * 100) / 100 : 0;
+  const valorItensSelecionados = selecionados.reduce((soma, it) => soma + it.totalAberto, 0);
+  // Item compartilhado: a soma dos itens marcados é repartida entre as pessoas do grupo.
+  // Por itens / por pessoa lançada: quem paga leva cada item marcado inteiro.
+  const valorItemCompartilhado = valorDoItemCompartilhado(selecionados, pessoas);
 
   // Valor a receber AGORA — depende do modo escolhido (usado pro campo "Valor desta
   // parte", pro troco e pro que é de fato lançado em lancarPagamento).
-  const valorAReceber = modo === "partesIguais" ? parteAtual.valor
-    : modo === "porPercentual" ? valorPercentual
-      : modo === "porValor" ? valorDigitado
-        : modo === "itemCompartilhado" ? valorItemCompartilhado
-          : valorItensSelecionados; // porItens / porPessoaLancada
+  const valorPorModo = {
+    partesIguais: parteAtual.valor,
+    porPercentual: valorPercentual,
+    porValor: valorDigitado,
+    itemCompartilhado: valorItemCompartilhado,
+  };
+  const valorAReceber = Object.hasOwn(valorPorModo, modo) ? valorPorModo[modo] : valorItensSelecionados; // porItens / porPessoaLancada
 
   const valorDestaParteTxt = numeroParaMoeda(valorAReceber);
   const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
   const troco = Math.max(0, Math.round((valorRecebido - valorAReceber) * 100) / 100);
 
   /**
-   * Descreve a parte sendo trabalhada agora, pro cupom "Pré-conta por parte"
-   * (achado testando a tela de dividir conta em homologação: o botão existia
-   * mas sempre dizia "ainda não disponível" — cada modo de divisão aqui tem
-   * sua própria forma de calcular o valor, então o cupom recebe já pronto o
-   * que precisa mostrar, sem duplicar essa lógica em pdvCuponsTermicos.js).
+   * Resume a parte em andamento para o cupom "Pré-conta por parte". Como cada modo calcula
+   * o valor do seu jeito, o cupom já recebe tudo pronto e não repete essa lógica em
+   * pdvCuponsTermicos.js.
    */
   function dadosParteAtual() {
     const base = { modo, valor: valorAReceber };
-    if (modo === "partesIguais") return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas, taxaPorPessoa };
-    if (modo === "porPercentual") return { ...base, percentual };
-    if (modo === "itemCompartilhado") return { ...base, itens: selecionados, pessoas };
-    if (modo === "porItens" || modo === "porPessoaLancada") return { ...base, itens: selecionados.map((it) => ({ ...it, total: it.totalAberto })) };
-    return base; // porValor — só o valor digitado mesmo
+    switch (modo) {
+      case "partesIguais":
+        return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas, taxaPorPessoa };
+      case "porPercentual":
+        return { ...base, percentual };
+      case "itemCompartilhado":
+        return { ...base, itens: selecionados, pessoas };
+      case "porItens":
+      case "porPessoaLancada":
+        return { ...base, itens: selecionados.map((it) => ({ ...it, total: it.totalAberto })) };
+      default:
+        return base; // porValor: só o valor digitado
+    }
   }
 
   function lancarPagamento() {
@@ -172,15 +142,21 @@ export default function PdvReceberDividido({
     const valor = valorAReceber;
     if (!(valor > 0)) return;
     // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
-    const porProduto = modo === "porItens" || modo === "porPessoaLancada" || modo === "itemCompartilhado";
-    const escolhidos = porProduto
-      ? selecionados.map((it) => ({ key: it.key, divisor: modo === "itemCompartilhado" ? pessoas : 1 }))
+    const modosPorProduto = ["porItens", "porPessoaLancada", "itemCompartilhado"];
+    const divisor = modo === "itemCompartilhado" ? pessoas : 1;
+    const escolhidos = modosPorProduto.includes(modo)
+      ? selecionados.map((it) => ({ key: it.key, divisor }))
       : [];
-    const rotulo = modo === "partesIguais" ? `Parte ${parteAtual.numero} de ${pessoas}`
-      : modo === "porPercentual" ? `${percentual}% da conta`
-        : modo === "itemCompartilhado" ? `1 de ${pessoas} pessoas`
-          : null;
-    onLancarPagamento?.({ forma: formaSel.nome, formaId: formaSel.id ?? null, valor: Math.min(valor, falta || valor), parte: modo === "partesIguais" ? parteAtual.numero : null, escolhidos, rotulo: [nomePagador.trim(), rotulo].filter(Boolean).join(" · ") || null });
+    const rotulo = rotuloDoModo({ modo, parteAtual, pessoas, percentual });
+    const descricao = [nomePagador.trim(), rotulo].filter(Boolean).join(" · ");
+    onLancarPagamento?.({
+      forma: formaSel.nome,
+      formaId: formaSel.id ?? null,
+      valor: Math.min(valor, falta || valor),
+      parte: modo === "partesIguais" ? parteAtual.numero : null,
+      escolhidos,
+      rotulo: descricao || null,
+    });
     setNomePagador("");
     setValorRecebidoTxt("");
     if (modo === "porItens" || modo === "porPessoaLancada") setItensSelecionados(new Set());
@@ -188,6 +164,15 @@ export default function PdvReceberDividido({
       const proxima = partes.findIndex((p, i) => i > parteSelecionada && !p.quitada);
       if (proxima !== -1) setParteSelecionada(proxima);
     }
+  }
+
+  function alternarItem(chave) {
+    setItensSelecionados((atual) => {
+      const proximo = new Set(atual);
+      if (proximo.has(chave)) proximo.delete(chave);
+      else proximo.add(chave);
+      return proximo;
+    });
   }
 
   /** Produto na lista de escolha: o já pago fica marcado e travado; o pago em parte mostra quanto falta. */
@@ -198,7 +183,7 @@ export default function PdvReceberDividido({
         key={it.key}
         type="button"
         disabled={it.quitado}
-        onClick={() => setItensSelecionados((cur) => { const n = new Set(cur); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })}
+        onClick={() => alternarItem(it.key)}
         aria-pressed={marcado}
         data-testid={it.quitado ? "dividir-item-pago" : "dividir-item"}
         className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : it.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}

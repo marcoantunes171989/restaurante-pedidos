@@ -1,28 +1,27 @@
-import {
-  Clock, TrendingUp, Utensils, Bell, CheckCircle2, Hourglass, Receipt, Wallet,
-  CalendarCheck, ChevronRight,
-} from "lucide-react";
-import OperationalHeader from "../components/OperationalHeader";
+import { Bell, CalendarCheck, CheckCircle2, ChevronRight, Clock, Hourglass, Receipt, TrendingUp, Utensils, Wallet } from "lucide-react";
 import OperationalBottomNav from "../components/OperationalBottomNav";
+import OperationalHeader from "../components/OperationalHeader";
 import OperationalMetricCard from "../components/OperationalMetricCard";
 
 // Formato esperado dos indicadores e valor de reserva caso a tela não receba
 // nada: a tela real recebe `kpis` por props, vindos da API (OperacaoMobileView
 // em src/App.jsx). `variant` define a cor semântica do card (info = recebido,
 // warning = em preparo, success = pronto; docs/design-tokens.md).
-const KPIS_PADRAO = [
-  { label: "Mesas abertas", value: "8", icon: Utensils, variant: "neutral" },
-  { label: "Novos", value: "2", icon: Bell, variant: "info" },
-  { label: "Em preparo", value: "5", icon: Clock, variant: "warning" },
-  { label: "Prontos", value: "3", icon: CheckCircle2, variant: "success" },
-  { label: "Aguardando pagamento", value: "4", icon: Hourglass, variant: "warning" },
-  { label: "Contas em aberto", value: "6", icon: Receipt, variant: "neutral" },
-];
-const KPIS_FINANCEIRO_PADRAO = [
-  { label: "Total a receber", value: "R$ 312,00", icon: Wallet, variant: "financial" },
-  { label: "Faturado hoje", value: "R$ 1.847,00", icon: CalendarCheck, variant: "financial" },
-  { label: "Turno atual", value: "R$ 1.847,00", icon: TrendingUp, variant: "financial" },
-];
+const comoIndicadores = (linhas) => linhas.map(([label, value, icon, variant]) => ({ label, value, icon, variant }));
+
+const KPIS_PADRAO = comoIndicadores([
+  ["Mesas abertas", "8", Utensils, "neutral"],
+  ["Novos", "2", Bell, "info"],
+  ["Em preparo", "5", Clock, "warning"],
+  ["Prontos", "3", CheckCircle2, "success"],
+  ["Aguardando pagamento", "4", Hourglass, "warning"],
+  ["Contas em aberto", "6", Receipt, "neutral"],
+]);
+const KPIS_FINANCEIRO_PADRAO = comoIndicadores([
+  ["Total a receber", "R$ 312,00", Wallet, "financial"],
+  ["Faturado hoje", "R$ 1.847,00", CalendarCheck, "financial"],
+  ["Turno atual", "R$ 1.847,00", TrendingUp, "financial"],
+]);
 
 const CLASSE_TITULO_SECAO = "mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 const CLASSE_CARTAO_MODULO =
@@ -83,17 +82,34 @@ function CartaoDeModulo({ modulo, aoAbrir }) {
   );
 }
 
-export default function OperationalCentral({
-  user = "Administrador",
-  role = "Acesso total",
-  onOpen,
-  onExit,
-  active = "central",
-  kpis = KPIS_PADRAO,
-  kpisFinanceiro = KPIS_FINANCEIRO_PADRAO,
-  modules = [],
-  navItems = [],
-}) {
+// Seção "Acesso rápido": reaproveita a contagem real por módulo (sem duplicar lógica) e
+// só aparece quando há módulos liberados para o usuário.
+function AcessoRapido({ modules, onOpen }) {
+  if (modules.length === 0) return null;
+  return (
+    <section aria-label="Acesso rápido aos módulos" className="mt-6">
+      <h2 className={CLASSE_TITULO_SECAO}>Acesso rápido</h2>
+      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
+        {modules.map((modulo) => (
+          <CartaoDeModulo key={modulo.id} modulo={modulo} aoAbrir={onOpen} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function OperationalCentral(props) {
+  const {
+    user = "Administrador",
+    role = "Acesso total",
+    onOpen,
+    onExit,
+    active = "central",
+    kpis = KPIS_PADRAO,
+    kpisFinanceiro = KPIS_FINANCEIRO_PADRAO,
+    modules = [],
+    navItems = [],
+  } = props;
   return (
     // paddingTop reserva a área do notch/barra de status (env(safe-area-inset-top));
     // sem isso, em celulares reais, o topo do cartão fica coberto e corta o
@@ -123,18 +139,7 @@ export default function OperationalCentral({
           forcarVariante="financial"
         />
 
-        {/* Acesso rápido: reaproveita a contagem real por módulo (sem duplicar
-            lógica) e só aparece quando há módulos liberados para o usuário. */}
-        {modules.length > 0 && (
-          <section aria-label="Acesso rápido aos módulos" className="mt-6">
-            <h2 className={CLASSE_TITULO_SECAO}>Acesso rápido</h2>
-            <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
-              {modules.map((modulo) => (
-                <CartaoDeModulo key={modulo.id} modulo={modulo} aoAbrir={onOpen} />
-              ))}
-            </div>
-          </section>
-        )}
+        <AcessoRapido modules={modules} onOpen={onOpen} />
       </div>
 
       <OperationalBottomNav items={navItems} active={active} onNavigate={(id) => onOpen?.(id)} />

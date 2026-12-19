@@ -1,29 +1,28 @@
 /**
- * Cupom de desconto no PDV. Reúne as legendas mostradas sob o campo, a conferência feita sem banco
- * (o modo local) e a conversão do motivo devolvido pelo banco (cupom_validar, migrations 075/076),
- * que é quem decide de verdade, em um status fixo que a tela entende.
+ * Apoio ao cupom de desconto do PDV: legendas mostradas sob o campo, conferência local
+ * (sem banco) e tradução do motivo de recusa devolvido pelo banco (cupom_validar,
+ * migrations 075/076) em um status fixo que a tela reconhece. A palavra final é do banco.
  */
 
-// Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
 
-const legenda = (tom, texto) => ({ tom, texto });
+const mensagemDeCupom = (tom, texto) => ({ tom, texto });
 
-/** Legenda curta (tom + texto) de cada status do cupom. */
+/** Tom e texto que cada status do cupom exibe quando não há detalhe melhor. */
 export const CUPOM_LEGENDA = {
-  vazio: legenda("neutro", "Digite o código em maiúsculas e toque em Aplicar."),
-  digitando: legenda("neutro", "Informe o código completo para validar."),
-  validando: legenda("neutro", "Validando cupom…"),
-  valido: legenda("ok", "Cupom válido"),
-  nao_encontrado: legenda("erro", "Cupom inválido — código não encontrado"),
-  inativo: legenda("erro", "Cupom inválido — desativado"),
-  ainda_nao: legenda("aviso", "Fora do prazo — ainda não vigora"),
-  expirado: legenda("aviso", "Fora do prazo — cupom expirado"),
-  horario: legenda("aviso", "Cupom fora do horário permitido"),
-  canal: legenda("aviso", "Cupom não válido para este canal"),
-  esgotado: legenda("erro", "Quantidade esgotada"),
-  minimo: legenda("aviso", "Consumo mínimo não atingido"),
-  erro: legenda("erro", "Não foi possível validar o cupom"),
+  vazio: mensagemDeCupom("neutro", "Digite o código em maiúsculas e toque em Aplicar."),
+  digitando: mensagemDeCupom("neutro", "Informe o código completo para validar."),
+  validando: mensagemDeCupom("neutro", "Validando cupom…"),
+  valido: mensagemDeCupom("ok", "Cupom válido"),
+  nao_encontrado: mensagemDeCupom("erro", "Cupom inválido — código não encontrado"),
+  inativo: mensagemDeCupom("erro", "Cupom inválido — desativado"),
+  ainda_nao: mensagemDeCupom("aviso", "Fora do prazo — ainda não vigora"),
+  expirado: mensagemDeCupom("aviso", "Fora do prazo — cupom expirado"),
+  horario: mensagemDeCupom("aviso", "Cupom fora do horário permitido"),
+  canal: mensagemDeCupom("aviso", "Cupom não válido para este canal"),
+  esgotado: mensagemDeCupom("erro", "Quantidade esgotada"),
+  minimo: mensagemDeCupom("aviso", "Consumo mínimo não atingido"),
+  erro: mensagemDeCupom("erro", "Não foi possível validar o cupom"),
 };
 
 // Palavras do motivo que identificam cada status. A ordem importa: vale a primeira regra que casar.
@@ -39,12 +38,14 @@ const MOTIVOS = [
   ["nao_encontrado", (m) => /inválid|invalid/.test(m)],
 ];
 
-/** Traduz o texto de recusa do banco no status do cupom ("erro" quando nada reconhece). */
+/** Converte o texto de recusa do banco em status do cupom; "erro" se nada casar. */
 export function classificarMotivoCupom(motivo = "") {
   const texto = String(motivo || "").toLowerCase();
   if (!texto) return "erro";
-  const [status] = MOTIVOS.find(([, reconhece]) => reconhece(texto)) ?? ["erro"];
-  return status;
+  for (const [status, reconhece] of MOTIVOS) {
+    if (reconhece(texto)) return status;
+  }
+  return "erro";
 }
 
 // Status em que o texto que veio junto explica mais que a legenda fixa.
@@ -63,23 +64,23 @@ function textoDaLegenda(status, { desconto, restantes, minimoCompra, motivo }) {
   }
 }
 
-/** Legenda do status, com o texto detalhado (valor do desconto, mínimo, motivo) quando houver. */
+/** Legenda do status; havendo detalhe (desconto, mínimo ou motivo), ele toma o lugar do texto padrão. */
 export function legendaCupom(status, extras = {}) {
-  const base = CUPOM_LEGENDA[status] ?? CUPOM_LEGENDA.erro;
-  const texto = textoDaLegenda(status, extras);
-  return texto === null ? base : { ...base, texto };
+  const padrao = CUPOM_LEGENDA[status] ?? CUPOM_LEGENDA.erro;
+  const detalhado = textoDaLegenda(status, extras);
+  return detalhado === null ? padrao : { ...padrao, texto: detalhado };
 }
 
-/** "HH:MM" ou "HH:MM:SS" → minutos desde 00:00; null quando não é um horário válido. */
+/** Transforma "HH:MM" ou "HH:MM:SS" em minutos contados da meia-noite; horário inválido vira null. */
 export function minutosDoHorario(h) {
-  const achado = /^(\d{1,2}):(\d{2})(?::\d{2})?/.exec(String(h ?? "").trim());
-  if (!achado) return null;
-  const hora = Number(achado[1]);
-  const minuto = Number(achado[2]);
-  return hora > 23 || minuto > 59 ? null : hora * 60 + minuto;
+  const partes = /^(\d{1,2}):(\d{2})(?::\d{2})?/.exec(String(h ?? "").trim());
+  if (!partes) return null;
+  const [hora, minuto] = [Number(partes[1]), Number(partes[2])];
+  if (hora > 23 || minuto > 59) return null;
+  return hora * 60 + minuto;
 }
 
-/** O instante cai na janela diária [horaInicio, horaFim]? A janela pode passar da meia-noite; ponta vazia não limita. */
+/** O instante cai na janela diária [horaInicio, horaFim]? A janela pode virar a meia-noite, e uma ponta vazia não limita. */
 export function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() } = {}) {
   const inicio = minutosDoHorario(horaInicio);
   const fim = minutosDoHorario(horaFim);
@@ -93,7 +94,8 @@ export function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() }
 function rotuloHora(h) {
   const total = minutosDoHorario(h);
   if (total == null) return "";
-  return [Math.floor(total / 60), total % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  const duasCasas = (n) => String(n).padStart(2, "0");
+  return `${duasCasas(Math.floor(total / 60))}:${duasCasas(total % 60)}`;
 }
 
 function motivoForaDoHorario(horaInicio, horaFim) {
@@ -143,16 +145,16 @@ const REGRAS = [
     && recusa("minimo", `Consumo mínimo de ${formatCurrency(minimo)} para usar este cupom.`, { minimoCompra: minimo }),
 ];
 
-// Desconto em reais (valor fixo ou percentual da conta), limitado entre zero e o total da conta.
+// Desconto em reais (valor fixo ou percentual da conta), nunca abaixo de zero nem acima do total da conta.
 function descontoDo(cupom, valorConta) {
-  const teto = Number(valorConta) || 0;
-  const valor = Number(cupom.valor) || 0;
-  const bruto = cupom.tipo === "valor" ? valor : (Number(valorConta) * valor) / 100;
-  return Math.min(Math.max(bruto, 0), teto);
+  const totalDaConta = Number(valorConta) || 0;
+  const valorCadastrado = Number(cupom.valor) || 0;
+  const emReais = cupom.tipo === "valor" ? valorCadastrado : (Number(valorConta) * valorCadastrado) / 100;
+  return Math.min(Math.max(emReais, 0), totalDaConta);
 }
 
 /**
- * Confere o cupom sem o banco (mesma semântica do cupom_validar).
+ * Valida o cupom sem consultar o banco, com a mesma semântica do cupom_validar.
  * @param {object} opts
  * @param {'interno'|'externo'} [opts.canalConta='interno'] canal da conta no PDV
  */
@@ -192,12 +194,12 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
   };
 }
 
-// Campo ausente vira null, para a tela não precisar distinguir de undefined.
+// Copia os campos pedidos, trocando ausente por null (a tela não distingue de undefined).
 const opcionais = (origem, campos) => Object.fromEntries(campos.map((campo) => [campo, origem[campo] ?? null]));
 
 const numeroOuNulo = (valor) => (valor == null ? null : Number(valor));
 
-/** Campos que a tela de Cupom (F7) mostra, vindos do banco ou da conferência local. */
+/** Campos exibidos na tela de Cupom (F7), venham do banco ou da conferência local. */
 export function detalhesCupomUi(r = {}) {
   return {
     ...opcionais(r, ["restantes", "codigo", "descricao", "tipo", "canal", "quantidadeTotal", "inicioEm", "fimEm", "horaInicio", "horaFim"]),
@@ -207,9 +209,9 @@ export function detalhesCupomUi(r = {}) {
   };
 }
 
-/** Resposta do banco → formato do PDV. */
+/** Ajusta a resposta do banco ao formato que o PDV usa. */
 export function normalizarRespostaCupom(r) {
   if (!r) return recusa("erro", "Não foi possível validar o cupom.");
-  if (r.ok) return { ...r, status: "valido", desconto: Number(r.desconto) || 0 };
-  return { ...r, ok: false, status: r.status || classificarMotivoCupom(r.motivo) };
+  if (!r.ok) return { ...r, ok: false, status: r.status || classificarMotivoCupom(r.motivo) };
+  return { ...r, status: "valido", desconto: Number(r.desconto) || 0 };
 }

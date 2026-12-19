@@ -82,6 +82,12 @@ function valoresDoComprovante(dados) {
   };
 }
 
+/** Código de rastreio (comanda ou, na falta, o número do pedido) e hora de abertura de uma entrega/retirada. */
+const rastreioDoAtendimento = ({ comanda, pedidoNumero, aberturaISO }) => ({
+  codigoRastreio: comanda || pedidoNumero,
+  realizadoISO: aberturaISO,
+});
+
 /**
  * Comprovante da venda concluída: retirada/entrega para pedido externo, o simplificado ou o
  * completo. Devolve o título da janela e o HTML.
@@ -91,13 +97,14 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
   const itens = dados.itens || [];
   const detalhes = dados.detalhes || [];
   const formas = detalhes.map((detalhe) => detalhe.forma).join(" + ");
+  const numeroDoPedido = codigo?.replace(/\D/g, "").slice(-6) || String(codigo || "").slice(-6);
   const base = {
     lojaInfo,
     operador,
     itens,
     mesa: dados.mesa,
     comanda: (dados.comandas || []).join(", "),
-    pedidoNumero: codigo?.replace(/\D/g, "").slice(-6) || String(codigo || "").slice(-6),
+    pedidoNumero: numeroDoPedido,
     cliente: dados.cliente || "",
     telefone: dados.telefone || "",
     aberturaISO: dados.aberturaISO || null,
@@ -118,8 +125,7 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
         ...base,
         tipo: tipoDaEntrega(dados.tipoEntrega === "entrega"),
         endereco: dados.endereco || "",
-        codigoRastreio: base.comanda || base.pedidoNumero,
-        realizadoISO: base.aberturaISO,
+        ...rastreioDoAtendimento(base),
         formaPagamento: formas || "—",
         statusPagamento: "PAGO",
         conferidoPor: operador,
@@ -181,8 +187,7 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
           ...ctx,
           tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
           endereco: enderecoEmLinha(enderecoDoPedido),
-          codigoRastreio: ctx.comanda || ctx.pedidoNumero,
-          realizadoISO: ctx.aberturaISO,
+          ...rastreioDoAtendimento(ctx),
           formaPagamento: "Aguardando pagamento",
           statusPagamento: "EM ABERTO",
           total: ctx.total,
@@ -191,8 +196,7 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
         }),
       }
       : { titulo: `Conferência · ${ctx.mesa || ctx.comanda}`, html: htmlConferenciaMesa(ctx) };
-    const ok = await abrirCupomTermico(cupom.titulo, cupom.html);
-    if (!ok) {
+    if (!(await abrirCupomTermico(cupom.titulo, cupom.html))) {
       notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
       return;
     }
@@ -210,10 +214,7 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
   async function imprimirCuponsCozinha() {
     if (!haProdutos("Selecione uma conta com produtos para imprimir a cozinha.")) return;
     const enviados = await imprimirPedidosProducaoPorSetor(montarContexto());
-    if (!enviados) {
-      notify("error", "Permita pop-ups para imprimir os cupons de produção.");
-      return;
-    }
+    if (!enviados) return notify("error", "Permita pop-ups para imprimir os cupons de produção.");
     auditar("imprimir_cozinha_setores", "comanda", null, { mesa: conta.mesa, setores: enviados });
     notify("success", enviados === 1
       ? "Cupom de produção enviado à impressora."

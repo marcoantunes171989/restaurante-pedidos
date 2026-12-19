@@ -1,22 +1,7 @@
-// Pacotes externos
-import {
-  useMemo,
-  useState,
-} from "react";
-import {
-  BadgeCheck,
-  Gift,
-  Search,
-  UserPlus,
-  X,
-} from "lucide-react";
+import { BadgeCheck, Gift, Search, UserPlus, X } from "lucide-react";
+import { useIdentificacaoCliente } from "./useIdentificacaoCliente";
 
-// Bibliotecas, hooks e componentes compartilhados
-import { mascaraTelefone as formatarTelefone } from "../../lib/masks";
-
-const soDigitos = (v) => String(v || "").replace(/\D/g, "");
-
-// Classes de cada peça da janela (strings completas: a ordem faz parte do HTML gerado).
+// Classes de cada parte da janela; ficam como strings inteiras porque a ordem das classes aparece no HTML.
 const CLASSE = {
   caixa: "w-full max-w-md overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-2xl sm:rounded-2xl",
   topo: "flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3",
@@ -58,7 +43,7 @@ function CampoTelefone({ valor, aoDigitar }) {
           inputMode="numeric"
           autoFocus
           value={valor}
-          onChange={(evento) => aoDigitar(formatarTelefone(evento.target.value))}
+          onChange={(evento) => aoDigitar(evento.target.value)}
           placeholder="(11) 90000-0000"
           className={CLASSE.telefone}
         />
@@ -109,39 +94,20 @@ function textoConfirmar(salvando, encontrado) {
 }
 
 /**
- * Identificação do cliente no momento do pagamento — o telefone é a chave:
- * ao digitar, já consulta a base da loja e avisa se o cadastro existe, para
- * o caixa não recadastrar quem já é cliente. Sem identificação não há pontos.
+ * Janela de identificação do cliente na hora de pagar. O telefone funciona como chave:
+ * ao digitar, a base da loja é consultada e o caixa é avisado quando o cadastro já existe,
+ * evitando recadastrar. Sem identificação não há acúmulo de pontos.
  */
 export default function ModalIdentificarCliente({
+  onConfirmar,
+  onFechar,
   clientes = [],
   telefoneInicial = "",
   nomeInicial = "",
   pontosPorReal = 100,
-  onConfirmar,
-  onFechar,
   salvando = false,
 }) {
-  const [telefone, setTelefone] = useState(formatarTelefone(telefoneInicial));
-  const [nome, setNome] = useState(nomeInicial || "");
-  const [nomeEditado, setNomeEditado] = useState(false);
-
-  const digitos = soDigitos(telefone);
-  const cadastro = useMemo(
-    () => (digitos.length < 8 ? null : clientes.find((c) => soDigitos(c.telefone) === digitos) || null),
-    [clientes, digitos],
-  );
-
-  // O nome do cadastro entra sozinho enquanto o caixa não digitar o seu.
-  const nomeFinal = !nomeEditado && cadastro?.nome ? cadastro.nome : nome;
-  const valido = digitos.length >= 10 && nomeFinal.trim().length >= 2 && !salvando;
-
-  const confirmar = () => onConfirmar?.({
-    nome: nomeFinal.trim(),
-    telefone: digitos,
-    jaCadastrado: !!cadastro,
-  });
-  const digitarNome = (novo) => { setNomeEditado(true); setNome(novo); };
+  const ident = useIdentificacaoCliente({ clientes, telefoneInicial, nomeInicial, salvando, onConfirmar });
 
   return (
     <div className="fixed inset-0 z-[118] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -155,9 +121,9 @@ export default function ModalIdentificarCliente({
         <Cabecalho onFechar={onFechar} />
 
         <div className="space-y-3 px-4 py-3">
-          <CampoTelefone valor={telefone} aoDigitar={setTelefone} />
-          <CampoNome valor={nomeFinal} aoDigitar={digitarNome} />
-          {digitos.length >= 8 && <AvisoCadastro encontrado={cadastro} />}
+          <CampoTelefone valor={ident.telefone} aoDigitar={ident.digitarTelefone} />
+          <CampoNome valor={ident.nome} aoDigitar={ident.digitarNome} />
+          {ident.buscaAtiva && <AvisoCadastro encontrado={ident.cadastro} />}
           <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">
             <Gift size={12} className="shrink-0" aria-hidden="true" />
             {pontosPorReal} pontos equivalem a R$ 1,00 em pagamentos futuros.
@@ -170,11 +136,11 @@ export default function ModalIdentificarCliente({
           </button>
           <button
             type="button"
-            disabled={!valido}
-            onClick={confirmar}
+            disabled={!ident.podeConfirmar}
+            onClick={ident.confirmar}
             className={CLASSE.confirmar}
           >
-            {textoConfirmar(salvando, cadastro)}
+            {textoConfirmar(salvando, ident.cadastro)}
           </button>
         </div>
       </div>

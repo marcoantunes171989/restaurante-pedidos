@@ -158,8 +158,8 @@ const ACESSOS_POR_CARGO = {
   cozinha: ACESSOS_COZINHA,
   produção: ACESSOS_COZINHA,
   producao: ACESSOS_COZINHA,
-  painel: ["panel"],
   cliente: ["tablet"],
+  painel: ["panel"],
   garçom: ACESSOS_GARCOM,
   garcom: ACESSOS_GARCOM,
 };
@@ -172,7 +172,7 @@ const ACESSOS_POR_CARGO = {
  */
 export function acessosIniciaisDoPerfil(nome) {
   const cargo = String(nome || "").trim().toLowerCase();
-  return [...(ACESSOS_POR_CARGO[cargo] || [])];
+  return Array.from(ACESSOS_POR_CARGO[cargo] ?? []);
 }
 
 /**

@@ -9,7 +9,10 @@
 import { pendenciasEmitenteNfce } from "../emitenteFiscalService.js";
 import { resolverFiscalProduto, pendenciasFiscais } from "../fiscalService.js";
 import { situacaoCertificado, conferirMapaMeios, textoProblemasMeios } from "./emissaoConfig.js";
-import { problemasDaEmpresa, problemasDoCertificado } from "./validacaoPreEmissao.js";
+import {
+  problemasDaEmpresa,
+  problemasDoCertificado,
+} from "./validacaoPreEmissao.js";
 
 const AMBIENTE_HOMOLOGACAO = "homologacao";
 const MODELO_NFE = 55;
@@ -166,7 +169,8 @@ export function passosAtivacao({ emitente = null, documentoLoja = "", credenciai
   const temNfce = empresa.nfceHabilitada === true;
   const temNfe = empresa.nfeHabilitada === true;
   const pendencias = pendenciasEmitenteNfce(empresa, documentoLoja);
-  // Além de preenchido, o dado precisa estar CORRETO (CNPJ, IE, IBGE × UF…): é o que a SEFAZ confere em toda nota.
+  // Não basta o campo estar preenchido: o valor tem que ser válido (CNPJ, IE, IBGE x UF...),
+  // pois são essas conferências que a SEFAZ faz em cada nota.
   const errosEmpresa = (temNfce || temNfe) && pendencias.length === 0 ? problemasDaEmpresa(empresa, documentoLoja) : [];
 
   const certificado = credenciais.find((c) => c.tipo === "certificado_a1") || null;

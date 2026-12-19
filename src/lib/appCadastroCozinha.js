@@ -85,8 +85,11 @@ export function criarAcoesCadastroCozinha(ctx) {
   async function removerImpressoraCadastro(id) {
     ctx.setImpressoras(semId(id));
     if (!ctx.dbReady) return;
-    try { await ctx.servicos.excluirImpressora(id); }
-    catch (e) { ctx.notify("error", "Erro ao excluir impressora: " + textoDoErro(e)); }
+    try {
+      await ctx.servicos.excluirImpressora(id);
+    } catch (e) {
+      ctx.notify("error", "Erro ao excluir impressora: " + textoDoErro(e));
+    }
   }
 
   return { addSetorCozinha, editarSetorCozinha, removerSetorCozinha, addImpressoraCadastro, editarImpressoraCadastro, removerImpressoraCadastro };

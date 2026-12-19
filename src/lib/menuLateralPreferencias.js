@@ -1,8 +1,6 @@
-// ════════════════════════════════════════════════════════════
-//  Preferência do menu lateral do painel (salva neste navegador):
-//   • recolhido — no computador, o menu vira uma faixa estreita só com ícones.
-//                 Padrão: false (menu aberto, com os grupos sempre visíveis).
-// ════════════════════════════════════════════════════════════
+// Preferência do menu lateral do painel, salva neste navegador.
+// "recolhido": no computador, o menu vira uma faixa estreita só com ícones.
+// O padrão é false (menu aberto, com os grupos sempre visíveis).
 import { useCallback, useState } from "react";
 
 export const CHAVE_MENU_RECOLHIDO = "pp.menu.recolhido";
@@ -21,9 +19,9 @@ export function salvarPreferencia(chave, valor) {
   try { armazenamento()?.setItem(chave, valor ? "1" : "0"); } catch { /* navegador sem armazenamento: só não lembra */ }
 }
 
-/** Hook: { recolhido, alternarRecolhido }. */
+// Hook que devolve { recolhido, alternarRecolhido }.
 export function usePreferenciasMenu() {
   const [recolhido, setRecolhido] = useState(() => lerPreferencia(CHAVE_MENU_RECOLHIDO, false));
   const alternarRecolhido = useCallback(() => setRecolhido((v) => { salvarPreferencia(CHAVE_MENU_RECOLHIDO, !v); return !v; }), []);
-  return { recolhido, alternarRecolhido };
+  return { alternarRecolhido, recolhido };
 }

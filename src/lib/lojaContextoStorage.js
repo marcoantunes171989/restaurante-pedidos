@@ -11,36 +11,35 @@ export const LOJA_PRINCIPAL_SUPER_ADMIN_ID = 9;
 
 // Número finito ou null; vazio e ausente também viram null.
 function paraNumero(valor) {
-  if (valor == null || valor === "") return null;
-  const numero = Number(valor);
+  const vazio = valor == null || valor === "";
+  const numero = vazio ? Number.NaN : Number(valor);
   return Number.isFinite(numero) ? numero : null;
 }
 
-const ehSuperAdminAtivo = (usuario) =>
-  Boolean(usuario) && usuario.active !== false && Boolean(usuario.superAdmin);
+const ehSuperAdminAtivo = (usuario) => Boolean(usuario?.superAdmin) && usuario.active !== false;
 
 // A empresa só vale se estiver na lista atual e não estiver marcada como
 // inativa. Devolve a própria empresa ou null.
 function empresaDaLista(lojas, lojaId) {
   const procurada = paraNumero(lojaId);
-  if (procurada == null || !Array.isArray(lojas)) return null;
-  const achada = lojas.find((loja) => Number(loja.id) === procurada);
+  const consultavel = procurada !== null && Array.isArray(lojas);
+  const achada = consultavel ? lojas.find((loja) => Number(loja.id) === procurada) : undefined;
   return achada && achada.active !== false ? achada : null;
 }
 
 // Texto guardado → { userId, lojaId }, ou null se estiver quebrado ou faltar
 // algum dos dois números.
 function lerTextoGuardado(texto) {
-  let conteudo;
-  try {
-    conteudo = JSON.parse(texto);
-  } catch {
-    return null;
-  }
+  const conteudo = (() => {
+    try {
+      return JSON.parse(texto);
+    } catch {
+      return undefined;
+    }
+  })();
   const userId = paraNumero(conteudo?.userId);
   const lojaId = paraNumero(conteudo?.lojaId);
-  if (userId == null || lojaId == null) return null;
-  return { userId, lojaId };
+  return userId !== null && lojaId !== null ? { userId, lojaId } : null;
 }
 
 export function limparLojaContextoPersistido() {
@@ -54,9 +53,8 @@ export function limparLojaContextoPersistido() {
 export function lerLojaContextoPersistido() {
   try {
     const texto = localStorage.getItem(CHAVE_LOJA_CONTEXTO);
-    if (!texto) return null;
-    const lido = lerTextoGuardado(texto);
-    if (!lido) limparLojaContextoPersistido();
+    const lido = texto ? lerTextoGuardado(texto) : null;
+    if (texto && !lido) limparLojaContextoPersistido();
     return lido;
   } catch {
     return null;
@@ -66,10 +64,7 @@ export function lerLojaContextoPersistido() {
 export function salvarLojaContextoPersistido(userId, lojaId) {
   const usuario = paraNumero(userId);
   const loja = paraNumero(lojaId);
-  if (usuario == null || loja == null) {
-    limparLojaContextoPersistido();
-    return;
-  }
+  if (usuario === null || loja === null) return limparLojaContextoPersistido();
   try {
     localStorage.setItem(CHAVE_LOJA_CONTEXTO, JSON.stringify({ userId: usuario, lojaId: loja }));
   } catch {
@@ -84,14 +79,13 @@ export function salvarLojaContextoPersistido(userId, lojaId) {
 export function resolverLojaContextoPersistido(user, persistido, lojas = []) {
   if (!ehSuperAdminAtivo(user) || !persistido) return null;
   const { userId, lojaId } = persistido;
-  if (userId == null || Number(userId) !== Number(user.id)) return null;
-  return empresaDaLista(lojas, lojaId) ? paraNumero(lojaId) : null;
+  const ehDoMesmoUsuario = userId != null && Number(userId) === Number(user.id);
+  return ehDoMesmoUsuario && empresaDaLista(lojas, lojaId) ? paraNumero(lojaId) : null;
 }
 
 // Devolve a empresa principal se ela estiver na lista atual e ativa.
 export function resolverLojaPrincipalSuperAdmin(user, lojas = [], lojaPrincipalId = null) {
-  if (!ehSuperAdminAtivo(user)) return null;
-  const empresa = empresaDaLista(lojas, lojaPrincipalId);
+  const empresa = ehSuperAdminAtivo(user) ? empresaDaLista(lojas, lojaPrincipalId) : null;
   return empresa ? paraNumero(empresa.id) : null;
 }
 
@@ -100,10 +94,11 @@ export function resolverLojaPrincipalSuperAdmin(user, lojas = [], lojaPrincipalI
 // App só chama depois de existirem o usuário e as empresas do carregamento
 // inicial. Sem escolha válida, o super admin cai na empresa principal (se
 // houver).
-export function hidratarLojaContextoPersistido(user, lojas = [], { lojaPrincipalId = null } = {}) {
+export function hidratarLojaContextoPersistido(user, lojas = [], opcoes = {}) {
   if (!user) return null;
+  const { lojaPrincipalId = null } = opcoes;
   const guardada = resolverLojaContextoPersistido(user, lerLojaContextoPersistido(), lojas);
-  if (guardada != null) return guardada;
+  if (guardada !== null && guardada !== undefined) return guardada;
   limparLojaContextoPersistido();
   return resolverLojaPrincipalSuperAdmin(user, lojas, lojaPrincipalId);
 }
@@ -117,9 +112,8 @@ export function persistirLojaContextoSePronto({ hydrated, user, lojaId }) {
   const loja = paraNumero(lojaId);
   const guardada = lerLojaContextoPersistido();
 
-  const jaEstaIgual = loja == null
-    ? guardada == null
-    : Boolean(guardada) && Number(guardada.userId) === Number(usuario) && Number(guardada.lojaId) === Number(loja);
+  const mesmaEscolha = Boolean(guardada) && Number(guardada.userId) === Number(usuario) && Number(guardada.lojaId) === Number(loja);
+  const jaEstaIgual = loja === null ? guardada === null : mesmaEscolha;
   if (jaEstaIgual) return false;
 
   // Sem empresa, salvar remove a chave (visão geral).
@@ -129,14 +123,10 @@ export function persistirLojaContextoSePronto({ hydrated, user, lojaId }) {
 
 // O super admin não monta a Cozinha com id ainda não validado nem com empresa
 // inválida ou inativa.
-export function podeMontarPainelCozinha({
-  permitido,
-  superAdmin,
-  hydrated,
-  lojaId,
-  lojas = [],
-} = {}) {
+export function podeMontarPainelCozinha(situacao = {}) {
+  const { permitido, superAdmin, hydrated, lojaId, lojas = [] } = situacao;
   if (!permitido) return false;
   if (!superAdmin) return true;
-  return Boolean(hydrated) && (lojaId == null || empresaDaLista(lojas, lojaId) != null);
+  const empresaValida = lojaId == null || empresaDaLista(lojas, lojaId) !== null;
+  return Boolean(hydrated) && empresaValida;
 }

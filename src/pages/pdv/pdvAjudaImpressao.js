@@ -1,11 +1,7 @@
 // Manual do PDV impresso: capa, índice numerado e todos os tópicos.
 // Abre uma janela e chama a impressão; o PDF sai pelo "Salvar como PDF" do navegador.
 
-// Módulos do PDV
-import {
-  PDV_DOC_ATUALIZADO_EM,
-  PDV_DOC_VERSAO,
-} from "./pdvDocumentacao";
+import { PDV_DOC_ATUALIZADO_EM, PDV_DOC_VERSAO } from "./pdvDocumentacao";
 
 const escapar = (valor) => String(valor ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -55,31 +51,40 @@ function caixa(classe, b) {
   return `<div class="caixa${classe}">${b.titulo ? `<b>${escapar(b.titulo)}</b>` : ""}${escapar(b.texto)}</div>`;
 }
 
+const TITULO_DO_MANUAL = `Pedido Prime — Manual do PDV v${PDV_DOC_VERSAO}`;
+const RODAPE_DO_MANUAL = "Pedido Prime · documentação gerada pela própria tela do PDV — sempre na versão em uso.";
+
+const numeroDoTopico = (posicao) => `<span class="num">${posicao + 1}</span>`;
+
+const itemDoIndice = (secao, posicao) => `<li>${numeroDoTopico(posicao)} <span>${escapar(secao.titulo)}</span></li>`;
+
+const blocosHtml = (blocos) => blocos.map((bloco) => BLOCOS[bloco.tipo]?.(bloco) ?? "").join("");
+
+function topicoDoManual(secao, posicao) {
+  const resumo = secao.resumo ? `<p class="resumo">${escapar(secao.resumo)}</p>` : "";
+  return `<section class="topico"><h2>${numeroDoTopico(posicao)} ${escapar(secao.titulo)}</h2>${resumo}${blocosHtml(secao.blocos)}</section>`;
+}
+
 export function htmlDoManual(secoes, contexto = {}) {
-  const indice = secoes
-    .map((secao, i) => `<li><span class="num">${i + 1}</span> <span>${escapar(secao.titulo)}</span></li>`)
-    .join("");
-  const topicos = secoes
-    .map((secao, i) => `<section class="topico"><h2><span class="num">${i + 1}</span> ${escapar(secao.titulo)}</h2>${
-      secao.resumo ? `<p class="resumo">${escapar(secao.resumo)}</p>` : ""
-    }${secao.blocos.map((b) => BLOCOS[b.tipo]?.(b) ?? "").join("")}</section>`)
-    .join("");
+  const indice = secoes.map(itemDoIndice).join("");
+  const topicos = secoes.map(topicoDoManual).join("");
 
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
-<title>Pedido Prime — Manual do PDV v${PDV_DOC_VERSAO}</title>
+<title>${TITULO_DO_MANUAL}</title>
 <style>${ESTILO}</style></head><body>
 <div class="capa"><h1>Manual do PDV</h1><p>${escapar(contexto.nomeLoja || "Pedido Prime")}</p>
 <span class="selo">Versão ${PDV_DOC_VERSAO} · atualizado em ${PDV_DOC_ATUALIZADO_EM}</span></div>
 <div class="indice"><h2>Índice</h2><ul>${indice}</ul></div>
 ${topicos}
-<p class="rodape">Pedido Prime · documentação gerada pela própria tela do PDV — sempre na versão em uso.</p>
+<p class="rodape">${RODAPE_DO_MANUAL}</p>
 <script>window.onload=function(){setTimeout(function(){window.print()},400)}</script>
 </body></html>`;
 }
 
+/** Abre uma janela com o manual e dispara a impressão (o navegador oferece "Salvar como PDF"). */
 export function imprimirManual(secoes, contexto) {
-  const janela = window.open("", "_blank", "width=980,height=720");
-  if (!janela) return;
-  janela.document.write(htmlDoManual(secoes, contexto));
-  janela.document.close();
+  const novaJanela = window.open("", "_blank", "width=980,height=720");
+  if (!novaJanela) return;
+  novaJanela.document.write(htmlDoManual(secoes, contexto));
+  novaJanela.document.close();
 }

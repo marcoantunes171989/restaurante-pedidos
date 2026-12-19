@@ -9,9 +9,9 @@
 import { credencialDoCofre } from "./credencialCofre.js";
 import { montarAssinadaNormal } from "./nfeAssinada.js";
 import { statusServico, emitirNaSefaz } from "./sefaz/emissor.js";
+import { processarContingencia, transmitirContingencia } from "./contingenciaService.js";
 import { processarEvento } from "./eventoService.js";
 import { processarManutencao } from "./manutencaoService.js";
-import { processarContingencia, transmitirContingencia } from "./contingenciaService.js";
 import { processarInutilizacao } from "./inutilizacaoService.js";
 import { processarConferencia } from "./conferenciaService.js";
 import { dadosDaNota } from "./dadosDaVenda.js";
@@ -72,19 +72,17 @@ async function renovarDataHoraSeAntiga(doc, dados, deps) {
   if (doc.status === "enviado" || !dados?.ide?.dhEmi) return semMudanca;
 
   const agora = deps.agora ? deps.agora() : new Date();
-  const emissaoAntiga = agora.getTime() - new Date(dados.ide.dhEmi).getTime() > TOLERANCIA_DHEMI_MS;
+  const idadeDaEmissaoMs = agora.getTime() - new Date(dados.ide.dhEmi).getTime();
   const mesDaChaveIgualAoAtual = String(dados.chave || "").slice(2, 6) === anoMesDaChave(agora);
-  if (!emissaoAntiga || !mesDaChaveIgualAoAtual) return semMudanca;
+  if (!(idadeDaEmissaoMs > TOLERANCIA_DHEMI_MS) || !mesDaChaveIgualAoAtual) return semMudanca;
 
   const dhEmi = agora.toISOString();
-  // Grava ANTES de transmitir: se a resposta se perder, a consulta recompõe o mesmo XML (mesmo DigestValue) que foi enviado.
-  // Se a gravação falhar (ex.: migration 192 ainda não aplicada), transmite mesmo assim: sem a renovação a nota seria rejeitada (704).
-  let gravou;
-  try {
-    gravou = !!(await deps.renovarDhEmissao?.({ documentoId: doc.id, dhEmi }))?.ok;
-  } catch {
-    gravou = false;
-  }
+  // A nova data é gravada ANTES de transmitir: se a resposta se perder, a consulta recompõe o mesmo XML (mesmo DigestValue) que foi enviado.
+  // Falhou a gravação (ex.: migration 192 ainda não aplicada)? Transmite assim mesmo: sem a renovação a nota seria rejeitada (704).
+  const gravou = await Promise.resolve()
+    .then(() => deps.renovarDhEmissao?.({ documentoId: doc.id, dhEmi }))
+    .then((retorno) => !!retorno?.ok)
+    .catch(() => false);
   return { dados: { ...dados, ide: { ...dados.ide, dhEmi } }, dhRenovadoSemGravar: !gravou };
 }
 
@@ -96,7 +94,8 @@ async function consultarXmlDaNota(body, deps) {
   const resultado = await deps.paraDanfe(String(body.documentoId || ""));
   if (!resultado) return falha("NAO_ENCONTRADO");
   const lojaId = resultado.documento?.loja_id ?? resultado.loja_id;
-  if (!(await deps.podeEmitir(lojaId)) && !(await deps.podeConfigurar(lojaId))) return falha("FORBIDDEN");
+  const podeConsultar = (await deps.podeEmitir(lojaId)) || (await deps.podeConfigurar(lojaId));
+  if (!podeConsultar) return falha("FORBIDDEN");
   if (!resultado.ok || !resultado.xml) return falha("SEM_XML");
   const documento = resultado.documento || {};
   return {
@@ -115,10 +114,13 @@ async function consultarXmlDaNota(body, deps) {
 export async function processarEmissao(body = {}, deps) {
   const acao = String(body.acao || "");
   // Eventos (E6) na mesma rota — o projeto está no limite de funções da Vercel.
-  if (["cancelar", "substituir", "cce"].includes(acao)) return processarEvento(body, deps);
+  const ACOES_DE_EVENTO = ["cancelar", "substituir", "cce"];
+  if (ACOES_DE_EVENTO.includes(acao)) return processarEvento(body, deps);
   const conexao = { ca: deps.ca, timeoutMs: deps.timeoutMs, enviar: deps.enviar, endereco: deps.endereco };
   // Manutenção fiscal (193): corrige campos de nota ainda não autorizada, registra no log e, se pedido, retransmite.
-  if (["manutencao_abrir", "manutencao_salvar"].includes(acao)) return processarManutencao(body, deps, (b) => processarEmissao(b, deps));
+  if (["manutencao_abrir", "manutencao_salvar"].includes(acao)) {
+    return processarManutencao(body, deps, (corpo) => processarEmissao(corpo, deps));
+  }
   // Contingência off-line da NFC-e (E7).
   if (["contingencia", "transmitir_contingencia", "pendentes_contingencia", "consultar"].includes(acao)) return processarContingencia(body, deps, conexao);
   // Inutilização / descarte de número que nunca foi autorizado (197).
@@ -205,7 +207,8 @@ export async function processarEmissao(body = {}, deps) {
 
   // Marca "enviado" ANTES de transmitir: se o servidor cair no meio, a nota
   // fica identificada como possivelmente transmitida (consultar antes).
-  await deps.registrar({ documentoId: doc.id, status: "enviado", chave, xMotivo: "Enviando à SEFAZ", ...(dhRenovadoSemGravar ? { payload: { dhEmiRenovadoSemGravar: true, dhEmi: dados.ide.dhEmi } } : {}) });
+  const avisoDeDataRenovada = dhRenovadoSemGravar ? { payload: { dhEmiRenovadoSemGravar: true, dhEmi: dados.ide.dhEmi } } : {};
+  await deps.registrar({ documentoId: doc.id, status: "enviado", chave, xMotivo: "Enviando à SEFAZ", ...avisoDeDataRenovada });
 
   const idLote = String(Date.now()).slice(-15);
   let r;

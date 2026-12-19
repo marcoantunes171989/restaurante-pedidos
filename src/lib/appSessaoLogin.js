@@ -19,8 +19,8 @@ export const CHAVE_LOGIN_RECENTE = "pp_login_recente";
 export const MSG_SEM_MODULO_LIBERADO =
   "Seu acesso ainda não foi liberado. Peça ao administrador da empresa para liberar suas telas em Usuários → Controle de acessos.";
 
-// Abas do menu principal (fora da Central Operacional /operacional).
-const MENU_PRINCIPAL_IDS = ["admin", "tablet", "kitchen", "panel", "cashier"];
+// Abas do menu principal (tudo que não é a Central Operacional em /operacional).
+const MENU_PRINCIPAL_IDS = "admin tablet kitchen panel cashier".split(" ");
 
 const idsDe = (user) => user?.accessIds || [];
 
@@ -56,9 +56,8 @@ export function temAcessoOperacional(user) {
 }
 
 function temAcessoMenuPrincipal(user) {
-  if (!user || !user.active) return false;
-  if (user.superAdmin) return true;
-  return MENU_PRINCIPAL_IDS.some((id) => idsDe(user).includes(id));
+  const ativo = Boolean(user) && Boolean(user.active);
+  return ativo && (Boolean(user.superAdmin) || MENU_PRINCIPAL_IDS.some((id) => idsDe(user).includes(id)));
 }
 
 /**
@@ -101,29 +100,34 @@ export function motivoBloqueioDaEmpresa(user, lojas) {
 // ── Marcas de sessão da aba ──────────────────────────────────────────────────
 
 /** Só a chave antiga do redirect pós-login (o login atual não reabre a tela anterior). */
+// Falha do storage (indisponível, modo privado) nunca atrapalha o fluxo de login.
+function semFalhar(acao) {
+  try {
+    acao();
+  } catch { /* storage ou histórico indisponível */ }
+}
+
 export function limparRedirectPosLogin() {
-  try { sessionStorage.removeItem(CHAVE_REDIRECT_POS_LOGIN); } catch { /* sessionStorage indisponível */ }
+  semFalhar(() => sessionStorage.removeItem(CHAVE_REDIRECT_POS_LOGIN));
 }
 
 export function limparMarcadoresSessaoLocal() {
-  try {
-    [CHAVE_SESSAO_ATIVA, CHAVE_SESSAO_EMAIL, CHAVE_RESTORE_ONCE].forEach((chave) => sessionStorage.removeItem(chave));
-  } catch { /* sessionStorage indisponível */ }
+  semFalhar(() => {
+    for (const chave of [CHAVE_SESSAO_ATIVA, CHAVE_SESSAO_EMAIL, CHAVE_RESTORE_ONCE]) sessionStorage.removeItem(chave);
+  });
   limparRedirectPosLogin();
   limparLojaContextoPersistido();
 }
 
 /** Prende a URL em /login (o histórico anterior não pode virar destino do restore). */
 export function forcarUrlLogin() {
-  try {
-    aplicarEscritaHistorico(window.history, decidirHistoricoLogout(window.location.pathname));
-  } catch { /* ignore */ }
+  semFalhar(() => aplicarEscritaHistorico(window.history, decidirHistoricoLogout(window.location.pathname)));
 }
 
 /** Marca a aba como logada: o Root e o F5 usam isso para restaurar a sessão. */
 export function marcarSessaoAtiva(email) {
-  try {
+  semFalhar(() => {
     sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
     if (email) sessionStorage.setItem(CHAVE_SESSAO_EMAIL, String(email).toLowerCase());
-  } catch { /* ignore */ }
+  });
 }

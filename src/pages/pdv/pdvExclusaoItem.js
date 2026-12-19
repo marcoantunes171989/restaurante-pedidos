@@ -17,13 +17,15 @@ export function exclusaoDeItem({
 }) {
   function pedirExclusaoItem(orderId, index) {
     if (produtosBloqueados) return notify("error", "Comprovante emitido — exclusão dos itens atuais bloqueada.");
-    const itens = orders.find((pedido) => pedido.id === orderId)?.items || [];
-    const item = itens[index];
-    if (!item) return undefined;
-    if (itens.length < 2) {
+    const itensDoPedido = orders.find((pedido) => pedido.id === orderId)?.items || [];
+    const alvo = itensDoPedido[index];
+    if (!alvo) return undefined;
+    if (itensDoPedido.length <= 1) {
       return notify("error", "A conta precisa de ao menos um produto. Para desfazer a venda, use \"Cancelar conta\".");
     }
-    return setPendente({ orderId, index, name: item.name, quantity: Number(item.quantity) || 1, price: Number(item.price) || 0 });
+    const quantity = Number(alvo.quantity) || 1;
+    const price = Number(alvo.price) || 0;
+    return setPendente({ orderId, index, name: alvo.name, quantity, price });
   }
 
   async function confirmarExclusaoItem(autorizadoPor = null) {
@@ -32,11 +34,12 @@ export function exclusaoDeItem({
     setProcessando(true);
     try {
       if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;
+      const valorRemovido = (Number(price) || 0) * (Number(quantity) || 0);
       auditar("excluir_produto_conta", "pedido", orderId, {
         mesa: conta.mesa,
         produto: name,
         quantidade: quantity,
-        valor: (Number(price) || 0) * (Number(quantity) || 0),
+        valor: valorRemovido,
         comandas: conta.comandas,
         ...dadosDoAutorizador(autorizadoPor),
       });

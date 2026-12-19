@@ -1,14 +1,12 @@
-// ════════════════════════════════════════════════════════════
-//  Histórico de uma nota AGRUPADO POR TENTATIVA DE ENVIO.
+// Histórico de uma nota, organizado por tentativa de envio.
 //
-//  Cada tentativa junta: o que foi preparado antes (dados montados, manutenção
-//  fiscal, data renovada), o envio à SEFAZ e o resultado, com a causa provável
-//  e o que fazer. Serve ao cliente (frase simples) e ao técnico (campos
-//  técnicos e payload).
+// Cada tentativa reúne o preparo anterior (dados montados, manutenção fiscal,
+// data renovada), o envio à SEFAZ e o resultado, junto com a causa provável e
+// a providência indicada. O cliente lê uma frase simples; o técnico vê os
+// campos técnicos e o payload.
 //
-//  Funções puras: recebem os eventos do log da nota (loja_fiscal_documento_evento)
-//  e devolvem estruturas prontas para a tela.
-// ════════════════════════════════════════════════════════════
+// São funções puras: entram os eventos do log da nota (loja_fiscal_documento_evento)
+// e saem estruturas prontas para a tela.
 
 // ─── Tipos de evento do log ──────────────────────────────────
 
@@ -23,13 +21,14 @@ const EVENTOS_DE_RESULTADO = [EVENTO_AUTORIZADO, EVENTO_REJEITADO, EVENTO_ERRO];
 const MOTIVO_ENVIANDO = "Enviando à SEFAZ";
 const CSTAT_NAO_ENCONTRADA = 217;
 
-/** Tipo de evento do log, para os filtros da tela. */
+/** Categoria de um evento do log, usada nos filtros da tela. */
 export function categoriaDoEvento(evento) {
   const tipo = String(evento?.tipo || "");
   if (tipo === EVENTO_MANUTENCAO) return "manutencao";
   const ehEnvio = tipo.startsWith("SEFAZ_") || tipo.startsWith("EVENTO_") || tipo.startsWith("CONTINGENCIA") || tipo === "CANCELADO";
   if (ehEnvio) return "envio";
-  return "sistema"; // reserva, dados montados, refeito, data renovada, descartado…
+  // Reserva, dados montados, refeito, data renovada, descartado, etc.
+  return "sistema";
 }
 
 const ehInicioDeEnvio = (evento) => evento?.tipo === EVENTO_ENVIADO && String(evento?.payload?.xMotivo || "") === MOTIVO_ENVIANDO;
@@ -38,10 +37,9 @@ const ehResultado = (evento) => EVENTOS_DE_RESULTADO.includes(evento?.tipo) || (
 
 // ─── Resultado de uma tentativa ──────────────────────────────
 
-/**
- * Resultado de uma tentativa a partir do evento final.
- * tipo: autorizada | rejeitada | tecnica | tecnica_apos | nao_recebida | sem_resposta | sem_confirmacao | interrompida | em_andamento
- */
+/** Resultado de uma tentativa, deduzido do evento que a encerrou.
+ * Valores de `tipo`: autorizada, rejeitada, tecnica, tecnica_apos, nao_recebida,
+ * sem_resposta, sem_confirmacao, interrompida e em_andamento. */
 export function resultadoDoEvento(evento) {
   if (!evento) return { tipo: "em_andamento", titulo: "Sem resultado registrado", cStat: null, xMotivo: "" };
   const payload = evento.payload || {};
@@ -57,17 +55,28 @@ export function resultadoDoEvento(evento) {
     return { tipo: "rejeitada", titulo: `Rejeitada pela SEFAZ${sufixoCodigo}`, cStat, xMotivo };
   }
   if (payload.falhaInterna) {
-    return payload.etapa === "apos_envio"
-      ? { tipo: "tecnica_apos", titulo: "Falha técnica depois do envio", cStat: null, xMotivo }
-      : { tipo: "tecnica", titulo: "Falha técnica antes de chegar à SEFAZ", cStat: null, xMotivo };
+    if (payload.etapa === "apos_envio") {
+      return { tipo: "tecnica_apos", titulo: "Falha técnica depois do envio", cStat: null, xMotivo };
+    }
+    return { tipo: "tecnica", titulo: "Falha técnica antes de chegar à SEFAZ", cStat: null, xMotivo };
   }
   if (evento.tipo === EVENTO_ERRO) {
     if (cStat === CSTAT_NAO_ENCONTRADA || payload.consulta === "nao_encontrada") {
       return { tipo: "nao_recebida", titulo: "A SEFAZ não recebeu a nota", cStat, xMotivo };
     }
-    return { tipo: "sem_resposta", titulo: "SEFAZ sem resposta", cStat, xMotivo };
+    return {
+      tipo: "sem_resposta",
+      titulo: "SEFAZ sem resposta",
+      cStat,
+      xMotivo,
+    };
   }
-  return { tipo: "sem_confirmacao", titulo: "Enviada, sem confirmação da SEFAZ", cStat, xMotivo };
+  return {
+    tipo: "sem_confirmacao",
+    titulo: "Enviada, sem confirmação da SEFAZ",
+    cStat,
+    xMotivo,
+  };
 }
 
 // ─── Causa provável e o que fazer ────────────────────────────
@@ -92,7 +101,11 @@ const ANALISE_POR_CODIGO = {
     acao: "Reenvie: o sistema renova a data-hora a cada nova tentativa.",
     quem: "cliente",
   },
-  217: { causa: "A SEFAZ não tem registro desta nota.", acao: "Pode reenviar com segurança (o número é mantido).", quem: "cliente" },
+  217: {
+    causa: "A SEFAZ não tem registro desta nota.",
+    acao: "Pode reenviar com segurança (o número é mantido).",
+    quem: "cliente",
+  },
   778: {
     causa: "O NCM de um item não existe na tabela da SEFAZ.",
     acao: "Corrigir o NCM do produto (Configurações › Tributação) ou, só nesta nota, usar Manutenção fiscal; depois reenviar.",
@@ -106,7 +119,11 @@ const ANALISE_POR_CODIGO = {
 };
 
 const ANALISE_POR_TIPO = {
-  autorizada: { causa: "A SEFAZ aceitou a nota.", acao: "Nada a fazer. O XML e o DANFE já podem ser baixados/impressos.", quem: "cliente" },
+  autorizada: {
+    causa: "A SEFAZ aceitou a nota.",
+    acao: "Nada a fazer. O XML e o DANFE já podem ser baixados/impressos.",
+    quem: "cliente",
+  },
   tecnica: {
     causa: "O sistema falhou ao montar ou validar a nota antes de transmitir: nada chegou à SEFAZ.",
     acao: "Reenviar é seguro. Se repetir, copie o diagnóstico e envie ao suporte técnico.",
@@ -117,7 +134,11 @@ const ANALISE_POR_TIPO = {
     acao: "Clique em Consultar na SEFAZ antes de reenviar.",
     quem: "tecnico",
   },
-  nao_recebida: { causa: "A consulta mostrou que a SEFAZ não recebeu esta nota.", acao: "Pode reenviar com segurança.", quem: "cliente" },
+  nao_recebida: {
+    causa: "A consulta mostrou que a SEFAZ não recebeu esta nota.",
+    acao: "Pode reenviar com segurança.",
+    quem: "cliente",
+  },
   sem_resposta: {
     causa: "A SEFAZ não respondeu a tempo (instabilidade ou conexão).",
     acao: "Clique em Consultar na SEFAZ; se não recebeu, reenvie.",
@@ -149,7 +170,7 @@ function analiseDeRejeicaoDesconhecida(resultado) {
   };
 }
 
-/** Causa provável e ação para um resultado. */
+/** Devolve a causa provável e a providência indicada para um resultado. */
 export function analiseDoResultado(resultado) {
   if (resultado.tipo === "rejeitada") return ANALISE_POR_CODIGO[resultado.cStat] || analiseDeRejeicaoDesconhecida(resultado);
   if (resultado.tipo === "sem_resposta" && ANALISE_POR_CODIGO[resultado.cStat]) return ANALISE_POR_CODIGO[resultado.cStat];
@@ -164,13 +185,13 @@ function textoConsultou(consultou) {
   return "";
 }
 
-/** Campos técnicos de um evento (para a visão do técnico). */
+/** Pares [rótulo, valor] com os dados técnicos de um evento, para a visão do técnico. */
 export function camposTecnicos(evento) {
   const payload = evento?.payload || {};
-  const campos = [];
+  const linhas = [];
   const acrescentar = (rotulo, valor) => {
     if (valor === undefined || valor === null || valor === "") return;
-    campos.push([rotulo, typeof valor === "object" ? JSON.stringify(valor) : String(valor)]);
+    linhas.push([rotulo, typeof valor === "object" ? JSON.stringify(valor) : String(valor)]);
   };
   const mudancaDeSituacao = evento?.status_anterior && evento?.status_novo ? `${evento.status_anterior} → ${evento.status_novo}` : evento?.status_novo;
 
@@ -185,7 +206,7 @@ export function camposTecnicos(evento) {
   acrescentar("Consultou a SEFAZ antes", textoConsultou(payload.consultou));
   acrescentar("Resultado da consulta", payload.consulta);
   acrescentar("Data de emissão renovada sem gravar", payload.dhEmiRenovadoSemGravar ? `sim (${payload.dhEmi || ""})` : "");
-  return campos;
+  return linhas;
 }
 
 // ─── Agrupamento em tentativas ───────────────────────────────
@@ -199,7 +220,8 @@ function milissegundosEntre(inicio, fim) {
 /** Resultado de uma tentativa já montada: o do evento final, ou "interrompida"/"em andamento" quando não houve resposta. */
 function resultadoDaTentativa(tentativa) {
   if (tentativa.fechada) return resultadoDoEvento(tentativa.resultadoEvento);
-  // Envio sem resposta registrada: se já veio outro envio depois, aquele foi interrompido; se é o último, ainda pode estar em andamento.
+  // Envio sem resposta registrada: se outro envio veio depois, este foi interrompido;
+  // se for o último, pode ainda estar em andamento.
   if (tentativa.interrompida) {
     return { tipo: "interrompida", titulo: "Sem resposta registrada (interrompida)", cStat: null, xMotivo: "" };
   }
@@ -219,22 +241,27 @@ function finalizarTentativa(tentativa) {
   return tentativa;
 }
 
-/**
- * Agrupa os eventos (em ordem cronológica) em tentativas de envio.
- * @param {{id:any, tipo:string, status_anterior?:string, status_novo?:string, payload?:object, criado_em?:string}[]} eventos  eventos BRUTOS do log
- * @returns {{ tentativas: object[], depois: object[] }}  (o que veio antes do 1º envio entra no `preparo` da 1ª tentativa; o que sobrou no fim é `depois`)
- *  tentativa: { numero, inicio, fim, duracaoMs, resultado, analise, preparo[], eventos[], manutencoes[], aberta }
- */
-export function agruparTentativas(eventos = []) {
-  const ordenados = [...eventos].sort((a, b) => String(a.criado_em || "").localeCompare(String(b.criado_em || "")));
-  const tentativas = [];
-  let preparoPendente = []; // eventos que ainda não pertencem a nenhum envio
-  let atual = null;
+/** Separa os eventos do log em tentativas de envio, na ordem cronológica.
+ * @param {{id:any, tipo:string, status_anterior?:string, status_novo?:string, payload?:object, criado_em?:string}[]} eventos  eventos brutos do log
+ * @returns {{ tentativas: object[], depois: object[] }}
+ *  O que veio antes do primeiro envio vai para o `preparo` da primeira tentativa; o que sobra
+ *  depois do último é devolvido em `depois`.
+ *  Cada tentativa tem: numero, inicio, fim, duracaoMs, resultado, analise, preparo[], eventos[],
+ *  manutencoes[] e aberta. */
+export function agruparTentativas(
+  eventos = [],
+) {
+  const dataDe = (evento) => String(evento.criado_em || "");
+  const ordenados = [...eventos].sort((a, b) => dataDe(a).localeCompare(dataDe(b)));
+  const separadas = [];
+  // Eventos que ainda não pertencem a nenhum envio.
+  let preparoPendente = [];
+  let emCurso = null;
 
-  const fecharAtual = () => {
-    if (!atual) return;
-    tentativas.push(finalizarTentativa(atual));
-    atual = null;
+  const encerrarAtual = () => {
+    if (!emCurso) return;
+    separadas.push(finalizarTentativa(emCurso));
+    emCurso = null;
   };
   const novoPreparo = () => {
     const preparo = preparoPendente;
@@ -244,29 +271,40 @@ export function agruparTentativas(eventos = []) {
 
   for (const evento of ordenados) {
     if (ehInicioDeEnvio(evento)) {
-      if (atual && !atual.fechada) atual.interrompida = true;
-      fecharAtual();
-      atual = { numero: tentativas.length + 1, inicio: evento.criado_em, preparo: novoPreparo(), eventos: [evento], fechada: false, resultadoEvento: null };
+      if (emCurso && !emCurso.fechada) emCurso.interrompida = true;
+      encerrarAtual();
+      emCurso = { numero: separadas.length + 1, inicio: evento.criado_em, preparo: novoPreparo(), eventos: [evento], fechada: false, resultadoEvento: null };
     } else if (ehResultado(evento)) {
-      if (atual && !atual.fechada) {
-        atual.eventos.push(evento);
-        atual.fechada = true;
-        atual.resultadoEvento = evento;
-        fecharAtual();
+      if (emCurso && !emCurso.fechada) {
+        emCurso.eventos.push(evento);
+        emCurso.fechada = true;
+        emCurso.resultadoEvento = evento;
+        encerrarAtual();
       } else {
-        // Resposta sem envio aberto (consulta à SEFAZ, retorno de contingência): vira uma "tentativa" própria, marcada como consulta.
-        fecharAtual();
-        atual = { numero: tentativas.length + 1, inicio: evento.criado_em, preparo: novoPreparo(), eventos: [evento], fechada: true, resultadoEvento: evento, consulta: true };
-        fecharAtual();
+        // Resposta sem envio aberto (consulta à SEFAZ ou retorno de contingência):
+        // vira uma "tentativa" própria, marcada como consulta.
+        encerrarAtual();
+        emCurso = {
+          numero: separadas.length + 1,
+          inicio: evento.criado_em,
+          preparo: novoPreparo(),
+          eventos: [evento],
+          fechada: true,
+          resultadoEvento: evento,
+          consulta: true,
+        };
+        encerrarAtual();
       }
-    } else if (atual && !atual.fechada) {
-      atual.eventos.push(evento); // evento no meio do envio (raro): fica na tentativa
+    } else if (emCurso && !emCurso.fechada) {
+      // Evento no meio do envio (raro): permanece na própria tentativa.
+      emCurso.eventos.push(evento);
     } else {
       preparoPendente.push(evento);
     }
   }
-  fecharAtual(); // envio sem resultado fica como "em andamento"
-  return { tentativas, depois: preparoPendente };
+  // Um envio sem resultado permanece como "em andamento".
+  encerrarAtual();
+  return { tentativas: separadas, depois: preparoPendente };
 }
 
 // ─── Apresentação ────────────────────────────────────────────
@@ -276,23 +314,26 @@ function textoDuracao(duracaoMs) {
   return ` em ${duracaoMs < 1000 ? "menos de 1 s" : `${Math.round(duracaoMs / 1000)} s`}`;
 }
 
-/** Frase de uma linha por tentativa, para o cliente. */
+/** Frase curta de uma tentativa, para o cliente. */
 export function fraseDaTentativa(tentativa) {
   const quem = tentativa.consulta ? "Consulta" : `Tentativa ${tentativa.numero}`;
   return `${quem}: ${tentativa.resultado.titulo}${textoDuracao(tentativa.duracaoMs)}.`;
 }
 
-/** Quantas tentativas deram cada resultado, e a última (para o resumo do topo). */
-export function resumoDasTentativas(grupo) {
-  const envios = grupo.tentativas.filter((t) => !t.consulta);
-  const manutencoesDasTentativas = grupo.tentativas.reduce((soma, t) => soma + t.manutencoes.length, 0);
-  const manutencoesDepois = grupo.depois.filter((evento) => evento.tipo === EVENTO_MANUTENCAO).length;
-  return {
-    envios: envios.length,
-    consultas: grupo.tentativas.length - envios.length,
+/** Contagem por tipo de resultado e a última tentativa, para o resumo do topo da tela. */
+export function resumoDasTentativas(historico) {
+  const soEnvios = historico.tentativas.filter((t) => !t.consulta);
+  const manutencoesDasTentativas = historico.tentativas.reduce((soma, t) => soma + t.manutencoes.length, 0);
+  const manutencoesDepois = historico.depois.filter((evento) => evento.tipo === EVENTO_MANUTENCAO).length;
+  const contarResultado = (tipos) => soEnvios.filter((t) => tipos.includes(t.resultado.tipo)).length;
+  const total = historico.tentativas.length;
+  const resumo = {
+    envios: soEnvios.length,
+    consultas: total - soEnvios.length,
     manutencoes: manutencoesDasTentativas + manutencoesDepois,
-    rejeicoes: envios.filter((t) => t.resultado.tipo === "rejeitada").length,
-    falhasTecnicas: envios.filter((t) => ["tecnica", "tecnica_apos"].includes(t.resultado.tipo)).length,
-    ultima: grupo.tentativas[grupo.tentativas.length - 1] || null,
+    rejeicoes: contarResultado(["rejeitada"]),
+    falhasTecnicas: contarResultado(["tecnica", "tecnica_apos"]),
+    ultima: historico.tentativas[total - 1] || null,
   };
+  return resumo;
 }

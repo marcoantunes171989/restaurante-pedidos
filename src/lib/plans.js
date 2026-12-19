@@ -15,9 +15,9 @@ import { ajusteDe, ajusteVigente, demoVencida, moduloDaTela, nomeDaTela, temAjus
 export const BLOQUEIO_PLANO_ATIVO = true;
 
 // Módulos que nunca são bloqueados (operação mínima + caminho de upgrade).
-// controle-acessos NÃO entra aqui: é exclusivo do administrador geral (superAdmin),
-// fora do catálogo de plano da empresa.
-export const MODULOS_SEMPRE_LIVRES = ["config", "plano", "minhaempresa", "operacaomobile", "cardapioqr", "acessosop"];
+// Atenção: controle-acessos fica de fora de propósito. Ele é exclusivo do administrador
+// geral (superAdmin) e não faz parte do catálogo de plano da empresa.
+export const MODULOS_SEMPRE_LIVRES = "config plano minhaempresa operacaomobile cardapioqr acessosop".split(" ");
 
 // Rótulos amigáveis dos módulos (espelha o seed da migration 037).
 export const MODULOS_LABEL = {
@@ -30,7 +30,8 @@ export const MODULOS_LABEL = {
   lojas: "Empresas", licencas: "Licenças de Uso", versoes: "Controle de Versões",
   ifood: "iFood",
   promocoes: "Promoções", caixa: "Fechamento de Caixa", fidelidade: "Fidelidade",
-  destaque: "Produtos em Destaque", auditoria: "Auditoria",
+  destaque: "Produtos em Destaque",
+  auditoria: "Auditoria",
   "controle-acessos": "Controle de Acessos",
   chamados: "Chamados de Mesa",
   setores: "Setores de Cozinha",

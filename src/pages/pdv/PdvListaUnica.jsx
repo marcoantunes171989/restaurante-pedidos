@@ -57,6 +57,11 @@ const FILTROS = [
   { id: "delivery", label: "Delivery" },
 ];
 
+/** Uma linha do card da conta: texto à esquerda e valor/etiqueta à direita. */
+function LinhaDoCard({ children }) {
+  return <div className="flex items-center justify-between gap-2">{children}</div>;
+}
+
 /**
  * Ponte imperativa para os atalhos Alt+M/D/C/A/L (seção 6 — CashierPdv.jsx):
  * o filtro é estado interno deste componente (não tinha prop pra ser
@@ -215,16 +220,16 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                       selecionada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-surface)] hover:border-[var(--pp-primary)]/40"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <LinhaDoCard>
                       <span className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</span>
                       <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total || 0)}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
+                    </LinhaDoCard>
+                    <LinhaDoCard>
                       <span className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">{detalhe}</span>
                       {c.solicitada && (
                         <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
                       )}
-                    </div>
+                    </LinhaDoCard>
                     {pago > 0 && (
                       <span data-testid="lista-unica-parcial" className="block text-[10px] font-semibold text-[#1F7A3D]">Pago {formatCurrency(pago)} · parte em aberto</span>
                     )}

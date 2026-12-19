@@ -1,10 +1,8 @@
-// ════════════════════════════════════════════════════════════
-//  XML da nota fiscal: buscar no servidor, ler como lista de tags, pesquisar
-//  dentro das tags e baixar.
+// XML da nota fiscal: busca no servidor, leitura como lista de tags, pesquisa
+// dentro das tags e download.
 //
-//  Funções puras (exceto baixar, que usa o navegador). O XML é lido com o
-//  DOMParser do navegador (ou com o `parser` injetado, nos testes).
-// ════════════════════════════════════════════════════════════
+// As funções são puras, exceto a de download, que depende do navegador. A leitura usa o
+// DOMParser do navegador ou o `parser` recebido por parâmetro (usado nos testes).
 
 const MODELO_NFE = 55;
 const TAMANHO_CHAVE_ACESSO = 44;
@@ -12,8 +10,11 @@ const PRAZO_REVOGAR_URL_MS = 1000;
 
 // ─── Busca no servidor ───────────────────────────────────────
 
-/** Pede o XML guardado da nota ao servidor. @returns {Promise<{ok:boolean, xml?:string, erro?:string, [k:string]:any}>} */
-export async function buscarXmlDaNota({ documentoId, buscar }) {
+/** Solicita ao servidor o XML guardado da nota. @returns {Promise<{ok:boolean, xml?:string, erro?:string, [k:string]:any}>} */
+export async function buscarXmlDaNota({
+  documentoId,
+  buscar,
+}) {
   const resposta = await buscar({ acao: "xml", documentoId });
   if (!resposta?.ok || !resposta.xml) {
     return { ok: false, erro: resposta?.erro || "Não foi possível obter o XML desta nota." };
@@ -43,8 +44,13 @@ export function mascaraDocumentoFiscal(documento) {
   return texto;
 }
 
-/** Nome do arquivo: a chave de acesso (padrão que contadores e sistemas contábeis reconhecem) ou modelo-série-número. */
-export function nomeArquivoXml({ chave, modelo, serie, numero } = {}) {
+/** Nome do arquivo: a chave de acesso, que contadores e sistemas contábeis reconhecem, ou então modelo-série-número. */
+export function nomeArquivoXml({
+  chave,
+  modelo,
+  serie,
+  numero,
+} = {}) {
   const chaveLimpa = String(chave || "").replace(/[^0-9A-Za-z]/g, "");
   const ehNfe = Number(modelo) === MODELO_NFE;
   if (chaveLimpa.length === TAMANHO_CHAVE_ACESSO) return `${chaveLimpa}-${ehNfe ? "nfe" : "nfce"}.xml`;
@@ -53,12 +59,13 @@ export function nomeArquivoXml({ chave, modelo, serie, numero } = {}) {
 
 // ─── Busca sem acento ────────────────────────────────────────
 
-// Marcas de acento combinantes (U+0300 a U+036F), montadas por código para o arquivo não ter caracteres invisíveis.
+// Marcas de acento combinantes (U+0300 a U+036F), montadas a partir dos códigos para que
+// o arquivo não carregue caracteres invisíveis.
 const FAIXA_DE_ACENTOS = `[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`;
 const TODOS_OS_ACENTOS = new RegExp(FAIXA_DE_ACENTOS, "g");
 const UM_ACENTO = new RegExp(FAIXA_DE_ACENTOS);
 
-/** Minúsculo e sem acento: a pesquisa não depende de maiúscula nem de acento. */
+/** Devolve o texto em minúsculas e sem acento, para a pesquisa ignorar maiúsculas e acentos. */
 export function normalizarBusca(valor) {
   return String(valor ?? "").normalize("NFD").replace(TODOS_OS_ACENTOS, "").toLowerCase().trim();
 }
@@ -79,29 +86,39 @@ function sufixoDeRepeticao(no) {
   return irmaos.length > 1 ? `[${irmaos.indexOf(no) + 1}]` : "";
 }
 
-/**
- * Lê o XML e devolve uma linha por tag, na ordem do documento.
- * @returns {{ id:number, caminho:string, tag:string, valor:string, atributos:string, nivel:number, folha:boolean }[]}
- *  `caminho` = NFe › infNFe › det[2] › prod › xProd (itens repetidos recebem [n]); `valor` só em tags que têm texto.
- */
-export function xmlParaLinhas(xml, parser = () => new DOMParser()) {
+/** Lê o XML e devolve uma linha para cada tag, na ordem do documento.
+ * @returns {{ id:number, caminho:string, tag:string, valor:string, atributos:string, nivel:number, folha:boolean }[]} uma linha por tag.
+ *  `caminho` tem a forma NFe › infNFe › det[2] › prod › xProd, com [n] nas tags repetidas
+ *  (os itens); `valor` só é preenchido nas tags que contêm texto. */
+export function xmlParaLinhas(
+  xml,
+  parser = () => new DOMParser(),
+) {
   const documento = parser().parseFromString(String(xml || ""), "application/xml");
   if (documento.getElementsByTagName("parsererror").length || !documento.documentElement) {
     throw new Error("O XML guardado não pôde ser lido.");
   }
-  const linhas = [];
+  const tags = [];
   const visitar = (no, caminhoDoPai, nivel) => {
-    const nome = no.localName || no.tagName;
-    const nomeComSufixo = `${nome}${sufixoDeRepeticao(no)}`;
+    const nomeDaTag = no.localName || no.tagName;
+    const nomeComSufixo = `${nomeDaTag}${sufixoDeRepeticao(no)}`;
     const caminho = caminhoDoPai ? `${caminhoDoPai} › ${nomeComSufixo}` : nomeComSufixo;
-    const filhos = [...no.children];
-    const folha = filhos.length === 0;
+    const subtags = [...no.children];
+    const folha = subtags.length === 0;
     const valor = folha ? (no.textContent || "").trim() : "";
-    linhas.push({ id: linhas.length, caminho, tag: nome, valor, atributos: atributosComoTexto(no), nivel, folha });
-    for (const filho of filhos) visitar(filho, caminho, nivel + 1);
+    tags.push({
+      id: tags.length,
+      caminho,
+      tag: nomeDaTag,
+      valor,
+      atributos: atributosComoTexto(no),
+      nivel,
+      folha,
+    });
+    for (const subtag of subtags) visitar(subtag, caminho, nivel + 1);
   };
   visitar(documento.documentElement, "", 0);
-  return linhas;
+  return tags;
 }
 
 // ─── Pesquisa dentro das tags ────────────────────────────────
@@ -117,11 +134,14 @@ function palavraCasaComLinha(palavra, linha, textoDaLinha) {
   return textoDaLinha.includes(palavra);
 }
 
-/**
- * Pesquisa dentro das tags. Várias palavras = todas precisam aparecer (E). Cada palavra procura no caminho/nome da tag, no valor e nos atributos.
- * Formato `tag=valor` restringe: `xProd=burger` só acha a tag xProd cujo valor contém "burger".
- */
-export function filtrarLinhas(linhas, termo) {
+/** Pesquisa dentro das tags. Com várias palavras, todas precisam aparecer (operador E), e cada
+ * uma é procurada no caminho ou nome da tag, no valor e nos atributos.
+ * A forma `tag=valor` restringe a busca: `xProd=burger` só encontra a tag xProd cujo valor
+ * contém "burger". */
+export function filtrarLinhas(
+  linhas,
+  termo,
+) {
   const termoNormalizado = normalizarBusca(termo);
   if (!termoNormalizado) return linhas;
   const palavras = termoNormalizado.split(/\s+/).filter(Boolean);
@@ -139,13 +159,16 @@ function palavrasParaDestacar(termo) {
     .filter(Boolean);
 }
 
-/** Trechos para destacar a pesquisa dentro de um texto: [{ texto, achou }]. */
-export function trechosDestacados(texto, termo) {
+/** Divide o texto em trechos, marcando os que correspondem à pesquisa: [{ texto, achou }]. */
+export function trechosDestacados(
+  texto,
+  termo,
+) {
   const original = String(texto ?? "");
   const palavras = palavrasParaDestacar(termo);
   if (!palavras.length || !original) return [{ texto: original, achou: false }];
 
-  // A normalização remove acentos sem mudar o tamanho das letras base; marca posição por posição.
+  // Remover os acentos não altera o tamanho das letras base, então a marcação é feita posição a posição.
   const decomposto = original.normalize("NFD");
   const letrasSemAcento = [];
   const posicaoNoOriginal = [];
@@ -178,19 +201,23 @@ export function trechosDestacados(texto, termo) {
 
 // ─── Resumo e visualização ───────────────────────────────────
 
-/** Resumo para o topo do painel (o que mais se procura): lê direto das linhas. */
-export function resumoDoXml(linhas) {
+/** Resumo do topo do painel, com os dados mais procurados, lidos direto das linhas. */
+export function resumoDoXml(
+  linhas,
+) {
   const valorDaTag = (tag, trechoDoCaminho) => linhas.find((linha) => linha.tag === tag && (!trechoDoCaminho || linha.caminho.includes(trechoDoCaminho)))?.valor || "";
   const idDaNota = linhas.find((linha) => linha.tag === "infNFe")?.atributos.match(/Id="NFe(\w+)"/) || [];
-  return {
+  const quantidadeDeItens = linhas.filter((linha) => linha.tag === "det").length;
+  const resumo = {
     chave: idDaNota[1] || "",
     protocolo: valorDaTag("nProt"),
     emissao: valorDaTag("dhEmi"),
     valorNota: valorDaTag("vNF"),
     emitente: valorDaTag("xNome", "emit"),
     destinatario: valorDaTag("xNome", "dest"),
-    itens: linhas.filter((linha) => linha.tag === "det").length,
+    itens: quantidadeDeItens,
   };
+  return resumo;
 }
 
 const escaparTextoXml = (texto) => texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -199,34 +226,41 @@ const escaparTextoXml = (texto) => texto.replace(/&/g, "&amp;").replace(/</g, "&
 function escreverNoIndentado(no, nivel, saida) {
   const recuo = "  ".repeat(nivel);
   const atributos = [...no.attributes].map((a) => ` ${a.name}="${a.value.replace(/"/g, "&quot;")}"`).join("");
-  const filhos = [...no.children];
-  if (filhos.length === 0) {
+  const subtags = [...no.children];
+  if (subtags.length === 0) {
     const texto = (no.textContent || "").trim();
     saida.push(texto ? `${recuo}<${no.tagName}${atributos}>${escaparTextoXml(texto)}</${no.tagName}>` : `${recuo}<${no.tagName}${atributos}/>`);
     return;
   }
   saida.push(`${recuo}<${no.tagName}${atributos}>`);
-  filhos.forEach((filho) => escreverNoIndentado(filho, nivel + 1, saida));
+  subtags.forEach((subtag) => escreverNoIndentado(subtag, nivel + 1, saida));
   saida.push(`${recuo}</${no.tagName}>`);
 }
 
-/** XML com recuo (fácil de ler); se não conseguir, devolve o texto original. */
-export function xmlIndentado(xml, parser = () => new DOMParser()) {
-  try {
-    const documento = parser().parseFromString(String(xml || ""), "application/xml");
-    if (documento.getElementsByTagName("parsererror").length) return String(xml || "");
+/** Devolve o XML com recuo, mais legível; se não for possível, devolve o texto original. */
+export function xmlIndentado(
+  xml,
+  parser = () => new DOMParser(),
+) {
+  const original = String(xml || "");
+  const indentar = () => {
+    const documento = parser().parseFromString(original, "application/xml");
+    if (documento.getElementsByTagName("parsererror").length) return original;
     const saida = [];
     escreverNoIndentado(documento.documentElement, 0, saida);
     return saida.join("\n");
-  } catch {
-    return String(xml || "");
-  }
+  };
+  try { return indentar(); } catch { return original; }
 }
 
 // ─── Download ────────────────────────────────────────────────
 
-/** Baixa o texto como arquivo .xml (no navegador). */
-export function baixarXml(xml, nome, { doc = globalThis.document, url = globalThis.URL } = {}) {
+/** Baixa o texto como arquivo .xml pelo navegador. */
+export function baixarXml(
+  xml,
+  nome,
+  { doc = globalThis.document, url = globalThis.URL } = {},
+) {
   const arquivo = new Blob([xml], { type: "application/xml;charset=utf-8" });
   const endereco = url.createObjectURL(arquivo);
   const ancora = doc.createElement("a");

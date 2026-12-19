@@ -1,25 +1,14 @@
 // Pacotes externos
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 
-// Módulos do PDV
-import {
-  agruparFuncoes,
-  filtrarFuncoes,
-  funcaoPorCodigo,
-  teclaReservada,
-} from "./pdvFuncoes";
+import { agruparFuncoes, filtrarFuncoes, funcaoPorCodigo, teclaReservada } from "./pdvFuncoes";
 
-// Pausa antes de abrir sozinha a função cujo código foi digitado por inteiro,
-// para não atropelar quem ainda digita outro número.
+// Espera antes de executar sozinha a função cujo código foi digitado completo,
+// para não atropelar quem ainda está digitando outro número.
 const ATRASO_ABERTURA_AUTOMATICA_MS = 220;
 
-// Teclas de atalho mostradas no rodapé da paleta: [tecla, nome da função].
+// Atalhos exibidos no rodapé da paleta, como [tecla, nome da função].
 const ATALHOS_DO_RODAPE = [
   ["F1", "Ajuda"],
   ["F2", "Localizar"],
@@ -55,6 +44,40 @@ function BlocoAtalhoRapido({ atalho, aoTrocar }) {
   );
 }
 
+/** Rodapé com a legenda dos atalhos mais usados. */
+function RodapeDeAtalhos() {
+  return (
+    <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2 text-xs text-[var(--pp-text-muted)]">
+      {ATALHOS_DO_RODAPE.map(([tecla, nome]) => (
+        <span key={tecla}><Tecla>{tecla}</Tecla> {nome}</span>
+      ))}
+    </footer>
+  );
+}
+
+/** Seção de um grupo de funções com seus itens; `posicaoDe` diz o índice do item na lista filtrada. */
+function GrupoDaPaleta({ grupo, indiceAtivo, posicaoDe, aoExecutar, aoPassarMouse }) {
+  return (
+    <section>
+      <p className="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{grupo.grupo}</p>
+      <div className="grid gap-x-2 sm:grid-cols-2">
+        {grupo.itens.map((funcao) => {
+          const posicao = posicaoDe(funcao);
+          return (
+            <ItemDaPaleta
+              key={funcao.codigo}
+              funcao={funcao}
+              ativo={posicao === indiceAtivo}
+              aoExecutar={() => aoExecutar(funcao)}
+              aoPassarMouse={() => aoPassarMouse(posicao)}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** Uma função da lista: código, nome, descrição (ou motivo do bloqueio) e selo "novo". */
 function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
   const mostraAtalho = funcao.atalho && funcao.disponivel;
@@ -82,11 +105,11 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
 }
 
 /**
- * Paleta de funções do PDV: lista todas as funções com o código de 2 dígitos. O operador
- * clica, usa as setas e Enter, ou digita o código (ex.: 11) ou parte do nome. Código completo
- * abre a função sozinho, e Esc fecha.
- * `atalho` e `onAtalhoChange`: tecla única configurável que abre a paleta (além de *, F12 e
- * Ctrl+K, sempre ativos). "Trocar" entra em modo de captura e grava a próxima tecla permitida.
+ * Paleta de funções do PDV, com todas as funções e o código de 2 dígitos de cada uma. O operador
+ * clica, navega com setas e Enter, ou digita o código (ex.: 11) ou parte do nome; o código
+ * completo executa a função sozinho e Esc fecha.
+ * `atalho` e `onAtalhoChange` tratam da tecla única que abre a paleta (somada a *, F12 e Ctrl+K,
+ * que sempre valem): "Trocar" liga a captura e grava a próxima tecla permitida.
  */
 export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange, onExecutar, onFechar, onBloqueada }) {
   const [termo, setTermo] = useState("");
@@ -131,12 +154,13 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
     setTermo(valor);
     setIndiceAtivo(0);
     clearTimeout(temporizadorRef.current);
-    const funcaoDoCodigo = funcaoPorCodigo(funcoes, valor);
-    if (funcaoDoCodigo) temporizadorRef.current = setTimeout(() => executar(funcaoDoCodigo), ATRASO_ABERTURA_AUTOMATICA_MS);
+    const achada = funcaoPorCodigo(funcoes, valor);
+    if (!achada) return;
+    temporizadorRef.current = setTimeout(() => executar(achada), ATRASO_ABERTURA_AUTOMATICA_MS);
   };
   const aoTeclar = (evento) => {
-    // Capturando o novo atalho: a PRÓXIMA tecla (menos Esc, que cancela) vira o atalho gravado
-    // e nunca cai na busca nem na navegação da lista enquanto este modo está ligado.
+    // Em captura, a PRÓXIMA tecla (exceto Esc, que cancela) vira o atalho salvo e não chega
+    // à busca nem à navegação da lista enquanto o modo estiver ligado.
     if (capturandoAtalho) {
       evento.preventDefault();
       if (evento.key === "Escape") {
@@ -209,32 +233,19 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
 
         <div className="overflow-auto px-2 pb-3" role="listbox" aria-label="Funções" data-testid="paleta-lista">
           {grupos.map((grupo) => (
-            <section key={grupo.grupo}>
-              <p className="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{grupo.grupo}</p>
-              <div className="grid gap-x-2 sm:grid-cols-2">
-                {grupo.itens.map((funcao) => {
-                  const posicao = visiveis.indexOf(funcao);
-                  return (
-                    <ItemDaPaleta
-                      key={funcao.codigo}
-                      funcao={funcao}
-                      ativo={posicao === indiceAtivo}
-                      aoExecutar={() => executar(funcao)}
-                      aoPassarMouse={() => setIndiceAtivo(posicao)}
-                    />
-                  );
-                })}
-              </div>
-            </section>
+            <GrupoDaPaleta
+              key={grupo.grupo}
+              grupo={grupo}
+              indiceAtivo={indiceAtivo}
+              posicaoDe={(funcao) => visiveis.indexOf(funcao)}
+              aoExecutar={executar}
+              aoPassarMouse={setIndiceAtivo}
+            />
           ))}
           {visiveis.length === 0 && <p className="m-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma função com esse código ou nome.</p>}
         </div>
 
-        <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2 text-xs text-[var(--pp-text-muted)]">
-          {ATALHOS_DO_RODAPE.map(([tecla, nome]) => (
-            <span key={tecla}><Tecla>{tecla}</Tecla> {nome}</span>
-          ))}
-        </footer>
+        <RodapeDeAtalhos />
       </div>
     </div>
   );

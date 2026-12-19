@@ -184,20 +184,26 @@ const SCRIPT_IMPRIMIR_AO_CARREGAR = `<script>window.onload=function(){window.pri
 // Regra de estilo que esconde a barra de "Imprimir" na folha impressa.
 const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none}}";
 
-// Botão "Imprimir" visível só na tela (some na folha impressa): usado quando o operador escolheu
-// visualizar antes de imprimir, em vez do print() automático ao carregar.
-const BARRA_VISUALIZAR = `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:8px;background:#012E46"><button onclick="window.print()" style="min-height:40px;padding:0 18px;border-radius:10px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:14px;cursor:pointer">Imprimir</button></div>`;
+// Barra com o botão "Imprimir", visível apenas na tela (a regra de impressão a esconde na folha).
+// Entra no modo "visualizar antes de imprimir", no lugar do print() automático.
+const BARRA_VISUALIZAR = [
+  `<div class="pp-barra" style="position:sticky;top:0;z-index:9;display:flex;justify-content:center;padding:8px;background:#012E46">`,
+  `<button onclick="window.print()" style="min-height:40px;padding:0 18px;border-radius:10px;border:0;background:#F38525;color:#012E46;font-weight:700;font-size:14px;cursor:pointer">Imprimir</button>`,
+  "</div>",
+].join("");
 
-/**
- * Escreve o DANFE numa janela já aberta (aberta no clique).
- * `imprimir`: true (padrão) dispara o diálogo de impressão sozinho ao carregar — reimpressão e o
- * caminho antigo continuam assim. false: só mostra o DANFE para o operador conferir, com um botão
- * "Imprimir" na tela (ele decide se e quando imprime).
- */
-export function escreverDanfeNfe(janela, d, { imprimir = true } = {}) {
-  const barra = imprimir ? "" : BARRA_VISUALIZAR;
+/** Grava o DANFE numa janela que já foi aberta pelo clique do operador.
+ * Com `imprimir` = true (padrão), o diálogo de impressão abre sozinho quando a página
+ * carrega, como na reimpressão e no fluxo antigo. Com false, o DANFE só é exibido para
+ * conferência e o operador decide quando imprimir, pelo botão "Imprimir" da barra. */
+export function escreverDanfeNfe(
+  janela,
+  d,
+  { imprimir = true } = {},
+) {
+  const faixaImprimir = imprimir ? "" : BARRA_VISUALIZAR;
   const script = imprimir ? SCRIPT_IMPRIMIR_AO_CARREGAR : "";
   janela.document.open();
-  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}${OCULTAR_BARRA_NA_IMPRESSAO}</style></head><body>${barra}${htmlDanfeNfe(d)}${script}</body></html>`);
+  janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NF-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFE}${OCULTAR_BARRA_NA_IMPRESSAO}</style></head><body>${faixaImprimir}${htmlDanfeNfe(d)}${script}</body></html>`);
   janela.document.close();
 }

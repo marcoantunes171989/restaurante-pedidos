@@ -12,8 +12,8 @@
 // Os tokens ficam no servidor e nunca vão ao navegador. As URLs sondadas são
 // fixas: nada vindo da consulta vira endereço, para esta rota não virar proxy.
 
+import { randomBytes } from "node:crypto";
 import https from "node:https";
-import crypto from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
 
 // Toda resposta desta rota é JSON e nunca fica em cache.
@@ -23,8 +23,8 @@ const CABECALHOS_DA_RESPOSTA = [
 ];
 
 function responder(res, status, corpo) {
-  res.statusCode = status;
-  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
+  Object.assign(res, { statusCode: status });
+  for (const [nome, valor] of CABECALHOS_DA_RESPOSTA) res.setHeader(nome, valor);
   res.end(JSON.stringify(corpo));
 }
 
@@ -46,12 +46,12 @@ const clean = (valor, max = 200) => {
 const recusaDeAcesso = (status, error) => ({ status, error });
 
 async function buscarUsuarioDoToken(token) {
+  const cabecalhos = { apikey: chaveDeServico(), authorization: `Bearer ${token}` };
   try {
-    const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, {
-      headers: { apikey: chaveDeServico(), authorization: `Bearer ${token}` },
-    });
-    if (!resposta.ok) return { falha: recusaDeAcesso(401, "Token inválido.") };
-    return { usuario: await resposta.json() };
+    const resposta = await fetch(`${urlDoSupabase()}/auth/v1/user`, { headers: cabecalhos });
+    return resposta.ok
+      ? { usuario: await resposta.json() }
+      : { falha: recusaDeAcesso(401, "Token inválido.") };
   } catch {
     return { falha: recusaDeAcesso(500, "Erro interno ao validar sessão.") };
   }
@@ -65,13 +65,11 @@ async function buscarPerfilPorEmail(email) {
   const filtro = encodeURIComponent(escaparCuringasDoIlike(email));
   const colunas = "ativo,super_admin,loja_id,ids_acesso";
   const falhaInterna = { falha: recusaDeAcesso(500, "Erro interno ao validar operador.") };
+  const endereco = `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=${colunas}&limit=1`;
+  const credenciais = { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` };
   try {
-    const resposta = await fetch(
-      `${urlDoSupabase()}/rest/v1/tab_usuarios?email=ilike.${filtro}&select=${colunas}&limit=1`,
-      { headers: { apikey: chaveDeServico(), authorization: `Bearer ${chaveDeServico()}` } },
-    );
-    if (!resposta.ok) return falhaInterna;
-    return { linhas: await resposta.json() };
+    const resposta = await fetch(endereco, { headers: credenciais });
+    return resposta.ok ? { linhas: await resposta.json() } : falhaInterna;
   } catch {
     return falhaInterna;
   }
@@ -178,8 +176,7 @@ async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }
     const resposta = await fetch(url, { signal: controle.signal, headers: cabecalhos });
     const { corpo, parseError } = await lerCorpoJson(resposta);
     const resultado = { ok: resposta.ok, status: resposta.status, body: corpo, parseError };
-    if (comLimite) resultado.rateLimitRemaining = limiteRestanteDoGithub(resposta);
-    return resultado;
+    return comLimite ? { ...resultado, rateLimitRemaining: limiteRestanteDoGithub(resposta) } : resultado;
   } catch (erro) {
     return erro?.name === "AbortError" ? { ...FALHA_POR_TIMEOUT } : { ...FALHA_DE_REDE };
   } finally {
@@ -189,8 +186,8 @@ async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }
 
 const CABECALHOS_FIXOS_DO_GITHUB = {
   Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
   "User-Agent": "PedidoPrime-Ambientes/1.0",
+  "X-GitHub-Api-Version": "2022-11-28",
 };
 
 const lerDoGithub = (caminho, token) => pegarJsonComPrazo(`${URL_API_GITHUB}${caminho}`, {
@@ -351,14 +348,14 @@ async function dadosDaComparacao() {
 
   const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
   const passouDoLimite = [commitsBrutos, arquivosBrutos].some((lista) => lista.length > MAX_ITENS_GITHUB);
+  const mergeBase = corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null;
   return {
     status: situacaoDaComparacao(corpo.status),
     source: "github",
     ahead: numeroOuNulo(corpo.ahead_by),
     behind: numeroOuNulo(corpo.behind_by),
-    mergeBase: corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null,
-    commits,
-    files,
+    mergeBase,
+    ...{ commits, files },
     truncated: passouDoLimite,
   };
 }
@@ -435,7 +432,7 @@ function paraDataIso(valor) {
 // git, logs nem o meta completo.
 function resumirPublicacao(bruta, ambiente) {
   const id = clean(bruta?.uid ?? bruta?.id, 100);
-  if (!id) return null;
+  if (id === null || id === undefined || id === "") return null;
 
   const criadaEm = paraDataIso(bruta?.created ?? bruta?.createdAt);
   const prontaEm = paraDataIso(bruta?.ready ?? bruta?.readyAt);
@@ -445,8 +442,9 @@ function resumirPublicacao(bruta, ambiente) {
     if (Number.isFinite(diferenca) && diferenca >= 0) duracaoMs = diferenca;
   }
 
+  const { environment, branch } = ambiente;
   return {
-    environment: ambiente.environment,
+    environment,
     id,
     status: situacaoDaPublicacao(bruta?.state ?? bruta?.readyState),
     url: enderecoDaPublicacao(bruta?.url),
@@ -454,7 +452,7 @@ function resumirPublicacao(bruta, ambiente) {
     readyAt: prontaEm,
     durationMs: duracaoMs,
     commitSha: clean(bruta?.meta?.githubCommitSha ?? bruta?.meta?.gitCommitSha, 64),
-    branch: ambiente.branch,
+    branch,
   };
 }
 
@@ -698,19 +696,15 @@ const sondarLogin = (chave, url, apikey) => sondarPorHttp({
 // Opções do GET de handshake WebSocket. A apikey vai APENAS na query string
 // (contrato do protocolo Realtime), nunca em cabeçalho, log ou erro.
 function opcoesDoHandshake(host, apikey) {
-  return {
-    host,
-    path: `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`,
-    method: "GET",
-    timeout: PRAZO_DAS_SONDAS_MS,
-    headers: {
-      Host: host,
-      Upgrade: "websocket",
-      Connection: "Upgrade",
-      "Sec-WebSocket-Key": crypto.randomBytes(16).toString("base64"),
-      "Sec-WebSocket-Version": "13",
-    },
+  const caminho = `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`;
+  const cabecalhos = {
+    Host: host,
+    Upgrade: "websocket",
+    Connection: "Upgrade",
+    "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
+    "Sec-WebSocket-Version": "13",
   };
+  return { host, path: caminho, method: "GET", timeout: PRAZO_DAS_SONDAS_MS, headers: cabecalhos };
 }
 
 // Handshake WebSocket real e mínimo, com node:https: só o GET com os
@@ -718,6 +712,14 @@ function opcoesDoHandshake(host, apikey) {
 // o socket é destruído na hora: nenhum frame é enviado e nenhum canal é criado.
 // O corpo da resposta nunca é lido. É uma Promise sobre https.request para os
 // testes poderem simular o node:https.
+function abrirRequisicao(host, apikey) {
+  try {
+    return https.request(opcoesDoHandshake(host, apikey));
+  } catch {
+    return null;
+  }
+}
+
 function fazerHandshakeDoTempoReal(host, apikey) {
   return new Promise((resolver) => {
     const inicio = Date.now();
@@ -731,10 +733,8 @@ function fazerHandshakeDoTempoReal(host, apikey) {
       status: "OFFLINE", errorCode: codigo, latencyMs: Date.now() - inicio, httpStatus: null,
     });
 
-    let requisicao;
-    try {
-      requisicao = https.request(opcoesDoHandshake(host, apikey));
-    } catch {
+    const requisicao = abrirRequisicao(host, apikey);
+    if (!requisicao) {
       falhou("realtime_network_error");
       return;
     }
@@ -847,7 +847,7 @@ const dadosDoHistorico = () => ({ items: [], source: "not_connected" });
 const dadosDoBanco = () => buscarMetricasDoProprioBanco();
 
 const ORIGEM_PADRAO_DO_ENVELOPE = {
-  environments: "static",
+  ...{ environments: "static" },
   ...Object.fromEntries(["compare", "deployments", "health", "history"].map((recurso) => [recurso, "not_connected"])),
   database: "live",
 };

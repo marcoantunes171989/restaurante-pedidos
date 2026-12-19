@@ -55,17 +55,19 @@ describe("migration 219: taxa pública do cardápio", () => {
 });
 
 describe("app: fechamento pelo servidor", () => {
-  const corpo = app.slice(app.indexOf("async function baixarComandas("), app.indexOf("async function registrarComandas("));
+  // A baixa das comandas saiu do App para app/acoesComandas.js.
+  const baixaFonte = ler("src/app/acoesComandas.js");
+  const corpo = baixaFonte.slice(baixaFonte.indexOf("async function baixarComandas("), baixaFonte.indexOf("async function registrarComandas("));
   it("pergunta ao servidor antes de mostrar a conta como paga e para se houver recusa", () => {
     const servidor = corpo.indexOf("fecharContaNoServidor(");
     expect(servidor).toBeGreaterThan(-1);
-    expect(servidor).toBeLessThan(corpo.indexOf("setOrders((cur) => cur.map("));
+    expect(servidor).toBeLessThan(corpo.indexOf("ctx.setOrders((lista) => lista.map("));
     expect(corpo).toMatch(/return \{ alertas: \[\], erro: true, recusado: true, pagamentoGravado: false \};/);
   });
   it("quando o servidor fechou a conta, o app não grava pagamento nem movimento de novo", () => {
-    expect(corpo).toMatch(/if \(!noServidor\) \{\s*\n\s*await Promise\.all\(alvo\.map\(\(o\) => marcarPagoPedido\(/);
-    expect(corpo).toMatch(/if \(info && !noServidor\) await registrarPagamento\(/);
-    expect(corpo).toMatch(/if \(info && caixaAberto && !noServidor\)/);
+    expect(corpo).toMatch(/if \(!noServidor\) \{\s*\n\s*await Promise\.all\(alvo\.map\(\(o\) => servicos\.marcarPagoPedido\(/);
+    expect(corpo).toMatch(/if \(info && !noServidor\) await servicos\.registrarPagamento\(/);
+    expect(corpo).toMatch(/if \(info && ctx\.caixaAberto && !noServidor\)/);
   });
   it("a tela Comandas mostra a taxa da empresa, não a do aparelho", () => {
     const comandas = app.slice(app.indexOf("function ComandasGestaoAdmin("), app.indexOf("const abertos = grupos.filter("));

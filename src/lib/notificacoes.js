@@ -5,17 +5,10 @@
 // página) e mantém a assinatura sincronizada com tab_push_subscriptions
 // (migration 064). O envio acontece sempre no servidor (Edge Function
 // notificacoes-push): este arquivo nunca fala direto com serviço de push.
-import {
-  upsertPushSubscription,
-  atualizarLojaPushSubscription,
-  desativarPushSubscription,
-  removerPushSubscription,
-  fetchPreferenciasNotificacao,
-  salvarPreferenciasNotificacao,
-} from "./supabase";
+import { atualizarLojaPushSubscription, desativarPushSubscription, fetchPreferenciasNotificacao, removerPushSubscription, salvarPreferenciasNotificacao, upsertPushSubscription } from "./supabase";
 import { detectarPlataforma, ehStandalone } from "./pwaDetection";
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || "";
+const VAPID_PUBLIC_KEY = String(import.meta.env.VITE_VAPID_PUBLIC_KEY || "");
 
 // ── Constantes ────────────────────────────────────────────────
 const CHAVE_DEVICE_ID = "pp_device_id";
@@ -45,14 +38,15 @@ const mensagemDoErro = (e) => e?.message || String(e);
 // ── Identificação do aparelho ─────────────────────────────────
 // Mesmo gerador de ID de aparelho de tab_dispositivos (src/App.jsx
 // `obterDeviceId`), com chave própria no localStorage para não colidir.
+const gerarIdDeAparelho = () => crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2);
+
 function obterDeviceId() {
   try {
-    let id = localStorage.getItem(CHAVE_DEVICE_ID);
-    if (!id) {
-      id = crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2);
-      localStorage.setItem(CHAVE_DEVICE_ID, id);
-    }
-    return id;
+    const existente = localStorage.getItem(CHAVE_DEVICE_ID);
+    if (existente) return existente;
+    const novo = gerarIdDeAparelho();
+    localStorage.setItem(CHAVE_DEVICE_ID, novo);
+    return novo;
   } catch {
     return null;
   }
@@ -69,6 +63,7 @@ function urlBase64ParaUint8Array(base64Url) {
 // ── Capacidades do aparelho ───────────────────────────────────
 const temJanela = () => typeof window !== "undefined";
 const janelaTem = (api) => temJanela() && api in window;
+const navegadorTem = (api) => typeof navigator !== "undefined" && api in navigator;
 
 /**
  * Checagem completa de capacidade, usada pelo sino (decide se vale tentar) e
@@ -77,14 +72,14 @@ const janelaTem = (api) => temJanela() && api in window;
  */
 export function capacidadesPush() {
   const https = temJanela() && (window.location.protocol === "https:" || window.location.hostname === "localhost");
-  const serviceWorker = typeof navigator !== "undefined" && "serviceWorker" in navigator;
+  const serviceWorker = navegadorTem("serviceWorker");
   const notification = janelaTem("Notification");
   const pushManager = janelaTem("PushManager");
   const pushSubscription = janelaTem("PushSubscription");
-  const instalado = ehStandalone();
   const { so, navegador } = detectarPlataforma();
-  const vapidConfigurada = !!VAPID_PUBLIC_KEY;
-  const suportado = https && serviceWorker && notification && pushManager && pushSubscription;
+  const instalado = ehStandalone();
+  const vapidConfigurada = VAPID_PUBLIC_KEY !== "";
+  const suportado = [https, serviceWorker, notification, pushManager, pushSubscription].every(Boolean);
   // iOS 16.4+ só libera Web Push para o app instalado na Tela de Início; nos
   // demais sistemas funciona também na aba (instalar é só recomendado).
   const instalacaoObrigatoria = so === "ios";
@@ -96,19 +91,14 @@ export function capacidadesPush() {
 
 /** 'default' | 'granted' | 'denied' | 'unsupported' */
 export function permissaoAtual() {
-  if (!janelaTem("Notification")) return "unsupported";
-  return Notification.permission;
+  return janelaTem("Notification") ? Notification.permission : "unsupported";
 }
 
 // ── Service worker e assinatura ───────────────────────────────
 export async function swEstaAtivo() {
   if (!("serviceWorker" in navigator)) return false;
-  try {
-    const registro = await navigator.serviceWorker.getRegistration();
-    return !!(registro && (registro.active || registro.waiting || registro.installing));
-  } catch {
-    return false;
-  }
+  const registro = await navigator.serviceWorker.getRegistration().catch(() => null);
+  return Boolean(registro && (registro.active || registro.waiting || registro.installing));
 }
 
 // `serviceWorker.ready` nunca resolve se nenhum SW foi registrado (ex.: em
@@ -122,22 +112,20 @@ function aguardarServiceWorker(limiteMs = TEMPO_SW_PADRAO_MS) {
 
 export async function obterAssinaturaAtual() {
   if (!("serviceWorker" in navigator)) return null;
-  try {
-    const registro = await aguardarServiceWorker();
-    return await registro.pushManager.getSubscription();
-  } catch {
-    return null;
-  }
+  return Promise.resolve()
+    .then(() => aguardarServiceWorker())
+    .then((registro) => registro.pushManager.getSubscription())
+    .catch(() => null);
 }
 
 // Converte a assinatura do navegador na linha gravada em tab_push_subscriptions.
 function assinaturaParaLinha(assinatura, plataforma, lojaId = null) {
-  const chaves = assinatura.toJSON().keys;
+  const { p256dh = "", auth = "" } = assinatura.toJSON().keys || {};
   return {
     lojaId,
     endpoint: assinatura.endpoint,
-    p256dh: chaves?.p256dh || "",
-    authChave: chaves?.auth || "",
+    p256dh: p256dh || "",
+    authChave: auth || "",
     plataforma,
     deviceId: obterDeviceId(),
   };
@@ -150,30 +138,30 @@ function assinaturaParaLinha(assinatura, plataforma, lojaId = null) {
  */
 export async function ativarNotificacoes(lojaId = null) {
   const cap = capacidadesPush();
-  if (cap.instalacaoObrigatoria && !cap.instalado) return { ok: false, motivo: "nao_instalado" };
-  if (!cap.suportado) return { ok: false, motivo: "sem_suporte" };
-  if (!cap.vapidConfigurada) return { ok: false, motivo: "vapid_ausente" };
+  const impedimento = (cap.instalacaoObrigatoria && !cap.instalado && "nao_instalado")
+    || (!cap.suportado && "sem_suporte")
+    || (!cap.vapidConfigurada && "vapid_ausente");
+  if (impedimento) return { ok: false, motivo: impedimento };
 
   const permissao = await Notification.requestPermission();
   if (permissao !== "granted") {
     return { ok: false, motivo: permissao === "denied" ? "negada" : "cancelada" };
   }
 
-  try {
+  const assinarEGravar = async () => {
     const registro = await aguardarServiceWorker(TEMPO_SW_ATIVACAO_MS);
-    let assinatura = await registro.pushManager.getSubscription();
-    if (!assinatura) {
-      assinatura = await registro.pushManager.subscribe({
+    const assinatura = (await registro.pushManager.getSubscription())
+      || (await registro.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ParaUint8Array(VAPID_PUBLIC_KEY),
-      });
-    }
+      }));
     const plataforma = (navigator.userAgent || "").slice(0, TAMANHO_MAX_PLATAFORMA);
     await upsertPushSubscription(assinaturaParaLinha(assinatura, plataforma, lojaId));
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, motivo: "erro_assinatura", erro: mensagemDoErro(e) };
-  }
+  };
+  return assinarEGravar().then(
+    () => ({ ok: true }),
+    (e) => ({ ok: false, motivo: "erro_assinatura", erro: mensagemDoErro(e) }),
+  );
 }
 
 /**
@@ -194,16 +182,16 @@ export async function sincronizarLojaDoAparelho(lojaId) {
 }
 
 export async function desativarNotificacoes() {
-  try {
+  const desligar = async () => {
     const assinatura = await obterAssinaturaAtual();
-    if (assinatura) {
-      await desativarPushSubscription(assinatura.endpoint);
-      await assinatura.unsubscribe();
-    }
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, erro: mensagemDoErro(e) };
-  }
+    if (!assinatura) return;
+    await desativarPushSubscription(assinatura.endpoint);
+    await assinatura.unsubscribe();
+  };
+  return desligar().then(
+    () => ({ ok: true }),
+    (e) => ({ ok: false, erro: mensagemDoErro(e) }),
+  );
 }
 
 /**
@@ -214,8 +202,10 @@ export async function removerEsteDispositivo() {
   const assinatura = await obterAssinaturaAtual();
   if (!assinatura) return;
   // Cada etapa segue mesmo que a anterior falhe.
-  try { await removerPushSubscription(assinatura.endpoint); } catch { /* segue */ }
-  try { await assinatura.unsubscribe(); } catch { /* segue */ }
+  const etapas = [() => removerPushSubscription(assinatura.endpoint), () => assinatura.unsubscribe()];
+  for (const etapa of etapas) {
+    await Promise.resolve().then(etapa).catch(() => {});
+  }
 }
 
 // ── Preferências (cache local + banco) ────────────────────────
@@ -235,13 +225,13 @@ function guardarPrefsLocais(prefs) {
 }
 
 export async function carregarPreferencias() {
-  try {
-    const prefs = await fetchPreferenciasNotificacao();
-    guardarPrefsLocais(prefs);
-    return prefs;
-  } catch {
-    return prefsLocais();
-  }
+  return Promise.resolve()
+    .then(() => fetchPreferenciasNotificacao())
+    .then((prefs) => {
+      guardarPrefsLocais(prefs);
+      return prefs;
+    })
+    .catch(() => prefsLocais());
 }
 
 export async function atualizarPreferencias(prefs) {
@@ -417,18 +407,19 @@ let canalAbas = null;
 
 function obterCanal() {
   if (typeof BroadcastChannel === "undefined") return null;
-  if (!canalAbas) canalAbas = new BroadcastChannel(NOME_CANAL_ABAS);
+  canalAbas ??= new BroadcastChannel(NOME_CANAL_ABAS);
   return canalAbas;
 }
 
 export function avisarOutrasAbas(tipo) {
-  try { obterCanal()?.postMessage({ tipo, ts: Date.now() }); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
+  const mensagem = () => ({ tipo, ts: Date.now() });
+  try { obterCanal()?.postMessage(mensagem()); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
 }
 
 export function ouvirOutrasAbas(callback) {
   const canal = obterCanal();
-  if (!canal) return () => {};
-  const ouvinte = (evento) => callback(evento.data);
+  if (canal === null) return () => {};
+  const ouvinte = ({ data }) => callback(data);
   canal.addEventListener("message", ouvinte);
   return () => canal.removeEventListener("message", ouvinte);
 }

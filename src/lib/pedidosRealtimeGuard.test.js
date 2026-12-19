@@ -1,17 +1,17 @@
-import { describe as grupo, expect as esperar, it as caso, vi } from "vitest"
-import { criarPedidosRealtimeGuard as criarGuarda } from "./pedidosRealtimeGuard"
+import { describe as grupo, expect as esperar, it as caso, vi } from 'vitest'
+import { criarPedidosRealtimeGuard as criarGuarda } from './pedidosRealtimeGuard'
 
 /** Cria uma promessa que só termina quando `liberar()` é chamado. */
 function criarPortao() {
-  let liberar
+  let soltar
   const promessa = new Promise((resolver) => {
-    liberar = resolver
+    soltar = resolver
   })
-  return { promessa, liberar: () => liberar() }
+  return { promessa, liberar: () => soltar() }
 }
 
-grupo("guarda do Realtime de pedidos", () => {
-  caso("descarta a leitura que começou antes da mutação", async () => {
+grupo('guarda do Realtime de pedidos', () => {
+  caso('descarta a leitura que começou antes da mutação', async () => {
     const guarda = criarGuarda()
 
     const leituraAnterior = guarda.snapshotLeitura()
@@ -20,7 +20,7 @@ grupo("guarda do Realtime de pedidos", () => {
 
     const mutacaoEmCurso = guarda.executarMutacao(async () => {
       await portao.promessa
-      return "ok"
+      return 'ok'
     })
 
     esperar(guarda.emMutacao()).toBe(true)
@@ -33,47 +33,47 @@ grupo("guarda do Realtime de pedidos", () => {
     esperar(guarda.podeAplicarLeitura(leituraAnterior)).toBe(false)
   })
 
-  caso("aceita uma leitura feita depois da mutação", async () => {
+  caso('aceita uma leitura feita depois da mutação', async () => {
     const guarda = criarGuarda()
 
-    await guarda.executarMutacao(async () => "ok")
+    await guarda.executarMutacao(async () => 'ok')
 
     const leituraPosterior = guarda.snapshotLeitura()
 
     esperar(guarda.podeAplicarLeitura(leituraPosterior)).toBe(true)
   })
 
-  caso("o flush só roda quando termina a última mutação concorrente", async () => {
+  caso('o flush só roda quando termina a última mutação concorrente', async () => {
     const guarda = criarGuarda()
-    const flush = vi.fn()
+    const descarga = vi.fn()
 
-    guarda.registrarFlush(flush)
+    guarda.registrarFlush(descarga)
 
     const portaoA = criarPortao()
     const portaoB = criarPortao()
 
-    const mutacaoA = guarda.executarMutacao(() => portaoA.promessa)
-    const mutacaoB = guarda.executarMutacao(() => portaoB.promessa)
+    const mutacaoUm = guarda.executarMutacao(() => portaoA.promessa)
+    const mutacaoDois = guarda.executarMutacao(() => portaoB.promessa)
 
     portaoA.liberar()
-    await mutacaoA
+    await mutacaoUm
 
-    esperar(flush).not.toHaveBeenCalled()
+    esperar(descarga).not.toHaveBeenCalled()
 
     portaoB.liberar()
-    await mutacaoB
+    await mutacaoDois
 
-    esperar(flush).toHaveBeenCalledTimes(1)
+    esperar(descarga).toHaveBeenCalledTimes(1)
   })
 
-  caso("o guard é liberado mesmo que a RPC falhe", async () => {
+  caso('o guard é liberado mesmo que a RPC falhe', async () => {
     const guarda = criarGuarda()
 
     await esperar(
       guarda.executarMutacao(async () => {
-        throw new Error("falha simulada")
+        throw new Error('falha simulada')
       }),
-    ).rejects.toThrow("falha simulada")
+    ).rejects.toThrow('falha simulada')
 
     esperar(guarda.emMutacao()).toBe(false)
 

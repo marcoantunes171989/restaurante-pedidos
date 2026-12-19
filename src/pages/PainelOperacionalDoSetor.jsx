@@ -1,25 +1,36 @@
 import { useState } from "react";
 import OperationalBottomNav from "../components/OperationalBottomNav";
-import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersSummary from "../components/orders/OrdersSummary";
-import OrdersViewToggle from "../components/orders/OrdersViewToggle";
-import OrdersKanban from "../components/orders/OrdersKanban";
-import OrdersList from "../components/orders/OrdersList";
-import OrdersBusca from "../components/orders/OrdersBusca";
-import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
+import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { usePedidoDestacado } from "../lib/usePedidoDestacado";
 import OrderCard from "../components/orders/OrderCard";
-import { CLASSE_SECAO_OPERACIONAL, variantePorStatus, textoContagemDePedidos } from "./operacionalComum";
+import OrdersBusca from "../components/orders/OrdersBusca";
+import OrdersHeader from "../components/orders/OrdersHeader";
+import OrdersKanban from "../components/orders/OrdersKanban";
+import OrdersList from "../components/orders/OrdersList";
+import OrdersSummary from "../components/orders/OrdersSummary";
+import OrdersViewToggle from "../components/orders/OrdersViewToggle";
+import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
 // Textos de coluna vazia, iguais para Cozinha e Bar e diferentes dos de
 // Pedidos ("Nada pronto no momento", sem ponto final).
 const COLUNAS_DO_SETOR = [
-  { key: "novo", dataKey: "novos", titulo: "Novos", vazio: "Nenhum pedido novo" },
-  { key: "preparo", dataKey: "preparo", titulo: "Em preparo", vazio: "Nenhum pedido em preparo" },
-  { key: "pronto", dataKey: "prontos", titulo: "Prontos", vazio: "Nada pronto no momento" },
-];
+  ["novo", "novos", "Novos", "Nenhum pedido novo"],
+  ["preparo", "preparo", "Em preparo", "Nenhum pedido em preparo"],
+  ["pronto", "prontos", "Prontos", "Nada pronto no momento"],
+].map(([key, dataKey, titulo, vazio]) => ({ key, dataKey, titulo, vazio }));
 
+function CabecalhoDoFluxo({ titulo, contagem, children }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">{titulo}</h2>
+        <p className="text-xs text-[var(--pp-text-muted)]">{contagem}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 /**
  * Tela operacional de um setor (Cozinha ou Bar), em tema claro. Toda a
@@ -28,23 +39,24 @@ const COLUNAS_DO_SETOR = [
  * apresentação. `config` traz o que muda entre os setores: textos, chave da
  * busca e item ativo do menu.
  */
-export default function PainelOperacionalDoSetor({
-  config,
-  usuarioNome = "",
-  lojaInfo,
-  onFechar,
-  navItems = [],
-  onNavigate,
-  nivelAcesso = "",
-  colunas = {}, // { novos: [], preparo: [], prontos: [] }
-  listaTodos = [],
-  origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor, setorPronto,
-  setoresPresentes, // todos os setores do pedido (inclusive de outro setor): usado na mutação
-  setoresPresentesSetor, // só os setores deste painel: usado para exibir os blocos do card
-  bloqueadoPorPagamento,
-  onIniciarPreparo, onMarcarSetorPronto, onBaixarEntregue,
-  context, podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
-}) {
+export default function PainelOperacionalDoSetor(props) {
+  const {
+    config,
+    usuarioNome = "",
+    lojaInfo,
+    onFechar,
+    navItems = [],
+    onNavigate,
+    nivelAcesso = "",
+    colunas = {}, // { novos: [], preparo: [], prontos: [] }
+    listaTodos = [],
+    origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor, setorPronto,
+    setoresPresentes, // todos os setores do pedido (inclusive de outro setor): usado na mutação
+    setoresPresentesSetor, // só os setores deste painel: usado para exibir os blocos do card
+    bloqueadoPorPagamento,
+    onIniciarPreparo, onMarcarSetorPronto, onBaixarEntregue,
+    context, podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
+  } = props;
   const [busca, setBusca] = useBuscaPersistida(config.chaveBusca);
   const [view, setView] = useState("kanban");
   const { destacadoId, destacadoRef } = usePedidoDestacado();
@@ -76,11 +88,8 @@ export default function PainelOperacionalDoSetor({
 
   const termo = busca.trim();
   const combinaComBusca = (pedido) => pedidoCombinaBuscaCompleta(pedido, termo);
-  const colunasFiltradas = {
-    novos: (colunas.novos || []).filter(combinaComBusca),
-    preparo: (colunas.preparo || []).filter(combinaComBusca),
-    prontos: (colunas.prontos || []).filter(combinaComBusca),
-  };
+  const filtrar = (lista) => (lista || []).filter(combinaComBusca);
+  const colunasFiltradas = { novos: filtrar(colunas.novos), preparo: filtrar(colunas.preparo), prontos: filtrar(colunas.prontos) };
   const listaFiltrada = listaTodos.filter(combinaComBusca);
 
   const contagemTexto = textoContagemDePedidos({ termo, filtrados: listaFiltrada.length, total: listaTodos.length });
@@ -121,26 +130,19 @@ export default function PainelOperacionalDoSetor({
         <OrdersHeader titulo={config.titulo} usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
         <div className="mt-6">
-          <OrdersSummary
-            novos={colunas.novos?.length || 0}
-            preparo={colunas.preparo?.length || 0}
-            prontos={colunas.prontos?.length || 0}
-          />
+          <OrdersSummary novos={colunas.novos?.length || 0} preparo={colunas.preparo?.length || 0} prontos={colunas.prontos?.length || 0} />
         </div>
 
         <section aria-label={config.tituloFluxo} className={CLASSE_SECAO_OPERACIONAL}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">{config.tituloFluxo}</h2>
-              <p className="text-xs text-[var(--pp-text-muted)]">{contagemTexto}</p>
-            </div>
+          <CabecalhoDoFluxo titulo={config.tituloFluxo} contagem={contagemTexto}>
             <OrdersViewToggle view={view} onChange={setView} />
-          </div>
+          </CabecalhoDoFluxo>
           <OrdersBusca valor={busca} onChange={setBusca} />
 
-          {view === "kanban" ? (
+          {view === "kanban" && (
             <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderizarCard} colunasConfig={COLUNAS_DO_SETOR} />
-          ) : (
+          )}
+          {view !== "kanban" && (
             <OrdersList
               pedidos={listaFiltrada}
               deriveVariant={variantePorStatus}

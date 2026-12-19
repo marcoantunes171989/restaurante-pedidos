@@ -27,6 +27,8 @@ import {
 
 const doisDigitosComZero = (n) => String(n).padStart(2, "0");
 const apenasDigitos = (v) => String(v || "").replace(/\D/g, "");
+/** Marca ou desmarca uma chave numa lista, sem alterar a original. */
+const alternarChave = (lista, chave) => (lista.includes(chave) ? lista.filter((k) => k !== chave) : [...lista, chave]);
 const totalDaLinha = (it) => (Number(it.price) || 0) * (Number(it.quantity) || 0);
 
 // ── Peças comuns ─────────────────────────────────────────────
@@ -51,6 +53,9 @@ function Janela({ titulo, subtitulo, onFechar, tamanho = "md", acoes = null, chi
     </ModalCentral>
   );
 }
+
+/** Texto do botão de confirmar: o gerúndio enquanto a ação roda, "Confirmar" no resto do tempo. */
+const rotuloDeAcao = (emAndamento, textoEmAndamento, textoNormal = "Confirmar") => (emAndamento ? textoEmAndamento : textoNormal);
 
 const Vazio = ({ children, className = "" }) => (
   <p className={`py-6 text-center text-sm text-[var(--pp-text-muted)] ${className}`}>{children}</p>
@@ -81,25 +86,31 @@ function CampoDaComanda({ aviso: avisoDaTela, comanda, onComanda, situacao, codi
   // Só acusa erro depois que o operador saiu do campo ou deu Enter.
   const [conferida, setConferida] = useState(false);
   const digitou = !!comanda;
+  const mostrarErro = digitou && !situacao.ok && conferida && situacao.texto;
+  const rotuloDoCampo = `Comanda do cliente${prefixoLoja ? ` (${prefixoLoja}-…)` : ""}`;
+  const aoDigitar = (evento) => {
+    onComanda(evento.target.value.toUpperCase().replace(/\s+/g, ""));
+    setConferida(false);
+  };
   return (
     <div className="mb-3 space-y-2">
       <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5 text-sm font-semibold text-[#012E46]">{avisoDaTela}</p>
       <label className="block">
-        <span className={ROTULO}>Comanda do cliente{prefixoLoja ? ` (${prefixoLoja}-…)` : ""}</span>
+        <span className={ROTULO}>{rotuloDoCampo}</span>
         <input
           value={comanda}
-          onChange={(evento) => { onComanda(evento.target.value.toUpperCase().replace(/\s+/g, "")); setConferida(false); }}
-          onBlur={() => setConferida(true)}
-          onKeyDown={(evento) => { if (evento.key === "Enter") setConferida(true); }}
           aria-invalid={conferida && digitou && !situacao.ok}
           data-testid="modal-comanda-campo"
           placeholder={`Número ou ${prefixoLoja || "CMD"}-000001`}
           inputMode="text"
           autoFocus
           className={`${CAMPO} uppercase tabular-nums`}
+          onChange={aoDigitar}
+          onBlur={() => setConferida(true)}
+          onKeyDown={(evento) => { if (evento.key === "Enter") setConferida(true); }}
         />
       </label>
-      {digitou && !situacao.ok && conferida && situacao.texto && (
+      {mostrarErro && (
         <p className="text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="modal-comanda-erro">{situacao.texto}</p>
       )}
       {digitou && situacao.ok && (
@@ -111,48 +122,101 @@ function CampoDaComanda({ aviso: avisoDaTela, comanda, onComanda, situacao, codi
   );
 }
 
+const CLASSE_BOTAO_PRODUTO = "flex min-h-14 w-full items-center justify-between gap-3 bg-white px-3 py-2.5 text-left transition hover:bg-[#FFF7EF] active:bg-[var(--pp-primary-soft)] disabled:cursor-not-allowed";
+
+/** Nome e categoria do produto, empilhados à esquerda do botão. */
+function NomeDoProduto({ produto }) {
+  const { name: nome, category: categoria } = produto;
+  return (
+    <span className="min-w-0">
+      <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{nome}</span>
+      {categoria && <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{categoria}</span>}
+    </span>
+  );
+}
+
 function ProdutoDaLista({ produto, desabilitado, aoEscolher }) {
   return (
     <li>
-      <button
-        type="button"
-        disabled={desabilitado}
-        onClick={aoEscolher}
-        className="flex min-h-14 w-full items-center justify-between gap-3 bg-white px-3 py-2.5 text-left transition hover:bg-[#FFF7EF] active:bg-[var(--pp-primary-soft)] disabled:cursor-not-allowed"
-      >
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{produto.name}</span>
-          {produto.category && <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{produto.category}</span>}
-        </span>
+      <button type="button" disabled={desabilitado} className={CLASSE_BOTAO_PRODUTO} onClick={aoEscolher}>
+        <NomeDoProduto produto={produto} />
         <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(precoDe(produto))}</span>
       </button>
     </li>
   );
 }
 
+/** Campo de busca do produto (também aceita o atalho QTD*código) dentro de um formulário. */
+function BuscaDeProduto({ valor, onMudar, onEnviar, travado, classeDeBloqueio, focoInicial }) {
+  return (
+    <form onSubmit={onEnviar}>
+      <label className={`relative mb-1 block ${classeDeBloqueio}`}>
+        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
+        <input
+          value={valor}
+          placeholder="Buscar produto… ou QTD*código (ex.: 2*0401)"
+          disabled={travado}
+          data-testid="campo-produto-busca"
+          className={`${CAMPO} bg-white pl-10 disabled:cursor-not-allowed`}
+          autoFocus={focoInicial}
+          onChange={(evento) => onMudar(evento.target.value)}
+        />
+      </label>
+    </form>
+  );
+}
+
+/** Lista rolável dos produtos que passaram no filtro. */
+function ListaDeProdutos({ produtos, travada, processando, classeDeBloqueio, onEscolher }) {
+  return (
+    <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${classeDeBloqueio}`}>
+      {produtos.map((produto) => (
+        <ProdutoDaLista key={produto.id} produto={produto} desabilitado={processando || travada} aoEscolher={() => onEscolher(produto)} />
+      ))}
+      {produtos.length === 0 && <li><Vazio className="px-3 py-8">Nenhum produto encontrado.</Vazio></li>}
+    </ul>
+  );
+}
+
+// Janelas de segunda etapa: são funções (não componentes) de propósito, para que o
+// React reaproveite a mesma Janela da etapa anterior e o foco não seja reiniciado.
+function janelaPerguntaDePontos({ nomeDoProduto, processando, onResponder, onFechar }) {
+  return (
+    <Janela titulo="Pontuar nesta compra?" subtitulo={nomeDoProduto} onFechar={onFechar}
+      acoes={(<>
+        <Botao tipo="principal" disabled={processando} onClick={() => onResponder(true)}>Sim, identificar</Botao>
+        <Botao disabled={processando} onClick={() => onResponder(false)}>Continuar sem pontos</Botao>
+      </>)}>
+      <p className="rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-3 text-sm font-semibold text-[#1F7A3D]">
+        Este produto pontua no programa de fidelidade. Deseja identificar o cliente para acumular pontos?
+      </p>
+    </Janela>
+  );
+}
+
 /**
- * Incluir produtos na conta (ajuste de caixa).
- * Após comprovante: exige comanda do cliente para vincular a nova venda.
- * Com fidelidade ativa e cliente não identificado: pergunta se deseja pontuar.
+ * Lança produtos numa conta que já existe (ajuste de caixa). Com o comprovante emitido, a
+ * comanda do cliente é obrigatória para amarrar a nova venda. Se a fidelidade está ligada e
+ * o cliente não foi identificado, a janela pergunta antes se a compra deve pontuar.
  */
 export function ModalIncluirProduto({
-  products = [],
-  onIncluir,
   onFechar,
-  exigeComanda = false,
+  onIncluir,
+  // Produto vendido por peso: em vez de lançar 1 unidade, abre a pesagem (o peso vem só da balança).
+  onPesarProduto,
+  products = [],
+  processando = false,
   fidelidadeAtiva = false,
   clienteIdentificado = false,
+  exigeComanda = false,
+  comandaInicial = "",
   prefixoLoja = "",
   // Cadastro de comandas da loja: "2", "0002" e "000002" são a mesma comanda; ela precisa existir e estar ativa.
   comandasRegistradas = [],
   lojaId = null,
-  processando = false,
   tituloPersonalizado = "",
   subtituloPersonalizado = "",
   avisoComandaPersonalizado = "",
-  comandaInicial = "",
-  // Produto vendido por peso: em vez de lançar 1 unidade, abre a pesagem (o peso vem só da balança).
-  onPesarProduto,
 }) {
   const [termoBusca, definirTermoBusca] = useState("");
   const [comanda, setComanda] = useState(comandaInicial);
@@ -165,9 +229,9 @@ export function ModalIncluirProduto({
 
   const produtosDisponiveis = (products || []).filter(disponivel);
   const termoNormalizado = termoBusca.trim().toLowerCase();
-  const produtosListados = produtosDisponiveis
-    .filter((p) => !termoNormalizado || contem(p.name, termoNormalizado) || contem(p.category, termoNormalizado))
-    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
+  const batePeloTermo = (p) => !termoNormalizado || contem(p.name, termoNormalizado) || contem(p.category, termoNormalizado);
+  const porNome = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR");
+  const produtosListados = produtosDisponiveis.filter(batePeloTermo).sort(porNome);
 
   const incluir = (produto, quantidade, pontuar) => onIncluir?.(produto, { comanda: codigo, pontuar, quantidade });
 
@@ -193,55 +257,34 @@ export function ModalIncluirProduto({
   }
 
   if (produtoAguardandoPontos) {
-    return (
-      <Janela titulo="Pontuar nesta compra?" subtitulo={produtoAguardandoPontos.produto.name} onFechar={onFechar}
-        acoes={(<>
-          <Botao tipo="principal" disabled={processando} onClick={() => responderPontos(true)}>Sim, identificar</Botao>
-          <Botao disabled={processando} onClick={() => responderPontos(false)}>Continuar sem pontos</Botao>
-        </>)}>
-        <p className="rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-3 text-sm font-semibold text-[#1F7A3D]">
-          Este produto pontua no programa de fidelidade. Deseja identificar o cliente para acumular pontos?
-        </p>
-      </Janela>
-    );
+    return janelaPerguntaDePontos({
+      nomeDoProduto: produtoAguardandoPontos.produto.name,
+      processando,
+      onResponder: responderPontos,
+      onFechar,
+    });
   }
 
+  const subtituloPadrao = exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha";
   return (
-    <Janela
-      subtitulo={subtituloPersonalizado || (exigeComanda ? "Nova venda vinculada à comanda do cliente" : "Ajuste de conta — sem ticket de cozinha")}
-      titulo={tituloPersonalizado || "Incluir produto"}
-      onFechar={onFechar}
-    >
+    <Janela titulo={tituloPersonalizado || "Incluir produto"} subtitulo={subtituloPersonalizado || subtituloPadrao} onFechar={onFechar}>
       {exigeComanda && (
         <CampoDaComanda
           aviso={avisoComandaPersonalizado || "Comprovante já emitido. Informe a comanda do cliente para vincular esta nova venda."}
           comanda={comanda} onComanda={setComanda} situacao={situacao} codigo={codigo} prefixoLoja={prefixoLoja}
         />
       )}
-
-      <form onSubmit={enviarBusca}>
-        <label className={`relative mb-1 block ${classeDeBloqueio}`}>
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
-          <input
-            value={termoBusca}
-            onChange={(evento) => definirTermoBusca(evento.target.value)}
-            placeholder="Buscar produto… ou QTD*código (ex.: 2*0401)"
-            disabled={travadoPelaComanda}
-            data-testid="campo-produto-busca"
-            className={`${CAMPO} bg-white pl-10 disabled:cursor-not-allowed`}
-            autoFocus={!exigeComanda}
-          />
-        </label>
-      </form>
+      <BuscaDeProduto
+        valor={termoBusca} onMudar={definirTermoBusca} onEnviar={enviarBusca}
+        travado={travadoPelaComanda} classeDeBloqueio={classeDeBloqueio} focoInicial={!exigeComanda}
+      />
       <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
         Dica: digite <span className="font-mono font-semibold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
       </p>
-      <ul className={`divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white ${classeDeBloqueio}`}>
-        {produtosListados.map((produto) => (
-          <ProdutoDaLista key={produto.id} aoEscolher={() => escolher(produto)} desabilitado={processando || travadoPelaComanda} produto={produto} />
-        ))}
-        {produtosListados.length === 0 && <li><Vazio className="px-3 py-8">Nenhum produto encontrado.</Vazio></li>}
-      </ul>
+      <ListaDeProdutos
+        produtos={produtosListados} travada={travadoPelaComanda} processando={processando}
+        classeDeBloqueio={classeDeBloqueio} onEscolher={(produto) => escolher(produto)}
+      />
     </Janela>
   );
 }
@@ -251,36 +294,47 @@ export function ModalIncluirProduto({
 /** (DD) NNNNN-NNNN conforme os dígitos vão entrando. */
 function telefoneFormatado(digitos) {
   const d = apenasDigitos(digitos).slice(0, 11);
-  if (d.length <= 2) return d;
+  if (d.length < 3) return d;
+  const ddd = d.slice(0, 2);
   const resto = d.slice(2);
-  const corte = d.length <= 10 ? 4 : 5;
-  const numero = d.length <= 7 ? resto : `${resto.slice(0, corte)}-${resto.slice(corte)}`;
-  return `(${d.slice(0, 2)}) ${numero}`;
+  const corte = d.length > 10 ? 5 : 4;
+  const numero = d.length > 7 ? `${resto.slice(0, corte)}-${resto.slice(corte)}` : resto;
+  return `(${ddd}) ${numero}`;
+}
+
+/** Campo de texto com o rótulo em cima, usado nos formulários das janelas. */
+function CampoComRotulo({ rotulo, classeDoRotulo = "block", classeDoCampo = CAMPO, ...atributosDoInput }) {
+  return (
+    <label className={classeDoRotulo}>
+      <span className={ROTULO}>{rotulo}</span>
+      <input {...atributosDoInput} className={classeDoCampo} />
+    </label>
+  );
 }
 
 /** Incluir ou trocar cliente e telefone no momento da compra. */
-export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, salvando }) {
+export function ModalCliente({ onFechar, onSalvar, salvando, cliente = "", telefone = "" }) {
   const [nomeDigitado, definirNomeDigitado] = useState(cliente || "");
   const [telefoneDigitado, definirTelefoneDigitado] = useState(telefone || "");
-  const vazio = !nomeDigitado.trim() && !telefoneDigitado;
+  const semNada = !nomeDigitado.trim() && !telefoneDigitado;
+  const salvar = () => onSalvar?.({ customer: nomeDigitado.trim(), clienteTelefone: apenasDigitos(telefoneDigitado) });
   return (
     <Janela titulo="Cliente da compra" subtitulo="Inclua ou altere nome e telefone" onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao tipo="principal" disabled={salvando || vazio}
-          onClick={() => onSalvar?.({ customer: nomeDigitado.trim(), clienteTelefone: apenasDigitos(telefoneDigitado) })}>
+        <Botao tipo="principal" disabled={salvando || semNada} onClick={salvar}>
           {salvando ? "Salvando…" : "Salvar"}
         </Botao>
       </>)}>
-      <label className="mb-3 block">
-        <span className={ROTULO}>Nome</span>
-        <input value={nomeDigitado} onChange={(evento) => definirNomeDigitado(evento.target.value)} placeholder="Nome do cliente" className={CAMPO} autoFocus />
-      </label>
-      <label className="block">
-        <span className={ROTULO}>Telefone</span>
-        <input value={telefoneFormatado(telefoneDigitado)} onChange={(evento) => definirTelefoneDigitado(apenasDigitos(evento.target.value).slice(0, 11))}
-          placeholder="(00) 00000-0000" inputMode="tel" className={`${CAMPO} tabular-nums`} />
-      </label>
+      <CampoComRotulo
+        rotulo="Nome" classeDoRotulo="mb-3 block"
+        value={nomeDigitado} placeholder="Nome do cliente" autoFocus onChange={(evento) => definirNomeDigitado(evento.target.value)}
+      />
+      <CampoComRotulo
+        rotulo="Telefone" classeDoCampo={`${CAMPO} tabular-nums`}
+        value={telefoneFormatado(telefoneDigitado)} placeholder="(00) 00000-0000" inputMode="tel"
+        onChange={(evento) => definirTelefoneDigitado(apenasDigitos(evento.target.value).slice(0, 11))}
+      />
     </Janela>
   );
 }
@@ -291,12 +345,14 @@ export function ModalCliente({ cliente = "", telefone = "", onSalvar, onFechar, 
 function mesasDestino(mesas, mesasOcupadas, mesaAtual) {
   const ocupadas = new Set((mesasOcupadas || []).map(Number).filter(Boolean));
   const atual = numeroMesaDe(mesaAtual);
-  return (mesas || [])
-    .filter((m) => m.active !== false)
-    .map((m) => Number(m.numero))
-    .filter((n) => Number.isFinite(n) && n > 0 && n !== atual)
-    .sort((a, b) => a - b)
-    .map((n) => ({ n, ocupada: ocupadas.has(n), label: rotuloMesa(n) }));
+  const numerosValidos = [];
+  for (const mesa of mesas || []) {
+    if (mesa.active === false) continue;
+    const numero = Number(mesa.numero);
+    if (Number.isFinite(numero) && numero > 0 && numero !== atual) numerosValidos.push(numero);
+  }
+  numerosValidos.sort((a, b) => a - b);
+  return numerosValidos.map((n) => ({ n, ocupada: ocupadas.has(n), label: rotuloMesa(n) }));
 }
 
 const MARCADA = "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)] ring-2 ring-[var(--pp-primary)]/30";
@@ -323,24 +379,34 @@ function LegendaMesas({ temLivre, temOcupada }) {
   );
 }
 
+/** Uma mesa da grade de destino: número grande e a situação logo abaixo. */
+function BotaoDeMesa({ opcao, escolhida, onEscolher }) {
+  const { n, ocupada, label } = opcao;
+  const situacaoTexto = ocupada ? "Ocupada" : "Disponível";
+  return (
+    <button
+      type="button"
+      aria-pressed={escolhida}
+      title={situacaoTexto}
+      aria-label={`Mesa ${doisDigitosComZero(n)} — ${situacaoTexto.toLowerCase()}`}
+      className={`min-h-12 rounded-lg border px-1 text-[13px] font-semibold transition ${corDaMesa(escolhida, ocupada ? "ocupada" : "livre")}`}
+      onClick={() => onEscolher(label)}
+    >
+      {doisDigitosComZero(n)}
+      <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{situacaoTexto}</span>
+    </button>
+  );
+}
+
 function GradeDeDestino({ opcoes: mesasOpcoes, destino: mesaDestino, onEscolher, semMesas }) {
+  const haLivre = mesasOpcoes.some((o) => !o.ocupada);
+  const haOcupada = mesasOpcoes.some((o) => o.ocupada);
   return (
     <>
-      <LegendaMesas temLivre={mesasOpcoes.some((o) => !o.ocupada)} temOcupada={mesasOpcoes.some((o) => o.ocupada)} />
+      <LegendaMesas temLivre={haLivre} temOcupada={haOcupada} />
       <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-        {mesasOpcoes.map(({ n, ocupada, label }) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onEscolher(label)}
-            aria-pressed={mesaDestino === label}
-            title={ocupada ? "Ocupada" : "Disponível"}
-            aria-label={`Mesa ${doisDigitosComZero(n)} — ${ocupada ? "ocupada" : "disponível"}`}
-            className={`min-h-12 rounded-lg border px-1 text-[13px] font-semibold transition ${corDaMesa(mesaDestino === label, ocupada ? "ocupada" : "livre")}`}
-          >
-            {doisDigitosComZero(n)}
-            <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{ocupada ? "Ocupada" : "Disponível"}</span>
-          </button>
+        {mesasOpcoes.map((opcao) => (
+          <BotaoDeMesa key={opcao.n} opcao={opcao} escolhida={mesaDestino === opcao.label} onEscolher={onEscolher} />
         ))}
         {mesasOpcoes.length === 0 && <Vazio className="col-span-full">{semMesas}</Vazio>}
       </div>
@@ -348,8 +414,8 @@ function GradeDeDestino({ opcoes: mesasOpcoes, destino: mesaDestino, onEscolher,
   );
 }
 
-/** Transferir todos os pedidos da conta para outra mesa. */
-export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [], onConfirmar, onFechar, processando }) {
+/** Leva todos os pedidos da conta para outra mesa, com uma tela de confirmação antes. */
+export function ModalTransferirMesa({ onFechar, onConfirmar, processando, mesaAtual, mesas = [], mesasOcupadas = [] }) {
   const [mesaDestino, definirMesaDestino] = useState("");
   const [emConfirmacao, definirEmConfirmacao] = useState(false);
   const mesasOpcoes = mesasDestino(mesas, mesasOcupadas, mesaAtual);
@@ -361,7 +427,7 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
         acoes={(<>
           <Botao onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
           <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.(mesaDestino)}>
-            {processando ? "Transferindo…" : "Confirmar"}
+            {rotuloDeAcao(processando, "Transferindo…")}
           </Botao>
         </>)}>
         {/* "De X para Y" já está no subtítulo: aqui só o efeito. */}
@@ -385,6 +451,20 @@ export function ModalTransferirMesa({ mesaAtual, mesas = [], mesasOcupadas = [],
 function listaDeMesas(nomesDasMesas) {
   if (nomesDasMesas.length <= 1) return nomesDasMesas[0] || "";
   return `${nomesDasMesas.slice(0, -1).join(", ")} e ${nomesDasMesas.at(-1)}`;
+}
+
+function janelaConfirmarJuntada({ subtitulo, processando, onVoltar, onConfirmar, onFechar }) {
+  return (
+    <Janela titulo="Confirmar" subtitulo={subtitulo} onFechar={onFechar}
+      acoes={(<>
+        <Botao disabled={processando} onClick={onVoltar}>Voltar</Botao>
+        <Botao disabled={processando} tipo="principal" onClick={onConfirmar} data-testid="juntar-confirmar">
+          {processando ? "Juntando…" : "Confirmar"}
+        </Botao>
+      </>)}>
+      <Destaque>As contas viram uma só. Não dá para desfazer; para devolver itens, use Separar itens.</Destaque>
+    </Janela>
+  );
 }
 
 function ResumoDaJuntada({ quantidade, soma: somaDasMesas, totalFinal }) {
@@ -414,12 +494,13 @@ function CartaoParaJuntar({ conta, marcada, onAlternar }) {
 }
 
 /**
- * Juntar mesas: a conta aberta na tela é a principal (fica) e o operador marca as outras
- * mesas ocupadas que quer trazer para ela. Cada pedido mantém o próprio cliente e a própria
- * comanda — só a mesa muda (mesma escrita da transferência). Mesa com pagamento parcial
- * aparece apagada e não pode ser marcada. Plano: docs/dev/juntar-mesas.md.
+ * Juntar mesas. A conta aberta na tela é a principal e permanece; o operador
+ * marca as outras mesas ocupadas que devem vir para ela. Cada pedido conserva
+ * seu cliente e sua comanda, e só a mesa muda (mesma escrita da transferência).
+ * Mesa com pagamento parcial aparece apagada e não pode ser marcada.
+ * Plano: docs/dev/juntar-mesas.md.
  *
- * candidatas: [{ key, mesa, total, comandas, bloqueio }] — `bloqueio` é o motivo (texto) ou null.
+ * candidatas: [{ key, mesa, total, comandas, bloqueio }]; `bloqueio` é o motivo (texto) ou null.
  */
 export function ModalJuntarMesas({ mesaAtual, comandasAtuais = [], totalAtual = 0, candidatas = [], onConfirmar, onFechar, processando }) {
   const [mesasMarcadas, definirMesasMarcadas] = useState([]);
@@ -432,20 +513,18 @@ export function ModalJuntarMesas({ mesaAtual, comandasAtuais = [], totalAtual = 
 
   function alternar(conta) {
     if (conta.bloqueio || processando) return;
-    definirMesasMarcadas((cur) => (cur.includes(conta.key) ? cur.filter((k) => k !== conta.key) : [...cur, conta.key]));
+    definirMesasMarcadas((atuais) => alternarChave(atuais, conta.key));
   }
 
   if (emConfirmacao && mesasEscolhidas.length > 0) {
     return (
-      <Janela titulo="Confirmar" subtitulo={`${listaDeMesas(nomesDasMesas)} ${nomesDasMesas.length > 1 ? "passam" : "passa"} para ${mesaAtual || "a mesa"}`} onFechar={onFechar}
-        acoes={(<>
-          <Botao disabled={processando} onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
-          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.(mesasMarcadas)} data-testid="juntar-confirmar">
-            {processando ? "Juntando…" : "Confirmar"}
-          </Botao>
-        </>)}>
-        <Destaque>As contas viram uma só. Não dá para desfazer; para devolver itens, use Separar itens.</Destaque>
-      </Janela>
+      janelaConfirmarJuntada({
+        subtitulo: `${listaDeMesas(nomesDasMesas)} ${nomesDasMesas.length > 1 ? "passam" : "passa"} para ${mesaAtual || "a mesa"}`,
+        processando,
+        onVoltar: () => definirEmConfirmacao(false),
+        onConfirmar: () => onConfirmar?.(mesasMarcadas),
+        onFechar,
+      })
     );
   }
 
@@ -479,6 +558,36 @@ function oQueFalta(itensEscolhidos, total, mesaDestino) {
   return "";
 }
 
+const NEGRITO = "text-[var(--pp-text)]";
+
+/** Tela de confirmação da separação: resumo do que muda e a lista dos itens que vão. */
+function janelaConfirmarSeparacao({ itensEscolhidos, mesaAtual, mesaDestino, ocupada, processando, onVoltar, onConfirmar, onFechar }) {
+  return (
+    <Janela titulo="Confirmar separação" subtitulo={`${itensEscolhidos.length} item(ns) → ${mesaDestino}`} onFechar={onFechar}
+      acoes={(<>
+        <Botao onClick={onVoltar}>Voltar</Botao>
+        <Botao disabled={processando} tipo="principal" onClick={onConfirmar}>
+          {rotuloDeAcao(processando, "Separando…")}
+        </Botao>
+      </>)}>
+      <Destaque>
+        Mover <strong className={NEGRITO}>{itensEscolhidos.length}</strong> produto(s) de{" "}
+        <strong className={NEGRITO}>{mesaAtual || "—"}</strong> para{" "}
+        <strong className={NEGRITO}>{mesaDestino}</strong>
+        {ocupada ? " (mesa ocupada — os itens entram na conta aberta)." : " (mesa disponível — abre nova conta)."}
+      </Destaque>
+      <ul className="mt-3 space-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+        {itensEscolhidos.map((it) => (
+          <li key={it.key} className="flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]">
+            <span className="truncate">{it.quantity}x {it.name}</span>
+            <span className="shrink-0 tabular-nums">{formatCurrency(totalDaLinha(it))}</span>
+          </li>
+        ))}
+      </ul>
+    </Janela>
+  );
+}
+
 function LinhaDeItem({ item, marcado, onAlternar }) {
   return (
     <button type="button" onClick={onAlternar} aria-pressed={marcado}
@@ -493,10 +602,11 @@ function LinhaDeItem({ item, marcado, onAlternar }) {
 }
 
 /**
- * Separar itens: move a seleção para outra mesa (conta existente ou nova).
- * Regras: ao menos 1 item; não pode separar todos; mesaDestino obrigatório; confirmação.
+ * Separa itens da conta: os marcados vão para outra mesa (já aberta ou nova). É preciso marcar
+ * pelo menos um item, não se pode separar todos, e a mesa de destino é obrigatória. Antes de
+ * enviar há uma tela de confirmação.
  */
-export function ModalSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcupadas = [], onConfirmar, onFechar, processando }) {
+export function ModalSepararItens({ onFechar, onConfirmar, processando, mesaAtual, itens = [], mesas = [], mesasOcupadas = [] }) {
   const [itensMarcados, definirItensMarcados] = useState([]);
   const [mesaDestino, definirMesaDestino] = useState("");
   const [emConfirmacao, definirEmConfirmacao] = useState(false);
@@ -506,7 +616,7 @@ export function ModalSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcup
 
   function alternar(key) {
     definirAvisoDaTela("");
-    definirItensMarcados((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
+    definirItensMarcados((atuais) => alternarChave(atuais, key));
   }
 
   function avancar() {
@@ -516,31 +626,16 @@ export function ModalSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcup
   }
 
   if (emConfirmacao) {
-    const ocupada = mesasOpcoes.find((o) => o.label === mesaDestino)?.ocupada;
-    return (
-      <Janela titulo="Confirmar separação" subtitulo={`${itensEscolhidos.length} item(ns) → ${mesaDestino}`} onFechar={onFechar}
-        acoes={(<>
-          <Botao onClick={() => definirEmConfirmacao(false)}>Voltar</Botao>
-          <Botao disabled={processando} tipo="principal" onClick={() => onConfirmar?.({ destino: mesaDestino, itens: itensEscolhidos })}>
-            {processando ? "Separando…" : "Confirmar"}
-          </Botao>
-        </>)}>
-        <Destaque>
-          Mover <strong className="text-[var(--pp-text)]">{itensEscolhidos.length}</strong> produto(s) de{" "}
-          <strong className="text-[var(--pp-text)]">{mesaAtual || "—"}</strong> para{" "}
-          <strong className="text-[var(--pp-text)]">{mesaDestino}</strong>
-          {ocupada ? " (mesa ocupada — os itens entram na conta aberta)." : " (mesa disponível — abre nova conta)."}
-        </Destaque>
-        <ul className="mt-3 space-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-          {itensEscolhidos.map((it) => (
-            <li key={it.key} className="flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]">
-              <span className="truncate">{it.quantity}x {it.name}</span>
-              <span className="shrink-0 tabular-nums">{formatCurrency(totalDaLinha(it))}</span>
-            </li>
-          ))}
-        </ul>
-      </Janela>
-    );
+    return janelaConfirmarSeparacao({
+      itensEscolhidos,
+      mesaAtual,
+      mesaDestino,
+      ocupada: mesasOpcoes.find((o) => o.label === mesaDestino)?.ocupada,
+      processando,
+      onVoltar: () => definirEmConfirmacao(false),
+      onConfirmar: () => onConfirmar?.({ destino: mesaDestino, itens: itensEscolhidos }),
+      onFechar,
+    });
   }
 
   return (
@@ -570,31 +665,44 @@ const selo = (pago) => (pago
   ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]"
   : "bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]");
 
+/** Número do pedido à esquerda e a situação (pago, status ou aberto) à direita. */
+function TopoDoPedido({ pedido, pago }) {
+  const situacao = pago ? "Pago" : pedido.status || "Aberto";
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(pedido)}</span>
+      <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${selo(pago)}`}>{situacao}</span>
+    </div>
+  );
+}
+
+/** Dia e hora do pedido; usa o horário ISO quando existe e, senão, o texto que o pedido trouxe. */
+function HorarioDoPedido({ pedido }) {
+  const horario = pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt || "—";
+  return <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{horario}</p>;
+}
+
 function PedidoDoHistorico({ pedido }) {
   const pago = pedido.paymentStatus === "paid";
-  const itens = (pedido.items || []).map((it) => `${it.quantity}x ${it.name}`).join(" · ");
+  const resumoDosItens = (pedido.items || []).map((it) => `${it.quantity}x ${it.name}`).join(" · ");
   return (
     <li className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(pedido)}</span>
-        <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${selo(pago)}`}>{pago ? "Pago" : pedido.status || "Aberto"}</span>
-      </div>
+      <TopoDoPedido pedido={pedido} pago={pago} />
       <p className="mt-1 text-sm font-semibold text-[var(--pp-text)]">{pedido.customer || "Cliente"} · {formatCurrency(orderTotal(pedido))}</p>
-      <p className="text-xs text-[var(--pp-text-muted)]">{itens || "Sem itens"}</p>
-      <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">
-        {pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt || "—"}
-      </p>
+      <p className="text-xs text-[var(--pp-text-muted)]">{resumoDosItens || "Sem itens"}</p>
+      <HorarioDoPedido pedido={pedido} />
     </li>
   );
 }
 
-/** Histórico de pedidos da mesa (abertos + pagos do dia). */
-export function ModalHistoricoMesa({ mesa, pedidos = [], onFechar }) {
+/** Mostra os pedidos da mesa no dia, tanto os abertos quanto os pagos. */
+export function ModalHistoricoMesa({ onFechar, mesa, pedidos = [] }) {
+  const semPedidos = pedidos.length === 0;
   return (
     <Janela titulo="Histórico da mesa" subtitulo={mesa || "—"} onFechar={onFechar}>
       <ul className="space-y-2">
         {pedidos.map((o) => <PedidoDoHistorico key={o.id} pedido={o} />)}
-        {pedidos.length === 0 && (
+        {semPedidos && (
           <li className="rounded-xl border border-dashed border-[var(--pp-border)]"><Vazio className="px-3 py-8">Nenhum pedido encontrado para esta mesa hoje.</Vazio></li>
         )}
       </ul>
@@ -602,23 +710,28 @@ export function ModalHistoricoMesa({ mesa, pedidos = [], onFechar }) {
   );
 }
 
-/** Observações internas da conta (local) + observações dos itens. */
-export function ModalObservacoes({ mesa, obsItens = [], valorInicial = "", onSalvar, onFechar }) {
-  const [texto, setTexto] = useState(valorInicial || "");
+/** Caixinha com as observações que cada item da conta já tem, só para consulta. */
+function ObservacoesDosItens({ observacoes }) {
+  return (
+    <div className="mb-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
+      <ul className="space-y-1 text-xs font-semibold text-[var(--pp-text-body)]">
+        {observacoes.map((observacao, posicao) => <li key={posicao}>• {observacao}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** Nota interna da conta (guardada só neste aparelho), com as observações dos itens à vista. */
+export function ModalObservacoes({ onFechar, onSalvar, mesa, obsItens = [], valorInicial = "" }) {
+  const [texto, setTexto] = useState(() => valorInicial || "");
   return (
     <Janela titulo="Observações internas" subtitulo={mesa || "—"} onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
         <Botao tipo="principal" onClick={() => onSalvar?.(texto.trim())}>Salvar</Botao>
       </>)}>
-      {obsItens.length > 0 && (
-        <div className="mb-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
-          <ul className="space-y-1 text-xs font-semibold text-[var(--pp-text-body)]">
-            {obsItens.map((texto, posicao) => <li key={posicao}>• {texto}</li>)}
-          </ul>
-        </div>
-      )}
+      {obsItens.length > 0 && <ObservacoesDosItens observacoes={obsItens} />}
       <textarea
         value={texto}
         onChange={(evento) => setTexto(evento.target.value)}

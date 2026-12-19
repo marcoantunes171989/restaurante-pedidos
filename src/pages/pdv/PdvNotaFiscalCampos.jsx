@@ -101,6 +101,8 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
     });
   }
 
+  const larguraDoDocumento = nfe ? "flex-1" : undefined;
+
   return (
     <fieldset className="mt-4 rounded-2xl border border-[var(--pp-border)] p-3">
       <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Nota fiscal</legend>
@@ -111,7 +113,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           <label className="block">
             <span className={rotulo}>{nfe ? "CNPJ da empresa (obrigatório)" : entrega ? "CPF/CNPJ do cliente (obrigatório na entrega)" : "CPF/CNPJ na nota (opcional)"}</span>
             <div className={nfe ? "flex gap-2" : undefined}>
-              <div className={nfe ? "flex-1" : undefined}>
+              <div className={larguraDoDocumento}>
                 <CampoDocumentoFiscal
                   mostrarValido={false}
                   testId="campo-documento-nota"

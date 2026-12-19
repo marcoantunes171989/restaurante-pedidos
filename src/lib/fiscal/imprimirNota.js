@@ -45,33 +45,35 @@ function abrirOuNulo(abrir, tamanho) {
 
 // ─── 2ª via "cupom não fiscal" ───────────────────────────────
 
-/**
- * 2ª via "cupom não fiscal" da venda (mesmo layout do DANFE NFC-e, com aviso de que não é
- * documento fiscal e campo de assinatura) — fica com o estabelecimento como prova do consumo,
- * pra cobrar o cliente depois caso precise comprovar algo. Abre em janela própria, separada da
- * nota — nunca bloqueia nem atrasa a impressão da NFC-e em si.
- */
+/** Imprime a 2ª via "cupom não fiscal" da venda. O layout é o do DANFE NFC-e, com o aviso de
+ * que não é documento fiscal e um campo para assinatura. O estabelecimento a guarda como
+ * comprovante do consumo, caso precise cobrar o cliente depois. Usa uma janela própria,
+ * separada da nota, para nunca bloquear nem atrasar a impressão da NFC-e. */
 export function imprimirSegundaViaNaoFiscal(danfeAutorizado, { cliente = null, abrir = abrirJanelaDoNavegador } = {}) {
   const janela = abrirOuNulo(abrir, TAMANHO_JANELA_CUPOM);
   if (!janela) return false;
-  try {
+  const gravar = () => {
     const dados = dadosSegundaViaNaoFiscal(danfeAutorizado, { cliente });
+    const montarPagina = () => documentoCupomSemValorFiscal(dados, { imprimir: true });
     janela.document.open();
-    janela.document.write(documentoCupomSemValorFiscal(dados, { imprimir: true }));
+    janela.document.write(montarPagina());
     janela.document.close();
-  } catch {
-    return false;
-  }
-  return true;
+  };
+  // Qualquer falha na montagem ou na gravação da página resulta apenas em "false".
+  return executarSemFalhar(gravar);
+}
+
+function executarSemFalhar(acao) {
+  try { acao(); return true; } catch { return false; }
 }
 
 // ─── Janelas de impressão ────────────────────────────────────
 
-/**
- * Abre JÁ a janela de impressão da nota (precisa ser no clique do operador: o navegador bloqueia pop-up aberto depois, fora do clique).
- * Ela fica mostrando "Emitindo…" e é preenchida/impressa assim que a SEFAZ autoriza (imprimirNotaFiscal com `janela`), ou fechada se não houver nota.
- * @returns {Window|null} null se o navegador bloqueou o pop-up
- */
+/** Abre a janela de impressão da nota imediatamente. Isso precisa acontecer dentro do clique
+ * do operador, porque o navegador bloqueia pop-ups abertos depois dele.
+ * A janela exibe "Emitindo…" até a SEFAZ autorizar; então é preenchida e impressa por
+ * imprimirNotaFiscal (parâmetro `janela`) ou, sem nota, é fechada.
+ * @returns {Window|null} null se o navegador bloqueou o pop-up */
 export function abrirJanelaDeImpressao({ abrir = abrirJanelaDoNavegador, texto = "Emitindo a nota fiscal…" } = {}) {
   const janela = abrirOuNulo(abrir, TAMANHO_JANELA_CUPOM);
   if (!janela) return null;
@@ -142,22 +144,23 @@ async function imprimirCopiasPeloQz(listaQz, html, ehNfe) {
   return saiuPeloQz;
 }
 
-/**
- * @returns {Promise<{ok:boolean, erro?:string}>} `janela`/`janelas`: janela(s) já aberta(s) no
- * clique — fallback de sempre (window.print(), com diálogo do sistema se a máquina não estiver em
- * modo kiosk). `impressorasQz`: lista alinhada por posição com `janelas` — o NOME exato da
- * impressora no Windows/CUPS para aquela cópia; quando o QZ Tray está instalado e aberto nesta
- * máquina, essa cópia sai direto nela, SEM diálogo nenhum, e a janela correspondente (que nunca
- * chega a ser usada) é só fechada. Posição sem nome em `impressorasQz` (ou QZ indisponível/falhou
- * para ela) cai no caminho de sempre, pela janela.
- * `imprimir`: false mostra o DANFE/cupom só para visualização, com um botão "Imprimir" na tela em
- * vez do diálogo de impressão abrir sozinho (nunca se aplica ao caminho QZ, que não tem "visualizar").
- * `extras` (só pro cupom de 80mm, NFC-e — nunca faz parte do XML/protocolo autorizado pela SEFAZ,
- * são só informações de controle do estabelecimento impressas junto): `pdv` (identificação do ponto
- * de venda), `operadorNome`/`operadorCodigo` (quem fechou a venda) e `numeroCupom` (nº de controle
- * interno, distinto do nº da NFC-e). A data/hora da impressão é sempre gerada aqui, no momento real
- * da impressão/reimpressão — nunca a mesma do `dhEmi` (emissão).
- */
+/** @returns {Promise<{ok:boolean, erro?:string}>}
+ * Parâmetros:
+ * - `janela` / `janelas`: janelas já abertas no clique. É o caminho padrão (window.print(),
+ *   com o diálogo do sistema quando a máquina não está em modo kiosk).
+ * - `impressorasQz`: lista alinhada por posição com `janelas`, com o NOME exato da impressora
+ *   no Windows/CUPS de cada cópia. Se o QZ Tray estiver instalado e aberto nesta máquina, a
+ *   cópia sai direto nessa impressora, sem diálogo, e a janela correspondente (que não chega a
+ *   ser usada) apenas é fechada. Posição sem nome, ou com QZ indisponível ou falho, segue
+ *   pelo caminho padrão da janela.
+ * - `imprimir`: com false, o DANFE/cupom é só exibido, com o botão "Imprimir" na tela no lugar
+ *   do diálogo automático. Não vale para o QZ, que não tem modo de visualização.
+ * - `extras`: usado apenas no cupom de 80mm da NFC-e. Não integra o XML nem o protocolo
+ *   autorizado pela SEFAZ; são dados de controle do estabelecimento impressos junto:
+ *   `pdv` (identifica o ponto de venda), `operadorNome`/`operadorCodigo` (quem fechou a
+ *   venda) e `numeroCupom` (número de controle interno, diferente do da NFC-e).
+ *   A data e hora da impressão são geradas aqui, no instante da impressão ou reimpressão, e
+ *   nunca coincidem com o `dhEmi` (emissão). */
 export async function imprimirNotaFiscal({
   documentoId,
   buscar,
@@ -222,10 +225,10 @@ export async function imprimirNotaFiscal({
     }
   });
 
-  // 2ª via "cupom não fiscal" (assinatura do cliente) — só na impressão de verdade (nunca na
-  // prévia de "visualizar antes de imprimir") e nunca atrasa/derruba a impressão da NFC-e. Uma
-  // via só, mesmo com várias impressoras marcadas — não é por impressora, é por venda.
-  if (imprimir && segundaViaNaoFiscal) {
+  // 2ª via "cupom não fiscal" (com assinatura do cliente): só sai na impressão real, nunca na
+  // prévia de "visualizar antes de imprimir", e sem poder atrasar ou derrubar a da NFC-e.
+  // É uma por venda, mesmo com várias impressoras marcadas.
+  if (segundaViaNaoFiscal && imprimir) {
     try {
       imprimirSegundaViaNaoFiscal(resposta.danfe, { cliente: segundaViaNaoFiscal.cliente || null, abrir });
     } catch {

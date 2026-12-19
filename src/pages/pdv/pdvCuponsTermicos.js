@@ -1,26 +1,28 @@
 /**
- * Cupons térmicos do Pedido Prime para impressoras de 80mm — todos documentos NÃO fiscais.
- * Cada modelo vira um texto HTML (htmlXxx) e a impressão sai por abrirCupomTermico.
+ * Layouts dos cupons de 80mm do Pedido Prime. Nenhum deles é documento fiscal.
+ * Cada modelo é uma função htmlXxx que devolve o HTML; quem manda para o papel é abrirCupomTermico.
  *
- *  1. Cupom simplificado do cliente        5. Pré-conta (inteira e por parte da divisão)
- *  2. Comprovante completo de pagamento    6. Comprovante de entrega / retirada
- *  3. Pedido para produção, por setor      7. Comprovante de convênio (venda a prazo, 2 vias)
- *  4. Conferência de mesa / comanda        8. Sangria e relatório de fechamento do caixa
+ * Modelos, na ordem em que aparecem neste arquivo:
+ *  1. Cupom simplificado do cliente
+ *  2. Comprovante completo de pagamento
+ *  3. Pedido para produção, separado por setor
+ *  4. Conferência de mesa / comanda
+ *  5. Pré-conta (inteira ou por parte da divisão)
+ *  6. Comprovante de entrega / retirada
+ *  7. Comprovante de convênio (venda a prazo, em 2 vias)
+ *  8. Sangria e relatório de fechamento do caixa
  *
- * É a fonte única dos layouts do PDV; a Central de Ajuda os descreve na seção
- * "Cupons térmicos" (pdvDocumentacao.js).
+ * Este é o único lugar onde esses layouts são definidos; a seção "Cupons térmicos"
+ * da Central de Ajuda (pdvDocumentacao.js) apenas os descreve.
  */
 
-// Bibliotecas, hooks e componentes compartilhados
+import { rotuloFracao } from "../../lib/contaParcial";
+import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import {
+  comandaVisivel,
   numeroPedidoDigitos,
   rotuloMesa,
-  comandaVisivel,
 } from "../../lib/numeroPedido";
-import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
-import { rotuloFracao } from "../../lib/contaParcial";
-
-// Módulos do PDV
 import {
   cotaPorPessoa,
   formatCurrency,
@@ -28,8 +30,8 @@ import {
   rotuloQuantidade,
 } from "./pdvHelpers";
 
-const MARCA = "PEDIDO PRIME";
-const SITE = "pedidoprime.com.br";
+const NOME_DA_MARCA = "PEDIDO PRIME";
+const SITE_DA_MARCA = "pedidoprime.com.br";
 
 const ENTIDADES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 /** Texto digitado por alguém → seguro para entrar no HTML do cupom. */
@@ -50,15 +52,15 @@ function rotuloDocumento(documento) {
   return `${tipo}: ${documento}`;
 }
 
-/** Dados de cabeçalho da loja + marca Pedido Prime. */
+/** Campos que o cabeçalho de todo cupom usa: dados da loja e a marca Pedido Prime. */
 export function dadosLojaCupom(lojaInfo = {}) {
   return {
-    marca: MARCA,
+    marca: NOME_DA_MARCA,
     nome: (lojaInfo.nome || "Estabelecimento").toUpperCase(),
     doc: rotuloDocumento(lojaInfo.documento),
     endereco: daLoja(lojaInfo, "endereco"),
     telefone: daLoja(lojaInfo, "telefone"),
-    site: SITE,
+    site: SITE_DA_MARCA,
     logoUrl: lojaInfo.logoUrl || "",
   };
 }
@@ -82,7 +84,7 @@ function rodapeCupom({ agradece = true } = {}) {
   return bloco(4, 2,
     sep(),
     agradece ? '<div class="c b">Obrigado pela preferência!</div>' : "",
-    `<div class="c sm">Sistema ${esc(MARCA)} · ${esc(SITE)}</div>`,
+    `<div class="c sm">Sistema ${esc(NOME_DA_MARCA)} · ${esc(SITE_DA_MARCA)}</div>`,
   );
 }
 
@@ -115,7 +117,7 @@ function linhaAssinatura(rotulo) {
   return `<div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">${esc(rotulo)}</div></div>`;
 }
 
-/** Linhas dos modificadores do item para o cupom: "+ extra", "- Sem x", "· ingrediente" e "Obs: …". */
+/** Texto dos modificadores de um item: "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
 export function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
   // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
@@ -153,8 +155,9 @@ function categoriaDoItem(item, produto, categories) {
 }
 
 /**
- * Setor de produção do item, pela ordem: setor do produto, setor da categoria (migration 077,
- * só se `categories` vier) e, por último, um palpite pelo nome da categoria ou do produto.
+ * Descobre o setor de produção de um item, tentando nesta sequência: o setor do produto, o setor
+ * da categoria (migration 077, só quando `categories` é enviado) e, por fim, um palpite feito
+ * com o nome da categoria ou do produto.
  */
 export function setorDoItemCupom(item, products = [], setores = [], categories = []) {
   const nomes = new Map();
@@ -171,7 +174,7 @@ export function setorDoItemCupom(item, products = [], setores = [], categories =
   return palpite?.setor ?? "Cozinha";
 }
 
-/** Itens agrupados pelo nome do setor; primeiro os setores cadastrados (na ordem do cadastro), depois os demais. */
+/** Separa os itens por nome de setor: os setores cadastrados vêm primeiro, na ordem do cadastro, e os demais depois. */
 export function agruparItensPorSetor(itens = [], products = [], setores = [], categories = []) {
   const itensPorSetor = new Map();
   for (const item of itens) {
@@ -190,7 +193,7 @@ export function agruparItensPorSetor(itens = [], products = [], setores = [], ca
   return nomesEmOrdem.map((setor) => ({ setor, itens: itensPorSetor.get(setor) }));
 }
 
-/** Itens de todos os pedidos numa lista só, cada um lembrando de que pedido e comanda veio. */
+/** Junta os itens de todos os pedidos numa lista única; cada item guarda o pedido e a comanda de onde saiu. */
 function achatarItens(pedidos = []) {
   return pedidos.flatMap((pedido) => {
     // _cliente é quem abriu a comanda (pedido.customer, dado real); sem ele a pré-conta mostra "Sem identificação".
@@ -281,15 +284,14 @@ body{font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-seri
 `;
 
 /**
- * Documento HTML completo do cupom térmico, "puro" (sem o script de auto-print nem diálogo
- * nenhum) — usado tanto pra escrever na janela do navegador quanto para o QZ Tray imprimir direto
- * numa impressora pelo nome, sem passar pela janela.
+ * Página HTML completa do cupom, sem script de impressão automática nem diálogo. Serve tanto
+ * para escrever na janela do navegador quanto para o QZ Tray mandar direto à impressora pelo nome.
  */
 export function montarHtmlCupomTermico(tituloDoc, corpoHtml) {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(tituloDoc)}</title><style>${CSS_TERMICO}</style></head><body>${corpoHtml}</body></html>`;
 }
 
-/** Escreve o cupom térmico numa janela JÁ ABERTA (abrirJanelaDeImpressao) e dispara o print. */
+/** Grava o cupom numa janela que já foi aberta (abrirJanelaDeImpressao) e pede a impressão. */
 export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
   if (!janela) return false;
   try {
@@ -303,27 +305,28 @@ export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
 }
 
 /**
- * Imprime um cupom de 80mm — pedido do usuário, 06/12/2026: toda impressão de 80mm passa a ir
- * pro emulador de impressora não fiscal do ACBrMonitor (via QZ Tray, ver acbrEscPos.js), em vez
- * de abrir direto uma janela do navegador. Sem QZ Tray instalado/aberto (ou sem o ACBrMonitor
- * rodando nele), não tem como alcançar o ACBrMonitor — a janela do navegador continua como
- * último recurso, exatamente como antes, pra nunca travar a venda por causa da impressora.
+ * Imprime um cupom de 80mm. Desde 06/12/2026 toda impressão de 80mm tenta primeiro o emulador de
+ * impressora não fiscal do ACBrMonitor, via QZ Tray (acbrEscPos.js). Quando o QZ Tray ou o
+ * ACBrMonitor não estão disponíveis, cai na janela do navegador, para a impressora nunca
+ * impedir uma venda.
  */
 export async function abrirCupomTermico(tituloDoc, corpoHtml, { destino = "" } = {}) {
   const viaAcbr = await imprimirViaAcbr(corpoHtml, { destino }).catch((evento) => ({ ok: false, erro: evento?.message }));
   if (viaAcbr.ok) return true;
-  const j = window.open("", "_blank", "width=420,height=720");
-  return escreverCupomTermico(j, tituloDoc, corpoHtml);
+  const janelaDoCupom = window.open("", "_blank", "width=420,height=720");
+  return escreverCupomTermico(janelaDoCupom, tituloDoc, corpoHtml);
 }
 
 /** Linha de item: "2x Burger ........ R$ 77,80"; o preço unitário só quando ajuda. */
 function linhaItem(it, { hora = null } = {}) {
-  const qtd = Number(it.quantity) || 0;
-  const unit = Number(it.price) || 0;
-  const unitario = itemPorPeso(it) ? `${moeda(unit)}/KG` : (qtd > 1 ? `${moeda(unit)} cada` : "");
-  const detalhe = [hora, unitario].filter(Boolean).join(" · ");
+  const quantidadeItem = Number(it.quantity) || 0;
+  const precoUnitario = Number(it.price) || 0;
+  let textoUnitario = "";
+  if (itemPorPeso(it)) textoUnitario = `${moeda(precoUnitario)}/KG`;
+  else if (quantidadeItem > 1) textoUnitario = `${moeda(precoUnitario)} cada`;
+  const detalhe = [hora, textoUnitario].filter(Boolean).join(" · ");
   return `<div class="item">${bloco(4, 2,
-    `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(unit * qtd)}</span></div>`,
+    `<div class="row"><span>${esc(rotuloQuantidade(it))} ${esc(it.name)}</span><span class="b">${moeda(precoUnitario * quantidadeItem)}</span></div>`,
     detalhe ? `<div class="sm ind" data-ind="3">${esc(detalhe)}</div>` : "",
     modsHtml(it),
   )}</div>`;
@@ -363,8 +366,8 @@ function blocoFinanceiro(valores = {}) {
 }
 
 /**
- * Cada pagamento com hora, forma, quem/que parte pagou e os produtos pagos.
- * `semItem`: o que dizer quando o pagamento não tem produto.
+ * Um bloco por pagamento: hora, forma, quem pagou (ou que parte) e os produtos quitados.
+ * `semItem` é o texto usado quando o pagamento não identifica produto.
  */
 function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
   const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
@@ -374,7 +377,7 @@ function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
     `).join("");
 }
 
-/** Só vale a pena detalhar quando algum pagamento diz o produto ou quem pagou. */
+/** O detalhamento só compensa se algum pagamento informa produtos ou quem pagou. */
 function temDetalhePagamento(pagamentos = []) {
   return pagamentos.some((p) => p.itens?.length || p.pagador);
 }
@@ -404,10 +407,10 @@ const somar = (lista, valorDe) => lista.reduce((soma, x) => soma + (Number(valor
 const contarItens = (itens) => somar(itens, (it) => (itemPorPeso(it) ? 1 : it.quantity));
 const seHaProduto = (pagamentos) => (pagamentos.some((p) => p.itens?.length) ? "Pagamento por valor" : "");
 
-// ─── 1. Cupom simplificado do cliente ─────────────────────────────
+// ─── Modelo 1: cupom simplificado do cliente ─────────────────────
 export function htmlCupomClienteSimplificado(ctx = {}) {
   const {
-    lojaInfo, pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "", itens = [],
+    lojaInfo, itens = [], pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "",
     subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date(),
   } = ctx;
   return montar(
@@ -425,7 +428,7 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
   );
 }
 
-// ─── 2. Comprovante completo de pagamento ─────────────────────────
+// ─── Modelo 2: comprovante completo de pagamento ──────────────────
 function secaoPagamentos(pagamentos) {
   const linhas = temDetalhePagamento(pagamentos)
     ? linhasPagamentosDetalhados(pagamentos, seHaProduto(pagamentos))
@@ -435,9 +438,9 @@ function secaoPagamentos(pagamentos) {
 
 export function htmlComprovanteCompletoPagamento(ctx = {}) {
   const {
-    lojaInfo, mesa = "", comanda = "", aberturaISO = null, fechamentoISO = null, cliente = "", telefone = "",
-    garcom = "", operador = "", itens = [], troco = 0, pendente = 0, pagamentoId = "", pdvId = "PDV-01",
-    caixaId = "", autorizacao = "", nsu = "", parcelas = 1,
+    lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", telefone = "", garcom = "", operador = "",
+    aberturaISO = null, fechamentoISO = null, troco = 0, pendente = 0,
+    pagamentoId = "", pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1,
   } = ctx;
   const pagamentos = ctx.pagamentos || [];
   const controle = (rotulo, valor) => linhaValor(rotulo, esc(valor), "sm");
@@ -468,14 +471,14 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
   );
 }
 
-// ─── 3. Pedido para produção (cozinha / setor) ────────────────────
+// ─── Modelo 3: pedido para produção (cozinha / setor) ─────────────
 const itemDeProducao = (item) =>
   `<div class="item"><div class="big b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item, { grande: true })}</div>`;
 
 export function htmlPedidoProducao(ctx = {}) {
   const {
-    lojaInfo, setor = "Cozinha", impressoraNome = "", pedidoNumero = "", mesa = "", comanda = "",
-    atendimento = "Salão", garcom = "", entradaISO = null, prioridade = false, itens = [], observacaoGeral = "",
+    lojaInfo, itens = [], setor = "Cozinha", impressoraNome = "", pedidoNumero = "", mesa = "", comanda = "",
+    atendimento = "Salão", garcom = "", entradaISO = null, prioridade = false, observacaoGeral = "",
   } = ctx;
   const local = /externo|entreg|retir|delivery/i.test(`${mesa} ${atendimento}`) ? "Entrega / Retirada" : "Mesa";
   const comandaNumero = comandaVisivel(comanda);
@@ -500,15 +503,15 @@ export function htmlPedidoProducao(ctx = {}) {
     sep(),
     '<div class="c sm b">Quando pronto:</div>',
     `<div class="c sm b">conferir ${esc(local.toLowerCase())} e chamar o garçom</div>`,
-    `<div class="c sm">${esc(MARCA)} · Produção</div>`,
+    `<div class="c sm">${esc(NOME_DA_MARCA)} · Produção</div>`,
   );
 }
 
-// ─── 4. Conferência de mesa / comanda ─────────────────────────────
+// ─── Modelo 4: conferência de mesa / comanda ─────────────────────
 export function htmlConferenciaMesa(ctx = {}) {
   const {
-    lojaInfo, mesa = "", comanda = "", cliente = "", itens = [], subtotal = 0,
-    descontoProvisorio = 0, taxaEstimada = 0, totalEstimado = 0,
+    lojaInfo, itens = [], mesa = "", comanda = "", cliente = "",
+    subtotal = 0, descontoProvisorio = 0, taxaEstimada = 0, totalEstimado = 0,
   } = ctx;
   return montar(
     cabecalhoCupom(lojaInfo, "CONFERÊNCIA DE MESA / COMANDA", "Conta ainda em aberto"),
@@ -536,13 +539,12 @@ function mascararCpfPreConta(cpf) {
   return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
 }
 
-// ─── 5. Pré-conta ─────────────────────────────────────────────────
-// Mockup do usuário (04/12/2026): itens agrupados por comanda (+ "Itens da
-// mesa" pros compartilhados), divisão sugerida por comanda (cada uma com sua
-// fração proporcional dos itens compartilhados) além da divisão igual por
-// pessoa já existente. Pedido/garçom/operador/via e nome por comanda usam
-// dado real (pedidosSel, o.customer, o.garcom) — nunca inventado; sem o
-// dado, mostra "—" ou "Sem identificação", igual ao resto do projeto.
+// ─── Modelo 5: pré-conta ──────────────────────────────────────────
+// Layout do mockup de 04/12/2026: os itens ficam agrupados por comanda (os
+// compartilhados vão em "Itens da mesa") e a divisão sugerida por comanda inclui a
+// fração proporcional dos itens compartilhados, além da divisão igual por pessoa.
+// Pedido, garçom, operador, via e nome de cada comanda vêm de dados reais
+// (pedidosSel, o.customer, o.garcom); faltando o dado, sai "—" ou "Sem identificação".
 export function htmlPreConta(ctx = {}) {
   const {
     lojaInfo, mesa, pedidoNumero, cliente, cpfCliente, pessoas, garcom, operador, via, aberturaISO, itens,
@@ -552,15 +554,15 @@ export function htmlPreConta(ctx = {}) {
     via: 1, aberturaISO: null, itens: [], subtotal: 0, desconto: 0, cupomCodigo: "", acrescimo: 0, taxaServicoPct: 0,
     taxaServico: 0, taxaEntrega: 0, total: 0, formasAceitas: "PIX · Dinheiro · Débito · Crédito", parcial: null,
   });
-  const nPessoas = Math.max(0, Number(pessoas) || 0);
+  const qtdPessoas = Math.max(0, Number(pessoas) || 0);
   const totalNum = Number(total) || 0;
   const subtotalNum = Number(subtotal) || 0;
   const { grupos, compartilhados, subtotalCompartilhados } = agruparItensPorComanda(itens);
   const semComandas = grupos.length === 0;
   const qtdItens = itens.reduce((s, it) => s + (itemPorPeso(it) ? 1 : (Number(it.quantity) || 0)), 0);
 
-  const linhaPessoasGarcom = nPessoas > 0 || garcom
-    ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${nPessoas > 0 ? `Pessoas: ${esc(nPessoas)}` : ""}</span></div>`
+  const linhaPessoasGarcom = qtdPessoas > 0 || garcom
+    ? `<div class="row sm"><span>${garcom ? `Garçom: ${esc(garcom)}` : ""}</span><span>${qtdPessoas > 0 ? `Pessoas: ${esc(qtdPessoas)}` : ""}</span></div>`
     : "";
   const itensDaMesa = !semComandas && compartilhados.length
     ? bloco(4, 2,
@@ -576,7 +578,7 @@ export function htmlPreConta(ctx = {}) {
     : bloco(4, 4,
       destaqueValor("VALOR A PAGAR", totalNum),
       taxaServico > 0 ? `<div class="row sm"><span>Sem a taxa de serviço</span><span>${moeda(totalNum - (Number(taxaServico) || 0))}</span></div>` : "",
-      divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas }));
+      divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas: qtdPessoas }));
 
   return documento(
     cabecalhoCupom(lojaInfo, "PRÉ-CONTA", ["Não é documento fiscal", "Não vale como comprovante de pagamento"]),
@@ -728,14 +730,14 @@ export function htmlPreContaPorParte(ctx = {}) {
   );
 }
 
-// ─── 6. Comprovante de entrega / retirada ─────────────────────────
+// ─── Modelo 6: comprovante de entrega / retirada ──────────────────
 const itemDaEntrega = (item) =>
   `<div class="item"><div class="b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item)}</div>`;
 
 export function htmlComprovanteEntregaRetirada(ctx = {}) {
   const {
-    lojaInfo, tipo = "retirada" /* retirada | entrega */, pedidoNumero = "", codigoRastreio = "", cliente = "",
-    telefone = "", endereco = "", realizadoISO = null, previstoISO = null, retiradoISO = null, itens = [],
+    lojaInfo, itens = [], tipo = "retirada" /* retirada | entrega */, pedidoNumero = "", codigoRastreio = "",
+    cliente = "", telefone = "", endereco = "", realizadoISO = null, previstoISO = null, retiradoISO = null,
     volumes = 1, conferidoPor = "", entreguePor = "", formaPagamento = "", statusPagamento = "PAGO",
     total = 0, pagamentos = [],
   } = ctx;
@@ -1061,7 +1063,7 @@ const atendimentoDa = (conta) => {
   return /balc/i.test(conta?.mesa || "") ? "Balcão" : "Salão";
 };
 
-/** Monta o contexto dos cupons (cabeçalho da conta, dados do caixa e valores) a partir da conta aberta do PDV. */
+/** Transforma a conta aberta do PDV no contexto dos cupons (dados do atendimento, do caixa e os valores). */
 export function montarCtxConta({
   lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
   financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
@@ -1100,7 +1102,7 @@ export function montarCtxConta({
   };
 }
 
-// Intervalo entre os cupons de setores diferentes: sem ele o navegador bloqueia as janelas seguidas.
+// Pausa entre um cupom de setor e o seguinte; sem ela o navegador bloqueia as janelas abertas em sequência.
 const PAUSA_ENTRE_SETORES_MS = 350;
 
 /** Imprime um cupom por setor de cozinha (finalidade produção). Devolve quantos cupons mandou. */
@@ -1123,7 +1125,7 @@ export async function imprimirPedidosProducaoPorSetor(ctx = {}) {
   return grupos.length;
 }
 
-/** Imprime o cupom de uma fila de produção já montada (monitor de impressão / auto-impressão). */
+/** Manda para a impressora o cupom de uma fila de produção já pronta (monitor de impressão e auto-impressão). */
 export function imprimirFilaProducao(fila, ctx = {}) {
   const setor = fila.setorNome || "Cozinha";
   const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
@@ -1131,13 +1133,13 @@ export function imprimirFilaProducao(fila, ctx = {}) {
     lojaInfo: ctx.lojaInfo,
     setor,
     pedidoNumero,
-    impressoraNome: fila.impressoraNome || "",
+    itens: fila.itens || [],
+    atendimento: fila.atendimento || "Salão",
     mesa: fila.mesa || "",
     comanda: fila.comanda || "",
     garcom: fila.garcom || "",
-    atendimento: fila.atendimento || "Salão",
+    impressoraNome: fila.impressoraNome || "",
     entradaISO: fila.criadoEmISO || null,
-    itens: fila.itens || [],
     observacaoGeral: ctx.observacaoGeral || "",
   };
   return abrirCupomTermico(`${setor} · Pedido Nº ${pedidoNumero}`, htmlPedidoProducao(dados));

@@ -33,11 +33,12 @@ describe("App.jsx — disponibilidade de produto por dia da semana (Migration 25
 
   it("editarProduto e addProduct chamam a RPC dedicada atualizarDisponibilidadeDiasProduto, nunca embutido no patch de atualizarProduto/inserirProduto (write fence do PDB congelado)", () => {
     expect(appSource).toContain("fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,  escutarProdutos,");
-    expect(appSource).toContain("if (dados.diasDisponibilidade !== undefined) await atualizarDisponibilidadeDiasProduto(pid, dados.diasDisponibilidade);");
-    expect(appSource).toContain("await atualizarDisponibilidadeDiasProduto(saved.id, np.diasDisponibilidade);");
+    const acoesProdutos = readFileSync("src/app/acoesProdutos.js", "utf8");
+    expect(acoesProdutos).toContain("if (dados.diasDisponibilidade !== undefined) await servicos.atualizarDisponibilidadeDiasProduto(pid, dados.diasDisponibilidade);");
+    expect(acoesProdutos).toContain("await servicos.atualizarDisponibilidadeDiasProduto(salvo.id, novo.diasDisponibilidade);");
   });
 
   it("PromocaoModal foi migrado para o SeletorDiasSemana compartilhado (elimina a 3ª cópia do array de dias)", () => {
-    expect(appSource).toContain("<SeletorDiasSemana selecionados={f.diasSemana} onToggle={toggleDia} />");
+    expect(readFileSync("src/app/PromocoesAdmin.jsx", "utf8")).toContain("<SeletorDiasSemana selecionados={f.diasSemana} onToggle={alternarDia} />");
   });
 });

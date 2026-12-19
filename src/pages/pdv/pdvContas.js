@@ -78,24 +78,27 @@ export function montarContasAbertas({ orders, taxaPct, clientes, configCrm, mesa
   const lugares = lugaresPorMesa(mesas);
   const contas = {};
   // A conta nasce com os dados do primeiro pedido dela; os seguintes só somam e completam o que faltar.
-  const abrirConta = (key, o) => ({
-    key,
-    mesa: o.table,
-    comandas: new Set(),
-    pedidosIds: [],
-    pedidos: [],
-    subtotal: 0,
-    aberturaISO: o.createdAtISO || null,
-    cliente: nomeClienteDe(o, clientes),
-    telefone: o.clienteTelefone || "",
-    vip: vipDe(o.clienteTelefone || "", orders, configCrm),
-    pendentePreparo: false,
-    solicitada: false,
-    externo: ehPedidoExterno(o),
-    garcom: o.garcom || "",
-    // Só conta de mesa tem número de lugares; balcão, comanda e entrega ficam sem.
-    pessoas: lugares[numeroMesaDe(o.table)] || null,
-  });
+  const abrirConta = (key, primeiro) => {
+    const telefone = primeiro.clienteTelefone || "";
+    return {
+      key,
+      mesa: primeiro.table,
+      comandas: new Set(),
+      pedidosIds: [],
+      pedidos: [],
+      subtotal: 0,
+      aberturaISO: primeiro.createdAtISO || null,
+      cliente: nomeClienteDe(primeiro, clientes),
+      telefone,
+      vip: vipDe(telefone, orders, configCrm),
+      pendentePreparo: false,
+      solicitada: false,
+      externo: ehPedidoExterno(primeiro),
+      garcom: primeiro.garcom || "",
+      // Só conta de mesa tem número de lugares; balcão, comanda e entrega ficam sem.
+      pessoas: lugares[numeroMesaDe(primeiro.table)] || null,
+    };
+  };
   for (const o of orders.filter(emAberto)) {
     const key = chaveConta(o) || "-";
     const conta = (contas[key] ??= abrirConta(key, o));

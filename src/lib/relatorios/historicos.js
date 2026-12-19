@@ -172,9 +172,11 @@ export async function todasAsLinhas(buscar) {
 const numeroOuVazio = (v) => (v == null ? "" : Number(v));
 
 /** "Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00". Vazio quando ninguém foi identificado (ou banco sem a 329). */
-export const textoDeQuemPagou = (pagamentos) => (pagamentos?.some((p) => p.pagador)
-  ? pagamentos.map((p) => `${p.pagador || "Não informado"}: ${p.forma} ${formatCurrency(Number(p.valor) || 0)}`).join(" + ")
-  : "");
+export function textoDeQuemPagou(pagamentos) {
+  if (!pagamentos?.some((p) => p.pagador)) return "";
+  const descricao = (p) => `${p.pagador || "Não informado"}: ${p.forma} ${formatCurrency(Number(p.valor) || 0)}`;
+  return pagamentos.map(descricao).join(" + ");
+}
 
 export const CABECALHO_VENDAS = ["Data", "Pedidos", "Cliente", "Telefone", "Canal", "Mesa", "Operador", "Formas", "Quem pagou", "Subtotal", "Taxa de serviço", "Acréscimo", "Desconto", "Desconto de cupom", "Cupom", "Total", "Itens", "Custo", "Nota fiscal", "Origem do registro", "Situação", "Motivo do estorno"];
 export const linhaCsvDaVenda = (v) => [

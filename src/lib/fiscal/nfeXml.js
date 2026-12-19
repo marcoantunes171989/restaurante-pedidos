@@ -23,8 +23,9 @@ export const LEIAUTE = Object.freeze({
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ESC[c]);
 
-// Caracteres "tipográficos" que teclado/Word/WhatsApp inserem e que não existem no padrão (Latin-1) da nota: viram o equivalente simples.
-// (Códigos Unicode em número, para o arquivo não ter caracteres invisíveis.)
+// Teclado, Word e WhatsApp inserem caracteres "tipográficos" que o padrão da nota (Latin-1) não
+// tem; cada um é trocado pelo equivalente simples. Os códigos Unicode ficam em número para
+// que o arquivo não contenha caracteres invisíveis.
 const intervalo = (inicio, fim) => Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i);
 const paraCada = (codigos, substituto) => codigos.map((codigo) => [codigo, substituto]);
 
@@ -34,19 +35,25 @@ const TRACOS = [...intervalo(0x2010, 0x2015), 0x2212];
 const MARCADORES_DE_LISTA = [0x2022, 0x25cf, 0x25aa, 0x2023];
 const INVISIVEIS = [0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0xfe0f];
 
-const SUBSTITUICOES = new Map([
+const TROCAS_DE_CARACTERE = new Map([
   ...paraCada(ASPAS_DUPLAS, '"'),
   ...paraCada(ASPAS_SIMPLES, "'"),
   ...paraCada(TRACOS, "-"),
-  [0x2026, "..."],
+  ...paraCada([0x2026], "..."),
   ...paraCada(MARCADORES_DE_LISTA, "-"),
   [0x2122, ""],
   [0x20ac, "EUR"],
   [0xd7, "x"],
   [0x2715, "x"],
   ...paraCada(INVISIVEIS, ""),
-  // Letras sem decomposição de acento
-  [0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x152, "OE"], [0x153, "oe"], [0x1e9e, "SS"],
+  // Letras que não se decompõem em base + acento
+  [0x141, "L"],
+  [0x142, "l"],
+  [0x110, "D"],
+  [0x111, "d"],
+  [0x152, "OE"],
+  [0x153, "oe"],
+  [0x1e9e, "SS"],
 ]);
 
 const CODIGO_TAB = 9;
@@ -58,24 +65,24 @@ const ULTIMO_CODIGO_LATIN1 = 0xff;
 const cabeNoTString = (codigo) => (codigo >= 0x20 && codigo <= 0x7e) || (codigo >= 0xa0 && codigo <= ULTIMO_CODIGO_LATIN1);
 
 /**
- * Texto no formato TString do leiaute: só caracteres de espaço (0x20) a
- * ÿ (0xFF), sem espaços nas pontas nem repetidos, sem quebras de linha.
- * Aspas/travessões/reticências "bonitos" viram os simples; letras fora do
- * Latin-1 perdem o acento (ex.: ő → o); emojis e símbolos são removidos.
- * `max` corta no tamanho do campo (o leiaute rejeita texto maior).
+ * Converte um texto para o formato TString do leiaute: apenas caracteres de espaço (0x20)
+ * até ÿ (0xFF), sem espaços nas pontas nem repetidos e sem quebras de linha.
+ * Aspas, travessões e reticências tipográficos viram os caracteres simples; letras fora
+ * do Latin-1 perdem o acento (ex.: ő → o); emojis e símbolos são removidos.
+ * `max` limita o tamanho ao do campo, já que o leiaute rejeita texto maior.
  */
 export function textoFiscal(valor, max = 0) {
   let resultado = "";
   for (const caractere of String(valor ?? "").normalize("NFC")) {
     const codigo = caractere.codePointAt(0);
-    if (SUBSTITUICOES.has(codigo)) {
-      resultado += SUBSTITUICOES.get(codigo);
+    if (TROCAS_DE_CARACTERE.has(codigo)) {
+      resultado += TROCAS_DE_CARACTERE.get(codigo);
     } else if (codigo === CODIGO_TAB || codigo === CODIGO_LF || codigo === CODIGO_CR) {
       resultado += " ";
     } else if (cabeNoTString(codigo)) {
       resultado += caractere;
     } else if (codigo > ULTIMO_CODIGO_LATIN1) {
-      // Sem acento: ő → o. O que continuar fora do padrão (emoji, símbolo) é descartado.
+      // Tira o acento (ő → o). O que seguir fora do padrão, como emoji e símbolo, é descartado.
       for (const letraBase of caractere.normalize("NFKD")) {
         if (cabeNoTString(letraBase.codePointAt(0))) resultado += letraBase;
       }
@@ -86,8 +93,9 @@ export function textoFiscal(valor, max = 0) {
   return resultado;
 }
 
-/** Descrição do produto (xProd): 1 a 120 caracteres válidos para NFC-e e NF-e. Vazio se não sobrar nada. */
-export const XPROD_MAX = 120;
+/** Descrição do produto (xProd), de 1 a 120 caracteres válidos na NFC-e e na NF-e; resulta em vazio se nada sobrar. */
+const TAMANHO_MAXIMO_XPROD = 120;
+export const XPROD_MAX = TAMANHO_MAXIMO_XPROD;
 export const descricaoProdutoFiscal = (valor) => textoFiscal(valor, XPROD_MAX);
 
 /** Número com `casas` decimais (ponto), sem notação científica. */
@@ -123,9 +131,9 @@ export function dataHoraFiscal(data, fuso = "-03:00") {
 // ── Montagem de tags ───────────────────────────────────────
 // t("x", valor) → <x>valor</x>; omitido quando valor é null/undefined/"".
 // Com { texto: true } o valor passa por textoFiscal (e é cortado em `max`, se informado).
-function t(nome, valor, { texto = false, max = 0 } = {}) {
+function t(nome, valor, { texto: limpar = false, max: limite = 0 } = {}) {
   if (valor === null || valor === undefined || valor === "") return "";
-  const conteudo = texto ? textoFiscal(valor, max) : String(valor);
+  const conteudo = limpar ? textoFiscal(valor, limite) : String(valor);
   if (conteudo === "") return "";
   return `<${nome}>${esc(conteudo)}</${nome}>`;
 }
@@ -241,16 +249,16 @@ function grupoIbsCbs(x, nItem) {
 }
 
 // ── Documento ──────────────────────────────────────────────
-// Em HOMOLOGAÇÃO (tpAmb=2) a SEFAZ exige esta descrição no 1º item (rejeição 373): a nota é só de teste.
-export const XPROD_HOMOLOGACAO = "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
-// Em homologação, com CPF/CNPJ do destinatário na nota, a SEFAZ exige este nome (rejeição 598): NF-e e NFC-e.
+// Em HOMOLOGAÇÃO (tpAmb=2) a SEFAZ obriga o 1º item a ter esta descrição (rejeição 373), pois a nota é apenas de teste.
+export const XPROD_HOMOLOGACAO = ["NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO", "SEM VALOR FISCAL"].join(" - ");
+// Em homologação, se a nota traz CPF/CNPJ do destinatário, a SEFAZ obriga este nome (rejeição 598), na NF-e e na NFC-e.
 export const XNOME_DEST_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
 
 /**
  * @param {object} d
  * @param {string} d.chave   44 posições (o Id é "NFe"+chave)
  * @param {object} d.ide     { cUF, cNF, natOp, mod, serie, nNF, dhEmi, tpAmb, cMunFG, cDV, tpEmis?, fuso?, indPres?, idDest?, indFinal?, finNFe?, verProc? }
- * @param {object} d.emit    { CNPJ|CPF, xNome, xFant?, IE, IM?, CNAE?(só com IM), CRT, ender:{ xLgr, nro, xCpl?, xBairro, cMun, xMun, UF, CEP, fone? } }
+ * @param {object} d.emit    { CNPJ|CPF, xNome, xFant?, IE, IM?, CNAE?(somente junto com IM), CRT, ender:{ xLgr, nro, xCpl?, xBairro, cMun, xMun, UF, CEP, fone? } }
  * @param {object} [d.dest]  { CPF|CNPJ, xNome?, ender?{xLgr,nro,xCpl,xBairro,cMun,xMun,UF,CEP,fone}, indIEDest?, IE? }
  * @param {object[]} d.itens [{ cProd, cEAN?, xProd, NCM, CEST?, CFOP, uCom, qCom, vUnCom, vProd, vDesc?, vOutro?, icms, pis, cofins, ibscbs? }]
  * @param {object} [d.transp]  { modFrete?, transporta?:{ CNPJ|CPF, xNome, IE?, xEnder?, xMun?, UF? } } — sem ele, modFrete 9
@@ -303,11 +311,14 @@ export function montarXmlNFe(d = {}) {
   const emitXml = g("emit",
     (e.CNPJ ? t("CNPJ", e.CNPJ) : t("CPF", e.CPF)) + tTexto60("xNome", e.xNome) + tTexto60("xFant", e.xFant) +
     grupoEndereco("enderEmit", en) +
-    // IM e CNAE formam um grupo só no leiaute (XSD): CNAE sem IM é rejeitado pela SEFAZ
-    // ("Element CNAE: This element is not expected" — já aconteceu em produção/HML com
-    // lojas que só têm CNAE cadastrado, sem Inscrição Municipal). Por isso CNAE só sai
-    // quando IM também sai.
-    t("IE", e.IE) + t("IM", e.IM) + (e.IM ? t("CNAE", e.CNAE) : "") + t("CRT", e.CRT));
+    // No leiaute (XSD), IM e CNAE compõem um único grupo, e a SEFAZ rejeita CNAE sem IM
+    // ("Element CNAE: This element is not expected"), o que já ocorreu em produção e em HML
+    // com lojas que têm só o CNAE cadastrado, sem Inscrição Municipal. Por isso o CNAE
+    // só é emitido quando a IM também é.
+    t("IE", e.IE) +
+    t("IM", e.IM) +
+    (e.IM ? t("CNAE", e.CNAE) : "") +
+    t("CRT", e.CRT));
 
   // Destinatário (opcional na NFC-e)
   let destXml = "";
@@ -334,7 +345,8 @@ export function montarXmlNFe(d = {}) {
     const n = i + 1;
     exigir(/^[0-9]{2}$|^[0-9]{8}$/.test(String(it.NCM)), `Item ${n}: NCM inválido (8 dígitos).`);
     exigir(/^[123567][0-9]{3}$/.test(String(it.CFOP)), `Item ${n}: CFOP inválido.`);
-    exigir(descricaoProdutoFiscal(it.xProd) !== "", `Item ${n}: descrição vazia.`);
+    const temDescricao = descricaoProdutoFiscal(it.xProd) !== "";
+    exigir(temDescricao, `Item ${n}: descrição vazia.`);
     const vProd = Number(it.vProd);
     exigir(vProd > 0, `Item ${n}: valor do produto deve ser maior que zero.`);
     const qCom = dec(it.qCom, 4);

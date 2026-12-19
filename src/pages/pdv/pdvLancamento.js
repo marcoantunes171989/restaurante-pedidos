@@ -66,12 +66,12 @@ export function acoesDeLancamento({
   const emPontos = !!formaAtual?.pontos;
   const teto = () => tetoDoLancamento({ emPontos, restante, pontosDisponiveis });
 
-  /** Trocar a forma zera o valor; Pontos já vem preenchido com o que o saldo cobre. */
+  /** Ao trocar a forma o valor digitado é limpo; em Pontos ele já vem com o que o saldo cobre. */
   function selecionarForma(forma) {
+    const cobertoPeloSaldo = forma?.pontos ? Math.min(restante, Math.max(0, pontosDisponiveis)) : 0;
     setFormaSelecionada(forma);
+    setBufferEntrada(cobertoPeloSaldo > 0 ? emTexto(cobertoPeloSaldo) : "");
     setPainelMobile("pagamento");
-    const saldo = forma?.pontos ? Math.min(restante, Math.max(0, pontosDisponiveis)) : 0;
-    setBufferEntrada(saldo > 0 ? emTexto(saldo) : "");
   }
 
   const tecladoDefinir = (valor) => setBufferEntrada(ajustarDigitado(valor, { teto: teto(), aceitaTroco, emPontos }));

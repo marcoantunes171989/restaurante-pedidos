@@ -4,8 +4,9 @@
 //  pela /api/fiscal-emitir). E7: contingência off-line da NFC-e (tpEmis 9)
 //  e NF-e pela SVC (tpEmis 6/7, sem prazo: é on-line) ou EPEC (tpEmis 4, 168 h).
 // ════════════════════════════════════════════════════════════
-import { agruparTentativas } from "./historicoTentativas.js";
-
+import {
+  agruparTentativas,
+} from "./historicoTentativas.js";
 import { chamarApiFiscal } from "./fiscalApi.js";
 
 const SITUACOES = {
@@ -249,7 +250,8 @@ export async function pedirEventoFiscal(supabase, corpo, opts = {}) {
 const TIPOS_EVENTO = {
   RESERVADO: "Número reservado", RESERVA: "Número reservado", SEFAZ_ENVIADO: "Enviada à SEFAZ", SEFAZ_AUTORIZADO: "Autorizada pela SEFAZ",
   SEFAZ_REJEITADO: "Rejeitada pela SEFAZ", SEFAZ_ERRO: "Erro no envio", DESCARTADO: "Descartada", CANCELADO: "Cancelada",
-  MANUTENCAO_FISCAL: "Manutenção fiscal", DH_EMISSAO_RENOVADA: "Data de emissão renovada",
+  MANUTENCAO_FISCAL: "Manutenção fiscal",
+  DH_EMISSAO_RENOVADA: "Data de emissão renovada",
   INUTILIZADO: "Número inutilizado na SEFAZ", NUMERO_NAO_USADO: "Número não usado (controle do emitente)", CONFERIDA_SEFAZ: "Conferência na SEFAZ",
 };
 export function rotuloEvento(e) {
@@ -389,7 +391,8 @@ function linhasDasTentativas(tentativas) {
 
 /** Texto para copiar e colar no suporte: tudo o que a pessoa precisa mandar, sem segredos. */
 export function textoDiagnostico(doc, historico = [], tentativas = []) {
-  const grupo = agruparTentativas(historico.map((h) => h.bruto).filter(Boolean));
+  const eventosBrutos = historico.map((h) => h.bruto).filter(Boolean);
+  const grupo = agruparTentativas(eventosBrutos);
   const l = [
     `${doc?.modelo === 65 ? "NFC-e" : "NF-e"} nº ${doc?.numero} · série ${doc?.serie} · ${doc?.ambiente === "homologacao" ? "homologação" : "produção"}`,
     `Situação: ${situacaoDaNota(doc).rotulo} (${doc?.status})${doc?.cStat != null ? ` · código ${doc.cStat}` : ""}`,

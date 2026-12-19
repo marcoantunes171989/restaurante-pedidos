@@ -1,6 +1,5 @@
 import { createClient as criarClienteSupabase } from '@supabase/supabase-js'
-import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
-import { dbParaEmitente, emitenteParaDb, CAMPOS_EMITENTE_109 } from './emitenteFiscalService'
+import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb } from './emitenteFiscalService'
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { criarLeitorPedidos } from './pedidosIncremental'
@@ -8,6 +7,7 @@ import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
 import { repetirLeitura } from './releituras'
 import { estadoSessaoAuth } from './sessaoAuth'
 import { aoAssinar, emLote } from './tempoReal'
+import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
 import { acessosIniciaisDoPerfil } from './usuarioForm'
 
 // Configuração fail-closed: URL e chave do Supabase vêm exclusivamente das
@@ -153,9 +153,9 @@ async function chamarRpc(nome, ...parametros) {
 
 /** Aguarda uma consulta do PostgREST e devolve só o `data`; erro do banco sobe como exceção. */
 async function resolverConsulta(consulta) {
-  const { data, error } = await consulta
-  if (error) throw error
-  return data
+  const resposta = await consulta
+  if (resposta.error) throw resposta.error
+  return resposta.data
 }
 
 /** Executa a ação e, se ela falhar por qualquer motivo, devolve o valor padrão em vez de lançar. */
@@ -181,8 +181,8 @@ async function inserirUm(tabela, linha) {
 /** Realtime que ignora lista vazia: RLS, JWT ou rede instáveis não apagam a tela. */
 function recarregarSemZerar(buscar, onMudanca) {
   const entregarSeNaoVazia = (lista) => {
-    if (Array.isArray(lista) && lista.length === 0) return
-    onMudanca(lista)
+    const vazia = Array.isArray(lista) && lista.length === 0
+    if (!vazia) onMudanca(lista)
   }
   return async () => {
     try { entregarSeNaoVazia(await buscar()) } catch { /* silencioso */ }
@@ -4183,7 +4183,7 @@ export const STATUS_DB_PARA_APP = {
   recebido: 'received', preparando: 'preparing', finalizado: 'ready', entregue: 'delivered', cancelado: 'cancelled',
 }
 export const PAGT_APP_PARA_DB = { open: 'aberto', requested: 'solicitado', paid: 'pago' }
-export const PAGT_DB_PARA_APP = { aberto: 'open', solicitado: 'requested', pago: 'paid' }
+export const PAGT_DB_PARA_APP = Object.fromEntries(Object.entries(PAGT_APP_PARA_DB).map(([app, db]) => [db, app]))
 
 // ─── Notificações push operacionais (migration 064) ───
 //  tab_notificacoes, tab_push_subscriptions e tab_notificacao_prefs. A RLS já

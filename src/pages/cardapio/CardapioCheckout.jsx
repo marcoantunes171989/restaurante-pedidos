@@ -10,8 +10,20 @@ import {
 } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
 
-const ICONES_ENTREGA = { local: CkIconGarfo, retirada: CkIconLoja, entrega: CkIconMoto };
-const ICONES_PAGTO = { pix: CkIconPix, cartao: CkIconCartao, dinheiro: CkIconDinheiro };
+const ICONES_ENTREGA = Object.fromEntries([["local", CkIconGarfo], ["retirada", CkIconLoja], ["entrega", CkIconMoto]]);
+const ICONES_PAGTO = Object.fromEntries([["pix", CkIconPix], ["cartao", CkIconCartao], ["dinheiro", CkIconDinheiro]]);
+
+// Uma forma de receber o pedido (local, retirada ou entrega), no grupo de opções do passo "como".
+function OpcaoDeEntrega({ opcao, marcada, onEscolher }) {
+  const Icone = ICONES_ENTREGA[opcao.id] || CkIconLoja;
+  return (
+    <button type="button" role="radio" aria-checked={marcada} className={`cx-opt ${marcada ? "cx-on" : ""}`} onClick={() => onEscolher(opcao.id)}>
+      <span className={`cx-rd ${marcada ? "cx-s" : ""}`} />
+      <span className="cx-ck-ico"><Icone width={22} height={22} /></span>
+      <span className="cx-opt-txt"><b>{opcao.label}</b>{opcao.desc && <span className="cx-ck-opt-desc">{opcao.desc}</span>}</span>
+    </button>
+  );
+}
 
 function Etapas({ passos, atual }) {
   return (
@@ -127,17 +139,9 @@ export default function CardapioCheckout({
                   <p className="cx-ck-alerta">Nenhuma forma de pedido disponível no momento.</p>
                 ) : (
                   <div role="radiogroup" aria-label="Como deseja receber o pedido" className="cx-ck-sec">
-                    {opcoesEntrega.map((o) => {
-                      const Icone = ICONES_ENTREGA[o.id] || CkIconLoja;
-                      const sel = tipoPedido === o.id;
-                      return (
-                        <button key={o.id} type="button" role="radio" aria-checked={sel} className={`cx-opt ${sel ? "cx-on" : ""}`} onClick={() => onTipoPedido(o.id)}>
-                          <span className={`cx-rd ${sel ? "cx-s" : ""}`} />
-                          <span className="cx-ck-ico"><Icone width={22} height={22} /></span>
-                          <span className="cx-opt-txt"><b>{o.label}</b>{o.desc && <span className="cx-ck-opt-desc">{o.desc}</span>}</span>
-                        </button>
-                      );
-                    })}
+                    {opcoesEntrega.map((o) => (
+                      <OpcaoDeEntrega key={o.id} opcao={o} marcada={tipoPedido === o.id} onEscolher={onTipoPedido} />
+                    ))}
                   </div>
                 )}
               </section>

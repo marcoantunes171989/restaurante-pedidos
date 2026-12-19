@@ -118,30 +118,31 @@ export function acoesDaMesa({
     }
   }
 
-  async function salvarCliente({ customer, clienteTelefone }) {
+  /** Roda a ação só quando há conta selecionada. */
+  const comContaSelecionada = (acao) => async (...args) => {
     if (!contaSel) return;
+    await acao(...args);
+  };
+
+  const salvarCliente = comContaSelecionada(async ({ customer, clienteTelefone }) => {
     await gravando(async () => {
       if (await atualizarClientePedidos(idsDaConta(), { customer, clienteTelefone }) === false) return;
       setModal(null);
     });
-  }
+  });
 
-  /** Identificar o cliente no pagamento: habilita acumular e resgatar pontos. */
-  async function identificarCliente({ nome, telefone, jaCadastrado }) {
-    if (!contaSel) return;
-    const [aviso, mensagem] = jaCadastrado
-      ? ["Cliente identificado", "Cliente identificado."]
-      : ["Cliente cadastrado com sucesso", "Cliente cadastrado com sucesso."];
+  /** Identifica o cliente no pagamento, o que libera acumular e resgatar pontos. */
+  const identificarCliente = comContaSelecionada(async ({ nome, telefone, jaCadastrado }) => {
+    const frase = jaCadastrado ? "Cliente identificado" : "Cliente cadastrado com sucesso";
     await gravando(async () => {
       if (await atualizarClientePedidos(idsDaConta(), { customer: nome, clienteTelefone: telefone }) === false) return;
       setModal(null);
-      setAvisoCliente({ texto: `${aviso} · ${nome}`, tom: "text-[#1F7A3D]" });
-      notify("success", mensagem);
+      setAvisoCliente({ texto: `${frase} · ${nome}`, tom: "text-[#1F7A3D]" });
+      notify("success", `${frase}.`);
     });
-  }
+  });
 
-  async function confirmarTransferencia(destino) {
-    if (!contaSel) return;
+  const confirmarTransferencia = comContaSelecionada(async (destino) => {
     const origem = contaSel.key;
     if (pagamentosPorConta[origem]?.length) {
       notify("error", "Esta conta já tem pagamento lançado. Estorne o pagamento antes de transferir.");
@@ -157,7 +158,7 @@ export function acoesDaMesa({
       setSelecionadaKey(destino);
       setModal(null);
     });
-  }
+  });
 
   async function confirmarJuntada(chaves) {
     if (!contaSel || !Array.isArray(chaves) || !chaves.length) return;
@@ -186,14 +187,13 @@ export function acoesDaMesa({
     });
   }
 
-  async function confirmarSeparacao({ destino, itens }) {
-    if (!contaSel) return;
+  const confirmarSeparacao = comContaSelecionada(async ({ destino, itens }) => {
     const { mesa, cliente, telefone } = contaSel;
     await gravando(async () => {
       await separarItensPedidos({ origemMesa: mesa, destinoMesa: destino, itens, customer: cliente, clienteTelefone: telefone });
       setModal(null);
     });
-  }
+  });
 
   return { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao };
 }

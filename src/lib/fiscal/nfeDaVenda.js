@@ -12,9 +12,17 @@ import { tributosAproximados } from "./ibpt.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
-import { codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, UFS, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
+import {
+  codigoUf,
+  normalizarDocumentoFiscal,
+  validarDocumentoFiscal,
+  pendenciasEmitenteNfce,
+  UFS,
+  avisoInscricaoEstadual,
+  normalizarInscricaoEstadual,
+} from "../emitenteFiscalService.js";
 
-// Cadastros antigos podem ter máscara (CEP 01001-000, IBGE, telefone): o leiaute só aceita números.
+// Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
 function apenasDigitos(valor) {
   return String(valor ?? "").replace(/\D/g, "");
 }
@@ -170,7 +178,8 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   // A série não entra aqui: vem da reserva de numeração (parâmetro `serie`).
   const faltas = pendenciasEmitenteNfce(e, documento).filter((p) => p !== "Série NFC-e");
   if (faltas.length) return falha(`Cadastro fiscal da empresa incompleto: falta ${faltas.join(", ")}.`);
-  // Conferência completa ANTES de montar: tudo que a SEFAZ rejeitaria por dado nosso (CNPJ, IE, IBGE, NCM, CFOP, CST, destinatário…).
+  // A conferência completa precede a montagem: cobre tudo que a SEFAZ rejeitaria por dado
+  // nosso (CNPJ, IE, IBGE, NCM, CFOP, CST, destinatário e afins).
   const dataDaConferencia = dhEmi ? new Date(dhEmi) : agora;
   const conferencia = permissivo
     ? { ok: true }
@@ -261,7 +270,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     if (pis.erro) return falha(pis.erro);
     if (cofins.erro) return falha(cofins.erro);
     itens.push({
-      // NCM pode vir do cadastro do produto com pontos ("1006.30.11"); a XML exige só dígitos (nfeXml.js).
+      // O NCM do cadastro do produto pode trazer pontos ("1006.30.11"); o XML aceita só dígitos (ver nfeXml.js).
       cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: f.cest || "", CFOP: f.cfop,
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
@@ -376,9 +385,9 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
       ...(emEntrega ? { indPres: "4", indIntermed: intermed ? "1" : "0" } : { indPres: "1" }), indFinal: "1" },
     emit: {
       CNPJ: normalizarDocumentoFiscal(documento), xNome: e.razaoSocial, xFant: e.nomeFantasia, IE: normalizarInscricaoEstadual(e.inscricaoEstadual),
-      // IM/CNAE: leiaute exige os dois juntos (CNAE só é válido dentro do grupo da IM —
-      // ver camposCadastro.js). nfeXml.js aplica essa regra; aqui só repassamos os dois.
-      IM: e.inscricaoMunicipal || undefined,
+      // IM e CNAE: o leiaute os exige em conjunto, pois o CNAE só vale dentro do grupo da IM
+      // (ver camposCadastro.js). A regra é aplicada por nfeXml.js; aqui os dois só são repassados.
+      IM: e.inscricaoMunicipal ? e.inscricaoMunicipal : undefined,
       CNAE: e.cnaePrincipal ? apenasDigitos(e.cnaePrincipal) : undefined, CRT: crt,
       ender: {
         xLgr: e.logradouro,

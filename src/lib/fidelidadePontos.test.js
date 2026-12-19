@@ -67,7 +67,8 @@ describe("saldo de pontos em reais", () => {
 describe("todas as telas usam a mesma regra", () => {
   const ler = (f) => readFileSync(f, "utf8");
   it("crédito e aviso do caixa partem de pontosDaVenda", () => {
-    expect(ler("src/App.jsx")).toContain("total: totalDoServidor ?? info?.total");
+    // A baixa das comandas (e o lançamento dos pontos) saiu do App para app/acoesComandas.js.
+    expect(ler("src/app/acoesComandas.js")).toContain("totalDoServidor ?? info?.total");
     const painel = ler("src/pages/pdv/pdvPainelCaixa.js");
     expect(painel).toContain("pontosDaVenda({");
     expect(painel).toContain("pontosDoCliente(pontos, telefone)");

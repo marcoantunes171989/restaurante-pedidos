@@ -1,12 +1,7 @@
+import { surfaceFromPathname, surfaceFromAppTab } from "./sessionSurfaces.js";
+import { obterDeviceIdEstavel, coletarInfoDispositivo } from "./deviceInfo.js";
+import { ACCESS_EVENT, ACCESS_SECURITY_TYPES, ACCESS_SESSION_KEY, MSG_DISPOSITIVO_BLOQUEADO } from "./constants.js";
 import { supabase } from "../supabase.js";
-import {
-  ACCESS_EVENT,
-  ACCESS_SECURITY_TYPES,
-  ACCESS_SESSION_KEY,
-  MSG_DISPOSITIVO_BLOQUEADO,
-} from "./constants.js";
-import { coletarInfoDispositivo, obterDeviceIdEstavel } from "./deviceInfo.js";
-import { surfaceFromAppTab, surfaceFromPathname } from "./sessionSurfaces.js";
 
 // ── Utilidades ──────────────────────────────────────────────────
 
@@ -45,21 +40,21 @@ function tokenAtual() {
 /** Token da sessão desta aba; cria e guarda um se ainda não houver (sem storage, devolve um avulso). */
 export function obterSessionToken() {
   try {
-    let token = sessionStorage.getItem(ACCESS_SESSION_KEY);
-    if (!token) {
-      token = novoToken();
-      sessionStorage.setItem(ACCESS_SESSION_KEY, token);
-    }
-    return token;
+    const existente = sessionStorage.getItem(ACCESS_SESSION_KEY);
+    if (existente) return existente;
+    const criado = novoToken();
+    sessionStorage.setItem(ACCESS_SESSION_KEY, criado);
+    return criado;
   } catch {
     return novoToken();
   }
 }
 
+/** Esquece o token da aba; falha do storage é ignorada. */
 export function limparSessionToken() {
   try {
     sessionStorage.removeItem(ACCESS_SESSION_KEY);
-  } catch { /* ignore */ }
+  } catch { /* storage bloqueado: nada a limpar */ }
 }
 
 function avisar(contexto, error) {
@@ -119,13 +114,13 @@ function comTotal(rows) {
   return { rows, total: rows[0]?.totalCount ?? rows.length };
 }
 
-/** Converte as linhas do banco para o formato da tela: [campoDaTela, campoDoBanco]. */
+/** Converte as linhas do banco para o formato da tela: { campoDaTela: "campo_do_banco" }. */
 function mapearLinhas(data, campos, ajustar) {
-  return (data || []).map((linha) => {
-    const item = {};
-    for (const [destino, origem] of campos) item[destino] = linha[origem];
-    return { ...item, ...ajustar(linha) };
-  });
+  const pares = Object.entries(campos);
+  return (data || []).map((linha) => ({
+    ...Object.fromEntries(pares.map(([destino, origem]) => [destino, linha[origem]])),
+    ...ajustar(linha),
+  }));
 }
 
 function sufixoAleatorio() {
@@ -155,19 +150,23 @@ async function buscarMetaIp() {
 
 /** Sem cliente Supabase no navegador, a checagem passa pela API do servidor. */
 async function checarBloqueioPelaApi(deviceId) {
+  const liberado = { blocked: false };
   try {
     const resposta = await postarJson("/api/device-block-check", { deviceId });
-    return resposta.ok ? await resposta.json() : { blocked: false };
+    if (!resposta.ok) return liberado;
+    return await resposta.json();
   } catch {
-    return { blocked: false };
+    return liberado;
   }
 }
 
+/** Traduz a resposta da RPC de bloqueio; `blocked` aceita boolean ou o texto "true". */
 function interpretarBloqueio(data) {
+  const { blocked, motivo, mensagem } = data ?? {};
   return {
-    blocked: [true, "true"].includes(data?.blocked),
-    motivo: data?.motivo || null,
-    mensagem: data?.mensagem || MSG_DISPOSITIVO_BLOQUEADO,
+    blocked: blocked === true || blocked === "true",
+    motivo: motivo || null,
+    mensagem: mensagem || MSG_DISPOSITIVO_BLOQUEADO,
   };
 }
 
@@ -203,6 +202,7 @@ function normalizarResultadoAdmissao(data, error) {
   };
 }
 
+/** Superfície da sessão: a aba do app, senão o caminho informado, senão o da janela (ADMIN no pior caso). */
 export function surfaceDaSessaoAtual({ tab, pathname } = {}) {
   if (tab) return surfaceFromAppTab(tab);
   if (typeof pathname === "string") return surfaceFromPathname(pathname);
@@ -367,8 +367,8 @@ export async function heartbeatSessaoAcesso() {
     avisar("heartbeat", error);
     return { status: "error", alive: false };
   }
-  const status = statusDoHeartbeatLegado(data);
-  return { status, alive: status === "active" };
+  const statusLegado = statusDoHeartbeatLegado(data);
+  return { status: statusLegado, alive: statusLegado === "active" };
 }
 
 export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } = {}) {
@@ -431,13 +431,13 @@ export function excluirEventoAcesso(eventId) {
 
 // ── Consultas ───────────────────────────────────────────────────
 
-const CAMPOS_BLOQUEIO = [
-  ["id", "id"], ["deviceId", "device_id"], ["lojaId", "loja_id"], ["userId", "user_id"],
-  ["motivo", "motivo"], ["deviceLabel", "device_label"], ["os", "os"], ["browser", "browser"],
-  ["ipAddress", "ip_address"], ["blockedBy", "blocked_by"], ["blockedAt", "blocked_at"],
-  ["unblockedAt", "unblocked_at"], ["ativo", "ativo"], ["usuarioNome", "usuario_nome"],
-  ["bloqueadoPorNome", "bloqueado_por_nome"], ["lojaNome", "loja_nome"],
-];
+const CAMPOS_BLOQUEIO = {
+  id: "id", deviceId: "device_id", lojaId: "loja_id", userId: "user_id",
+  motivo: "motivo", deviceLabel: "device_label", os: "os", browser: "browser",
+  ipAddress: "ip_address", blockedBy: "blocked_by", blockedAt: "blocked_at",
+  unblockedAt: "unblocked_at", ativo: "ativo", usuarioNome: "usuario_nome",
+  bloqueadoPorNome: "bloqueado_por_nome", lojaNome: "loja_nome",
+};
 
 const totalDaLinha = (linha) => Number(linha.total_count) || 0;
 
@@ -452,15 +452,15 @@ export async function listarDispositivosBloqueados(params = {}) {
   return comTotal(mapearLinhas(data, CAMPOS_BLOQUEIO, ajustes));
 }
 
-const CAMPOS_SESSAO = [
-  ["id", "id"], ["userId", "user_id"], ["lojaId", "loja_id"], ["sessionToken", "session_token"],
-  ["loginAt", "login_at"], ["lastActivityAt", "last_activity_at"], ["logoutAt", "logout_at"],
-  ["status", "status"], ["presence", "presence"], ["ipAddress", "ip_address"], ["city", "city"],
-  ["state", "state"], ["country", "country"], ["deviceType", "device_type"], ["deviceName", "device_name"],
-  ["os", "os"], ["browser", "browser"], ["browserVersion", "browser_version"], ["userAgent", "user_agent"],
-  ["loginMethod", "login_method"], ["usuarioNome", "usuario_nome"], ["usuarioEmail", "usuario_email"],
-  ["usuarioPerfil", "usuario_perfil"], ["lojaNome", "loja_nome"],
-];
+const CAMPOS_SESSAO = {
+  id: "id", userId: "user_id", lojaId: "loja_id", sessionToken: "session_token",
+  loginAt: "login_at", lastActivityAt: "last_activity_at", logoutAt: "logout_at",
+  status: "status", presence: "presence", ipAddress: "ip_address", city: "city",
+  state: "state", country: "country", deviceType: "device_type", deviceName: "device_name",
+  os: "os", browser: "browser", browserVersion: "browser_version", userAgent: "user_agent",
+  loginMethod: "login_method", usuarioNome: "usuario_nome", usuarioEmail: "usuario_email",
+  usuarioPerfil: "usuario_perfil", lojaNome: "loja_nome",
+};
 
 export async function listarSessoesAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
@@ -508,11 +508,11 @@ export async function metricasSessoesAcesso(params = {}) {
   return lerMetricas(data || {});
 }
 
-const CAMPOS_EVENTO = [
-  ["id", "id"], ["sessionId", "session_id"], ["userId", "user_id"], ["lojaId", "loja_id"],
-  ["eventType", "event_type"], ["route", "route"], ["description", "description"],
-  ["metadata", "metadata"], ["createdAt", "created_at"], ["usuarioNome", "usuario_nome"],
-];
+const CAMPOS_EVENTO = {
+  id: "id", sessionId: "session_id", userId: "user_id", lojaId: "loja_id",
+  eventType: "event_type", route: "route", description: "description",
+  metadata: "metadata", createdAt: "created_at", usuarioNome: "usuario_nome",
+};
 
 /** Antes da migration 103 a RPC não tem `p_loja_id`; nesse caso o erro cita a assinatura. */
 const ERRO_RPC_SEM_LOJA = /p_loja_id|Could not find the function|schema cache/i;
@@ -546,19 +546,20 @@ export async function listarEventosAcesso(params = {}) {
   return comTotal(mapearLinhas(data, CAMPOS_EVENTO, (e) => ({ totalCount: totalDaLinha(e) })));
 }
 
-const CAMPOS_PAGE_STAY = [
-  ["id", "id"], ["sessionId", "session_id"], ["screenKey", "screen_key"], ["screenLabel", "screen_label"],
-  ["route", "route"], ["deviceType", "device_type"], ["os", "os"], ["browser", "browser"],
-  ["startedAt", "started_at"], ["endedAt", "ended_at"],
-];
+const CAMPOS_PAGE_STAY = {
+  id: "id", sessionId: "session_id", screenKey: "screen_key", screenLabel: "screen_label",
+  route: "route", deviceType: "device_type", os: "os", browser: "browser",
+  startedAt: "started_at", endedAt: "ended_at",
+};
 
 export async function listarPageStaysSessao(sessionId, limit = 40) {
   if (!supabase || !sessionId) return [];
   const data = await chamar("app_listar_page_stays_sessao", { p_session_id: sessionId, p_limit: limit });
-  return mapearLinhas(data, CAMPOS_PAGE_STAY, (r) => ({ durationMs: Number(r.duration_ms) || 0 }));
+  const duracao = (linha) => ({ durationMs: Number(linha.duration_ms) || 0 });
+  return mapearLinhas(data, CAMPOS_PAGE_STAY, duracao);
 }
 
-const CAMPOS_PERMANENCIA = [["chave", "chave"], ["rotulo", "rotulo"]];
+const CAMPOS_PERMANENCIA = { chave: "chave", rotulo: "rotulo" };
 
 export async function listarPermanenciaAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
@@ -591,17 +592,21 @@ export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
     p_screen_key: screenKey,
     p_screen_label: screenLabel || screenKey,
   });
-  if (!error) return data;
-  avisar("page stay iniciar", error);
-  return null;
+  if (error) {
+    avisar("page stay iniciar", error);
+    return null;
+  }
+  return data;
 }
 
 export async function encerrarPageStay(stayId) {
   if (!supabase || !stayId) return false;
   const { data, error } = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
-  if (!error) return !!data;
-  avisar("page stay encerrar", error);
-  return false;
+  if (error) {
+    avisar("page stay encerrar", error);
+    return false;
+  }
+  return !!data;
 }
 
 // ── Tempo real ──────────────────────────────────────────────────
@@ -614,7 +619,8 @@ export function escutarSessaoPropria(sessionId, onClosed) {
   if (!supabase || !sessionId || typeof onClosed !== "function") return () => {};
   const filtro = { event: "UPDATE", schema: "public", table: "tab_user_sessions", filter: `id=eq.${sessionId}` };
   const aoMudar = (payload) => {
-    if (payload?.new?.status === "closed") onClosed(payload.new);
+    const nova = payload?.new;
+    if (nova?.status === "closed") onClosed(nova);
   };
   const canal = supabase
     .channel(`ch_sessao_propria_${sufixoAleatorio()}`)

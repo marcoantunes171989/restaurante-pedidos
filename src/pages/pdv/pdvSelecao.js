@@ -42,28 +42,36 @@ export function acoesDeSelecao({
   setFormaSelecionada, setAvisoCliente, setCupomStatusUi, setSelecionadaKey, setMesaLivreSel, setBufferEntrada,
   setModal, setPainelMobile, setDeliveryMultiAtivo, setDeliveryIdsSel,
 }) {
+  /** Desliga o "Pagar vários" e esquece as entregas marcadas. */
   function sairDeVarios() {
-    setDeliveryMultiAtivo(false);
     setDeliveryIdsSel([]);
+    setDeliveryMultiAtivo(false);
+  }
+
+  /** Forma, aviso do cliente e mensagem do cupom pertenciam à conta anterior. */
+  function limparEstadoDaContaAnterior() {
+    setCupomStatusUi({ status: "vazio" });
+    setAvisoCliente(null);
+    setFormaSelecionada(null);
   }
 
   /** Troca o que está em foco (conta, mesa livre ou nada) e mostra a coluna da conta no celular. */
   function focar(chave, mesaLivre = null) {
+    zerarFoco(chave, mesaLivre);
+    setPainelMobile("conta");
+  }
+
+  /** Muda o foco e limpa o que foi digitado, sem mexer no painel do celular. */
+  function zerarFoco(chave, mesaLivre = null) {
     setSelecionadaKey(chave);
     setMesaLivreSel(mesaLivre);
     setBufferEntrada("");
-    setPainelMobile("conta");
   }
 
   /** `manterCanal`: quem escolhe pela lista não desfaz o "Pagar vários" ao abrir uma conta do salão. */
   function selecionarConta(conta, { manterCanal = false } = {}) {
     if (!conta) return;
-    if (conta.key !== selecionadaKey) {
-      // Forma, aviso do cliente e mensagem do cupom são da conta anterior.
-      setFormaSelecionada(null);
-      setAvisoCliente(null);
-      setCupomStatusUi({ status: "vazio" });
-    }
+    if (conta.key !== selecionadaKey) limparEstadoDaContaAnterior();
     if (!manterCanal && !conta.externo) sairDeVarios();
     setModal(null);
     focar(conta.key);
@@ -83,9 +91,7 @@ export function acoesDeSelecao({
       const jaAberta = entregaJaAberta(contaSelSimples, orders);
       setDeliveryMultiAtivo(true);
       setDeliveryIdsSel(jaAberta ? [jaAberta] : []);
-      setSelecionadaKey(null);
-      setMesaLivreSel(null);
-      setBufferEntrada("");
+      zerarFoco(null);
       return;
     }
     // Ao desligar, abre a conta da primeira entrega que estava marcada.

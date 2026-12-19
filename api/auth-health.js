@@ -67,8 +67,8 @@ async function operadorAdmin(req) {
   const token = tokenDoBearer(req);
   // O apikey só precisa ser válido (quem identifica o usuário é o Bearer); a chave de
   // serviço evita depender da chave anônima no ambiente da função.
-  const apikey = serviceKey() || anonKey();
   const url = supabaseUrl();
+  const apikey = serviceKey() || anonKey();
   if (!token || !apikey || !url) return false;
   try {
     const sessao = await lerJson(`${url}/auth/v1/user`, { apikey, authorization: `Bearer ${token}` });
@@ -112,16 +112,15 @@ function adminApiReachable() {
 function databaseRpcReachable() {
   // Chama app_validar_login com uma credencial que não existe: a RPC está alcançável se
   // o HTTP vier ok (com {ok:false}). Se crypt ou search_path estiverem quebrados, dá 500.
-  const url = supabaseUrl();
   const chave = serviceKey() || anonKey();
+  const url = supabaseUrl();
   if (!url || !chave) return false;
   const credencialInexistente = { p_email: "health-check@invalido.local", p_senha: "x-health-check-x" };
   return sondar(async () => {
     const resposta = await fetch(`${url}/rest/v1/rpc/app_validar_login`, {
       method: "POST",
       headers: {
-        apikey: chave,
-        authorization: `Bearer ${chave}`,
+        ...{ apikey: chave, authorization: `Bearer ${chave}` },
         "content-type": "application/json",
         accept: "application/json",
       },
@@ -132,7 +131,7 @@ function databaseRpcReachable() {
 }
 
 function responderPreflight(res) {
-  res.statusCode = 204;
+  Object.assign(res, { statusCode: 204 });
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");

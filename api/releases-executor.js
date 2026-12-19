@@ -40,8 +40,8 @@ const RESPONSE_HEADERS = [
 ];
 
 function json(res, status, body) {
-  res.statusCode = status;
-  RESPONSE_HEADERS.forEach(([name, value]) => res.setHeader(name, value));
+  Object.assign(res, { statusCode: status });
+  for (const [name, value] of RESPONSE_HEADERS) res.setHeader(name, value);
   res.end(JSON.stringify(body));
 }
 
@@ -86,8 +86,7 @@ async function persistDispatched(release, execResult) {
     github_run_url: execResult.githubRunUrl || null,
   };
   const transitioned = await transitionRelease(release.id, {
-    fromStatuses: ["VALIDATING"],
-    status: "DISPATCHED",
+    ...{ fromStatuses: ["VALIDATING"], status: "DISPATCHED" },
     extra: githubRun,
     event: {
       statusFrom: "VALIDATING",
@@ -188,11 +187,8 @@ async function runExecutorCycle(res) {
   // nos dois caminhos, é o ciclo de status da release (reconcileReleaseGithub).
   await ligarManutencaoProd();
 
-  const execResult = await executeReleaseCandidate({
-    requestedTargetSha: release.target_sha,
-    releaseId: release.id,
-    idempotent: true,
-  });
+  const pedidoDeDisparo = { requestedTargetSha: release.target_sha, releaseId: release.id, idempotent: true };
+  const execResult = await executeReleaseCandidate(pedidoDeDisparo);
 
   const outcome = await handleExecutionResult(release, execResult);
   return json(res, 200, { ok: true, releaseId: release.id, ...outcome });
@@ -203,6 +199,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", ALLOWED_METHODS);
     return json(res, 405, { error: "method_not_allowed" });
   }
+
 
   const auth = checkAuth(req);
   if (auth.status !== 200) return json(res, auth.status, { ok: false, error: auth.error });

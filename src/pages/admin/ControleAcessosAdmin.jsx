@@ -7,11 +7,7 @@ import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import DetalheSessao from "../../components/admin/acessos/DetalheSessao.jsx";
 import { ListaBloqueados, ListaEventos, ListaPermanencia, ListaSessoes } from "../../components/admin/acessos/ListasAcessos.jsx";
 import * as acessosApi from "../../lib/accessControl/api.js";
-import {
-  rotuloEventoAcesso,
-  ACCESS_ALERT_TYPES as TIPOS_DE_ALERTA,
-  ACCESS_SECURITY_TYPES as TIPOS_DE_SEGURANCA,
-} from "../../lib/accessControl/constants.js";
+import { ACCESS_ALERT_TYPES as TIPOS_DE_ALERTA, ACCESS_SECURITY_TYPES as TIPOS_DE_SEGURANCA, rotuloEventoAcesso } from "../../lib/accessControl/constants.js";
 import { formatarDuracao, formatarDataHora } from "../../lib/accessControl/sessionDuration.js";
 import { rotuloDispositivo } from "../../lib/accessControl/deviceInfo.js";
 import * as exportacao from "../../lib/accessControl/export.js";
@@ -26,13 +22,15 @@ const LIMITE_EXPORTACAO = 500;
 const MOTIVO_PADRAO = "Bloqueado pelo administrador";
 const SEM_CONTEUDO = { eventos: [], pageStays: [] };
 
-const ABAS = [
-  { id: "online", label: "Online" },
-  { id: "historico", label: "Histórico" },
-  { id: "permanencia", label: "Permanência" },
-  { id: "bloqueados", label: "Bloqueados" },
-  { id: "seguranca", label: "Segurança" },
-];
+const comoOpcoes = (pares) => pares.map(([id, label]) => ({ id, label }));
+
+const ABAS = comoOpcoes([
+  ["online", "Online"],
+  ["historico", "Histórico"],
+  ["permanencia", "Permanência"],
+  ["bloqueados", "Bloqueados"],
+  ["seguranca", "Segurança"],
+]);
 const OPCOES_STATUS = [
   { id: "todos", label: "Todos" },
   { id: "online", label: "Online" },
@@ -64,8 +62,9 @@ const FALTA_NO_BANCO = /function .* does not exist/i;
 // Texto de erro para a tela. Com `semFuncao`, a falta de função no banco diz qual migration aplicar.
 function textoDoErro(e, { semFuncao, padrao }) {
   if (!semFuncao) return e?.message || padrao;
-  const msg = e?.message || String(e);
-  return FALTA_NO_BANCO.test(msg) ? semFuncao : msg || padrao;
+  const textoBruto = e?.message || String(e);
+  if (FALTA_NO_BANCO.test(textoBruto)) return semFuncao;
+  return textoBruto || padrao;
 }
 
 // Busca uma página da visão escolhida. `janela` = { limit, offset }.
@@ -78,7 +77,7 @@ function consultarVisao(aba, f, janela) {
   }
   const historico = aba === "historico";
   return acessosApi.listarSessoesAcesso({
-    modo: aba === "online" ? "online" : "historico",
+    modo: historico || aba !== "online" ? "historico" : "online",
     busca: f.busca || null,
     status: f.status || null,
     lojaId: f.lojaId,
@@ -91,20 +90,21 @@ function consultarVisao(aba, f, janela) {
 
 const escaparHtml = (texto) => texto.replace(/</g, "&lt;");
 
+const ESTILO_IMPRESSAO_PERMANENCIA = [
+  "@page{size:A4 landscape;margin:12mm}",
+  "body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}",
+  "table{width:100%;border-collapse:collapse;font-size:11px}",
+  "th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}",
+  "td{padding:7px 8px;border-bottom:1px solid #F3F4F6}",
+].join("");
+
 // Página de impressão da permanência (a exportação de Excel desta visão ainda não existe).
 function htmlPermanencia(dados, { empresa, agrupar }) {
   const cabecalho = ["Item", "Tempo", "Visitas", "Usuários", "Detalhe"].map((h) => `<th>${h}</th>`).join("");
-  const linhas = dados.map((r) => `<tr>
-    <td>${escaparHtml(r.rotulo || "—")}</td>
-    <td>${formatarDuracao(r.tempoMs)}</td>
-    <td>${r.visitas}</td>
-    <td>${r.usuarios}</td>
-    <td>${escaparHtml(r.detalhe || "—")}</td>
-  </tr>`).join("");
+  const celulasDe = (r) => [escaparHtml(r.rotulo || "—"), formatarDuracao(r.tempoMs), r.visitas, r.usuarios, escaparHtml(r.detalhe || "—")];
+  const linhas = dados.map((r) => `<tr>${celulasDe(r).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência</title>
-    <style>@page{size:A4 landscape;margin:12mm}body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}
-    table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}
-    td{padding:7px 8px;border-bottom:1px solid #F3F4F6}</style></head><body>
+    <style>${ESTILO_IMPRESSAO_PERMANENCIA}</style></head><body>
     <h1>Permanência de acesso — ${escaparHtml(empresa)}</h1>
     <p>Agrupado por ${agrupar} · ${dados.length} item(ns)</p>
     <table><thead><tr>${cabecalho}</tr></thead><tbody>${linhas}</tbody></table>
@@ -224,10 +224,8 @@ const CLASSE_AVISO = "mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rg
 
 // Alertas do painel: as últimas 24 horas até agora.
 function janelaAlertas() {
-  return {
-    desde: new Date(Date.now() - UM_DIA_MS).toISOString(),
-    ate: new Date().toISOString(),
-  };
+  const fim = Date.now();
+  return { desde: new Date(fim - UM_DIA_MS).toISOString(), ate: new Date(fim).toISOString() };
 }
 
 // A visão "Bloqueados" vem de outra consulta; as demais passam por `consultarVisao`.
@@ -239,10 +237,11 @@ function consultarPrincipal(aba, f, janela) {
 // Abre a janela de impressão com o HTML pronto; devolve false se o navegador bloqueou o pop-up.
 function abrirJanelaDeImpressao(html) {
   const janela = window.open("", "_blank", "width=1100,height=800");
-  if (!janela) return false;
-  janela.document.write(html);
-  janela.document.close();
-  return true;
+  if (janela) {
+    janela.document.write(html);
+    janela.document.close();
+  }
+  return Boolean(janela);
 }
 
 // Empresa mostrada no seletor: a do contexto, senão a do foco, senão "todas".
@@ -257,13 +256,20 @@ const semTodos = (id) => (id === "todos" ? "" : id);
 // Mensagem que some sozinha depois de `ms`.
 function useAviso(ms) {
   const [aviso, setAviso] = useState("");
-  useEffect(() => {
+  useEffect(function apagarAvisoDepoisDeUmTempo() {
     if (aviso === "") return undefined;
-    const apagarAviso = () => setAviso("");
-    const temporizador = setTimeout(apagarAviso, ms);
+    const temporizador = setTimeout(() => setAviso(""), ms);
     return () => clearTimeout(temporizador);
   }, [aviso, ms]);
   return [aviso, setAviso];
+}
+
+async function buscarConteudoDaSessao(sessionId) {
+  const [{ rows: eventos }, pageStays] = await Promise.all([
+    acessosApi.listarEventosAcesso({ sessionId, limit: 30 }),
+    acessosApi.listarPageStaysSessao(sessionId, 40).catch(() => []),
+  ]);
+  return { eventos, pageStays };
 }
 
 // Sessão aberta no painel lateral, com os eventos e a permanência dela.
@@ -281,16 +287,8 @@ function useSessaoAberta() {
     ultimaAbertaRef.current = nova.id;
     setSessao(nova);
     // Se a pessoa já abriu outra sessão enquanto isto carregava, a resposta velha é descartada.
-    const continuaAberta = () => ultimaAbertaRef.current === nova.id;
-    try {
-      const [{ rows: eventos }, pageStays] = await Promise.all([
-        acessosApi.listarEventosAcesso({ sessionId: nova.id, limit: 30 }),
-        acessosApi.listarPageStaysSessao(nova.id, 40).catch(() => []),
-      ]);
-      if (continuaAberta()) setConteudo({ eventos, pageStays });
-    } catch {
-      if (continuaAberta()) setConteudo(SEM_CONTEUDO);
-    }
+    const resposta = await buscarConteudoDaSessao(nova.id).catch(() => SEM_CONTEUDO);
+    if (ultimaAbertaRef.current === nova.id) setConteudo(resposta);
   }, []);
 
   return { sessao, conteudo, abrir, fechar };
@@ -298,7 +296,7 @@ function useSessaoAberta() {
 
 // Volta para a primeira página sempre que a `chave` (filtros, visão, empresa) muda.
 function usePrimeiraPaginaAoMudar(chave, irParaPrimeira) {
-  useEffect(() => {
+  useEffect(function voltarAoInicio() {
     const agendado = window.setTimeout(irParaPrimeira, 0);
     return () => clearTimeout(agendado);
   }, [chave, irParaPrimeira]);
@@ -456,8 +454,8 @@ function useSelecaoAcessos() {
 // `silencioso` (tempo real, depois de ações) não mostra "Carregando…" nem apaga a lista em falha.
 // Ao trocar a empresa em foco, descarta os dados da anterior e avisa `aoTrocarEmpresa`.
 function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarEmpresa }) {
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [mensagemErro, setMensagemErro] = useState("");
   const [lista, setLista] = useState(LISTA_VAZIA);
   const [metricas, setMetricas] = useState(METRICAS_ZERADAS);
   const [alertas, setAlertas] = useState([]);
@@ -474,16 +472,15 @@ function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarE
   }, [lojaInfoId, aoTrocarEmpresa]);
 
   // Uma carga completa: a lista da visão, depois os indicadores e por fim os alertas das últimas 24h.
-  const carregar = useCallback(async ({ silencioso = false } = {}) => {
-    const numeroDaCarga = cargaRef.current + 1;
-    cargaRef.current = numeroDaCarga;
+  const carregar = useCallback(async (opcoes = {}) => {
+    const numeroDaCarga = ++cargaRef.current;
     const ehAMaisRecente = () => numeroDaCarga === cargaRef.current;
-    const mostrarProgresso = !silencioso;
+    const mostrarProgresso = !(opcoes.silencioso ?? false);
     if (mostrarProgresso) {
-      setLoading(true);
-      setErro("");
+      setCarregando(true);
+      setMensagemErro("");
     }
-    try {
+    const buscarTudo = async () => {
       const daVisao = await consultarPrincipal(aba, filtros, { limit: pageSize, offset: pagina * pageSize });
       if (!ehAMaisRecente()) return;
       setLista({ rows: daVisao.rows, total: daVisao.total });
@@ -501,25 +498,27 @@ function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarE
       });
       if (!ehAMaisRecente()) return;
       setAlertas(eventosDeAlerta);
-    } catch (falha) {
+    };
+    const tratarFalha = (falha) => {
       if (!ehAMaisRecente()) return;
       const texto = falha?.message || String(falha);
-      if (MODULO_INDISPONIVEL.test(texto)) setErro(TEXTO_MODULO_INDISPONIVEL);
-      else if (mostrarProgresso) setErro(texto || "Falha ao carregar sessões.");
+      if (MODULO_INDISPONIVEL.test(texto)) setMensagemErro(TEXTO_MODULO_INDISPONIVEL);
+      else if (mostrarProgresso) setMensagemErro(texto || "Falha ao carregar sessões.");
       if (mostrarProgresso) {
         setLista(LISTA_VAZIA);
         setAlertas([]);
       }
-    } finally {
-      if (ehAMaisRecente()) setLoading(false);
-    }
+    };
+    await buscarTudo().catch(tratarFalha).finally(() => {
+      if (ehAMaisRecente()) setCarregando(false);
+    });
   }, [aba, filtros, pagina, pageSize]);
 
   // Carregar é buscar dados fora do React: mudou o filtro, a visão ou a página, busca de novo.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carregar liga e desliga o "Carregando…" desta busca
   useEffect(() => { void carregar(); }, [carregar]);
 
-  return { loading, erro, setErro, lista, metricas, alertas, carregar };
+  return { carregando, erro: mensagemErro, setErro: setMensagemErro, lista, metricas, alertas, carregar };
 }
 
 // Avisos de sucesso e textos de falha das ações (o que a pessoa lê na tela).
@@ -540,26 +539,22 @@ const ERRO_PERMITIR_POPUP = "Permita pop-ups para gerar o PDF / impressão.";
 // Ações que mexem no banco (encerrar, bloquear, excluir). Cada uma recarrega a tela em silêncio
 // no fim e mostra no `erro` o que deu errado, dizendo qual migration falta quando for o caso.
 function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAviso, irParaBloqueados }) {
-  const [encerrando, setEncerrando] = useState(false);
-  const [excluindo, setExcluindo] = useState(false);
-  const [bloqueando, setBloqueando] = useState(false);
+  const [ocupacao, setOcupacao] = useState({ encerrando: false, excluindo: false, bloqueando: false });
+  const { encerrando, excluindo, bloqueando } = ocupacao;
+  const ligarOcupacao = (chave, ligado) => setOcupacao((atual) => ({ ...atual, [chave]: ligado }));
 
-  // Liga o indicador `marcarOcupado` enquanto a ação roda; se falhar, mostra o erro traduzido.
-  async function rodar(marcarOcupado, acao, textosDeErro) {
-    marcarOcupado(true);
-    try {
-      await acao();
-    } catch (falha) {
-      setErro(textoDoErro(falha, textosDeErro));
-    } finally {
-      marcarOcupado(false);
-    }
+  // Liga o indicador `chave` enquanto a ação roda; se falhar, mostra o erro traduzido.
+  async function rodar(chave, acao, textosDeErro) {
+    ligarOcupacao(chave, true);
+    await acao()
+      .catch((falha) => setErro(textoDoErro(falha, textosDeErro)))
+      .finally(() => ligarOcupacao(chave, false));
   }
 
   async function encerrar() {
     if (!sessaoAberta?.id) return;
     const falhas = { semFuncao: "Para encerrar remotamente, aplique a migration 099 no Supabase.", padrao: "Não foi possível encerrar a sessão." };
-    await rodar(setEncerrando, async () => {
+    await rodar("encerrando", async () => {
       await acessosApi.encerrarSessaoRemota(sessaoAberta.id);
       setAviso(AVISO_ACAO.encerrada);
       fecharSessao();
@@ -568,12 +563,9 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
   }
 
   async function bloquear(motivo) {
-    if (!sessaoAberta?.deviceId) {
-      setErro(ERRO_SEM_APARELHO);
-      return;
-    }
+    if (!sessaoAberta?.deviceId) return setErro(ERRO_SEM_APARELHO);
     const falhas = { semFuncao: "Para bloquear dispositivos, aplique a migration 101 no Supabase.", padrao: "Não foi possível bloquear o dispositivo." };
-    await rodar(setBloqueando, async () => {
+    await rodar("bloqueando", async () => {
       const { deviceId, id: sessionId, userId, lojaId, os, browser, ipAddress: ip } = sessaoAberta;
       await acessosApi.bloquearDispositivoAcesso({
         deviceId,
@@ -595,21 +587,21 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
 
   async function desbloquear(dispositivo) {
     if (!dispositivo?.id) return;
-    await rodar(setBloqueando, async () => {
+    await rodar("bloqueando", async () => {
       await acessosApi.desbloquearDispositivoAcesso(dispositivo.id);
       setAviso(AVISO_ACAO.desbloqueado);
       await recarregar();
     }, { padrao: "Falha ao desbloquear." });
   }
 
-  async function excluirSessao(sessao, { fecharDrawer = false } = {}) {
+  async function excluirSessao(sessao, opcoes = {}) {
     if (!sessao?.id) return;
     const falhas = { semFuncao: "Para excluir, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir." };
-    await rodar(setExcluindo, async () => {
+    await rodar("excluindo", async () => {
       await acessosApi.excluirSessaoAcesso(sessao.id);
       setAviso(AVISO_ACAO.sessaoExcluida);
       const eraAAberta = sessaoAberta?.id === sessao.id;
-      if (fecharDrawer || eraAAberta) fecharSessao();
+      if (opcoes.fecharDrawer || eraAAberta) fecharSessao();
       await recarregar();
     }, falhas);
   }
@@ -617,7 +609,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
   async function excluirEvento(evento) {
     if (!evento?.id) return;
     const falhas = { semFuncao: "Para excluir eventos, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir o evento." };
-    await rodar(setExcluindo, async () => {
+    await rodar("excluindo", async () => {
       await acessosApi.excluirEventoAcesso(evento.id);
       setAviso(AVISO_ACAO.eventoExcluido);
       await recarregar();
@@ -635,55 +627,38 @@ function useExportacao({ aba, filtros, nomeEmpresa, agrupar, setAviso, setErro }
   };
 
   async function exportarExcel() {
-    try {
-      if (aba === "permanencia") {
-        setAviso(AVISO_ACAO.permanenciaSoPdf);
-        return;
-      }
-      const dados = await buscarDados();
-      if (aba === "seguranca") exportacao.exportarEventosExcel(dados);
-      else exportacao.exportarSessoesExcel(dados, { aba });
-      setAviso(AVISO_ACAO.csvGerado);
-    } catch (falha) {
-      setErro(textoDoErro(falha, { padrao: "Falha ao exportar." }));
-    }
+    if (aba === "permanencia") return setAviso(AVISO_ACAO.permanenciaSoPdf);
+    await buscarDados()
+      .then((dados) => {
+        if (aba === "seguranca") exportacao.exportarEventosExcel(dados);
+        else exportacao.exportarSessoesExcel(dados, { aba });
+        setAviso(AVISO_ACAO.csvGerado);
+      })
+      .catch((falha) => setErro(textoDoErro(falha, { padrao: "Falha ao exportar." })));
   }
 
   async function exportarPdf() {
-    try {
-      const dados = await buscarDados();
-      const empresa = nomeEmpresa || "Pedido Prime";
-      let janelaAbriu;
-      if (aba === "permanencia") {
-        janelaAbriu = abrirJanelaDeImpressao(htmlPermanencia(dados, { empresa, agrupar }));
-        if (!janelaAbriu) setErro(ERRO_PERMITIR_POPUP_PERMANENCIA);
-      } else {
-        janelaAbriu = aba === "seguranca"
-          ? exportacao.exportarEventosPdf(dados, { empresa })
-          : exportacao.exportarSessoesPdf(dados, { aba, empresa });
-        if (!janelaAbriu) setErro(ERRO_PERMITIR_POPUP);
-      }
-      if (janelaAbriu) setAviso(AVISO_ACAO.janelaDeImpressao);
-    } catch (falha) {
-      setErro(textoDoErro(falha, { padrao: "Falha ao gerar PDF." }));
-    }
+    const empresa = nomeEmpresa || "Pedido Prime";
+    const imprimir = (dados) => {
+      if (aba === "permanencia") return abrirJanelaDeImpressao(htmlPermanencia(dados, { empresa, agrupar }));
+      if (aba === "seguranca") return exportacao.exportarEventosPdf(dados, { empresa });
+      return exportacao.exportarSessoesPdf(dados, { aba, empresa });
+    };
+    await buscarDados()
+      .then((dados) => {
+        if (imprimir(dados)) return setAviso(AVISO_ACAO.janelaDeImpressao);
+        setErro(aba === "permanencia" ? ERRO_PERMITIR_POPUP_PERMANENCIA : ERRO_PERMITIR_POPUP);
+      })
+      .catch((falha) => setErro(textoDoErro(falha, { padrao: "Falha ao gerar PDF." })));
   }
 
   return { exportarExcel, exportarPdf };
 }
 
-/**
- * Administração → Controle de Acessos
- * Fonte da verdade da loja: "Empresa em foco" (sidebar). Trocar a empresa
- * recarrega sessões/usuários/dispositivos e reinscreve o realtime da loja.
- */
-export default function ControleAcessosAdmin({
-  lojaInfo = null,
-  lojas = [],
-  isSuperAdmin = false,
-  lojaContexto = null,
-  onLojaContextoChange = null,
-}) {
+// Tela Administração > Controle de Acessos. A empresa vem do foco da barra lateral:
+// ao trocá-la, sessões, aparelhos e a escuta em tempo real passam para a nova loja.
+export default function ControleAcessosAdmin(propriedades) {
+  const { lojaInfo = null, lojas = [], isSuperAdmin = false, lojaContexto = null, onLojaContextoChange = null } = propriedades;
   const [selecao, mudar, limparFiltros] = useSelecaoAcessos();
   const { aba, agrupar, periodo, ini, fim, busca, status, aparelho, pageSize } = selecao;
   const [pagina, setPagina] = useState(0);
@@ -697,8 +672,8 @@ export default function ControleAcessosAdmin({
   const { sessao: sessaoAberta, conteudo: conteudoDaSessao, abrir: abrirSessao, fechar: fecharSessao } = useSessaoAberta();
 
   const range = useMemo(() => rangePeriodo(periodo, ini, fim), [periodo, ini, fim]);
-  // Sempre a empresa em foco (sidebar). Sem foco = todas as empresas.
-  const lojaIdEfetiva = lojaInfo?.id != null ? Number(lojaInfo.id) : null;
+  // Sem empresa em foco, valem todas as empresas.
+  const lojaIdEfetiva = lojaInfo?.id == null ? null : Number(lojaInfo.id);
   const nomeEmpresaFoco = lojaInfo?.nome || (isSuperAdmin ? "Todas as empresas" : "Empresa");
 
   // O que as consultas precisam saber dos filtros da tela.
@@ -714,13 +689,13 @@ export default function ControleAcessosAdmin({
 
   // Contexto novo ao trocar a empresa: página, sessão aberta e "ao vivo" voltam ao começo.
   const aoTrocarEmpresa = useCallback(() => {
-    setContextoIniciadoEm(Date.now());
-    setPagina(0);
     fecharSessao();
     setAoVivo(false);
+    setPagina(0);
+    setContextoIniciadoEm(Date.now());
   }, [fecharSessao]);
 
-  const { loading, erro, setErro, lista, metricas, alertas, carregar } = useCargaAcessos({
+  const { carregando, erro, setErro, lista, metricas, alertas, carregar } = useCargaAcessos({
     aba, filtros, pagina, pageSize, lojaInfoId: lojaInfo?.id, aoTrocarEmpresa,
   });
 
@@ -799,7 +774,7 @@ export default function ControleAcessosAdmin({
 
         <div className="mt-3">
           <CorpoDaLista
-            carregando={loading}
+            carregando={carregando}
             vazio={lista.rows.length === 0}
             nomeEmpresa={nomeEmpresaFoco}
             aba={aba}

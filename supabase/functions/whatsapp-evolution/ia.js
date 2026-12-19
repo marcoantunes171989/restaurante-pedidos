@@ -202,14 +202,20 @@ export function montarContextoTurno({
   nomeTratamento, origemNome, perguntarNome = false, cliente = null, primeiraConversa = false, linkEnviadoRecente = false, audio = false,
   link = "", situacaoLink = null, memoria = "", vocabulario = "", sugestoes = "", localizacao = "",
 }) {
-  const dataCurta = (d) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
-  const textoLink = !link ? "" : [
-    `Link do cardápio desta conversa: ${link}`,
-    situacaoLink?.situacao === "aberto" ? `O cliente JÁ ABRIU o cardápio pelo link (${dataCurta(situacaoLink.desde)}): não ofereça de novo, a menos que ele peça.`
-      : situacaoLink?.situacao === "nao_aberto" ? `O cliente recebeu o link em ${dataCurta(situacaoLink.desde)} e ainda NÃO abriu: se houver contexto, ofereça de novo de um jeito diferente (ou só pergunte se ele quer ver), no máximo uma vez.`
-        : situacaoLink?.situacao === "recente" || linkEnviadoRecente ? "O link foi enviado há pouco: não envie de novo, a menos que o cliente peça."
-          : "O cliente ainda não recebeu o link do cardápio: ofereça só se houver um motivo real na conversa.",
-  ].join("\n");
+  const FORMATO_DATA_CURTA = { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
+  const dataCurta = (d) => (d ? new Date(d).toLocaleString("pt-BR", FORMATO_DATA_CURTA) : "");
+  const orientacaoDoLink = () => {
+    const estado = situacaoLink?.situacao;
+    if (estado === "aberto") {
+      return `O cliente JÁ ABRIU o cardápio pelo link (${dataCurta(situacaoLink.desde)}): não ofereça de novo, a menos que ele peça.`;
+    }
+    if (estado === "nao_aberto") {
+      return `O cliente recebeu o link em ${dataCurta(situacaoLink.desde)} e ainda NÃO abriu: se houver contexto, ofereça de novo de um jeito diferente (ou só pergunte se ele quer ver), no máximo uma vez.`;
+    }
+    if (estado === "recente" || linkEnviadoRecente) return "O link foi enviado há pouco: não envie de novo, a menos que o cliente peça.";
+    return "O cliente ainda não recebeu o link do cardápio: ofereça só se houver um motivo real na conversa.";
+  };
+  const textoLink = link ? [`Link do cardápio desta conversa: ${link}`, orientacaoDoLink()].join("\n") : "";
   const quando = agora.toLocaleString("pt-BR", { timeZone: fuso, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const ultimos = Array.isArray(cliente?.ultimo_pedido_itens) ? cliente.ultimo_pedido_itens.slice(0, 6).join(", ") : "";
   return [

@@ -5,9 +5,9 @@
 //  no Admin) e deixa o Supabase Auth com a mesma senha, para o signIn do
 //  front funcionar.
 //
-//  Fluxo do app:
+//  Passos no app:
 //    1) POST /api/login-banco { email, senha }
-//    2) o front chama supabase.auth.signInWithPassword
+//    2) depois disso o front chama supabase.auth.signInWithPassword
 //
 //  Precisa de SUPABASE_SERVICE_ROLE_KEY na Vercel (Production e Preview).
 // ═══════════════════════════════════════════════════
@@ -30,7 +30,7 @@ const CABECALHOS_DA_RESPOSTA = [
 ];
 
 function enviarJson(res, status, corpo) {
-  res.statusCode = status;
+  Object.assign(res, { statusCode: status });
   for (const [nome, valor] of CABECALHOS_DA_RESPOSTA) res.setHeader(nome, valor);
   res.end(JSON.stringify(corpo));
 }
@@ -125,12 +125,10 @@ async function buscarContaAuthPorEmail(email) {
   const procurado = String(email || "").trim().toLowerCase();
   if (!procurado) return null;
   // Primeiro o filtro direto do GoTrue; se falhar, percorre a lista inteira.
-  try {
-    const dados = await chamarAuthAdmin(`/admin/users?email=${encodeURIComponent(procurado)}`);
-    const candidatas = dados?.users || (dados?.id ? [dados] : []);
-    const encontrada = candidatas.find(contaComEmail(procurado));
-    if (encontrada) return encontrada;
-  } catch { /* segue para a busca paginada */ }
+  const porFiltro = await chamarAuthAdmin(`/admin/users?email=${encodeURIComponent(procurado)}`)
+    .then((dados) => (dados?.users || (dados?.id ? [dados] : [])).find(contaComEmail(procurado)))
+    .catch(() => undefined); // segue para a busca paginada
+  if (porFiltro) return porFiltro;
   for (let pagina = 1; pagina <= LIMITE_PAGINAS_AUTH; pagina += 1) {
     const dados = await chamarAuthAdmin(`/admin/users?page=${pagina}&per_page=${ITENS_POR_PAGINA_AUTH}`);
     const contas = dados?.users || [];
@@ -170,13 +168,10 @@ async function buscarOuCriarContaAuth(email, senha, metadados) {
 async function alinharContaAuth(email, senha, metadados) {
   const conta = await buscarOuCriarContaAuth(email, senha, metadados);
   if (!conta?.id) throw new Error("Conta Auth não pôde ser criada/localizada.");
+  const user_metadata = { ...(conta.user_metadata || {}), ...metadados };
   await chamarAuthAdmin(`/admin/users/${conta.id}`, {
     method: "PUT",
-    body: {
-      password: senha,
-      email_confirm: true,
-      user_metadata: { ...(conta.user_metadata || {}), ...metadados },
-    },
+    body: { password: senha, email_confirm: true, user_metadata },
   });
   return conta.id;
 }
@@ -192,11 +187,15 @@ function classificarFalhaDoAuth(erro) {
 
 // ── entrada ──────────────────────────────────────────────────
 
+const CABECALHOS_DO_PREFLIGHT = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function responderPreflight(res) {
-  res.statusCode = 204;
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "content-type");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  Object.assign(res, { statusCode: 204 });
+  for (const [nome, valor] of Object.entries(CABECALHOS_DO_PREFLIGHT)) res.setHeader(nome, valor);
   return res.end();
 }
 
@@ -213,19 +212,16 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return enviarJson(res, 405, { error: "Método não permitido." });
 
   if (!chaveServico() || !urlSupabase()) {
-    return enviarJson(res, 503, {
-      error: "Configuração do Supabase ausente na Vercel.",
-      code: "SERVICE_ROLE_MISSING",
-    });
+    const configuracaoAusente = { error: "Configuração do Supabase ausente na Vercel.", code: "SERVICE_ROLE_MISSING" };
+    return enviarJson(res, 503, configuracaoAusente);
   }
 
   const corpo = lerCorpo(req);
   const email = String(corpo.email || "").trim().toLowerCase();
   const senha = corpo.senha != null ? String(corpo.senha) : "";
 
-  if (!email || !email.includes("@") || !senha) {
-    return enviarJson(res, 400, { error: "Informe e-mail e senha.", code: "INVALID_INPUT" });
-  }
+  const entradaIncompleta = email === "" || !email.includes("@") || senha === "";
+  if (entradaIncompleta) return enviarJson(res, 400, { error: "Informe e-mail e senha.", code: "INVALID_INPUT" });
   if (senha.length < TAMANHO_MINIMO_SENHA) return negarCredenciais(res);
 
   try {
@@ -243,10 +239,8 @@ export default async function handler(req, res) {
     }
     if (!validacao.ok) {
       if (validacao.code === "INACTIVE") {
-        return enviarJson(res, 403, {
-          error: "Usuário inativo, entre em contato com o administrador do sistema.",
-          code: "INACTIVE",
-        });
+        const mensagemInativo = "Usuário inativo, entre em contato com o administrador do sistema.";
+        return enviarJson(res, 403, { error: mensagemInativo, code: "INACTIVE" });
       }
       // Resposta genérica: não revela se o e-mail existe.
       return negarCredenciais(res);
@@ -262,10 +256,8 @@ export default async function handler(req, res) {
       const code = classificarFalhaDoAuth(erro);
       // Log sem senha e sem chave.
       console.error(`[login-banco] ${code} ao alinhar Auth:`, String(erro?.message || ""));
-      return enviarJson(res, 503, {
-        error: "Não foi possível concluir a autenticação. Tente novamente em instantes.",
-        code,
-      });
+      const error = "Não foi possível concluir a autenticação. Tente novamente em instantes.";
+      return enviarJson(res, 503, { error, code });
     }
 
     // A senha nunca volta ao cliente: sai do payload.
@@ -280,9 +272,6 @@ export default async function handler(req, res) {
     });
   } catch (erro) {
     console.error("[login-banco]", erro);
-    return enviarJson(res, 500, {
-      error: "Não foi possível validar o acesso no banco.",
-      code: "SERVER_ERROR",
-    });
+    return enviarJson(res, 500, { error: "Não foi possível validar o acesso no banco.", code: "SERVER_ERROR" });
   }
 }

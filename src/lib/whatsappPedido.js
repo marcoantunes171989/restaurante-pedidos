@@ -1,17 +1,15 @@
-import { formatCurrency } from "./formatCurrency.js";
+import { formatCurrency as moeda } from "./formatCurrency.js";
 
-// Número do WhatsApp só com dígitos e com o 55 do Brasil na frente (máximo de
-// 13 dígitos). Sem nenhum dígito, devolve texto vazio.
+// Número do WhatsApp só com dígitos e com o 55 do Brasil na frente (no máximo 13
+// dígitos). Sem nenhum dígito, devolve texto vazio.
 export function normalizarNumeroWhatsApp(numero) {
-  const digitos = String(numero || "").replace(/\D/g, "");
-  if (!digitos) return "";
-  const comPais = digitos.startsWith("55") ? digitos : `55${digitos}`;
+  const apenasDigitos = String(numero || "").replace(/\D/g, "");
+  if (apenasDigitos === "") return "";
+  const comPais = apenasDigitos.startsWith("55") ? apenasDigitos : "55" + apenasDigitos;
   return comPais.slice(0, 13);
 }
 
-export function numeroWhatsAppValido(numero) {
-  return /^55\d{10,11}$/.test(normalizarNumeroWhatsApp(numero));
-}
+export const numeroWhatsAppValido = (numero) => /^55\d{10,11}$/.test(normalizarNumeroWhatsApp(numero));
 
 // Linhas de detalhe de um item: remoções, adicionais, opções e observação.
 function detalhesDoItem(item) {
@@ -42,17 +40,17 @@ export function montarMensagemPedidoWhatsApp({
   const mensagem = [
     saudacao,
     "",
-    `*PEDIDO ${pedidoId || pedido.id || ""}*`,
-    `Cliente: ${pedido.customer || "Cliente"}`,
-    `WhatsApp do cliente: ${pedido.clienteTelefone || "Não informado"}`,
-    `Modalidade: ${modalidade}`,
+    "*PEDIDO " + (pedidoId || pedido.id || "") + "*",
+    "Cliente: " + (pedido.customer || "Cliente"),
+    "WhatsApp do cliente: " + (pedido.clienteTelefone || "Não informado"),
+    "Modalidade: " + modalidade,
   ];
   if (pedido.enderecoEntrega) mensagem.push(`Endereço de entrega: ${pedido.enderecoEntrega}`);
   mensagem.push("", "*ITENS*");
 
   for (const item of pedido.items || []) {
     const subtotal = (Number(item.price) || 0) * (Number(item.quantity) || 0);
-    mensagem.push(`${item.quantity}x ${item.name} — ${formatCurrency(subtotal)}`);
+    mensagem.push(`${item.quantity}x ${item.name} — ${moeda(subtotal)}`);
     for (const detalhe of detalhesDoItem(item)) mensagem.push(`  ${detalhe}`);
   }
 
@@ -64,8 +62,8 @@ export function montarMensagemPedidoWhatsApp({
   // A taxa de entrega (migration 291) já está no total; a linha só mostra de
   // onde veio a diferença.
   mensagem.push("");
-  if (Number(taxaEntrega) > 0) mensagem.push(`Taxa de entrega: ${formatCurrency(Number(taxaEntrega))}`);
-  mensagem.push(`*Total: ${formatCurrency(Number(total) || 0)}*`);
+  if (Number(taxaEntrega) > 0) mensagem.push(`Taxa de entrega: ${moeda(Number(taxaEntrega))}`);
+  mensagem.push(`*Total: ${moeda(Number(total) || 0)}*`);
   if (formaPagamento) {
     mensagem.push(`Pagamento: ${formaPagamento}${momentoPagamento ? ` — ${momentoPagamento}` : ""}`);
   }
@@ -75,6 +73,7 @@ export function montarMensagemPedidoWhatsApp({
 
 export function criarUrlPedidoWhatsApp(numero, dados) {
   const destino = normalizarNumeroWhatsApp(numero);
-  if (!numeroWhatsAppValido(destino)) return "";
-  return `https://wa.me/${destino}?text=${encodeURIComponent(montarMensagemPedidoWhatsApp(dados))}`;
+  if (numeroWhatsAppValido(destino) === false) return "";
+  const texto = encodeURIComponent(montarMensagemPedidoWhatsApp(dados));
+  return "https://wa.me/" + destino + "?text=" + texto;
 }

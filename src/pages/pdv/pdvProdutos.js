@@ -68,17 +68,15 @@ export function acoesDeProduto({
 
   /** Devolve true/false: a pesagem automática precisa saber se o prato entrou. */
   async function incluirProduto(produto, opts = {}) {
-    if (!conta) {
-      notify("error", "Selecione uma conta para incluir o produto.");
+    const avisarEFalhar = (texto) => {
+      notify("error", texto);
       return false;
-    }
+    };
+    if (!conta) return avisarEFalhar("Selecione uma conta para incluir o produto.");
     const comanda = comandaDe(opts);
     const novo = itemDeProduto(produto, opts.quantidade, opts.pesagem);
     return gravando(async () => {
-      if (produtosBloqueados && !comanda) {
-        notify("error", "Informe a comanda do cliente para vincular a nova venda.");
-        return false;
-      }
+      if (produtosBloqueados && !comanda) return avisarEFalhar("Informe a comanda do cliente para vincular a nova venda.");
       const entrou = produtosBloqueados ? await lancarNaComanda(novo, comanda) : await lancarNaConta(novo);
       if (!entrou) return false;
       notify("success", produtosBloqueados ? `${produto.name} vinculado à comanda ${comanda}.` : `${produto.name} incluído na conta.`);

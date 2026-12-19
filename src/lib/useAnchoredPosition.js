@@ -21,31 +21,29 @@ const ESPACO_CONFORTAVEL_ABAIXO_PX = 240;
 const limitarAltura = (espaco) => Math.max(ALTURA_MINIMA_PX, Math.min(ALTURA_MAXIMA_PX, espaco));
 
 // Calcula { top, left, width, maxHeight } para o retângulo do gatilho.
-function posicionarPopover(gatilho, { gap, margin, width }) {
-  const larguraTela = window.innerWidth;
-  const alturaTela = window.innerHeight;
+function posicionarPopover(gatilho, medidas) {
+  const { gap, margin, width } = medidas;
+  const { innerWidth: larguraTela, innerHeight: alturaTela } = window;
   const largura = Math.min(width, larguraTela - margin * 2);
 
   // Alinha a borda direita ao gatilho e, se sair da tela, empurra para dentro.
-  let left = gatilho.right - largura;
-  if (left < margin) left = margin;
-  if (left + largura > larguraTela - margin) left = larguraTela - margin - largura;
+  const esquerdaIdeal = Math.max(gatilho.right - largura, margin);
+  const left = esquerdaIdeal + largura > larguraTela - margin ? larguraTela - margin - largura : esquerdaIdeal;
 
   const espacoAbaixo = alturaTela - gatilho.bottom - gap - margin;
   const espacoAcima = gatilho.top - gap - margin;
-  const abreParaBaixo = espacoAbaixo >= ESPACO_CONFORTAVEL_ABAIXO_PX || espacoAbaixo >= espacoAcima;
-
-  if (abreParaBaixo) {
+  if (espacoAbaixo >= ESPACO_CONFORTAVEL_ABAIXO_PX || espacoAbaixo >= espacoAcima) {
     return { top: gatilho.bottom + gap, left, width: largura, maxHeight: limitarAltura(espacoAbaixo) };
   }
   const maxHeight = limitarAltura(espacoAcima);
   return { top: Math.max(margin, gatilho.top - gap - maxHeight), left, width: largura, maxHeight };
 }
 
-export function useAnchoredPosition(anchorRef, ativo, { gap = 8, margin = 16, width = 384 } = {}) {
-  const [ehDesktop, setEhDesktop] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(CONSULTA_DESKTOP).matches,
-  );
+const telaDeDesktop = () => typeof window !== "undefined" && window.matchMedia(CONSULTA_DESKTOP).matches;
+
+export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
+  const { gap = 8, margin = 16, width = 384 } = opcoes;
+  const [ehDesktop, setEhDesktop] = useState(telaDeDesktop);
   const [pos, setPos] = useState(null);
 
   // Acompanha o breakpoint desktop/celular.
@@ -81,12 +79,11 @@ export function useAnchoredPosition(anchorRef, ativo, { gap = 8, margin = 16, wi
         calcular();
       });
     };
-    window.addEventListener("resize", recalcular);
-    window.addEventListener("orientationchange", recalcular);
+    const eventos = ["resize", "orientationchange"];
+    eventos.forEach((nome) => window.addEventListener(nome, recalcular));
     window.addEventListener("scroll", recalcular, { passive: true, capture: true });
     return () => {
-      window.removeEventListener("resize", recalcular);
-      window.removeEventListener("orientationchange", recalcular);
+      eventos.forEach((nome) => window.removeEventListener(nome, recalcular));
       window.removeEventListener("scroll", recalcular, { capture: true });
       if (quadro) cancelAnimationFrame(quadro);
     };

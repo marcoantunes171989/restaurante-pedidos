@@ -214,10 +214,12 @@ export async function fecharContaNoServidor(supabase, f) {
   const argumentos = {
     p_pedido_ids: f.pedidoIds,
     // Quem pagou e o quê (conta dividida) vai junto: o banco guarda a parcela inteira no pagamento da venda.
-    p_parcelas: (f.parcelas || []).map((p) => ({
-      forma: p.forma, valor: emCentavos(p.valor) / 100,
-      ...(p.pagador ? { pagador: p.pagador } : {}), ...(p.itens?.length ? { itens: p.itens } : {}),
-    })),
+    p_parcelas: (f.parcelas || []).map((p) => {
+      const parcela = { forma: p.forma, valor: emCentavos(p.valor) / 100 };
+      if (p.pagador) parcela.pagador = p.pagador;
+      if (p.itens?.length) parcela.itens = p.itens;
+      return parcela;
+    }),
     p_desconto: emCentavos(f.desconto) / 100,
     p_acrescimo: emCentavos(f.acrescimo) / 100,
     p_taxa_removida: !!f.taxaRemovida,

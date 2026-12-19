@@ -1,16 +1,22 @@
-// ════════════════════════════════════════════════════════════
-//  Catálogo de funções do PDV, mostrado na paleta. A paleta abre pela tecla *,
-//  por Ctrl+K ou pelo atalho de uma tecla que o operador configura (padrão "f",
-//  trocável na própria paleta).
+// Catálogo das funções do PDV exibido na paleta de comandos.
+// A paleta abre com *, Ctrl+K ou com uma tecla única escolhida pelo operador
+// (padrão "f", editável na própria paleta).
 //
-//  Existe um único catálogo: cada função tem código de 2 dígitos, grupo,
-//  descrição e a ação real. A tela entrega os handlers que já tem; este módulo só
-//  decide o que aparece, em que ordem e quando a função está disponível.
-//  São funções puras, testáveis sem montar a tela.
-// ════════════════════════════════════════════════════════════
+// Há um só catálogo. Cada função tem código de 2 dígitos, grupo, descrição e a
+// ação real. A tela fornece os handlers; este módulo apenas decide o que
+// aparece, em que sequência e se está disponível. Tudo é função pura e pode
+// ser testado sem montar componente.
 
-// Ordem em que os grupos aparecem na paleta.
-export const GRUPOS_FUNCOES = ["Conta", "Pagamento", "Cliente e nota", "Impressão", "Fiscal", "Caixa", "Ajuda"];
+// Sequência dos grupos na paleta.
+export const GRUPOS_FUNCOES = [
+  "Conta",
+  "Pagamento",
+  "Cliente e nota",
+  "Impressão",
+  "Fiscal",
+  "Caixa",
+  "Ajuda",
+];
 
 /** Texto em minúsculas e sem acento, para a busca ignorar maiúscula e acentuação. */
 export const normalizarBusca = (valor) => String(valor ?? "")
@@ -200,93 +206,108 @@ export function catalogoFuncoes({ a = {}, e = {} } = {}) {
     .map((definicao) => funcaoDaPaleta(definicao, e));
 }
 
+const textoDaFuncaoContem = (funcao, busca) => (
+  normalizarBusca(funcao.nome).includes(busca) || normalizarBusca(funcao.descricao).includes(busca)
+);
+
 /**
- * Filtra pelo que o operador digitou: só números casam com o início do código; texto casa
- * com o nome ou a descrição. Busca vazia devolve tudo, e a ordem dos grupos é mantida.
+ * Filtra o catálogo pelo que foi digitado: número compara com o início do código e qualquer
+ * outro texto procura no nome ou na descrição. Sem busca, devolve tudo na ordem dos grupos.
  */
 export function filtrarFuncoes(funcoes = [], termo = "") {
   const busca = normalizarBusca(termo);
   if (!busca) return funcoes;
   if (/^\d+$/.test(busca)) return funcoes.filter((funcao) => funcao.codigo.startsWith(busca));
-  return funcoes.filter((funcao) => normalizarBusca(funcao.nome).includes(busca) || normalizarBusca(funcao.descricao).includes(busca));
+  return funcoes.filter((funcao) => textoDaFuncaoContem(funcao, busca));
 }
 
-/** Função cujo código é exatamente o digitado (2 dígitos), para abrir sozinha. */
+/** Localiza a função cujo código é exatamente o par de dígitos digitado (assim ela abre sem Enter). */
 export const funcaoPorCodigo = (funcoes = [], termo = "") => {
-  const digitado = String(termo ?? "").trim();
-  if (!/^\d{2}$/.test(digitado)) return null;
-  return funcoes.find((funcao) => funcao.codigo === digitado) || null;
+  const codigoDigitado = String(termo ?? "").trim();
+  if (!/^\d{2}$/.test(codigoDigitado)) return null;
+  return funcoes.find((funcao) => funcao.codigo === codigoDigitado) || null;
 };
 
-/** Agrupa as funções na ordem de GRUPOS_FUNCOES, omitindo grupos sem itens. */
+/** Separa por grupo seguindo GRUPOS_FUNCOES; grupo vazio some. */
 export function agruparFuncoes(funcoes = []) {
-  return GRUPOS_FUNCOES
-    .map((grupo) => ({ grupo, itens: funcoes.filter((funcao) => funcao.grupo === grupo) }))
-    .filter((grupo) => grupo.itens.length > 0);
+  const blocos = [];
+  for (const grupo of GRUPOS_FUNCOES) {
+    const itens = funcoes.filter((funcao) => funcao.grupo === grupo);
+    if (itens.length > 0) blocos.push({ grupo, itens });
+  }
+  return blocos;
 }
 
-// ── Atalho configurável de abertura da paleta ──
-// É uma única tecla (ex.: "f"), preferência do aparelho e do operador, não dado da venda;
-// por isso fica no localStorage (como pp.vendasSemNota.v1 e pedidoPrime:taxaServico:*).
+// ── Tecla de atalho que abre a paleta ──
+// Uma tecla só (ex.: "f"). É preferência do aparelho e do operador, não faz
+// parte da venda, então vive no localStorage (como pp.vendasSemNota.v1 e
+// pedidoPrime:taxaServico:*).
 export const CHAVE_ATALHO_FUNCOES = "pp.pdv.atalhoFuncoes.v1";
 export const ATALHO_FUNCOES_PADRAO = "f";
 
-// Teclas que não podem virar o atalho: já têm função na tela (F1–F6, Esc, Enter, setas,
+// Teclas proibidas como atalho: já têm uso na tela (F1 a F6, Esc, Enter, setas e
 // Tab) ou são reservadas (F12 e Ctrl+K, sempre ativas).
-const TECLAS_RESERVADAS = new Set([
-  "f1", "f2", "f3", "f4", "f5", "f6", "f12",
-  "escape", "enter", "tab", "arrowup", "arrowdown", "arrowleft", "arrowright",
-]);
+const TECLAS_DE_FUNCAO_RESERVADAS = ["f1", "f2", "f3", "f4", "f5", "f6", "f12"];
+const TECLAS_DE_NAVEGACAO_RESERVADAS = ["escape", "enter", "tab", "arrowup", "arrowdown", "arrowleft", "arrowright"];
+const TECLAS_RESERVADAS = new Set([...TECLAS_DE_FUNCAO_RESERVADAS, ...TECLAS_DE_NAVEGACAO_RESERVADAS]);
 
+/** A tecla (sem acento e em minúsculas) já tem outro papel na tela? */
 export function teclaReservada(tecla) {
-  return TECLAS_RESERVADAS.has(normalizarBusca(tecla));
+  const chave = normalizarBusca(tecla);
+  return TECLAS_RESERVADAS.has(chave);
 }
 
-/** Uma tecla única e não reservada, já normalizada; senão null. */
+/** Devolve a tecla normalizada se for um único caractere livre; do contrário, null. */
 const teclaValidaParaAtalho = (tecla) => {
   const normalizada = normalizarBusca(tecla);
-  return normalizada && normalizada.length === 1 && !teclaReservada(normalizada) ? normalizada : null;
+  const aceita = normalizada.length === 1 && !teclaReservada(normalizada);
+  return aceita ? normalizada : null;
 };
 
+/** Atalho salvo neste aparelho; volta ao padrão se não houver, se for inválido ou se o storage falhar. */
 export function lerAtalhoFuncoes() {
   try {
-    return teclaValidaParaAtalho(localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "") || ATALHO_FUNCOES_PADRAO;
+    const salvo = localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "";
+    return teclaValidaParaAtalho(salvo) || ATALHO_FUNCOES_PADRAO;
   } catch {
     return ATALHO_FUNCOES_PADRAO;
   }
 }
 
+/** Guarda o novo atalho e devolve true; tecla recusada devolve false. Falha de storage não interrompe. */
 export function salvarAtalhoFuncoes(tecla) {
-  const valida = teclaValidaParaAtalho(tecla);
-  if (!valida) return false;
+  const aceita = teclaValidaParaAtalho(tecla);
+  if (aceita === null) return false;
   try {
-    localStorage.setItem(CHAVE_ATALHO_FUNCOES, valida);
+    localStorage.setItem(CHAVE_ATALHO_FUNCOES, aceita);
   } catch {
-    // Sem storage disponível, o atalho só não persiste.
+    // Sem storage o atalho só vale até a página recarregar.
   }
   return true;
 }
 
 /**
- * A tecla abre a paleta? Ctrl+K sempre abre. O `*` (teclado numérico) e o atalho
- * configurável (uma tecla, ex.: "f"; null ou vazio desliga essa parte) só valem fora
- * de campo de texto, para não atrapalhar quem digita busca, observação ou valor.
- * O F12 NÃO abre mais a paleta desde a V3 (seção 6 da especificação PDV Premium): é a
- * tecla fixa de Finalizar/Fechar conta, tratada em CashierPdv por pdvAtalhos.resolverAtalho.
+ * O evento de teclado deve abrir a paleta? Ctrl+K abre sempre. O `*` (teclado
+ * numérico) e o atalho configurável (uma tecla, ex.: "f"; null ou vazio
+ * desativa) só contam fora de campos de texto, para não atrapalhar quem digita
+ * busca, observação ou valor. O F12 não abre mais a paleta desde a V3 (seção 6
+ * da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
+ * CashierPdv por pdvAtalhos.resolverAtalho.
  */
 export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
   if (!e) return false;
   if (e.ctrlKey && String(e.key).toLowerCase() === "k") return true;
   const foraDeCampoDeTexto = () => {
     const tag = String(e.target?.tagName || "").toUpperCase();
-    return !(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable);
+    const digitando = ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.target?.isContentEditable;
+    return !digitando;
   };
   const semModificador = !e.ctrlKey && !e.metaKey && !e.altKey;
   if (e.key === "*" && semModificador) return foraDeCampoDeTexto();
-  const ehOAtalhoConfigurado = atalhoConfiguravel
+  const teclaDigitada = String(e.key);
+  const eOAtalhoConfigurado = atalhoConfiguravel
     && semModificador
-    && String(e.key).length === 1
-    && String(e.key).toLowerCase() === normalizarBusca(atalhoConfiguravel);
-  if (ehOAtalhoConfigurado) return foraDeCampoDeTexto();
-  return false;
+    && teclaDigitada.length === 1
+    && teclaDigitada.toLowerCase() === normalizarBusca(atalhoConfiguravel);
+  return eOAtalhoConfigurado ? foraDeCampoDeTexto() : false;
 }

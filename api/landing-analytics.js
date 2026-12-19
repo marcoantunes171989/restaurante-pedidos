@@ -12,8 +12,8 @@ const CABECALHOS_DA_RESPOSTA = [
 ];
 
 function responder(res, status, corpo) {
-  res.statusCode = status;
-  CABECALHOS_DA_RESPOSTA.forEach(([nome, valor]) => res.setHeader(nome, valor));
+  Object.assign(res, { statusCode: status });
+  for (const [nome, valor] of CABECALHOS_DA_RESPOSTA) res.setHeader(nome, valor);
   res.end(JSON.stringify(corpo));
 }
 
@@ -67,7 +67,7 @@ async function ehSuperAdmin(req) {
   if (!respostaUsuario.ok) return false;
   const usuario = await respostaUsuario.json();
   const email = clean(usuario?.email, 160)?.toLowerCase();
-  if (!email) return false;
+  if (email === undefined || email === null || email === "") return false;
 
   // No ilike, "_" e "%" são curingas: sem escapar, um e-mail parecido casaria
   // com o de outra pessoa.
@@ -93,14 +93,16 @@ const COLUNAS_DA_VISITA = "id,visitor_id,session_id,path,referrer,ip_address,cit
 
 // Grava (ou atualiza, pela session_id) uma linha em tab_landing_visits.
 function gravarNoBanco(linha) {
+  const chave = chaveDeServico();
+  const cabecalhos = {
+    apikey: chave,
+    authorization: `Bearer ${chave}`,
+    "content-type": "application/json",
+    prefer: "resolution=merge-duplicates,return=minimal",
+  };
   return fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?on_conflict=session_id`, {
     method: "POST",
-    headers: {
-      apikey: chaveDeServico(),
-      authorization: `Bearer ${chaveDeServico()}`,
-      "content-type": "application/json",
-      prefer: "resolution=merge-duplicates,return=minimal",
-    },
+    headers: cabecalhos,
     body: JSON.stringify(linha),
   });
 }
@@ -159,8 +161,8 @@ async function gravarVisita(req, corpo) {
   const acao = clean(corpo.action, 20) || "start";
   const sessionId = clean(corpo.sessionId, 80);
   if (!sessionId) return false;
-  if (acao === "heartbeat" || acao === "end") return atualizarVisita(acao, sessionId, corpo);
-  return iniciarVisita(req, sessionId, corpo);
+  const aindaAberta = acao === "heartbeat" || acao === "end";
+  return aindaAberta ? atualizarVisita(acao, sessionId, corpo) : iniciarVisita(req, sessionId, corpo);
 }
 
 // ───────────── relatório (GET) ─────────────
@@ -248,14 +250,10 @@ async function relatorioDeVisitas(req, res) {
   }
 
   const semIp = "IP não identificado";
-  const ips = contarPor(visitas, "ip_address", semIp).map((item) => ({
-    ...item,
-    devices: new Set(
-      visitas
-        .filter((v) => (v.ip_address || semIp) === item.label)
-        .map((v) => v.device_name || v.device_type),
-    ).size,
-  }));
+  const dispositivosDoIp = (ip) => new Set(
+    visitas.filter((v) => (v.ip_address || semIp) === ip).map((v) => v.device_name || v.device_type),
+  ).size;
+  const ips = contarPor(visitas, "ip_address", semIp).map((item) => ({ ...item, devices: dispositivosDoIp(item.label) }));
 
   const duracoes = visitas.map((v) => Number(v.duration_seconds) || 0);
   const visitasPorVisitante = new Map();
@@ -331,7 +329,8 @@ function lerCorpoDaVisita(req) {
 
 export default async function handler(req, res) {
   if (req.method === "POST") {
-    if (!chaveDeServico() || !urlDoSupabase()) return responder(res, 202, { ok: false, skipped: true });
+    const semConfiguracao = !chaveDeServico() || !urlDoSupabase();
+    if (semConfiguracao) return responder(res, 202, { ok: false, skipped: true });
     const resultado = await gravarVisita(req, lerCorpoDaVisita(req)).catch(() => ({ ok: false, code: "unexpected_error" }));
     return responder(res, 202, resultado);
   }

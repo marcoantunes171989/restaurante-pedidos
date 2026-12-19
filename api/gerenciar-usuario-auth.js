@@ -26,9 +26,11 @@ const urlSupabase = () => primeiraVariavel("SUPABASE_URL", "VITE_SUPABASE_URL");
 const chaveAnonima = () => primeiraVariavel("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY");
 const chaveServico = () => primeiraVariavel("SUPABASE_SERVICE_ROLE_KEY");
 
+const TIPO_JSON_UTF8 = "application/json; charset=utf-8";
+
 function enviarJson(res, status, corpo) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  Object.assign(res, { statusCode: status });
+  res.setHeader("Content-Type", TIPO_JSON_UTF8);
   res.end(JSON.stringify(corpo));
 }
 
@@ -83,11 +85,8 @@ function interpretarCorpoRest(texto) {
 async function chamarRest(caminho, { method = "GET", body, prefer } = {}) {
   const cabecalhos = cabecalhosDeServico({ accept: "application/json", "content-type": "application/json" });
   if (prefer) cabecalhos.prefer = prefer;
-  const resposta = await fetch(`${urlSupabase()}/rest/v1${caminho}`, {
-    method,
-    headers: cabecalhos,
-    body: body != null ? JSON.stringify(body) : undefined,
-  });
+  const corpoSerializado = body === undefined || body === null ? undefined : JSON.stringify(body);
+  const resposta = await fetch(`${urlSupabase()}/rest/v1${caminho}`, { method, headers: cabecalhos, body: corpoSerializado });
   const dados = interpretarCorpoRest(await resposta.text());
   if (!resposta.ok) {
     const mensagem = dados?.message || dados?.error || dados?.hint || `REST HTTP ${resposta.status}`;
@@ -102,6 +101,8 @@ async function chamarRest(caminho, { method = "GET", body, prefer } = {}) {
 // propósito: um `select=*` devolveria a credencial.
 const COLUNAS_PUBLICAS_USUARIO =
   "id,email,usuario,loja_id,ativo,super_admin,ids_acesso,nome,perfil,cargo_id,permissoes_acoes";
+
+const idVazio = (id) => id === undefined || id === null || id === "";
 
 const emMinusculas = (valor) => String(valor || "").trim().toLowerCase();
 
@@ -119,7 +120,7 @@ async function buscarUsuarioPorEmail(email) {
 }
 
 async function buscarUsuarioPorId(id) {
-  if (id == null || id === "") return null;
+  if (idVazio(id)) return null;
   const linhas = await chamarRest(`/tab_usuarios?id=eq.${encodeURIComponent(id)}&select=${COLUNAS_PUBLICAS_USUARIO}`);
   return Array.isArray(linhas) && linhas[0] ? linhas[0] : null;
 }
@@ -128,20 +129,14 @@ async function buscarUsuarioPorId(id) {
 const linhaDaRepresentacao = (resposta) => (Array.isArray(resposta) ? resposta[0] : resposta);
 
 async function gravarUsuarioPorEmail(linha) {
-  const resposta = await chamarRest(`/tab_usuarios?on_conflict=email&select=${COLUNAS_PUBLICAS_USUARIO}`, {
-    method: "POST",
-    prefer: "resolution=merge-duplicates,return=representation",
-    body: [linha],
-  });
+  const opcoes = { method: "POST", prefer: "resolution=merge-duplicates,return=representation", body: [linha] };
+  const resposta = await chamarRest(`/tab_usuarios?on_conflict=email&select=${COLUNAS_PUBLICAS_USUARIO}`, opcoes);
   return linhaDaRepresentacao(resposta);
 }
 
 async function alterarUsuarioPorId(id, campos) {
-  const resposta = await chamarRest(`/tab_usuarios?id=eq.${encodeURIComponent(id)}&select=${COLUNAS_PUBLICAS_USUARIO}`, {
-    method: "PATCH",
-    prefer: "return=representation",
-    body: campos,
-  });
+  const opcoes = { method: "PATCH", prefer: "return=representation", body: campos };
+  const resposta = await chamarRest(`/tab_usuarios?id=eq.${encodeURIComponent(id)}&select=${COLUNAS_PUBLICAS_USUARIO}`, opcoes);
   return linhaDaRepresentacao(resposta);
 }
 
@@ -163,6 +158,8 @@ async function removerUsuarioPorId(id) {
 
 // Monta as colunas de tab_usuarios a partir do pedido; só entra o que veio definido.
 // A senha em texto claro nunca é gravada aqui: ela só vira hash, pela RPC de definirHashDaSenha.
+const ehObjeto = (valor) => valor !== null && valor !== undefined && typeof valor === "object";
+
 function montarColunasUsuario({ email, usuario, nome, lojaId, perfil, cargoId, ativo, idsAcesso, permissoesAcoes }) {
   const aparar = (valor) => String(valor).trim();
   const colunas = {
@@ -170,9 +167,9 @@ function montarColunasUsuario({ email, usuario, nome, lojaId, perfil, cargoId, a
     usuario: usuario != null ? (aparar(usuario) || undefined) : undefined,
     nome: nome != null ? (aparar(nome) || undefined) : undefined,
     perfil: perfil != null ? (aparar(perfil) || "Operador") : undefined,
-    ativo: typeof ativo === "boolean" ? ativo : undefined,
-    ids_acesso: Array.isArray(idsAcesso) ? idsAcesso : undefined,
-    permissoes_acoes: permissoesAcoes != null && typeof permissoesAcoes === "object" ? permissoesAcoes : undefined,
+    ativo: [true, false].includes(ativo) ? ativo : undefined,
+    ids_acesso: idsAcesso instanceof Array ? idsAcesso : undefined,
+    permissoes_acoes: ehObjeto(permissoesAcoes) ? permissoesAcoes : undefined,
   };
   if (lojaId != null && lojaId !== "") colunas.loja_id = lojaId;
   if (cargoId != null && cargoId !== "") colunas.cargo_id = Number(cargoId);
@@ -309,17 +306,27 @@ const contaEstaBanida = (conta) => !!conta.banned_until && new Date(conta.banned
 async function conferirProvisionamentoNoAuth(idAuth, emailEsperado) {
   const esperado = emMinusculas(emailEsperado);
   if (!idAuth || !esperado) throw erroProvisionamento("Não foi possível confirmar o provisionamento do acesso.");
-  let resposta;
-  try {
-    resposta = await chamarAuthAdmin(`/admin/users/${idAuth}`);
-  } catch {
+  const resposta = await chamarAuthAdmin(`/admin/users/${idAuth}`).catch(() => {
     throw erroProvisionamento("Não foi possível reconfirmar o usuário no Auth após a gravação.");
-  }
+  });
   const conta = resposta?.user || resposta || {};
   if (conta.id !== idAuth || emMinusculas(conta.email) !== esperado || contaEstaBanida(conta)) {
     throw erroProvisionamento("A conta no Auth não corresponde ao esperado após a gravação.");
   }
 }
+
+// Depois de trocar a senha, confirma no Auth que a conta ficou como esperado.
+async function senhaConfere(idAuth, email) {
+  try {
+    await conferirProvisionamentoNoAuth(idAuth, email);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const recusarSenhaNaoConfirmada = (res) =>
+  negar(res, 500, "A nova senha não pôde ser confirmada. Tente novamente.", { code: "PASSWORD_INCONSISTENT" });
 
 // ── permissões de quem está operando ─────────────────────────
 
@@ -350,14 +357,13 @@ function extrairTokenBearer(req) {
 // no ambiente da função.
 async function identificarOperador(req) {
   const token = extrairTokenBearer(req);
-  if (!token) return null;
   const apikey = chaveServico() || chaveAnonima();
   const url = urlSupabase();
-  if (!apikey || !url) return null;
+  if (!token || !apikey || !url) return null;
   const resposta = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
   if (!resposta.ok) return null;
   const email = ((await resposta.json())?.email || "").trim();
-  if (!email) return null;
+  if (email === "") return null;
   const cadastro = await buscarUsuarioPorEmail(email);
   const semAcesso = !cadastro || cadastro.ativo === false;
   if (semAcesso || !temAcessoAdministrativo(cadastro)) return null;
@@ -366,9 +372,8 @@ async function identificarOperador(req) {
 
 // Administrador geral mexe em qualquer loja; os demais, só na própria.
 function operadorPodeNaLoja(operador, lojaAlvo) {
-  if (operador.superAdmin) return true;
-  const lojaIndefinida = lojaAlvo == null || lojaAlvo === "";
-  return !lojaIndefinida && String(operador.lojaId) === String(lojaAlvo);
+  const lojaIndefinida = idVazio(lojaAlvo);
+  return !!operador.superAdmin || (!lojaIndefinida && String(operador.lojaId) === String(lojaAlvo));
 }
 
 // Operador de loja não mexe em usuário de outra loja; só o administrador geral.
@@ -468,22 +473,17 @@ async function conferirDuplicidadeNaCriacao({ email, nome, lojaId, usuarioAcesso
 
 // Cria (ou assume, se o e-mail já existir) a conta no Auth. Devolve o id.
 async function criarOuAtualizarContaAuth(existente, { email, senha, nome, lojaId }) {
-  if (existente) {
-    await chamarAuthAdmin(`/admin/users/${existente.id}`, {
-      method: "PUT",
-      body: {
-        password: senha,
-        email_confirm: true,
-        user_metadata: { ...(existente.user_metadata || {}), nome, loja_id: lojaId },
-      },
+  const metadados = { ...(existente?.user_metadata || {}), nome, loja_id: lojaId };
+  if (!existente) {
+    const nova = await chamarAuthAdmin("/admin/users", {
+      method: "POST",
+      body: { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaId } },
     });
-    return existente.id;
+    return idDaContaNova(nova);
   }
-  const nova = await chamarAuthAdmin("/admin/users", {
-    method: "POST",
-    body: { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaId } },
-  });
-  return idDaContaNova(nova);
+  const corpoAtualizacao = { password: senha, email_confirm: true, user_metadata: metadados };
+  await chamarAuthAdmin(`/admin/users/${existente.id}`, { method: "PUT", body: corpoAtualizacao });
+  return existente.id;
 }
 
 // Desfaz o que a operação criou agora (conta Auth e linha de tab_usuarios), sem mascarar o erro original.
@@ -557,22 +557,19 @@ async function alinharContaAuthDoPerfil(linha, { emailNovo, senha, nome }) {
       email_confirm: true,
       user_metadata: { ...(conta.user_metadata || {}), nome: nomeNosMetadados, loja_id: linha.loja_id },
     };
-    if (senha) alteracao.password = senha;
+    if (senha) Object.assign(alteracao, { password: senha });
     if (emailNovo && emailNovo !== String(conta.email || "").toLowerCase()) alteracao.email = emailNovo;
     await chamarAuthAdmin(`/admin/users/${conta.id}`, { method: "PUT", body: alteracao });
     return conta.id;
   }
   if (!senha) return null;
-  const nova = await chamarAuthAdmin("/admin/users", {
-    method: "POST",
-    body: {
-      email: emailNovo,
-      password: senha,
-      email_confirm: true,
-      user_metadata: { nome: nomeNosMetadados, loja_id: linha.loja_id },
-    },
-  });
-  return idDaContaNova(nova);
+  const corpoNovaConta = {
+    email: emailNovo,
+    password: senha,
+    email_confirm: true,
+    user_metadata: { nome: nomeNosMetadados, loja_id: linha.loja_id },
+  };
+  return idDaContaNova(await chamarAuthAdmin("/admin/users", { method: "POST", body: corpoNovaConta }));
 }
 
 // Atualiza tab_usuarios (cadastro, permissões, ativo); a senha é opcional.
@@ -583,12 +580,10 @@ async function atualizarPerfil(res, operador, pedido) {
     : await buscarUsuarioPorEmail(emailAnterior || email);
   if (!linha) return negar(res, 404, "Usuário não encontrado no banco.");
   if (linhaForaDoAlcance(operador, linha)) return negar(res, 403, MENSAGEM_EDITAR_OUTRA_EMPRESA);
-  if (senha) {
-    const erroSenha = mensagemSenhaInvalida(senha);
-    if (erroSenha) return negar(res, 400, erroSenha);
-  }
-  const emailNovo = email && email.includes("@") ? email : linha.email;
-  const lojaAlvo = lojaId != null ? lojaId : linha.loja_id;
+  const recusaSenha = senha ? mensagemSenhaInvalida(senha) : null;
+  if (recusaSenha) return negar(res, 400, recusaSenha);
+  const emailNovo = email?.includes("@") ? email : linha.email;
+  const lojaAlvo = lojaId ?? linha.loja_id;
   if (usuarioAcesso) {
     const motivo = await motivoUsuarioIndisponivel(usuarioAcesso, lojaAlvo, linha.id);
     if (motivo) return negar(res, 409, motivo, { code: "USUARIO_EM_USO" });
@@ -601,7 +596,7 @@ async function atualizarPerfil(res, operador, pedido) {
     email: emailNovo,
     usuario: usuarioAcesso || undefined,
     nome: nome || undefined,
-    lojaId: lojaId != null ? lojaId : undefined,
+    lojaId: lojaId ?? undefined,
     perfil: pedido.perfilEnviado ? pedido.perfil : undefined,
     cargoId: pedido.cargoId != null ? pedido.cargoId : undefined,
     ativo: pedido.ativo,
@@ -632,13 +627,7 @@ async function atualizarPerfil(res, operador, pedido) {
       }
     }
   }
-  if (senha) {
-    try {
-      await conferirProvisionamentoNoAuth(idAuthAlinhado, emailNovo);
-    } catch {
-      return negar(res, 500, "A nova senha não pôde ser confirmada. Tente novamente.", { code: "PASSWORD_INCONSISTENT" });
-    }
-  }
+  if (senha && !(await senhaConfere(idAuthAlinhado, emailNovo))) return recusarSenhaNaoConfirmada(res);
   return enviarJson(res, 200, removerSegredos({ ok: true, usuario }));
 }
 
@@ -686,22 +675,16 @@ async function atualizar(res, operador, pedido) {
   let idAuth;
   if (!conta) {
     if (!senha) return negar(res, 400, "Informe a senha para criar o login deste usuário.");
-    const nova = await chamarAuthAdmin("/admin/users", {
-      method: "POST",
-      body: { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaEfetiva } },
-    });
-    idAuth = idDaContaNova(nova);
+    const corpoNovaConta = { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaEfetiva } };
+    idAuth = idDaContaNova(await chamarAuthAdmin("/admin/users", { method: "POST", body: corpoNovaConta }));
   } else {
+    const metadadosAtuais = conta.user_metadata || {};
     const alteracao = {
       email_confirm: true,
-      user_metadata: {
-        ...(conta.user_metadata || {}),
-        nome,
-        loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id,
-      },
+      user_metadata: { ...metadadosAtuais, nome, loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id },
     };
-    if (senha) alteracao.password = senha;
-    if (email && email !== (conta.email || "").toLowerCase()) alteracao.email = email;
+    if (senha) Object.assign(alteracao, { password: senha });
+    if (email && email !== (conta.email || "").toLowerCase()) Object.assign(alteracao, { email });
     await chamarAuthAdmin(`/admin/users/${conta.id}`, { method: "PUT", body: alteracao });
     idAuth = conta.id;
   }
@@ -709,21 +692,11 @@ async function atualizar(res, operador, pedido) {
   let usuario = null;
   if (persistirPerfil) {
     const colunas = colunasDaAtualizacao(pedido, linha, lojaEfetiva);
-    if (linha?.id) {
-      usuario = await alterarUsuarioTolerandoColuna(linha.id, colunas);
-    } else {
-      if (!senha) return negar(res, 400, "Informe a senha para criar o registro do usuário no banco.");
-      usuario = await gravarUsuarioPorEmail(colunas);
-    }
+    if (!linha?.id && !senha) return negar(res, 400, "Informe a senha para criar o registro do usuário no banco.");
+    usuario = linha?.id ? await alterarUsuarioTolerandoColuna(linha.id, colunas) : await gravarUsuarioPorEmail(colunas);
     if (senha && usuario?.id) await definirHashDaSenha(usuario.id, senha);
   }
-  if (senha) {
-    try {
-      await conferirProvisionamentoNoAuth(idAuth, email);
-    } catch {
-      return negar(res, 500, "A nova senha não pôde ser confirmada. Tente novamente.", { code: "PASSWORD_INCONSISTENT" });
-    }
-  }
+  if (senha && !(await senhaConfere(idAuth, email))) return recusarSenhaNaoConfirmada(res);
   return enviarJson(res, 200, removerSegredos({ ok: true, id: idAuth, usuario }));
 }
 
@@ -742,11 +715,15 @@ const ACOES = { criar, perfil: atualizarPerfil, atualizar, excluir };
 
 // ── entrada ──────────────────────────────────────────────────
 
+const CABECALHOS_PREFLIGHT = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function responderPreflight(res) {
-  res.statusCode = 204;
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  Object.assign(res, { statusCode: 204 });
+  for (const [nome, valor] of Object.entries(CABECALHOS_PREFLIGHT)) res.setHeader(nome, valor);
   return res.end();
 }
 

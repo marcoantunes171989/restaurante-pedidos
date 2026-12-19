@@ -1,8 +1,8 @@
-// ════════════════════════════════════════════════════════════
-//  Manutenção fiscal de nota ainda não autorizada (NFC-e/NF-e): abrir os
-//  dados, gravar as correções e retransmitir.
+// ------------------------------------------------------------
+//  Manutenção fiscal de nota que a SEFAZ ainda não autorizou (NFC-e/NF-e):
+//  abre os dados, grava as correções e retransmite.
 //
-//  • Quem pode: quem administra a loja (app_fiscal_pode_configurar; super admin incluso).
+//  • Quem pode: quem administra a loja (app_fiscal_pode_configurar; inclui o super admin).
 //  • O navegador só manda { caminho, valor }: o servidor reaplica cada
 //    alteração sobre os dados guardados, só aceita os campos permitidos
 //    (manutencaoCampos.js), revalida o XML e o XSD ANTES de gravar e registra
@@ -12,12 +12,12 @@
 //
 //  Dependências injetadas (como no emissaoService): documento, podeConfigurar,
 //  usuarioAtual, salvarManutencao, ufDaLoja, segredoCertificado…
-// ════════════════════════════════════════════════════════════
+// ------------------------------------------------------------
 
-import { aplicarAlteracoes, celulasDaNota, podeManutencao } from "../../src/lib/fiscal/manutencaoCampos.js";
+import { podeManutencao, celulasDaNota, aplicarAlteracoes } from "../../src/lib/fiscal/manutencaoCampos.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
-import { dadosDaNota } from "./dadosDaVenda.js";
 import { credencialDoCofre } from "./credencialCofre.js";
+import { dadosDaNota } from "./dadosDaVenda.js";
 import { montarAssinadaNormal } from "./nfeAssinada.js";
 import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
 import { validarMensagemXsd } from "./validarXsd.js";
@@ -53,10 +53,13 @@ function detalheCurto(mensagem) {
 /** Busca a nota e confere permissão, contingência e situação. Devolve { doc, dados } ou { erro }. */
 async function carregarNota(body, deps) {
   const doc = await deps.documento(String(body.documentoId || ""));
-  if (!doc) return { erro: falha("NAO_ENCONTRADO") };
-  if (!(await deps.podeConfigurar(doc.loja_id))) return { erro: falha("FORBIDDEN") };
-  if (doc.contingencia_documento_id) return { erro: falha("EM_CONTINGENCIA") };
-  if (!podeManutencao({ status: doc.status, tpEmis: doc.tp_emis })) return { erro: falha("STATUS_NAO_PERMITE", { status: doc.status }) };
+  const recusar = (code, extras) => ({ erro: falha(code, extras) });
+  if (!doc) return recusar("NAO_ENCONTRADO");
+  const autorizado = await deps.podeConfigurar(doc.loja_id);
+  if (!autorizado) return recusar("FORBIDDEN");
+  if (doc.contingencia_documento_id) return recusar("EM_CONTINGENCIA");
+  const editavel = podeManutencao({ status: doc.status, tpEmis: doc.tp_emis });
+  if (!editavel) return recusar("STATUS_NAO_PERMITE", { status: doc.status });
 
   // permissivo: nota ainda sem dados montados e barrada por pendência de cadastro (ex.: CSOSN vazio) precisa abrir para ser corrigida aqui.
   const agora = deps.agora ? deps.agora() : new Date();
@@ -68,22 +71,19 @@ async function carregarNota(body, deps) {
 // ─── Abrir ───────────────────────────────────────────────────
 
 function respostaDeAbertura(doc, dados) {
-  return {
-    ok: true,
-    dados,
-    celulas: celulasDaNota(dados),
-    documento: {
-      id: doc.id,
-      modelo: Number(doc.modelo),
-      serie: doc.serie,
-      numero: doc.numero,
-      ambiente: doc.ambiente,
-      status: doc.status,
-      chave: dados.chave,
-      cStat: doc.cstat ?? null,
-      xMotivo: doc.xmotivo ?? null,
-    },
+  const { id, serie, numero, ambiente, status } = doc;
+  const documento = {
+    id,
+    modelo: Number(doc.modelo),
+    serie,
+    numero,
+    ambiente,
+    status,
+    chave: dados.chave,
+    cStat: doc.cstat ?? null,
+    xMotivo: doc.xmotivo ?? null,
   };
+  return { ok: true, dados, celulas: celulasDaNota(dados), documento };
 }
 
 // ─── Salvar ──────────────────────────────────────────────────
@@ -117,21 +117,23 @@ async function salvarCorrecoes({ body, doc, dados, deps, emitir }) {
   if (motivo.length < TAMANHO_MINIMO_MOTIVO) return falha("MOTIVO_OBRIGATORIO");
 
   const { dados: novosDados, aplicadas, erros } = aplicarAlteracoes(dados, body.alteracoes);
-  if (erros.length) return falha("ALTERACAO_INVALIDA", { erros });
-  if (!aplicadas.length) return falha("SEM_ALTERACAO");
+  if (erros.length > 0) return falha("ALTERACAO_INVALIDA", { erros });
+  if (aplicadas.length === 0) return falha("SEM_ALTERACAO");
 
   const falhaDoXml = await conferirXmlAntesDeGravar(doc, novosDados, deps);
   if (falhaDoXml) return falhaDoXml;
 
   const usuario = await deps.usuarioAtual().catch(() => null);
-  if (!usuario || (!usuario.id && !usuario.email)) return falha("SEM_USUARIO");
+  const semIdentidade = !usuario || (!usuario.id && !usuario.email);
+  if (semIdentidade) return falha("SEM_USUARIO");
 
+  const registroDasAlteracoes = aplicadas.map(({ rotulo, caminho, de, para }) => ({ campo: rotulo, caminho, de, para }));
   const gravacao = await deps.salvarManutencao({
     documentoId: doc.id,
     dados: novosDados,
     usuario,
     motivo,
-    alteracoes: aplicadas.map((a) => ({ campo: a.rotulo, caminho: a.caminho, de: a.de, para: a.para })),
+    alteracoes: registroDasAlteracoes,
   });
   if (!gravacao?.ok) return falha(MENSAGENS[gravacao?.code] ? gravacao.code : "DADOS_DIVERGENTES", gravacao?.status ? { status: gravacao.status } : {});
 
@@ -142,22 +144,22 @@ async function salvarCorrecoes({ body, doc, dados, deps, emitir }) {
     usuario: { nome: usuario.nome || usuario.email, email: usuario.email || null },
     em: gravacao.em || null,
   };
-  if (body.transmitir === true && typeof emitir === "function") {
-    resposta.emissao = await emitir({ acao: "emitir", documentoId: doc.id });
-  }
+  const retransmitir = body.transmitir === true && typeof emitir === "function";
+  if (retransmitir) resposta.emissao = await emitir({ acao: "emitir", documentoId: doc.id });
   return resposta;
 }
 
 /**
+ * Ponto de entrada: "manutencao_abrir" devolve os dados para edição; qualquer outra ação grava as correções.
  * @param {object} body  { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo?, alteracoes?, transmitir? }
  * @param {Function} emitir  (body) => resultado do emissaoService (usado só para retransmitir depois de gravar)
  */
 export async function processarManutencao(body = {}, deps, emitir) {
   const acao = String(body.acao || "");
-  const carregada = await carregarNota(body, deps);
-  if (carregada.erro) return carregada.erro;
-  const { doc, dados } = carregada;
+  const { erro, doc, dados } = await carregarNota(body, deps);
+  if (erro) return erro;
 
-  if (acao === "manutencao_abrir") return respostaDeAbertura(doc, dados);
-  return salvarCorrecoes({ body, doc, dados, deps, emitir });
+  return acao === "manutencao_abrir"
+    ? respostaDeAbertura(doc, dados)
+    : salvarCorrecoes({ body, doc, dados, deps, emitir });
 }

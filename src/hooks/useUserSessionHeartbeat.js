@@ -1,15 +1,19 @@
 import { useEffect, useRef } from "react";
 import { ACCESS_HEARTBEAT_MS } from "../lib/accessControl/constants.js";
+import { escutarSessaoPropria, heartbeatSessaoAcesso, limparSessionToken } from "../lib/accessControl/api.js";
 import {
-  heartbeatSessaoAcesso,
-  iniciarSessaoAcesso,
-  limparSessionToken,
-  escutarSessaoPropria,
-  trocarContextoSessaoAcesso,
-} from "../lib/accessControl/api.js";
+  abrirSessaoDoAparelho,
+  deveTrocarDeEmpresa,
+  estadoInicialDoCiclo,
+  motivoDaFalhaDeAbertura,
+  motivoDoPulso,
+} from "./sessaoAcesso/cicloDaSessao";
 
-/** Contexto de empresa ainda desconhecido (a sessão do aparelho não foi aberta). */
-const SEM_CONTEXTO = "__unset__";
+const callbacksDe = (opcoes) => ({
+  aoRevogar: opcoes.onSessionRevoked,
+  aoIniciar: opcoes.onSessionStarted,
+  suprimirRevogacao: opcoes.shouldSuppressRevocation,
+});
 
 /**
  * Mantém a sessão de acesso viva enquanto o usuário está logado.
@@ -29,30 +33,22 @@ const SEM_CONTEXTO = "__unset__";
 export function useUserSessionHeartbeat(currentUser, options = {}) {
   // Estado do ciclo. Um boot que termina depois do logout ainda escreve aqui
   // (por isso o objeto é mutado, nunca trocado por outro).
-  const ciclo = useRef({ iniciada: false, revogada: false, contexto: SEM_CONTEXTO });
+  const ciclo = useRef(estadoInicialDoCiclo());
   // Callbacks do caller: sempre os do último render (atualizados fora do render,
   // porque react-hooks/refs não permite escrever em ref durante o render).
-  const callbacks = useRef({
-    aoRevogar: options.onSessionRevoked,
-    aoIniciar: options.onSessionStarted,
-    suprimirRevogacao: options.shouldSuppressRevocation,
-  });
+  const callbacks = useRef(callbacksDe(options));
   useEffect(() => {
-    callbacks.current = {
-      aoRevogar: options.onSessionRevoked,
-      aoIniciar: options.onSessionStarted,
-      suprimirRevogacao: options.shouldSuppressRevocation,
-    };
+    callbacks.current = callbacksDe(options);
   });
 
   useEffect(() => {
     if (!currentUser?.id) {
-      Object.assign(ciclo.current, { iniciada: false, revogada: false, contexto: SEM_CONTEXTO });
+      Object.assign(ciclo.current, estadoInicialDoCiclo());
       return undefined;
     }
 
     let cancelado = false;
-    let timer = null;
+    let intervalo = null;
     let pararRealtime = null;
     const encerrado = () => cancelado || ciclo.current.revogada;
 
@@ -74,22 +70,8 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
       if (encerrado()) return;
       try {
         const contexto = options.trackCompanyContext ? (options.lojaId ?? null) : null;
-        // Só super admin acompanha a empresa em foco: trocar de empresa reaproveita
-        // a sessão do aparelho em vez de abrir outra.
-        const trocarEmpresa = options.trackCompanyContext
-          && ciclo.current.iniciada
-          && ciclo.current.contexto !== SEM_CONTEXTO
-          && ciclo.current.contexto !== contexto;
-        let sessionId = trocarEmpresa
-          ? await trocarContextoSessaoAcesso(contexto)
-          : await iniciarSessaoAcesso({ loginMethod: "password" });
-        // app_sessao_iniciar abre a sessão do super admin sem empresa. Quando ele já
-        // entra com uma empresa em foco, nada mais dispararia a troca: a sessão ficava
-        // sem loja e sumia do Controle de Acessos dessa empresa. Amarra a sessão a ela
-        // já na abertura (se a troca falhar, segue com a sessão aberta).
-        if (sessionId && !trocarEmpresa && contexto != null) {
-          sessionId = (await trocarContextoSessaoAcesso(contexto)) || sessionId;
-        }
+        const trocarEmpresa = deveTrocarDeEmpresa(ciclo.current, options.trackCompanyContext, contexto);
+        const sessionId = await abrirSessaoDoAparelho({ trocarEmpresa, contexto });
         if (sessionId) ciclo.current.contexto = contexto;
         ciclo.current.iniciada = true;
         if (encerrado()) return;
@@ -100,8 +82,8 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
         }
         if (sessionId) pararRealtime = escutarSessaoPropria(sessionId, () => revogar("remote"));
       } catch (erro) {
-        if (erro?.code === "DEVICE_BLOCKED") revogar("blocked");
-        else if (erro?.code === "MAINTENANCE_LOGIN_LOCKED") revogar("maintenance");
+        const motivo = motivoDaFalhaDeAbertura(erro);
+        if (motivo) revogar(motivo);
       }
     }
 
@@ -113,8 +95,8 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
       if (encerrado()) return;
       const resultado = await heartbeatSessaoAcesso();
       if (encerrado()) return;
-      if (resultado?.status === "closed" || resultado?.status === "expired") revogar("heartbeat");
-      else if (resultado?.status === "maintenance") revogar("maintenance");
+      const motivo = motivoDoPulso(resultado);
+      if (motivo) revogar(motivo);
     }
 
     const aoFocar = () => { pulso(); };
@@ -123,13 +105,13 @@ export function useUserSessionHeartbeat(currentUser, options = {}) {
     };
 
     abrirSessao();
-    timer = setInterval(pulso, ACCESS_HEARTBEAT_MS);
+    intervalo = setInterval(pulso, ACCESS_HEARTBEAT_MS);
     window.addEventListener("focus", aoFocar);
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
 
     return () => {
       cancelado = true;
-      if (timer) clearInterval(timer);
+      if (intervalo) clearInterval(intervalo);
       if (pararRealtime) pararRealtime();
       window.removeEventListener("focus", aoFocar);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);

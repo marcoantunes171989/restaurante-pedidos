@@ -29,21 +29,30 @@ export function useCupomDoCaixa({
     if (!cupom || !chave || cupom.base === total) return undefined;
     let vale = true; // resposta que chega depois de outra mudança é descartada
     perguntar(cupom.codigo)
-      .then((r) => {
+      .then((resposta) => {
         if (!vale) return;
-        if (r?.ok) {
-          setCupomPorConta((atual) => (atual[chave]
-            ? { ...atual, [chave]: { ...atual[chave], desconto: Number(r.desconto) || 0, base: total } }
-            : atual));
+        if (!resposta?.ok) {
+          setCupomPorConta(semConta(chave));
+          setStatus(recusa(resposta));
+          notify("error", resposta?.motivo || "O cupom não vale mais para esta conta e foi retirado.");
           return;
         }
-        setCupomPorConta(semConta(chave));
-        setStatus(recusa(r));
-        notify("error", r?.motivo || "O cupom não vale mais para esta conta e foi retirado.");
+        setCupomPorConta((atual) => (atual[chave]
+          ? { ...atual, [chave]: { ...atual[chave], desconto: Number(resposta.desconto) || 0, base: total } }
+          : atual));
       })
       .catch(() => {}); // sem rede fica como está; o servidor confere no fechamento
     return () => { vale = false; };
   }, [chave, cupom?.codigo, cupom?.base, total]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Cupom que fica guardado na conta depois que o banco aprovou. */
+  const cupomAprovado = (resposta, digitado) => ({
+    id: resposta.id,
+    codigo: String(resposta.codigo || digitado).toUpperCase(),
+    desconto: Number(resposta.desconto) || 0,
+    restantes: resposta.restantes ?? null,
+    base: total,
+  });
 
   async function aplicarCupom(codigo, aoAplicar) {
     if (!conta) return;
@@ -55,25 +64,18 @@ export function useCupomDoCaixa({
     setProcessando(true);
     setStatus({ status: "validando" });
     try {
-      const r = await perguntar(digitado);
-      if (!r?.ok) {
-        setStatus(recusa(r));
-        notify("error", r?.motivo || "Cupom inválido.");
+      const resposta = await perguntar(digitado);
+      if (!resposta?.ok) {
+        setStatus(recusa(resposta));
+        notify("error", resposta?.motivo || "Cupom inválido.");
         return;
       }
-      const aplicado = {
-        id: r.id,
-        codigo: String(r.codigo || digitado).toUpperCase(),
-        desconto: Number(r.desconto) || 0,
-        restantes: r.restantes ?? null,
-        base: total,
-      };
-      setCupomPorConta((atual) => ({ ...atual, [conta.key]: aplicado }));
-      setStatus({ status: "valido", ...detalhesCupomUi(r) });
+      setCupomPorConta((atual) => ({ ...atual, [conta.key]: cupomAprovado(resposta, digitado) }));
+      setStatus({ status: "valido", ...detalhesCupomUi(resposta) });
       setBufferEntrada("");
       aoAplicar?.();
-      const sobra = r.restantes != null ? ` · ${r.restantes} restante(s)` : "";
-      notify("success", `Cupom válido · −${formatCurrency(r.desconto)}${sobra}`);
+      const sobra = resposta.restantes != null ? ` · ${resposta.restantes} restante(s)` : "";
+      notify("success", `Cupom válido · −${formatCurrency(resposta.desconto)}${sobra}`);
     } finally {
       setProcessando(false);
     }
@@ -87,8 +89,8 @@ export function useCupomDoCaixa({
       return;
     }
     setStatus({ status: "validando" });
-    const r = await perguntar(digitado);
-    setStatus(r?.ok ? { status: "valido", ...detalhesCupomUi(r) } : recusa(r));
+    const resposta = await perguntar(digitado);
+    setStatus(resposta?.ok ? { status: "valido", ...detalhesCupomUi(resposta) } : recusa(resposta));
   }
 
   function removerCupom() {

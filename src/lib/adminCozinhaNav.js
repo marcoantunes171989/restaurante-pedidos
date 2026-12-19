@@ -1,6 +1,6 @@
 // Navegação e acesso à Cozinha dentro do painel administrativo, mais as listas
 // de itens dos grupos do menu lateral (sem os ícones React, que ficam na tela).
-import { canAccessModule, getBlockedModuleMessage, getCurrentCompanyPlan } from "./plans.js";
+import { getCurrentCompanyPlan, canAccessModule, getBlockedModuleMessage } from "./plans.js";
 import { podeAbrirTela } from "./telasExternasAdmin.js";
 
 /* ------------------------------------------------------------------ */
@@ -8,18 +8,18 @@ import { podeAbrirTela } from "./telasExternasAdmin.js";
 /* ------------------------------------------------------------------ */
 
 // A Cozinha tem um único item no menu administrativo (grupo Operação).
-export const ADMIN_COZINHA_NAV = {
-  id: "kitchen",
-  label: "Cozinha",
-  grupo: "Operação",
-  rota: "/admin/cozinha",
-};
+export const ADMIN_COZINHA_NAV = Object.fromEntries([
+  ["id", "kitchen"],
+  ["label", "Cozinha"],
+  ["grupo", "Operação"],
+  ["rota", "/admin/cozinha"],
+]);
 
-export const ACESSO_COZINHA = {
-  PERMITIDO: "permitido",
-  NEGADO_PERMISSAO: "negado_permissao",
-  BLOQUEADO_PLANO: "bloqueado_plano",
-};
+export const ACESSO_COZINHA = Object.fromEntries([
+  ["PERMITIDO", "permitido"],
+  ["NEGADO_PERMISSAO", "negado_permissao"],
+  ["BLOQUEADO_PLANO", "bloqueado_plano"],
+]);
 
 /* ------------------------------------------------------------------ */
 /* Itens do menu lateral, na ordem em que aparecem                     */
@@ -90,9 +90,7 @@ export const ADMIN_FISCAL_ITENS = itensDoMenu([
 // Permissão funcional: quem tem "kitchen" no cargo ou é administrador (telas
 // externas do admin, ver telasExternasAdmin.js). O plano continua valendo; só
 // o super admin tem bypass de plano.
-export function temPermissaoFuncionalCozinha(user) {
-  return podeAbrirTela(user, ADMIN_COZINHA_NAV.id);
-}
+export const temPermissaoFuncionalCozinha = (user) => podeAbrirTela(user, ADMIN_COZINHA_NAV.id);
 
 // Reúne o que o plano precisa saber da empresa em foco.
 export function montarContextoPlanoCozinha(
@@ -101,7 +99,8 @@ export function montarContextoPlanoCozinha(
 ) {
   const isSuperAdmin = Boolean(user?.superAdmin);
   // O super admin não tem loja própria: vale a empresa que ele colocou em foco.
-  const lojaId = user?.lojaId ?? (isSuperAdmin ? lojaContexto : null);
+  const lojaDoFoco = isSuperAdmin ? lojaContexto : null;
+  const lojaId = user?.lojaId ?? lojaDoFoco;
   const daLoja = (registro) => registro.lojaId === lojaId;
   const assinatura = (lojaId != null && assinaturas.find(daLoja)) || null;
   return {
@@ -129,43 +128,38 @@ function decisaoCozinha(estado, mensagem, extra) {
 // Regra única de acesso (permissão funcional E módulo do plano), usada por
 // menu, CommandPalette, URL direta e render.
 export function decidirAcessoCozinhaAdmin(user, planoCtx = {}) {
-  if (!temPermissaoFuncionalCozinha(user)) {
-    return decisaoCozinha(ACESSO_COZINHA.NEGADO_PERMISSAO, "Sem permissão");
-  }
-  if (!canAccessModule(ADMIN_COZINHA_NAV.id, planoCtx)) {
-    const { titulo, descricao } = getBlockedModuleMessage(ADMIN_COZINHA_NAV.id, planoCtx.liberacoes);
-    return decisaoCozinha(ACESSO_COZINHA.BLOQUEADO_PLANO, titulo, { descricao });
-  }
-  return decisaoCozinha(ACESSO_COZINHA.PERMITIDO, null);
+  const moduloId = ADMIN_COZINHA_NAV.id;
+  const semPermissao = !temPermissaoFuncionalCozinha(user);
+  if (semPermissao) return decisaoCozinha(ACESSO_COZINHA.NEGADO_PERMISSAO, "Sem permissão");
+  if (canAccessModule(moduloId, planoCtx)) return decisaoCozinha(ACESSO_COZINHA.PERMITIDO, null);
+  const { titulo, descricao } = getBlockedModuleMessage(moduloId, planoCtx.liberacoes);
+  return decisaoCozinha(ACESSO_COZINHA.BLOQUEADO_PLANO, titulo, { descricao });
 }
 
 // Executa a navegação. Nenhum callback de estado da Cozinha (setor ou abertura
 // do painel) dispara se a decisão não for permitida; nesse caso só o aviso
 // correspondente ao motivo é chamado.
 export function executarNavegacaoCozinha(decisao, acoes = {}) {
-  const { setorId, setSetor, abrirPainel, onSemPermissao, onBloqueadoPlano } = acoes;
-
   if (decisao?.permitido) {
-    setSetor?.(setorId ?? null);
-    abrirPainel?.();
+    acoes.setSetor?.(acoes.setorId ?? null);
+    acoes.abrirPainel?.();
     return { navegou: true, setorAtualizado: true, estado: ACESSO_COZINHA.PERMITIDO };
   }
 
-  const avisoPorEstado = {
-    [ACESSO_COZINHA.NEGADO_PERMISSAO]: onSemPermissao,
-    [ACESSO_COZINHA.BLOQUEADO_PLANO]: onBloqueadoPlano,
-  };
-  avisoPorEstado[decisao?.estado]?.(decisao);
+  const estado = decisao?.estado;
+  if (estado === ACESSO_COZINHA.NEGADO_PERMISSAO) acoes.onSemPermissao?.(decisao);
+  else if (estado === ACESSO_COZINHA.BLOQUEADO_PLANO) acoes.onBloqueadoPlano?.(decisao);
   return {
     navegou: false,
     setorAtualizado: false,
-    estado: decisao?.estado ?? ACESSO_COZINHA.NEGADO_PERMISSAO,
+    estado: estado ?? ACESSO_COZINHA.NEGADO_PERMISSAO,
   };
 }
 
 // Mesma decisão do menu e da CommandPalette; só a Cozinha passa por aqui.
 export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
-  return executarNavegacaoCozinha(decidirAcessoCozinhaAdmin(user, planoCtx), acoes);
+  const decisao = decidirAcessoCozinhaAdmin(user, planoCtx);
+  return executarNavegacaoCozinha(decisao, acoes);
 }
 
 /* ------------------------------------------------------------------ */
@@ -176,26 +170,23 @@ export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
 export function parseSetorIdCozinha(search) {
   const bruto = new URLSearchParams(search || "").get("setorId");
   if (!bruto) return null;
-  const numero = Number(bruto);
-  return Number.isNaN(numero) ? bruto : numero;
+  return Number.isNaN(Number(bruto)) ? bruto : Number(bruto);
 }
 
 export function rotaAdminCozinha(setorId) {
-  const consulta = setorId != null ? `?setorId=${setorId}` : "";
-  return `${ADMIN_COZINHA_NAV.rota}${consulta}`;
+  return setorId == null ? ADMIN_COZINHA_NAV.rota : `${ADMIN_COZINHA_NAV.rota}?setorId=${setorId}`;
 }
 
 // Resolve a URL /admin/cozinha nas duas dimensões (permissão e plano). Não
 // aplica setState: quem chama decide o que fazer a partir de `acao`.
-export function resolverRotaAdminCozinha({ user, search, planoCtx, temAcessoAdmin = false } = {}) {
+export function resolverRotaAdminCozinha(parametros = {}) {
+  const { user, search, planoCtx, temAcessoAdmin = false } = parametros;
   const decisao = decidirAcessoCozinhaAdmin(user, planoCtx);
   if (decisao.permitido) return { acao: "abrir", setor: parseSetorIdCozinha(search), decisao };
 
-  let acao = "fallback";
-  if (decisao.estado === ACESSO_COZINHA.BLOQUEADO_PLANO) {
-    acao = temAcessoAdmin ? "admin_bloqueado" : "painel_bloqueado";
-  }
-  return { acao, setor: null, decisao };
+  const bloqueadoPeloPlano = decisao.estado === ACESSO_COZINHA.BLOQUEADO_PLANO;
+  const acaoDoBloqueio = temAcessoAdmin ? "admin_bloqueado" : "painel_bloqueado";
+  return { acao: bloqueadoPeloPlano ? acaoDoBloqueio : "fallback", setor: null, decisao };
 }
 
 /* ------------------------------------------------------------------ */
@@ -206,40 +197,36 @@ export function resolverRotaAdminCozinha({ user, search, planoCtx, temAcessoAdmi
 export function filtrarBuscaTelas(sections, q) {
   const termo = String(q || "").trim().toLowerCase();
   const telas = Array.isArray(sections) ? sections : [];
-  if (!termo) return telas;
-  const contem = (texto) => String(texto || "").toLowerCase().includes(termo);
-  return telas.filter((tela) => contem(tela.label) || contem(tela.grupo));
+  const casa = (texto) => String(texto || "").toLowerCase().includes(termo);
+  return termo ? telas.filter((tela) => casa(tela.label) || casa(tela.grupo)) : telas;
 }
 
 // Lista plana de telas para a busca; a Cozinha sai marcada como bloqueada
 // quando o plano da empresa não a inclui.
-export function montarSecoesBuscaAdmin(menu, { user, planoCtx } = {}) {
+export function montarSecoesBuscaAdmin(menu, opcoes = {}) {
+  const { user, planoCtx } = opcoes;
   // Sem usuário não há o que marcar como bloqueado.
-  const cozinhaBloqueada =
-    Boolean(user) && decidirAcessoCozinhaAdmin(user, planoCtx).estado === ACESSO_COZINHA.BLOQUEADO_PLANO;
+  const cozinhaBloqueada = user
+    ? decidirAcessoCozinhaAdmin(user, planoCtx).estado === ACESSO_COZINHA.BLOQUEADO_PLANO
+    : false;
+  const secaoDe = (grupo) => ({ id, label }) => ({ id, label, grupo, blocked: id === ADMIN_COZINHA_NAV.id && cozinhaBloqueada });
 
-  return (menu || []).flatMap(({ grupo, itens }) =>
-    (itens || []).map(({ id, label }) => ({
-      id,
-      label,
-      grupo,
-      blocked: id === ADMIN_COZINHA_NAV.id && cozinhaBloqueada,
-    })),
-  );
+  return (menu || []).flatMap(({ grupo, itens }) => (itens || []).map(secaoDe(grupo)));
 }
 
 export function itensCozinhaDoMenu(menu) {
-  const ehCozinha = ({ id, label }) => id === ADMIN_COZINHA_NAV.id || /^cozinha$/i.test(label || "");
-  return (menu || []).flatMap((grupo) => grupo.itens || []).filter(ehCozinha);
+  const todosOsItens = (menu || []).flatMap((grupo) => grupo.itens || []);
+  return todosOsItens.filter(({ id, label }) => id === ADMIN_COZINHA_NAV.id || /^cozinha$/i.test(label || ""));
 }
 
 // Menu mínimo que os testes percorrem (os grupos relevantes, em ordem).
 export function menuAdminRelevanteParaTeste() {
-  return [
+  const grupos = new Map([
     ["Visão Geral", ADMIN_VISAO_GERAL_ITENS],
     ["WhatsApp", ADMIN_WHATSAPP_ITENS],
     [ADMIN_COZINHA_NAV.grupo, ADMIN_OPERACAO_ITENS],
     ["Gestão", ADMIN_GESTAO_ITENS],
     ["Fiscal", ADMIN_FISCAL_ITENS],
-  ].map(([grupo, itens]) => ({ grupo, itens }));
+  ]);
+  return Array.from(grupos, ([grupo, itens]) => ({ grupo, itens }));
 }

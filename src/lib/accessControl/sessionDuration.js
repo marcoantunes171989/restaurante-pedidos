@@ -1,4 +1,4 @@
-import { ACCESS_PRESENCE } from "./constants.js";
+import { ACCESS_PRESENCE as LIMITES } from "./constants.js";
 
 /** Milissegundos de uma data; NaN quando vazia ou inválida. */
 function instante(valor) {
@@ -7,13 +7,13 @@ function instante(valor) {
 
 /** Faixas de ociosidade, da mais recente para a mais antiga; passou de todas, está offline. */
 const FAIXAS_PRESENCA = [
-  [ACCESS_PRESENCE.ONLINE_MS, "online"],
-  [ACCESS_PRESENCE.INATIVO_MS, "inativo"],
+  [LIMITES.ONLINE_MS, "online"],
+  [LIMITES.INATIVO_MS, "inativo"],
 ];
 
 const PRESENCAS_VALIDAS = ["online", "inativo", "offline"];
 
-/** Classifica presença a partir de last_activity_at + status. */
+// Presença da sessão a partir de last_activity_at e do status.
 export function classificarPresenca(sessao, agora = Date.now()) {
   if (!sessao) return "offline";
   const { presence, status } = sessao;
@@ -23,14 +23,13 @@ export function classificarPresenca(sessao, agora = Date.now()) {
   if (sessaoFechada) return "offline";
 
   const ociosoMs = agora - instante(sessao.last_activity_at || sessao.lastActivityAt);
-  const faixa = FAIXAS_PRESENCA.find(([limite]) => ociosoMs <= limite);
-  return faixa ? faixa[1] : "offline";
+  return FAIXAS_PRESENCA.find(([limite]) => ociosoMs <= limite)?.[1] ?? "offline";
 }
 
-/** Duração humanizada: 48min | 1h 12min | 2h 18min */
-export function formatarDuracao(msOuSeg, { emSegundos = false } = {}) {
+// Duração humanizada: 48min | 1h 12min | 2h 18min
+export function formatarDuracao(msOuSeg, opcoes = {}) {
   const valor = Number(msOuSeg);
-  const segundos = emSegundos ? valor : Math.floor(valor / 1000);
+  const segundos = opcoes.emSegundos ? valor : Math.floor(valor / 1000);
   if (!Number.isFinite(segundos) || segundos < 0) return "—";
 
   const minutosTotais = Math.floor(segundos / 60);
@@ -40,7 +39,7 @@ export function formatarDuracao(msOuSeg, { emSegundos = false } = {}) {
   return minutos ? `${horas}h ${String(minutos).padStart(2, "0")}min` : `${horas}h`;
 }
 
-/** Quanto a sessão durou: até a saída, ou até agora se ainda estiver aberta. */
+// Quanto a sessão durou: até a saída, ou até agora se ainda estiver aberta.
 export function duracaoSessaoMs(sessao, agora = Date.now()) {
   const inicio = new Date(sessao?.login_at || sessao?.loginAt || 0).getTime();
   if (!inicio) return 0;
@@ -49,7 +48,7 @@ export function duracaoSessaoMs(sessao, agora = Date.now()) {
   return Math.max(0, fim - inicio);
 }
 
-/** "agora", "há 30 segundos", "há 5 min", "há 3h", "há 2 dias". */
+// Exemplos: "agora", "há 30 segundos", "há 5 min", "há 3h", "há 2 dias".
 export function formatarTempoRelativo(iso, agora = Date.now()) {
   const quando = instante(iso);
   if (Number.isNaN(quando)) return "—";
@@ -62,27 +61,21 @@ export function formatarTempoRelativo(iso, agora = Date.now()) {
   if (segundos < 10) return "agora";
   if (segundos < 60) return `há ${segundos} segundos`;
   if (minutos < 60) return `há ${minutos} min`;
-  if (horas < 48) return `há ${horas}h`;
-  return `há ${dias} dia${dias > 1 ? "s" : ""}`;
+  return horas < 48 ? `há ${horas}h` : `há ${dias} dia${dias > 1 ? "s" : ""}`;
 }
 
 const HORA = { hour: "2-digit", minute: "2-digit" };
 const DATA_HORA = { day: "2-digit", month: "2-digit", year: "numeric", ...HORA };
 
-/** Formata a data no padrão brasileiro; "—" se vazia ou se o navegador não conseguir. */
+// Formata a data no padrão brasileiro; "—" se vazia ou se o navegador não conseguir.
 function formatarIso(iso, formatar) {
-  if (!iso) return "—";
   try {
-    return formatar(new Date(iso));
+    return iso ? formatar(new Date(iso)) : "—";
   } catch {
     return "—";
   }
 }
 
-export function formatarDataHora(iso) {
-  return formatarIso(iso, (data) => data.toLocaleString("pt-BR", DATA_HORA));
-}
+export const formatarDataHora = (iso) => formatarIso(iso, (data) => data.toLocaleString("pt-BR", DATA_HORA));
 
-export function formatarHora(iso) {
-  return formatarIso(iso, (data) => data.toLocaleTimeString("pt-BR", HORA));
-}
+export const formatarHora = (iso) => formatarIso(iso, (data) => data.toLocaleTimeString("pt-BR", HORA));

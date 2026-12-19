@@ -94,26 +94,33 @@ self.addEventListener("periodicsync", (e) => {
 });
 
 // ── Web Push (migration 064 / Edge Function notificacoes-push) ──────────
-// Payload enviado pelo servidor: { title, body, tag, eventId, data: { tipo,
-// pedidoId, rota }, actions: [{action,title}] }. Nunca silent — respeita o
-// som padrão do sistema.
-self.addEventListener("push", (e) => {
-  if (!e.data) return;
-  let payload;
-  try { payload = e.data.json(); } catch { return; }
+// O servidor envia: { title, body, tag, eventId, data: { tipo, pedidoId, rota },
+// actions: [{action,title}] }. A notificação nunca é silenciosa por padrão:
+// segue o som do sistema.
+const TIPOS_DE_PEDIDO = ["novo_pedido", "caixa_aguardando"];
+const ICONE_DA_NOTIFICACAO = "/icon-192.png";
 
-  const titulo = payload.title || "Pedido Prime";
+// JSON do push no formato { legivel, payload }; legivel=false se o servidor mandou algo ilegível.
+function lerPayloadDoPush(dadosDoPush) {
+  try {
+    return { legivel: true, payload: dadosDoPush.json() };
+  } catch {
+    return { legivel: false };
+  }
+}
+
+function montarOpcoesDaNotificacao(payload) {
   const eventId = payload.data?.eventId || payload.tag || undefined;
-  const tipo = payload.data?.tipo;
-  const ehPedido = tipo === "novo_pedido" || tipo === "caixa_aguardando";
+  const ehPedido = TIPOS_DE_PEDIDO.includes(payload.data?.tipo);
   const semSom = payload.silent === true; // "Som das notificações" desligado (preferência do usuário)
-  const opcoes = {
+  const acoesDoServidor = Array.isArray(payload.actions) && payload.actions.length > 0 ? payload.actions : null;
+  return {
     body: payload.body || "",
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: ICONE_DA_NOTIFICACAO,
+    badge: ICONE_DA_NOTIFICACAO,
     tag: payload.tag || eventId, // agrupa/evita duplicidade visual do mesmo evento
     data: { ...(payload.data || {}), eventId },
-    actions: Array.isArray(payload.actions) && payload.actions.length ? payload.actions : (ehPedido ? [{ action: "abrir", title: "Abrir" }] : []),
+    actions: acoesDoServidor ?? (ehPedido ? [{ action: "abrir", title: "Abrir" }] : []),
     // Pedido real fica na tela até alguém tocar (não some sozinho no desktop)
     // e avisa de novo se o mesmo tag for reenviado.
     requireInteraction: ehPedido,
@@ -122,15 +129,22 @@ self.addEventListener("push", (e) => {
     vibrate: semSom ? undefined : [200, 100, 200],
     timestamp: Date.now(),
   };
+}
 
-  e.waitUntil(self.registration.showNotification(titulo, opcoes));
+self.addEventListener("push", (evento) => {
+  if (!evento.data) return;
+  const { legivel, payload } = lerPayloadDoPush(evento.data);
+  if (!legivel) return;
+
+  const titulo = payload.title || "Pedido Prime";
+  evento.waitUntil(self.registration.showNotification(titulo, montarOpcoesDaNotificacao(payload)));
 });
 
-self.addEventListener("notificationclick", (e) => {
-  e.notification.close();
-  const rota = e.notification.data?.rota || "/operacional/pedidos";
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const rota = evento.notification.data?.rota || "/operacional/pedidos";
 
-  e.waitUntil((async () => {
+  evento.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
 
     // Foca uma janela já aberta e pede ao app para navegar internamente até a

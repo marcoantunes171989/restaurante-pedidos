@@ -7,12 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  FileDown,
-  Lightbulb,
-  Search,
-  TriangleAlert,
-} from "lucide-react";
+import { FileDown, Search } from "lucide-react";
 
 // Bibliotecas, hooks e componentes compartilhados
 import ModalCentral from "../../components/ModalCentral.jsx";
@@ -24,30 +19,29 @@ import {
   secoesDocumentacao,
 } from "./pdvDocumentacao";
 import { imprimirManual } from "./pdvAjudaImpressao";
+import { BlocoDeAjuda, textoCorrido } from "./PdvAjudaBlocos.jsx";
 
-const textoCorrido = "text-[13px] leading-relaxed text-[var(--pp-text-body)]";
-const rotuloDeBloco = "mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-
-const CAIXAS = {
-  aviso: { Icone: TriangleAlert, fundo: "border-[#F5DFA3] bg-[#FFFBEB]", tinta: "text-[#012E46]" },
-  dica: { Icone: Lightbulb, fundo: "border-[#BFE3CB] bg-[#F2FBF5]", tinta: "text-[#1F7A3D]" },
-};
-
-export default function PdvAjuda({ contexto = {}, onFechar }) {
+/** Estado da central: tópico aberto, texto da busca e a lista que sobra depois do filtro. */
+function useNavegacaoDaAjuda(contexto) {
   const secoes = useMemo(() => secoesDocumentacao(contexto), [contexto]);
-  const [escolhida, setEscolhida] = useState(secoes[0]?.id);
+  const [idAberto, setIdAberto] = useState(secoes[0]?.id);
   const [busca, setBusca] = useState("");
   const topoRef = useRef(null);
 
-  const termo = busca.trim().toLowerCase();
-  const visiveis = termo ? secoes.filter((secao) => textoDaSecao(secao).includes(termo)) : secoes;
-  // Se a busca esconder o tópico aberto, mostra o primeiro que sobrou.
-  const atual = visiveis.find((secao) => secao.id === escolhida) || visiveis[0];
+  const palavra = busca.trim().toLowerCase();
+  const visiveis = palavra ? secoes.filter((secao) => textoDaSecao(secao).includes(palavra)) : secoes;
+  // Quando a busca esconde o tópico aberto, vale o primeiro que restou.
+  const atual = visiveis.find((secao) => secao.id === idAberto) || visiveis[0];
 
-  function abrirTopico(id) {
-    setEscolhida(id);
+  const abrirTopico = (id) => {
+    setIdAberto(id);
     topoRef.current?.scrollIntoView?.({ block: "start" });
-  }
+  };
+  return { secoes, busca, setBusca, topoRef, visiveis, atual, abrirTopico };
+}
+
+export default function PdvAjuda({ contexto = {}, onFechar }) {
+  const { secoes, busca, setBusca, topoRef, visiveis, atual, abrirTopico } = useNavegacaoDaAjuda(contexto);
 
   return (
     <ModalCentral
@@ -143,87 +137,9 @@ function Topico({ secao }) {
       <h3 className="text-base font-semibold text-[#012E46]">{secao.titulo}</h3>
       {secao.resumo && <p className="mt-0.5 text-[13px] text-[var(--pp-text-muted)]">{secao.resumo}</p>}
       <div className="mt-3 space-y-3">
-        {secao.blocos.map((bloco, i) => <Bloco key={`${secao.id}-${i}`} bloco={bloco} />)}
+        {secao.blocos.map((bloco, i) => <BlocoDeAjuda key={`${secao.id}-${i}`} bloco={bloco} />)}
       </div>
     </article>
-  );
-}
-
-function Bloco({ bloco }) {
-  switch (bloco.tipo) {
-    case "p":
-      return <p className={textoCorrido}>{bloco.texto}</p>;
-    case "lista":
-    case "passos":
-      return <Itens titulo={bloco.titulo} itens={bloco.itens} numerados={bloco.tipo === "passos"} />;
-    case "tabela":
-      return <Tabela cabecalho={bloco.cabecalho} linhas={bloco.linhas} />;
-    case "aviso":
-    case "dica":
-      return <Destaque tipo={bloco.tipo} titulo={bloco.titulo} texto={bloco.texto} />;
-    default:
-      return null;
-  }
-}
-
-function Itens({ titulo, itens, numerados }) {
-  const Lista = numerados ? "ol" : "ul";
-  return (
-    <div>
-      {titulo && <p className={rotuloDeBloco}>{titulo}</p>}
-      <Lista className="space-y-1.5">
-        {itens.map((item, i) => (
-          <li key={item} className="flex gap-2">
-            {numerados ? (
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-semibold text-[#012E46]">{i + 1}</span>
-            ) : (
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pp-primary)]" />
-            )}
-            <span className={textoCorrido}>{item}</span>
-          </li>
-        ))}
-      </Lista>
-    </div>
-  );
-}
-
-function Tabela({ cabecalho, linhas }) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--pp-border)]">
-      <table className="w-full border-collapse text-left">
-        <thead>
-          <tr className="bg-[var(--pp-bg)]">
-            {cabecalho.map((coluna) => (
-              <th key={coluna} className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{coluna}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map((linha) => (
-            <tr key={linha.join("|")} className="border-t border-[var(--pp-border)] align-top">
-              {linha.map((celula, coluna) => (
-                <td key={coluna} className={`px-3 py-2 text-[12px] leading-snug ${coluna === 0 ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-body)]"}`}>
-                  {celula}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Destaque({ tipo, titulo, texto }) {
-  const { Icone, fundo, tinta } = CAIXAS[tipo];
-  return (
-    <div className={`flex gap-2 rounded-xl border px-3 py-2.5 ${fundo}`}>
-      <Icone size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${tinta}`} />
-      <div className="min-w-0">
-        {titulo && <p className={`text-[12px] font-semibold ${tinta}`}>{titulo}</p>}
-        <p className={textoCorrido}>{texto}</p>
-      </div>
-    </div>
   );
 }
 

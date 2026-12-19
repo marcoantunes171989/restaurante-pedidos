@@ -70,25 +70,22 @@ export function esquecerAtualizacao(armazenamento = sessao()) {
   }
 }
 
-/**
- * Força esta aba a buscar a versão mais nova: manda o Service Worker em espera
- * assumir (SKIP_WAITING), apaga os caches dele e recarrega. Sem isso, um SW
- * "esperando" só assume sozinho quando TODAS as abas da versão antiga fecham, e
- * um F5 comum pode continuar mostrando correções velhas enquanto a aba ficar
- * aberta.
- */
+// Força esta aba a buscar a versão mais nova: manda o Service Worker em espera assumir
+// (SKIP_WAITING), apaga os caches dele e recarrega. Sem isso, um SW "esperando" só
+// assume sozinho quando TODAS as abas da versão antiga fecham, e um F5 comum pode
+// continuar mostrando correções velhas enquanto a aba ficar aberta.
+async function limparServiceWorkerECaches() {
+  const registro = await navigator.serviceWorker?.getRegistration?.();
+  registro?.waiting?.postMessage({ type: "SKIP_WAITING" });
+  if (!("caches" in window)) return;
+  const nomes = await caches.keys();
+  await Promise.all(nomes.map((nome) => caches.delete(nome)));
+}
+
 export async function forcarAtualizacaoApp() {
   marcarAtualizacao();
-  try {
-    const registro = await navigator.serviceWorker?.getRegistration?.();
-    if (registro?.waiting) registro.waiting.postMessage({ type: "SKIP_WAITING" });
-    if ("caches" in window) {
-      const chaves = await caches.keys();
-      await Promise.all(chaves.map((chave) => caches.delete(chave)));
-    }
-  } catch {
-    /* o recarregamento ainda funciona sem cache nem SW */
-  }
+  // O recarregamento ainda funciona sem cache nem SW: falhas aqui são ignoradas.
+  await limparServiceWorkerECaches().catch(() => {});
   const endereco = new URL(window.location.href);
   endereco.searchParams.set("atualizar", Date.now().toString());
   window.location.replace(endereco.toString());

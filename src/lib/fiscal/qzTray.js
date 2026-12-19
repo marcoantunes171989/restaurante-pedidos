@@ -33,15 +33,13 @@ const ALGORITMO_ASSINATURA_QZ = "SHA512";
 /** Pulso ESC/POS padrão de abertura de gaveta: ESC p 0 25 250 ("liga o pino 2"). */
 const COMANDO_ABRIR_GAVETA = "\x1B\x70\x00\x19\xFA";
 
-/**
- * Assina o site com um certificado próprio (gerado uma vez, chave privada
- * só no servidor — ver api/access-event.js?scope=qz-sign). Sem isso, o QZ
- * Tray mostra o diálogo manual "Action Required" (Untrusted website) em
- * TODA impressão, porque trata qualquer site sem certificado como anônimo —
- * aí nunca sai "sozinho", sempre depende de alguém clicar Allow a tempo.
- * Com o certificado confiado (uma vez, no primeiro uso desta máquina — ver
- * Configurações → QZ Tray), a assinatura elimina esse diálogo para sempre.
- */
+/** Assina as requisições do site com um certificado próprio, gerado uma única vez, cuja
+ * chave privada fica só no servidor (ver api/access-event.js?scope=qz-sign).
+ * Sem a assinatura, o QZ Tray trata o site como anônimo e exibe o diálogo manual
+ * "Action Required" (Untrusted website) a cada impressão, de modo que nada sai sozinho:
+ * alguém precisa clicar em Allow a tempo.
+ * Depois que o certificado é confiado, uma vez no primeiro uso da máquina (ver
+ * Configurações → QZ Tray), a assinatura dispensa esse diálogo em definitivo. */
 async function assinarNoServidor(textoParaAssinar) {
   const { data } = (await supabase?.auth?.getSession?.()) || {};
   const token = data?.session?.access_token;
@@ -58,15 +56,15 @@ async function assinarNoServidor(textoParaAssinar) {
   return corpo.signature;
 }
 
-/** Ensina o QZ Tray a pedir o certificado público (arquivo do site) e a assinatura (servidor) a cada operação. */
-function configurarSeguranca() {
+/** Configura o QZ Tray para obter o certificado público (arquivo do site) e a assinatura (servidor) em cada operação. */
+function prepararSeguranca() {
   if (segurancaJaConfigurada) return;
   segurancaJaConfigurada = true;
-  qz.security.setCertificatePromise((resolve, reject) => {
-    fetch(URL_CERTIFICADO_QZ)
-      .then((resposta) => resposta.text())
-      .then(resolve, reject);
-  });
+  const lerCertificado = () => fetch(URL_CERTIFICADO_QZ).then((resposta) => resposta.text());
+  const entregarCertificado = (resolve, reject) => {
+    lerCertificado().then(resolve, reject);
+  };
+  qz.security.setCertificatePromise(entregarCertificado);
   qz.security.setSignatureAlgorithm(ALGORITMO_ASSINATURA_QZ);
   qz.security.setSignaturePromise((textoParaAssinar) => (resolve, reject) => {
     assinarNoServidor(textoParaAssinar).then(resolve, reject);
@@ -80,7 +78,7 @@ function conectadoAgora() {
 /** Garante a conexão com o QZ Tray local, sem abrir mais de uma tentativa ao mesmo tempo. */
 async function garantirConexao() {
   if (conectadoAgora()) return true;
-  configurarSeguranca();
+  prepararSeguranca();
   if (!conexaoEmAndamento) {
     conexaoEmAndamento = qz.websocket.connect({ retries: 0 })
       .catch(() => false)
@@ -110,36 +108,41 @@ export async function listarImpressorasDoSistema() {
 }
 
 /**
- * Resolve o nome cadastrado ("Destino do driver", digitado de memória, ex.: "MP-4200 TH")
- * pro nome EXATO que o Windows/CUPS usa (ex.: "Bematech MP-4200 TH (Cópia 1)") — `qz.print`
- * exige o nome exato, então sem essa busca por trecho (`qz.printers.find(busca)`) ia falhar
- * com "Cannot find printer with name" mesmo com a impressora certa instalada. Cacheada em
- * `nomesReaisResolvidos` (ver comentário na declaração do Map): usada tanto por imprimirViaQz
- * quanto por abrirGavetaViaQz, pra nunca resolver o mesmo nome duas vezes nesta aba.
+ * Procura a impressora no QZ Tray por trecho do nome e traduz as falhas em mensagens claras.
+ * Erro de assinatura ou de certificado (o QZ Tray não aceitou a confiança configurada em
+ * Configurações → QZ Tray) é bem diferente de impressora inexistente. Mostrar o motivo real
+ * evita mandar o usuário conferir um cadastro que talvez esteja correto.
+ */
+async function buscarImpressoraNoQz(nome) {
+  return Promise.resolve()
+    .then(() => qz.printers.find(nome))
+    .catch((e) => {
+      const msg = String(e?.message || e || "");
+      if (/sign|certificat|certificado/i.test(msg)) {
+        throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.`, { cause: e });
+      }
+      throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`, { cause: e });
+    });
+}
+
+/**
+ * Converte o nome cadastrado ("Destino do driver", digitado de memória, como "MP-4200 TH")
+ * no nome EXATO usado pelo Windows/CUPS (como "Bematech MP-4200 TH (Cópia 1)"). O
+ * `qz.print` exige o nome exato; sem a busca por trecho (`qz.printers.find(busca)`) ele
+ * falharia com "Cannot find printer with name" mesmo com a impressora certa instalada.
+ * O resultado fica em `nomesReaisResolvidos` (ver o comentário na declaração do Map) e serve
+ * a imprimirViaQz e a abrirGavetaViaQz, para que o mesmo nome não seja resolvido duas vezes na aba.
  */
 async function resolverNomeReal(nome) {
   let nomeReal = nomesReaisResolvidos.get(nome);
   if (nomeReal) return nomeReal;
-  let encontrada;
-  try {
-    encontrada = await qz.printers.find(nome);
-  } catch (e) {
-    // Erro de assinatura/certificado (QZ Tray não aceitou a confiança configurada em
-    // Configurações → QZ Tray) é bem diferente de impressora não encontrada — mostrar o
-    // motivo real aqui evita confundir com "confira o nome cadastrado" quando o problema é
-    // outro, já que o cadastro pode estar certo.
-    const msg = String(e?.message || e || "");
-    if (/sign|certificat|certificado/i.test(msg)) {
-      throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.`, { cause: e });
-    }
-    throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`, { cause: e });
-  }
-  // Em algumas versões do QZ Tray, nenhuma correspondência não dá erro: devolve lista vazia —
-  // sinal claro e definitivo de "não achei nada com esse trecho". Caindo pro próprio nome
-  // digitado (não confirmado) e cacheando isso, toda impressão seguinte na mesma aba (inclusive
-  // a térmica de 80mm) ia tentar imprimir num nome que nunca existiu no Windows/CUPS, falhando
-  // calada e sem nunca mais repetir a mensagem clara de "confira o Destino do driver". Por isso
-  // lista vazia falha aqui, sem cachear nada, e deixa o próximo clique tentar de novo.
+  const encontrada = await buscarImpressoraNoQz(nome);
+  // Em algumas versões do QZ Tray, a falta de correspondência não gera erro e a resposta
+  // é uma lista vazia, que significa com certeza que nada foi achado. Se o código recorresse
+  // ao nome digitado sem confirmação e o guardasse no cache, as impressões seguintes da aba
+  // (inclusive a térmica de 80mm) tentariam um nome inexistente no Windows/CUPS, falhariam
+  // em silêncio e nunca mais exibiriam a mensagem clara sobre o "Destino do driver".
+  // Por isso a lista vazia falha aqui, nada é guardado no cache e o próximo clique tenta de novo.
   if (Array.isArray(encontrada) && encontrada.length === 0) {
     throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`);
   }
@@ -149,9 +152,9 @@ async function resolverNomeReal(nome) {
 }
 
 /**
- * Imprime um HTML (cupom térmico ou DANFE) direto na impressora `nomeImpressora`
- * (nome igual ao que o Windows/CUPS usa — o campo "Destino do driver").
- * Sem diálogo nenhum: se o QZ Tray estiver rodando e a impressora existir, sai sozinha.
+ * Envia um HTML (cupom térmico ou DANFE) direto para a impressora `nomeImpressora`
+ * (o mesmo nome que o Windows/CUPS usa, campo "Destino do driver").
+ * Não há diálogo: com o QZ Tray rodando e a impressora existente, a impressão sai sozinha.
  * @param {string} nomeImpressora
  * @param {string} html
  * @param {{ larguraMm?: number }} [opcoes] larguraMm: só pra térmicas (ex.: 80) — A4/NF-e usa o padrão da impressora.

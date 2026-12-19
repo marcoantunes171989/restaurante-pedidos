@@ -20,7 +20,10 @@ const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impre
 
 const inp = CAMPO_INPUT_CLS;
 const lbl = CAMPO_LABEL_CLS;
-const toggleRow = "flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]";
+const toggleRow = [
+  "flex items-center justify-between rounded-xl border border-[var(--pp-border)]",
+  "bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]",
+].join(" ");
 
 // O que pedir no campo "Destino do driver" em cada tipo de instalação (o padrão é o driver local).
 const DESTINO_LOCAL = {
@@ -48,7 +51,14 @@ const DOCUMENTOS_AUTO = [
   { campo: "imprimeNfce", rotulo: "NFC-e", dica: "Impressoras que imprimem sozinhas a NFC-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
   { campo: "imprimeNfe", rotulo: "NF-e", dica: "Impressoras que imprimem sozinhas a NF-e (uma cópia cada) quando a SEFAZ autoriza a venda." },
   { campo: "imprimeVendaBalcao", rotulo: "Venda Balcão", dica: "Impressoras que imprimem sozinhas o cupom do cliente (uma cópia cada) nas vendas sem nota fiscal." },
-  { campo: "imprimeComprovante", rotulo: "Comprovante (mesa/comanda)", dica: "Impressoras que imprimem sozinhas (sem diálogo) quando o caixa clica em \"Imprimir comprovante\"/\"Cupom simplificado\" ou usa as teclas P/C, ao fechar mesa ou comanda." },
+  {
+    campo: "imprimeComprovante",
+    rotulo: "Comprovante (mesa/comanda)",
+    dica: [
+      "Impressoras que imprimem sozinhas (sem diálogo) quando o caixa clica em",
+      "\"Imprimir comprovante\"/\"Cupom simplificado\" ou usa as teclas P/C, ao fechar mesa ou comanda.",
+    ].join(" "),
+  },
 ];
 
 const ICONE_DO_TIPO = { rede: Wifi, compartilhada: Share2 };
@@ -85,6 +95,51 @@ function Chave({ rotulo, rotuloAria, ligado, textoLigado, textoDesligado, onAlte
 }
 
 /**
+ * O "Destino do driver" digitado de memória raramente coincide com o nome completo no
+ * Windows/CUPS (cadastra "MP-4200 TH", o sistema chama "Bematech MP-4200 TH (Cópia 1)"), e o
+ * QZ Tray deixa de achar a impressora na hora de imprimir. Esta lista vem do QZ Tray da própria
+ * máquina (exige que esteja instalado e aberto no navegador de quem cadastra) e permite clicar
+ * no nome exato. `impressorasSistema` fica null enquanto ninguém buscou.
+ */
+function useImpressorasDoSistema() {
+  const [impressorasSistema, setImpressorasSistema] = useState(null);
+  const [buscandoSistema, setBuscandoSistema] = useState(false);
+  async function buscarImpressorasDoSistema() {
+    setBuscandoSistema(true);
+    try {
+      setImpressorasSistema(await listarImpressorasDoSistema());
+    } finally {
+      setBuscandoSistema(false);
+    }
+  }
+  return { impressorasSistema, buscandoSistema, buscarImpressorasDoSistema };
+}
+
+// Botão de busca no QZ Tray e, depois dela, os nomes encontrados (ou o aviso de lista vazia).
+function SugestoesDoSistema({ impressoras, buscando, onBuscar, onEscolher }) {
+  const buscou = impressoras !== null;
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={onBuscar} disabled={buscando} className="text-[11px] font-semibold text-[#F38525] underline decoration-dotted underline-offset-2 disabled:opacity-50">
+        {buscando ? "Procurando nesta máquina…" : "Ver o nome exato pelo QZ Tray desta máquina"}
+      </button>
+      {buscou && impressoras.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {impressoras.map((nomeReal) => (
+            <button key={nomeReal} type="button" onClick={() => onEscolher(nomeReal)} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] text-[var(--pp-text)] transition hover:border-[#F38525] hover:bg-[rgba(243,133,37,0.08)]">
+              {nomeReal}
+            </button>
+          ))}
+        </div>
+      )}
+      {buscou && impressoras.length === 0 && (
+        <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Nenhuma impressora encontrada — confira se o QZ Tray está instalado e aberto neste computador.</p>
+      )}
+    </div>
+  );
+}
+
+/**
  * Formulário de impressora — UMA tela só, reaproveitada tanto para cadastrar quanto para editar
  * (antes eram dois modais com campos quase iguais, mas escritos por extenso duas vezes: rótulo,
  * dica do destino e contador da observação já tinham ficado diferentes entre os dois). `form` é o
@@ -99,17 +154,7 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
   const noLimite = form.observacao.length >= OBSERVACAO_MAX;
   const enterSalva = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSalvar(); } };
 
-  // "Destino do driver" digitado de memória raramente bate 100% com o nome completo do driver no
-  // Windows/CUPS (ex.: cadastra "MP-4200 TH", o Windows chama "Bematech MP-4200 TH (Cópia 1)") — e
-  // isso faz o QZ Tray não achar a impressora na hora de imprimir, mesmo instalada e certa. Esta
-  // lista vem do QZ Tray desta máquina (só funciona com ele instalado/aberto aqui, no navegador de
-  // quem está cadastrando) e deixa clicar no nome exato em vez de digitar.
-  const [impressorasSistema, setImpressorasSistema] = useState(null); // null = nunca buscou
-  const [buscandoSistema, setBuscandoSistema] = useState(false);
-  async function buscarImpressorasDoSistema() {
-    setBuscandoSistema(true);
-    try { setImpressorasSistema(await listarImpressorasDoSistema()); } finally { setBuscandoSistema(false); }
-  }
+  const { impressorasSistema, buscandoSistema, buscarImpressorasDoSistema } = useImpressorasDoSistema();
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="impressora-modal-titulo">
@@ -124,48 +169,32 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
         </div>
 
         <div className="space-y-3 overflow-y-auto px-5 py-4 sm:px-6">
-          <div>
-            <label className={lbl}>Nome amigável *</label>
+          <CampoRotulado rotulo="Nome amigável *">
             <input value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Cozinha 80mm, Bar, Caixa" className={inp} autoFocus onKeyDown={enterSalva} />
-          </div>
-          <div>
-            <label className={lbl}>Tipo de instalação *</label>
+          </CampoRotulado>
+          <CampoRotulado rotulo="Tipo de instalação *">
             <select value={form.tipo} onChange={(e) => set("tipo", e.target.value)} className={CAMPO_SELECT_CLS}>
               {OPCOES_DE_TIPO}
             </select>
-          </div>
-          <div>
-            <label className={lbl}>Destino do driver *</label>
+          </CampoRotulado>
+          <CampoRotulado rotulo="Destino do driver *">
             <input value={form.destino} onChange={(e) => set("destino", e.target.value)} placeholder={destino.exemplo} className={inp} onKeyDown={enterSalva} />
             <p className="mt-1 text-[11px] leading-4 text-[var(--pp-text-muted)]">{destino.dica}</p>
-            {form.tipo === "local" ? (
-              <div className="mt-2">
-                <button type="button" onClick={buscarImpressorasDoSistema} disabled={buscandoSistema} className="text-[11px] font-semibold text-[#F38525] underline decoration-dotted underline-offset-2 disabled:opacity-50">
-                  {buscandoSistema ? "Procurando nesta máquina…" : "Ver o nome exato pelo QZ Tray desta máquina"}
-                </button>
-                {impressorasSistema !== null && (
-                  impressorasSistema.length ? (
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {impressorasSistema.map((nomeReal) => (
-                        <button key={nomeReal} type="button" onClick={() => set("destino", nomeReal)} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] text-[var(--pp-text)] transition hover:border-[#F38525] hover:bg-[rgba(243,133,37,0.08)]">
-                          {nomeReal}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Nenhuma impressora encontrada — confira se o QZ Tray está instalado e aberto neste computador.</p>
-                  )
-                )}
-              </div>
-            ) : null}
-          </div>
-          <div>
-            <label className={lbl}>Observação</label>
+            {form.tipo === "local" && (
+              <SugestoesDoSistema
+                impressoras={impressorasSistema}
+                buscando={buscandoSistema}
+                onBuscar={buscarImpressorasDoSistema}
+                onEscolher={(nomeReal) => set("destino", nomeReal)}
+              />
+            )}
+          </CampoRotulado>
+          <CampoRotulado rotulo="Observação">
             <textarea value={form.observacao} maxLength={OBSERVACAO_MAX} rows={2} onChange={(e) => set("observacao", e.target.value)} placeholder="Ex.: USB na estação da chapa; fila compartilhada do notebook do bar" className={`${inp} resize-none`} />
             <p className={`mt-1 text-right text-[11px] ${noLimite ? "font-semibold text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>
               {form.observacao.length}/{OBSERVACAO_MAX}{noLimite ? " — limite atingido" : ""}
             </p>
-          </div>
+          </CampoRotulado>
           <Chave rotulo="Impressão automática" rotuloAria="Impressão automática" ligado={form.impressaoAuto} textoLigado="Ativa" textoDesligado="Manual" onAlternar={() => set("impressaoAuto", !form.impressaoAuto)} />
           <Chave rotulo="Status" rotuloAria="Status da impressora" ligado={form.ativo} textoLigado="Ativo" textoDesligado="Inativo" onAlternar={() => set("ativo", !form.ativo)} />
         </div>
@@ -176,6 +205,15 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
           <button type="button" onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:flex-none">Cancelar</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function CampoRotulado({ rotulo, children }) {
+  return (
+    <div>
+      <label className={lbl}>{rotulo}</label>
+      {children}
     </div>
   );
 }
@@ -211,12 +249,8 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="page-title truncate text-sm font-semibold text-[var(--pp-text)]">{imp.nome}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${selo}`}>
-                {ativo ? "Ativa" : "Inativa"}
-              </span>
-              <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">
-                {rotuloTipoImpressora(imp.tipo)}
-              </span>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${selo}`}>{ativo ? "Ativa" : "Inativa"}</span>
+              <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{rotuloTipoImpressora(imp.tipo)}</span>
               {DOCUMENTOS_AUTO.filter((d) => imp[d.campo]).map((d) => (
                 <span key={d.campo} className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">
                   Auto: {d.rotulo}
@@ -226,7 +260,7 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
             <p className="mt-1 break-all font-mono text-[11px] text-[var(--pp-text-body)]">{imp.destino || "—"}</p>
             {imp.observacao ? <p className="mt-0.5 break-words text-xs text-[var(--pp-text-muted)]">{imp.observacao}</p> : null}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
-              <span>{imp.impressaoAuto === false ? "Impressão manual" : "Impressão automática"}</span>
+              <span>{`Impressão ${imp.impressaoAuto === false ? "manual" : "automática"}`}</span>
               <span><b className="font-semibold text-[#012E46]">{vinculadosA(categorias, imp.id)}</b> categoria(s)</span>
               <span><b className="font-semibold text-[#012E46]">{vinculadosA(produtos, imp.id)}</b> produto(s) com override</span>
             </div>
@@ -234,7 +268,7 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:flex-wrap">
           <button type="button" onClick={() => onTestar(imp)} className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[rgba(243,133,37,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#F38525] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(243,133,37,0.08)] sm:col-span-1">
-            <FlaskConical className="h-3.5 w-3.5" /> Testar impressão
+            <FlaskConical className="h-3.5 w-3.5" />{" Testar impressão"}
           </button>
           <button type="button" onClick={() => onEditar(imp)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
           {ativo
@@ -440,8 +474,8 @@ export default function SetorImpressorasAdmin(props) {
   const categoriasVinculadas = categorias.filter((categoria) => categoria.impressoraId).length;
   const indicadoresDoTopo = [
     { valor: lista.length, rotulo: lista.length === 1 ? "impressora" : "impressoras" },
-    { valor: ativas, rotulo: "ativas", tom: "ok" },
-    { valor: comAuto, rotulo: "com auto-print", tom: "gold" },
+    { rotulo: "ativas", valor: ativas, tom: "ok" },
+    { rotulo: "com auto-print", valor: comAuto, tom: "gold" },
     { valor: categoriasVinculadas, rotulo: "categorias vinculadas" },
   ];
 
@@ -468,15 +502,17 @@ export default function SetorImpressorasAdmin(props) {
         </div>
 
         <div className="relative mt-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconeLupa /></span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]">
+            <IconeLupa />
+          </span>
           <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
         </div>
 
-        {lista.length === 0 ? (
-          <SemImpressoras onCadastrar={abrirCriar} />
-        ) : filtrados.length === 0 ? (
+        {lista.length === 0 && <SemImpressoras onCadastrar={abrirCriar} />}
+        {lista.length > 0 && filtrados.length === 0 && (
           <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma impressora encontrada para &quot;{textoBusca}&quot;.</p>
-        ) : (
+        )}
+        {filtrados.length > 0 && (
           <div className="mt-4 space-y-3">
             {filtrados.map((imp) => (
               <CartaoImpressora

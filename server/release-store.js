@@ -61,8 +61,8 @@ export const ACTIVE_RELEASE_STATUSES = ["REQUESTED", "SCHEDULED", "WAITING", "VA
 export const CANCELABLE_RELEASE_STATUSES = ACTIVE_RELEASE_STATUSES.slice(0, 3);
 
 // Tamanho do histórico: padrão e teto.
-export const DEFAULT_HISTORY_LIMIT = 20;
 export const MAX_HISTORY_LIMIT = 50;
+export const DEFAULT_HISTORY_LIMIT = 20;
 
 const ERRO_REGISTRO_INDISPONIVEL = "RELEASE_REGISTRY_UNAVAILABLE";
 
@@ -188,14 +188,12 @@ const falhaDoRegistro = (resultado) => ({
 
 // ───────────── validação e formatação de valores ─────────────
 
-export function isReleaseUuid(value) {
-  return typeof value === "string" && FORMATO_UUID.test(value);
-}
+export const isReleaseUuid = (value) => typeof value === "string" && FORMATO_UUID.test(value);
 
 export function clampHistoryLimit(value) {
-  const numero = Number(value);
-  if (!Number.isFinite(numero) || numero <= 0) return DEFAULT_HISTORY_LIMIT;
-  return Math.min(MAX_HISTORY_LIMIT, Math.floor(numero));
+  const pedido = Number(value);
+  const valido = Number.isFinite(pedido) && pedido > 0;
+  return valido ? Math.min(MAX_HISTORY_LIMIT, Math.floor(pedido)) : DEFAULT_HISTORY_LIMIT;
 }
 
 // Trechos que nunca devem aparecer numa mensagem de erro: token Bearer, chave
@@ -203,7 +201,9 @@ export function clampHistoryLimit(value) {
 const PADROES_SENSIVEIS = [/Bearer\s+\S+/gi, /sk_live_\S+/gi, /eyJ[A-Za-z0-9_-]{10,}/g];
 
 // Texto de erro curto, com Bearer, sk_live_ e JWT trocados por [redacted].
-export function sanitizeErrorMessage(value) {
+export const sanitizeErrorMessage = (value) => limparMensagemDeErro(value);
+
+function limparMensagemDeErro(value) {
   const texto = textoCurto(value, TAMANHO_MAX_ERRO);
   if (!texto) return null;
   return PADROES_SENSIVEIS.reduce((atual, padrao) => atual.replace(padrao, "[redacted]"), texto);
@@ -213,12 +213,13 @@ export function sanitizeErrorMessage(value) {
 export function toPublicRelease(row) {
   if (!row) return null;
   const aplicadas = Array.isArray(row.migrations_applied) ? row.migrations_applied : [];
+  const { id: releaseId, mode, status, base_sha: baseSha, target_sha: targetSha } = row;
   return {
-    releaseId: row.id,
-    mode: row.mode,
-    status: row.status,
-    baseSha: row.base_sha,
-    targetSha: row.target_sha,
+    releaseId,
+    mode,
+    status,
+    baseSha,
+    targetSha,
     scheduledAt: ouNulo(row.scheduled_at),
     workflowRunId: ouNulo(row.workflow_run_id),
     githubRunId: row.github_run_id ?? null,
@@ -261,11 +262,14 @@ function metadataSegura(metadata) {
 async function lerResposta(resposta) {
   const bruto = await resposta.text().catch(() => "");
   if (!bruto) return { body: null, raw: "" };
-  try {
-    return { body: JSON.parse(bruto), raw: bruto };
-  } catch {
-    return { body: null, raw: bruto };
-  }
+  const interpretado = (() => {
+    try {
+      return JSON.parse(bruto);
+    } catch {
+      return null;
+    }
+  })();
+  return { body: interpretado, raw: bruto };
 }
 
 // O PostgREST devolve lista (return=representation) ou um objeto único.
@@ -295,16 +299,10 @@ async function chamarRest(consulta, { method = "GET", body, prefer, table = TABE
 
   const erroDeRede = () => falhaAntesDoEnvio("FETCH_NETWORK_ERROR", { requestAttempted: true, networkError: true });
 
-  let resposta;
-  try {
-    resposta = await fetch(`${base}/rest/v1/${table}${consulta}`, {
-      method,
-      headers: cabecalhos,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    return erroDeRede();
-  }
+  const corpoDoPedido = body === undefined ? undefined : JSON.stringify(body);
+  const resposta = await (async () => fetch(`${base}/rest/v1/${table}${consulta}`, { method, headers: cabecalhos, body: corpoDoPedido }))()
+    .catch(() => null);
+  if (!resposta) return erroDeRede();
 
   try {
     const lida = await lerResposta(resposta);
@@ -364,12 +362,13 @@ export async function appendReleaseEvent({
 
 // Linha nova de app_release_runs a partir do pedido de criação.
 function linhaDeCriacao(input) {
+  const { id, mode, baseSha: base_sha, targetSha: target_sha } = input;
   return {
-    id: input.id,
-    mode: input.mode,
+    id,
+    mode,
     status: input.status || "REQUESTED",
-    base_sha: input.baseSha,
-    target_sha: input.targetSha,
+    base_sha,
+    target_sha,
     scheduled_at: ouNulo(input.scheduledAt),
     workflow_run_id: ouNulo(input.workflowRunId),
     github_run_id: input.githubRunId ?? null,
@@ -384,16 +383,12 @@ function linhaDeCriacao(input) {
 }
 
 export async function createRelease(input) {
-  const resultado = await chamarRest("", {
-    method: "POST",
-    prefer: "return=representation",
-    body: linhaDeCriacao(input),
-  });
+  const pedido = { method: "POST", prefer: "return=representation", body: linhaDeCriacao(input) };
+  const resultado = await chamarRest("", pedido);
 
   // Uma segunda publicação ativa fere o índice único: é conflito, não pane.
-  if (ehConflitoDeUnicidade(resultado.status, resultado.body)) {
-    return { ok: false, conflict: true, error: "RELEASE_ALREADY_IN_PROGRESS" };
-  }
+  const conflito = ehConflitoDeUnicidade(resultado.status, resultado.body);
+  if (conflito) return { ok: false, conflict: true, error: "RELEASE_ALREADY_IN_PROGRESS" };
   if (!resultado.ok) return falhaDoRegistro(resultado);
 
   const linha = primeiraLinha(resultado.body);
@@ -459,11 +454,7 @@ export async function updateRelease(id, patch, { fromStatuses } = {}) {
     alteracao.error_message = sanitizeErrorMessage(alteracao.error_message);
   }
 
-  const resultado = await chamarRest(`?${filtros.join("&")}`, {
-    method: "PATCH",
-    prefer: "return=representation",
-    body: alteracao,
-  });
+  const resultado = await chamarRest(`?${filtros.join("&")}`, { method: "PATCH", prefer: "return=representation", body: alteracao });
   if (!resultado.ok) return falhaDoRegistro(resultado);
 
   const linha = primeiraLinha(resultado.body);
@@ -475,20 +466,9 @@ export async function updateRelease(id, patch, { fromStatuses } = {}) {
 // que cabem: envio, cancelamento e conclusão. Com `event` e a mudança de fato
 // feita, grava o evento; uma repetição que não casa com fromStatuses não gera
 // evento duplicado.
-export async function transitionRelease(id, {
-  fromStatuses,
-  status,
-  resultCode = null,
-  errorMessage = null,
-  extra = {},
-  event = null,
-} = {}) {
-  const alteracao = {
-    status,
-    result_code: resultCode,
-    error_message: errorMessage,
-    ...extra,
-  };
+export async function transitionRelease(id, pedidoDeTransicao = {}) {
+  const { fromStatuses, status, resultCode = null, errorMessage = null, extra = {}, event = null } = pedidoDeTransicao;
+  const alteracao = { status, result_code: resultCode, error_message: errorMessage, ...extra };
   if (status === "DISPATCHED" && !alteracao.dispatched_at) alteracao.dispatched_at = agoraIso();
   if (status === "CANCELED" && !alteracao.canceled_at) alteracao.canceled_at = agoraIso();
   if (ESTADOS_FINAIS.includes(status) && !alteracao.completed_at) alteracao.completed_at = agoraIso();
@@ -554,11 +534,8 @@ export async function claimReleaseForValidation(release) {
     `status=eq.${encodeURIComponent(release.status)}`,
     `updated_at=eq.${encodeURIComponent(release.updated_at)}`,
   ];
-  const resultado = await chamarRest(`?${filtros.join("&")}`, {
-    method: "PATCH",
-    prefer: "return=representation",
-    body: { status: "VALIDATING", updated_at: agoraIso() },
-  });
+  const reserva = { status: "VALIDATING", updated_at: agoraIso() };
+  const resultado = await chamarRest(`?${filtros.join("&")}`, { method: "PATCH", prefer: "return=representation", body: reserva });
   if (!resultado.ok) return falhaDoRegistro(resultado);
 
   const linha = primeiraLinha(resultado.body);

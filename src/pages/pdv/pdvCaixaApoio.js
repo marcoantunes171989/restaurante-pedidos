@@ -107,8 +107,9 @@ export function parcelaDaDivisao({ forma, formaId, valor, parte, escolhidos = []
   const pagos = itensDaDivisao(abertos, escolhidos.map(({ key, divisor }) => {
     const i = itens.findIndex((x) => x.key === key);
     const item = itens[i];
-    // Nunca mais que o que falta DESTA linha: senão a sobra sairia do mesmo produto de outro pedido.
-    return { pedidoId: item?.orderId, nome: item?.name, preco: item?.price, qtd: Math.min((Number(item?.quantity) || 0) / divisor, faltaPorLinha[i] || 0) };
+    // Teto = o que ainda falta desta linha; sem ele a sobra sairia do mesmo produto em outro pedido.
+    const qtdDaParte = (Number(item?.quantity) || 0) / divisor;
+    return { pedidoId: item?.orderId, nome: item?.name, preco: item?.price, qtd: Math.min(qtdDaParte, faltaPorLinha[i] || 0) };
   }), valor);
   return {
     id,

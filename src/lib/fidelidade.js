@@ -1,6 +1,7 @@
+// Número de uma regra de fidelidade (aceita vírgula decimal); negativo ou inválido vira `fallback`.
 export function numeroFidelidade(valor, fallback = 0) {
-  const numero = Number(String(valor ?? "").replace(",", "."));
-  return Number.isFinite(numero) && numero >= 0 ? numero : fallback;
+  const lido = Number(String(valor ?? "").replace(",", "."));
+  return lido >= 0 && Number.isFinite(lido) ? lido : fallback;
 }
 
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
@@ -79,9 +80,7 @@ export function mensagemDeRecusaDePontos(erro) {
 }
 
 export function fidelidadeHabilitada(regra) {
-  return !!regra
-    && regra.ativo !== false
-    && numeroFidelidade(regra.valorPorPonto) > 0
-    && numeroFidelidade(regra.pontosPorReal) > 0;
+  if (!regra || regra.ativo === false) return false;
+  return [regra.valorPorPonto, regra.pontosPorReal].every((campo) => numeroFidelidade(campo) > 0);
 }
 
