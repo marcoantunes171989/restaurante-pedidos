@@ -1,5 +1,5 @@
-// @vitest-environment jsdom
-import { act } from "react";
+// @vitest-environment jsdom  -- DOM simulado para montar o componente
+import { act } from 'react';
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,8 +14,7 @@ let container;
 afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
 
 async function montar(props) {
-  container = document.createElement("div");
-  document.body.appendChild(container);
+  container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
   await act(async () => { root.render(<AtendimentoWhatsAppAdmin lojaId={9} intervaloMs={60000} {...props} />); });
   await act(async () => {});
@@ -61,7 +60,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("Maria Souza");
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
-    expect(container.textContent).toContain("em 1 conversa(s)");
+    expect(container.textContent).toContain("em 1 conversa(s)"); // contador do resumo // contador do resumo
     expect(container.textContent).toContain("Atendente");
     expect(container.textContent).toContain("Robô");
   });

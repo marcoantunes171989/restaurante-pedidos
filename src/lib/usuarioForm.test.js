@@ -1,120 +1,122 @@
-import { describe, it, expect } from 'vitest'
+import { describe as grupo, it as caso, expect as esperar } from 'vitest'
 import {
-  validarUsuarioForm, emailValido, normalizarEmail, normalizarNome,
-  forcaSenha, agruparCargos, metaDoPerfil, acessosIniciaisDoPerfil,
-  mensagemErroUsuario, SENHA_MIN,
+  validarUsuarioForm as validar, emailValido as emailOk, normalizarEmail as normEmail, normalizarNome as normNome,
+  forcaSenha as medirSenha, agruparCargos as agruparPerfis, metaDoPerfil as metaPerfil, acessosIniciaisDoPerfil as acessosDoPerfil,
+  mensagemErroUsuario as textoDoErro, SENHA_MIN,
 } from './usuarioForm'
 
-describe('emailValido / normalização', () => {
-  it('aceita e-mail bem formado', () => {
-    expect(emailValido('usuario@empresa.com')).toBe(true)
+grupo('e-mail: validação e normalização', () => {
+  caso('aceita um e-mail bem formado', () => {
+    esperar(emailOk('usuario@empresa.com')).toBe(true)
   })
-  it.each(['marco', 'marco@', '@empresa.com', 'marco empresa@email.com', ''])(
-    'rejeita "%s"', (e) => expect(emailValido(e)).toBe(false),
+  caso.each(['marco', 'marco@', '@empresa.com', 'marco empresa@email.com', ''])(
+    'recusa "%s"', (texto) => esperar(emailOk(texto)).toBe(false),
   )
-  it('normaliza e-mail (lower+trim) e nome (trim)', () => {
-    expect(normalizarEmail('  Marco@Empresa.COM ')).toBe('marco@empresa.com')
-    expect(normalizarNome('  Marco  ')).toBe('Marco')
+  caso('e-mail vai para minúsculas sem espaços e o nome só perde os espaços', () => {
+    esperar(normEmail('  Marco@Empresa.COM ')).toBe('marco@empresa.com')
+    esperar(normNome('  Marco  ')).toBe('Marco')
   })
 })
 
-describe('validarUsuarioForm — modo novo', () => {
-  const base = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1, senha: 'abc123', confirmarSenha: 'abc123' }
-  it('form completo é válido', () => {
-    expect(validarUsuarioForm(base, { modo: 'novo' }).valido).toBe(true)
+grupo('formulário de usuário: cadastro novo', () => {
+  const FORM_COMPLETO = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1, senha: 'abc123', confirmarSenha: 'abc123' }
+  const NOVO = { modo: 'novo' }
+  caso('com todos os campos é válido', () => {
+    esperar(validar(FORM_COMPLETO, NOVO).valido).toBe(true)
   })
-  it('nome vazio', () => {
-    expect(validarUsuarioForm({ ...base, nome: ' ' }, { modo: 'novo' }).erros.nome).toBeTruthy()
+  caso('recusa nome em branco', () => {
+    esperar(validar({ ...FORM_COMPLETO, nome: ' ' }, NOVO).erros.nome).toBeTruthy()
   })
-  it('email inválido', () => {
-    expect(validarUsuarioForm({ ...base, email: 'marco@' }, { modo: 'novo' }).erros.email).toBeTruthy()
+  caso('recusa e-mail inválido', () => {
+    esperar(validar({ ...FORM_COMPLETO, email: 'marco@' }, NOVO).erros.email).toBeTruthy()
   })
-  it('empresa ausente (quando exigida)', () => {
-    expect(validarUsuarioForm({ ...base, lojaId: '' }, { modo: 'novo', exigeEmpresa: true }).erros.lojaId).toBeTruthy()
+  caso('exige empresa quando a regra pede', () => {
+    esperar(validar({ ...FORM_COMPLETO, lojaId: '' }, { modo: 'novo', exigeEmpresa: true }).erros.lojaId).toBeTruthy()
   })
-  it('empresa não exigida (gestor) não bloqueia', () => {
-    expect(validarUsuarioForm({ ...base, lojaId: '' }, { modo: 'novo', exigeEmpresa: false }).valido).toBe(true)
+  caso('não exigir empresa (gestor) não impede o cadastro', () => {
+    esperar(validar({ ...FORM_COMPLETO, lojaId: '' }, { modo: 'novo', exigeEmpresa: false }).valido).toBe(true)
   })
-  it('perfil ausente', () => {
-    expect(validarUsuarioForm({ ...base, cargoId: '' }, { modo: 'novo' }).erros.cargoId).toBeTruthy()
+  caso('exige o perfil', () => {
+    esperar(validar({ ...FORM_COMPLETO, cargoId: '' }, NOVO).erros.cargoId).toBeTruthy()
   })
-  it('senha obrigatória no novo', () => {
-    expect(validarUsuarioForm({ ...base, senha: '', confirmarSenha: '' }, { modo: 'novo' }).erros.senha).toBeTruthy()
+  caso('a senha é obrigatória no cadastro novo', () => {
+    esperar(validar({ ...FORM_COMPLETO, senha: '', confirmarSenha: '' }, NOVO).erros.senha).toBeTruthy()
   })
-  it(`senha < ${SENHA_MIN}`, () => {
-    expect(validarUsuarioForm({ ...base, senha: 'a1', confirmarSenha: 'a1' }, { modo: 'novo' }).erros.senha).toBeTruthy()
+  caso(`recusa senha menor que ${SENHA_MIN}`, () => {
+    esperar(validar({ ...FORM_COMPLETO, senha: 'a1', confirmarSenha: 'a1' }, NOVO).erros.senha).toBeTruthy()
   })
-  it('confirmação diferente', () => {
-    expect(validarUsuarioForm({ ...base, confirmarSenha: 'outra9' }, { modo: 'novo' }).erros.confirmarSenha).toBeTruthy()
-  })
-})
-
-describe('validarUsuarioForm — modo editar', () => {
-  const base = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1 }
-  it('sem senha é válido (mantém a atual)', () => {
-    expect(validarUsuarioForm(base, { modo: 'editar' }).valido).toBe(true)
-  })
-  it('senha preenchida exige confirmação igual', () => {
-    const r = validarUsuarioForm({ ...base, senha: 'nova123', confirmarSenha: 'nova124' }, { modo: 'editar' })
-    expect(r.erros.confirmarSenha).toBeTruthy()
-  })
-  it('senha nova válida + confirmação igual passa', () => {
-    expect(validarUsuarioForm({ ...base, senha: 'nova123', confirmarSenha: 'nova123' }, { modo: 'editar' }).valido).toBe(true)
+  caso('recusa confirmação diferente da senha', () => {
+    esperar(validar({ ...FORM_COMPLETO, confirmarSenha: 'outra9' }, NOVO).erros.confirmarSenha).toBeTruthy()
   })
 })
 
-describe('forcaSenha', () => {
-  it('classifica fraca/forte', () => {
-    expect(forcaSenha('abc')).toBe('fraca')
-    expect(forcaSenha('Abcdef12!x')).toBe('forte')
+grupo('formulário de usuário: edição', () => {
+  const FORM_SEM_SENHA = { nome: 'Ana', usuario: 'ana', email: 'ana@x.com', lojaId: 3, cargoId: 1 }
+  const EDITAR = { modo: 'editar' }
+  caso('sem senha continua válido (mantém a atual)', () => {
+    esperar(validar(FORM_SEM_SENHA, EDITAR).valido).toBe(true)
   })
-  it('vazia → null', () => expect(forcaSenha('')).toBeNull())
+  caso('ao digitar senha, a confirmação precisa ser igual', () => {
+    const retorno = validar({ ...FORM_SEM_SENHA, senha: 'nova123', confirmarSenha: 'nova124' }, EDITAR)
+    esperar(retorno.erros.confirmarSenha).toBeTruthy()
+  })
+  caso('senha nova válida com confirmação igual é aceita', () => {
+    esperar(validar({ ...FORM_SEM_SENHA, senha: 'nova123', confirmarSenha: 'nova123' }, EDITAR).valido).toBe(true)
+  })
 })
 
-describe('agruparCargos / metaDoPerfil', () => {
-  it('agrupa perfis conhecidos e joga desconhecido em Outros', () => {
-    const cargos = [
+grupo('força da senha', () => {
+  caso('separa fraca de forte', () => {
+    esperar(medirSenha('abc')).toBe('fraca')
+    esperar(medirSenha('Abcdef12!x')).toBe('forte')
+  })
+  caso('senha vazia retorna null', () => esperar(medirSenha('')).toBeNull())
+})
+
+grupo('perfis: agrupamento e metadados', () => {
+  caso('perfis conhecidos entram em seus grupos e os demais em Outros', () => {
+    const perfis = [
       { id: 1, nome: 'Gestor' }, { id: 2, nome: 'Caixa' }, { id: 3, nome: 'Cozinha' },
       { id: 4, nome: 'Painel' }, { id: 5, nome: 'Consultor' },
     ]
-    const grupos = agruparCargos(cargos)
-    const g = (n) => grupos.find((x) => x.grupo === n)
-    expect(g('Gestão').cargos.map((c) => c.id)).toEqual([1])
-    expect(g('Atendimento').cargos.map((c) => c.id)).toEqual([2])
-    expect(g('Produção').cargos.map((c) => c.id)).toEqual([3])
-    expect(g('Exibição').cargos.map((c) => c.id)).toEqual([4])
-    expect(g('Outros').cargos.map((c) => c.id)).toEqual([5])
+    const agrupados = agruparPerfis(perfis)
+    const doGrupo = (nome) => agrupados.find((x) => x.grupo === nome)
+    esperar(doGrupo('Gestão').cargos.map((c) => c.id)).toEqual([1])
+    esperar(doGrupo('Atendimento').cargos.map((c) => c.id)).toEqual([2])
+    esperar(doGrupo('Produção').cargos.map((c) => c.id)).toEqual([3])
+    esperar(doGrupo('Exibição').cargos.map((c) => c.id)).toEqual([4])
+    esperar(doGrupo('Outros').cargos.map((c) => c.id)).toEqual([5])
   })
-  it('metaDoPerfil traz ícone e descrição', () => {
-    expect(metaDoPerfil('Caixa').icone).toBe('CircleDollarSign')
-    expect(metaDoPerfil('desconhecido').descricao).toBeTruthy()
+  caso('os metadados do perfil trazem ícone e descrição', () => {
+    esperar(metaPerfil('Caixa').icone).toBe('CircleDollarSign')
+    esperar(metaPerfil('desconhecido').descricao).toBeTruthy()
   })
 })
 
-describe('acessosIniciaisDoPerfil', () => {
-  it('libera o painel administrativo completo para Gestor', () => {
-    expect(acessosIniciaisDoPerfil('Gestor')).toEqual(
-      expect.arrayContaining(['admin', 'tablet', 'kitchen', 'panel', 'cashier']),
+grupo('acessos iniciais por perfil', () => {
+  caso('Gestor recebe o painel administrativo completo', () => {
+    esperar(acessosDoPerfil('Gestor')).toEqual(
+      esperar.arrayContaining(['admin', 'tablet', 'kitchen', 'panel', 'cashier']),
     )
   })
-  it('direciona perfis especializados ao módulo correto', () => {
-    expect(acessosIniciaisDoPerfil('Caixa')).toEqual(['cashier'])
-    expect(acessosIniciaisDoPerfil('Cozinha')).toEqual(['kitchen'])
-    expect(acessosIniciaisDoPerfil('Painel')).toEqual(['panel'])
-    expect(acessosIniciaisDoPerfil('Cliente')).toEqual(['tablet'])
+  caso('perfis especializados vão direto ao módulo certo', () => {
+    esperar(acessosDoPerfil('Caixa')).toEqual(['cashier'])
+    esperar(acessosDoPerfil('Cozinha')).toEqual(['kitchen'])
+    esperar(acessosDoPerfil('Painel')).toEqual(['panel'])
+    esperar(acessosDoPerfil('Cliente')).toEqual(['tablet'])
   })
-  it('não concede acesso implícito a cargo personalizado', () => {
-    expect(acessosIniciaisDoPerfil('Consultor')).toEqual([])
+  caso('cargo personalizado não ganha acesso implícito', () => {
+    esperar(acessosDoPerfil('Consultor')).toEqual([])
   })
 })
 
-describe('mensagemErroUsuario', () => {
-  it('DUPLICATE → mensagem de e-mail', () => {
-    expect(mensagemErroUsuario('DUPLICATE')).toMatch(/já está vinculado/i)
+grupo('mensagens de erro do cadastro de usuário', () => {
+  caso('DUPLICATE explica que o e-mail já está em uso', () => {
+    esperar(textoDoErro('DUPLICATE')).toMatch(/já está vinculado/i)
   })
-  it('AUTH_SYNC_FAILED → mensagem de acesso, sem detalhe técnico', () => {
-    const m = mensagemErroUsuario('AUTH_SYNC_FAILED')
-    expect(m).toMatch(/acesso do usuário/i)
-    expect(m).not.toMatch(/service_role|jwt|token/i)
+  caso('AUTH_SYNC_FAILED fala de acesso sem expor detalhe técnico', () => {
+    const mensagem = textoDoErro('AUTH_SYNC_FAILED')
+    esperar(mensagem).toMatch(/acesso do usuário/i)
+    esperar(mensagem).not.toMatch(/service_role|jwt|token/i)
   })
 })

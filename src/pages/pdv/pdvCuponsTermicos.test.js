@@ -1,93 +1,79 @@
-import { describe, expect, it } from "vitest";
+// Cupons térmicos de 80 mm do PDV: setor dos itens, cupom do cliente, entrega, pré-conta, divisão e padrão visual.
+import { it, describe, expect } from "vitest";
 import {
-  agruparItensPorSetor,
-  htmlComprovanteCompletoPagamento,
-  htmlComprovanteConvenio,
-  htmlComprovanteEntregaRetirada,
-  htmlComprovanteSangria,
-  htmlConferenciaMesa,
-  htmlCupomClienteSimplificado,
-  htmlPedidoProducao,
-  htmlPreConta,
-  htmlPreContaPorParte,
-  linhasModificadores,
-  montarCtxConta,
-  setorDoItemCupom,
+  setorDoItemCupom, agruparItensPorSetor, linhasModificadores, montarCtxConta,
+  htmlCupomClienteSimplificado, htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada,
+  htmlComprovanteConvenio, htmlComprovanteSangria, htmlConferenciaMesa, htmlPedidoProducao,
+  htmlPreConta, htmlPreContaPorParte,
 } from "./pdvCuponsTermicos";
 
-const LOJA = { nome: "Burger Station" };
+const LOJA_DE_TESTE = { nome: "Burger Station" };
 
-describe("pdvCuponsTermicos — setor dos itens", () => {
-  const setores = [
-    { id: 1, nome: "Cozinha", ativo: true },
-    { id: 2, nome: "Bar", ativo: true },
-  ];
-  const products = [
-    { id: 10, name: "X-Burger", setorId: 1 },
-    { id: 11, name: "Suco", setorId: 2 },
-    { id: 12, name: "Brownie", category: "Sobremesas" },
+describe("cupons térmicos: setor dos itens", () => {
+  const criarSetor = (id, nome) => ({ id, nome, ativo: true });
+  const SETORES = [criarSetor(1, "Cozinha"), criarSetor(2, "Bar")];
+  const PRODUTOS = [
+    { name: "X-Burger", id: 10, setorId: 1 },
+    { name: "Suco", id: 11, setorId: 2 },
+    { name: "Brownie", id: 12, category: "Sobremesas" },
   ];
 
   it.each([
     ["X-Burger", "Cozinha"],
     ["Suco", "Bar"],
-  ])("resolve o setor de %s pelo vínculo do produto: %s", (nome, setor) => {
-    expect(setorDoItemCupom({ name: nome }, products, setores)).toBe(setor);
+  ])("o setor de %s sai do vínculo do produto: %s", (nomeDoItem, setorEsperado) => {
+    expect(setorDoItemCupom({ name: nomeDoItem }, PRODUTOS, SETORES)).toBe(setorEsperado);
   });
 
-  it("sem setor cadastrado, cai na heurística da categoria", () => {
-    expect(setorDoItemCupom({ name: "Brownie" }, products, setores)).toBe("Sobremesa");
+  it("sem setor cadastrado para o produto, vale a heurística da categoria", () => {
+    expect(setorDoItemCupom({ name: "Brownie" }, PRODUTOS, SETORES)).toBe("Sobremesa");
   });
 
-  it("o setor do produto vale mais; sem ele, vale o da categoria cadastrada", () => {
+  it("o setor do produto tem prioridade; sem ele vale o setor da categoria cadastrada", () => {
     const categorias = [{ id: 5, nome: "Bebidas", setorId: 2 }];
-    const produtos = [
-      { id: 1, name: "Água", category: "Bebidas", categoriaId: 5 },
-      { id: 2, name: "Chopp", setorId: 1, category: "Bebidas", categoriaId: 5 },
+    const produtosDeBebida = [
+      { name: "Água", id: 1, categoriaId: 5, category: "Bebidas" },
+      { name: "Chopp", id: 2, setorId: 1, categoriaId: 5, category: "Bebidas" },
     ];
 
-    expect(setorDoItemCupom({ name: "Água" }, produtos, setores, categorias)).toBe("Bar");
-    expect(setorDoItemCupom({ name: "Chopp" }, produtos, setores, categorias)).toBe("Cozinha");
+    expect(setorDoItemCupom({ name: "Água" }, produtosDeBebida, SETORES, categorias)).toBe("Bar");
+    expect(setorDoItemCupom({ name: "Chopp" }, produtosDeBebida, SETORES, categorias)).toBe("Cozinha");
   });
 
-  it("agrupa os itens por setor na ordem do cadastro", () => {
-    const itens = [
-      { name: "Suco", quantity: 1 },
-      { name: "X-Burger", quantity: 2 },
-      { name: "Brownie", quantity: 1 },
+  it("agrupa os itens por setor seguindo a ordem do cadastro", () => {
+    const itensDoPedido = [
+      { quantity: 1, name: "Suco" },
+      { quantity: 2, name: "X-Burger" },
+      { quantity: 1, name: "Brownie" },
     ];
 
-    const grupos = agruparItensPorSetor(itens, products, setores);
+    const grupos = agruparItensPorSetor(itensDoPedido, PRODUTOS, SETORES);
 
-    expect(grupos.map((g) => g.setor)).toEqual(["Cozinha", "Bar", "Sobremesa"]);
-    expect(grupos[0].itens).toHaveLength(1);
-    expect(grupos[0].itens[0].name).toBe("X-Burger");
+    expect(grupos.map((grupo) => grupo.setor)).toEqual(["Cozinha", "Bar", "Sobremesa"]);
+    const [grupoDaCozinha] = grupos;
+    expect(grupoDaCozinha.itens).toHaveLength(1);
+    expect(grupoDaCozinha.itens[0].name).toBe("X-Burger");
   });
 
-  it("escreve os modificadores com + e -", () => {
+  it("os modificadores saem com + e -", () => {
     const linhas = linhasModificadores({
-      extraIngredients: ["Bacon"],
-      removedIngredients: ["Cebola"],
       observation: "Bem passado",
+      removedIngredients: ["Cebola"],
+      extraIngredients: ["Bacon"],
     });
 
     expect(linhas).toEqual(["+ Bacon", "- Sem Cebola", "Obs: Bem passado"]);
   });
 });
 
-describe("pdvCuponsTermicos — cupom do cliente, entrega e comprovante completo", () => {
-  const itemUnico = [{ name: "Burger", quantity: 1, price: 34.9 }];
+describe("cupons térmicos: cupom do cliente, entrega e comprovante completo", () => {
+  const UM_BURGER = [{ name: "Burger", quantity: 1, price: 34.9 }];
 
-  it("o cupom simplificado traz a marca, o aviso de não fiscal e o desconto do cupom", () => {
+  it("o cupom simplificado traz a marca, o aviso de documento não fiscal e o desconto do cupom", () => {
+    const loja = { nome: "Burger Station", documento: "12345678000199" };
+    const valores = { subtotal: 34.9, desconto: 3.49, total: 31.41 };
     const html = htmlCupomClienteSimplificado({
-      lojaInfo: { nome: "Burger Station", documento: "12345678000199" },
-      pedidoNumero: "1024",
-      itens: itemUnico,
-      subtotal: 34.9,
-      desconto: 3.49,
-      cupomCodigo: "PRIME10",
-      total: 31.41,
-      formaPagamento: "PIX",
+      ...valores, lojaInfo: loja, pedidoNumero: "1024", itens: UM_BURGER, cupomCodigo: "PRIME10", formaPagamento: "PIX",
     });
 
     for (const trecho of [/PEDIDO PRIME/, /CUPOM DO CLIENTE/, /PRIME10/, /NÃO FISCAL/i]) {
@@ -95,43 +81,37 @@ describe("pdvCuponsTermicos — cupom do cliente, entrega e comprovante completo
     }
   });
 
-  it("o cupom simplificado mostra a mesa quando informada, e omite a linha em delivery/balcão", () => {
-    const base = { lojaInfo: LOJA, pedidoNumero: "1024", itens: itemUnico, subtotal: 34.9, total: 34.9 };
+  it("o cupom simplificado mostra a mesa quando ela é informada e omite a linha em delivery ou balcão", () => {
+    const pedidoSemMesa = { lojaInfo: LOJA_DE_TESTE, pedidoNumero: "1024", itens: UM_BURGER, subtotal: 34.9, total: 34.9 };
 
-    expect(htmlCupomClienteSimplificado({ ...base, mesa: "Mesa 07" })).toContain(
+    expect(htmlCupomClienteSimplificado({ ...pedidoSemMesa, mesa: "Mesa 07" })).toContain(
       '<span>Mesa</span><span class="b">Mesa 07</span>',
     );
-    expect(htmlCupomClienteSimplificado(base)).not.toContain("<span>Mesa</span>");
+    expect(htmlCupomClienteSimplificado(pedidoSemMesa)).not.toContain("<span>Mesa</span>");
   });
 
-  it("o comprovante de entrega imprime o endereço (escapado); o de retirada e o sem endereço, não", () => {
-    const contexto = {
-      lojaInfo: LOJA,
+  it("o comprovante de entrega imprime o endereço (escapado); o de retirada e o sem endereço não", () => {
+    const dadosDoPedido = {
+      lojaInfo: LOJA_DE_TESTE,
       pedidoNumero: "7351",
       endereco: "Avenida Paulista, 1000 · <b>Bela Vista</b>",
       itens: [],
     };
 
-    const entrega = htmlComprovanteEntregaRetirada({ ...contexto, tipo: "entrega" });
+    const comprovanteDeEntrega = htmlComprovanteEntregaRetirada({ ...dadosDoPedido, tipo: "entrega" });
 
-    expect(entrega).toMatch(/COMPROVANTE DE ENTREGA/);
-    expect(entrega).toContain("Endereço");
-    expect(entrega).toContain("Avenida Paulista, 1000 · &lt;b&gt;Bela Vista&lt;/b&gt;");
-    expect(htmlComprovanteEntregaRetirada({ ...contexto, tipo: "retirada" })).not.toContain("Avenida Paulista");
-    expect(htmlComprovanteEntregaRetirada({ ...contexto, tipo: "entrega", endereco: "" })).not.toContain("Endereço");
+    expect(comprovanteDeEntrega).toMatch(/COMPROVANTE DE ENTREGA/);
+    expect(comprovanteDeEntrega).toContain("Endereço");
+    expect(comprovanteDeEntrega).toContain("Avenida Paulista, 1000 · &lt;b&gt;Bela Vista&lt;/b&gt;");
+    expect(htmlComprovanteEntregaRetirada({ ...dadosDoPedido, tipo: "retirada" })).not.toContain("Avenida Paulista");
+    expect(htmlComprovanteEntregaRetirada({ ...dadosDoPedido, tipo: "entrega", endereco: "" })).not.toContain("Endereço");
   });
 
   it("o comprovante completo lista os pagamentos e o controle interno", () => {
+    const dobroDoBurger = { name: "Burger", quantity: 2, price: 34.9 };
     const html = htmlComprovanteCompletoPagamento({
-      lojaInfo: LOJA,
-      mesa: "Mesa 07",
-      comanda: "CMD-1",
-      itens: [{ name: "Burger", quantity: 2, price: 34.9 }],
-      subtotal: 69.8,
-      total: 69.8,
-      pagamentos: [{ forma: "PIX", valor: 69.8 }],
-      pagamentoId: "PAG-123",
-      operador: "Ana",
+      lojaInfo: LOJA_DE_TESTE, mesa: "Mesa 07", comanda: "CMD-1", operador: "Ana", pagamentoId: "PAG-123",
+      itens: [dobroDoBurger], subtotal: 69.8, total: 69.8, pagamentos: [{ forma: "PIX", valor: 69.8 }],
     });
 
     for (const trecho of [/COMPROVANTE COMPLETO/, /PIX/, /CONTROLE INTERNO/, /PAG-123/]) {
@@ -140,10 +120,10 @@ describe("pdvCuponsTermicos — cupom do cliente, entrega e comprovante completo
   });
 });
 
-// Mockup do usuário (04/12/2026): itens por comanda (com cliente ou "Sem identificação"),
-// itens compartilhados da mesa, divisão sugerida por comanda e por pessoa, e CPF mascarado no papel.
-describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
-  const pedidos = [
+// Mockup do usuário (04/12/2026): itens por comanda (com cliente ou "Sem identificação"), itens compartilhados
+// da mesa, divisão sugerida por comanda e por pessoa, e CPF mascarado no papel.
+describe("cupons térmicos: pré-conta (mockup de 04/12/2026)", () => {
+  const PEDIDOS_DA_MESA = [
     {
       id: "P1", command: "101", customer: "Maria Fernandes", createdAtISO: "2026-12-04T19:42:00Z", garcom: "Carlos",
       items: [{ name: "Burger Bacon Duplo", quantity: 2, price: 38.9 }],
@@ -152,30 +132,30 @@ describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
     // Sem comanda: entram como itens da mesa.
     { id: "P3", items: [{ name: "Porção Batata Rústica", quantity: 1, price: 32 }] },
   ];
-  const subtotal = 2 * 38.9 + 54.9 + 32;
+  const SUBTOTAL_DA_MESA = 2 * 38.9 + 54.9 + 32;
 
   /** Pré-conta da Mesa 12 com 4 pessoas, cupom de 10, serviço de 10% (15) e CPF do cliente. */
-  const preContaDaMesa12 = () => htmlPreConta(montarCtxConta({
-    lojaInfo: LOJA,
+  const gerarPreContaDaMesa12 = () => htmlPreConta(montarCtxConta({
+    lojaInfo: LOJA_DE_TESTE,
     conta: { mesa: "Mesa 12", aberturaISO: "2026-12-04T19:42:00Z" },
-    pedidos,
+    pedidos: PEDIDOS_DA_MESA,
     currentUser: { name: "Ana Souza" },
     pessoas: 4,
     garcom: "Carlos",
     cpfCliente: "52998224725",
     financeiros: {
-      subtotal,
+      subtotal: SUBTOTAL_DA_MESA,
       desconto: 10,
       cupomCodigo: "PRIME10",
       acrescimo: 0,
       taxaServico: 15,
       taxaServicoPct: 10,
-      total: subtotal - 10 + 15,
+      total: SUBTOTAL_DA_MESA - 10 + 15,
     },
   }));
 
   it("agrupa por comanda, com o nome do cliente ou 'Sem identificação'", () => {
-    const html = preContaDaMesa12();
+    const html = gerarPreContaDaMesa12();
 
     for (const trecho of [
       "COMANDA 101", "MARIA FERNANDES", "COMANDA 102", "SEM IDENTIFICAÇÃO", "ITENS DA MESA", "COMPARTILHADOS",
@@ -187,7 +167,7 @@ describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
   });
 
   it("mostra o bloco financeiro com os rótulos do mockup", () => {
-    const html = preContaDaMesa12();
+    const html = gerarPreContaDaMesa12();
 
     expect(html).toMatch(/VALOR A PAGAR/);
     expect(html).toMatch(/Sem a taxa de serviço/);
@@ -197,7 +177,7 @@ describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
   });
 
   it("sugere divisão igual por pessoa e por comanda (com a fração dos itens da mesa)", () => {
-    const html = preContaDaMesa12();
+    const html = gerarPreContaDaMesa12();
 
     expect(html).toMatch(/Igual por 4 pessoas/);
     expect(html).toMatch(/Comanda 101 \+ 1\/2 mesa/);
@@ -207,28 +187,28 @@ describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
   it.each([
     [1, false],
     [2, true],
-  ])("com %s pessoa(s), a divisão igual por pessoa aparece? %s", (pessoas, aparece) => {
+  ])("com %s pessoa(s), a divisão igual por pessoa aparece? %s", (quantidadeDePessoas, deveAparecer) => {
     const html = htmlPreConta(montarCtxConta({
-      lojaInfo: LOJA,
+      lojaInfo: LOJA_DE_TESTE,
       conta: { mesa: "Mesa 12" },
-      pedidos,
-      pessoas,
-      financeiros: { subtotal, total: subtotal },
+      pedidos: PEDIDOS_DA_MESA,
+      pessoas: quantidadeDePessoas,
+      financeiros: { subtotal: SUBTOTAL_DA_MESA, total: SUBTOTAL_DA_MESA },
     }));
 
-    expect(/Igual por \d+ pessoas/.test(html)).toBe(aparece);
+    expect(/Igual por \d+ pessoas/.test(html)).toBe(deveAparecer);
   });
 
-  it("mascara o CPF do cliente: o documento inteiro nunca aparece no papel", () => {
-    const html = preContaDaMesa12();
+  it("mascara o CPF do cliente: o documento completo nunca aparece no papel", () => {
+    const html = gerarPreContaDaMesa12();
 
     expect(html).toContain("***.982.247-**");
     expect(html).not.toContain("52998224725");
   });
 
-  it("sem nenhuma comanda (balcão/mesa direta), lista os itens direto, sem grupos", () => {
+  it("sem nenhuma comanda (balcão ou mesa direta) lista os itens direto, sem grupos", () => {
     const html = htmlPreConta(montarCtxConta({
-      lojaInfo: LOJA,
+      lojaInfo: LOJA_DE_TESTE,
       conta: { mesa: "Balcão" },
       pedidos: [{ id: "P9", items: [{ name: "Água", quantity: 1, price: 5 }] }],
       financeiros: { subtotal: 5, total: 5 },
@@ -240,14 +220,14 @@ describe("pdvCuponsTermicos — pré-conta (mockup 04/12/2026)", () => {
   });
 });
 
-// Pré-conta de UMA parte da divisão (04/12/2026): a tela Dividir a conta (PdvReceberDividido.jsx)
-// calcula o valor de cada modo; o cupom só mostra o que ela manda, sem refazer a conta.
-describe("pdvCuponsTermicos — pré-conta por parte (tela Dividir a conta)", () => {
-  const base = { lojaInfo: LOJA, mesa: "Mesa 12", pedidoNumero: "1038", operador: "Ana Souza" };
-  const parteImpressa = (parte) => htmlPreContaPorParte({ ...base, parte });
+// Pré-conta de UMA parte da divisão (04/12/2026): a tela Dividir a conta (PdvReceberDividido.jsx) calcula o valor
+// de cada modo; o cupom só exibe o que ela manda, sem refazer a conta.
+describe("cupons térmicos: pré-conta por parte (tela Dividir a conta)", () => {
+  const DADOS_BASE = { lojaInfo: LOJA_DE_TESTE, mesa: "Mesa 12", pedidoNumero: "1038", operador: "Ana Souza" };
+  const imprimirParte = (parte) => htmlPreContaPorParte({ ...DADOS_BASE, parte });
 
   it("partes iguais mostram o número da parte, o total de partes e o valor", () => {
-    const html = parteImpressa({ modo: "partesIguais", numeroParte: 2, totalPartes: 4, taxaPorPessoa: true, valor: 54.21 });
+    const html = imprimirParte({ modo: "partesIguais", numeroParte: 2, totalPartes: 4, taxaPorPessoa: true, valor: 54.21 });
 
     expect(html).toContain("PARTE 2 DE 4");
     expect(html).toMatch(/VALOR DESTA PARTE/);
@@ -255,14 +235,14 @@ describe("pdvCuponsTermicos — pré-conta por parte (tela Dividir a conta)", ()
   });
 
   it("por percentual mostra o percentual escolhido", () => {
-    const html = parteImpressa({ modo: "porPercentual", percentual: 60, valor: 130.08 });
+    const html = imprimirParte({ modo: "porPercentual", percentual: 60, valor: 130.08 });
 
     expect(html).toContain("POR PERCENTUAL");
     expect(html).toContain("60%");
   });
 
   it("item compartilhado lista os itens marcados e quantas pessoas dividem", () => {
-    const html = parteImpressa({
+    const html = imprimirParte({
       modo: "itemCompartilhado",
       pessoas: 3,
       valor: 10.67,
@@ -275,7 +255,7 @@ describe("pdvCuponsTermicos — pré-conta por parte (tela Dividir a conta)", ()
   });
 
   it("por itens lista os itens selecionados dessa parte", () => {
-    const html = parteImpressa({
+    const html = imprimirParte({
       modo: "porItens",
       valor: 54.9,
       itens: [{ name: "Pizza Média Calabresa", quantity: 1, total: 54.9 }],
@@ -286,7 +266,7 @@ describe("pdvCuponsTermicos — pré-conta por parte (tela Dividir a conta)", ()
   });
 
   it("por valor não lista itens, só o valor declarado", () => {
-    const html = parteImpressa({ modo: "porValor", valor: 40 });
+    const html = imprimirParte({ modo: "porValor", valor: 40 });
 
     expect(html).toContain("VALOR DECLARADO");
     expect(html).not.toContain("DESCRIÇÃO");
@@ -294,12 +274,12 @@ describe("pdvCuponsTermicos — pré-conta por parte (tela Dividir a conta)", ()
   });
 
   it("deixa claro que é só a pré-conta DESTA parte, não da conta inteira", () => {
-    expect(parteImpressa({ modo: "porValor", valor: 40 })).toMatch(/só a pré-conta DESTA parte/);
+    expect(imprimirParte({ modo: "porValor", valor: 40 })).toMatch(/só a pré-conta DESTA parte/);
   });
 });
 
-describe("pdvCuponsTermicos — padrão visual e pagamentos", () => {
-  // Todos os cupons de 80mm seguem o padrão da pré-conta: escopo .pc, sem faixa preta.
+describe("cupons térmicos: padrão visual e pagamentos", () => {
+  // Todos os cupons de 80 mm seguem o padrão da pré-conta: escopo .pc e sem faixa preta.
   it.each([
     ["htmlCupomClienteSimplificado", htmlCupomClienteSimplificado],
     ["htmlComprovanteCompletoPagamento", htmlComprovanteCompletoPagamento],
@@ -308,9 +288,9 @@ describe("pdvCuponsTermicos — padrão visual e pagamentos", () => {
     ["htmlComprovanteConvenio", htmlComprovanteConvenio],
     ["htmlComprovanteSangria", htmlComprovanteSangria],
     ["htmlPedidoProducao", htmlPedidoProducao],
-  ])("%s usa o mesmo layout: escopo .pc, título, rodapé e nenhuma classe antiga", (_nome, gerar) => {
-    const html = gerar({
-      lojaInfo: LOJA,
+  ])("%s usa o mesmo layout: escopo .pc, título, rodapé e nenhuma classe antiga", (_nome, gerarCupom) => {
+    const html = gerarCupom({
+      lojaInfo: LOJA_DE_TESTE,
       itens: [{ name: "Burger", quantity: 2, price: 10 }],
       pagamentos: [],
     });
@@ -321,22 +301,22 @@ describe("pdvCuponsTermicos — padrão visual e pagamentos", () => {
     expect(html).not.toMatch(/class="(box|cols|qr|sec)\b/);
   });
 
-  it("o comprovante final diz quem pagou e o quê; a venda simples continua só com a forma", () => {
-    const pagamentos = [
-      { forma: "PIX", valor: 36.19, itens: [{ nome: "Smash Duplo", qtd: 1, valor: 36.19 }] },
-      { forma: "Dinheiro", valor: 11, pagador: "1 de 3 pessoas", itens: [{ nome: "Porção de fritas", qtd: 1 / 3, valor: 11 }] },
-      { forma: "Cartão", valor: 20 },
+  it("o comprovante final informa quem pagou e o quê; a venda simples segue só com a forma de pagamento", () => {
+    const pagamentosDetalhados = [
+      { valor: 36.19, forma: "PIX", itens: [{ nome: "Smash Duplo", qtd: 1, valor: 36.19 }] },
+      { valor: 11, forma: "Dinheiro", pagador: "1 de 3 pessoas", itens: [{ nome: "Porção de fritas", qtd: 1 / 3, valor: 11 }] },
+      { valor: 20, forma: "Cartão" },
     ];
 
-    for (const gerar of [htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada]) {
-      const html = gerar({ lojaInfo: LOJA, itens: [], pagamentos });
+    for (const gerarComprovante of [htmlComprovanteCompletoPagamento, htmlComprovanteEntregaRetirada]) {
+      const html = gerarComprovante({ lojaInfo: LOJA_DE_TESTE, itens: [], pagamentos: pagamentosDetalhados });
       for (const trecho of ["1x Smash Duplo", "Dinheiro · 1 de 3 pessoas", "⅓x Porção de fritas", "Pagamento por valor"]) {
         expect(html).toContain(trecho);
       }
     }
 
-    const venda = { itens: [], pagamentos: [{ forma: "PIX", valor: 10 }] };
-    expect(htmlComprovanteCompletoPagamento(venda)).toContain('<div class="row"><span>PIX</span>');
-    expect(htmlComprovanteEntregaRetirada(venda)).not.toContain("PAGAMENTOS");
+    const vendaSimples = { itens: [], pagamentos: [{ forma: "PIX", valor: 10 }] };
+    expect(htmlComprovanteCompletoPagamento(vendaSimples)).toContain('<div class="row"><span>PIX</span>');
+    expect(htmlComprovanteEntregaRetirada(vendaSimples)).not.toContain("PAGAMENTOS");
   });
 });

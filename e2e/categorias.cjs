@@ -1,160 +1,238 @@
-// ════════════════════════════════════════════════════════════
-//  E2E — sincronização categorias × produtos do cardápio digital
-//  (barra sticky, clique -> scroll compensado, scroll-spy).
+// Teste ponta a ponta: sincronia entre as categorias e os produtos do cardápio digital.
+// Cobre a barra fixa de categorias, o clique com scroll compensado e o scroll-spy.
 //
-//  Roda num navegador real (Playwright — Chromium e WebKit) contra a loja
-//  demo "Matriz" (prefixo CMD, sempre presente no banco). Uso:
-//    node e2e/categorias.cjs                         # produção
-//    PW_URL="http://localhost:5173/cardapio?e=CMD" \
-//      node e2e/categorias.cjs                        # dev local
+// Roda em navegador real (Playwright, com Chromium e WebKit) contra a loja demo
+// "Matriz" (prefixo CMD, sempre presente no banco). Como executar:
+//   node e2e/categorias.cjs                           # contra produção
+//   PW_URL="http://localhost:5173/cardapio?e=CMD" \
+//     node e2e/categorias.cjs                          # contra o servidor local
 //
-//  Existe porque os testes unitários (src/lib/cardapioCategorias.test.js)
-//  cobrem só a lógica pura — os dois bugs reais mais sérios encontrados
-//  nesta função (conflito de scrollIntoView cancelando o scroll vertical, e
-//  headerH/catBarH travados em 0 por uma corrida entre o skeleton e o
-//  carregamento dos dados) só aparecem com scroll/layout/timing de um
-//  navegador de verdade — impossível de reproduzir em jsdom.
-// ════════════════════════════════════════════════════════════
+// Por que existe: os testes unitários (src/lib/cardapioCategorias.test.js) cobrem só a
+// lógica pura. Os dois defeitos mais sérios já achados nessa função só aparecem com
+// scroll, layout e tempo de um navegador de verdade, e não dá para reproduzir no jsdom:
+//   - um conflito de scrollIntoView que cancelava o scroll vertical;
+//   - headerH/catBarH travados em 0 por uma corrida entre o skeleton e o carregamento
+//     dos dados.
 const { chromium, webkit } = require('playwright');
 
-const URL = process.env.PW_URL || 'https://www.pedidoprime.com.br/cardapio?e=CMD';
-const semEstrela = (s) => (s || '').replace(/^★\s*/, '');
+const URL_DO_CARDAPIO = process.env.PW_URL || 'https://www.pedidoprime.com.br/cardapio?e=CMD';
+const SELETOR_BARRA_CATEGORIAS = '.pp-noscrollbar.sticky.z-20';
 
-async function state(page) {
-  return page.evaluate(() => {
-    const root = document.getElementById('root');
-    const header = document.querySelector('header');
-    const catBar = document.querySelector('.pp-noscrollbar.sticky.z-20');
-    const cats = [...document.querySelectorAll('button')].filter(b => b.closest('.pp-noscrollbar.sticky.z-20'));
-    const active = cats.filter(b => b.getAttribute('aria-current') === 'true');
-    const sections = [...document.querySelectorAll('section[id^="cat-"]')];
+// Tira a estrela de destaque que pode prefixar o nome da categoria.
+const removerEstrela = (texto) => (texto || '').replace(/^★\s*/, '');
+
+// Lê do DOM tudo o que as verificações precisam: posição de rolagem, alturas fixas,
+// botões de categoria (e quais estão ativos) e o topo de cada seção do cardápio.
+async function lerEstadoDaTela(pagina) {
+  return pagina.evaluate(() => {
+    const raiz = document.getElementById('root');
+    const cabecalho = document.querySelector('header');
+    const barraCategorias = document.querySelector('.pp-noscrollbar.sticky.z-20');
+    const botoes = [...document.querySelectorAll('button')]
+      .filter((botao) => botao.closest('.pp-noscrollbar.sticky.z-20'));
+    const ativos = botoes.filter((botao) => botao.getAttribute('aria-current') === 'true');
+    const secoes = [...document.querySelectorAll('section[id^="cat-"]')];
     return {
-      scrollTop: root.scrollTop,
-      scrollHeight: root.scrollHeight,
-      clientHeight: root.clientHeight,
-      headerH: header ? Math.round(header.getBoundingClientRect().height) : null,
-      catBarH: catBar ? Math.round(catBar.getBoundingClientRect().height) : null,
-      catBarBg: catBar ? getComputedStyle(catBar).backgroundColor : null,
-      activeCount: active.length,
-      activeLabels: active.map(b => b.textContent.trim()),
-      catLabels: cats.map(b => b.textContent.trim()),
-      sectionTops: sections.map(s => ({ id: s.id, top: Math.round(s.getBoundingClientRect().top) })),
+      scrollTop: raiz.scrollTop,
+      scrollHeight: raiz.scrollHeight,
+      clientHeight: raiz.clientHeight,
+      headerH: cabecalho ? Math.round(cabecalho.getBoundingClientRect().height) : null,
+      catBarH: barraCategorias ? Math.round(barraCategorias.getBoundingClientRect().height) : null,
+      catBarBg: barraCategorias ? getComputedStyle(barraCategorias).backgroundColor : null,
+      activeCount: ativos.length,
+      activeLabels: ativos.map((botao) => botao.textContent.trim()),
+      catLabels: botoes.map((botao) => botao.textContent.trim()),
+      sectionTops: secoes.map((secao) => ({
+        id: secao.id,
+        top: Math.round(secao.getBoundingClientRect().top),
+      })),
     };
   });
 }
 
-async function clickCategoria(page, label) {
-  const btn = page.locator('.pp-noscrollbar.sticky.z-20 button', { hasText: label }).first();
-  await btn.click();
-  // espera a rolagem suave assentar (scrollend real, com folga)
-  await page.waitForTimeout(1100);
+// Clica no botão da categoria na barra fixa e espera a rolagem suave terminar.
+async function clicarNaCategoria(pagina, rotulo) {
+  const botaoDaCategoria = pagina
+    .locator(`${SELETOR_BARRA_CATEGORIAS} button`, { hasText: rotulo })
+    .first();
+  await botaoDaCategoria.click();
+  // Espera a rolagem suave assentar (o scrollend real, com folga).
+  await pagina.waitForTimeout(1100);
 }
 
-async function runSuite(browserType, name, viewport) {
-  const browser = await browserType.launch();
-  const page = await browser.newPage({ viewport });
-  const consoleIssues = [];
-  page.on('console', (msg) => { if (msg.type() === 'error') consoleIssues.push(msg.text()); });
-  page.on('pageerror', (err) => consoleIssues.push('PAGEERROR: ' + err.message));
+// Executa o roteiro completo num navegador/viewport e devolve a lista de verificações.
+async function executarRoteiro(tipoDeNavegador, nomeDoMotor, viewport) {
+  const navegador = await tipoDeNavegador.launch();
+  const pagina = await navegador.newPage({ viewport });
+  const problemasNoConsole = [];
+  pagina.on('console', (mensagem) => {
+    if (mensagem.type() === 'error') {
+      problemasNoConsole.push(mensagem.text());
+    }
+  });
+  pagina.on('pageerror', (erro) => problemasNoConsole.push('PAGEERROR: ' + erro.message));
 
-  await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1200);
+  await pagina.goto(URL_DO_CARDAPIO, { waitUntil: 'networkidle' });
+  await pagina.waitForTimeout(1200);
 
-  const results = { engine: name, viewport, checks: [] };
-  const push = (desc, pass, detail) => results.checks.push({ desc, pass, detail });
+  const resultado = { engine: nomeDoMotor, viewport, checks: [] };
+  const registrar = (desc, pass, detail) => resultado.checks.push({ desc, pass, detail });
 
-  // 1) Estado inicial: "Todos" ativo, exatamente 1 ativo, barra opaca
-  let s = await state(page);
-  push('Todos ativo ao abrir', s.activeLabels.length === 1 && /Todos/.test(s.activeLabels[0]), s.activeLabels);
-  push('Exatamente 1 categoria ativa (inicial)', s.activeCount === 1, s.activeCount);
-  push('Barra de categorias com fundo opaco (rgb sólido, alpha=1)', /rgba?\(255,\s*255,\s*255(,\s*1)?\)/.test(s.catBarBg), s.catBarBg);
-  const FIXED_OFFSET = (s.headerH || 0) + (s.catBarH || 0);
-  push('headerH+catBarH medidos (~150px)', FIXED_OFFSET > 100 && FIXED_OFFSET < 220, FIXED_OFFSET);
+  // Etapa 1: estado inicial. "Todos" ativo, exatamente 1 ativo e barra opaca.
+  let estadoInicial = await lerEstadoDaTela(pagina);
+  registrar(
+    'Todos ativo ao abrir',
+    estadoInicial.activeLabels.length === 1 && /Todos/.test(estadoInicial.activeLabels[0]),
+    estadoInicial.activeLabels,
+  );
+  registrar('Exatamente 1 categoria ativa (inicial)', estadoInicial.activeCount === 1, estadoInicial.activeCount);
+  registrar(
+    'Barra de categorias com fundo opaco (rgb sólido, alpha=1)',
+    /rgba?\(255,\s*255,\s*255(,\s*1)?\)/.test(estadoInicial.catBarBg),
+    estadoInicial.catBarBg,
+  );
+  const ALTURA_FIXA_TOTAL = (estadoInicial.headerH || 0) + (estadoInicial.catBarH || 0);
+  registrar(
+    'headerH+catBarH medidos (~150px)',
+    ALTURA_FIXA_TOTAL > 100 && ALTURA_FIXA_TOTAL < 220,
+    ALTURA_FIXA_TOTAL,
+  );
 
-  // 2) Clique em cada categoria (exceto Todos) — verifica pouso ~8px abaixo da barra.
-  // Exceção esperada: categorias perto do fim de um cardápio curto não têm
-  // conteúdo suficiente abaixo pra pousar exatamente no offset (o scroll
-  // clampa no máximo possível) — nesse caso só confere que o scroll está
-  // no máximo (não sobrou "sobra" de rolagem não aproveitada).
-  const maxScroll0 = s.scrollHeight - s.clientHeight;
-  for (const label of s.catLabels.filter((l) => !/Todos/.test(l))) {
-    await clickCategoria(page, label);
-    const s2 = await state(page);
-    const pousoExato = s2.sectionTops.some((x) => Math.abs(x.top - (FIXED_OFFSET + 8)) <= 20);
-    const noMaximo = s2.scrollTop >= maxScroll0 - 2;
-    push(`Clique "${label}": pousa a ~${FIXED_OFFSET + 8}px do topo OU no scroll máximo (cardápio curto)`, pousoExato || noMaximo, { sectionTops: s2.sectionTops, scrollTop: s2.scrollTop, maxScroll: maxScroll0 });
-    push(`Clique "${label}": exatamente 1 categoria ativa`, s2.activeCount === 1, s2.activeLabels);
-    push(`Clique "${label}": categoria ativa é a clicada`, semEstrela(s2.activeLabels[0]) === label, s2.activeLabels);
+  // Etapa 2: clica em cada categoria (menos "Todos") e confere o pouso ~8px abaixo da barra.
+  // Exceção esperada: num cardápio curto, as últimas categorias não têm conteúdo
+  // suficiente abaixo para pousar exatamente no offset (o scroll trava no máximo
+  // possível). Nesse caso basta o scroll estar no máximo, sem sobra de rolagem.
+  const rolagemMaximaInicial = estadoInicial.scrollHeight - estadoInicial.clientHeight;
+  const categoriasParaClicar = estadoInicial.catLabels.filter((rotulo) => !/Todos/.test(rotulo));
+  for (const rotulo of categoriasParaClicar) {
+    await clicarNaCategoria(pagina, rotulo);
+    const depoisDoClique = await lerEstadoDaTela(pagina);
+    const linhaDePouso = ALTURA_FIXA_TOTAL + 8;
+    const pousouNaLinha = depoisDoClique.sectionTops
+      .some((secao) => Math.abs(secao.top - linhaDePouso) <= 20);
+    const estaNoScrollMaximo = depoisDoClique.scrollTop >= rolagemMaximaInicial - 2;
+    registrar(
+      `Clique "${rotulo}": pousa a ~${ALTURA_FIXA_TOTAL + 8}px do topo OU no scroll máximo (cardápio curto)`,
+      pousouNaLinha || estaNoScrollMaximo,
+      {
+        sectionTops: depoisDoClique.sectionTops,
+        scrollTop: depoisDoClique.scrollTop,
+        maxScroll: rolagemMaximaInicial,
+      },
+    );
+    registrar(`Clique "${rotulo}": exatamente 1 categoria ativa`, depoisDoClique.activeCount === 1, depoisDoClique.activeLabels);
+    registrar(
+      `Clique "${rotulo}": categoria ativa é a clicada`,
+      removerEstrela(depoisDoClique.activeLabels[0]) === rotulo,
+      depoisDoClique.activeLabels,
+    );
   }
 
-  // 3) "Todos" de volta ao topo
-  await clickCategoria(page, 'Todos');
-  let s3 = await state(page);
-  // "Todos" usa stickyOffset:0 (rola até o topoRef, que fica logo após o
-  // cabeçalho no fluxo do documento) — o pouso correto é scrollTop ≈ headerH
-  // (cabeçalho+barra ficam presos e o conteúdo aparece logo abaixo deles),
-  // não scrollTop=0.
-  push('Clique "Todos": volta pro topo (scrollTop ≈ headerH)', s3.scrollTop <= (s3.headerH || 0) + 15, { scrollTop: s3.scrollTop, headerH: s3.headerH });
-  push('Clique "Todos": categoria ativa volta a ser Todos', s3.activeLabels.length === 1 && /Todos/.test(s3.activeLabels[0]), s3.activeLabels);
+  // Etapa 3: clicar em "Todos" leva de volta ao topo.
+  await clicarNaCategoria(pagina, 'Todos');
+  const depoisDeTodos = await lerEstadoDaTela(pagina);
+  // "Todos" usa stickyOffset 0: rola até o topoRef, que fica logo depois do cabeçalho
+  // no fluxo do documento. O pouso correto é scrollTop ≈ headerH (cabeçalho e barra
+  // ficam presos e o conteúdo aparece logo abaixo), e não scrollTop = 0.
+  registrar(
+    'Clique "Todos": volta pro topo (scrollTop ≈ headerH)',
+    depoisDeTodos.scrollTop <= (depoisDeTodos.headerH || 0) + 15,
+    { scrollTop: depoisDeTodos.scrollTop, headerH: depoisDeTodos.headerH },
+  );
+  registrar(
+    'Clique "Todos": categoria ativa volta a ser Todos',
+    depoisDeTodos.activeLabels.length === 1 && /Todos/.test(depoisDeTodos.activeLabels[0]),
+    depoisDeTodos.activeLabels,
+  );
 
-  // 4) Scroll manual, passo a passo, verificando SEMPRE exatamente 1 ativo
-  await page.evaluate(() => document.getElementById('root').scrollTo({ top: 0 }));
-  await page.waitForTimeout(300);
-  const passos = [];
-  const maxScroll = s.scrollHeight - s.clientHeight;
-  const N = 12;
-  let algumaFalhaMultiplo = false;
-  let ultimoScrollAtivo = null;
-  for (let i = 0; i <= N; i++) {
-    const alvo = Math.round((maxScroll * i) / N);
-    await page.evaluate((y) => document.getElementById('root').scrollTo({ top: y, behavior: 'instant' }), alvo);
-    await page.waitForTimeout(250); // assenta o IntersectionObserver
-    const st = await state(page);
-    passos.push({ scrollTop: st.scrollTop, activeCount: st.activeCount, active: st.activeLabels });
-    if (st.activeCount !== 1) algumaFalhaMultiplo = true;
-    ultimoScrollAtivo = st.activeLabels[0];
+  // Etapa 4: rolagem manual, em passos, conferindo SEMPRE que há exatamente 1 ativo.
+  await pagina.evaluate(() => document.getElementById('root').scrollTo({ top: 0 }));
+  await pagina.waitForTimeout(300);
+  const amostras = [];
+  const rolagemMaxima = estadoInicial.scrollHeight - estadoInicial.clientHeight;
+  const TOTAL_DE_PASSOS = 12;
+  let houveMaisDeUmAtivo = false;
+  let ultimoRotuloAtivo = null;
+  for (let passo = 0; passo <= TOTAL_DE_PASSOS; passo++) {
+    const posicaoAlvo = Math.round((rolagemMaxima * passo) / TOTAL_DE_PASSOS);
+    await pagina.evaluate(
+      (y) => document.getElementById('root').scrollTo({ top: y, behavior: 'instant' }),
+      posicaoAlvo,
+    );
+    await pagina.waitForTimeout(250); // deixa o IntersectionObserver assentar
+    const leitura = await lerEstadoDaTela(pagina);
+    amostras.push({
+      scrollTop: leitura.scrollTop,
+      activeCount: leitura.activeCount,
+      active: leitura.activeLabels,
+    });
+    if (leitura.activeCount !== 1) {
+      houveMaisDeUmAtivo = true;
+    }
+    ultimoRotuloAtivo = leitura.activeLabels[0];
   }
-  push('Durante rolagem manual (12 amostras), SEMPRE exatamente 1 categoria ativa', !algumaFalhaMultiplo, passos);
+  registrar(
+    'Durante rolagem manual (12 amostras), SEMPRE exatamente 1 categoria ativa',
+    !houveMaisDeUmAtivo,
+    amostras,
+  );
 
-  // 5) No fundo da página, a categoria REALMENTE fixa no topo fica ativa —
-  // não necessariamente a última do cardápio. Se sobrar espaço (categorias
-  // curtas empilhadas no fim, sem conteúdo suficiente pra rolar cada uma até
-  // a linha), a fixa é a primeira dessas cujo topo já passou da linha —
-  // verificado aqui com a MESMA regra que o app usa (não com um valor fixo
-  // "deveria ser a última"), pra não voltar a validar o próprio bug.
-  await page.evaluate(() => document.getElementById('root').scrollTo({ top: 999999 }));
-  await page.waitForTimeout(600);
-  const sFim = await state(page);
-  const linhaFim = FIXED_OFFSET;
-  // Reconstrói a mesma varredura "última seção cujo topo já passou da linha".
-  const secoesEmOrdem = sFim.sectionTops; // já vem na ordem do DOM (= ordem do cardápio)
-  let ultimaQuePassou = null;
-  for (const sec of secoesEmOrdem) { if (sec.top - linhaFim <= 0) ultimaQuePassou = sec; }
-  const tituloEsperado = ultimaQuePassou
-    ? await page.evaluate((id) => document.querySelector(`#${id} h2`)?.textContent, ultimaQuePassou.id)
-    : null;
-  push(`No final da página, a seção realmente fixa no topo ("${tituloEsperado}") fica ativa`, tituloEsperado ? semEstrela(sFim.activeLabels[0]) === tituloEsperado : true, { ativos: sFim.activeLabels, secoes: sFim.sectionTops, linha: linhaFim });
-
-  push('Sem erros no console durante todo o fluxo', consoleIssues.length === 0, consoleIssues);
-
-  await browser.close();
-  return results;
-}
-
-(async () => {
-  const suites = [];
-  suites.push(await runSuite(chromium, 'Chromium', { width: 390, height: 844 })); // mobile
-  suites.push(await runSuite(chromium, 'Chromium', { width: 1440, height: 900 })); // desktop
-  suites.push(await runSuite(webkit, 'WebKit (proxy Safari)', { width: 390, height: 844 })); // mobile safari-like
-
-  let totalPass = 0, totalFail = 0;
-  for (const suite of suites) {
-    console.log(`\n════════ ${suite.engine} — ${suite.viewport.width}x${suite.viewport.height} ════════`);
-    for (const c of suite.checks) {
-      const mark = c.pass ? 'OK  ' : 'FAIL';
-      console.log(`[${mark}] ${c.desc}`);
-      if (!c.pass) { console.log('       detail:', JSON.stringify(c.detail)); totalFail++; } else totalPass++;
+  // Etapa 5: no fim da página, fica ativa a categoria que REALMENTE está fixa no topo,
+  // e não necessariamente a última do cardápio. Se sobrar espaço (categorias curtas
+  // empilhadas no fim, sem conteúdo para rolar cada uma até a linha), a fixa é a primeira
+  // delas cujo topo já passou da linha. A conferência usa a MESMA regra do app, e não um
+  // valor fixo do tipo "deveria ser a última", para não validar o próprio defeito.
+  await pagina.evaluate(() => document.getElementById('root').scrollTo({ top: 999999 }));
+  await pagina.waitForTimeout(600);
+  const estadoNoFim = await lerEstadoDaTela(pagina);
+  const linhaDeReferencia = ALTURA_FIXA_TOTAL;
+  // Refaz a varredura "última seção cujo topo já passou da linha". As seções vêm na
+  // ordem do DOM, que é a ordem do cardápio.
+  let ultimaSecaoQuePassou = null;
+  for (const secao of estadoNoFim.sectionTops) {
+    if (secao.top - linhaDeReferencia <= 0) {
+      ultimaSecaoQuePassou = secao;
     }
   }
-  console.log(`\n════════ TOTAL: ${totalPass} passaram, ${totalFail} falharam ════════`);
+  const tituloEsperado = ultimaSecaoQuePassou
+    ? await pagina.evaluate(
+      (id) => document.querySelector(`#${id} h2`)?.textContent,
+      ultimaSecaoQuePassou.id,
+    )
+    : null;
+  registrar(
+    `No final da página, a seção realmente fixa no topo ("${tituloEsperado}") fica ativa`,
+    tituloEsperado ? removerEstrela(estadoNoFim.activeLabels[0]) === tituloEsperado : true,
+    { ativos: estadoNoFim.activeLabels, secoes: estadoNoFim.sectionTops, linha: linhaDeReferencia },
+  );
+
+  registrar('Sem erros no console durante todo o fluxo', problemasNoConsole.length === 0, problemasNoConsole);
+
+  await navegador.close();
+  return resultado;
+}
+
+// Executa o roteiro em três combinações de navegador/tela e imprime o relatório.
+(async () => {
+  const execucoes = [];
+  execucoes.push(await executarRoteiro(chromium, 'Chromium', { width: 390, height: 844 })); // celular
+  execucoes.push(await executarRoteiro(chromium, 'Chromium', { width: 1440, height: 900 })); // desktop
+  execucoes.push(await executarRoteiro(webkit, 'WebKit (proxy Safari)', { width: 390, height: 844 })); // celular estilo Safari
+
+  let totalAprovadas = 0;
+  let totalReprovadas = 0;
+  for (const execucao of execucoes) {
+    console.log(`\n════════ ${execucao.engine} — ${execucao.viewport.width}x${execucao.viewport.height} ════════`);
+    for (const verificacao of execucao.checks) {
+      const marca = verificacao.pass ? 'OK  ' : 'FAIL';
+      console.log(`[${marca}] ${verificacao.desc}`);
+      if (verificacao.pass) {
+        totalAprovadas++;
+      } else {
+        console.log('       detail:', JSON.stringify(verificacao.detail));
+        totalReprovadas++;
+      }
+    }
+  }
+  console.log(`\n════════ TOTAL: ${totalAprovadas} passaram, ${totalReprovadas} falharam ════════`);
 })();

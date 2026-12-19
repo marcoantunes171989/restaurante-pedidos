@@ -1,148 +1,147 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { it, expect, describe } from "vitest";
 
-// Sentinela ESTRUTURAL da migration 128 (Gate 8.55): comprova, lendo o
-// texto SQL real do arquivo, que o forward-fix é ACL-only — só repara o
-// GRANT/REVOKE de public.pub_fidelidade_regra(bigint), sem tocar corpo,
-// tabelas, RLS/policies, ou qualquer outra RPC. A própria migration também
-// se autovalida em runtime (bloco `do $$ ... end $$;` final, via
-// to_regprocedure/pg_proc/aclexplode) — este teste é a segunda camada, roda
-// em CI/local sem Postgres real.
-const sql = readFileSync("supabase/migrations/128_reparo_acl_fidelidade_publica.sql", "utf8");
+// Guarda estrutural da migration 128: reparo SOMENTE de ACL de
+// public.pub_fidelidade_regra(bigint) (RPC pública do cardápio). Corpo,
+// tabelas, políticas e outras RPCs não podem ser alterados. A migration se
+// autovalida em runtime; este teste é a segunda camada e roda sem Postgres.
+const CAMINHO_MIGRATION = "supabase/migrations/128_reparo_acl_fidelidade_publica.sql";
+const sql = readFileSync(CAMINHO_MIGRATION, "utf8");
 
-// Remove comentários de linha (`-- ...`) para distinguir MENÇÃO em
-// documentação (permitida, ex.: explicar a causa raiz envolvendo
-// tab_fidelidade_regras/CardapioPublico.jsx) de ALTERAÇÃO real em SQL
-// executável (proibida fora do escopo desta migration).
-const semComentarios = sql
+// Sem comentários de linha: mencionar nomes na explicação é aceitável, alterá-los
+// em SQL executável não.
+const sqlExecutavel = sql
   .split("\n")
   .map((linha) => linha.replace(/--.*$/, ""))
   .join("\n");
 
-describe("migration 128 — ACL de pub_fidelidade_regra(bigint)", () => {
-  it("arquivo 128 existe e é legível", () => {
-    expect(sql.length).toBeGreaterThan(0);
+// Fragmento comum de todas as instruções sobre a função alvo.
+const FUNCAO_ALVO = "public\\.pub_fidelidade_regra\\(bigint\\)";
+const REVOKE_PUBLIC = new RegExp(`revoke all on function ${FUNCAO_ALVO}\\s*from public`);
+const REVOKE_ANON_AUTH = new RegExp(`revoke all on function ${FUNCAO_ALVO}\\s*from anon, authenticated`);
+const GRANT_ANON_AUTH = new RegExp(`grant execute on function ${FUNCAO_ALVO}\\s*to anon, authenticated`);
+
+/** Regex de has_function_privilege de um papel sobre a função alvo. */
+const privilegioDoPapel = (papel) =>
+  new RegExp(`has_function_privilege\\(\\s*'${papel}',\\s*'public\\.pub_fidelidade_regra\\(bigint\\)',\\s*'execute'\\s*\\)`);
+
+describe("migration 128: ACL de pub_fidelidade_regra(bigint)", () => {
+  it("o arquivo existe e tem conteúdo", () => {
+    expect(sql.length)
+      .toBeGreaterThan(0);
   });
 
-  it("alvo é a assinatura exata (bigint)", () => {
-    expect(sql).toContain("public.pub_fidelidade_regra(bigint)");
+  it("o alvo é exatamente a assinatura (bigint)", () => {
+    expect(sql)
+      .toContain("public.pub_fidelidade_regra(bigint)");
   });
 
-  it("fecha PUBLIC (revoke all ... from public)", () => {
-    expect(semComentarios).toMatch(
-      /revoke all on function public\.pub_fidelidade_regra\(bigint\)\s*from public/,
+  it("PUBLIC perde o acesso com revoke all", () => {
+    expect(sqlExecutavel).toMatch(REVOKE_PUBLIC);
+  });
+
+  it("anon e authenticated são revogados ANTES de receber o grant (fail-closed)", () => {
+    const posicaoRevoke = sqlExecutavel.search(REVOKE_ANON_AUTH);
+    const posicaoGrant = sqlExecutavel.search(GRANT_ANON_AUTH);
+    expect(posicaoRevoke).toBeGreaterThan(-1);
+    expect(posicaoGrant).toBeGreaterThan(posicaoRevoke);
+  });
+
+  it("anon recebe EXECUTE", () => {
+    expect(sqlExecutavel).toMatch(GRANT_ANON_AUTH);
+  });
+
+  it("authenticated recebe EXECUTE", () => {
+    expect(sqlExecutavel).toMatch(GRANT_ANON_AUTH);
+  });
+
+  it("nenhum grant de EXECUTE vai para PUBLIC", () => {
+    expect(sqlExecutavel).not.toMatch(
+      new RegExp(`grant execute on function ${FUNCAO_ALVO}\\s*to[^;]*\\bpublic\\b`, "i"),
     );
   });
 
-  it("revoga anon e authenticated ANTES do grant (fail-closed antes de reconceder)", () => {
-    const idxRevokeAnonAuth = semComentarios.search(
-      /revoke all on function public\.pub_fidelidade_regra\(bigint\)\s*from anon, authenticated/,
+  it("nenhum grant de EXECUTE vai para service_role (nem há menção no arquivo)", () => {
+    expect(sqlExecutavel).not.toMatch(
+      new RegExp(`grant execute on function ${FUNCAO_ALVO}\\s*to[^;]*service_role`, "i"),
     );
-    const idxGrant = semComentarios.search(
-      /grant execute on function public\.pub_fidelidade_regra\(bigint\)\s*to anon, authenticated/,
-    );
-    expect(idxRevokeAnonAuth).toBeGreaterThan(-1);
-    expect(idxGrant).toBeGreaterThan(idxRevokeAnonAuth);
-  });
-
-  it("concede EXECUTE a anon", () => {
-    expect(semComentarios).toMatch(
-      /grant execute on function public\.pub_fidelidade_regra\(bigint\)\s*to anon, authenticated/,
-    );
-  });
-
-  it("concede EXECUTE a authenticated", () => {
-    expect(semComentarios).toMatch(
-      /grant execute on function public\.pub_fidelidade_regra\(bigint\)\s*to anon, authenticated/,
-    );
-  });
-
-  it("nenhum GRANT de EXECUTE para PUBLIC", () => {
-    expect(semComentarios).not.toMatch(
-      /grant execute on function public\.pub_fidelidade_regra\(bigint\)\s*to[^;]*\bpublic\b/i,
-    );
-  });
-
-  it("nenhum GRANT de EXECUTE para service_role", () => {
-    expect(semComentarios).not.toMatch(
-      /grant execute on function public\.pub_fidelidade_regra\(bigint\)\s*to[^;]*service_role/i,
-    );
-    expect(sql).not.toContain("service_role");
-  });
-
-  it("valida a assinatura exata via to_regprocedure e aborta se ausente", () => {
-    expect(semComentarios).toContain("to_regprocedure('public.pub_fidelidade_regra(bigint)')");
-    expect(semComentarios).toMatch(/if v_oid is null then/);
-  });
-
-  it("valida SECURITY DEFINER via prosecdef (pg_proc)", () => {
-    expect(semComentarios).toContain("v_prosecdef");
-    expect(semComentarios).toMatch(/select\s+p\.prosecdef,\s*p\.proconfig/);
-    expect(semComentarios).toMatch(/if not coalesce\(v_prosecdef, false\) then/);
-  });
-
-  it("valida search_path=public via proconfig", () => {
-    expect(semComentarios).toContain("'search_path=public' = any (v_proconfig)");
-  });
-
-  it("valida que anon possui EXECUTE (has_function_privilege)", () => {
-    expect(semComentarios).toMatch(
-      /has_function_privilege\(\s*'anon',\s*'public\.pub_fidelidade_regra\(bigint\)',\s*'execute'\s*\)/,
-    );
-  });
-
-  it("valida que authenticated possui EXECUTE (has_function_privilege)", () => {
-    expect(semComentarios).toMatch(
-      /has_function_privilege\(\s*'authenticated',\s*'public\.pub_fidelidade_regra\(bigint\)',\s*'execute'\s*\)/,
-    );
-  });
-
-  it("valida PUBLIC via pg_proc/aclexplode (grantee = 0), não has_function_privilege('public', ...)", () => {
-    expect(semComentarios).toContain("aclexplode(");
-    expect(semComentarios).toContain("grantee = 0");
-    expect(semComentarios).toContain("acldefault('f', p.proowner)");
-    expect(semComentarios).not.toMatch(/has_function_privilege\(\s*'public'/);
+    expect(sql)
+      .not.toContain("service_role");
   });
 });
 
-describe("migration 128 — transação e reload de schema", () => {
-  it("é transacional (begin ... commit) e recarrega o schema do PostgREST ao final", () => {
-    expect(sql).toMatch(/^begin;/m);
-    expect(sql).toMatch(/^commit;/m);
-    expect(sql).toContain("notify pgrst, 'reload schema'");
+describe("migration 128: validação final embutida", () => {
+  it("confere a assinatura com to_regprocedure e aborta se ela não existir", () => {
+    expect(sqlExecutavel).toContain("to_regprocedure('public.pub_fidelidade_regra(bigint)')");
+    expect(sqlExecutavel).toMatch(/if v_oid is null then/);
+  });
+
+  it("confere SECURITY DEFINER lendo prosecdef em pg_proc", () => {
+    expect(sqlExecutavel).toContain("v_prosecdef");
+    expect(sqlExecutavel).toMatch(/select\s+p\.prosecdef,\s*p\.proconfig/);
+    expect(sqlExecutavel).toMatch(/if not coalesce\(v_prosecdef, false\) then/);
+  });
+
+  it("confere search_path=public em proconfig", () => {
+    expect(sqlExecutavel).toContain("'search_path=public' = any (v_proconfig)");
+  });
+
+  it("confere que anon TEM EXECUTE", () => {
+    expect(sqlExecutavel).toMatch(privilegioDoPapel("anon"));
+  });
+
+  it("confere que authenticated TEM EXECUTE", () => {
+    expect(sqlExecutavel).toMatch(privilegioDoPapel("authenticated"));
+  });
+
+  it("confere PUBLIC por aclexplode (grantee = 0), nunca por has_function_privilege('public', ...)", () => {
+    expect(sqlExecutavel).toContain("aclexplode(");
+    expect(sqlExecutavel).toContain("grantee = 0");
+    expect(sqlExecutavel).toContain("acldefault('f', p.proowner)");
+    expect(sqlExecutavel).not.toMatch(/has_function_privilege\(\s*'public'/);
   });
 });
 
-describe("migration 128 — escopo ACL-only (nenhuma alteração fora do pretendido)", () => {
-  it("não recria/altera o corpo de pub_fidelidade_regra (sem CREATE OR REPLACE FUNCTION)", () => {
-    expect(semComentarios).not.toMatch(/create\s+(or\s+replace\s+)?function\s+public\.pub_fidelidade_regra\b/i);
+describe("migration 128: transação e recarga do schema", () => {
+  it("roda entre begin e commit e avisa o PostgREST no fim", () => {
+    expect(sql)
+      .toMatch(/^begin;/m);
+    expect(sql)
+      .toMatch(/^commit;/m);
+    expect(sql)
+      .toContain("notify pgrst, 'reload schema'");
+  });
+});
+
+describe("migration 128: escopo restrito a ACL", () => {
+  it("não recria o corpo de pub_fidelidade_regra", () => {
+    expect(sqlExecutavel).not.toMatch(/create\s+(or\s+replace\s+)?function\s+public\.pub_fidelidade_regra\b/i);
   });
 
-  it("não usa ALTER FUNCTION", () => {
-    expect(semComentarios).not.toMatch(/\balter\s+function\b/i);
+  it.each([
+    ["ALTER FUNCTION", /\balter\s+function\b/i],
+    ["DROP FUNCTION", /\bdrop\s+function\b/i],
+  ])("não usa %s", (_comando, padrao) => {
+    expect(sqlExecutavel).not.toMatch(padrao);
   });
 
-  it("não usa DROP FUNCTION", () => {
-    expect(semComentarios).not.toMatch(/\bdrop\s+function\b/i);
+  it("não concede nem revoga privilégio de tabela", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(grant|revoke)\s+(all\s+)?(select|insert|update|delete|all)\b[^;]*\bon\s+(table\s+)?public\.\w+/i);
   });
 
-  it("nenhum GRANT/REVOKE de tabela (select/insert/update/delete/all on table)", () => {
-    expect(semComentarios).not.toMatch(/\b(grant|revoke)\s+(all\s+)?(select|insert|update|delete|all)\b[^;]*\bon\s+(table\s+)?public\.\w+/i);
+  it("não cria, altera nem remove policies", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
   });
 
-  it("nenhum CREATE/ALTER/DROP POLICY (RLS não é tocado)", () => {
-    expect(semComentarios).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
+  it("não grava, apaga nem trunca dados em SQL executável", () => {
+    expect(sqlExecutavel).not.toMatch(/^\s*(insert into|update\s+public\.|delete from|truncate)\s/im);
   });
 
-  it("não faz INSERT/UPDATE/DELETE/TRUNCATE de dados em SQL executável", () => {
-    expect(semComentarios).not.toMatch(/^\s*(insert into|update\s+public\.|delete from|truncate)\s/im);
-  });
-
-  it("não altera nenhuma outra função (só pub_fidelidade_regra aparece em SQL executável)", () => {
-    const semComentariosEDocstring = semComentarios.replace(
-      /comment on function public\.pub_fidelidade_regra\(bigint\) is[\s\S]*?;/,
-      "",
+  it("nenhuma outra função aparece em SQL executável além de pub_fidelidade_regra", () => {
+    // O comment on function da própria função é documentação e sai da checagem.
+    const semDocumentacao = sqlExecutavel.replace(
+      /comment on function public\.pub_fidelidade_regra\(bigint\) is[\s\S]*?;/, "",
     );
-    expect(semComentariosEDocstring).not.toMatch(/\bfunction\s+public\.(?!pub_fidelidade_regra\b)\w+/i);
+    expect(semDocumentacao).not.toMatch(/\bfunction\s+public\.(?!pub_fidelidade_regra\b)\w+/i);
   });
 });

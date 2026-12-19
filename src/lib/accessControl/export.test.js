@@ -1,141 +1,128 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach as depoisDeCada, beforeEach as antesDeCada, describe as grupo, expect as esperar, it as caso, vi } from "vitest";
 import {
-  exportarEventosExcel,
-  exportarEventosPdf,
-  exportarSessoesExcel,
-  exportarSessoesPdf,
+  exportarEventosExcel as eventosEmCsv,
+  exportarEventosPdf as eventosEmPdf,
+  exportarSessoesExcel as sessoesEmCsv,
+  exportarSessoesPdf as sessoesEmPdf,
 } from "./export.js";
 
-const BOM = "﻿";
+const MARCA_DE_ORDEM_DE_BYTES = "\uFEFF";
 
-const sessaoEncerrada = {
-  status: "closed",
-  usuarioNome: "Ana",
-  usuarioEmail: "ana@x.com",
-  usuarioPerfil: "admin",
-  lojaNome: "Loja",
-  loginAt: "2026-08-10T12:00:00.000Z",
-  logoutAt: "2026-08-10T13:00:00.000Z",
-  lastActivityAt: "2026-08-10T13:00:00.000Z",
-  deviceType: "Desktop",
-  os: "Windows",
-  browser: "Chrome",
-  ipAddress: "177.23.45.67",
-  city: "Curitiba",
-  state: "PR",
-  country: "BR",
+const SESSAO_ENCERRADA = {
+  status: "closed", usuarioNome: "Ana", usuarioEmail: "ana@x.com", usuarioPerfil: "admin",
+  lojaNome: "Loja", loginAt: "2026-08-10T12:00:00.000Z", logoutAt: "2026-08-10T13:00:00.000Z",
+  lastActivityAt: "2026-08-10T13:00:00.000Z", deviceType: "Desktop", os: "Windows",
+  browser: "Chrome", ipAddress: "177.23.45.67", city: "Curitiba", state: "PR", country: "BR",
 };
 
-const eventoHorarioIncomum = {
-  createdAt: "2026-08-10T03:00:00.000Z",
-  eventType: "UNUSUAL_HOUR",
-  usuarioNome: "Bob",
+const EVENTO_HORARIO_INCOMUM = {
+  createdAt: "2026-08-10T03:00:00.000Z", eventType: "UNUSUAL_HOUR", usuarioNome: "Bob",
   description: "Login em horário incomum",
 };
 
-describe("accessControl/export — download dos arquivos", () => {
-  let cliqueNoLink;
-  let criarUrlDoBlob;
+grupo("exportação do controle de acesso: download dos arquivos", () => {
+  let espiaoClique;
+  let espiaoCriarUrl;
 
-  beforeEach(() => {
-    cliqueNoLink = vi.fn();
-    criarUrlDoBlob = vi.fn(() => "blob:mock");
-    vi.stubGlobal("URL", { createObjectURL: criarUrlDoBlob, revokeObjectURL: vi.fn() });
-    vi.spyOn(document, "createElement").mockImplementation((tag) => {
-      if (tag === "a") return { href: "", download: "", click: cliqueNoLink };
-      return document.createElement(tag);
+  antesDeCada(() => {
+    espiaoClique = vi.fn();
+    espiaoCriarUrl = vi.fn(() => "blob:mock");
+    vi.stubGlobal("URL", { createObjectURL: espiaoCriarUrl, revokeObjectURL: vi.fn() });
+    vi.spyOn(document, "createElement").mockImplementation((etiqueta) => {
+      if (etiqueta === "a") return { href: "", download: "", click: espiaoClique };
+      return document.createElement(etiqueta);
     });
   });
 
-  afterEach(() => {
+  depoisDeCada(() => {
     vi.restoreAllMocks();
   });
 
-  it("baixa o histórico de sessões como um Blob, clicando no link de download", () => {
-    exportarSessoesExcel([sessaoEncerrada], { aba: "historico" });
+  caso("o histórico de sessões é baixado como Blob por meio de um clique no link", () => {
+    sessoesEmCsv([SESSAO_ENCERRADA], { aba: "historico" });
 
-    expect(criarUrlDoBlob).toHaveBeenCalled();
-    expect(criarUrlDoBlob.mock.calls[0][0]).toBeInstanceOf(Blob);
-    expect(cliqueNoLink).toHaveBeenCalled();
+    esperar(espiaoCriarUrl).toHaveBeenCalled();
+    esperar(espiaoCriarUrl.mock.calls[0][0]).toBeInstanceOf(Blob);
+    esperar(espiaoClique).toHaveBeenCalled();
   });
 
-  it("baixa os eventos de segurança clicando no link de download", () => {
-    exportarEventosExcel([eventoHorarioIncomum]);
+  caso("os eventos de segurança são baixados por meio de um clique no link", () => {
+    eventosEmCsv([EVENTO_HORARIO_INCOMUM]);
 
-    expect(cliqueNoLink).toHaveBeenCalled();
+    esperar(espiaoClique).toHaveBeenCalled();
   });
 });
 
-describe("accessControl/export — conteúdo gerado", () => {
-  afterEach(() => {
+grupo("exportação do controle de acesso: conteúdo dos arquivos", () => {
+  depoisDeCada(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  /** Executa a exportação e devolve o texto que seria gravado no arquivo CSV. */
-  function textoDoCsv(exportar) {
-    let partes;
-    vi.stubGlobal("Blob", class { constructor(p) { partes = p; } });
+  /** Dispara a exportação e devolve o texto que iria para o arquivo CSV. */
+  function capturarCsv(disparar) {
+    let conteudo;
+    vi.stubGlobal("Blob", class { constructor(pedacos) { conteudo = pedacos; } });
     vi.stubGlobal("URL", { createObjectURL: () => "blob:x", revokeObjectURL: () => {} });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    exportar();
-    return partes[0];
+    disparar();
+    return conteudo[0];
   }
 
-  /** Executa a exportação e devolve o HTML escrito na janela de impressão. */
-  function htmlDoPdf(exportar) {
-    let html = "";
-    const janela = { document: { write: (conteudo) => { html = conteudo; }, close: () => {} } };
-    vi.spyOn(window, "open").mockReturnValue(janela);
-    expect(exportar()).toBe(true);
-    return html;
+  /** Dispara a exportação e devolve o HTML enviado à janela de impressão. */
+  function capturarHtmlDoPdf(disparar) {
+    let htmlGravado = "";
+    const janelaFalsa = { document: { write: (texto) => { htmlGravado = texto; }, close: () => {} } };
+    vi.spyOn(window, "open").mockReturnValue(janelaFalsa);
+    esperar(disparar()).toBe(true);
+    return htmlGravado;
   }
 
-  it("CSV de eventos tem BOM, cabeçalho, aspas escapadas e quebra de linha CRLF", () => {
-    const csv = textoDoCsv(() => exportarEventosExcel([
+  caso("o CSV de eventos leva BOM, cabeçalho, aspas duplicadas e linhas separadas por CRLF", () => {
+    const csv = capturarCsv(() => eventosEmCsv([
       { eventType: "LOGOUT", metadata: { email: "a@x" }, description: 'saiu "agora"' },
     ]));
 
-    const esperado = [
+    const corpoEsperado = [
       '"Quando";"Evento";"Usuário";"Descrição"',
       '"—";"Logout";"a@x";"saiu ""agora"""',
     ].join("\r\n");
-    expect(csv).toBe(BOM + esperado);
+    esperar(csv).toBe(MARCA_DE_ORDEM_DE_BYTES + corpoEsperado);
   });
 
-  it("CSV de sessões tem 14 colunas, na ordem esperada", () => {
-    const csv = textoDoCsv(() => exportarSessoesExcel([{ browser: "Chrome", browserVersion: "1" }]));
-    const [cabecalho, linha] = csv.slice(1).split("\r\n");
+  caso("o CSV de sessões tem 14 colunas na ordem prevista", () => {
+    const csv = capturarCsv(() => sessoesEmCsv([{ browser: "Chrome", browserVersion: "1" }]));
+    const [cabecalho, linhaDeDados] = csv.slice(1).split("\r\n");
 
-    expect(cabecalho.split(";")).toHaveLength(14);
-    const colunasEsperadas = [
+    esperar(cabecalho.split(";")).toHaveLength(14);
+    const valoresPrevistos = [
       "offline", "", "", "", "", "—", "", "1min", "", "—", "", "Chrome 1", "—", "—",
     ];
-    expect(linha).toBe(colunasEsperadas.map((c) => `"${c}"`).join(";"));
+    esperar(linhaDeDados).toBe(valoresPrevistos.map((valor) => `"${valor}"`).join(";"));
   });
 
-  it("PDF escapa o conteúdo das células, imprime ao carregar e avisa quando não há registros", () => {
-    const html = htmlDoPdf(() => exportarEventosPdf([{ description: "<b>&" }], { empresa: "Loja" }));
+  caso("o PDF escapa as células, imprime ao abrir e informa quando está vazio", () => {
+    const html = capturarHtmlDoPdf(() => eventosEmPdf([{ description: "<b>&" }], { empresa: "Loja" }));
 
-    expect(html).toContain("<title>Alertas de segurança — Loja</title>");
-    expect(html).toContain("<td>&lt;b&gt;&amp;</td>");
-    expect(html).toContain("window.onload=function(){window.print();}");
+    esperar(html).toContain("<title>Alertas de segurança — Loja</title>");
+    esperar(html).toContain("<td>&lt;b&gt;&amp;</td>");
+    esperar(html).toContain("window.onload=function(){window.print();}");
 
-    const htmlVazio = htmlDoPdf(() => exportarSessoesPdf([]));
-    expect(htmlVazio).toContain('<tr><td colspan="10">Nenhum registro</td></tr>');
+    const htmlSemRegistros = capturarHtmlDoPdf(() => sessoesEmPdf([]));
+    esperar(htmlSemRegistros).toContain('<tr><td colspan="10">Nenhum registro</td></tr>');
   });
 
-  it("PDF não deixa o nome da empresa virar marcação HTML (título e cabeçalho)", () => {
-    const html = htmlDoPdf(() => exportarEventosPdf([], { empresa: "<img src=x onerror=alert(1)>" }));
+  caso("o nome da empresa nunca vira marcação HTML no PDF (título e cabeçalho)", () => {
+    const html = capturarHtmlDoPdf(() => eventosEmPdf([], { empresa: "<img src=x onerror=alert(1)>" }));
 
-    expect(html).not.toContain("<img");
-    expect(html).toContain("<h1>Alertas de segurança — &lt;img src=x onerror=alert(1)&gt;</h1>");
+    esperar(html).not.toContain("<img");
+    esperar(html).toContain("<h1>Alertas de segurança — &lt;img src=x onerror=alert(1)&gt;</h1>");
   });
 
-  it("PDF devolve false quando o navegador bloqueia o pop-up", () => {
+  caso("o PDF retorna false se o navegador bloquear o pop-up", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
 
-    expect(exportarSessoesPdf([])).toBe(false);
+    esperar(sessoesEmPdf([])).toBe(false);
   });
 });

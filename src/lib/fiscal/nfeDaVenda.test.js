@@ -4,8 +4,12 @@ import { montarVendaFiscal } from "./vendaFiscal.js";
 import { montarXmlNFe } from "./nfeXml.js";
 import { digitoVerificadorChave } from "../nfceService.js";
 
+// Emitente padrão dos cenários (IE de SP válida).
 const EMIT = {
-  razaoSocial: "Hamburgueria Teste Ltda", nomeFantasia: "Burger Teste", inscricaoEstadual: "110042490114", crt: "1",
+  razaoSocial: "Hamburgueria Teste Ltda",
+  nomeFantasia: "Burger Teste",
+  inscricaoEstadual: "110042490114",
+  crt: "1",
   logradouro: "Rua das Flores", numero: "100", bairro: "Centro", municipio: "São Paulo", codigoMunicipioIbge: "3550308", uf: "SP", cep: "01001000",
 };
 const REGRA = { id: 50, ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102", cstPis: "49", cstCofins: "49" };
@@ -383,10 +387,12 @@ describe("CSOSN 900 e ST (201/202/203)", () => {
 });
 
 describe("aviso da IE do emitente na nota", () => {
-  it("IE de SP que não confere BLOQUEIA a nota (a SEFAZ rejeitaria com 'IE do emitente inválida') e diz como corrigir", () => {
-    const r = dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: { ...EMIT, inscricaoEstadual: "123456789012" } });
-    expect(r.ok).toBe(false);
-    expect(r.erro).toMatch(/Inscrição Estadual não passa na conferência.*Dados da Empresa/);
+  it("IE de SP que não confere BLOQUEIA a nota (a SEFAZ a rejeitaria como 'IE do emitente inválida') e orienta a correção", () => {
+    const ieComDigitoErrado = "123456789012";
+    const r = dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: { ...EMIT, inscricaoEstadual: ieComDigitoErrado } });
+    const { ok, erro } = r;
+    expect(ok).toBe(false);
+    expect(erro).toMatch(/Inscrição Estadual não passa na conferência.*Dados da Empresa/);
   });
   it("IE de SP válida: sem esse aviso", () => {
     const r = dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: { ...EMIT, inscricaoEstadual: "110042490114" } });
@@ -407,11 +413,13 @@ describe("tPag 99 (Outros) leva a descrição do meio de pagamento (xPag)", () =
   });
 });
 
-describe("cadastro do emitente com máscara (cadastros antigos)", () => {
-  it("IE, CEP e IBGE saem só com números no XML (o leiaute não aceita pontuação)", () => {
-    const r = dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: { ...EMIT, inscricaoEstadual: "110.042.490.114", cep: "01001-000", codigoMunicipioIbge: "3550308" } });
+describe("emitente cadastrado com máscara (cadastros antigos)", () => {
+  it("IE, CEP e IBGE vão só com dígitos para o XML (o leiaute não admite pontuação)", () => {
+    const emitenteMascarado = { ...EMIT, inscricaoEstadual: "110.042.490.114", cep: "01001-000", codigoMunicipioIbge: "3550308" };
+    const r = dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: emitenteMascarado });
     expect(r.ok, r.erro).toBe(true);
-    expect(r.dados.emit.IE).toBe("110042490114");
-    expect(r.dados.emit.ender.CEP).toBe("01001000");
+    const { IE, ender } = r.dados.emit;
+    expect(IE).toBe("110042490114");
+    expect(ender.CEP).toBe("01001000");
   });
 });

@@ -40,12 +40,12 @@ function montarReferencia(ctx) {
     if (rota.acao === "admin_bloqueado") {
       ctx.setCozinhaBloqueadaPlano(true);
       ctx.setActiveTab("admin");
-      return { aceita: true, path: ADMIN_COZINHA_NAV.rota, bloqueadaPlano: true };
+      return { path: ADMIN_COZINHA_NAV.rota, aceita: true, bloqueadaPlano: true };
     }
     if (rota.acao === "painel_bloqueado") {
       ctx.setCozinhaBloqueadaPlano(true);
       ctx.setActiveTab("kitchen");
-      return { aceita: true, path: ADMIN_COZINHA_NAV.rota, bloqueadaPlano: true };
+      return { path: ADMIN_COZINHA_NAV.rota, aceita: true, bloqueadaPlano: true };
     }
     ctx.setCozinhaSetorInicial(rota.setor);
     ctx.setCozinhaBloqueadaPlano(false);
@@ -62,7 +62,7 @@ function montarReferencia(ctx) {
     if (restritaAoSuper || (ehSecaoDeProducao && ctx.ehDominioProducao())) {
       ctx.setAdminSection("dashboard");
       ctx.setActiveTab("admin");
-      return { aceita: false, path: rotaDoEstado("admin", "dashboard") };
+      return { path: rotaDoEstado("admin", "dashboard"), aceita: false };
     }
     const sub = secao === "relatorios" ? (ehIdRelatorioValido(classe.sub) ? classe.sub : "geral") : null;
     if (secao === "relatorios") ctx.setRelatorioSub(sub);
@@ -93,6 +93,7 @@ function montarReferencia(ctx) {
 
   function aplicarRota(pathname, search, user) {
     const classe = classificarPathname(pathname);
+    // Cada tipo de rota é resolvido por uma função própria.
     switch (classe.tipo) {
       case "admin_cozinha": return resolverCozinha(search, user);
       case "admin":
@@ -198,7 +199,7 @@ function montarContexto(estadoDoApp, { producao }, chamadas) {
     abaInicialDoUsuario: (user) => {
       chamadas.push(["abaInicialDoUsuario"]);
       if (!user || !user.active) return "blocked";
-      const ids = user.accessIds || [];
+      const ids = user.accessIds ?? [];
       if (user.superAdmin || ids.includes("admin")) return "admin";
       const telaDireta = ["tablet", "kitchen", "panel", "cashier"].find((id) => ids.includes(id));
       if (telaDireta) return telaDireta;

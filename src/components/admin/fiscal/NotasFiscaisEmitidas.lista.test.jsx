@@ -18,13 +18,12 @@ const DOCS = Array.from({ length: 27 }, (_, i) => ({
 
 async function montar(documentos = DOCS) {
   const rpc = vi.fn(async () => ({ data: { ok: true, documentos }, error: null }));
-  container = document.createElement("div");
-  document.body.appendChild(container);
+  container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
   await act(async () => root.render(<NotasFiscaisEmitidas supabase={{ rpc }} lojaInfo={{ id: 9, nome: "Burger Station" }} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 }
-const q = (id) => container.querySelector(`[data-testid="${id}"]`);
+const q = (idTeste) => container.querySelector(`[data-testid="${idTeste}"]`);
 const qa = (id) => [...container.querySelectorAll(`[data-testid="${id}"]`)];
 const clicar = (el) => act(async () => { el.click(); });
 const mudar = (el, v) => act(async () => { el.value = String(v); el.dispatchEvent(new Event("change", { bubbles: true })); });

@@ -1,6 +1,6 @@
 // "Atualizar Produção" — travas que nasceram da falha da 285 no PROD (07/12/2026):
 // checagem dos comandos antes de começar e ensaio no PROD (migration 294) antes de aplicar.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MIGRATION_SIMULADOR, resolverMigrationsParaAutomacao, simularMigrationsDaRelease } from "./release-core.js";
 import { simularMigrationsProd } from "./release-prod-migrate.js";
 

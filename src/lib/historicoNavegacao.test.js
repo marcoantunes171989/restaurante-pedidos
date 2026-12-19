@@ -570,7 +570,7 @@ describe("REL-02D-AUTH-HISTORY-C: URL, tela e sessão coerentes", () => {
   });
 
   it("22. empresa Burger Station permanece no contrato de remount (título Cozinha)", () => {
-    expect(appSource).toContain("· {lojaInfo.nome}");
+    expect(lerFonte("src/app/CozinhaKds.jsx")).toContain("· {lojaInfo.nome}");
     expect(loginSource).toContain("hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID })");
     expect(hookRotas).toContain("if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return");
   });

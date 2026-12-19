@@ -1,63 +1,66 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { describe, it, expect, vi } from "vitest";
-import { rotaOperacaoMobile, abrirOperacaoMobile } from "./operacaoMobileNav";
+import { readFileSync as lerArquivo } from "node:fs";
+import { describe as grupo, it as caso, expect as esperar, vi } from "vitest";
+import { rotaOperacaoMobile as rotaOperacao, abrirOperacaoMobile as abrirOperacao } from "./operacaoMobileNav";
 
-describe("Operação Mobile: helper de navegação", () => {
-  it("aponta sempre para /operacional (nunca /app/tablet)", () => {
-    expect(rotaOperacaoMobile("https://app.pedidoprime.com")).toBe(
+const ORIGEM_DO_APP = "https://app.pedidoprime.com";
+
+grupo("Operação Mobile: navegação", () => {
+  caso("a rota é sempre /operacional (e nunca /app/tablet)", () => {
+    esperar(rotaOperacao(ORIGEM_DO_APP)).toBe(
       "https://app.pedidoprime.com/operacional",
     );
   });
 
-  it("navega na MESMA aba (location.assign), preservando sessionStorage/JWT da aba", () => {
-    const assign = vi.fn();
-    const loc = { origin: "https://app.pedidoprime.com", assign };
-    abrirOperacaoMobile(loc);
-    expect(assign).toHaveBeenCalledTimes(1);
-    expect(assign).toHaveBeenCalledWith("https://app.pedidoprime.com/operacional");
+  caso("abre na MESMA aba (location.assign) para manter o sessionStorage/JWT da aba", () => {
+    const atribuir = vi.fn();
+    const localizacao = { origin: ORIGEM_DO_APP, assign: atribuir };
+    abrirOperacao(localizacao);
+    esperar(atribuir).toHaveBeenCalledTimes(1);
+    esperar(atribuir).toHaveBeenCalledWith("https://app.pedidoprime.com/operacional");
   });
 
-  it("nunca abre nova aba (window.open quebraria a herança de sessionStorage com noopener)", () => {
-    const openSpy = vi.spyOn(window, "open");
-    abrirOperacaoMobile({ origin: "https://app.pedidoprime.com", assign: vi.fn() });
-    expect(openSpy).not.toHaveBeenCalled();
-    openSpy.mockRestore();
+  caso("não abre outra aba (window.open com noopener perderia a herança do sessionStorage)", () => {
+    const espiaoAbrir = vi.spyOn(window, "open");
+    abrirOperacao({ origin: ORIGEM_DO_APP, assign: vi.fn() });
+    esperar(espiaoAbrir).not.toHaveBeenCalled();
+    espiaoAbrir.mockRestore();
   });
 });
 
-describe("regressão: item 'Operação Mobile' do menu Admin (src/App.jsx)", () => {
-  const src = readFileSync("src/App.jsx", "utf8");
-  const inicio = src.indexOf('it.id === "operacaomobile"');
-  const bloco = src.slice(inicio, inicio + 400);
+grupo("proteção contra regressão: item 'Operação Mobile' do menu Admin (src/App.jsx)", () => {
+  // O clique dos itens do menu lateral mora em src/app/MenuLateralAdmin.jsx (saiu do App).
+  const textoDoApp = lerArquivo("src/app/MenuLateralAdmin.jsx", "utf8");
+  const posicaoDoItem = textoDoApp.indexOf("function aoClicar(it)");
+  const trechoDoItem = textoDoApp.slice(posicaoDoItem, posicaoDoItem + 400);
 
-  it("handler não usa window.open (evitando a causa raiz do bug: nova aba sem sessionStorage)", () => {
-    expect(inicio).toBeGreaterThan(-1);
-    expect(bloco).not.toContain("window.open");
-    expect(bloco).toContain("abrirOperacaoMobile");
+  caso("o handler não usa window.open (causa raiz do bug: aba nova sem sessionStorage)", () => {
+    esperar(posicaoDoItem).toBeGreaterThan(-1);
+    esperar(trechoDoItem).not.toContain("window.open");
+    esperar(trechoDoItem).toContain("abrirOperacaoMobile");
   });
 
-  it("preserva a regra de NÃO restaurar rota protegida após login por credenciais", () => {
-    // aplicarLogin: pós-credenciais sempre pousa na home do perfil, nunca na
-    // URL anterior — não pode voltar a existir um redirect genérico aqui.
+  caso("não restaura rota protegida depois do login por credenciais", () => {
+    // aplicarLogin: depois das credenciais sempre cai na home do perfil, nunca
+    // na URL anterior; um redirect genérico não pode voltar a existir aqui.
     // (a regra mora em lib/appLogin.js, extraída do App)
-    expect(readFileSync("src/lib/appLogin.js", "utf8")).toContain("Credenciais / pós-reload de login: SEMPRE home do perfil.");
+    esperar(lerArquivo("src/lib/appLogin.js", "utf8")).toContain("Credenciais / pós-reload de login: SEMPRE home do perfil.");
   });
 
-  it("mantém o guard de acesso operacional na rota /operacional (aplicarRota)", () => {
-    // Usuário sem acessosOperacionais continua caindo no fallback seguro.
+  caso("mantém o guard de acesso operacional na rota /operacional (aplicarRota)", () => {
+    // Quem não tem acessosOperacionais continua indo para o fallback seguro.
     // A decisão de rota mora em lib/appRota.js (extraída do App).
-    const rota = readFileSync("src/lib/appRota.js", "utf8");
-    const inicio = rota.indexOf("function rotaOperacional(");
-    const bloco = rota.slice(inicio, inicio + 600);
-    expect(inicio).toBeGreaterThan(-1);
-    expect(rota).toContain("classificarPathname");
-    expect(rota).toContain('case "operacional":');
-    expect(bloco).toContain("if (!ctx.temAcessoOperacional(user)) return negada(user, ctx);");
-    expect(rota).toContain("irParaFallbackSeguroDoApp(user, ctx)");
+    const textoDaRota = lerArquivo("src/lib/appRota.js", "utf8");
+    const posicaoFuncao = textoDaRota.indexOf("function rotaOperacional(");
+    const trechoFuncao = textoDaRota.slice(posicaoFuncao, posicaoFuncao + 600);
+    esperar(posicaoFuncao).toBeGreaterThan(-1);
+    esperar(textoDaRota).toContain("classificarPathname");
+    esperar(textoDaRota).toContain('case "operacional":');
+    esperar(trechoFuncao).toContain("if (!ctx.temAcessoOperacional(user)) return negada(user, ctx);");
+    esperar(textoDaRota).toContain("irParaFallbackSeguroDoApp(user, ctx)");
   });
 
-  it("mantém logoutSupabaseAuth como proteção contra JWT órfão sem marcador de sessão", () => {
-    expect(readFileSync("src/lib/appLogin.js", "utf8")).toContain("await s.logoutSupabaseAuth();");
+  caso("logoutSupabaseAuth continua protegendo contra JWT órfão sem marcador de sessão", () => {
+    esperar(lerArquivo("src/lib/appLogin.js", "utf8")).toContain("await s.logoutSupabaseAuth();");
   });
 });

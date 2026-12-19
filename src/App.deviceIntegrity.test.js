@@ -190,7 +190,7 @@ describe("popstate autenticado não encerra sessão (REL-02D-AUTH-HISTORY-A; est
 });
 
 describe("definirMesaTablet: troca direta permanece atômica (estrutural, Gate 8.29)", () => {
-  const { texto: trechoFuncao } = janelaApos(appSource, "const definirMesaTablet = async (numero)", 800);
+  const { texto: trechoFuncao } = janelaApos(lerFonte("src/app/TabletCliente.jsx"), "const definirMesaTablet = async (numero)", 800);
 
   it("setTableNumber só ocorre DEPOIS do await registrarDispositivo (nunca antes)", () => {
     const posAwait = trechoFuncao.indexOf("await registrarDispositivo(");

@@ -1,320 +1,312 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { it, expect, describe } from "vitest";
 
-// Sentinela ESTRUTURAL da migration 131 (gates R0D..R0H-B.1): comprova,
-// lendo o texto SQL real do arquivo, que o forward-fix é
-// TABLE-ACL-only — só revoga MAINTAIN/REFERENCES/TRIGGER/TRUNCATE de
-// anon/authenticated (objetos existentes + default privileges futuros
-// do owner postgres), sem tocar function, sequence, policy/RLS, dados,
-// ou qualquer system role. A própria migration também se autovalida em
-// runtime (blocos `do $$ ... end $$;` de precheck e validação final,
-// via has_table_privilege/aclexplode/pg_default_acl) — este teste é a
-// segunda camada, roda em CI/local sem Postgres real.
+// Guarda estrutural da migration 131 (gates R0D a R0H-B.1): endurecimento de
+// ACL de TABELAS apenas. Revoga MAINTAIN, REFERENCES, TRIGGER e TRUNCATE de
+// anon/authenticated nas tabelas existentes e nos default privileges futuros do
+// dono postgres. Não toca function, sequence, policy/RLS, dados nem system
+// roles. A migration se autovalida em runtime (precheck e postcheck com
+// has_table_privilege, aclexplode e pg_default_acl); este teste é a segunda
+// camada e roda sem Postgres.
 const sql = readFileSync("supabase/migrations/131_canonical_application_table_acl_hardening.sql", "utf8");
+const migration130 = readFileSync("supabase/migrations/130_reparo_acl_helpers_tenant.sql", "utf8");
 
-// Remove comentários de linha (`-- ...`) para distinguir MENÇÃO em
-// documentação (permitida — ex.: explicar por que service_role/
-// supabase_admin não são tocados) de ALTERAÇÃO real em SQL executável.
-const semComentarios = sql
+// Sem comentários de linha: explicar por que service_role/supabase_admin não
+// são tocados é permitido; mexer neles em SQL executável não.
+const sqlExecutavel = sql
   .split("\n")
   .map((linha) => linha.replace(/--.*$/, ""))
   .join("\n");
+const sqlExecutavelMinusculo = sqlExecutavel.toLowerCase();
 
-// Statements executáveis de GRANT/REVOKE/ALTER DEFAULT PRIVILEGES —
-// para checar system roles sem cair em falso positivo do texto de
-// documentação nos comentários.
-const statementsAcl = semComentarios.match(/\b(grant|revoke|alter\s+default\s+privileges)\b[^;]*;/gi) || [];
+// Instruções grant/revoke/alter default privileges executáveis, para conferir
+// system roles sem falso positivo vindo da documentação.
+const instrucoesDeAcl = sqlExecutavel.match(/\b(grant|revoke|alter\s+default\s+privileges)\b[^;]*;/gi) || [];
 
-const migration130 = readFileSync("supabase/migrations/130_reparo_acl_helpers_tenant.sql", "utf8");
+/** Afirma que nenhuma instrução de ACL cita o nome dado. */
+const nenhumaInstrucaoCita = (nome) => {
+  for (const instrucao of instrucoesDeAcl) {
+    expect(instrucao.toLowerCase()).not.toContain(nome);
+  }
+};
 
-describe("migration 131 — existência e transação", () => {
-  it("arquivo 131 existe e é legível", () => {
-    expect(sql.length).toBeGreaterThan(0);
+describe("migration 131: arquivo e transação", () => {
+  it("o arquivo existe e tem conteúdo", () => {
+    expect(sql.length)
+      .toBeGreaterThan(0);
   });
 
-  it("é transacional (begin ... commit)", () => {
-    expect(sql).toMatch(/^begin;/m);
-    expect(sql).toMatch(/^commit;/m);
-  });
-});
-
-describe("migration 131 — atomicidade final (gate R0H-B.3: nenhum statement após COMMIT)", () => {
-  // O NOTIFY pgrst originalmente presente após o COMMIT foi removido: esta
-  // migration não altera schema/tabela/coluna/função/policy/RLS expostos
-  // via PostgREST, então não há cache de schema a recarregar, e nenhuma
-  // migration canônica deve deixar SQL executável depois do COMMIT (uma
-  // falha ali reportaria erro com o banco já tendo confirmado as
-  // alterações). Checagens usam `semComentarios` (comentários `--...`
-  // já removidos) para não confundir a palavra em documentação com SQL
-  // real, e o `sql` bruto para provar que não sobra nem comentário depois
-  // do COMMIT.
-  it("não existe NOTIFY em nenhuma forma (SQL executável ou comentário)", () => {
-    expect(semComentarios.toLowerCase()).not.toContain("notify");
-    expect(sql.toLowerCase()).not.toContain("notify");
-  });
-
-  it("COMMIT é o último statement executável do arquivo", () => {
-    const semComentariosSemFinal = semComentarios.replace(/\s+$/, "");
-    expect(semComentariosSemFinal.toLowerCase().endsWith("commit;")).toBe(true);
-  });
-
-  it("nada (nem whitespace significativo, nem comentário) existe no arquivo depois de 'commit;'", () => {
-    const idxCommit = sql.toLowerCase().lastIndexOf("commit;");
-    expect(idxCommit).toBeGreaterThan(-1);
-    const resto = sql.slice(idxCommit + "commit;".length);
-    expect(resto.trim()).toBe("");
+  it("roda entre begin e commit", () => {
+    expect(sql)
+      .toMatch(/^begin;/m);
+    expect(sql)
+      .toMatch(/^commit;/m);
   });
 });
 
-describe("migration 131 — revoga exatamente os 4 privilégios residuais", () => {
-  it("revoga MAINTAIN", () => {
-    expect(semComentarios.toLowerCase()).toMatch(/revoke\s+maintain,/);
+describe("migration 131: nada executa depois do COMMIT (gate R0H-B.3)", () => {
+  // O NOTIFY pgrst que existia após o COMMIT foi removido: a migration não
+  // altera nada exposto pelo PostgREST, e SQL depois do COMMIT faria um erro
+  // ser reportado com o banco já confirmado. Usa o texto sem comentários para
+  // não confundir documentação com SQL, e o texto bruto para provar que nem
+  // comentário sobra após o COMMIT.
+  it("não há NOTIFY em forma alguma (nem em comentário)", () => {
+    expect(sqlExecutavelMinusculo).not.toContain("notify");
+    expect(sql.toLowerCase())
+      .not.toContain("notify");
   });
 
-  it("revoga REFERENCES", () => {
-    expect(semComentarios.toLowerCase()).toMatch(/references,\s*trigger/);
+  it("COMMIT é o último comando executável", () => {
+    const semFinalEmBranco = sqlExecutavel.replace(/\s+$/, "");
+    expect(semFinalEmBranco.toLowerCase().endsWith("commit;")).toBe(true);
   });
 
-  it("revoga TRIGGER", () => {
-    expect(semComentarios.toLowerCase()).toMatch(/trigger,\s*truncate/);
+  it("depois de 'commit;' não resta nada, nem comentário", () => {
+    const posicaoCommit = sql.toLowerCase().lastIndexOf("commit;");
+    expect(posicaoCommit).toBeGreaterThan(-1);
+    const resto = sql.slice(posicaoCommit + "commit;".length);
+    expect(resto.trim())
+      .toBe("");
+  });
+});
+
+describe("migration 131: revoga exatamente os quatro privilégios residuais", () => {
+  it.each([
+    ["MAINTAIN", /revoke\s+maintain,/],
+    ["REFERENCES", /references,\s*trigger/],
+    ["TRIGGER", /trigger,\s*truncate/],
+    ["TRUNCATE (privilégio, não comando de dados)", /maintain,\s*references,\s*trigger,\s*truncate/],
+  ])("revoga %s", (_privilegio, padrao) => {
+    expect(sqlExecutavelMinusculo).toMatch(padrao);
   });
 
-  it("revoga TRUNCATE (privilégio, não comando de dados)", () => {
-    expect(semComentarios.toLowerCase()).toMatch(/maintain,\s*references,\s*trigger,\s*truncate/);
+  it("nunca usa REVOKE ALL em tabelas", () => {
+    expect(sqlExecutavelMinusculo).not.toMatch(/revoke\s+all\s+(privileges\s+)?on\s+table/);
   });
 
-  it("nenhum REVOKE ALL sobre tabelas", () => {
-    expect(semComentarios.toLowerCase()).not.toMatch(/revoke\s+all\s+(privileges\s+)?on\s+table/);
-  });
-
-  it("não revoga SELECT/INSERT/UPDATE/DELETE genericamente em nenhuma tabela", () => {
-    expect(semComentarios.toLowerCase()).not.toMatch(
+  it("não revoga SELECT, INSERT, UPDATE nem DELETE de tabela alguma", () => {
+    expect(sqlExecutavelMinusculo).not.toMatch(
       /revoke\s+(select|insert|update|delete)[^;]*\son\s+table\s+public\.%i/,
     );
-    expect(semComentarios.toLowerCase()).not.toMatch(
+    expect(sqlExecutavelMinusculo).not.toMatch(
       /revoke\s+(select|insert|update|delete)[^;]*\son\s+table\s+public\.\w+/,
     );
   });
 });
 
-describe("migration 131 — alvo dinâmico de tabelas, roles fixas e identifiers protegidos", () => {
-  it("itera pg_class/pg_namespace filtrando schema public e relkind regular/particionada", () => {
-    expect(semComentarios).toMatch(/n\.nspname\s*=\s*'public'/);
-    expect(semComentarios).toMatch(/c\.relkind\s+in\s*\(\s*'r'\s*,\s*'p'\s*\)/);
+describe("migration 131: tabelas por catálogo, roles fixas e identificador protegido", () => {
+  it("percorre pg_class/pg_namespace só no schema public, tabelas comuns e particionadas", () => {
+    expect(sqlExecutavel).toMatch(/n\.nspname\s*=\s*'public'/);
+    expect(sqlExecutavel).toMatch(/c\.relkind\s+in\s*\(\s*'r'\s*,\s*'p'\s*\)/);
   });
 
-  it("usa format('%I', ...) para o identificador de tabela no REVOKE dinâmico", () => {
-    expect(semComentarios).toMatch(/format\(\s*\n?\s*'revoke maintain, references, trigger, truncate on table public\.%I from %I'/);
+  it("monta o REVOKE dinâmico com format('%I', ...) para o nome da tabela", () => {
+    expect(sqlExecutavel).toMatch(/format\(\s*\n?\s*'revoke maintain, references, trigger, truncate on table public\.%I from %I'/);
   });
 
-  it("a lista de roles-alvo é um array literal fixo (['anon','authenticated']), não uma consulta a catálogo", () => {
-    expect(semComentarios).toMatch(/v_roles\s+text\[\]\s*:=\s*array\['anon',\s*'authenticated'\]/);
+  it("as roles-alvo são um array literal fixo ['anon','authenticated'], não vêm de consulta a catálogo", () => {
+    expect(sqlExecutavel).toMatch(/v_roles\s+text\[\]\s*:=\s*array\['anon',\s*'authenticated'\]/);
   });
 
-  it("targets anon", () => {
-    expect(semComentarios).toContain("'anon'");
-  });
-
-  it("targets authenticated", () => {
-    expect(semComentarios).toContain("'authenticated'");
+  it.each([["anon"], ["authenticated"]])("tem %s como alvo", (papel) => {
+    expect(sqlExecutavel).toContain(`'${papel}'`);
   });
 });
 
-describe("migration 131 — default privileges somente FOR ROLE postgres", () => {
-  it("contém exatamente um ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public ... ON TABLES", () => {
-    expect(semComentarios.toLowerCase()).toMatch(
+describe("migration 131: default privileges só do dono postgres", () => {
+  it("tem o ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public ... ON TABLES", () => {
+    expect(sqlExecutavelMinusculo).toMatch(
       /alter default privileges for role postgres in schema public\s+revoke maintain, references, trigger, truncate on tables from anon, authenticated/,
     );
   });
 
-  it("não contém ALTER DEFAULT PRIVILEGES para nenhum outro owner", () => {
-    const alters = semComentarios.match(/alter\s+default\s+privileges\s+for\s+role\s+(\S+)/gi) || [];
-    expect(alters.length).toBeGreaterThan(0);
-    for (const stmt of alters) {
-      expect(stmt.toLowerCase()).toMatch(/for\s+role\s+postgres\b/);
+  it("nenhum ALTER DEFAULT PRIVILEGES vale para outro dono", () => {
+    const alteracoes = sqlExecutavel.match(/alter\s+default\s+privileges\s+for\s+role\s+(\S+)/gi) || [];
+    expect(alteracoes.length).toBeGreaterThan(0);
+    for (const instrucao of alteracoes) {
+      expect(instrucao.toLowerCase()).toMatch(/for\s+role\s+postgres\b/);
     }
   });
 
-  it("não contém ALTER DEFAULT PRIVILEGES ... ON SEQUENCES nem ON FUNCTIONS", () => {
-    expect(semComentarios.toLowerCase()).not.toMatch(/alter default privileges[^;]*on\s+sequences/);
-    expect(semComentarios.toLowerCase()).not.toMatch(/alter default privileges[^;]*on\s+functions/);
+  it("não há ALTER DEFAULT PRIVILEGES para sequences nem para functions", () => {
+    expect(sqlExecutavelMinusculo).not.toMatch(/alter default privileges[^;]*on\s+sequences/);
+    expect(sqlExecutavelMinusculo).not.toMatch(/alter default privileges[^;]*on\s+functions/);
   });
 });
 
-describe("migration 131 — system roles fora de escopo dos statements executáveis", () => {
-  it("existem statements executáveis de GRANT/REVOKE/ALTER DEFAULT PRIVILEGES no arquivo", () => {
-    expect(statementsAcl.length).toBeGreaterThan(0);
+describe("migration 131: system roles fora das instruções executáveis", () => {
+  it("o arquivo tem instruções de grant, revoke ou alter default privileges", () => {
+    expect(instrucoesDeAcl.length).toBeGreaterThan(0);
   });
 
-  it("nenhum statement executável menciona service_role", () => {
-    for (const stmt of statementsAcl) {
-      expect(stmt.toLowerCase()).not.toContain("service_role");
-    }
-  });
+  it.each([["service_role"], ["supabase_admin"], ["supabase_auth_admin"]])(
+    "nenhuma instrução executável cita %s",
+    (papelDeSistema) => {
+      nenhumaInstrucaoCita(papelDeSistema);
+    },
+  );
 
-  it("nenhum statement executável menciona supabase_admin", () => {
-    for (const stmt of statementsAcl) {
-      expect(stmt.toLowerCase()).not.toContain("supabase_admin");
-    }
-  });
-
-  it("nenhum statement executável menciona supabase_auth_admin", () => {
-    for (const stmt of statementsAcl) {
-      expect(stmt.toLowerCase()).not.toContain("supabase_auth_admin");
-    }
-  });
-
-  it("service_role/supabase_admin só aparecem em comentários de documentação (menção, não alteração)", () => {
-    expect(sql).toMatch(/service_role/);
-    expect(sql).toMatch(/supabase_admin/);
-    expect(semComentarios).not.toMatch(/service_role/);
-    expect(semComentarios).not.toMatch(/supabase_admin/);
+  it("service_role e supabase_admin aparecem só em comentário de documentação", () => {
+    expect(sql)
+      .toMatch(/service_role/);
+    expect(sql)
+      .toMatch(/supabase_admin/);
+    expect(sqlExecutavel).not.toMatch(/service_role/);
+    expect(sqlExecutavel).not.toMatch(/supabase_admin/);
   });
 });
 
-describe("migration 131 — escopo negativo (function/sequence/policy/dados intocados)", () => {
-  it("não usa CREATE/ALTER/DROP FUNCTION", () => {
-    expect(semComentarios).not.toMatch(/\b(create|alter|drop)\s+(or\s+replace\s+)?function\b/i);
+describe("migration 131: function, sequence, policy e dados ficam intocados", () => {
+  it("não cria, altera nem remove function", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(create|alter|drop)\s+(or\s+replace\s+)?function\b/i);
   });
 
-  it("nenhum GRANT/REVOKE ON FUNCTION", () => {
-    expect(semComentarios).not.toMatch(/\b(grant|revoke)\b[^;]*\bon\s+function\b/i);
+  it("não concede nem revoga nada ON FUNCTION", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(grant|revoke)\b[^;]*\bon\s+function\b/i);
   });
 
-  it("não usa ALTER SEQUENCE nem GRANT/REVOKE ON SEQUENCE", () => {
-    expect(semComentarios).not.toMatch(/\balter\s+sequence\b/i);
-    expect(semComentarios).not.toMatch(/\b(grant|revoke)\b[^;]*\bon\s+sequence\b/i);
+  it("não mexe em sequence (ALTER SEQUENCE, GRANT/REVOKE ON SEQUENCE)", () => {
+    expect(sqlExecutavel).not.toMatch(/\balter\s+sequence\b/i);
+    expect(sqlExecutavel).not.toMatch(/\b(grant|revoke)\b[^;]*\bon\s+sequence\b/i);
   });
 
-  it("nenhum CREATE/ALTER/DROP POLICY nem ENABLE/DISABLE ROW LEVEL SECURITY", () => {
-    expect(semComentarios).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
-    expect(semComentarios).not.toMatch(/\b(enable|disable)\s+row\s+level\s+security\b/i);
+  it("não mexe em policy nem liga/desliga RLS", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
+    expect(sqlExecutavel).not.toMatch(/\b(enable|disable)\s+row\s+level\s+security\b/i);
   });
 
-  it("não faz INSERT/UPDATE/DELETE/TRUNCATE de dados em SQL executável", () => {
-    expect(semComentarios).not.toMatch(/^\s*(insert into|update\s+public\.|delete from)\s/im);
-    // TRUNCATE só é permitido como nome de privilégio dentro de REVOKE/GRANT,
-    // nunca como comando de dados (`truncate table ...`).
-    expect(semComentarios.toLowerCase()).not.toMatch(/truncate\s+table\b/);
+  it("não grava nem apaga dados em SQL executável", () => {
+    expect(sqlExecutavel).not.toMatch(/^\s*(insert into|update\s+public\.|delete from)\s/im);
+    // TRUNCATE só aparece como nome de privilégio dentro de REVOKE/GRANT,
+    // nunca como comando (`truncate table ...`).
+    expect(sqlExecutavelMinusculo).not.toMatch(/truncate\s+table\b/);
   });
 
-  it("não contém nenhuma asserção de contagem de EXECUTE de function (fora de escopo desta migration)", () => {
-    expect(sql.toLowerCase()).not.toMatch(/anon execute\s*=\s*0/);
-    expect(sql.toLowerCase()).not.toMatch(/has_function_privilege/);
+  it("não valida contagem de EXECUTE de functions (fora do escopo desta migration)", () => {
+    expect(sql.toLowerCase())
+      .not.toMatch(/anon execute\s*=\s*0/);
+    expect(sql.toLowerCase())
+      .not.toMatch(/has_function_privilege/);
   });
 });
 
-describe("migration 131 — precheck fail-closed (antes de qualquer REVOKE/ALTER)", () => {
-  it("contém bloco de precheck com RAISE EXCEPTION prefixado 'precheck 131:'", () => {
-    expect(semComentarios).toMatch(/raise exception 'precheck 131:/);
+describe("migration 131: pré-checagem fail-closed antes de qualquer REVOKE/ALTER", () => {
+  it("aborta com RAISE EXCEPTION prefixado 'precheck 131:'", () => {
+    expect(sqlExecutavel).toMatch(/raise exception 'precheck 131:/);
   });
 
-  it("precheck valida schema public e roles anon/authenticated antes do REVOKE dinâmico", () => {
-    const idxPrecheck = semComentarios.search(/raise exception 'precheck 131:/);
-    const idxRevokeDinamico = semComentarios.search(
+  it("a pré-checagem vem antes do REVOKE dinâmico", () => {
+    const posicaoPrecheck = sqlExecutavel.search(/raise exception 'precheck 131:/);
+    const posicaoRevoke = sqlExecutavel.search(
       /revoke maintain, references, trigger, truncate on table public\.%I from %I/,
     );
-    expect(idxPrecheck).toBeGreaterThan(-1);
-    expect(idxRevokeDinamico).toBeGreaterThan(-1);
-    expect(idxPrecheck).toBeLessThan(idxRevokeDinamico);
+    expect(posicaoPrecheck).toBeGreaterThan(-1);
+    expect(posicaoRevoke).toBeGreaterThan(-1);
+    expect(posicaoPrecheck).toBeLessThan(posicaoRevoke);
   });
 
-  it("precheck cobre tab_acessos (SELECT=true, INSERT/UPDATE/DELETE=false)", () => {
-    expect(semComentarios).toMatch(/precheck 131:.*tab_acessos.*SELECT/is);
+  it("cobre tab_acessos (SELECT liberado; INSERT, UPDATE e DELETE não)", () => {
+    expect(sqlExecutavel).toMatch(/precheck 131:.*tab_acessos.*SELECT/is);
   });
 
-  it("precheck cobre tab_impressoes_cozinha (SELECT/INSERT/UPDATE=true, DELETE=false)", () => {
-    expect(semComentarios).toMatch(/precheck 131:.*tab_impressoes_cozinha/is);
-  });
-});
-
-describe("migration 131 — validação final (postcheck)", () => {
-  it("contém bloco de validação com RAISE EXCEPTION prefixado 'validação 131:'", () => {
-    expect(semComentarios).toMatch(/raise exception 'validação 131:/);
-  });
-
-  it("postcheck confirma resíduo zero em anon/authenticated via has_table_privilege, em loop sobre todas as tabelas", () => {
-    expect(semComentarios).toMatch(/has_table_privilege\('anon', v_reloid, v_priv\)/);
-    expect(semComentarios).toMatch(/has_table_privilege\('authenticated', v_reloid, v_priv\)/);
-  });
-
-  it("postcheck cobre tab_acessos (contrato canônico preservado)", () => {
-    expect(semComentarios).toMatch(/tab_acessos — authenticated deveria continuar com SELECT/);
-    expect(semComentarios).toMatch(/tab_acessos — authenticated NÃO deveria ter INSERT/);
-  });
-
-  it("postcheck cobre tab_impressoes_cozinha (contrato canônico preservado)", () => {
-    expect(semComentarios).toMatch(/tab_impressoes_cozinha — authenticated deveria continuar com SELECT/);
-    expect(semComentarios).toMatch(/tab_impressoes_cozinha — authenticated deveria continuar com INSERT/);
-    expect(semComentarios).toMatch(/tab_impressoes_cozinha — authenticated NÃO deveria ter DELETE/);
-  });
-
-  it("postcheck valida default privileges via pg_default_acl (defaclrole=postgres, defaclobjtype='r')", () => {
-    expect(semComentarios).toContain("pg_default_acl");
-    expect(semComentarios).toMatch(/d\.defaclrole\s*=\s*'postgres'::regrole/);
-    expect(semComentarios).toMatch(/d\.defaclobjtype\s*=\s*'r'/);
-  });
-
-  it("postcheck aceita defaclacl NULL como resultado válido (ausência de linha = default implícito)", () => {
-    expect(semComentarios).toMatch(/if v_default_acl is not null then/);
+  it("cobre tab_impressoes_cozinha (SELECT, INSERT e UPDATE liberados; DELETE não)", () => {
+    expect(sqlExecutavel).toMatch(/precheck 131:.*tab_impressoes_cozinha/is);
   });
 });
 
-describe("migration 131 — proveniência no cabeçalho", () => {
-  it("contém o SHA-256 do export R0E.1 HML", () => {
-    expect(sql).toContain("d6df3a4c5550d9deb561312602259b1c08d4b4cd4ec7f90d4f09b84666a82d8b");
+describe("migration 131: validação final (postcheck)", () => {
+  it("aborta com RAISE EXCEPTION prefixado 'validação 131:'", () => {
+    expect(sqlExecutavel).toMatch(/raise exception 'validação 131:/);
   });
 
-  it("contém o snapshot numérico do R0H-A (72 tabelas, 67 residuais, 5 já limpas)", () => {
-    expect(sql).toMatch(/72\s+tabelas/);
-    expect(sql).toMatch(/67\s+com/);
-    expect(sql).toMatch(/5\s+já limpas/);
+  it("confirma resíduo zero em anon e authenticated por has_table_privilege, em laço sobre todas as tabelas", () => {
+    expect(sqlExecutavel).toMatch(/has_table_privilege\('anon', v_reloid, v_priv\)/);
+    expect(sqlExecutavel).toMatch(/has_table_privilege\('authenticated', v_reloid, v_priv\)/);
   });
 
-  it("não contém caminho Windows, secret, key ou connection string", () => {
-    expect(sql).not.toMatch(/[A-Za-z]:\\/);
-    expect(sql.toLowerCase()).not.toMatch(/service_role_key|anon_key|connection string|postgres:\/\//);
-  });
-});
-
-describe("migration 131 — numeração (história de realocação, não cria 132, não reativa 119)", () => {
-  const arquivosMigrations = readdirSync("supabase/migrations");
-
-  it("existe exatamente um arquivo de migration numerado 131", () => {
-    expect(arquivosMigrations.filter((f) => /^131_/.test(f)).length).toBe(1);
+  it("preserva o contrato de tab_acessos", () => {
+    expect(sqlExecutavel).toMatch(/tab_acessos — authenticated deveria continuar com SELECT/);
+    expect(sqlExecutavel).toMatch(/tab_acessos — authenticated NÃO deveria ter INSERT/);
   });
 
-  // Migration 132 (app_criar_pedido — RPC segura de criação de pedido do
-  // fluxo interno autenticado) foi criada depois desta 131, usando
-  // exatamente o "próximo número livre" que o cabeçalho da 131 previu
-  // para o trabalho pausado de pedido público seguro (que continua
-  // pausado — 132 é sobre um problema diferente: INSERT autenticado em
-  // tab_pedidos). Esta migration 131 não foi reaberta nem editada para
-  // isso; só o fato de 132 existir mudou desde que este teste foi escrito.
-  it("se existir um arquivo de migration numerado 132, é o único e não reabre/edita a 131", () => {
-    const arquivos132 = arquivosMigrations.filter((f) => /^132_/.test(f));
-    expect(arquivos132.length).toBeLessThanOrEqual(1);
+  it("preserva o contrato de tab_impressoes_cozinha", () => {
+    expect(sqlExecutavel).toMatch(/tab_impressoes_cozinha — authenticated deveria continuar com SELECT/);
+    expect(sqlExecutavel).toMatch(/tab_impressoes_cozinha — authenticated deveria continuar com INSERT/);
+    expect(sqlExecutavel).toMatch(/tab_impressoes_cozinha — authenticated NÃO deveria ter DELETE/);
   });
 
-  it("migration 119 não está em supabase/migrations (permanece pausada)", () => {
-    expect(arquivosMigrations.some((f) => /^119_/.test(f))).toBe(false);
+  it("confere os default privileges em pg_default_acl (dono postgres, tipo 'r')", () => {
+    expect(sqlExecutavel).toContain("pg_default_acl");
+    expect(sqlExecutavel).toMatch(/d\.defaclrole\s*=\s*'postgres'::regrole/);
+    expect(sqlExecutavel).toMatch(/d\.defaclobjtype\s*=\s*'r'/);
   });
 
-  it("menção à migration 119 aparece só em comentário de documentação, nunca em SQL executável", () => {
-    expect(sql).toMatch(/119/);
-    expect(semComentarios).not.toMatch(/119/);
-  });
-
-  it("documenta no cabeçalho que 131 foi realocado de uma reserva anterior (pedido público seguro)", () => {
-    expect(sql.toLowerCase()).toMatch(/realoc\w*/);
-    expect(sql).toMatch(/pedido público seguro/i);
+  it("aceita defaclacl NULL como válido (sem linha = default implícito)", () => {
+    expect(sqlExecutavel).toMatch(/if v_default_acl is not null then/);
   });
 });
 
-describe("migration 131 — migration 130 permanece byte-idêntica", () => {
-  it("hash SHA-256 da 130 confere com o valor auditado neste gate", () => {
-    const hash = createHash("sha256").update(migration130).digest("hex");
-    expect(hash).toBe("4c674248454afee01f13f809c72f8e7f0461c8ef883a6cbe460377b8928e5e0a");
+describe("migration 131: proveniência registrada no cabeçalho", () => {
+  it("traz o SHA-256 do export R0E.1 do HML", () => {
+    expect(sql)
+      .toContain("d6df3a4c5550d9deb561312602259b1c08d4b4cd4ec7f90d4f09b84666a82d8b");
+  });
+
+  it("traz o retrato numérico do R0H-A (72 tabelas, 67 residuais, 5 já limpas)", () => {
+    expect(sql)
+      .toMatch(/72\s+tabelas/);
+    expect(sql)
+      .toMatch(/67\s+com/);
+    expect(sql)
+      .toMatch(/5\s+já limpas/);
+  });
+
+  it("não traz caminho do Windows, segredo, chave nem string de conexão", () => {
+    expect(sql)
+      .not.toMatch(/[A-Za-z]:\\/);
+    expect(sql.toLowerCase())
+      .not.toMatch(/service_role_key|anon_key|connection string|postgres:\/\//);
+  });
+});
+
+describe("migration 131: numeração (realocada, sem reabrir a 119)", () => {
+  const arquivosDeMigration = readdirSync("supabase/migrations");
+
+  it("existe exatamente um arquivo numerado 131", () => {
+    expect(arquivosDeMigration.filter((arquivo) => /^131_/.test(arquivo)).length).toBe(1);
+  });
+
+  // A migration 132 (app_criar_pedido, RPC de criação de pedido do fluxo
+  // interno autenticado) usou o "próximo número livre" que o cabeçalho da 131
+  // previa para o pedido público seguro, que segue pausado: são assuntos
+  // diferentes. A 131 não foi reaberta nem editada por causa disso.
+  it("se houver arquivo numerado 132, é um só", () => {
+    const arquivosNumerados132 = arquivosDeMigration.filter((arquivo) => /^132_/.test(arquivo));
+    expect(arquivosNumerados132.length).toBeLessThanOrEqual(1);
+  });
+
+  it("não há migration 119 em supabase/migrations (segue pausada)", () => {
+    expect(arquivosDeMigration.some((arquivo) => /^119_/.test(arquivo))).toBe(false);
+  });
+
+  it("a 119 só é citada em comentário, nunca em SQL executável", () => {
+    expect(sql)
+      .toMatch(/119/);
+    expect(sqlExecutavel).not.toMatch(/119/);
+  });
+
+  it("o cabeçalho registra a realocação da reserva anterior (pedido público seguro)", () => {
+    expect(sql.toLowerCase())
+      .toMatch(/realoc\w*/);
+    expect(sql)
+      .toMatch(/pedido público seguro/i);
+  });
+});
+
+describe("migration 131: a migration 130 continua idêntica byte a byte", () => {
+  it("o SHA-256 da 130 é o auditado neste gate", () => {
+    const hashDa130 = createHash("sha256").update(migration130).digest("hex");
+    expect(hashDa130).toBe("4c674248454afee01f13f809c72f8e7f0461c8ef883a6cbe460377b8928e5e0a");
   });
 });

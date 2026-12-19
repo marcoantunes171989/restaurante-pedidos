@@ -1,48 +1,69 @@
 // @vitest-environment jsdom
+// Janela de PIN do supervisor: habilitação do botão, envio do PIN, erro e estado de processamento.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 
+// Sinaliza ao React que estes testes usam act().
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-let root, el;
-const montar = async (props) => { el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el); await act(async () => root.render(<PdvSenhaSupervisor onFechar={() => {}} {...props} />)); };
-afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
-const q = (id) => el.querySelector(`[data-testid="${id}"]`);
-const digitarPin = async (v) => {
-  const input = el.querySelector('input[aria-label="PIN do supervisor"]');
+
+// ---------------------------------------------------------------- Auxiliares de montagem
+let raiz = null;
+let contenedor = null;
+
+async function montarJanela(propriedades) {
+  contenedor = document.createElement("div");
+  document.body.appendChild(contenedor);
+  raiz = createRoot(contenedor);
+  await act(async () => raiz.render(<PdvSenhaSupervisor onFechar={() => {}} {...propriedades} />));
+}
+
+afterEach(() => {
+  act(() => raiz?.unmount());
+  contenedor?.remove();
+  raiz = null;
+  contenedor = null;
+});
+
+const porTestId = (id) => contenedor.querySelector(`[data-testid="${id}"]`);
+const botaoConfirmar = () => porTestId("senha-supervisor-confirmar");
+
+// Escreve no campo de PIN do jeito que o React percebe (setter nativo + evento input).
+async function digitarPin(valor) {
+  const campo = contenedor.querySelector('input[aria-label="PIN do supervisor"]');
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, v);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, valor);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
   });
-};
+}
 
-describe("PdvSenhaSupervisor", () => {
-  it("confirmar fica desabilitado com PIN curto; habilita com 4-8 dígitos", async () => {
-    await montar({});
-    expect(q("senha-supervisor-confirmar").disabled).toBe(true);
+describe("janela de PIN do supervisor", () => {
+  it("o botão confirmar fica desabilitado com PIN curto e habilita a partir de 4 dígitos (até 8)", async () => {
+    await montarJanela({});
+    expect(botaoConfirmar().disabled).toBe(true);
     await digitarPin("123");
-    expect(q("senha-supervisor-confirmar").disabled).toBe(true);
+    expect(botaoConfirmar().disabled).toBe(true);
     await digitarPin("1234");
-    expect(q("senha-supervisor-confirmar").disabled).toBe(false);
+    expect(botaoConfirmar().disabled).toBe(false);
   });
 
-  it("confirmar chama onConfirmar com o PIN digitado", async () => {
-    const onConfirmar = vi.fn();
-    await montar({ onConfirmar });
+  it("ao confirmar entrega o PIN digitado para onConfirmar", async () => {
+    const aoConfirmar = vi.fn();
+    await montarJanela({ onConfirmar: aoConfirmar });
     await digitarPin("5678");
-    await act(async () => q("senha-supervisor-confirmar").click());
-    expect(onConfirmar).toHaveBeenCalledWith("5678");
+    await act(async () => botaoConfirmar().click());
+    expect(aoConfirmar).toHaveBeenCalledWith("5678");
   });
 
-  it("mostra o erro recebido por prop", async () => {
-    await montar({ erro: "PIN incorreto." });
-    expect(q("senha-supervisor-erro").textContent).toContain("PIN incorreto.");
+  it("exibe a mensagem de erro recebida por propriedade", async () => {
+    await montarJanela({ erro: "PIN incorreto." });
+    expect(porTestId("senha-supervisor-erro").textContent).toContain("PIN incorreto.");
   });
 
-  it("processando desabilita o botão mesmo com PIN válido", async () => {
-    await montar({ processando: true });
+  it("durante o processamento o botão segue desabilitado mesmo com PIN válido", async () => {
+    await montarJanela({ processando: true });
     await digitarPin("1234");
-    expect(q("senha-supervisor-confirmar").disabled).toBe(true);
+    expect(botaoConfirmar().disabled).toBe(true);
   });
 });

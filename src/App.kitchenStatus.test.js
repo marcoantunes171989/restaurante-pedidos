@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8")
+const cozinha = readFileSync(new URL("./app/CozinhaKds.jsx", import.meta.url), "utf8")
 
 function corpoUpdateOrderStatus() {
   const inicio = app.indexOf(
@@ -9,7 +10,7 @@ function corpoUpdateOrderStatus() {
   )
 
   const fim = app.indexOf(
-    "// Retorna { blocked, motivo }",
+    "// Devolve { blocked, motivo }",
     inicio,
   )
 
@@ -71,15 +72,15 @@ describe("KitchenView — status autoritativo", () => {
   })
 
   it("KitchenView bloqueia somente o pedido que está sendo alterado", () => {
-    expect(app).toContain(
-      "statusAtualizandoIds?.has(order.id)",
+    expect(cozinha).toContain(
+      "statusAtualizandoIds?.has(pedido.id)",
     )
 
     expect(app).toContain(
       'statusAtualizandoIds={statusAtualizandoIds}',
     )
 
-    expect(app).toContain(
+    expect(cozinha).toContain(
       '"Alterando…"',
     )
   })

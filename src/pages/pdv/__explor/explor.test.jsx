@@ -1,3 +1,5 @@
-// Arquivo temporário de exploração (não versionado): pode ser apagado.
+// Marcador de exploração temporário (sem cobertura real): pode ser removido quando não for mais necessário.
 import { it } from "vitest";
-it.skip("temporário", () => {});
+
+// Teste desativado de propósito; serve apenas para manter este arquivo carregável pelo vitest.
+it.skip("temporário", () => undefined);

@@ -1,23 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { formatarDuracaoMin } from "./duracaoMin.js";
+import { describe as grupo, expect as esperar, it as caso } from "vitest";
+import { formatarDuracaoMin as formatarMin } from "./duracaoMin.js";
 
-// Regra antiga (src/App.jsx, HEAD), copiada só para comparar.
-function antiga(mins) {
-  const m = Math.max(0, Math.round(Number(mins) || 0));
-  if (m < 60) return `${m}min`;
-  const h = Math.floor(m / 60), mm = m % 60;
-  return mm === 0 ? `${h}h` : `${h}h ${mm}min`;
+// Fórmula de referência (a que existia no App.jsx), mantida aqui só para comparação.
+function formatoDeReferencia(minutos) {
+  const inteiro = Math.max(0, Math.round(Number(minutos) || 0));
+  if (inteiro < 60) return `${inteiro}min`;
+  const horas = Math.floor(inteiro / 60);
+  const resto = inteiro % 60;
+  return resto === 0 ? `${horas}h` : `${horas}h ${resto}min`;
 }
 
-describe("formatarDuracaoMin", () => {
-  it("exemplos conhecidos", () => {
-    expect(formatarDuracaoMin(42)).toBe("42min");
-    expect(formatarDuracaoMin(120)).toBe("2h");
-    expect(formatarDuracaoMin(3025)).toBe("50h 25min");
+grupo("formatação de duração em minutos", () => {
+  caso("valores de exemplo", () => {
+    esperar(formatarMin(42)).toBe("42min");
+    esperar(formatarMin(120)).toBe("2h");
+    esperar(formatarMin(3025)).toBe("50h 25min");
   });
-  it("igual à regra antiga em muitas entradas", () => {
-    const entradas = [null, undefined, "", "abc", NaN, -5, -0.4, 0, 0.5, 0.49, 59, 59.5, 60, 61, 119.6, 120, 1440, "75", "7,5", 1e6, Infinity];
-    for (let i = 0; i < 400; i += 1) entradas.push(i * 3.7, -i);
-    for (const e of entradas) expect(formatarDuracaoMin(e)).toBe(antiga(e));
+  caso("coincide com a fórmula de referência numa grande variedade de entradas", () => {
+    const amostras = [null, undefined, "", "abc", NaN, -5, -0.4, 0, 0.5, 0.49, 59, 59.5, 60, 61, 119.6, 120, 1440, "75", "7,5", 1e6, Infinity];
+    for (let i = 0; i < 400; i += 1) amostras.push(i * 3.7, -i);
+    for (const amostra of amostras) esperar(formatarMin(amostra)).toBe(formatoDeReferencia(amostra));
   });
 });

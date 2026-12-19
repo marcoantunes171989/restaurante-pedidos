@@ -1,101 +1,95 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { it, expect, describe } from "vitest";
 
-// Sentinela ESTRUTURAL da migration 126 (Gate 8.19): comprova, lendo o
-// texto SQL real do arquivo, que o forward-fix é ACL-only — só repara o
-// GRANT/REVOKE da assinatura de 14 argumentos (com p_device_id) de
-// public.app_sessao_iniciar, sem tocar corpo, tabelas, RLS/policies, a
-// assinatura legada de 13 args, ou qualquer outra RPC. A própria
-// migration também se autovalida em runtime (bloco `do $$ ... end $$;`
-// final, via to_regprocedure/pg_proc/aclexplode) — este teste é a
-// segunda camada, roda em CI/local sem Postgres real.
-const sql = readFileSync("supabase/migrations/126_reparo_acl_sessao_iniciar.sql", "utf8");
+// Guarda estrutural da migration 126: reparo SOMENTE de ACL da assinatura de
+// 14 argumentos (com p_device_id) de public.app_sessao_iniciar. Não pode mexer
+// em corpo, tabelas, políticas, na assinatura antiga de 13 args nem em outras
+// RPCs. A migration se autovalida em runtime; este teste é a segunda camada e
+// roda sem Postgres.
+const CAMINHO_MIGRATION = "supabase/migrations/126_reparo_acl_sessao_iniciar.sql";
+const sql = readFileSync(CAMINHO_MIGRATION, "utf8");
 
-// Remove comentários de linha (`-- ...`) para distinguir MENÇÃO em
-// documentação (permitida, ex.: explicar a causa raiz envolvendo
-// tab_user_sessions/app_dispositivo_registrar) de ALTERAÇÃO real em SQL
-// executável (proibida fora do escopo desta migration).
-const semComentarios = sql
+// Sem comentários de linha: citar uma tabela numa explicação é aceitável, mas
+// alterá-la em SQL executável fugiria do escopo desta migration.
+const sqlExecutavel = sql
   .split("\n")
   .map((linha) => linha.replace(/--.*$/, ""))
   .join("\n");
 
-const ASSINATURA_14_ARGS =
+const TIPOS_14_ARGS =
   "uuid, text, text, text, text, text, text, text, text, text, boolean, text, text, text";
 
-describe("migration 126 — ACL da assinatura de 14 args (app_sessao_iniciar)", () => {
-  it("concede EXECUTE a authenticated na assinatura de 14 args", () => {
-    expect(semComentarios).toMatch(
-      /grant execute on function public\.app_sessao_iniciar\(\s*uuid,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*boolean,\s*text,\s*text,\s*text\s*\)\s*to authenticated/,
-    );
+// Mesma lista de tipos, tolerante a quebras de linha entre eles.
+const LISTA_TIPOS_14_ARGS =
+  "\\(\\s*uuid,\\s*text,\\s*text,\\s*text,\\s*text,\\s*text,\\s*text,\\s*text,\\s*text,\\s*text,\\s*boolean,\\s*text,\\s*text,\\s*text\\s*\\)";
+
+/** Monta a regex de uma instrução sobre app_sessao_iniciar com 14 args. */
+const instrucaoSessaoIniciar = (inicio, fim) =>
+  new RegExp(`${inicio} public\\.app_sessao_iniciar${LISTA_TIPOS_14_ARGS}\\s*${fim}`);
+
+describe("migration 126: ACL da assinatura de 14 args (app_sessao_iniciar)", () => {
+  const casosDeAcl = [
+    ["libera EXECUTE para authenticated", "grant execute on function", "to authenticated"],
+    ["fecha PUBLIC com revoke all", "revoke all on function", "from public"],
+    ["fecha anon e authenticated antes do grant", "revoke all on function", "from anon, authenticated"],
+  ];
+
+  it.each(casosDeAcl)("%s", (_titulo, inicio, fim) => {
+    expect(sqlExecutavel).toMatch(instrucaoSessaoIniciar(inicio, fim));
   });
 
-  it("fecha PUBLIC (revoke all ... from public) na assinatura de 14 args", () => {
-    expect(semComentarios).toMatch(
-      /revoke all on function public\.app_sessao_iniciar\(\s*uuid,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*boolean,\s*text,\s*text,\s*text\s*\)\s*from public/,
-    );
-  });
-
-  it("fecha anon (revoke ... from anon, authenticated antes do grant) na assinatura de 14 args", () => {
-    expect(semComentarios).toMatch(
-      /revoke all on function public\.app_sessao_iniciar\(\s*uuid,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*boolean,\s*text,\s*text,\s*text\s*\)\s*from anon, authenticated/,
-    );
-  });
-
-  it("valida PUBLIC via pg_proc/aclexplode (grantee = 0), não has_function_privilege('public', ...)", () => {
-    expect(semComentarios).toContain("aclexplode(");
-    expect(semComentarios).toContain("grantee = 0");
-    expect(semComentarios).not.toMatch(/has_function_privilege\(\s*'public'/);
-  });
-});
-
-describe("migration 126 — assinatura legada de 13 args não é tocada", () => {
-  it("nenhum REVOKE/GRANT/comentário SQL referencia a assinatura de 13 args (sem o p_device_id final)", () => {
-    // A lista de tipos de 13 args é um prefixo exato da de 14 args — só
-    // é "13 args de verdade" quando "boolean, text, text" é IMEDIATAMENTE
-    // seguido do fechamento ")" (sem mais um "text," antes, que é o que
-    // diferencia a assinatura de 14 args).
-    const referenciaAssinatura13Args = /boolean,\s*text,\s*text\s*\)/;
-    expect(semComentarios).not.toMatch(referenciaAssinatura13Args);
-  });
-
-  it("a assinatura de 14 args continua com exatamente 14 tipos (não vira 13 por engano)", () => {
-    expect(sql).toContain(ASSINATURA_14_ARGS);
+  it("confere PUBLIC por aclexplode (grantee = 0), nunca por has_function_privilege('public', ...)", () => {
+    expect(sqlExecutavel).toContain("aclexplode(");
+    expect(sqlExecutavel).toContain("grantee = 0");
+    expect(sqlExecutavel).not.toMatch(/has_function_privilege\(\s*'public'/);
   });
 });
 
-describe("migration 126 — escopo ACL-only (nenhuma alteração fora do pretendido)", () => {
-  it("nenhum GRANT de tabela (select/insert/update/delete/all)", () => {
-    expect(semComentarios).not.toMatch(/grant\s+(select|insert|update|delete|all)\s+on\s+(table\s+)?public\.\w+/i);
+describe("migration 126: assinatura antiga de 13 args fica intocada", () => {
+  it("nenhuma instrução cita a assinatura de 13 args (sem o p_device_id final)", () => {
+    // A lista de 13 tipos é prefixo da de 14; só é 13 de verdade quando
+    // "boolean, text, text" fecha o parêntese logo em seguida.
+    const fechamentoDe13Args = /boolean,\s*text,\s*text\s*\)/;
+    expect(sqlExecutavel).not.toMatch(fechamentoDe13Args);
   });
 
-  it("não altera tab_user_sessions em SQL executável (só pode aparecer em comentário explicativo)", () => {
-    expect(semComentarios).not.toContain("tab_user_sessions");
+  it("a assinatura de 14 args mantém seus 14 tipos", () => {
+    expect(sql).toContain(TIPOS_14_ARGS);
+  });
+});
+
+describe("migration 126: escopo restrito a ACL", () => {
+  it("não concede privilégio de tabela (select/insert/update/delete/all)", () => {
+    expect(sqlExecutavel).not.toMatch(/grant\s+(select|insert|update|delete|all)\s+on\s+(table\s+)?public\.\w+/i);
   });
 
-  it("não altera tab_dispositivos em SQL executável (só pode aparecer em comentário explicativo)", () => {
-    expect(semComentarios).not.toContain("tab_dispositivos");
+  it.each([
+    ["tab_user_sessions"],
+    ["tab_dispositivos"],
+    ["app_dispositivo_registrar"],
+  ])("%s só pode aparecer em comentário, nunca em SQL executável", (nome) => {
+    expect(sqlExecutavel).not.toContain(nome);
   });
 
-  it("nenhum CREATE/ALTER/DROP POLICY", () => {
-    expect(semComentarios).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
+  it("não cria, altera nem remove policies", () => {
+    expect(sqlExecutavel).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
   });
 
-  it("não recria/altera o corpo de app_sessao_iniciar (sem CREATE OR REPLACE FUNCTION)", () => {
-    expect(semComentarios).not.toMatch(/create\s+(or\s+replace\s+)?function\s+public\.app_sessao_iniciar/i);
+  it("não recria o corpo de app_sessao_iniciar", () => {
+    expect(sqlExecutavel).not.toMatch(/create\s+(or\s+replace\s+)?function\s+public\.app_sessao_iniciar/i);
   });
 
-  it("não referencia app_dispositivo_registrar em SQL executável (só pode aparecer em comentário explicativo)", () => {
-    expect(semComentarios).not.toContain("app_dispositivo_registrar");
+  it("não cita service_role nem em comentário", () => {
+    expect(sql)
+      .not.toContain("service_role");
   });
 
-  it("não usa service_role em nenhum lugar do arquivo (nem comentário)", () => {
-    expect(sql).not.toContain("service_role");
-  });
-
-  it("é transacional (begin ... commit) e recarrega o schema do PostgREST ao final", () => {
-    expect(sql).toMatch(/^begin;/m);
-    expect(sql).toMatch(/^commit;/m);
-    expect(sql).toContain("notify pgrst, 'reload schema'");
+  it("roda em transação e recarrega o schema do PostgREST no fim", () => {
+    expect(sql)
+      .toMatch(/^begin;/m);
+    expect(sql)
+      .toMatch(/^commit;/m);
+    expect(sql)
+      .toContain("notify pgrst, 'reload schema'");
   });
 });

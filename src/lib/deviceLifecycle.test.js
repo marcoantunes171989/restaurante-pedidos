@@ -1,50 +1,47 @@
 // @vitest-environment jsdom
 //
-// Gate 8.29.1 — liberarMesaDispositivoNoLogout extraído de App.jsx para
-// src/lib/deviceLifecycle.js (só para remover a regressão de lint
-// react-refresh/only-export-components; nenhum comportamento mudou). Ao
-// morar aqui, o teste não precisa mais importar o App.jsx inteiro (24k+
-// linhas) para exercitar esta função — reduz acoplamento real.
-import { describe, expect, it, vi } from "vitest";
+// Ciclo de vida do dispositivo: liberarMesaDispositivoNoLogout mora em
+// src/lib/deviceLifecycle.js (fora do App.jsx) e aqui é testada de forma
+// isolada, sem carregar a aplicação inteira.
+import { describe as grupo, expect as esperar, it as caso, vi } from "vitest";
 
-const rpcMock = vi.fn(async () => ({ data: { ok: true }, error: null }));
+const rpcSimulada = vi.fn(async () => ({ data: { ok: true }, error: null }));
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
-    rpc: (...args) => rpcMock(...args),
+    rpc: (...argumentos) => rpcSimulada(...argumentos),
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }),
     }),
-    storage: { from: () => ({}) },
-    channel: () => ({ on: () => ({ subscribe: () => {} }) }),
+    storage: { from: () => ({}) }, channel: () => ({ on: () => ({ subscribe: () => {} }) }),
     removeChannel: () => {},
   }),
 }));
 
-const { liberarMesaDispositivoNoLogout } = await import("./deviceLifecycle.js");
+const { liberarMesaDispositivoNoLogout: liberarMesa } = await import("./deviceLifecycle.js");
 
-describe("liberarMesaDispositivoNoLogout — cleanup de mesa no logout (Gate 8.29)", () => {
-  it("libera a mesa (mesa:null) via RPC quando há tableNumber associado", async () => {
-    rpcMock.mockClear();
-    await liberarMesaDispositivoNoLogout({ tableNumber: "3", lojaId: 9 });
-    expect(rpcMock).toHaveBeenCalledWith(
+grupo("liberação da mesa do dispositivo ao sair", () => {
+  caso("com mesa associada, chama a RPC com mesa nula", async () => {
+    rpcSimulada.mockClear();
+    await liberarMesa({ tableNumber: "3", lojaId: 9 });
+    esperar(rpcSimulada).toHaveBeenCalledWith(
       "app_dispositivo_registrar",
-      expect.objectContaining({ p_mesa: null, p_loja_id: 9 }),
+      esperar.objectContaining({ p_mesa: null, p_loja_id: 9 }),
     );
   });
 
-  it("não faz NENHUMA chamada quando não há mesa associada (tableNumber vazio/zero/ausente)", async () => {
-    rpcMock.mockClear();
-    await liberarMesaDispositivoNoLogout({ tableNumber: "", lojaId: 9 });
-    await liberarMesaDispositivoNoLogout({ tableNumber: null, lojaId: 9 });
-    await liberarMesaDispositivoNoLogout({ tableNumber: "0", lojaId: 9 });
-    await liberarMesaDispositivoNoLogout({ tableNumber: undefined, lojaId: 9 });
-    expect(rpcMock).not.toHaveBeenCalled();
+  caso("sem mesa associada (vazia, zero ou ausente) não chama nada", async () => {
+    rpcSimulada.mockClear();
+    await liberarMesa({ tableNumber: "", lojaId: 9 });
+    await liberarMesa({ tableNumber: null, lojaId: 9 });
+    await liberarMesa({ tableNumber: "0", lojaId: 9 });
+    await liberarMesa({ tableNumber: undefined, lojaId: 9 });
+    esperar(rpcSimulada).not.toHaveBeenCalled();
   });
 
-  it("falha do cleanup é best-effort — NUNCA lança (logout de segurança não pode ser bloqueado)", async () => {
-    rpcMock.mockClear();
-    rpcMock.mockImplementationOnce(async () => ({ data: null, error: { message: "device_session_mismatch" } }));
-    await expect(liberarMesaDispositivoNoLogout({ tableNumber: "3", lojaId: 9 })).resolves.toBeUndefined();
+  caso("falha na limpeza nunca lança: o logout de segurança não pode ser barrado", async () => {
+    rpcSimulada.mockClear();
+    rpcSimulada.mockImplementationOnce(async () => ({ data: null, error: { message: "device_session_mismatch" } }));
+    await esperar(liberarMesa({ tableNumber: "3", lojaId: 9 })).resolves.toBeUndefined();
   });
 });

@@ -94,14 +94,19 @@ describe("textos humanizados do robô sem IA", () => {
 
 describe("IA humanizada", () => {
   it("system prompt traz as regras de tom, honestidade, equipe e link", () => {
-    const s = montarSystemPrompt({ loja: { nome: "Burger", config_externo: {} }, cardapioTexto: "CARD", link: "https://x/cardapio?e=B", pedeEnderecoCompleto: false });
-    expect(s).toContain("acompanhe o tom dele");
-    expect(s).toContain("nunca discuta");
-    expect(s).toContain("vai verificar com a equipe");
-    expect(s).toContain("Nunca afirme ser humano");
-    expect(s).toContain("Nunca mande o link em toda mensagem");
-    expect(s).toContain("UM asterisco");
-    expect(s).toContain("[áudio]");
+    const prompt = montarSystemPrompt({
+      loja: { nome: "Burger", config_externo: {} }, cardapioTexto: "CARD", link: "https://x/cardapio?e=B", pedeEnderecoCompleto: false,
+    });
+    const REGRAS_ESPERADAS = [
+      "acompanhe o tom dele",
+      "nunca discuta",
+      "vai verificar com a equipe",
+      "Nunca afirme ser humano",
+      "Nunca mande o link em toda mensagem",
+      "UM asterisco",
+      "[áudio]",
+    ];
+    for (const regra of REGRAS_ESPERADAS) expect(prompt).toContain(regra);
   });
   it("contexto do turno: nome, cliente conhecido, link e áudio", () => {
     const c = montarContextoTurno({
@@ -156,50 +161,72 @@ describe("transcrição de áudio", () => {
   });
 });
 
-describe("link curto e situação do link", () => {
-  it("monta o link curto da conversa e detecta no texto", async () => {
-    const { linkCardapio, novoCodigoLink } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
-    expect(linkCardapio("https://h.pedidoprime.com.br/", "HAM", "k3x9Qa7p")).toBe("https://h.pedidoprime.com.br/c/HAM/k3x9Qa7p");
-    expect(linkCardapio("https://h.pedidoprime.com.br", "HAM")).toBe("https://h.pedidoprime.com.br/cardapio?e=HAM");
-    expect(novoCodigoLink()).toMatch(/^[A-Za-z0-9]{8}$/);
-    expect(contemLinkCardapio("olha https://h.pedidoprime.com.br/c/HAM/k3x9Qa7p")).toBe(true);
+// Os módulos abaixo são carregados sob demanda, como o restante da suíte da função de borda.
+const MODULO_HUMANO = "../../supabase/functions/whatsapp-evolution/humano.js";
+const MODULO_ROBO = "../../supabase/functions/whatsapp-evolution/robo.js";
+const carregarHumano = () => import(MODULO_HUMANO);
+const carregarRobo = () => import(MODULO_ROBO);
+
+describe("link curto da conversa e situação do link", () => {
+  it("gera o link curto da conversa e o reconhece dentro de um texto", async () => {
+    const { linkCardapio, novoCodigoLink } = await carregarRobo();
+    const BASE = "https://h.pedidoprime.com.br";
+    expect(linkCardapio(`${BASE}/`, "HAM", "k3x9Qa7p")).toBe(`${BASE}/c/HAM/k3x9Qa7p`);
+    expect(linkCardapio(BASE, "HAM")).toBe(`${BASE}/cardapio?e=HAM`);
+    const FORMATO_DO_CODIGO = /^[A-Za-z0-9]{8}$/;
+    expect(novoCodigoLink()).toMatch(FORMATO_DO_CODIGO);
+    expect(contemLinkCardapio(`olha ${BASE}/c/HAM/k3x9Qa7p`)).toBe(true);
   });
-  it("situação: nunca, recente, aberto e não aberto", async () => {
-    const { situacaoLink } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
-    const agora = new Date("2026-12-01T22:00:00Z");
-    expect(situacaoLink({}, agora).situacao).toBe("nunca");
-    expect(situacaoLink({ link_enviado_em: "2026-12-01T21:30:00Z" }, agora).situacao).toBe("recente");
-    expect(situacaoLink({ link_enviado_em: "2026-12-01T10:00:00Z" }, agora).situacao).toBe("nao_aberto");
-    expect(situacaoLink({ link_enviado_em: "2026-12-01T10:00:00Z", link_aberto_em: "2026-12-01T10:05:00Z" }, agora).situacao).toBe("aberto");
-    expect(situacaoLink({ link_enviado_em: "2026-12-01T21:00:00Z", link_aberto_em: "2026-12-01T10:05:00Z" }, agora).situacao).toBe("recente");
+
+  it("classifica a situação do link: nunca, recente, não aberto e aberto", async () => {
+    const { situacaoLink } = await carregarHumano();
+    const AGORA = new Date("2026-12-01T22:00:00Z");
+    const ENVIADO_HA_30_MIN = "2026-12-01T21:30:00Z";
+    const ENVIADO_HA_1_HORA = "2026-12-01T21:00:00Z";
+    const ENVIADO_AS_10H = "2026-12-01T10:00:00Z";
+    const ABERTO_AS_10H05 = "2026-12-01T10:05:00Z";
+    const situacaoDe = (conversa) => situacaoLink(conversa, AGORA).situacao;
+
+    expect(situacaoDe({})).toBe("nunca");
+    expect(situacaoDe({ link_enviado_em: ENVIADO_HA_30_MIN })).toBe("recente");
+    expect(situacaoDe({ link_enviado_em: ENVIADO_AS_10H })).toBe("nao_aberto");
+    expect(situacaoDe({ link_enviado_em: ENVIADO_AS_10H, link_aberto_em: ABERTO_AS_10H05 })).toBe("aberto");
+    expect(situacaoDe({ link_enviado_em: ENVIADO_HA_1_HORA, link_aberto_em: ABERTO_AS_10H05 })).toBe("recente");
   });
 });
 
-describe("ritmo das respostas", () => {
-  it("cada ritmo muda a espera e o digitando, natural é o padrão de sempre", async () => {
-    const { RITMOS, ritmoDe, tempoDigitando } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
-    expect(ritmoDe("x")).toBe(RITMOS.natural);
-    expect(RITMOS.rapido.agruparMs).toBeLessThan(RITMOS.natural.agruparMs);
-    expect(RITMOS.calmo.agruparMs).toBeGreaterThan(RITMOS.natural.agruparMs);
-    const texto = "x".repeat(100);
-    expect(tempoDigitando(texto)).toBe(3400); // natural: 1200 + 100*22
-    expect(tempoDigitando(texto, "rapido")).toBeLessThan(tempoDigitando(texto));
-    expect(tempoDigitando(texto, "calmo")).toBeGreaterThan(tempoDigitando(texto));
-    expect(tempoDigitando("x".repeat(5000), "rapido")).toBe(RITMOS.rapido.digitandoMax);
+describe("ritmo de resposta do robô", () => {
+  it("cada ritmo altera a espera e o tempo de digitação; o natural segue como padrão", async () => {
+    const { RITMOS, ritmoDe, tempoDigitando } = await carregarHumano();
+    const esperaDeAgrupamento = (ritmo) => ritmo.agruparMs;
+    expect(ritmoDe("qualquer-coisa")).toBe(RITMOS.natural);
+    expect(esperaDeAgrupamento(RITMOS.rapido)).toBeLessThan(esperaDeAgrupamento(RITMOS.natural));
+    expect(esperaDeAgrupamento(RITMOS.calmo)).toBeGreaterThan(esperaDeAgrupamento(RITMOS.natural));
+
+    const textoCem = "x".repeat(100);
+    expect(tempoDigitando(textoCem)).toBe(3400); // natural: 1200 + 100*22
+    expect(tempoDigitando(textoCem, "rapido")).toBeLessThan(tempoDigitando(textoCem));
+    expect(tempoDigitando(textoCem, "calmo")).toBeGreaterThan(tempoDigitando(textoCem));
+    const textoLongo = "x".repeat(5000);
+    expect(tempoDigitando(textoLongo, "rapido")).toBe(RITMOS.rapido.digitandoMax);
   });
 });
 
-describe("várias mensagens seguidas e assunto da equipe", () => {
-  it("junta numeradas quando são várias; uma só vai como está", async () => {
-    const { juntarMensagensTurno } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
-    expect(juntarMensagensTurno(["Oi"])).toBe("Oi");
-    expect(juntarMensagensTurno(["Não me responde mais?", "Meu nome é Lucas", " "])).toBe("(1) Não me responde mais?\n\n(2) Meu nome é Lucas");
+describe("mensagens em sequência e assunto repetido para a equipe", () => {
+  it("numera as mensagens quando há mais de uma; uma sozinha segue sem alteração", async () => {
+    const { juntarMensagensTurno } = await carregarHumano();
+    const mensagensSeguidas = ["Não me responde mais?", "Meu nome é Lucas", " "];
+    const textoNumerado = "(1) Não me responde mais?\n\n(2) Meu nome é Lucas";
+    expect(juntarMensagensTurno(["Oi"])).toStrictEqual("Oi");
+    expect(juntarMensagensTurno(mensagensSeguidas)).toStrictEqual(textoNumerado);
   });
-  it("mesmo assunto não repete o alerta; assunto novo passa (caso do cancelamento)", async () => {
-    const { mesmoAssunto } = await import("../../supabase/functions/whatsapp-evolution/humano.js");
-    expect(mesmoAssunto("Cliente quer saber se há oferta/promoção especial hoje", "Cliente perguntou de novo sobre oferta especial")).toBe(true);
-    expect(mesmoAssunto("Cliente enviou o pedido PED-296916934 que não aparece na consulta", "Cliente quer cancelar o pedido PED-296916934")).toBe(false);
-    expect(mesmoAssunto("Cliente quer saber se há oferta especial hoje", "Cliente quer cancelar o pedido")).toBe(false);
-    expect(mesmoAssunto("", "qualquer")).toBe(false);
+
+  it("não repete o alerta para o mesmo assunto, mas deixa passar assunto novo (caso do cancelamento)", async () => {
+    const { mesmoAssunto } = await carregarHumano();
+    const repetido = (anterior, atual) => mesmoAssunto(anterior, atual);
+    expect(repetido("Cliente quer saber se há oferta/promoção especial hoje", "Cliente perguntou de novo sobre oferta especial")).toBe(true);
+    expect(repetido("Cliente enviou o pedido PED-296916934 que não aparece na consulta", "Cliente quer cancelar o pedido PED-296916934")).toBe(false);
+    expect(repetido("Cliente quer saber se há oferta especial hoje", "Cliente quer cancelar o pedido")).toBe(false);
+    expect(repetido("", "qualquer")).toBe(false);
   });
 });

@@ -8,11 +8,14 @@ function antigo(ctx) {
   const { usandoSupabaseAuth, gerenciarUsuarioAuth, mapUsuarioDb, persistirUsuarioCampos, criarUsuarioNoBanco, excluirUsuario, acessosIniciaisDoPerfil, SENHA_MIN_AUTH } = ctx.servicos;
   const setReautenticarAdmin = ctx.setReautenticarAdmin;
   async function obterSenhaAdminAtual() {
+    // Sem e-mail não há como reautenticar: devolve vazio.
     if (!currentUser?.email) return "";
+    // Senha já conhecida na sessão: reaproveita.
     if (currentUser.password) return currentUser.password;
-    const senha = await new Promise((resolve) => setReautenticarAdmin({ resolve }));
-    if (senha) setCurrentUser((cu) => (cu ? { ...cu, password: senha } : cu));
-    return senha || "";
+    // Caso contrário, pede a senha ao administrador e a memoriza no usuário atual.
+    const senhaDigitada = await new Promise((resolver) => setReautenticarAdmin({ resolve: resolver }));
+    if (senhaDigitada) setCurrentUser((atual) => (atual ? { ...atual, password: senhaDigitada } : atual));
+    return senhaDigitada || "";
   }
   async function editarUsuario(uid, dados) {
     if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }

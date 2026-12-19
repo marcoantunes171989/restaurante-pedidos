@@ -79,6 +79,7 @@ const FN = {
 };
 
 const TIPOS_TRANSICAO = "text, integer, text, uuid, text, uuid, text, text, text, text, text, jsonb";
+// Assinatura anterior da função de transição (com o parâmetro boolean extra).
 const TIPOS_TRANSICAO_ANTIGOS =
   "text, integer, text, uuid, text, boolean, uuid, text, text, text, text, text, jsonb";
 
@@ -565,12 +566,12 @@ describe("migration 153 — binding_guard (trigger)", () => {
 });
 
 describe("migration 153 — limpeza determinística do binding (SMOKE para NORMAL)", () => {
-  it("só SMOKE para NORMAL zera o binding, na mesma UPDATE, com version + 1", () => {
+  it("somente SMOKE -> NORMAL zera o vínculo, no mesmo UPDATE, com version + 1", () => {
     exigir(transicao, [/p_expected_phase = 'SMOKE' and p_to_phase = 'NORMAL'/i]);
     const bloco = transicao.match(
       /if p_expected_phase = 'SMOKE' and p_to_phase = 'NORMAL' then([\s\S]*?)else([\s\S]*?)end if;/i,
     );
-    expect(bloco, "bloco determinístico SMOKE->NORMAL não encontrado").toBeTruthy();
+    expect(bloco, "bloco determinístico SMOKE->NORMAL ausente no SQL").toBeTruthy();
     exigir(bloco[1], [/v_new_release_id\s*:=\s*null/i, /v_new_target_sha\s*:=\s*null/i]);
     exigir(bloco[2], [/v_new_release_id\s*:=\s*v_release_id/i, /v_new_target_sha\s*:=\s*v_target_sha/i]);
     exigir(updateDoEstado(transicao, "núcleo"), [

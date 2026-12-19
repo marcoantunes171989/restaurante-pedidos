@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act } from 'react';
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,9 +16,10 @@ const loja = { id: 7, nome: "Burger Station", configExterno: { aceitaPedidoExter
 const conectado = { status: "conectado", numero_conectado: "5518996075887", robo_ativo: true, ia_ativa: false, pedido_pelo_chat: true, avisos_ativos: true, mensagem_boas_vindas: "", ia_disponivel: true, modelos: {}, respostas_rapidas: [] };
 
 async function montar(props) {
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
+  const elementoRaiz = document.createElement('div');
+  document.body.appendChild(elementoRaiz);
+  container = elementoRaiz;
+  root = createRoot(elementoRaiz);
   await act(async () => { root.render(<WhatsAppConfigAdmin lojaInfo={loja} intervaloMs={60000} {...props} />); });
   await act(async () => {});
 }
@@ -125,15 +126,25 @@ describe("WhatsAppConfigAdmin", () => {
   });
 });
 
-describe("tempo de resposta", () => {
-  it("escolher o ritmo marca alteração e salva", async () => {
-    const api = { status: vi.fn(async () => ({ config: { ...conectado, ritmo: "natural" } })), salvar: vi.fn(async (_l, c) => ({ config: { ...conectado, ...c } })) };
+describe('ritmo de resposta do robô', () => {
+  it('trocar o ritmo gera alteração pendente e grava ao salvar', async () => {
+    const configInicial = { ...conectado, ritmo: 'natural' };
+    const api = {
+      status: vi.fn(async () => ({ config: configInicial })),
+      salvar: vi.fn(async (_l, c) => ({ config: { ...conectado, ...c } })),
+    };
     await montar({ api });
-    await aba("Robô e IA");
-    expect(container.querySelector("[data-testid=ritmo-natural]").getAttribute("aria-checked")).toBe("true");
-    await act(async () => { container.querySelector("[data-testid=ritmo-rapido]").click(); });
-    await act(async () => { botao("Salvar alterações").click(); });
-    expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ritmo: "rapido" }));
+    await aba('Robô e IA');
+    const opcaoNatural = container.querySelector('[data-testid=ritmo-natural]');
+    expect(opcaoNatural.getAttribute('aria-checked')).toBe('true');
+    const opcaoRapida = container.querySelector('[data-testid=ritmo-rapido]');
+    await act(async () => {
+      opcaoRapida.click();
+    });
+    await act(async () => {
+      botao('Salvar alterações').click();
+    });
+    expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ritmo: 'rapido' }));
   });
 
   describe("privacidade: aparelho/região do cliente (migration 251)", () => {

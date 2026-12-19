@@ -2,8 +2,14 @@ import { describe, it, expect } from "vitest";
 import { passosAtivacao, produtosSemFiscal } from "./ativacaoFiscal.js";
 
 const AGORA = new Date("2026-11-16T12:00:00Z");
+// Emitente completo e válido; os cenários derivam dele.
 const EMIT = {
-  razaoSocial: "Burger Ltda", inscricaoEstadual: "110042490114", crt: "1", cep: "01001000", logradouro: "Rua A", numero: "1",
+  razaoSocial: "Burger Ltda",
+  inscricaoEstadual: "110042490114",
+  crt: "1",
+  cep: "01001000",
+  logradouro: "Rua A",
+  numero: "1",
   bairro: "Centro", municipio: "São Paulo", codigoMunicipioIbge: "3550308", uf: "SP", nfceSerie: 1,
   nfceHabilitada: true, nfeHabilitada: false, nfceAmbiente: "simulacao",
 };
@@ -133,16 +139,20 @@ describe("produtos vinculados pela Atualização em lote contam como prontos", (
   });
 });
 
-describe("passosAtivacao: dado preenchido mas ERRADO também trava o passo (evita rejeição da SEFAZ)", () => {
-  it("IE de SP com dígito errado: passo da empresa fica pendente e diz o motivo", () => {
-    const r = passosAtivacao({ ...TUDO, emitente: { ...EMIT, inscricaoEstadual: "123456789012" } });
-    expect(passo(r, "empresa").ok).toBe(false);
-    expect(passo(r, "empresa").detalhe).toMatch(/Inscrição Estadual não passa na conferência/);
+describe("passosAtivacao: um dado preenchido porém ERRADO também trava o passo (evita rejeição na SEFAZ)", () => {
+  it("IE de SP com dígito verificador errado: o passo da empresa fica pendente e explica o motivo", () => {
+    const emitenteIeInvalida = { ...EMIT, inscricaoEstadual: "123456789012" };
+    const r = passosAtivacao({ ...TUDO, emitente: emitenteIeInvalida });
+    const passoDaEmpresa = passo(r, "empresa");
+    expect(passoDaEmpresa.ok).toBe(false);
+    expect(passoDaEmpresa.detalhe).toMatch(/Inscrição Estadual não passa na conferência/);
   });
-  it("certificado de outro CNPJ: passo do certificado fica pendente", () => {
-    const cred = [{ tipo: "certificado_a1", validadeFim: "2027-11-16T00:00:00Z", cadastrado: true, documentoTitular: "99888777000166" }, ...TUDO.credenciais.slice(1)];
-    const r = passosAtivacao({ ...TUDO, credenciais: cred });
-    expect(passo(r, "certificado").ok).toBe(false);
-    expect(passo(r, "certificado").detalhe).toMatch(/outro CNPJ/);
+  it("certificado emitido para outro CNPJ: o passo do certificado fica pendente", () => {
+    const certificadoDeOutraEmpresa = { tipo: "certificado_a1", validadeFim: "2027-11-16T00:00:00Z", cadastrado: true, documentoTitular: "99888777000166" };
+    const credenciais = [certificadoDeOutraEmpresa, ...TUDO.credenciais.slice(1)];
+    const r = passosAtivacao({ ...TUDO, credenciais });
+    const passoDoCertificado = passo(r, "certificado");
+    expect(passoDoCertificado.ok).toBe(false);
+    expect(passoDoCertificado.detalhe).toMatch(/outro CNPJ/);
   });
 });

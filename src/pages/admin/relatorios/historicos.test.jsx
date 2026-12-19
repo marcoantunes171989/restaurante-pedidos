@@ -5,10 +5,19 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  CABECALHO_VENDAS, linhaCsvDaVenda, buscarMovimentos, buscarVendas, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, textoDaNota, textoDaVariacao, todasAsLinhas,
+  CABECALHO_VENDAS,
+  linhaCsvDaVenda,
+  buscarMovimentos,
+  buscarVendas,
+  intervaloIso,
+  justificativaDoMovimento,
+  mensagemDoHistorico,
+  textoDaNota,
+  textoDaVariacao,
+  todasAsLinhas,
 } from "../../../lib/relatorios/historicos.js";
 import HistoricoVendas from "./HistoricoVendas.jsx";
-import DetalheDaVenda from "./DetalheDaVenda.jsx";
+import DetalheDaVenda from './DetalheDaVenda.jsx';
 import MovimentacoesEstoque from "./MovimentacoesEstoque.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,13 +54,22 @@ describe("textos e período", () => {
     expect(justificativaDoMovimento({ tipo: "venda" })).toBe("Venda sem registro detalhado");
     expect(mensagemDoHistorico({ message: "justificativa_obrigatoria" })).toContain("justificativa");
   });
-  it("CSV de vendas traz quem pagou; sem nome (ou sem a 329) a coluna fica vazia", () => {
-    const coluna = (v) => linhaCsvDaVenda(v)[CABECALHO_VENDAS.indexOf("Quem pagou")].replace(/\u00a0/g, " ");
-    expect(coluna({ ...VENDA, pagamentos: [{ forma: "PIX", valor: 33, pagador: "Marco" }, { forma: "Dinheiro", valor: 22 }] }))
-      .toBe("Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00");
-    expect(coluna({ ...VENDA, pagamentos: [{ forma: "PIX", valor: 30 }] })).toBe("");
-    expect(coluna(VENDA)).toBe("");
-    expect(linhaCsvDaVenda(VENDA)).toHaveLength(CABECALHO_VENDAS.length);
+  it('exportação CSV informa quem pagou; sem nome do pagador (ou sem a 329) a coluna sai em branco', () => {
+    const indiceQuemPagou = CABECALHO_VENDAS.indexOf('Quem pagou');
+    const celulaQuemPagou = (venda) => linhaCsvDaVenda(venda)[indiceQuemPagou].replace(/\u00a0/g, ' ');
+    const pagamentosMistos = [
+      { forma: 'PIX', valor: 33, pagador: 'Marco' },
+      { forma: 'Dinheiro', valor: 22 },
+    ];
+    const vendaMista = { ...VENDA, pagamentos: pagamentosMistos };
+    expect(celulaQuemPagou(vendaMista)).toBe(
+      'Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00',
+    );
+    const vendaSoPix = { ...VENDA, pagamentos: [{ forma: 'PIX', valor: 30 }] };
+    expect(celulaQuemPagou(vendaSoPix)).toBe('');
+    expect(celulaQuemPagou(VENDA)).toBe('');
+    const linhaCompleta = linhaCsvDaVenda(VENDA);
+    expect(linhaCompleta).toHaveLength(CABECALHO_VENDAS.length);
   });
   it("banco sem a migration avisa, outros erros sobem", async () => {
     expect(await buscarVendas({ rpc: vi.fn(async () => ({ data: null, error: { code: "PGRST202" } })) }, { lojaId: 1 })).toEqual({ ausente: true });
@@ -86,17 +104,35 @@ describe("histórico de vendas", () => {
     expect(document.querySelector('[data-testid="estornar-venda"]')).toBeNull(); // banco sem a 226
     expect(texto()).toContain("−1 (5 → 4)");
   });
-  it("detalhe da venda mostra quem pagou e os produtos (migration 328)", async () => {
-    const pagamentos = [{ forma: "PIX", valor: 11, pagador: "Marco · Parte 1 de 3", itens: [{ nome: "Porção", qtd: 1 / 3, valor: 11 }] }, { forma: "Dinheiro", valor: 19 }];
-    await montar(<DetalheDaVenda supabase={banco({ app_venda_detalhe: { ...detalhe, pagamentos } })} vendaId={3} onFechar={() => {}} />);
-    expect(texto()).toContain("Quem pagou");
-    expect(texto()).toContain("Marco · Parte 1 de 3 · PIX");
-    expect(texto()).toContain("⅓× Porção");
-    expect(texto()).toContain("Não informado · Dinheiro");
-    act(() => root.unmount());
-    el.remove();
-    await montar(<DetalheDaVenda supabase={banco({ app_venda_detalhe: { ...detalhe, pagamentos: [{ forma: "PIX", valor: 30 }] } })} vendaId={3} onFechar={() => {}} />);
-    expect(texto()).not.toContain("Quem pagou");
+  it('o detalhe da venda lista quem pagou e os produtos de cada parte (migration 328)', async () => {
+    const pagamentosDivididos = [
+      {
+        forma: 'PIX',
+        valor: 11,
+        pagador: 'Marco · Parte 1 de 3',
+        itens: [{ nome: 'Porção', qtd: 1 / 3, valor: 11 }],
+      },
+      { forma: 'Dinheiro', valor: 19 },
+    ];
+    const abrirDetalhe = (pagamentos) => montar(
+      <DetalheDaVenda
+        supabase={banco({ app_venda_detalhe: { ...detalhe, pagamentos } })}
+        vendaId={3}
+        onFechar={() => {}}
+      />,
+    );
+    await abrirDetalhe(pagamentosDivididos);
+    expect(texto()).toContain('Quem pagou');
+    expect(texto()).toContain('Marco · Parte 1 de 3 · PIX');
+    expect(texto()).toContain('⅓× Porção');
+    expect(texto()).toContain('Não informado · Dinheiro');
+    // desmonta o detalhe anterior antes de abrir a venda sem detalhamento
+    act(() => {
+      root.unmount();
+    });
+    el?.remove();
+    await abrirDetalhe([{ forma: 'PIX', valor: 30 }]);
+    expect(texto()).not.toContain('Quem pagou');
   });
   it("sem empresa em foco não consulta", async () => {
     const supabase = banco({});

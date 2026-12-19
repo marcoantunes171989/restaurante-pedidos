@@ -167,38 +167,69 @@ describe("CategoriaAdmin: novo × antigo", () => {
 const CAT_BTN = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const CAT_BTN_LEVE = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-45";
 function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = [], addCategoria, toggleCategoria, removerCategoria, renomearCategoria, editarCategoriaCampos = async () => {} }) {
-  const [excluir, setExcluir]   = useState(null);
-  const [criando, setCriando]   = useState(false);
+  const [excluir, setExcluir] = useState(null);
+  const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState(null); // categoria sendo editada
-  const [busca, setBusca]       = useState("");
+  const [busca, setBusca] = useState('');
 
-  // Migration 068 — conta/lista por categoriaId (vínculo real). Produto
-  // ainda não migrado (categoriaId null — banco sem a migration 068 rodada
-  // ainda) cai no fallback por nome, igual ao comportamento de sempre.
-  // String(): bigint pode vir como number OU string — nunca compara por === direto.
-  const produtosDaCat = (cat) => produtos.filter((p) => (p.categoriaId != null ? String(p.categoriaId) === String(cat.id) : p.category === cat.nome));
-  const contagem = (cat) => produtosDaCat(cat).length;
-  const nomeSetor = (sid) => setores.find((s) => String(s.id) === String(sid))?.nome || "";
-  const nomeImp = (iid) => impressoras.find((i) => String(i.id) === String(iid))?.nome || "";
+  // Migration 068: a contagem e a lista de produtos usam o vínculo real por categoriaId.
+  // Produto ainda sem categoriaId (banco sem a 068 aplicada) volta a casar pelo nome da
+  // categoria, como sempre foi. Os ids (bigint) chegam como número OU texto, por isso
+  // a comparação passa sempre por String().
+  function produtosDaCat(cat) {
+    return produtos.filter((produto) => {
+      if (produto.categoriaId != null) {
+        return String(produto.categoriaId) === String(cat.id);
+      }
+      return produto.category === cat.nome;
+    });
+  }
+  function contagem(cat) {
+    return produtosDaCat(cat).length;
+  }
+  function nomeSetor(idDoSetor) {
+    const achado = setores.find((setor) => String(setor.id) === String(idDoSetor));
+    return achado?.nome || '';
+  }
+  function nomeImp(idDaImpressora) {
+    const achada = impressoras.find((imp) => String(imp.id) === String(idDaImpressora));
+    return achada?.nome || '';
+  }
 
   const termo = busca.trim().toLowerCase();
-  const filtradas = [...(termo ? categoriasDb.filter((c) => {
-    const contexto = [c.nome, nomeImp(c.impressoraId), nomeSetor(c.setorId), c.active === false ? "inativa" : "ativa"].join(" ").toLowerCase();
-    return contexto.includes(termo);
-  }) : categoriasDb)].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  function combinaComBusca(categoria) {
+    const situacao = categoria.active === false ? 'inativa' : 'ativa';
+    const textoPesquisavel = [
+      categoria.nome,
+      nomeImp(categoria.impressoraId),
+      nomeSetor(categoria.setorId),
+      situacao,
+    ].join(' ').toLowerCase();
+    return textoPesquisavel.includes(termo);
+  }
+  const visiveis = termo ? categoriasDb.filter(combinaComBusca) : categoriasDb;
+  const filtradas = [...visiveis].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
 
   async function salvarNova({ nome, setorId, impressoraId }) {
-    const ok = await addCategoria(nome, { setorId, impressoraId });
-    if (ok) setCriando(false);
+    const salvou = await addCategoria(nome, { setorId, impressoraId });
+    if (salvou) {
+      setCriando(false);
+    }
   }
   async function salvarEdicao({ nome, setorId, impressoraId }) {
-    if (!editando) return;
-    const ok = await editarCategoriaCampos(editando.id, { nome, setorId, impressoraId });
-    if (ok) setEditando(null);
+    if (!editando) {
+      return;
+    }
+    const salvou = await editarCategoriaCampos(editando.id, { nome, setorId, impressoraId });
+    if (salvou) {
+      setEditando(null);
+    }
   }
 
   return (
-    <main className="space-y-5">
+    <main
+      className="space-y-5"
+    >
       {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
       <PageHeader
         icone={<IconCategorias />}
@@ -213,9 +244,11 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
         acao={<button onClick={() => setCriando(true)} className={CAT_BTN}><span className="text-lg leading-none">+</span> Cadastrar categoria</button>}
       />
 
-      {/* Busca + lista */}
+      {/* Campo de busca e lista de categorias */}
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Lista de categorias">
-        <div className="relative mb-4">
+        <div
+          className="relative mb-4"
+        >
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar categoria..."
             aria-label="Buscar por categoria, impressora, setor ou status"

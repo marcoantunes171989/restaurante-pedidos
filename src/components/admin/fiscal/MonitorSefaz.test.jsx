@@ -1,5 +1,5 @@
-// @vitest-environment jsdom
-import { act } from "react";
+// @vitest-environment jsdom  -- DOM simulado para montar o componente
+import { act } from 'react';
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MonitorSefaz from "./MonitorSefaz.jsx";
@@ -26,8 +26,7 @@ const retrato = (extra = {}) => ({
 
 async function montar(resposta, props = {}) {
   const buscar = vi.fn(async () => resposta);
-  container = document.createElement("div");
-  document.body.appendChild(container);
+  container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
   await act(async () => root.render(<MonitorSefaz lojaInfo={{ id: 1 }} lojas={[{ id: 1, nome: "Loja A" }]} buscar={buscar} {...props} />));
   await esperar();

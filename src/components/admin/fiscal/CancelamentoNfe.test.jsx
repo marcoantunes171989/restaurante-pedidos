@@ -1,5 +1,5 @@
-// @vitest-environment jsdom
-import { act } from "react";
+// @vitest-environment jsdom  -- DOM simulado para montar o componente
+import { act } from 'react';
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CancelamentoNfe, { listarNotasDoPeriodo } from "./CancelamentoNfe";

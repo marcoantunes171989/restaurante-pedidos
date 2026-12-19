@@ -1,75 +1,74 @@
-import { describe, expect, it } from "vitest";
+import { describe as grupo, expect as esperar, it as caso } from "vitest";
 import {
-  agruparItensPorSetorCadastro,
-  htmlTesteImpressora,
-  montarFilasImpressaoPedido,
-  resolverImpressoraDoItem,
-  resolverSetorDoItem,
-  rotuloStatusImpressao,
-  rotuloTipoImpressora,
+  agruparItensPorSetorCadastro as agruparPorSetor,
+  htmlTesteImpressora as htmlDeTeste,
+  montarFilasImpressaoPedido as montarFilas,
+  resolverImpressoraDoItem as impressoraDoItem,
+  resolverSetorDoItem as setorDoItem,
+  rotuloStatusImpressao as rotuloStatus,
+  rotuloTipoImpressora as rotuloTipo,
   TIPOS_IMPRESSORA,
 } from "./impressaoCozinha";
 
-const CHIP_NEUTRO = "bg-[#EDF0F4] text-[#52606D]";
+const CLASSES_CHIP_NEUTRO = "bg-[#EDF0F4] text-[#52606D]";
 
-describe("impressaoCozinha — roteamento por setor e impressora", () => {
-  // Cadastro de uma loja com três setores, cada um com sua impressora.
-  const setores = [
-    { id: 1, nome: "Cozinha", ativo: true },
-    { id: 2, nome: "Bar", ativo: true },
+grupo("impressão da cozinha: roteamento por setor e impressora", () => {
+  // Loja de exemplo com três setores, cada um ligado à sua impressora.
+  const SETORES_DA_LOJA = [
+    { id: 1, nome: "Cozinha", ativo: true }, { id: 2, nome: "Bar", ativo: true },
     { id: 3, nome: "Sobremesa", ativo: true },
   ];
-  const impressoras = [
+  const IMPRESSORAS_DA_LOJA = [
     { id: 201, nome: "Imp Cozinha", destino: "EPSON-TM", impressaoAuto: true, ativo: true },
     { id: 202, nome: "Imp Bar", destino: "\\\\BAR\\Fila", impressaoAuto: true, ativo: true },
     { id: 203, nome: "Imp Doce", destino: "192.168.0.20:9100", impressaoAuto: false, ativo: true },
   ];
-  const categories = [
+  const CATEGORIAS_DA_LOJA = [
     { id: 10, nome: "Bebidas", setorId: 2, impressoraId: 202 },
     { id: 11, nome: "Sobremesas", setorId: 3, impressoraId: 203 },
     { id: 12, nome: "Lanches", setorId: 1, impressoraId: 201 },
   ];
-  const products = [
+  const PRODUTOS_DA_LOJA = [
     { id: 100, name: "X-Burger", setorId: 1, categoriaId: 12, category: "Lanches" },
     { id: 101, name: "Suco", categoriaId: 10, category: "Bebidas" },
     { id: 102, name: "Brownie", setorId: 3, categoriaId: 11, category: "Sobremesas" },
     { id: 103, name: "Drink Especial", setorId: 2, categoriaId: 10, category: "Bebidas", impressoraId: 201 },
   ];
-  const contexto = { products, categories, setores, impressoras };
+  const CADASTRO = { products: PRODUTOS_DA_LOJA, categories: CATEGORIAS_DA_LOJA, setores: SETORES_DA_LOJA, impressoras: IMPRESSORAS_DA_LOJA };
 
-  describe("setor do item", () => {
-    it("o setor do produto vale mais que o da categoria", () => {
-      const resolvido = resolverSetorDoItem({ name: "Brownie" }, contexto);
+  grupo("resolução do setor do item", () => {
+    caso("o setor definido no produto tem prioridade sobre o da categoria", () => {
+      const setor = setorDoItem({ name: "Brownie" }, CADASTRO);
 
-      expect(resolvido).toMatchObject({ setorId: 3, origem: "produto" });
+      esperar(setor).toMatchObject({ setorId: 3, origem: "produto" });
     });
 
-    it("sem setor no produto, vale o da categoria", () => {
-      const resolvido = resolverSetorDoItem({ name: "Suco" }, contexto);
+    caso("sem setor no produto, vale o setor da categoria", () => {
+      const setor = setorDoItem({ name: "Suco" }, CADASTRO);
 
-      expect(resolvido).toMatchObject({ setorId: 2, origem: "categoria" });
+      esperar(setor).toMatchObject({ setorId: 2, origem: "categoria" });
     });
   });
 
-  describe("impressora do item", () => {
-    it("vem da categoria quando o produto não define a sua", () => {
-      const resolvido = resolverImpressoraDoItem({ name: "Suco" }, contexto);
+  grupo("resolução da impressora do item", () => {
+    caso("herda da categoria quando o produto não define uma", () => {
+      const destino = impressoraDoItem({ name: "Suco" }, CADASTRO);
 
-      expect(resolvido.impressoraId).toBe(202);
-      expect(resolvido.origemImpressora).toBe("categoria");
-      expect(resolvido.impressora.nome).toBe("Imp Bar");
+      esperar(destino.impressoraId).toBe(202);
+      esperar(destino.origemImpressora).toBe("categoria");
+      esperar(destino.impressora.nome).toBe("Imp Bar");
     });
 
-    it("a impressora definida no produto vale mais que a da categoria", () => {
-      const resolvido = resolverImpressoraDoItem({ name: "Drink Especial" }, contexto);
+    caso("a impressora do produto tem prioridade sobre a da categoria", () => {
+      const destino = impressoraDoItem({ name: "Drink Especial" }, CADASTRO);
 
-      expect(resolvido.impressoraId).toBe(201);
-      expect(resolvido.origemImpressora).toBe("produto");
-      expect(resolvido.setorId).toBe(2);
+      esperar(destino.impressoraId).toBe(201);
+      esperar(destino.origemImpressora).toBe("produto");
+      esperar(destino.setorId).toBe(2);
     });
 
-    it("recorre à impressora legada do setor quando não há cadastro novo de impressoras", () => {
-      const setorLegado = {
+    caso("usa a impressora legada do setor se o cadastro novo de impressoras estiver vazio", () => {
+      const setorComImpressoraLegada = {
         id: 1,
         nome: "Cozinha",
         impressoraNome: "Legado Cozinha",
@@ -77,76 +76,71 @@ describe("impressaoCozinha — roteamento por setor e impressora", () => {
         impressaoAuto: true,
         ativo: true,
       };
-      const resolvido = resolverImpressoraDoItem(
+      const destino = impressoraDoItem(
         { name: "X-Burger" },
         {
-          products: [{ id: 100, name: "X-Burger", setorId: 1 }],
-          categories: [],
-          setores: [setorLegado],
+          products: [{ id: 100, name: "X-Burger", setorId: 1 }], categories: [],
+          setores: [setorComImpressoraLegada],
           impressoras: [],
         },
       );
 
-      expect(resolvido.origemImpressora).toBe("setor-legado");
-      expect(resolvido.impressora.nome).toBe("Legado Cozinha");
+      esperar(destino.origemImpressora).toBe("setor-legado");
+      esperar(destino.impressora.nome).toBe("Legado Cozinha");
     });
   });
 
-  it("separa lanche, bebida e sobremesa em três filas, cada uma com sua impressora", () => {
-    const itens = [
-      { name: "X-Burger", quantity: 1 },
-      { name: "Suco", quantity: 1 },
+  caso("lanche, bebida e sobremesa viram três filas, cada qual na sua impressora", () => {
+    const itensDoPedido = [
+      { name: "X-Burger", quantity: 1 }, { name: "Suco", quantity: 1 },
       { name: "Brownie", quantity: 1 },
     ];
 
-    const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, contexto);
+    const { grupos: filasPorSetor, semSetor } = agruparPorSetor(itensDoPedido, CADASTRO);
 
-    expect(semSetor).toHaveLength(0);
-    expect(grupos.map((g) => g.setorNome)).toEqual(["Cozinha", "Bar", "Sobremesa"]);
-    expect(grupos.map((g) => g.impressoraNome)).toEqual(["Imp Cozinha", "Imp Bar", "Imp Doce"]);
-    expect(grupos[2].impressaoAuto).toBe(false);
+    esperar(semSetor).toHaveLength(0);
+    esperar(filasPorSetor.map((g) => g.setorNome)).toEqual(["Cozinha", "Bar", "Sobremesa"]);
+    esperar(filasPorSetor.map((g) => g.impressoraNome)).toEqual(["Imp Cozinha", "Imp Bar", "Imp Doce"]);
+    esperar(filasPorSetor[2].impressaoAuto).toBe(false);
   });
 
-  it("monta as filas do pedido com a mesa e a impressora cadastrada", () => {
-    const pedido = {
-      id: "PED-99",
-      table: "Mesa 07",
-      command: "HAM-1",
+  caso("as filas do pedido saem com a mesa e a impressora cadastrada", () => {
+    const pedidoDaMesa = {
+      id: "PED-99", table: "Mesa 07", command: "HAM-1",
       items: [
-        { name: "X-Burger", quantity: 2 },
-        { name: "Suco", quantity: 1 },
+        { name: "X-Burger", quantity: 2 }, { name: "Suco", quantity: 1 },
       ],
       lojaId: 1,
     };
 
-    const { filas } = montarFilasImpressaoPedido(pedido, contexto, "tablet");
+    const { filas } = montarFilas(pedidoDaMesa, CADASTRO, "tablet");
 
-    expect(filas).toHaveLength(2);
-    const [filaCozinha, filaBar] = filas;
-    expect(filaCozinha.mesa).toBe("Mesa 07");
-    expect(filaCozinha.impressoraId).toBe(201);
-    expect(filaCozinha.impressoraNome).toBe("Imp Cozinha");
-    expect(filaBar.origem).toBe("tablet");
+    esperar(filas).toHaveLength(2);
+    const [filaDaCozinha, filaDoBar] = filas;
+    esperar(filaDaCozinha.mesa).toBe("Mesa 07");
+    esperar(filaDaCozinha.impressoraId).toBe(201);
+    esperar(filaDaCozinha.impressoraNome).toBe("Imp Cozinha");
+    esperar(filaDoBar.origem).toBe("tablet");
   });
 });
 
-describe("impressaoCozinha — rótulos, cupom de teste e detalhes do roteamento", () => {
-  const setores = [
+grupo("impressão da cozinha: rótulos, cupom de teste e detalhes do roteamento", () => {
+  const SETORES = [
     { id: 1, nome: "Cozinha" },
     { id: 2, nome: "Bar" },
     { id: 3, nome: "Extra", ativo: false },
   ];
-  const impressoras = [{ id: 7, nome: "Zeta" }, { id: 8, nome: "Alfa" }];
-  const products = [
+  const IMPRESSORAS = [{ id: 7, nome: "Zeta" }, { id: 8, nome: "Alfa" }];
+  const PRODUTOS = [
     { id: 1, name: "A", setorId: 3, impressoraId: 7 },
     { id: 2, name: "B", setorId: 1, impressoraId: 7 },
     { id: 3, name: "C", setorId: 1, impressoraId: 8 },
     { id: 4, name: "D", setorId: 2 },
   ];
-  const contexto = { products, categories: [], setores, impressoras };
+  const CADASTRO = { products: PRODUTOS, categories: [], setores: SETORES, impressoras: IMPRESSORAS };
 
-  it("ordena pelos setores ativos e depois pelo nome da impressora, deixando o setor inativo por último", () => {
-    const itens = [
+  caso("ordena por setores ativos e depois pelo nome da impressora, com o setor inativo no fim", () => {
+    const itensMistos = [
       { name: "A" },
       { name: "D" },
       { name: "B" },
@@ -155,17 +149,17 @@ describe("impressaoCozinha — rótulos, cupom de teste e detalhes do roteamento
       { name: "B", unidade: "kg" },
     ];
 
-    const { grupos, semSetor } = agruparItensPorSetorCadastro(itens, contexto);
+    const { grupos: filasPorSetor, semSetor } = agruparPorSetor(itensMistos, CADASTRO);
 
-    const ordem = grupos.map((g) => `${g.setorNome}/${g.impressoraNome}`);
-    expect(ordem).toEqual(["Cozinha/Alfa", "Cozinha/Zeta", "Bar/", "Extra/Zeta"]);
-    const grupoSemImpressora = grupos[2];
-    expect(grupoSemImpressora).toMatchObject({ impressoraId: null, impressaoAuto: true, origemImpressora: null });
-    expect(semSetor).toEqual([{ name: "X", _idx: 4 }]);
+    const sequencia = filasPorSetor.map((g) => `${g.setorNome}/${g.impressoraNome}`);
+    esperar(sequencia).toEqual(["Cozinha/Alfa", "Cozinha/Zeta", "Bar/", "Extra/Zeta"]);
+    const filaSemImpressora = filasPorSetor[2];
+    esperar(filaSemImpressora).toMatchObject({ impressoraId: null, impressaoAuto: true, origemImpressora: null });
+    esperar(semSetor).toEqual([{ name: "X", _idx: 4 }]);
   });
 
-  it("preenche atendimento, número e marca intervenção quando não há impressora", () => {
-    const pedido = {
+  caso("preenche atendimento e número e marca intervenção quando falta impressora", () => {
+    const pedidoIfood = {
       id: "PED-123456",
       numero: 12,
       table: "Externo · Retirada",
@@ -173,9 +167,9 @@ describe("impressaoCozinha — rótulos, cupom de teste e detalhes do roteamento
       items: [{ name: "D", quantity: 1 }],
     };
 
-    const { filas } = montarFilasImpressaoPedido(pedido, { ...contexto, lojaId: 5, garcom: "Ana" });
+    const { filas } = montarFilas(pedidoIfood, { ...CADASTRO, lojaId: 5, garcom: "Ana" });
 
-    expect(filas[0]).toMatchObject({
+    esperar(filas[0]).toMatchObject({
       lojaId: 5,
       pedidoId: "PED-123456",
       pedidoNumero: "12",
@@ -187,7 +181,7 @@ describe("impressaoCozinha — rótulos, cupom de teste e detalhes do roteamento
       status: "pendente",
       tentativas: 0,
     });
-    expect(filas[0].itens).toEqual([
+    esperar(filas[0].itens).toEqual([
       {
         name: "D",
         quantity: 1,
@@ -201,29 +195,29 @@ describe("impressaoCozinha — rótulos, cupom de teste e detalhes do roteamento
     ]);
   });
 
-  describe("rótulos", () => {
-    it("o status conhecido tem texto e cor próprios; o desconhecido ou ausente cai no padrão neutro", () => {
-      expect(rotuloStatusImpressao("erro")).toEqual({ label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" });
-      expect(rotuloStatusImpressao("outro")).toEqual({ label: "outro", chip: CHIP_NEUTRO });
-      expect(rotuloStatusImpressao()).toEqual({ label: "—", chip: CHIP_NEUTRO });
+  grupo("rótulos", () => {
+    caso("status conhecido tem texto e cor próprios; desconhecido ou ausente usa o neutro", () => {
+      esperar(rotuloStatus("erro")).toEqual({ label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" });
+      esperar(rotuloStatus("outro")).toEqual({ label: "outro", chip: CLASSES_CHIP_NEUTRO });
+      esperar(rotuloStatus()).toEqual({ label: "—", chip: CLASSES_CHIP_NEUTRO });
     });
 
-    it("o tipo de impressora conhecido tem rótulo; o desconhecido volta como veio e o ausente é Local", () => {
-      expect(TIPOS_IMPRESSORA.map((t) => t.id)).toEqual(["local", "rede", "compartilhada"]);
-      expect(rotuloTipoImpressora("rede")).toBe("Rede (IP / porta)");
-      expect(rotuloTipoImpressora("usb")).toBe("usb");
-      expect(rotuloTipoImpressora()).toBe("Local");
+    caso("tipo de impressora conhecido tem rótulo; desconhecido volta como veio e ausente é Local", () => {
+      esperar(TIPOS_IMPRESSORA.map((t) => t.id)).toEqual(["local", "rede", "compartilhada"]);
+      esperar(rotuloTipo("rede")).toBe("Rede (IP / porta)");
+      esperar(rotuloTipo("usb")).toBe("usb");
+      esperar(rotuloTipo()).toBe("Local");
     });
   });
 
-  it("o cupom de teste escapa o HTML que veio do cadastro", () => {
-    const impressora = { nome: '<b>"A&B"</b>', tipo: "rede", impressaoAuto: false };
-    const html = htmlTesteImpressora(impressora, { nome: "Loja <1>" });
+  caso("o cupom de teste escapa o HTML vindo do cadastro", () => {
+    const impressoraComHtml = { nome: '<b>"A&B"</b>', tipo: "rede", impressaoAuto: false };
+    const html = htmlDeTeste(impressoraComHtml, { nome: "Loja <1>" });
 
-    expect(html).toContain("&lt;b&gt;&quot;A&amp;B&quot;&lt;/b&gt;");
-    expect(html).toContain("Loja &lt;1&gt;");
-    expect(html).toContain("Destino: —");
-    expect(html).toContain("Auto: manual");
-    expect(htmlTesteImpressora(null)).toContain("Pedido Prime");
+    esperar(html).toContain("&lt;b&gt;&quot;A&amp;B&quot;&lt;/b&gt;");
+    esperar(html).toContain("Loja &lt;1&gt;");
+    esperar(html).toContain("Destino: —");
+    esperar(html).toContain("Auto: manual");
+    esperar(htmlDeTeste(null)).toContain("Pedido Prime");
   });
 });

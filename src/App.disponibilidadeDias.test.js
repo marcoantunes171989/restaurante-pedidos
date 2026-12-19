@@ -15,11 +15,11 @@ describe("App.jsx — disponibilidade de produto por dia da semana (Migration 25
   });
 
   it("Tablet (card da grade) desabilita pelo valor EFETIVO, não pelo toggle manual cru", () => {
-    expect(appSource).toContain("const indisponivel = item.disponivelHoje === false;");
+    expect(readFileSync("src/app/TabletCliente.jsx", "utf8")).toContain("indisponivel={item.disponivelHoje === false}");
   });
 
   it("ProdutoModal (compartilhado Tablet + cardápio público) usa disponivelHoje quando presente, com fallback para disponivel", () => {
-    expect(appSource).toContain("const indisponivel = (produto.disponivelHoje ?? produto.disponivel) === false;");
+    expect(readFileSync("src/app/ProdutoModal.jsx", "utf8")).toContain("const indisponivel = (produto.disponivelHoje ?? produto.disponivel) === false;");
   });
 
   it("ProdutoAdminModal: estado inicial lê diasDisponibilidade do produto e o seletor está ligado a ele", () => {

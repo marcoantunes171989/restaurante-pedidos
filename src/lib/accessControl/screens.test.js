@@ -1,48 +1,49 @@
-import { describe, expect, it } from "vitest";
-import { resolverTelaAcesso } from "./screens.js";
+import { describe as grupo, expect as esperar, it as caso } from "vitest";
+import { resolverTelaAcesso as resolverTela } from "./screens.js";
 
-describe("resolverTelaAcesso", () => {
-  const cenarios = [
-    {
-      nome: "seção do admin Controle de acessos",
-      entrada: { activeTab: "admin", adminSection: "controle-acessos" },
-      chave: "admin.controle-acessos",
-      rota: "/admin/controle-acessos",
-      rotulo: /Controle/i,
-    },
-    {
-      nome: "seção do admin Manutenção",
-      entrada: { activeTab: "admin", adminSection: "manutencao" },
-      chave: "admin.manutencao",
-      rota: "/admin/manutencao",
-      rotulo: "Manutenção",
-    },
-    {
-      nome: "caixa (PDV)",
-      entrada: { activeTab: "cashier" },
-      chave: "cashier",
-      rota: "/app/caixa",
-    },
-    {
-      nome: "cozinha do operacional",
-      entrada: { activeTab: "opmobile", opmobileTab: "cozinha" },
-      chave: "opmobile.cozinha",
-      rota: "/operacional/cozinha",
-    },
-    {
-      nome: "painel da Cozinha, que mantém a rota antiga",
-      entrada: { activeTab: "kitchen" },
-      chave: "kitchen",
-      rota: "/admin/cozinha",
-      rotulo: "Cozinha",
-    },
-  ];
+// Cada linha: estado da navegação -> chave, rota e (opcionalmente) rótulo da tela registrada no acesso.
+const TELAS_ESPERADAS = [
+  {
+    descricao: "a seção Controle de acessos do admin",
+    estado: { activeTab: "admin", adminSection: "controle-acessos" },
+    chaveTela: "admin.controle-acessos",
+    rotaTela: "/admin/controle-acessos",
+    rotuloTela: /Controle/i,
+  },
+  {
+    descricao: "a seção Manutenção do admin",
+    estado: { activeTab: "admin", adminSection: "manutencao" },
+    chaveTela: "admin.manutencao",
+    rotaTela: "/admin/manutencao",
+    rotuloTela: "Manutenção",
+  },
+  {
+    descricao: "o caixa (PDV)",
+    estado: { activeTab: "cashier" },
+    chaveTela: "cashier",
+    rotaTela: "/app/caixa",
+  },
+  {
+    descricao: "a cozinha dentro do operacional",
+    estado: { activeTab: "opmobile", opmobileTab: "cozinha" },
+    chaveTela: "opmobile.cozinha",
+    rotaTela: "/operacional/cozinha",
+  },
+  {
+    descricao: "o painel da Cozinha, que guarda a rota antiga",
+    estado: { activeTab: "kitchen" },
+    chaveTela: "kitchen",
+    rotaTela: "/admin/cozinha",
+    rotuloTela: "Cozinha",
+  },
+];
 
-  it.each(cenarios)("identifica $nome", ({ entrada, chave, rota, rotulo }) => {
-    const tela = resolverTelaAcesso(entrada);
-    expect(tela.screenKey).toBe(chave);
-    expect(tela.route).toBe(rota);
-    if (rotulo instanceof RegExp) expect(tela.screenLabel).toMatch(rotulo);
-    else if (rotulo) expect(tela.screenLabel).toBe(rotulo);
+grupo("resolução da tela registrada no controle de acesso", () => {
+  caso.each(TELAS_ESPERADAS)("reconhece $descricao", ({ estado, chaveTela, rotaTela, rotuloTela }) => {
+    const resultado = resolverTela(estado);
+    esperar(resultado.screenKey).toBe(chaveTela);
+    esperar(resultado.route).toBe(rotaTela);
+    if (rotuloTela instanceof RegExp) esperar(resultado.screenLabel).toMatch(rotuloTela);
+    else if (rotuloTela) esperar(resultado.screenLabel).toBe(rotuloTela);
   });
 });

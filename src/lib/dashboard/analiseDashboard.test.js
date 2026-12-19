@@ -1,51 +1,50 @@
-import { describe, expect, it } from "vitest";
-import { clientesNoPeriodo, mesasAbertasAgora, prioridades } from "./analiseDashboard.js";
-import { resumoVendas } from "../relatorios/analiseVendas.js";
+import { describe as grupo, expect as esperar, it as caso } from "vitest";
+import { clientesNoPeriodo as clientesDistintos, mesasAbertasAgora as mesasAbertas, prioridades as prioridadesDoDia } from "./analiseDashboard.js";
+import { resumoVendas as resumir } from "../relatorios/analiseVendas.js";
 
-const pedido = (extra) => ({
-  status: "delivered",
-  paymentStatus: "paid",
+/** Pedido entregue e pago de uma mesa; `alteracoes` sobrescreve os campos desejados. */
+const montarPedido = (alteracoes) => ({
+  status: "delivered", paymentStatus: "paid",
   table: "Mesa 01",
-  command: "C1",
-  items: [{ name: "Burger", price: 30, quantity: 1 }],
-  ...extra,
+  command: "C1", items: [{ name: "Burger", price: 30, quantity: 1 }],
+  ...alteracoes,
 });
 
-describe("analiseDashboard", () => {
-  it("conta só mesas de salão com conta aberta", () => {
-    expect(mesasAbertasAgora([
-      pedido({ paymentStatus: "open" }),
-      pedido({ paymentStatus: "requested" }),
-      pedido({ table: "Mesa 02" }),
-      pedido({ table: "Externo · Entrega", command: "EXT-1", paymentStatus: "open" }),
-      pedido({ table: "Balcão", command: "", paymentStatus: "open" }),
-      pedido({ table: "Mesa 03", paymentStatus: "open", status: "cancelled" }),
+grupo("análises do dashboard", () => {
+  caso("só as mesas de salão com conta aberta entram na contagem", () => {
+    esperar(mesasAbertas([
+      montarPedido({ paymentStatus: "open" }),
+      montarPedido({ paymentStatus: "requested" }),
+      montarPedido({ table: "Mesa 02" }),
+      montarPedido({ table: "Externo · Entrega", command: "EXT-1", paymentStatus: "open" }),
+      montarPedido({ table: "Balcão", command: "", paymentStatus: "open" }),
+      montarPedido({ table: "Mesa 03", paymentStatus: "open", status: "cancelled" }),
     ])).toBe(1);
   });
 
-  it("conta clientes distintos por telefone ou nome, sem cancelados", () => {
-    expect(clientesNoPeriodo([
-      pedido({ clienteTelefone: "11900000001" }),
-      pedido({ clienteTelefone: "11900000001" }),
-      pedido({ customer: "Ana" }),
-      pedido({ customer: "Bia", status: "cancelled" }),
-      pedido({}),
+  caso("clientes distintos por telefone ou nome, ignorando cancelados", () => {
+    esperar(clientesDistintos([
+      montarPedido({ clienteTelefone: "11900000001" }),
+      montarPedido({ clienteTelefone: "11900000001" }),
+      montarPedido({ customer: "Ana" }),
+      montarPedido({ customer: "Bia", status: "cancelled" }),
+      montarPedido({}),
     ])).toBe(2);
   });
 
-  it("sem pendências não inventa ação", () => {
-    expect(prioridades({ atual: resumoVendas([pedido({})]) })).toEqual([]);
+  caso("sem pendências nenhuma ação é sugerida", () => {
+    esperar(prioridadesDoDia({ atual: resumir([montarPedido({})]) })).toEqual([]);
   });
 
-  it("ordena as ações por urgência a partir dos dados", () => {
-    const atual = resumoVendas([
-      pedido({ paymentStatus: "open" }),
-      pedido({ paymentStatus: "requested" }),
-      pedido({ status: "cancelled" }),
-      pedido({}),
+  caso("as ações saem ordenadas por urgência conforme os dados", () => {
+    const periodoAtual = resumir([
+      montarPedido({ paymentStatus: "open" }),
+      montarPedido({ paymentStatus: "requested" }),
+      montarPedido({ status: "cancelled" }),
+      montarPedido({}),
     ]);
-    const anterior = resumoVendas([pedido({}), pedido({ items: [{ name: "Burger", price: 90, quantity: 1 }] })]);
-    const lista = prioridades({ atual, anterior, semEstoque: 2 });
-    expect(lista.map((p) => p.id)).toEqual(["conta", "estoque", "abertos", "cancelados", "faturamento", "ticket"]);
+    const periodoAnterior = resumir([montarPedido({}), montarPedido({ items: [{ name: "Burger", price: 90, quantity: 1 }] })]);
+    const acoes = prioridadesDoDia({ atual: periodoAtual, anterior: periodoAnterior, semEstoque: 2 });
+    esperar(acoes.map((acao) => acao.id)).toEqual(["conta", "estoque", "abertos", "cancelados", "faturamento", "ticket"]);
   });
 });

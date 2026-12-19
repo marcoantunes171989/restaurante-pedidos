@@ -1,65 +1,67 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe as grupo, expect as esperar, it as caso, vi, beforeEach as antesDeCada } from "vitest";
 
-const invoke = vi.hoisted(() => vi.fn());
-vi.mock("./supabase", () => ({ supabase: { functions: { invoke } } }));
+const invocarFuncao = vi.hoisted(() => vi.fn());
+vi.mock("./supabase", () => ({ supabase: { functions: { invoke: invocarFuncao } } }));
 
-import { whatsappAutomaticoApi } from "./whatsappAutomatico";
+import { whatsappAutomaticoApi as api } from "./whatsappAutomatico";
 
-describe("whatsappAutomaticoApi.status — cache curto", () => {
-  // Cada teste usa IDs de loja próprios (nunca repetidos entre casos): o
-  // cache é um Map no módulo, que persiste entre os `it()` do arquivo — IDs
-  // distintos evitam que um teste "herde" a entrada deixada por outro.
-  beforeEach(() => { invoke.mockReset(); invoke.mockResolvedValue({ data: { config: { status: "conectado" } }, error: null }); });
+const RESPOSTA_CONECTADO = { data: { config: { status: "conectado" } }, error: null };
 
-  it("duas chamadas seguidas (mesma loja) usam a mesma rede — só 1 invoke", async () => {
-    await whatsappAutomaticoApi.status(101);
-    await whatsappAutomaticoApi.status(101);
-    expect(invoke).toHaveBeenCalledTimes(1);
+grupo("whatsappAutomaticoApi.status: cache de curta duração", () => {
+  // Cada caso usa ids de loja só seus (nunca repetidos): o cache é um Map no
+  // módulo e sobrevive entre os testes do arquivo; ids distintos impedem que
+  // um caso aproveite a entrada deixada por outro.
+  antesDeCada(() => { invocarFuncao.mockReset(); invocarFuncao.mockResolvedValue(RESPOSTA_CONECTADO); });
+
+  caso("duas consultas seguidas da mesma loja compartilham uma única chamada de rede", async () => {
+    await api.status(101);
+    await api.status(101);
+    esperar(invocarFuncao).toHaveBeenCalledTimes(1);
   });
 
-  it("lojas diferentes nunca compartilham o cache", async () => {
-    await whatsappAutomaticoApi.status(102);
-    await whatsappAutomaticoApi.status(103);
-    expect(invoke).toHaveBeenCalledTimes(2);
+  caso("lojas diferentes não dividem o cache", async () => {
+    await api.status(102);
+    await api.status(103);
+    esperar(invocarFuncao).toHaveBeenCalledTimes(2);
   });
 
-  it("qualquer ação que não seja status invalida o cache na hora", async () => {
-    await whatsappAutomaticoApi.status(104);
-    await whatsappAutomaticoApi.desconectar(104);
-    await whatsappAutomaticoApi.status(104);
-    // status, desconectar, status de novo = 3 chamadas reais (nenhuma reaproveitada após a ação).
-    expect(invoke).toHaveBeenCalledTimes(3);
+  caso("qualquer ação diferente de status descarta o cache imediatamente", async () => {
+    await api.status(104);
+    await api.desconectar(104);
+    await api.status(104);
+    // status, desconectar e novo status = 3 chamadas reais (nada reaproveitado depois da ação).
+    esperar(invocarFuncao).toHaveBeenCalledTimes(3);
   });
 
-  it("uma falha não fica presa no cache — a próxima chamada tenta de novo", async () => {
-    invoke.mockResolvedValueOnce({ data: null, error: { message: "fora do ar" } });
-    await expect(whatsappAutomaticoApi.status(105)).rejects.toThrow("fora do ar");
-    invoke.mockResolvedValueOnce({ data: { config: { status: "conectado" } }, error: null });
-    await expect(whatsappAutomaticoApi.status(105)).resolves.toMatchObject({ config: { status: "conectado" } });
-    expect(invoke).toHaveBeenCalledTimes(2);
+  caso("um erro não fica preso no cache: a consulta seguinte tenta de novo", async () => {
+    invocarFuncao.mockResolvedValueOnce({ data: null, error: { message: "fora do ar" } });
+    await esperar(api.status(105)).rejects.toThrow("fora do ar");
+    invocarFuncao.mockResolvedValueOnce(RESPOSTA_CONECTADO);
+    await esperar(api.status(105)).resolves.toMatchObject({ config: { status: "conectado" } });
+    esperar(invocarFuncao).toHaveBeenCalledTimes(2);
   });
 
-  it("duas chamadas simultâneas (antes da resposta chegar) compartilham a mesma rede", async () => {
-    let resolver;
-    invoke.mockReturnValueOnce(new Promise((r) => { resolver = r; }));
-    const p1 = whatsappAutomaticoApi.status(106);
-    const p2 = whatsappAutomaticoApi.status(106);
-    resolver({ data: { config: { status: "conectado" } }, error: null });
-    await Promise.all([p1, p2]);
-    expect(invoke).toHaveBeenCalledTimes(1);
+  caso("consultas simultâneas, antes da resposta chegar, dividem a mesma chamada", async () => {
+    let concluir;
+    invocarFuncao.mockReturnValueOnce(new Promise((resolve) => { concluir = resolve; }));
+    const primeira = api.status(106);
+    const segunda = api.status(106);
+    concluir(RESPOSTA_CONECTADO);
+    await Promise.all([primeira, segunda]);
+    esperar(invocarFuncao).toHaveBeenCalledTimes(1);
   });
 
-  it("o TTL conta a partir de quando a resposta chega, não de quando foi pedida", async () => {
+  caso("o prazo do cache conta da chegada da resposta, e não do momento do pedido", async () => {
     vi.useFakeTimers();
     try {
-      await whatsappAutomaticoApi.status(107);
-      await vi.advanceTimersByTimeAsync(10000); // 10s depois da resposta, ainda dentro do TTL (15s)
-      await whatsappAutomaticoApi.status(107);
-      expect(invoke).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(6000); // agora 16s depois da resposta — TTL já passou
-      await whatsappAutomaticoApi.status(107);
-      expect(invoke).toHaveBeenCalledTimes(2);
+      await api.status(107);
+      await vi.advanceTimersByTimeAsync(10000); // 10s após a resposta: ainda dentro do prazo (15s)
+      await api.status(107);
+      esperar(invocarFuncao).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(6000); // 16s após a resposta: prazo vencido
+      await api.status(107);
+      esperar(invocarFuncao).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }

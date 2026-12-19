@@ -10,6 +10,7 @@ const fontes = {
   rotas: ler("./hooks/useRotasDoApp.js"),
   login: ler("./lib/appLogin.js"),
   sessao: ler("./lib/appSessaoLogin.js"),
+  cozinha: ler("./app/CozinhaKds.jsx"),
 };
 
 /** Exige que cada trecho apareça no arquivo indicado. */
@@ -40,9 +41,8 @@ describe("empresa em foco: ligações estruturais do App", () => {
   it("cozinha exige contexto validado e o logout desfaz hidratação e storage", () => {
     exigirTrechos("app", [
       "podeMontarPainelCozinha({",
-      "Cozinha{lojaInfo && <span",
-      "· {lojaInfo.nome}",
     ]);
+    exigirTrechos("cozinha", ["{lojaInfo && <span", "· {lojaInfo.nome}"]);
     exigirTrechos("sessao", ["limparLojaContextoPersistido();"]);
     exigirTrechos("login", ["setLojaContextoHydrated(false)"]);
 

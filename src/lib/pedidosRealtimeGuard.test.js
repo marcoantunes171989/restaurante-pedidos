@@ -1,86 +1,84 @@
-import { describe, expect, it, vi } from "vitest"
-import { criarPedidosRealtimeGuard } from "./pedidosRealtimeGuard"
+import { describe as grupo, expect as esperar, it as caso, vi } from "vitest"
+import { criarPedidosRealtimeGuard as criarGuarda } from "./pedidosRealtimeGuard"
 
-describe("pedidosRealtimeGuard", () => {
-  it("invalida uma leitura iniciada antes da mutacao", async () => {
-    const guard = criarPedidosRealtimeGuard()
+/** Cria uma promessa que só termina quando `liberar()` é chamado. */
+function criarPortao() {
+  let liberar
+  const promessa = new Promise((resolver) => {
+    liberar = resolver
+  })
+  return { promessa, liberar: () => liberar() }
+}
 
-    const leituraAntiga = guard.snapshotLeitura()
+grupo("guarda do Realtime de pedidos", () => {
+  caso("descarta a leitura que começou antes da mutação", async () => {
+    const guarda = criarGuarda()
 
-    let liberar
-    const espera = new Promise((resolve) => {
-      liberar = resolve
-    })
+    const leituraAnterior = guarda.snapshotLeitura()
 
-    const mutacao = guard.executarMutacao(async () => {
-      await espera
+    const portao = criarPortao()
+
+    const mutacaoEmCurso = guarda.executarMutacao(async () => {
+      await portao.promessa
       return "ok"
     })
 
-    expect(guard.emMutacao()).toBe(true)
-    expect(guard.podeAplicarLeitura(leituraAntiga)).toBe(false)
+    esperar(guarda.emMutacao()).toBe(true)
+    esperar(guarda.podeAplicarLeitura(leituraAnterior)).toBe(false)
 
-    liberar()
-    await mutacao
+    portao.liberar()
+    await mutacaoEmCurso
 
-    expect(guard.emMutacao()).toBe(false)
-    expect(guard.podeAplicarLeitura(leituraAntiga)).toBe(false)
+    esperar(guarda.emMutacao()).toBe(false)
+    esperar(guarda.podeAplicarLeitura(leituraAnterior)).toBe(false)
   })
 
-  it("permite leitura nova depois da mutacao", async () => {
-    const guard = criarPedidosRealtimeGuard()
+  caso("aceita uma leitura feita depois da mutação", async () => {
+    const guarda = criarGuarda()
 
-    await guard.executarMutacao(async () => "ok")
+    await guarda.executarMutacao(async () => "ok")
 
-    const leituraNova = guard.snapshotLeitura()
+    const leituraPosterior = guarda.snapshotLeitura()
 
-    expect(guard.podeAplicarLeitura(leituraNova)).toBe(true)
+    esperar(guarda.podeAplicarLeitura(leituraPosterior)).toBe(true)
   })
 
-  it("executa flush somente depois da ultima mutacao concorrente", async () => {
-    const guard = criarPedidosRealtimeGuard()
+  caso("o flush só roda quando termina a última mutação concorrente", async () => {
+    const guarda = criarGuarda()
     const flush = vi.fn()
 
-    guard.registrarFlush(flush)
+    guarda.registrarFlush(flush)
 
-    let liberarA
-    let liberarB
+    const portaoA = criarPortao()
+    const portaoB = criarPortao()
 
-    const esperaA = new Promise((resolve) => {
-      liberarA = resolve
-    })
+    const mutacaoA = guarda.executarMutacao(() => portaoA.promessa)
+    const mutacaoB = guarda.executarMutacao(() => portaoB.promessa)
 
-    const esperaB = new Promise((resolve) => {
-      liberarB = resolve
-    })
-
-    const mutacaoA = guard.executarMutacao(() => esperaA)
-    const mutacaoB = guard.executarMutacao(() => esperaB)
-
-    liberarA()
+    portaoA.liberar()
     await mutacaoA
 
-    expect(flush).not.toHaveBeenCalled()
+    esperar(flush).not.toHaveBeenCalled()
 
-    liberarB()
+    portaoB.liberar()
     await mutacaoB
 
-    expect(flush).toHaveBeenCalledTimes(1)
+    esperar(flush).toHaveBeenCalledTimes(1)
   })
 
-  it("libera o guard mesmo quando a RPC falha", async () => {
-    const guard = criarPedidosRealtimeGuard()
+  caso("o guard é liberado mesmo que a RPC falhe", async () => {
+    const guarda = criarGuarda()
 
-    await expect(
-      guard.executarMutacao(async () => {
+    await esperar(
+      guarda.executarMutacao(async () => {
         throw new Error("falha simulada")
       }),
     ).rejects.toThrow("falha simulada")
 
-    expect(guard.emMutacao()).toBe(false)
+    esperar(guarda.emMutacao()).toBe(false)
 
-    const leituraNova = guard.snapshotLeitura()
+    const leituraPosterior = guarda.snapshotLeitura()
 
-    expect(guard.podeAplicarLeitura(leituraNova)).toBe(true)
+    esperar(guarda.podeAplicarLeitura(leituraPosterior)).toBe(true)
   })
 })

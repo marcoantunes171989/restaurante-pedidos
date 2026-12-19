@@ -1,163 +1,171 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler from "../../api/auth-health.js";
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from "vitest";
+import rota from "../../api/auth-health.js";
 
-// ════════════════════════════════════════════════════════════
-// Gate REL-02C-SUPA-ISO-D — comprova que /api/auth-health não usa mais
-// URL fixa de produção nem fallback de anon key com precedência invertida,
-// e falha fechado (sem fetch) quando a configuração está ausente.
-// ════════════════════════════════════════════════════════════
+const handler = rota;
 
-function makeReq({ token = "jwt-operador" } = {}) {
+// Garantia REL-02C-SUPA-ISO-D: /api/auth-health não usa URL fixa de produção,
+// não inverte a precedência da anon key e falha fechado (sem fetch) quando a
+// configuração está ausente.
+
+const VARIAVEIS_DE_AMBIENTE = [
+  "SUPABASE_URL",
+  "VITE_SUPABASE_URL",
+  "SUPABASE_ANON_KEY",
+  "VITE_SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+];
+const URL_HML = "https://hml-x.supabase.co";
+const CHAVE_DE_SERVICO = "chave-teste";
+const URL_CORRETA = "https://hml-correta.supabase.co";
+const REF_PRODUCAO_FIXA = /rwnzggjxhxnfrhstbxkm/;
+
+/** GET autenticado com o token informado (ou sem cabeçalho de autorização quando `token` é vazio). */
+function criarRequisicao({ token = "jwt-operador" } = {}) {
   return {
     method: "GET",
     headers: token ? { authorization: `Bearer ${token}` } : {},
   };
 }
 
-function makeRes() {
+function criarResposta() {
   return {
     statusCode: 200,
     _headers: {},
     body: null,
-    setHeader(k, v) { this._headers[k] = v; },
-    end(payload) { this.body = payload; },
+    setHeader(nome, valor) { this._headers[nome] = valor; },
+    end(conteudo) { this.body = conteudo; },
     json() { return JSON.parse(this.body); },
   };
 }
 
-function operadorAdminRow() {
-  return { ativo: true, super_admin: true, ids_acesso: [], perfil: "" };
-}
+/** Linha de tab_usuarios de um operador administrador ativo. */
+const linhaOperadorAdmin = () => ({ ativo: true, super_admin: true, ids_acesso: [], perfil: "" });
 
-function makeFetchMock(url, { apikeyEsperada } = {}) {
-  const calls = [];
-  const fn = vi.fn(async (reqUrl, opts = {}) => {
-    const urlStr = String(reqUrl);
-    calls.push({ url: urlStr, apikey: opts.headers?.apikey });
-    if (apikeyEsperada && opts.headers?.apikey !== apikeyEsperada) {
+/**
+ * fetch falso que imita os endpoints do Supabase usados pelo handler e registra
+ * cada chamada (url + apikey) em `chamadas`.
+ */
+function criarFetchSupabase(urlBase, { apikeyEsperada } = {}) {
+  const chamadas = [];
+  const fetchFalso = vi.fn(async (urlChamada, opcoes = {}) => {
+    const url = String(urlChamada);
+    chamadas.push({ url, apikey: opcoes.headers?.apikey });
+
+    if (apikeyEsperada && opcoes.headers?.apikey !== apikeyEsperada) {
       return { ok: false, status: 401, json: async () => ({}) };
     }
-    if (urlStr === `${url}/auth/v1/user`) {
+    if (url === `${urlBase}/auth/v1/user`) {
       return { ok: true, json: async () => ({ email: "admin@demo.com" }) };
     }
-    if (urlStr.startsWith(`${url}/rest/v1/tab_usuarios`)) {
-      return { ok: true, json: async () => [operadorAdminRow()] };
+    if (url.startsWith(`${urlBase}/rest/v1/tab_usuarios`)) {
+      return { ok: true, json: async () => [linhaOperadorAdmin()] };
     }
-    if (urlStr.startsWith(`${url}/auth/v1/admin/users`)) {
+    if (url.startsWith(`${urlBase}/auth/v1/admin/users`)) {
       return { ok: true, json: async () => ({ users: [] }) };
     }
-    if (urlStr.startsWith(`${url}/rest/v1/rpc/app_validar_login`)) {
+    if (url.startsWith(`${urlBase}/rest/v1/rpc/app_validar_login`)) {
       return { ok: true, json: async () => ({ ok: false }) };
     }
     return { ok: false, status: 404, json: async () => ({}) };
   });
-  return { fn, calls };
+  return { fetchFalso, chamadas };
+}
+
+/** Executa o handler com o fetch global substituído e devolve a resposta. */
+async function consultarSaude(fetchFalso) {
+  vi.stubGlobal("fetch", fetchFalso);
+  const resposta = criarResposta();
+  await handler(criarRequisicao(), resposta);
+  return resposta;
 }
 
 beforeEach(() => {
-  delete process.env.SUPABASE_URL;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.SUPABASE_ANON_KEY;
-  delete process.env.VITE_SUPABASE_ANON_KEY;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  for (const nome of VARIAVEIS_DE_AMBIENTE) delete process.env[nome];
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-describe("auth-health — falha fechada sem configuração", () => {
-  it("sem nenhuma URL configurada: não chama fetch e responde 401 genérico", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+describe("auth-health: falha fechada sem configuração", () => {
+  it("sem nenhuma URL: não chama fetch e devolve 401 genérico, sem vazar detalhes", async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(), res);
+    const resposta = await consultarSaude(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(401);
-    const payload = res.json();
-    expect(payload.error).not.toMatch(/SUPABASE|rwnzggjxhxnfrhstbxkm|http/i);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(401);
+    const conteudo = resposta.json();
+    expect(conteudo.error).not.toMatch(/SUPABASE|rwnzggjxhxnfrhstbxkm|http/i);
   });
 
-  it("sem service role nem anon key: não chama fetch", async () => {
-    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("sem service role e sem anon key: não chama fetch", async () => {
+    process.env.SUPABASE_URL = URL_HML;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(), res);
+    const resposta = await consultarSaude(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(401);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(401);
   });
 });
 
-describe("auth-health — precedência de configuração", () => {
-  it("usa SUPABASE_URL quando ambas as variáveis de URL estão definidas", async () => {
-    const url = "https://hml-correta.supabase.co";
-    process.env.SUPABASE_URL = url;
+describe("auth-health: precedência das variáveis de configuração", () => {
+  it("prefere SUPABASE_URL quando as duas variáveis de URL estão definidas", async () => {
+    const urlCorreta = URL_CORRETA;
+    process.env.SUPABASE_URL = urlCorreta;
     process.env.VITE_SUPABASE_URL = "https://vite-nao-deve-ser-usada.supabase.co";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key-teste";
+    const { fetchFalso, chamadas } = criarFetchSupabase(urlCorreta);
 
-    const { fn, calls } = makeFetchMock(url);
-    vi.stubGlobal("fetch", fn);
+    const resposta = await consultarSaude(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq(), res);
-
-    expect(res.statusCode).toBe(200);
-    expect(calls.every((c) => c.url.startsWith(url))).toBe(true);
-    expect(calls.some((c) => c.url.includes("vite-nao-deve-ser-usada"))).toBe(false);
+    expect(resposta.statusCode).toBe(200);
+    expect(chamadas.every((chamada) => chamada.url.startsWith(urlCorreta))).toBe(true);
+    expect(chamadas.some((chamada) => chamada.url.includes("vite-nao-deve-ser-usada"))).toBe(false);
   });
 
-  it("usa SUPABASE_ANON_KEY (não VITE_SUPABASE_ANON_KEY) quando não há service role", async () => {
-    const url = "https://hml-x.supabase.co";
-    process.env.SUPABASE_URL = url;
+  it("usa SUPABASE_ANON_KEY (e não VITE_SUPABASE_ANON_KEY) quando não há service role", async () => {
+    process.env.SUPABASE_URL = URL_HML;
     process.env.SUPABASE_ANON_KEY = "anon-correta";
     process.env.VITE_SUPABASE_ANON_KEY = "anon-nao-deve-ser-usada";
+    const { fetchFalso, chamadas } = criarFetchSupabase(URL_HML);
 
-    const { fn, calls } = makeFetchMock(url);
-    vi.stubGlobal("fetch", fn);
+    await consultarSaude(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq(), res);
-
-    // A verificação de sessão (primeira chamada, /auth/v1/user) é a única que
-    // usa a anon key como apikey — a consulta a tab_usuarios usa service role
-    // por design (ver comentário em operadorAdmin), independente da anon key.
-    const chamadaSessao = calls.find((c) => c.url === `${url}/auth/v1/user`);
-    expect(chamadaSessao).toBeTruthy();
-    expect(chamadaSessao.apikey).toBe("anon-correta");
-    expect(calls.some((c) => c.apikey === "anon-nao-deve-ser-usada")).toBe(false);
+    // Só a verificação de sessão (/auth/v1/user) usa a anon key como apikey;
+    // a consulta a tab_usuarios usa a service role por desenho (ver operadorAdmin),
+    // qualquer que seja a anon key.
+    const chamadaDeSessao = chamadas.find((chamada) => chamada.url === `${URL_HML}/auth/v1/user`);
+    expect(chamadaDeSessao).toBeTruthy();
+    expect(chamadaDeSessao.apikey).toBe("anon-correta");
+    expect(chamadas.some((chamada) => chamada.apikey === "anon-nao-deve-ser-usada")).toBe(false);
   });
 });
 
-describe("auth-health — configuração válida mantém o comportamento", () => {
-  it("com SUPABASE_URL e SERVICE_ROLE_KEY válidos, responde 200 com status coerente", async () => {
-    const url = "https://hml-x.supabase.co";
-    process.env.SUPABASE_URL = url;
+describe("auth-health: configuração válida segue funcionando", () => {
+  it("com SUPABASE_URL e service role válidos, responde 200 com o status coerente", async () => {
+    process.env.SUPABASE_URL = URL_HML;
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key-teste";
+    const { fetchFalso } = criarFetchSupabase(URL_HML);
 
-    const { fn } = makeFetchMock(url);
-    vi.stubGlobal("fetch", fn);
+    const resposta = await consultarSaude(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq(), res);
-
-    expect(res.statusCode).toBe(200);
-    const payload = res.json();
-    expect(payload).toHaveProperty("serviceRoleConfigured", true);
-    expect(payload).toHaveProperty("status");
+    expect(resposta.statusCode).toBe(200);
+    const conteudo = resposta.json();
+    expect(conteudo).toHaveProperty("serviceRoleConfigured", true);
+    expect(conteudo).toHaveProperty("status");
   });
 });
 
-describe("auth-health — não referencia mais o projeto fixo de produção", () => {
-  it("o código-fonte não contém a URL/ref fixa de produção", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../../api/auth-health.js", import.meta.url), "utf8");
-    expect(src).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
+describe("auth-health: sem referência ao projeto fixo de produção", () => {
+  it("o código-fonte do handler não contém a URL/ref fixa de produção", async () => {
+    const modulo = await import("node:fs");
+    const codigoFonte = modulo.readFileSync(new URL("../../api/auth-health.js", import.meta.url), "utf8");
+    expect(codigoFonte).not.toMatch(REF_PRODUCAO_FIXA);
   });
 });

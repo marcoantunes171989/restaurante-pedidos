@@ -1,121 +1,121 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach as antesDeCada, describe as grupo, expect as esperar, it as caso, vi } from "vitest";
 
-const rpc = vi.fn();
+const rpcSimulada = vi.fn();
 
 vi.mock("../supabase.js", () => ({
   supabase: {
-    rpc: (...args) => rpc(...args),
+    rpc: (...argumentos) => rpcSimulada(...argumentos),
   },
 }));
 
 const {
-  admitirSessaoCanonica,
-  ehBloqueioManutencao,
-  encerrarSessaoAcesso,
-  encerrarSessaoCanonica,
-  heartbeatSessaoAcesso,
-  iniciarSessaoAcesso,
+  admitirSessaoCanonica: admitirSessao,
+  ehBloqueioManutencao: ehManutencao,
+  encerrarSessaoAcesso: encerrarAcesso,
+  encerrarSessaoCanonica: encerrarCanonica,
+  heartbeatSessaoAcesso: pulsoDaSessao,
+  iniciarSessaoAcesso: iniciarAcesso,
 } = await import("./api.js");
 
-const TOKEN_DA_SESSAO = "11111111-1111-4111-8111-111111111111";
+const ID_DA_INSTANCIA = "11111111-1111-4111-8111-111111111111";
 
-/** Resposta de RPC bem-sucedida do Supabase. */
-const respostaOk = (data) => ({ data, error: null });
-/** Resposta canônica do banco com `ok` e `code`. */
-const canonica = (ok, code, extra = {}) => respostaOk({ ok, code, ...extra });
-/** Nomes das RPCs chamadas, na ordem. */
-const rpcsChamadas = () => rpc.mock.calls.map(([nome]) => nome);
+/** Retorno de RPC do Supabase sem erro. */
+const retornoSemErro = (dados) => ({ data: dados, error: null });
+/** Retorno canônico do banco: `ok` + `code` (+ extras). */
+const retornoCanonico = (ok, code, extras = {}) => retornoSemErro({ ok, code, ...extras });
+/** Nomes das RPCs invocadas, na ordem das chamadas. */
+const nomesDasRpcs = () => rpcSimulada.mock.calls.map(([nome]) => nome);
 
-beforeEach(() => {
-  rpc.mockReset();
+antesDeCada(() => {
+  rpcSimulada.mockReset();
   sessionStorage.clear();
 });
 
-function abrirSessaoNoNavegador() {
-  sessionStorage.setItem("pp_access_session_token", TOKEN_DA_SESSAO);
+function simularSessaoAberta() {
+  sessionStorage.setItem("pp_access_session_token", ID_DA_INSTANCIA);
 }
 
-describe("admissão canônica — porta de entrada (login gate)", () => {
-  it("com credenciais válidas e porta aberta, admite a sessão", async () => {
-    rpc.mockResolvedValueOnce(canonica(true, "SESSION_ADMISSION_ALLOWED", { session_id: "s1" }));
+grupo("admissão canônica da sessão (porta de login)", () => {
+  caso("credenciais válidas com a porta aberta resultam em sessão admitida", async () => {
+    rpcSimulada.mockResolvedValueOnce(retornoCanonico(true, "SESSION_ADMISSION_ALLOWED", { session_id: "s1" }));
 
-    const resultado = await admitirSessaoCanonica({ surface: "ADMIN" });
+    const retorno = await admitirSessao({ surface: "ADMIN" });
 
-    expect(resultado.ok).toBe(true);
-    expect(resultado.code).toBe("SESSION_ADMISSION_ALLOWED");
-    expect(rpc).toHaveBeenCalledWith(
+    esperar(retorno.ok).toBe(true);
+    esperar(retorno.code).toBe("SESSION_ADMISSION_ALLOWED");
+    esperar(rpcSimulada).toHaveBeenCalledWith(
       "app_canonical_session_start",
-      expect.objectContaining({ p_surface: "ADMIN" }),
+      esperar.objectContaining({ p_surface: "ADMIN" }),
     );
   });
 
-  it("com a porta fechada, recusa por manutenção e não toca na sessão legada", async () => {
-    rpc.mockResolvedValueOnce(canonica(false, "MAINTENANCE_LOGIN_LOCKED"));
+  caso("porta fechada: recusa por manutenção sem tocar na sessão legada", async () => {
+    rpcSimulada.mockResolvedValueOnce(retornoCanonico(false, "MAINTENANCE_LOGIN_LOCKED"));
 
-    await expect(iniciarSessaoAcesso()).rejects.toMatchObject({ code: "MAINTENANCE_LOGIN_LOCKED" });
+    await esperar(iniciarAcesso()).rejects.toMatchObject({ code: "MAINTENANCE_LOGIN_LOCKED" });
 
-    expect(rpcsChamadas()).toEqual(["app_canonical_session_start"]);
+    esperar(nomesDasRpcs()).toEqual(["app_canonical_session_start"]);
   });
 
-  it("distingue bloqueio de manutenção de senha inválida", () => {
-    expect(ehBloqueioManutencao("MAINTENANCE_LOGIN_LOCKED")).toBe(true);
-    expect(ehBloqueioManutencao("INVALID_CREDENTIALS")).toBe(false);
-    expect(ehBloqueioManutencao({ code: "SESSION_ADMISSION_ALLOWED" })).toBe(false);
-  });
-});
-
-describe("heartbeat canônico — reaproveita o ciclo de vida existente", () => {
-  it("bate o heartbeat canônico antes do legado, sem criar um segundo timer", async () => {
-    abrirSessaoNoNavegador();
-    rpc
-      .mockResolvedValueOnce(canonica(true, "SESSION_ADMISSION_ALLOWED"))
-      .mockResolvedValueOnce(respostaOk("active"));
-
-    const resultado = await heartbeatSessaoAcesso();
-
-    expect(resultado.alive).toBe(true);
-    expect(rpcsChamadas()).toEqual(["app_canonical_session_heartbeat", "app_sessao_heartbeat"]);
-  });
-
-  it("com a porta fechada o heartbeat não conta como vivo e para na RPC canônica", async () => {
-    abrirSessaoNoNavegador();
-    rpc.mockResolvedValueOnce(canonica(false, "MAINTENANCE_LOGIN_LOCKED"));
-
-    const resultado = await heartbeatSessaoAcesso();
-
-    expect(resultado).toMatchObject({ status: "maintenance", alive: false, code: "MAINTENANCE_LOGIN_LOCKED" });
-    expect(rpc).toHaveBeenCalledTimes(1);
+  caso("separa o bloqueio por manutenção de uma senha inválida", () => {
+    esperar(ehManutencao("MAINTENANCE_LOGIN_LOCKED")).toBe(true);
+    esperar(ehManutencao("INVALID_CREDENTIALS")).toBe(false);
+    esperar(ehManutencao({ code: "SESSION_ADMISSION_ALLOWED" })).toBe(false);
   });
 });
 
-describe("encerramento canônico no logout", () => {
-  it("fecha primeiro a sessão canônica e depois a legada", async () => {
-    abrirSessaoNoNavegador();
-    rpc
-      .mockResolvedValueOnce(canonica(true, "SESSION_CLOSED"))
-      .mockResolvedValueOnce(respostaOk(true));
+grupo("pulso canônico da sessão (reaproveita o ciclo já existente)", () => {
+  caso("o pulso canônico vem antes do legado e não cria outro timer", async () => {
+    simularSessaoAberta();
+    rpcSimulada
+      .mockResolvedValueOnce(retornoCanonico(true, "SESSION_ADMISSION_ALLOWED"))
+      .mockResolvedValueOnce(retornoSemErro("active"));
 
-    await encerrarSessaoAcesso();
+    const retorno = await pulsoDaSessao();
 
-    expect(rpcsChamadas()).toEqual(["app_canonical_session_close", "app_sessao_encerrar"]);
+    esperar(retorno.alive).toBe(true);
+    esperar(nomesDasRpcs()).toEqual(["app_canonical_session_heartbeat", "app_sessao_heartbeat"]);
   });
 
-  it("se o fechamento canônico falhar, o logout legado ainda acontece", async () => {
-    abrirSessaoNoNavegador();
-    rpc.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(respostaOk(true));
+  caso("porta fechada: o pulso não conta como vivo e termina na RPC canônica", async () => {
+    simularSessaoAberta();
+    rpcSimulada.mockResolvedValueOnce(retornoCanonico(false, "MAINTENANCE_LOGIN_LOCKED"));
 
-    expect(await encerrarSessaoAcesso()).toBe(true);
+    const retorno = await pulsoDaSessao();
+
+    esperar(retorno).toMatchObject({ status: "maintenance", alive: false, code: "MAINTENANCE_LOGIN_LOCKED" });
+    esperar(rpcSimulada).toHaveBeenCalledTimes(1);
+  });
+});
+
+grupo("encerramento canônico ao sair", () => {
+  caso("a sessão canônica fecha antes da legada", async () => {
+    simularSessaoAberta();
+    rpcSimulada
+      .mockResolvedValueOnce(retornoCanonico(true, "SESSION_CLOSED"))
+      .mockResolvedValueOnce(retornoSemErro(true));
+
+    await encerrarAcesso();
+
+    esperar(nomesDasRpcs()).toEqual(["app_canonical_session_close", "app_sessao_encerrar"]);
   });
 
-  it("o fechamento envia só o id da instância, sem senha nem tokens JWT", async () => {
-    abrirSessaoNoNavegador();
-    rpc.mockResolvedValue(canonica(true, "SESSION_CLOSED"));
+  caso("mesmo que o fechamento canônico falhe, o logout legado acontece", async () => {
+    simularSessaoAberta();
+    rpcSimulada.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(retornoSemErro(true));
 
-    await encerrarSessaoCanonica();
+    esperar(await encerrarAcesso()).toBe(true);
+  });
 
-    const payload = rpc.mock.calls[0][1];
-    expect(payload).toEqual({ p_client_instance_id: TOKEN_DA_SESSAO });
-    expect(JSON.stringify(payload)).not.toMatch(/password|access_token|refresh_token|Authorization/i);
+  caso("o fechamento manda apenas o id da instância, sem senha nem tokens JWT", async () => {
+    simularSessaoAberta();
+    rpcSimulada.mockResolvedValue(retornoCanonico(true, "SESSION_CLOSED"));
+
+    await encerrarCanonica();
+
+    const parametros = rpcSimulada.mock.calls[0][1];
+    esperar(parametros).toEqual({ p_client_instance_id: ID_DA_INSTANCIA });
+    esperar(JSON.stringify(parametros)).not.toMatch(/password|access_token|refresh_token|Authorization/i);
   });
 });

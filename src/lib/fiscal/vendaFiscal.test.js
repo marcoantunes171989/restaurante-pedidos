@@ -145,12 +145,13 @@ describe("montarVendaFiscal", () => {
     expect(v.pendencias.join(" ")).toMatch(/taxa de serviço/i);
   });
 
-  it("produto sem nenhuma configuração fiscal: a pendência nomeia o item (não fica genérica)", () => {
-    const produtos = [...PRODUTOS, { id: 13, name: "Milkshake", price: 12, lojaId: 7 }]; // sem lojaFiscalRegraId
-    const pedidos = [pedido("P1", [{ name: "Milkshake", price: 12, quantity: 1 }])];
-    const v = montarVendaFiscal({ ...base, produtos, pedidos, pagamento: { total: 12, troco: 0, detalhes: [{ forma: "PIX", valor: 12 }] } });
-    expect(v.apto).toBe(false);
-    expect(v.itens[0].pendencias).toEqual(['Item "Milkshake": Sem configuração fiscal']);
+  it("item de produto sem configuração fiscal: a pendência cita o nome do item em vez de ser genérica", () => {
+    const milkshakeSemRegra = { id: 13, name: "Milkshake", price: 12, lojaId: 7 }; // sem lojaFiscalRegraId
+    const pedidosDaVenda = [pedido("P1", [{ name: "Milkshake", price: 12, quantity: 1 }])];
+    const pagamentoPix = { total: 12, troco: 0, detalhes: [{ forma: "PIX", valor: 12 }] };
+    const venda = montarVendaFiscal({ ...base, produtos: [...PRODUTOS, milkshakeSemRegra], pedidos: pedidosDaVenda, pagamento: pagamentoPix });
+    expect(venda.apto).toBe(false);
+    expect(venda.itens[0].pendencias).toEqual(['Item "Milkshake": Sem configuração fiscal']);
   });
 
   it("taxa de serviço como outras despesas entra no vOutro rateado", () => {

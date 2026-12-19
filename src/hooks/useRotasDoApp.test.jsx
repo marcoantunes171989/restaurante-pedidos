@@ -10,18 +10,11 @@ import { act, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  aplicarEscritaHistorico,
-  decidirCorrecaoUrlAposRota,
-  decidirEscritaHistorico,
-  EVENTO_NAVEGAR_INTERNA,
-  executarPopstate,
-  parseRota,
-  pathRotaSegura,
-  processarNavegacaoInterna,
-  resolverResultadoAplicarRota,
-  rotaDoEstado,
+  aplicarEscritaHistorico, decidirCorrecaoUrlAposRota, decidirEscritaHistorico,
+  EVENTO_NAVEGAR_INTERNA, executarPopstate, parseRota, pathRotaSegura,
+  processarNavegacaoInterna, resolverResultadoAplicarRota, rotaDoEstado,
   validarRotaNavegacaoInterna,
-} from "../lib/historicoNavegacao";
+} from '../lib/historicoNavegacao';
 import { useRotasDoApp } from "./useRotasDoApp";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -48,53 +41,74 @@ function useRotasReferencia(props) {
     return rotaDoEstado(a.activeTab ?? "tablet", a.adminSection ?? "dashboard", a.cozinhaSetorInicial ?? null, a.opmobileTab ?? "central", a.relatorioSub ?? "geral");
   };
 
-  // Efeito 1: rota inicial / F5, uma vez após autenticar e hidratar a empresa.
+  // Efeito 1: rota inicial / F5. Roda uma única vez, depois de autenticar e de hidratar a empresa.
   useEffect(() => {
-    if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return;
+    const prontoParaRotear = Boolean(currentUser) && lojaContextoHydrated;
+    if (!prontoParaRotear || rotaInicialRef.current) {
+      return;
+    }
     rotaInicialRef.current = true;
     limparRedirectPosLogin();
-    const pathname = window.location.pathname;
-    const search = window.location.search;
-    if (pathname === "/login") return;
-    if (pathname === "/") {
+    const caminhoNaEntrada = window.location.pathname;
+    const buscaNaEntrada = window.location.search;
+    if (caminhoNaEntrada === '/login') {
+      return;
+    }
+    if (caminhoNaEntrada === '/') {
       const destino = rotaSeguraDe(currentUser);
       veioDeRotaRef.current = true;
-      aplicarEscritaHistorico(window.history, decidirCorrecaoUrlAposRota({ pathSolicitado: "/", pathEfetivo: destino }));
+      aplicarEscritaHistorico(window.history, decidirCorrecaoUrlAposRota({ pathSolicitado: '/', pathEfetivo: destino }));
       const { pathname: p, search: s } = parseRota(destino);
       aplicarRota(p, s, currentUser);
       soltarDepois();
       return;
     }
-    if (/^\/(admin|app|operacional)(\/|$)/.test(pathname)) {
+    if (/^\/(admin|app|operacional)(\/|$)/.test(caminhoNaEntrada)) {
       veioDeRotaRef.current = true;
-      const resultado = aplicarRota(pathname, search, currentUser) || {};
-      const resolvido = resolverResultadoAplicarRota({
-        resultado,
-        pathSolicitado: pathname + search,
+      const retornoDaRota = aplicarRota(caminhoNaEntrada, buscaNaEntrada, currentUser) || {};
+      const pathPedido = caminhoNaEntrada + buscaNaEntrada;
+      const desfecho = resolverResultadoAplicarRota({
+        resultado: retornoDaRota,
+        pathSolicitado: pathPedido,
         pathAtualEfetivo: null,
         rotaSegura: rotaSeguraDe(currentUser),
       });
-      if (resolvido.aplicarRotaSegura) irParaFallbackSeguro(currentUser);
-      aplicarEscritaHistorico(window.history, decidirCorrecaoUrlAposRota({
-        pathSolicitado: pathname + search,
-        pathEfetivo: resolvido.path,
-      }));
+      if (desfecho.aplicarRotaSegura) {
+        irParaFallbackSeguro(currentUser);
+      }
+      const correcao = decidirCorrecaoUrlAposRota({
+        pathSolicitado: pathPedido,
+        pathEfetivo: desfecho.path,
+      });
+      aplicarEscritaHistorico(window.history, correcao);
       soltarDepois();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, lojaContextoHydrated]);
 
-  // Efeito 2: espelha tela → URL.
+  // Efeito 2: espelha a tela atual na URL.
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser) {
+      return;
+    }
     const veioDePopstate = veioDeRotaRef.current;
-    if (veioDePopstate) veioDeRotaRef.current = false;
-    const primeiraSync = primeiraSyncRef.current;
-    if (primeiraSync) primeiraSyncRef.current = false;
+    if (veioDePopstate) {
+      veioDeRotaRef.current = false;
+    }
+    const ehPrimeiraSincronizacao = primeiraSyncRef.current;
+    if (ehPrimeiraSincronizacao) {
+      primeiraSyncRef.current = false;
+    }
     const pathNovo = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);
     const pathAtual = window.location.pathname + window.location.search;
-    aplicarEscritaHistorico(window.history, decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync, veioDePopstate }));
-  }, [activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub, currentUser]);
+    const escrita = decidirEscritaHistorico({
+      pathAtual,
+      pathNovo,
+      primeiraSync: ehPrimeiraSincronizacao,
+      veioDePopstate,
+    });
+    aplicarEscritaHistorico(window.history, escrita);
+  }, [currentUser, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub]);
 
   // Efeito 3: refs com os valores atuais (roda a cada render).
   useEffect(() => {
@@ -103,12 +117,12 @@ function useRotasReferencia(props) {
     atualRef.current = { currentUser, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub };
   });
 
-  // Efeito 4: popstate.
+  // Efeito 4: botão voltar/avançar do navegador (popstate).
   useEffect(() => {
     const aoVoltar = async () => {
       const user = atualRef.current.currentUser;
-      const pathname = window.location.pathname;
-      const search = window.location.search;
+      const caminhoAtual = window.location.pathname;
+      const buscaAtual = window.location.search;
       const rotaSegura = rotaSeguraDe(user);
       if (!user || user.active === false) {
         forcarUrlLogin();
@@ -118,30 +132,34 @@ function useRotasReferencia(props) {
       try {
         executarPopstate({
           historyApi: window.history,
-          pathname,
-          search,
+          pathname: caminhoAtual,
+          search: buscaAtual,
           autenticado: true,
           rotaSegura,
           pathAtualEfetivo: pathDaTela(),
-          aplicarRota: (p, s) => aplicarRotaRef.current(p, s, user),
+          aplicarRota: (caminho, busca) => aplicarRotaRef.current(caminho, busca, user),
           aplicarRotaSegura: () => fallbackRef.current(user),
         });
       } finally {
         soltarDepois();
       }
     };
-    window.addEventListener("popstate", aoVoltar);
-    return () => window.removeEventListener("popstate", aoVoltar);
+    window.addEventListener('popstate', aoVoltar);
+    return () => window.removeEventListener('popstate', aoVoltar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Efeito 5: navegação interna (sino de notificações).
+  // Efeito 5: navegação interna (o sino de notificações dispara o evento).
   useEffect(() => {
     const aoNavegar = (evento) => {
       const user = atualRef.current.currentUser;
-      if (!user || user.active === false) return;
+      if (!user || user.active === false) {
+        return;
+      }
       const rota = validarRotaNavegacaoInterna(evento?.detail?.rota);
-      if (!rota) return;
+      if (!rota) {
+        return;
+      }
       veioDeRotaRef.current = true;
       try {
         processarNavegacaoInterna({
@@ -150,7 +168,7 @@ function useRotasReferencia(props) {
           pathAtual: window.location.pathname + window.location.search,
           pathAtualEfetivo: pathDaTela(),
           rotaSegura: rotaSeguraDe(user),
-          aplicarRota: (p, s) => aplicarRotaRef.current(p, s, user),
+          aplicarRota: (caminho, busca) => aplicarRotaRef.current(caminho, busca, user),
           aplicarRotaSegura: () => fallbackRef.current(user),
         });
       } finally {

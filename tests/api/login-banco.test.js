@@ -1,122 +1,130 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler from "../../api/login-banco.js";
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from "vitest";
+import rota from "../../api/login-banco.js";
 
-// ════════════════════════════════════════════════════════════
-// Gate REL-02C-SUPA-ISO-D — comprova que /api/login-banco não usa mais URL
-// fixa de produção como fallback e falha fechado (sem fetch) quando a
-// configuração do Supabase está ausente.
-// ════════════════════════════════════════════════════════════
+const handler = rota;
 
-function makeReq(body) {
-  return { method: "POST", headers: {}, body };
+// Garantia REL-02C-SUPA-ISO-D: /api/login-banco não usa URL fixa de produção
+// como reserva e falha fechado (sem fetch) quando a configuração do Supabase
+// está ausente.
+
+const VARIAVEIS_DE_AMBIENTE = ["SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+const URL_HML = "https://hml-x.supabase.co";
+const CHAVE_DE_SERVICO = "chave-teste";
+const REF_PRODUCAO_FIXA = /rwnzggjxhxnfrhstbxkm/;
+const CREDENCIAIS = { email: "usuario@demo.com", senha: "senha123456" };
+
+function criarRequisicao(corpo) {
+  return { method: "POST", headers: {}, body: corpo };
 }
 
-function makeRes() {
+function criarResposta() {
   return {
     statusCode: 200,
     body: null,
     setHeader() {},
-    end(payload) { this.body = payload; },
+    end(conteudo) { this.body = conteudo; },
     json() { return JSON.parse(this.body); },
   };
 }
 
-const credenciais = { email: "usuario@demo.com", senha: "senha123456" };
+/** Tenta o login com as credenciais padrão usando `fetchFalso` no lugar do fetch global. */
+async function tentarLogin(fetchFalso) {
+  vi.stubGlobal("fetch", fetchFalso);
+  const resposta = criarResposta();
+  await handler(criarRequisicao(CREDENCIAIS), resposta);
+  return resposta;
+}
 
 beforeEach(() => {
-  delete process.env.SUPABASE_URL;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  for (const nome of VARIAVEIS_DE_AMBIENTE) delete process.env[nome];
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-describe("login-banco — falha fechada sem configuração", () => {
-  it("sem URL nem SERVICE_ROLE_KEY: não chama fetch, responde 503 sem revelar detalhes internos", async () => {
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+describe("login-banco: falha fechada sem configuração", () => {
+  it("sem URL e sem chave de serviço: não chama fetch e responde 503 sem expor detalhes internos", async () => {
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(credenciais), res);
+    const resposta = await tentarLogin(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(503);
-    const payload = res.json();
-    expect(payload.code).toBe("SERVICE_ROLE_MISSING");
-    expect(payload.error).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|rwnzggjxhxnfrhstbxkm|https?:\/\//i);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(503);
+    const conteudo = resposta.json();
+    expect(conteudo.code).toBe("SERVICE_ROLE_MISSING");
+    expect(conteudo.error).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|rwnzggjxhxnfrhstbxkm|https?:\/\//i);
   });
 
-  it("com URL mas sem SERVICE_ROLE_KEY: não chama fetch", async () => {
-    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("com URL mas sem chave de serviço: não chama fetch", async () => {
+    process.env.SUPABASE_URL = URL_HML;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(credenciais), res);
+    const resposta = await tentarLogin(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(503);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(503);
   });
 
-  it("com SERVICE_ROLE_KEY mas sem nenhuma URL: não chama fetch", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("com chave de serviço mas nenhuma URL: não chama fetch", async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(credenciais), res);
+    const resposta = await tentarLogin(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(503);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(503);
   });
 });
 
-describe("login-banco — precedência SUPABASE_URL > VITE_SUPABASE_URL e comportamento válido", () => {
-  it("usa SUPABASE_URL (não VITE_SUPABASE_URL) em todas as chamadas e mantém o fluxo de login", async () => {
-    const url = "https://hml-correta.supabase.co";
-    process.env.SUPABASE_URL = url;
+describe("login-banco: SUPABASE_URL tem precedência sobre VITE_SUPABASE_URL e o fluxo válido continua", () => {
+  it("usa SUPABASE_URL (e não VITE_SUPABASE_URL) em todas as chamadas e conclui o login", async () => {
+    const urlCorreta = "https://hml-correta.supabase.co";
+    process.env.SUPABASE_URL = urlCorreta;
     process.env.VITE_SUPABASE_URL = "https://vite-nao-deve-ser-usada.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
 
-    const authId = "auth-uuid-1";
-    const calls = [];
-    const fn = vi.fn(async (reqUrl, opts = {}) => {
-      const urlStr = String(reqUrl);
-      const method = (opts.method || "GET").toUpperCase();
-      calls.push({ url: urlStr, method });
-      if (urlStr === `${url}/rest/v1/rpc/app_validar_login`) {
+    const idAuth = "auth-uuid-1";
+    const chamadas = [];
+    const fetchFalso = vi.fn(async (urlChamada, opcoes = {}) => {
+      const url = String(urlChamada);
+      const metodo = (opcoes.method || "GET").toUpperCase();
+      chamadas.push({ url, method: metodo });
+
+      if (url === `${urlCorreta}/rest/v1/rpc/app_validar_login`) {
         return {
           ok: true,
-          json: async () => ({ ok: true, usuario: { id: 1, email: credenciais.email, nome: "Teste", loja_id: 9, perfil: "Operador" } }),
+          json: async () => ({
+            ok: true,
+            usuario: { id: 1, email: CREDENCIAIS.email, nome: "Teste", loja_id: 9, perfil: "Operador" },
+          }),
         };
       }
-      if (urlStr.startsWith(`${url}/auth/v1/admin/users?email=`)) {
-        return { ok: true, json: async () => ({ users: [{ id: authId, email: credenciais.email, user_metadata: {} }] }) };
+      if (url.startsWith(`${urlCorreta}/auth/v1/admin/users?email=`)) {
+        return { ok: true, json: async () => ({ users: [{ id: idAuth, email: CREDENCIAIS.email, user_metadata: {} }] }) };
       }
-      if (urlStr === `${url}/auth/v1/admin/users/${authId}` && method === "PUT") {
-        return { ok: true, json: async () => ({ id: authId, email: credenciais.email }) };
+      if (url === `${urlCorreta}/auth/v1/admin/users/${idAuth}` && metodo === "PUT") {
+        return { ok: true, json: async () => ({ id: idAuth, email: CREDENCIAIS.email }) };
       }
-      throw new Error(`Unmocked fetch no teste: ${method} ${urlStr}`);
+      throw new Error(`Unmocked fetch no teste: ${metodo} ${url}`);
     });
-    vi.stubGlobal("fetch", fn);
 
-    const res = makeRes();
-    await handler(makeReq(credenciais), res);
+    const resposta = await tentarLogin(fetchFalso);
 
-    expect(res.statusCode).toBe(200);
-    expect(res.json().ok).toBe(true);
-    expect(calls.every((c) => c.url.startsWith(url))).toBe(true);
-    expect(calls.some((c) => c.url.includes("vite-nao-deve-ser-usada"))).toBe(false);
+    expect(resposta.statusCode).toBe(200);
+    expect(resposta.json().ok).toBe(true);
+    expect(chamadas.every((chamada) => chamada.url.startsWith(urlCorreta))).toBe(true);
+    expect(chamadas.some((chamada) => chamada.url.includes("vite-nao-deve-ser-usada"))).toBe(false);
   });
 });
 
-describe("login-banco — não referencia mais o projeto fixo de produção", () => {
-  it("o código-fonte não contém a URL/ref fixa de produção", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../../api/login-banco.js", import.meta.url), "utf8");
-    expect(src).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
+describe("login-banco: sem referência ao projeto fixo de produção", () => {
+  it("o código-fonte do handler não contém a URL/ref fixa de produção", async () => {
+    const modulo = await import("node:fs");
+    const codigoFonte = modulo.readFileSync(new URL("../../api/login-banco.js", import.meta.url), "utf8");
+    expect(codigoFonte).not.toMatch(REF_PRODUCAO_FIXA);
   });
 });

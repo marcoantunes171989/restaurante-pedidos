@@ -88,12 +88,17 @@ describe("regras e prompt", () => {
     expect(r.minimo).toBe(30);
   });
   it("system prompt traz loja, link, regra de confirmação e endereço completo quando exigido", () => {
-    const s = montarSystemPrompt({ loja: { nome: "Burger", config_externo: { entrega: true } }, cardapioTexto: "CARD", link: "https://x/cardapio?e=B", pedeEnderecoCompleto: true });
-    expect(s).toContain("Burger");
-    expect(s).not.toContain("https://x/cardapio?e=B"); // o link da conversa vai no contexto do turno
-    expect(s).toContain("Só chame registrar_pedido depois");
-    expect(s).toContain("CEP, rua, número");
-    expect(s.endsWith("CARD")).toBe(true);
+    const prompt = montarSystemPrompt({
+      loja: { nome: "Burger", config_externo: { entrega: true } },
+      cardapioTexto: "CARD",
+      link: "https://x/cardapio?e=B",
+      pedeEnderecoCompleto: true,
+    });
+    expect(prompt).toContain("Burger");
+    expect(prompt).not.toContain("https://x/cardapio?e=B"); // o link da conversa vai no contexto do turno
+    expect(prompt).toContain("Só chame registrar_pedido depois");
+    expect(prompt).toContain("CEP, rua, número");
+    expect(prompt.endsWith("CARD")).toBe(true);
   });
   it("contexto do turno informa loja fechada e telefone", () => {
     const c = montarContextoTurno({ agora: new Date("2026-11-29T23:00:00Z"), lojaAberta: false, telefone: "18996075887" });
@@ -237,8 +242,10 @@ describe("atendimento mais seguro e vendedor", () => {
   });
 
   it("confirmação do cliente: só um sim de verdade libera a cozinha", () => {
-    for (const t of ["Sim", "pode mandar", "Isso mesmo!", "1", "👍", "Confirmo", "ok", "Pode sim, obrigado"]) expect(clienteConfirmou(t)).toBe(true);
-    for (const t of ["não", "quero trocar a bebida", "quanto fica?", "X-Bacon", "", "espera"]) expect(clienteConfirmou(t)).toBe(false);
+    const RESPOSTAS_QUE_CONFIRMAM = ["Sim", "pode mandar", "Isso mesmo!", "1", "👍", "Confirmo", "ok", "Pode sim, obrigado"];
+    const RESPOSTAS_QUE_NAO_CONFIRMAM = ["não", "quero trocar a bebida", "quanto fica?", "X-Bacon", "", "espera"];
+    for (const resposta of RESPOSTAS_QUE_CONFIRMAM) expect(clienteConfirmou(resposta)).toBe(true);
+    for (const resposta of RESPOSTAS_QUE_NAO_CONFIRMAM) expect(clienteConfirmou(resposta)).toBe(false);
   });
 
   it("prompt pede opções numeradas, sugestões de outras categorias e confirmação antes da cozinha", () => {
@@ -270,12 +277,15 @@ describe("atendimento mais seguro e vendedor", () => {
 });
 
 describe("link do cardápio com contexto", () => {
-  it("contexto informa o link da conversa e se o cliente abriu", () => {
-    const base = { agora: new Date("2026-12-01T22:00:00Z"), link: "https://x/c/HAM/k3x9Qa7p" };
-    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("Link do cardápio desta conversa: https://x/c/HAM/k3x9Qa7p");
-    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nunca" } })).toContain("ofereça só se houver um motivo real");
-    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "aberto", desde: "2026-12-01T21:00:00Z" } })).toContain("JÁ ABRIU");
-    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "nao_aberto", desde: "2026-11-30T21:00:00Z" } })).toContain("ainda NÃO abriu");
-    expect(montarContextoTurno({ ...base, situacaoLink: { situacao: "recente" } })).toContain("enviado há pouco");
+  it("o contexto do turno informa o link da conversa e se o cliente já abriu", () => {
+    const LINK_DA_CONVERSA = "https://x/c/HAM/k3x9Qa7p";
+    const turnoBase = { agora: new Date("2026-12-01T22:00:00Z"), link: LINK_DA_CONVERSA };
+    const contextoCom = (situacaoLink) => montarContextoTurno({ ...turnoBase, situacaoLink });
+
+    expect(contextoCom({ situacao: "nunca" })).toContain(`Link do cardápio desta conversa: ${LINK_DA_CONVERSA}`);
+    expect(contextoCom({ situacao: "nunca" })).toContain("ofereça só se houver um motivo real");
+    expect(contextoCom({ situacao: "aberto", desde: "2026-12-01T21:00:00Z" })).toContain("JÁ ABRIU");
+    expect(contextoCom({ situacao: "nao_aberto", desde: "2026-11-30T21:00:00Z" })).toContain("ainda NÃO abriu");
+    expect(contextoCom({ situacao: "recente" })).toContain("enviado há pouco");
   });
 });

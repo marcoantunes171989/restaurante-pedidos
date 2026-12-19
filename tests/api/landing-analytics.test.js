@@ -1,127 +1,131 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler from "../../api/landing-analytics.js";
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from "vitest";
+import rota from "../../api/landing-analytics.js";
 
-// ════════════════════════════════════════════════════════════
-// Gate REL-02C-SUPA-ISO-D — comprova que /api/landing-analytics não usa mais
-// URL fixa de produção como fallback e falha fechado (sem fetch) quando a
-// configuração do Supabase está ausente.
-// ════════════════════════════════════════════════════════════
+const handler = rota;
 
-function makeReq({ method = "POST", body, headers = {}, query = {} } = {}) {
+// Garantia REL-02C-SUPA-ISO-D: /api/landing-analytics não usa URL fixa de
+// produção como reserva e falha fechado (sem fetch) quando a configuração do
+// Supabase está ausente.
+
+const VARIAVEIS_DE_AMBIENTE = ["SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+const URL_HML = "https://hml-x.supabase.co";
+const CHAVE_DE_SERVICO = "chave-teste";
+const REF_PRODUCAO_FIXA = /rwnzggjxhxnfrhstbxkm/;
+const VISITA_VALIDA = { action: "start", sessionId: "s1", visitorId: "v1", path: "/" };
+const CABECALHO_COM_TOKEN = { authorization: "Bearer jwt" };
+
+function criarRequisicao({ method = "POST", body, headers = {}, query = {} } = {}) {
   return { method, headers, body, query };
 }
 
-function makeRes() {
+function criarResposta() {
   return {
     statusCode: 200,
     body: null,
     setHeader() {},
-    end(payload) { this.body = payload; },
+    end(conteudo) { this.body = conteudo; },
     json() { return JSON.parse(this.body); },
   };
 }
 
-const visitaValida = { action: "start", sessionId: "s1", visitorId: "v1", path: "/" };
+/** Executa o handler com o fetch global substituído e devolve a resposta. */
+async function enviar(requisicao, fetchFalso) {
+  vi.stubGlobal("fetch", fetchFalso);
+  const resposta = criarResposta();
+  await handler(requisicao, resposta);
+  return resposta;
+}
+
+const registrarVisita = (fetchFalso) => enviar(criarRequisicao({ body: VISITA_VALIDA }), fetchFalso);
+const fetchComSucesso = () => vi.fn(async () => ({ ok: true, text: async () => "" }));
 
 beforeEach(() => {
-  delete process.env.SUPABASE_URL;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  for (const nome of VARIAVEIS_DE_AMBIENTE) delete process.env[nome];
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-describe("landing-analytics — falha fechada sem configuração (POST)", () => {
-  it("sem URL nem SERVICE_ROLE_KEY: não chama fetch, responde 202 skipped", async () => {
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+describe("landing-analytics: falha fechada sem configuração (POST)", () => {
+  it("sem URL e sem chave de serviço: não chama fetch e responde 202 com skipped", async () => {
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq({ body: visitaValida }), res);
+    const resposta = await registrarVisita(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(202);
-    expect(res.json()).toMatchObject({ ok: false, skipped: true });
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(202);
+    expect(resposta.json()).toMatchObject({ ok: false, skipped: true });
   });
 
-  it("com URL mas sem SERVICE_ROLE_KEY: não chama fetch", async () => {
-    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("com URL mas sem chave de serviço: não chama fetch", async () => {
+    process.env.SUPABASE_URL = URL_HML;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq({ body: visitaValida }), res);
+    const resposta = await registrarVisita(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.json()).toMatchObject({ ok: false, skipped: true });
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.json()).toMatchObject({ ok: false, skipped: true });
   });
 });
 
-describe("landing-analytics — falha fechada sem configuração (GET/DELETE protegidos)", () => {
-  it("GET sem configuração: não chama fetch, responde 403 genérico", async () => {
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+describe("landing-analytics: falha fechada sem configuração (GET e DELETE protegidos)", () => {
+  it("GET sem configuração: não chama fetch e responde 403 genérico", async () => {
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq({ method: "GET", headers: { authorization: "Bearer jwt" } }), res);
+    const resposta = await enviar(criarRequisicao({ method: "GET", headers: CABECALHO_COM_TOKEN }), fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(403);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(403);
   });
 
-  it("DELETE sem configuração: não chama fetch, responde 403 genérico", async () => {
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("DELETE sem configuração: não chama fetch e responde 403 genérico", async () => {
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq({ method: "DELETE", headers: { authorization: "Bearer jwt" }, query: { id: "1" } }), res);
+    const resposta = await enviar(
+      criarRequisicao({ method: "DELETE", headers: CABECALHO_COM_TOKEN, query: { id: "1" } }),
+      fetchFalso,
+    );
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(403);
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(403);
   });
 });
 
-describe("landing-analytics — precedência SUPABASE_URL > VITE_SUPABASE_URL", () => {
-  it("usa SUPABASE_URL quando ambas as variáveis estão definidas", async () => {
+describe("landing-analytics: SUPABASE_URL tem precedência sobre VITE_SUPABASE_URL", () => {
+  it("usa SUPABASE_URL quando as duas variáveis estão definidas", async () => {
     process.env.SUPABASE_URL = "https://hml-correta.supabase.co";
     process.env.VITE_SUPABASE_URL = "https://vite-nao-deve-ser-usada.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = fetchComSucesso();
 
-    const fn = vi.fn(async () => ({ ok: true, text: async () => "" }));
-    vi.stubGlobal("fetch", fn);
+    const resposta = await registrarVisita(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq({ body: visitaValida }), res);
-
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(String(fn.mock.calls[0][0])).toContain("https://hml-correta.supabase.co");
-    expect(res.json()).toMatchObject({ ok: true });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(String(fetchFalso.mock.calls[0][0])).toContain("https://hml-correta.supabase.co");
+    expect(resposta.json()).toMatchObject({ ok: true });
   });
 });
 
-describe("landing-analytics — configuração válida mantém o comportamento", () => {
-  it("registra a visita normalmente quando SUPABASE_URL e SERVICE_ROLE_KEY estão presentes", async () => {
-    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
+describe("landing-analytics: configuração válida segue funcionando", () => {
+  it("registra a visita quando SUPABASE_URL e a chave de serviço estão presentes", async () => {
+    process.env.SUPABASE_URL = URL_HML;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
 
-    const fn = vi.fn(async () => ({ ok: true, text: async () => "" }));
-    vi.stubGlobal("fetch", fn);
+    const resposta = await registrarVisita(fetchComSucesso());
 
-    const res = makeRes();
-    await handler(makeReq({ body: visitaValida }), res);
-
-    expect(res.statusCode).toBe(202);
-    expect(res.json()).toMatchObject({ ok: true });
+    expect(resposta.statusCode).toBe(202);
+    expect(resposta.json()).toMatchObject({ ok: true });
   });
 });
 
-describe("landing-analytics — não referencia mais o projeto fixo de produção", () => {
-  it("o código-fonte não contém a URL/ref fixa de produção", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../../api/landing-analytics.js", import.meta.url), "utf8");
-    expect(src).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
+describe("landing-analytics: sem referência ao projeto fixo de produção", () => {
+  it("o código-fonte do handler não contém a URL/ref fixa de produção", async () => {
+    const modulo = await import("node:fs");
+    const codigoFonte = modulo.readFileSync(new URL("../../api/landing-analytics.js", import.meta.url), "utf8");
+    expect(codigoFonte).not.toMatch(REF_PRODUCAO_FIXA);
   });
 });

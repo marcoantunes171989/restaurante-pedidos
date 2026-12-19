@@ -1,92 +1,215 @@
-// @vitest-environment jsdom
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
+// @vitest-environment jsdom  -- DOM simulado
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import DetalhesNotaFiscal from './DetalhesNotaFiscal';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-let root, container;
-afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; });
-const esperar = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-const q = (id) => container.querySelector(`[data-testid="${id}"]`);
-const qa = (id) => [...container.querySelectorAll(`[data-testid="${id}"]`)];
 
-let n = 0;
-const ev = (tipo, hora, payload = {}, extra = {}) => ({ id: `e${++n}`, tipo, criado_em: `2026-11-20T${hora}Z`, payload, status_anterior: null, status_novo: null, ...extra });
-const ENV = (h) => ev("SEFAZ_ENVIADO", h, { xMotivo: "Enviando à SEFAZ" }, { status_anterior: "reservado", status_novo: "enviado" });
-const EVENTOS = [
-  ev("RESERVADO", "13:31:12"), ev("DADOS_MONTADOS", "13:31:14"), ENV("13:31:15"),
-  ev("SEFAZ_REJEITADO", "13:31:16", { cStat: 209, xMotivo: "Rejeição: IE do emitente inválida" }, { status_anterior: "enviado", status_novo: "rejeitado" }),
-  ev("MANUTENCAO_FISCAL", "16:00:00", { motivo: "Corrigir a IE da empresa", usuario: { nome: "Marco Antunes" }, alteracoes: [{ campo: "Emitente › Inscrição Estadual", de: "123456789012", para: "110042490114" }] }),
-  ENV("16:01:00"),
-  ev("SEFAZ_AUTORIZADO", "16:01:02", { cStat: 100, xMotivo: "Autorizado o uso da NF-e", protocolo: "135260000000001" }, { status_anterior: "enviado", status_novo: "autorizado" }),
-];
-const NOTA = { id: "d1", modelo: 65, serie: 1, numero: 1, ambiente: "homologacao", status: "autorizado", chave: "3".repeat(44), protocolo: "135260000000001", cStat: 100, xMotivo: "Autorizado", criadoEm: "2026-11-20T13:31:12Z", dhAutorizacao: "2026-11-20T16:01:02Z", tpEmis: 1 };
+// ---------------------------------------------------------------------------
+// Estado e utilitários
+// ---------------------------------------------------------------------------
+let raizReact = null;
+let areaMontagem = null;
 
-function montar() {
-  const supabase = { rpc: vi.fn(async () => ({ data: { ok: true, eventos: EVENTOS }, error: null })) };
-  container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-  act(() => root.render(<DetalhesNotaFiscal nota={NOTA} supabase={supabase} tentativas={[]} onFechar={() => {}} />));
+afterEach(() => {
+  if (raizReact) {
+    act(() => raizReact.unmount());
+  }
+  areaMontagem?.remove();
+  raizReact = null;
+  areaMontagem = null;
+});
+
+const aguardar = (milissegundos = 30) =>
+  act(async () => {
+    await new Promise((resolver) => setTimeout(resolver, milissegundos));
+  });
+
+/** Primeiro elemento com o data-testid informado. */
+const porId = (identificador) => areaMontagem.querySelector(`[data-testid="${identificador}"]`);
+
+/** Todos os elementos com o data-testid informado. */
+const todosPorId = (identificador) => [...areaMontagem.querySelectorAll(`[data-testid="${identificador}"]`)];
+
+const clicarPorId = (identificador) =>
+  act(async () => {
+    porId(identificador).click();
+  });
+
+// ---------------------------------------------------------------------------
+// Massa de dados: um envio rejeitado, uma manutenção fiscal e um reenvio autorizado
+// ---------------------------------------------------------------------------
+let contadorDeEventos = 0;
+
+function criarEvento(tipo, horario, payload = {}, complemento = {}) {
+  contadorDeEventos += 1;
+  return {
+    id: `e${contadorDeEventos}`,
+    tipo,
+    criado_em: `2026-11-20T${horario}Z`,
+    payload,
+    status_anterior: null,
+    status_novo: null,
+    ...complemento,
+  };
 }
-const abrirHistorico = async () => { montar(); await esperar(); await act(async () => { q("aba-historico").click(); }); await esperar(); };
 
-describe("Detalhes e histórico: histórico por tentativa", () => {
-  it("duas abas: Detalhes (padrão) e Histórico com a contagem de envios", async () => {
-    montar(); await esperar();
-    expect(q("painel-detalhes")).toBeTruthy();
-    expect(q("painel-historico")).toBeNull();
-    expect(q("aba-historico").textContent).toBe("Histórico (2 envios)");
+const criarEnvioSefaz = (horario) =>
+  criarEvento('SEFAZ_ENVIADO', horario, { xMotivo: 'Enviando à SEFAZ' }, { status_anterior: 'reservado', status_novo: 'enviado' });
+
+const ALTERACAO_DA_MANUTENCAO = {
+  campo: 'Emitente › Inscrição Estadual',
+  de: '123456789012',
+  para: '110042490114',
+};
+
+const EVENTOS_DA_NOTA = [
+  criarEvento('RESERVADO', '13:31:12'),
+  criarEvento('DADOS_MONTADOS', '13:31:14'),
+  criarEnvioSefaz('13:31:15'),
+  criarEvento(
+    'SEFAZ_REJEITADO',
+    '13:31:16',
+    { cStat: 209, xMotivo: 'Rejeição: IE do emitente inválida' },
+    { status_anterior: 'enviado', status_novo: 'rejeitado' },
+  ),
+  criarEvento('MANUTENCAO_FISCAL', '16:00:00', {
+    motivo: 'Corrigir a IE da empresa',
+    usuario: { nome: 'Marco Antunes' },
+    alteracoes: [ALTERACAO_DA_MANUTENCAO],
+  }),
+  criarEnvioSefaz('16:01:00'),
+  criarEvento(
+    'SEFAZ_AUTORIZADO',
+    '16:01:02',
+    { cStat: 100, xMotivo: 'Autorizado o uso da NF-e', protocolo: '135260000000001' },
+    { status_anterior: 'enviado', status_novo: 'autorizado' },
+  ),
+];
+
+const NOTA_FISCAL = {
+  id: 'd1',
+  modelo: 65,
+  serie: 1,
+  numero: 1,
+  ambiente: 'homologacao',
+  status: 'autorizado',
+  chave: '3'.repeat(44),
+  protocolo: '135260000000001',
+  cStat: 100,
+  xMotivo: 'Autorizado',
+  criadoEm: '2026-11-20T13:31:12Z',
+  dhAutorizacao: '2026-11-20T16:01:02Z',
+  tpEmis: 1,
+};
+
+function montarTela() {
+  const clienteSupabase = {
+    rpc: vi.fn(async () => ({ data: { ok: true, eventos: EVENTOS_DA_NOTA }, error: null })),
+  };
+  areaMontagem = document.createElement('div');
+  document.body.appendChild(areaMontagem);
+  raizReact = createRoot(areaMontagem);
+  act(() =>
+    raizReact.render(
+      <DetalhesNotaFiscal nota={NOTA_FISCAL} supabase={clienteSupabase} tentativas={[]} onFechar={() => {}} />,
+    ),
+  );
+}
+
+/** Monta a tela e navega até a aba Histórico. */
+async function abrirAbaHistorico() {
+  montarTela();
+  await aguardar();
+  await clicarPorId('aba-historico');
+  await aguardar();
+}
+
+describe('Detalhes da nota fiscal: histórico organizado por tentativa de envio', () => {
+  it('tem duas abas, abre em Detalhes e a aba Histórico mostra quantos envios houve', async () => {
+    montarTela();
+    await aguardar();
+
+    expect(porId('painel-detalhes')).toBeTruthy();
+    expect(porId('painel-historico')).toBeNull();
+    expect(porId('aba-historico').textContent).toBe('Histórico (2 envios)');
   });
-  it("cada tentativa vira um cartão, a mais recente primeiro, com o resultado de cada uma", async () => {
-    await abrirHistorico();
-    const cartoes = qa("tentativa");
-    expect(cartoes.map((c) => [c.getAttribute("data-numero"), c.getAttribute("data-resultado")])).toEqual([["2", "autorizada"], ["1", "rejeitada"]]);
-    expect(cartoes[0].textContent).toContain("(mais recente)");
-    expect(cartoes[0].textContent).toContain("Autorizada pela SEFAZ");
-    expect(cartoes[0].textContent).toContain("protocolo 135260000000001");
-    expect(cartoes[1].textContent).toContain("Rejeitada pela SEFAZ (código 209)");
+
+  it('cada tentativa é um cartão, do envio mais recente para o mais antigo, com o resultado de cada um', async () => {
+    await abrirAbaHistorico();
+
+    const cartoesTentativa = todosPorId('tentativa');
+    expect(
+      cartoesTentativa.map((cartao) => [cartao.getAttribute('data-numero'), cartao.getAttribute('data-resultado')]),
+    ).toEqual([
+      ['2', 'autorizada'],
+      ['1', 'rejeitada'],
+    ]);
+    expect(cartoesTentativa[0].textContent).toContain('(mais recente)');
+    expect(cartoesTentativa[0].textContent).toContain('Autorizada pela SEFAZ');
+    expect(cartoesTentativa[0].textContent).toContain('protocolo 135260000000001');
+    expect(cartoesTentativa[1].textContent).toContain('Rejeitada pela SEFAZ (código 209)');
   });
-  it("rejeição mostra a causa provável e o que fazer; a autorizada não precisa", async () => {
-    await abrirHistorico();
-    const [aut, rej] = qa("tentativa");
-    expect(aut.querySelector('[data-testid="analise-tentativa"]')).toBeNull();
-    expect(rej.querySelector('[data-testid="analise-tentativa"]').textContent).toMatch(/Inscrição Estadual.*Dados da Empresa/);
-    expect(rej.textContent).toContain("Cliente");
+
+  it('a rejeição traz causa provável e orientação; a tentativa autorizada não precisa disso', async () => {
+    await abrirAbaHistorico();
+
+    const [tentativaAutorizada, tentativaRejeitada] = todosPorId('tentativa');
+    expect(tentativaAutorizada.querySelector('[data-testid="analise-tentativa"]')).toBeNull();
+    expect(tentativaRejeitada.querySelector('[data-testid="analise-tentativa"]').textContent).toMatch(
+      /Inscrição Estadual.*Dados da Empresa/,
+    );
+    expect(tentativaRejeitada.textContent).toContain('Cliente');
   });
-  it("a manutenção fiscal aparece ANTES da tentativa que a seguiu, com usuário, data, motivo e campos", async () => {
-    await abrirHistorico();
-    const preparo = qa("tentativa")[0].querySelector('[data-testid="preparo-tentativa"]').textContent;
-    expect(preparo).toContain("Manutenção fiscal");
-    expect(preparo).toContain("Marco Antunes");
-    expect(preparo).toContain("Corrigir a IE da empresa");
-    expect(preparo).toContain("“123456789012” → “110042490114”");
-    expect(qa("tentativa")[1].querySelector('[data-testid="preparo-tentativa"]').textContent).toContain("Número reservado");
+
+  it('a manutenção fiscal aparece ANTES da tentativa seguinte, com usuário, motivo e campos alterados', async () => {
+    await abrirAbaHistorico();
+
+    const [tentativaRecente, tentativaInicial] = todosPorId('tentativa');
+    const textoPreparo = tentativaRecente.querySelector('[data-testid="preparo-tentativa"]').textContent;
+    expect(textoPreparo).toContain('Manutenção fiscal');
+    expect(textoPreparo).toContain('Marco Antunes');
+    expect(textoPreparo).toContain('Corrigir a IE da empresa');
+    expect(textoPreparo).toContain('“123456789012” → “110042490114”');
+    expect(tentativaInicial.querySelector('[data-testid="preparo-tentativa"]').textContent).toContain(
+      'Número reservado',
+    );
   });
-  it("resumo no topo", async () => {
-    await abrirHistorico();
-    const r = q("historico-resumo").textContent;
-    expect(r).toContain("2 tentativa(s) de envio");
-    expect(r).toContain("1 rejeição(ões) da SEFAZ");
-    expect(r).toContain("1 manutenção(ões) fiscal(is)");
-    expect(r).toContain("Última: Tentativa 2: Autorizada pela SEFAZ");
+
+  it('o resumo no topo totaliza tentativas, rejeições, manutenções e a última situação', async () => {
+    await abrirAbaHistorico();
+
+    const textoResumo = porId('historico-resumo').textContent;
+    expect(textoResumo).toContain('2 tentativa(s) de envio');
+    expect(textoResumo).toContain('1 rejeição(ões) da SEFAZ');
+    expect(textoResumo).toContain('1 manutenção(ões) fiscal(is)');
+    expect(textoResumo).toContain('Última: Tentativa 2: Autorizada pela SEFAZ');
   });
-  it("filtros por tipo: só manutenções e só eventos do sistema", async () => {
-    await abrirHistorico();
-    await act(async () => { q("filtro-manutencoes").click(); });
-    expect(qa("tentativa")).toHaveLength(0);
-    expect(q("historico-manutencoes").textContent).toMatch(/Marco Antunes.*Corrigir a IE/);
-    await act(async () => { q("filtro-sistema").click(); });
-    expect(q("historico-sistema").textContent).toContain("Número reservado");
-    expect(q("historico-sistema").textContent).not.toContain("Marco Antunes");
-    await act(async () => { q("filtro-envios").click(); });
-    expect(qa("tentativa")).toHaveLength(2);
-    expect(qa("tentativa")[0].querySelector('[data-testid="preparo-tentativa"]')).toBeNull(); // "Envios" esconde o preparo
+
+  it('os filtros separam manutenções, eventos do sistema e envios', async () => {
+    await abrirAbaHistorico();
+
+    await clicarPorId('filtro-manutencoes');
+    expect(todosPorId('tentativa')).toHaveLength(0);
+    expect(porId('historico-manutencoes').textContent).toMatch(/Marco Antunes.*Corrigir a IE/);
+
+    await clicarPorId('filtro-sistema');
+    expect(porId('historico-sistema').textContent).toContain('Número reservado');
+    expect(porId('historico-sistema').textContent).not.toContain('Marco Antunes');
+
+    await clicarPorId('filtro-envios');
+    expect(todosPorId('tentativa')).toHaveLength(2);
+    // O filtro "Envios" oculta o que veio antes de cada tentativa.
+    expect(todosPorId('tentativa')[0].querySelector('[data-testid="preparo-tentativa"]')).toBeNull();
   });
-  it("detalhes técnicos (colapsados) trazem os campos de cada evento para o técnico", async () => {
-    await abrirHistorico();
-    const t = qa("tentativa")[1].querySelector('[data-testid="detalhes-tecnicos"]');
-    expect(t.hasAttribute("open")).toBe(false);
-    expect(t.textContent).toContain("Código SEFAZ (cStat)");
-    expect(t.textContent).toContain("enviado → rejeitado");
+
+  it('os detalhes técnicos vêm recolhidos e listam os campos de cada evento para o suporte', async () => {
+    await abrirAbaHistorico();
+
+    const blocoTecnico = todosPorId('tentativa')[1].querySelector('[data-testid="detalhes-tecnicos"]');
+    expect(blocoTecnico.hasAttribute('open')).toBe(false);
+    expect(blocoTecnico.textContent).toContain('Código SEFAZ (cStat)');
+    expect(blocoTecnico.textContent).toContain('enviado → rejeitado');
   });
 });

@@ -1,3 +1,4 @@
+// Impressão da nota fiscal: janela aberta no clique, várias impressoras e saída direta via QZ Tray.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { abrirJanelaDeImpressao, fecharJanelaDeImpressao, fecharJanelasDeImpressao, imprimirNotaFiscal } from "./imprimirNota.js";
 import { imprimirViaQz } from "./qzTray.js";
@@ -5,117 +6,152 @@ import { imprimirViaQz } from "./qzTray.js";
 vi.mock("./qzTray.js", () => ({ imprimirViaQz: vi.fn() }));
 beforeEach(() => { imprimirViaQz.mockReset(); });
 
-const janelaFalsa = () => { const j = { escritos: [], fechada: false, document: { write: (h) => j.escritos.push(h), open() {}, close() {} }, close: () => { j.fechada = true; } }; return j; };
-const DANFE = { numero: 7, serie: 1, chave: "3".repeat(44), urlChave: "https://x", dhEmi: "2026-11-20T15:00:00Z", qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger", endereco: "Rua A" },
-  itens: [], totais: { qtdItens: 0, vProd: 0, vNF: 0 }, pagamentos: [], troco: 0, consumidor: null };
+// ---------------------------------------------------------------- Dublês e dados de apoio
+// Janela de impressão falsa: guarda tudo que for escrito e registra o fechamento.
+function criarJanelaFalsa() {
+  const janela = {
+    escritos: [],
+    fechada: false,
+    document: { write: (html) => janela.escritos.push(html), open() {}, close() {} },
+    close: () => { janela.fechada = true; },
+  };
+  return janela;
+}
 
-describe("janela de impressão aberta no clique", () => {
-  it("abre a janela e mostra que a nota está sendo emitida", () => {
-    const j = janelaFalsa();
-    const r = abrirJanelaDeImpressao({ abrir: () => j });
-    expect(r).toBe(j);
-    expect(j.escritos.join("")).toContain("Emitindo a nota fiscal");
+const DANFE_VAZIO = {
+  numero: 7, serie: 1, chave: "3".repeat(44), urlChave: "https://x", dhEmi: "2026-11-20T15:00:00Z", qrCode: "https://qr",
+  emitente: { cnpj: "44422195000133", nome: "Burger", endereco: "Rua A" },
+  itens: [], totais: { qtdItens: 0, vProd: 0, vNF: 0 }, pagamentos: [], troco: 0, consumidor: null,
+};
+const QR_FALSO = { toDataURL: async () => "data:image/png;base64,AAAA" };
+const buscarNfce = async () => ({ ok: true, modelo: 65, danfe: DANFE_VAZIO });
+const buscarSemXml = async () => ({ ok: false, erro: "Sem XML." });
+const textoEscrito = (janela) => janela.escritos.join("");
+
+describe("janela de impressão aberta já no clique do operador", () => {
+  it("abre a janela exibindo que a nota está sendo emitida", () => {
+    const janela = criarJanelaFalsa();
+    const retorno = abrirJanelaDeImpressao({ abrir: () => janela });
+    expect(retorno).toBe(janela);
+    expect(textoEscrito(janela)).toContain("Emitindo a nota fiscal");
   });
-  it("pop-up bloqueado: devolve null (o operador usa o botão Imprimir ao final)", () => {
-    expect(abrirJanelaDeImpressao({ abrir: () => null })).toBeNull();
-    expect(abrirJanelaDeImpressao({ abrir: () => { throw new Error("bloqueado"); } })).toBeNull();
+
+  it("pop-up bloqueado devolve null (o operador usa o botão Imprimir no final)", () => {
+    const popupBloqueado = () => null;
+    const navegadorQueRecusa = () => { throw new Error("bloqueado"); };
+    expect(abrirJanelaDeImpressao({ abrir: popupBloqueado })).toBeNull();
+    expect(abrirJanelaDeImpressao({ abrir: navegadorQueRecusa })).toBeNull();
   });
-  it("fechar não quebra com janela nula ou já fechada", () => {
-    expect(() => fecharJanelaDeImpressao(null)).not.toThrow();
-    const j = janelaFalsa(); fecharJanelaDeImpressao(j);
-    expect(j.fechada).toBe(true);
+
+  it("fechar não quebra com janela nula nem com janela já fechada", () => {
+    const fecharSemJanela = () => fecharJanelaDeImpressao(null);
+    expect(fecharSemJanela).not.toThrow();
+    const janela = criarJanelaFalsa();
+    fecharJanelaDeImpressao(janela);
+    expect(janela.fechada).toBe(true);
   });
-  it("imprimir com a janela recebida: não abre outra e escreve o cupom que se imprime ao carregar", async () => {
-    const j = janelaFalsa();
-    const abrir = vi.fn();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janela: j, abrir, gerarQr: { toDataURL: async () => "data:image/png;base64,AAAA" }, buscar: async () => ({ ok: true, modelo: 65, danfe: DANFE }) });
-    expect(r.ok).toBe(true);
-    expect(abrir).not.toHaveBeenCalled();
-    expect(j.escritos.join("")).toContain("window.print()");
+
+  it("imprimir com a janela recebida não abre outra e escreve o cupom que imprime ao carregar", async () => {
+    const janela = criarJanelaFalsa();
+    const abrirOutra = vi.fn();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janela, abrir: abrirOutra, gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
+    expect(abrirOutra).not.toHaveBeenCalled();
+    expect(textoEscrito(janela)).toContain("window.print()");
   });
-  it("falha ao montar a nota: fecha a janela recebida e devolve o erro", async () => {
-    const j = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janela: j, buscar: async () => ({ ok: false, erro: "Sem XML." }) });
-    expect(r).toEqual({ ok: false, erro: "Sem XML." });
-    expect(j.fechada).toBe(true);
+
+  it("se a nota não puder ser montada, fecha a janela recebida e devolve o erro", async () => {
+    const janela = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janela, buscar: buscarSemXml });
+    expect(resultado).toEqual({ ok: false, erro: "Sem XML." });
+    expect(janela.fechada).toBe(true);
   });
-  it("fechar várias janelas de uma vez: aceita null/undefined sem quebrar", () => {
+
+  it("fechar várias janelas de uma vez aceita null e undefined sem quebrar", () => {
     expect(() => fecharJanelasDeImpressao(null)).not.toThrow();
     expect(() => fecharJanelasDeImpressao(undefined)).not.toThrow();
-    const a = janelaFalsa(); const b = janelaFalsa();
-    fecharJanelasDeImpressao([a, null, b]);
-    expect(a.fechada).toBe(true);
-    expect(b.fechada).toBe(true);
+    const primeira = criarJanelaFalsa();
+    const segunda = criarJanelaFalsa();
+    fecharJanelasDeImpressao([primeira, null, segunda]);
+    expect(primeira.fechada).toBe(true);
+    expect(segunda.fechada).toBe(true);
   });
-  it("várias impressoras marcadas: busca a nota UMA vez e escreve a MESMA cópia em cada janela recebida", async () => {
-    const a = janelaFalsa(); const b = janelaFalsa();
-    const buscar = vi.fn(async () => ({ ok: true, modelo: 65, danfe: DANFE }));
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janelas: [a, b], gerarQr: { toDataURL: async () => "data:image/png;base64,AAAA" }, buscar });
-    expect(r.ok).toBe(true);
+
+  it("com várias impressoras marcadas a nota é buscada UMA vez e a MESMA cópia é escrita em cada janela", async () => {
+    const primeira = criarJanelaFalsa();
+    const segunda = criarJanelaFalsa();
+    const buscar = vi.fn(buscarNfce);
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janelas: [primeira, segunda], gerarQr: QR_FALSO, buscar });
+    expect(resultado.ok).toBe(true);
     expect(buscar).toHaveBeenCalledTimes(1); // uma busca só, não uma por impressora
-    expect(a.escritos.join("")).toContain("window.print()");
-    expect(b.escritos.join("")).toContain("window.print()");
-    expect(a.fechada).toBe(false);
-    expect(b.fechada).toBe(false);
+    expect(textoEscrito(primeira)).toContain("window.print()");
+    expect(textoEscrito(segunda)).toContain("window.print()");
+    expect(primeira.fechada).toBe(false);
+    expect(segunda.fechada).toBe(false);
   });
-  it("várias impressoras, uma delas bloqueada pelo navegador (null na lista): imprime só nas que abriram", async () => {
-    const a = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janelas: [a, null], gerarQr: { toDataURL: async () => "data:image/png;base64,AAAA" }, buscar: async () => ({ ok: true, modelo: 65, danfe: DANFE }) });
-    expect(r.ok).toBe(true);
-    expect(a.escritos.join("")).toContain("window.print()");
+
+  it("com uma das janelas bloqueada pelo navegador (null na lista) imprime só nas que abriram", async () => {
+    const aberta = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janelas: [aberta, null], gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
+    expect(textoEscrito(aberta)).toContain("window.print()");
   });
-  it("falha ao montar a nota com várias janelas: fecha todas", async () => {
-    const a = janelaFalsa(); const b = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janelas: [a, b], buscar: async () => ({ ok: false, erro: "Sem XML." }) });
-    expect(r).toEqual({ ok: false, erro: "Sem XML." });
-    expect(a.fechada).toBe(true);
-    expect(b.fechada).toBe(true);
+
+  it("se a nota não puder ser montada, todas as janelas recebidas são fechadas", async () => {
+    const primeira = criarJanelaFalsa();
+    const segunda = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janelas: [primeira, segunda], buscar: buscarSemXml });
+    expect(resultado).toEqual({ ok: false, erro: "Sem XML." });
+    expect(primeira.fechada).toBe(true);
+    expect(segunda.fechada).toBe(true);
   });
 });
 
-describe("QZ Tray: sai direto na impressora pelo nome, sem passar pela janela", () => {
-  const buscarOk = async () => ({ ok: true, modelo: 65, danfe: DANFE });
-  const gerarQr = { toDataURL: async () => "data:image/png;base64,AAAA" };
-
-  it("QZ disponível: a janela aberta no clique nunca é escrita, só fechada", async () => {
+describe("QZ Tray: imprime direto na impressora pelo nome, sem passar pela janela", () => {
+  it("com QZ disponível a janela aberta no clique nunca recebe o cupom: só é fechada", async () => {
     imprimirViaQz.mockResolvedValue({ ok: true });
-    const j = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janela: j, impressorasQz: ["Caixa 01"], gerarQr, buscar: buscarOk });
-    expect(r.ok).toBe(true);
+    const janela = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janela, impressorasQz: ["Caixa 01"], gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
     expect(imprimirViaQz).toHaveBeenCalledTimes(1);
     expect(imprimirViaQz.mock.calls[0][0]).toBe("Caixa 01");
     expect(imprimirViaQz.mock.calls[0][2]).toEqual({ larguraMm: 80 }); // térmica, não A4
-    expect(j.escritos).toHaveLength(1); // só o "Preparando…" inicial — nunca o DANFE em si
-    expect(j.fechada).toBe(true);
+    expect(janela.escritos).toHaveLength(1); // só o "Preparando…" inicial — nunca o DANFE em si
+    expect(janela.fechada).toBe(true);
   });
-  it("NF-e via QZ: sem largura fixa (A4, tamanho padrão da impressora)", async () => {
+
+  it("NF-e via QZ não fixa largura (A4, tamanho padrão da impressora)", async () => {
     imprimirViaQz.mockResolvedValue({ ok: true });
-    const j = janelaFalsa();
-    await imprimirNotaFiscal({ documentoId: "d1", janela: j, impressorasQz: ["Caixa 01"], buscar: async () => ({ ok: true, modelo: 55, danfe: DANFE }) });
+    const janela = criarJanelaFalsa();
+    await imprimirNotaFiscal({ documentoId: "d1", janela, impressorasQz: ["Caixa 01"], buscar: async () => ({ ok: true, modelo: 55, danfe: DANFE_VAZIO }) });
     expect(imprimirViaQz.mock.calls[0][2]).toEqual({});
   });
-  it("QZ indisponível (não instalado nesta máquina): cai pro caminho de sempre, pela janela", async () => {
+
+  it("QZ indisponível (não instalado na máquina) volta ao caminho de sempre, pela janela", async () => {
     imprimirViaQz.mockResolvedValue({ ok: false, erro: "QZ_INDISPONIVEL" });
-    const j = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janela: j, impressorasQz: ["Caixa 01"], gerarQr, buscar: buscarOk });
-    expect(r.ok).toBe(true);
-    expect(j.escritos.join("")).toContain("window.print()"); // imprimiu pela janela mesmo assim
-    expect(j.fechada).toBe(false);
+    const janela = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janela, impressorasQz: ["Caixa 01"], gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
+    expect(textoEscrito(janela)).toContain("window.print()"); // imprimiu pela janela mesmo assim
+    expect(janela.fechada).toBe(false);
   });
-  it("duas impressoras, uma com QZ e outra só na janela (sem nome QZ): cada uma pelo seu caminho", async () => {
+
+  it("com duas impressoras, uma com nome QZ e outra só com janela, cada uma segue o seu caminho", async () => {
     imprimirViaQz.mockResolvedValue({ ok: true });
-    const comQz = janelaFalsa(); const soJanela = janelaFalsa();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", janelas: [comQz, soJanela], impressorasQz: ["Caixa 01", null], gerarQr, buscar: buscarOk });
-    expect(r.ok).toBe(true);
+    const janelaDaImpressoraQz = criarJanelaFalsa();
+    const janelaSemQz = criarJanelaFalsa();
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", janelas: [janelaDaImpressoraQz, janelaSemQz], impressorasQz: ["Caixa 01", null], gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
     expect(imprimirViaQz).toHaveBeenCalledTimes(1);
-    expect(comQz.fechada).toBe(true); // resolvida pelo QZ, nunca escrita
-    expect(soJanela.escritos.join("")).toContain("window.print()"); // essa saiu pela janela
+    expect(janelaDaImpressoraQz.fechada).toBe(true); // resolvida pelo QZ, nunca escrita
+    expect(textoEscrito(janelaSemQz)).toContain("window.print()"); // essa saiu pela janela
   });
-  it("sem janela nenhuma, só impressora QZ: não tenta abrir pop-up nenhum", async () => {
+
+  it("sem janela alguma e só com impressora QZ, nenhum pop-up é aberto", async () => {
     imprimirViaQz.mockResolvedValue({ ok: true });
     const abrir = vi.fn();
-    const r = await imprimirNotaFiscal({ documentoId: "d1", impressorasQz: ["Caixa 01"], abrir, gerarQr, buscar: buscarOk });
-    expect(r.ok).toBe(true);
+    const resultado = await imprimirNotaFiscal({ documentoId: "d1", impressorasQz: ["Caixa 01"], abrir, gerarQr: QR_FALSO, buscar: buscarNfce });
+    expect(resultado.ok).toBe(true);
     expect(abrir).not.toHaveBeenCalled();
   });
 });

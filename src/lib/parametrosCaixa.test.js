@@ -95,11 +95,13 @@ describe("conversa com o servidor", () => {
     expect(args).toMatchObject({ p_pedido_ids: ["P1"], p_motivo: "cortesia", p_caixa_id: 3, p_canal: "interno" });
     expect(Object.keys(args).some((k) => /total|subtotal|taxa_valor/.test(k))).toBe(false);
   });
-  it("conta dividida leva o nome de quem pagou e os produtos junto da parcela", async () => {
+  it("na conta dividida, cada parcela leva o nome de quem pagou e os produtos correspondentes", async () => {
     const sb = supabaseQue({ data: { ok: true }, error: null });
-    const itens = [{ pedidoId: "P1", nome: "Cerveja", preco: 10, qtd: 1, valor: 11 }];
-    await fecharContaNoServidor(sb, { pedidoIds: ["P1"], parcelas: [{ forma: "PIX", valor: 11, pagador: "Marco", itens }, { forma: "PIX", valor: 5, itens: [] }] });
-    expect(sb.rpc.mock.calls[0][1].p_parcelas).toEqual([{ forma: "PIX", valor: 11, pagador: "Marco", itens }, { forma: "PIX", valor: 5 }]);
+    const produtosDaParcela = [{ pedidoId: "P1", nome: "Cerveja", preco: 10, qtd: 1, valor: 11 }];
+    const parcelaComPagador = { forma: "PIX", valor: 11, pagador: "Marco", itens: produtosDaParcela };
+    const parcelaSemProdutos = { forma: "PIX", valor: 5, itens: [] };
+    await fecharContaNoServidor(sb, { pedidoIds: ["P1"], parcelas: [parcelaComPagador, parcelaSemProdutos] });
+    expect(sb.rpc.mock.calls[0][1].p_parcelas).toEqual([parcelaComPagador, { forma: "PIX", valor: 5 }]);
   });
   it("salvar devolve o que o servidor gravou", async () => {
     const sb = supabaseQue({ data: { definido: true }, error: null });

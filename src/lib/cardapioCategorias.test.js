@@ -1,121 +1,119 @@
-import { describe, it, expect } from "vitest";
+import { describe as grupo, it as caso, expect as esperar } from "vitest";
 import {
-  CATEGORIA_TODOS, slugify, agruparProdutosPorCategoria, montarListaCategorias,
-  escolherCategoriaAtiva, calcularDestinoScroll,
+  CATEGORIA_TODOS as TODOS, slugify as gerarSlug, agruparProdutosPorCategoria as agrupar, montarListaCategorias as montarLista,
+  escolherCategoriaAtiva as escolherAtiva, calcularDestinoScroll as destinoDoScroll,
 } from "./cardapioCategorias";
 
-describe("slugify", () => {
-  it("normaliza acentos, espaços e maiúsculas", () => {
-    expect(slugify("Hambúrgueres")).toBe("cat-hamburgueres");
-    expect(slugify("Combos & Promoções")).toBe("cat-combos-promocoes");
+grupo("slug da categoria", () => {
+  caso("remove acentos, troca espaços e põe em minúsculas", () => {
+    esperar(gerarSlug("Hambúrgueres")).toBe("cat-hamburgueres");
+    esperar(gerarSlug("Combos & Promoções")).toBe("cat-combos-promocoes");
   });
-  it("nunca fica vazio, mesmo sem nenhum caractere aproveitável", () => {
-    expect(slugify("")).toBe("cat-sem-nome");
-    expect(slugify("!!!")).toBe("cat-sem-nome");
-    expect(slugify(null)).toBe("cat-sem-nome");
+  caso("jamais resulta vazio, mesmo sem caracteres aproveitáveis", () => {
+    esperar(gerarSlug("")).toBe("cat-sem-nome");
+    esperar(gerarSlug("!!!")).toBe("cat-sem-nome");
+    esperar(gerarSlug(null)).toBe("cat-sem-nome");
   });
 });
 
-describe("agruparProdutosPorCategoria", () => {
-  const categorias = [
-    { id: 1, nome: "Hambúrgueres", ordem: 1 },
-    { id: 2, nome: "Bebidas", ordem: 2 },
+grupo("agrupamento de produtos por categoria", () => {
+  const CATEGORIAS_CADASTRADAS = [
+    { id: 1, nome: "Hambúrgueres", ordem: 1 }, { id: 2, nome: "Bebidas", ordem: 2 },
   ];
 
-  it("agrupa pelo vínculo real categoriaId (migration 068)", () => {
+  caso("usa o vínculo real categoriaId (migration 068)", () => {
     const produtos = [
       { name: "X-Tudo", categoriaId: 1, price: 20 },
       { name: "Coca-Cola", categoriaId: 2, price: 6 },
     ];
-    const grupos = agruparProdutosPorCategoria(produtos, categorias);
-    expect(grupos.map((g) => g.id)).toEqual(["1", "2"]);
-    expect(grupos[0].nome).toBe("Hambúrgueres");
-    expect(grupos[0].produtos).toHaveLength(1);
+    const resultado = agrupar(produtos, CATEGORIAS_CADASTRADAS);
+    esperar(resultado.map((grupoItem) => grupoItem.id)).toEqual(["1", "2"]);
+    esperar(resultado[0].nome).toBe("Hambúrgueres");
+    esperar(resultado[0].produtos).toHaveLength(1);
   });
 
-  it("produto sem categoria cai em 'Outros', sem quebrar a navegação", () => {
+  caso("produto sem categoria vai para 'Outros' e a navegação segue funcionando", () => {
     const produtos = [{ name: "Item avulso", categoriaId: null, category: "", price: 10 }];
-    const grupos = agruparProdutosPorCategoria(produtos, categorias);
-    expect(grupos).toHaveLength(1);
-    expect(grupos[0].nome).toBe("Outros");
-    expect(grupos[0].id).toBe("cat-outros");
+    const resultado = agrupar(produtos, CATEGORIAS_CADASTRADAS);
+    esperar(resultado).toHaveLength(1);
+    esperar(resultado[0].nome).toBe("Outros");
+    esperar(resultado[0].id).toBe("cat-outros");
   });
 
-  it("carregamento assíncrono: sem produtos/categorias ainda, devolve lista vazia (sem quebrar)", () => {
-    expect(agruparProdutosPorCategoria([], [])).toEqual([]);
-    expect(agruparProdutosPorCategoria(undefined, undefined)).toEqual([]);
+  caso("durante o carregamento assíncrono, sem dados, a lista é vazia e nada quebra", () => {
+    esperar(agrupar([], [])).toEqual([]);
+    esperar(agrupar(undefined, undefined)).toEqual([]);
   });
 
-  it("nomes com acentos/espaços/caracteres especiais que colidem no slug continuam com IDs únicos no DOM", () => {
+  caso("nomes que colidem no slug mantêm ids únicos no DOM", () => {
     const produtos = [
       { name: "A", category: "Promoções!", categoriaId: null },
       { name: "B", category: "Promoções?", categoriaId: null },
     ];
-    const grupos = agruparProdutosPorCategoria(produtos, []);
-    // "Promoções!" e "Promoções?" são categorias de texto livre DIFERENTES,
-    // mas normalizam pro MESMO slug — precisam continuar sendo grupos
-    // separados, com ids únicos (senão vira `key`/`id` duplicado no DOM).
-    expect(grupos).toHaveLength(2);
-    const ids = grupos.map((g) => g.id);
-    expect(new Set(ids).size).toBe(2);
+    const resultado = agrupar(produtos, []);
+    // "Promoções!" e "Promoções?" são textos livres DIFERENTES que viram o
+    // MESMO slug: seguem como grupos separados, com ids distintos (do
+    // contrário haveria `key`/`id` repetido no DOM).
+    esperar(resultado).toHaveLength(2);
+    const identificadores = resultado.map((grupoItem) => grupoItem.id);
+    esperar(new Set(identificadores).size).toBe(2);
   });
 
-  it("respeita a ordem de exibição das categorias e, dentro do grupo, dos produtos", () => {
+  caso("segue a ordem de exibição das categorias e, dentro de cada grupo, a dos produtos", () => {
     const produtos = [
-      { name: "Zebra", categoriaId: 2, price: 1 },
-      { name: "Água", categoriaId: 2, price: 1 },
+      { name: "Zebra", categoriaId: 2, price: 1 }, { name: "Água", categoriaId: 2, price: 1 },
       { name: "X-Salada", categoriaId: 1, price: 1 },
     ];
-    const grupos = agruparProdutosPorCategoria(produtos, categorias);
-    expect(grupos.map((g) => g.nome)).toEqual(["Hambúrgueres", "Bebidas"]); // ordem 1 antes de ordem 2
-    expect(grupos[1].produtos.map((p) => p.name)).toEqual(["Água", "Zebra"]); // alfabético dentro do grupo
+    const resultado = agrupar(produtos, CATEGORIAS_CADASTRADAS);
+    esperar(resultado.map((grupoItem) => grupoItem.nome)).toEqual(["Hambúrgueres", "Bebidas"]); // ordem 1 vem antes da 2
+    esperar(resultado[1].produtos.map((p) => p.name)).toEqual(["Água", "Zebra"]); // alfabética dentro do grupo
   });
 
-  it("categoria excluída/sem correspondência (categoriaId órfão) não quebra — cai no nome salvo no produto", () => {
+  caso("categoriaId órfão (categoria excluída) não quebra e usa o nome gravado no produto", () => {
     const produtos = [{ name: "Combo antigo", categoriaId: 999, category: "Combos", price: 30 }];
-    const grupos = agruparProdutosPorCategoria(produtos, categorias);
-    expect(grupos).toHaveLength(1);
-    expect(grupos[0].nome).toBe("Combos");
-    expect(grupos[0].id).toBe("999");
+    const resultado = agrupar(produtos, CATEGORIAS_CADASTRADAS);
+    esperar(resultado).toHaveLength(1);
+    esperar(resultado[0].nome).toBe("Combos");
+    esperar(resultado[0].id).toBe("999");
   });
 });
 
-describe("montarListaCategorias", () => {
-  it("sempre começa com 'Todos'", () => {
-    const cats = montarListaCategorias([{ id: "1", nome: "Hambúrgueres" }]);
-    expect(cats[0]).toEqual({ id: CATEGORIA_TODOS, nome: "Todos" });
-    expect(cats).toHaveLength(2);
+grupo("lista de categorias do menu", () => {
+  caso("a primeira opção é sempre 'Todos'", () => {
+    const lista = montarLista([{ id: "1", nome: "Hambúrgueres" }]);
+    esperar(lista[0]).toEqual({ id: TODOS, nome: "Todos" });
+    esperar(lista).toHaveLength(2);
   });
-  it("sem grupos ainda (carregando) → só 'Todos'", () => {
-    expect(montarListaCategorias([])).toEqual([{ id: CATEGORIA_TODOS, nome: "Todos" }]);
-  });
-});
-
-describe("escolherCategoriaAtiva", () => {
-  const grupos = [{ id: "1", nome: "A" }, { id: "2", nome: "B" }, { id: "3", nome: "C" }];
-
-  it("ao abrir a tela / sem nenhuma seção na faixa (topo da página) → Todos", () => {
-    expect(escolherCategoriaAtiva(grupos, new Set())).toBe(CATEGORIA_TODOS);
-  });
-
-  it("uma seção cruzando a faixa → essa categoria fica ativa (scroll manual)", () => {
-    expect(escolherCategoriaAtiva(grupos, new Set(["2"]))).toBe("2");
-  });
-
-  it("mais de uma seção na faixa ao mesmo tempo → vence a que vem primeiro no cardápio", () => {
-    expect(escolherCategoriaAtiva(grupos, new Set(["3", "1"]))).toBe("1");
+  caso("enquanto carrega (sem grupos), só 'Todos'", () => {
+    esperar(montarLista([])).toEqual([{ id: TODOS, nome: "Todos" }]);
   });
 });
 
-describe("calcularDestinoScroll", () => {
-  it("compensa a altura do cabeçalho e da barra fixa ao clicar numa categoria", () => {
-    // Seção a 500px do topo do viewport, container já rolado 100px, 130px de offset fixo.
-    expect(calcularDestinoScroll({ rectTop: 500, scrollAtual: 100, stickyOffset: 130 })).toBe(470);
+grupo("categoria ativa durante a rolagem", () => {
+  const GRUPOS_DA_PAGINA = [{ id: "1", nome: "A" }, { id: "2", nome: "B" }, { id: "3", nome: "C" }];
+
+  caso("no topo, sem nenhuma seção na faixa, vale 'Todos'", () => {
+    esperar(escolherAtiva(GRUPOS_DA_PAGINA, new Set())).toBe(TODOS);
   });
-  it("nunca devolve destino negativo", () => {
-    expect(calcularDestinoScroll({ rectTop: 10, scrollAtual: 0, stickyOffset: 130 })).toBe(0);
+
+  caso("uma seção cruzando a faixa torna aquela categoria ativa (rolagem manual)", () => {
+    esperar(escolherAtiva(GRUPOS_DA_PAGINA, new Set(["2"]))).toBe("2");
   });
-  it("'Todos' (stickyOffset 0) rola exatamente até o topo do sentinela", () => {
-    expect(calcularDestinoScroll({ rectTop: 800, scrollAtual: 800, stickyOffset: 0 })).toBe(1600);
+
+  caso("com várias seções na faixa, ganha a primeira do cardápio", () => {
+    esperar(escolherAtiva(GRUPOS_DA_PAGINA, new Set(["3", "1"]))).toBe("1");
+  });
+});
+
+grupo("destino da rolagem ao clicar numa categoria", () => {
+  caso("desconta a altura do cabeçalho e da barra fixa", () => {
+    // Seção a 500px do topo do viewport, container já rolado 100px, 130px de deslocamento fixo.
+    esperar(destinoDoScroll({ rectTop: 500, scrollAtual: 100, stickyOffset: 130 })).toBe(470);
+  });
+  caso("nunca fica negativo", () => {
+    esperar(destinoDoScroll({ rectTop: 10, scrollAtual: 0, stickyOffset: 130 })).toBe(0);
+  });
+  caso("em 'Todos' (deslocamento 0) rola exatamente até o topo do sentinela", () => {
+    esperar(destinoDoScroll({ rectTop: 800, scrollAtual: 800, stickyOffset: 0 })).toBe(1600);
   });
 });

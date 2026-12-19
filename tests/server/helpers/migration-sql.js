@@ -3,11 +3,11 @@
 // sentinelas do guard. Sem DB, sem rede.
 import crypto from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-export const MIGRATIONS_DIR = resolve(root, "supabase/migrations");
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+export const MIGRATIONS_DIR = path.resolve(root, "supabase/migrations");
 export const RUNTIME_MIGRATION = "162_db_release_runtime_hardening.sql";
 export const PROBE_UPDATE_MIGRATION = "164_db_release_write_coverage_probe.sql";
 export const PROD_EXACT_V2_MIGRATION = "166_pub_criar_pedido_v2_prod_exact.sql";
@@ -22,7 +22,7 @@ export function listMigrations() {
 }
 
 export function readMigration(name) {
-  return lf(readFileSync(resolve(MIGRATIONS_DIR, name), "utf8"));
+  return lf(readFileSync(path.resolve(MIGRATIONS_DIR, name), "utf8"));
 }
 
 // Remove comentários de linha e de bloco (sem tocar literais — suficiente p/ análise estática).

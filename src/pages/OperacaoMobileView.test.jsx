@@ -194,16 +194,20 @@ const CentralDaCozinha = preguicoso(() => import("../pages/CentralDaCozinha"));
 const CentralDoBar = preguicoso(() => import("../pages/CentralDoBar"));
 const OperationalCentral = preguicoso(() => import("../pages/OperationalCentral"));
 function formatarDuracaoMin(mins) {
-  const m = Math.max(0, Math.round(Number(mins) || 0));
-  if (m < 60) return `${m}min`;
-  const h = Math.floor(m / 60), mm = m % 60;
+  const minutosTotais = Math.max(0, Math.round(Number(mins) || 0));
+  if (minutosTotais < 60) return `${minutosTotais}min`;
+  const h = Math.floor(minutosTotais / 60), mm = minutosTotais % 60;
   // Espaçamento elegante entre hora e minuto ("50h 25min"); minutos zerados
   // somem ("2h") para uma leitura mais limpa/gourmet.
   return mm === 0 ? `${h}h` : `${h}h ${mm}min`;
 }
 
 function orderTotal(order) {
-  return order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  let acumulado = 0;
+  for (const linha of order.items) {
+    acumulado += linha.price * linha.quantity;
+  }
+  return acumulado;
 }
 function OperacaoMobileView({ fiscalVendaPdv = null, orders = [], updateOrderStatus, marcarEntregue, confirmarRetirada = async () => {}, marcarSetorPronto = async () => {}, baixarComandas, products = [], setores = [], formasPagamento = [], lojaInfo, perms = { pedidos: true, cozinha: true, bar: true, caixa: true, total: true }, usuarioNome = "", tabInicial = null, onTabChange = null, onFechar = null, cancelarPedido, podeCancelarPedido = false, fidCaixa = null, clientes = [], currentUser = null, operadorCaixaAtual = null, empresasConvenio = [], impressoras = [] }) {
   // Módulos liberados para este usuário (ordem fixa)

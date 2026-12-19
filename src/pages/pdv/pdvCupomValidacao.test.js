@@ -1,118 +1,96 @@
-import { describe, expect, it } from "vitest";
-import {
-  classificarMotivoCupom,
-  dentroDoHorarioCupom,
-  legendaCupom,
-  validarCupomLocal,
-} from "./pdvCupomValidacao";
+// Validação local de cupom de desconto no PDV: prazo, saldo, consumo mínimo, canal, horário e legenda.
+import { it, describe, expect } from "vitest";
+import { validarCupomLocal, classificarMotivoCupom, legendaCupom, dentroDoHorarioCupom } from "./pdvCupomValidacao";
 
-describe("pdvCupomValidacao", () => {
-  // Cupom de 10% válido o ano todo, 3 usos no total, 1 já usado, mínimo de R$ 50.
-  const cupomBase = {
-    id: 1,
-    codigo: "PRIME10",
-    ativo: true,
-    tipo: "percentual",
-    valor: 10,
-    minimoCompra: 50,
-    quantidadeTotal: 3,
-    quantidadeUsada: 1,
-    inicioEm: "2026-01-01T00:00:00",
-    fimEm: "2026-12-31T23:59:59",
-    canal: "ambos",
-    horaInicio: "",
-    horaFim: "",
+describe("validação local de cupom", () => {
+  // Cupom PRIME10: 10% o ano todo, 3 usos no total (1 já usado) e consumo mínimo de R$ 50.
+  const CUPOM_PRIME10 = {
+    id: 1, codigo: "PRIME10", ativo: true,
+    tipo: "percentual", valor: 10, minimoCompra: 50,
+    quantidadeTotal: 3, quantidadeUsada: 1,
+    inicioEm: "2026-01-01T00:00:00", fimEm: "2026-12-31T23:59:59",
+    canal: "ambos", horaInicio: "", horaFim: "",
   };
   const MEIO_DIA = new Date("2026-08-06T12:00:00");
 
-  /** Valida o código PRIME10 numa conta de R$ 100 ao meio-dia; `cupom` e `conta` ajustam o cenário. */
-  function validar({ cupom = {}, conta = {} } = {}) {
-    return validarCupomLocal({
-      cupons: [{ ...cupomBase, ...cupom }],
-      codigo: "PRIME10",
-      valorConta: 100,
-      agora: MEIO_DIA,
-      ...conta,
-    });
+  /** Valida o código PRIME10 em uma conta de R$ 100 ao meio-dia; `cupom` e `conta` ajustam o cenário. */
+  function validarNoCenario({ cupom = {}, conta = {} } = {}) {
+    const contaPadrao = { codigo: "PRIME10", valorConta: 100, agora: MEIO_DIA };
+    return validarCupomLocal({ cupons: [{ ...CUPOM_PRIME10, ...cupom }], ...contaPadrao, ...conta });
   }
 
-  it("aceita cupom válido, dentro do prazo e com saldo", () => {
-    const resultado = validarCupomLocal({
-      cupons: [cupomBase],
-      codigo: "prime10",
-      valorConta: 100,
-      agora: MEIO_DIA,
-    });
+  it("aceita o cupom válido, dentro do prazo e com saldo de usos", () => {
+    const resposta = validarCupomLocal({ cupons: [CUPOM_PRIME10], codigo: "prime10", valorConta: 100, agora: MEIO_DIA });
 
-    expect(resultado.ok).toBe(true);
-    expect(resultado.status).toBe("valido");
-    expect(resultado.desconto).toBe(10);
-    expect(resultado.restantes).toBe(2);
+    expect(resposta.ok).toBe(true);
+    expect(resposta.status).toBe("valido");
+    expect(resposta.desconto).toBe(10);
+    expect(resposta.restantes).toBe(2);
   });
 
-  it("rejeita um código que não existe", () => {
-    const resultado = validarCupomLocal({ cupons: [cupomBase], codigo: "XYZ", valorConta: 100 });
+  it("recusa um código inexistente", () => {
+    const resposta = validarCupomLocal({ cupons: [CUPOM_PRIME10], codigo: "XYZ", valorConta: 100 });
 
-    expect(resultado.ok).toBe(false);
-    expect(resultado.status).toBe("nao_encontrado");
+    expect(resposta.ok).toBe(false);
+    expect(resposta.status).toBe("nao_encontrado");
   });
 
   it.each([
     ["fora do prazo", { conta: { agora: new Date("2027-01-02T00:00:00") } }, "expirado"],
     ["com a quantidade esgotada", { cupom: { quantidadeUsada: 3 } }, "esgotado"],
     ["abaixo do consumo mínimo", { conta: { valorConta: 20 } }, "minimo"],
-  ])("rejeita o cupom %s", (_motivo, cenario, statusEsperado) => {
-    expect(validar(cenario).status).toBe(statusEsperado);
+  ])("recusa o cupom %s", (_motivo, cenario, statusEsperado) => {
+    expect(validarNoCenario(cenario).status).toBe(statusEsperado);
   });
 
   it("aceita a conta que atinge exatamente o consumo mínimo", () => {
-    const resultado = validar({ conta: { valorConta: 50 } });
+    const resposta = validarNoCenario({ conta: { valorConta: 50 } });
 
-    expect(resultado.ok).toBe(true);
-    expect(resultado.status).toBe("valido");
-    expect(resultado.desconto).toBe(5);
+    expect(resposta.ok).toBe(true);
+    expect(resposta.status).toBe("valido");
+    expect(resposta.desconto).toBe(5);
   });
 
   describe("canal da conta", () => {
-    it("rejeita conta externa em cupom só interno", () => {
-      const resultado = validar({ cupom: { canal: "interno" }, conta: { canalConta: "externo" } });
+    it("conta externa não usa cupom exclusivo do consumo interno", () => {
+      const resposta = validarNoCenario({ cupom: { canal: "interno" }, conta: { canalConta: "externo" } });
 
-      expect(resultado.ok).toBe(false);
-      expect(resultado.status).toBe("canal");
-      expect(resultado.motivo).toMatch(/interno/i);
+      expect(resposta.ok).toBe(false);
+      expect(resposta.status).toBe("canal");
+      expect(resposta.motivo).toMatch(/interno/i);
     });
 
-    it("rejeita conta interna em cupom só externo", () => {
-      const resultado = validar({ cupom: { canal: "externo" }, conta: { canalConta: "interno" } });
+    it("conta interna não usa cupom exclusivo do delivery", () => {
+      const resposta = validarNoCenario({ cupom: { canal: "externo" }, conta: { canalConta: "interno" } });
 
-      expect(resultado.status).toBe("canal");
-      expect(resultado.motivo).toMatch(/externo|delivery/i);
+      expect(resposta.status).toBe("canal");
+      expect(resposta.motivo).toMatch(/externo|delivery/i);
     });
   });
 
   describe("horário permitido do cupom", () => {
-    const almoco = { horaInicio: "11:00", horaFim: "14:00" };
+    const CUPOM_DE_ALMOCO = { horaInicio: "11:00", horaFim: "14:00" };
 
-    it("rejeita fora do horário e cita a janela na mensagem", () => {
-      const resultado = validar({ cupom: almoco, conta: { agora: new Date("2026-08-06T16:30:00") } });
+    it("fora do horário a recusa cita a janela permitida", () => {
+      const resposta = validarNoCenario({ cupom: CUPOM_DE_ALMOCO, conta: { agora: new Date("2026-08-06T16:30:00") } });
 
-      expect(resultado.status).toBe("horario");
-      expect(resultado.motivo).toMatch(/11:00|14:00/);
+      expect(resposta.status).toBe("horario");
+      expect(resposta.motivo).toMatch(/11:00|14:00/);
     });
 
-    it("aceita dentro do horário", () => {
-      const resultado = validar({ cupom: almoco, conta: { agora: new Date("2026-08-06T12:30:00") } });
+    it("dentro do horário o cupom é aceito", () => {
+      const resposta = validarNoCenario({ cupom: CUPOM_DE_ALMOCO, conta: { agora: new Date("2026-08-06T12:30:00") } });
 
-      expect(resultado.ok).toBe(true);
+      expect(resposta.ok).toBe(true);
     });
 
     it.each([
       ["às 23:15, dentro da janela noturna", "2026-08-06T23:15:00", true],
       ["às 10:00, fora da janela noturna", "2026-08-06T10:00:00", false],
-    ])("a janela 22:00–02:00 cobre a virada do dia: %s", (_quando, instante, dentro) => {
-      const noturno = { horaInicio: "22:00", horaFim: "02:00", agora: new Date(instante) };
+    ])("a janela de 22:00 a 02:00 atravessa a virada do dia: %s", (_quando, instante, esperado) => {
+      const janelaNoturna = { horaInicio: "22:00", horaFim: "02:00", agora: new Date(instante) };
 
-      expect(dentroDoHorarioCupom(noturno)).toBe(dentro);
+      expect(dentroDoHorarioCupom(janelaNoturna)).toBe(esperado);
     });
   });
 
@@ -122,11 +100,11 @@ describe("pdvCupomValidacao", () => {
     ["Cupom não encontrado.", "nao_encontrado"],
     ["Este cupom é válido apenas para consumo interno (mesa).", "canal"],
     ["Cupom fora do horário permitido (11:00 às 14:00).", "horario"],
-  ])("classifica a mensagem do banco %j como %s", (mensagem, status) => {
+  ])("a mensagem do banco %j é classificada como %s", (mensagem, status) => {
     expect(classificarMotivoCupom(mensagem)).toBe(status);
   });
 
-  it("monta a legenda do cupom válido com o desconto e os usos restantes", () => {
+  it("a legenda do cupom válido mostra o desconto e os usos restantes", () => {
     const legenda = legendaCupom("valido", { desconto: 13.06, restantes: 2 });
 
     expect(legenda.tom).toBe("ok");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { it, expect, describe } from "vitest";
 import {
   SEGREDOS_PROIBIDOS,
   arquivosDaMigracao,
@@ -10,134 +10,133 @@ import {
   proibir,
 } from "./testeMigracaoSql.js";
 
-// Sentinela estrutural da migration 142: a função app_assert_business_write_allowed
-// (cerca de manutenção sobre escritas de negócio) lida direto do SQL real —
-// assinatura, snapshot único, matriz de fases, ordem de decisão, erro e ACL.
-const { bruto: sql, limpo: sqlLimpo } = lerMigracao("142_maintenance_write_assert.sql");
-const migration140 = lerMigracao("140_maintenance_state.sql").bruto;
-const migration141 = lerMigracao("141_maintenance_operations.sql").bruto;
+// Guarda estrutural da migration 142: a função app_assert_business_write_allowed
+// (cerca de manutenção sobre as escritas de negócio). O teste lê o SQL real e
+// confere assinatura, leitura única do estado, matriz de fases, ordem das
+// decisões, contrato de erro e permissões.
 
-const FUNCAO = "app_assert_business_write_allowed";
-const ASSINATURA_ACL = `public\\.${FUNCAO}\\(uuid,\\s*text\\)`;
+const ARQUIVO_142 = "142_maintenance_write_assert.sql";
+const { bruto: sql, limpo: sqlLimpo } = lerMigracao(ARQUIVO_142);
+const textoMigration140 = lerMigracao("140_maintenance_state.sql").bruto;
+const textoMigration141 = lerMigracao("141_maintenance_operations.sql").bruto;
 
-const FASES_VALIDAS = [
-  "NORMAL",
-  "NOTICE",
-  "FENCING",
-  "DRAINING",
-  "QUIESCENT",
-  "RELEASING",
-  "SMOKE",
-  "RECOVERING",
-  "ABORTING",
-  "FAILED",
-  "CANCELED",
+const NOME_FUNCAO = "app_assert_business_write_allowed";
+// Forma escapada da assinatura para os padrões de ACL.
+const ASSINATURA_ESCAPADA = `public\\.${NOME_FUNCAO}\\(uuid,\\s*text\\)`;
+
+const TODAS_AS_FASES = [
+  "NORMAL", "NOTICE", "FENCING", "DRAINING", "QUIESCENT", "RELEASING", "SMOKE", "RECOVERING",
+  "ABORTING", "FAILED", "CANCELED",
 ];
-const FASES_LIBERADAS = ["NORMAL", "NOTICE", "CANCELED"];
-const FASES_BLOQUEADAS = [
-  "FENCING",
-  "DRAINING",
-  "QUIESCENT",
-  "RELEASING",
-  "SMOKE",
-  "RECOVERING",
-  "ABORTING",
-  "FAILED",
+const FASES_QUE_LIBERAM_ESCRITA = ["NORMAL", "NOTICE", "CANCELED"];
+const FASES_QUE_BLOQUEIAM_ESCRITA = [
+  "FENCING", "DRAINING", "QUIESCENT", "RELEASING", "SMOKE", "RECOVERING", "ABORTING", "FAILED",
 ];
 
 const PAPEIS_SEM_EXECUTE = ["public", "anon", "authenticated", "service_role"];
 
-// Corpo entre `as $$` e `$$;` da função.
-function extrairCorpo(texto) {
-  const achou = texto.match(
-    new RegExp(`create function public\\.${FUNCAO}[\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;`, "i"),
+// --- helpers de leitura do SQL ---
+
+/** Corpo da função: o que fica entre `as $$` e `$$;`. */
+function corpoDaFuncao(texto) {
+  const trecho = texto.match(
+    new RegExp(`create function public\\.${NOME_FUNCAO}[\\s\\S]*?as \\$\\$([\\s\\S]*?)\\$\\$;`, "i"),
   );
-  expect(achou, "corpo da função 142 não encontrado").toBeTruthy();
-  return achou[1];
+  expect(trecho, "corpo da função 142 não encontrado").toBeTruthy();
+  return trecho[1];
 }
 
-// Todas as comparações `v_phase [not] in ( ... )`, na ordem em que aparecem.
-function listasDeFase(corpo) {
-  return [...corpo.matchAll(/v_phase\s+(not\s+)?in\s*\(([^)]*)\)/gi)].map((achou) => ({
-    negated: Boolean(achou[1]),
-    phases: [...achou[2].matchAll(/'([^']+)'/g)].map((valor) => valor[1]),
+/** Cada comparação `v_phase [not] in (...)` do corpo, na ordem em que aparece. */
+function comparacoesDeFase(corpoSql) {
+  return [...corpoSql.matchAll(/v_phase\s+(not\s+)?in\s*\(([^)]*)\)/gi)].map((trecho) => ({
+    negated: Boolean(trecho[1]),
+    phases: [...trecho[2].matchAll(/'([^']+)'/g)].map((valor) => valor[1]),
   }));
 }
 
-const corpo = extrairCorpo(sqlLimpo);
+/** Do `create function` até o `as $$` (cabeçalho com assinatura e atributos). */
+function cabecalhoDaFuncao() {
+  const trecho = sqlLimpo.match(
+    new RegExp(`create function public\\.${NOME_FUNCAO}[\\s\\S]*?as \\$\\$`, "i"),
+  );
+  expect(trecho, "cabeçalho da função não encontrado").toBeTruthy();
+  return trecho[0];
+}
 
-describe("migration 142 — existência e transação", () => {
-  it("arquivo existe, é legível e é a única 142", () => {
-    expect(sql.length).toBeGreaterThan(0);
-    expect(arquivosDaMigracao(142)).toEqual(["142_maintenance_write_assert.sql"]);
+/** Padrão que verifica `has_function_privilege` de um papel nos postchecks. */
+function padraoChecagemDePrivilegio(papel) {
+  return new RegExp(
+    `has_function_privilege\\('${papel}',\\s*'public\\.${NOME_FUNCAO}\\(uuid,\\s*text\\)',\\s*'execute'\\)`,
+  );
+}
+
+const corpo = corpoDaFuncao(sqlLimpo);
+
+describe("migration 142: arquivo e transação", () => {
+  it("o arquivo existe, tem conteúdo e é a única migration 142", () => {
+    expect(sql.length)
+      .toBeGreaterThan(0);
+    expect(arquivosDaMigracao(142)).toEqual([ARQUIVO_142]);
   });
 
-  it("é transacional e o COMMIT é o último statement", () => {
+  it("roda em transação e termina com COMMIT", () => {
     conferirTransacao(sql, sqlLimpo);
   });
 });
 
-describe("migration 142 — 140/141 intactas", () => {
+describe("migration 142: migrations 140 e 141 seguem intactas", () => {
   it.each([
-    ["140", migration140, /create table public\.app_maintenance_state/i],
-    ["141", migration141, /create table public\.app_maintenance_operations/i],
-  ])("o arquivo da migration %s não conhece a função", (_numero, texto, criacao) => {
-    exigir(texto, [criacao]);
-    proibir(texto, [new RegExp(FUNCAO, "i")]);
+    ["140", textoMigration140, /create table public\.app_maintenance_state/i],
+    ["141", textoMigration141, /create table public\.app_maintenance_operations/i],
+  ])("o texto da migration %s não menciona a função", (_numero, texto, criacaoEsperada) => {
+    exigir(texto, [criacaoEsperada]);
+    proibir(texto, [new RegExp(NOME_FUNCAO, "i")]);
   });
 
-  it("precheck exige 140 e 141 e bloqueia função já existente", () => {
+  it("o precheck exige 140 e 141 e barra função já existente", () => {
     exigir(sql, [/precheck 142/i]);
     exigirAntes(
       sql,
       ["precheck", /precheck 142/i],
-      ["create function", new RegExp(`create function public\\.${FUNCAO}`, "i")],
+      ["create function", new RegExp(`create function public\\.${NOME_FUNCAO}`, "i")],
     );
     exigir(sqlLimpo, [
       /app_maintenance_state não existe/i,
       /app_maintenance_operations não existe/i,
-      new RegExp(`${FUNCAO} já existe`, "i"),
+      new RegExp(`${NOME_FUNCAO} já existe`, "i"),
     ]);
   });
 });
 
-describe("migration 142 — assinatura da função", () => {
-  const cabecalho = () => {
-    const achou = sqlLimpo.match(
-      new RegExp(`create function public\\.${FUNCAO}[\\s\\S]*?as \\$\\$`, "i"),
-    );
-    expect(achou, "cabeçalho da função não encontrado").toBeTruthy();
-    return achou[0];
-  };
-
-  it("cria a função com assinatura exata, sem CREATE OR REPLACE", () => {
+describe("migration 142: assinatura da função", () => {
+  it("é criada com a assinatura exata e sem CREATE OR REPLACE", () => {
     exigir(sqlLimpo, [
       new RegExp(
-        `create function public\\.${FUNCAO}\\s*\\(\\s*p_operation_id uuid default null\\s*,\\s*p_expected_operation_type text default null\\s*\\)`,
+        `create function public\\.${NOME_FUNCAO}\\s*\\(\\s*p_operation_id uuid default null\\s*,\\s*p_expected_operation_type text default null\\s*\\)`,
         "i",
       ),
     ]);
     proibir(sqlLimpo, [/create\s+or\s+replace/i]);
   });
 
-  it("RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER search_path=public", () => {
-    const topo = cabecalho();
-    exigir(topo, [
+  it("retorna void, plpgsql, VOLATILE, SECURITY DEFINER e search_path=public", () => {
+    const cabecalho = cabecalhoDaFuncao();
+    exigir(cabecalho, [
       /returns void/i,
       /language plpgsql/i,
       /\bvolatile\b/i,
       /security definer/i,
       /set search_path\s*=\s*public/i,
     ]);
-    proibir(topo, [/returns boolean/i]);
+    proibir(cabecalho, [/returns boolean/i]);
   });
 
-  it("não adiciona parâmetros fora do contrato", () => {
-    const achou = sqlLimpo.match(
-      new RegExp(`create function public\\.${FUNCAO}\\s*\\(([\\s\\S]*?)\\)\\s*returns void`, "i"),
+  it("só tem os dois parâmetros do contrato", () => {
+    const trecho = sqlLimpo.match(
+      new RegExp(`create function public\\.${NOME_FUNCAO}\\s*\\(([\\s\\S]*?)\\)\\s*returns void`, "i"),
     );
-    expect(achou, "lista de parâmetros não encontrada").toBeTruthy();
-    const parametros = achou[1];
+    expect(trecho, "lista de parâmetros não encontrada").toBeTruthy();
+    const parametros = trecho[1];
     exigir(parametros, [/p_operation_id uuid default null/i, /p_expected_operation_type text default null/i]);
     proibir(parametros, [
       /p_phase\b/i,
@@ -150,8 +149,8 @@ describe("migration 142 — assinatura da função", () => {
   });
 });
 
-describe("migration 142 — snapshot único", () => {
-  it("lê state e operation num único SELECT com LEFT JOIN e INTO STRICT", () => {
+describe("migration 142: leitura única do estado", () => {
+  it("estado e operação vêm de um só SELECT (LEFT JOIN + INTO STRICT)", () => {
     expect(corpo.match(/\bselect\b/gi) || []).toHaveLength(1);
     exigir(corpo, [
       /into\s+strict/i,
@@ -161,24 +160,21 @@ describe("migration 142 — snapshot único", () => {
     ]);
   });
 
-  it("projeta colunas qualificadas de state e operation no mesmo statement", () => {
-    exigir(
-      corpo,
-      [
-        "s.phase",
-        "s.epoch",
-        "s.fence_effective_at",
-        "o.id",
-        "o.operation_type",
-        "o.status",
-        "o.maintenance_epoch",
-        "o.started_at",
-        "o.expires_at",
-      ],
-    );
+  it("as colunas do estado e da operação são qualificadas no mesmo comando", () => {
+    exigir(corpo, [
+      "s.phase",
+      "s.epoch",
+      "s.fence_effective_at",
+      "o.id",
+      "o.operation_type",
+      "o.status",
+      "o.maintenance_epoch",
+      "o.started_at",
+      "o.expires_at",
+    ]);
   });
 
-  it("converte NO_DATA_FOUND e TOO_MANY_ROWS no erro canônico", () => {
+  it("NO_DATA_FOUND e TOO_MANY_ROWS viram o erro canônico", () => {
     exigir(corpo, [/when no_data_found or too_many_rows/i]);
     const tratador = corpo.match(/when no_data_found or too_many_rows then([\s\S]*?)end;/i);
     expect(tratador, "handler de STRICT não encontrado").toBeTruthy();
@@ -186,19 +182,19 @@ describe("migration 142 — snapshot único", () => {
   });
 });
 
-describe("migration 142 — matriz de fases", () => {
-  it("declara 11 fases válidas, 3 liberadas e 8 bloqueadas", () => {
-    expect(FASES_VALIDAS).toHaveLength(11);
-    expect(FASES_LIBERADAS).toHaveLength(3);
-    expect(FASES_BLOQUEADAS).toHaveLength(8);
-    expect(listasDeFase(corpo)).toEqual([
-      { negated: true, phases: FASES_VALIDAS },
-      { negated: false, phases: FASES_LIBERADAS },
-      { negated: true, phases: FASES_BLOQUEADAS },
+describe("migration 142: matriz de fases", () => {
+  it("11 fases válidas: 3 liberam a escrita e 8 bloqueiam", () => {
+    expect(TODAS_AS_FASES).toHaveLength(11);
+    expect(FASES_QUE_LIBERAM_ESCRITA).toHaveLength(3);
+    expect(FASES_QUE_BLOQUEIAM_ESCRITA).toHaveLength(8);
+    expect(comparacoesDeFase(corpo)).toEqual([
+      { negated: true, phases: TODAS_AS_FASES },
+      { negated: false, phases: FASES_QUE_LIBERAM_ESCRITA },
+      { negated: true, phases: FASES_QUE_BLOQUEIAM_ESCRITA },
     ]);
   });
 
-  it("não compara fase lexicalmente", () => {
+  it("nunca compara fases por ordem alfabética", () => {
     proibir(corpo, [
       /v_phase\s*[<>]=?/,
       /s\.phase\s*[<>]=?/,
@@ -208,41 +204,41 @@ describe("migration 142 — matriz de fases", () => {
   });
 });
 
-describe("migration 142 — ordem de decisão", () => {
-  it("snapshot, integridade, liberação, fence, grandfather da transação e da operação, erro", () => {
-    const pos = (padrao) => corpo.search(padrao);
-    const strict = pos(/into\s+strict/i);
-    const integridade = pos(/v_phase not in/i);
-    const liberacao = pos(/v_phase in \(/i);
-    const epochDoFence = pos(/v_epoch\s*<\s*1/i);
-    const dataDoFence = pos(/v_fence_effective_at is null/i);
-    const grandfatherTx = pos(/transaction_timestamp\s*\(\s*\)\s*<\s*v_fence_effective_at/i);
-    const grandfatherOp = pos(/v_op_epoch\s*=\s*v_epoch\s*-\s*1/i);
+describe("migration 142: ordem das decisões", () => {
+  it("leitura, integridade, liberação, cerca, exceção da transação, exceção da operação e erro", () => {
+    const posicao = (padrao) => corpo.search(padrao);
+    const leitura = posicao(/into\s+strict/i);
+    const integridade = posicao(/v_phase not in/i);
+    const liberacao = posicao(/v_phase in \(/i);
+    const epochDaCerca = posicao(/v_epoch\s*<\s*1/i);
+    const dataDaCerca = posicao(/v_fence_effective_at is null/i);
+    const excecaoDaTransacao = posicao(/transaction_timestamp\s*\(\s*\)\s*<\s*v_fence_effective_at/i);
+    const excecaoDaOperacao = posicao(/v_op_epoch\s*=\s*v_epoch\s*-\s*1/i);
 
-    expect(strict).toBeGreaterThan(-1);
-    expect(integridade).toBeGreaterThan(strict);
+    expect(leitura).toBeGreaterThan(-1);
+    expect(integridade).toBeGreaterThan(leitura);
     expect(liberacao).toBeGreaterThan(integridade);
-    expect(epochDoFence).toBeGreaterThan(liberacao);
-    expect(dataDoFence).toBeGreaterThan(liberacao);
-    expect(grandfatherTx).toBeGreaterThan(epochDoFence);
-    expect(grandfatherOp).toBeGreaterThan(grandfatherTx);
+    expect(epochDaCerca).toBeGreaterThan(liberacao);
+    expect(dataDaCerca).toBeGreaterThan(liberacao);
+    expect(excecaoDaTransacao).toBeGreaterThan(epochDaCerca);
+    expect(excecaoDaOperacao).toBeGreaterThan(excecaoDaTransacao);
     expect((corpo.match(/raise exception/gi) || []).length).toBeGreaterThanOrEqual(4);
-    expect(corpo.lastIndexOf("raise exception")).toBeGreaterThan(grandfatherOp);
+    expect(corpo.lastIndexOf("raise exception")).toBeGreaterThan(excecaoDaOperacao);
   });
 });
 
-describe("migration 142 — grandfathers e regras de operação", () => {
-  it("compara transaction_timestamp < fence, sem statement_timestamp nem now", () => {
+describe("migration 142: exceções (grandfather) e regras da operação", () => {
+  it("compara transaction_timestamp < cerca, sem statement_timestamp nem now()", () => {
     exigir(corpo, [/transaction_timestamp\s*\(\s*\)\s*<\s*v_fence_effective_at/i]);
     proibir(corpo, [/transaction_timestamp\s*\(\s*\)\s*<=/, /statement_timestamp\s*\(/i, /\bnow\s*\(/i]);
   });
 
-  it("usa clock_timestamp somente para expires_at", () => {
+  it("clock_timestamp aparece só para conferir expires_at", () => {
     expect(corpo.match(/clock_timestamp\s*\(\s*\)/gi) || []).toHaveLength(1);
     exigir(corpo, [/v_op_expires_at\s*>\s*clock_timestamp\s*\(\s*\)/i]);
   });
 
-  it("exige IN_FLIGHT, tipo, epoch N-1 e started_at antes do fence", () => {
+  it("a operação precisa estar IN_FLIGHT, ter o tipo esperado, epoch N-1 e início antes da cerca", () => {
     exigir(corpo, [
       /p_operation_id is not null/i,
       /p_expected_operation_type is not null/i,
@@ -254,13 +250,13 @@ describe("migration 142 — grandfathers e regras de operação", () => {
     ]);
   });
 
-  it("não consulta operation_key nem exige heartbeat", () => {
+  it("não usa operation_key nem exige heartbeat", () => {
     proibir(corpo, [/operation_key/i, /heartbeat/i]);
   });
 });
 
-describe("migration 142 — contrato de erro", () => {
-  it("expõe P0001, mensagem canônica, MAINTENANCE_FENCE_ACTIVE e nenhum HINT", () => {
+describe("migration 142: contrato de erro", () => {
+  it("responde P0001 com a mensagem canônica e MAINTENANCE_FENCE_ACTIVE, sem HINT", () => {
     exigir(corpo, [
       /errcode\s*=\s*'P0001'/i,
       "Manutenção em andamento. Novas operações estão temporariamente pausadas.",
@@ -269,8 +265,8 @@ describe("migration 142 — contrato de erro", () => {
     proibir(corpo, [/\bhint\s*=/i]);
   });
 
-  it("todo RAISE EXCEPTION usa P0001 e DETAIL v_err_detail, sem HINT", () => {
-    const raises = [...corpo.matchAll(/raise exception[\s\S]*?;/gi)].map((achou) => achou[0]);
+  it("cada RAISE EXCEPTION usa P0001 e DETAIL v_err_detail, sem HINT", () => {
+    const raises = [...corpo.matchAll(/raise exception[\s\S]*?;/gi)].map((trecho) => trecho[0]);
     expect(raises.length).toBeGreaterThanOrEqual(4);
     for (const raise of raises) {
       exigir(raise, [/errcode\s*=\s*'P0001'/i, /detail\s*=\s*v_err_detail/i]);
@@ -279,23 +275,23 @@ describe("migration 142 — contrato de erro", () => {
   });
 });
 
-describe("migration 142 — segurança e isolamento", () => {
-  it.each(PAPEIS_SEM_EXECUTE)("faz REVOKE ALL da função de %s", (papel) => {
-    exigir(sqlLimpo, [new RegExp(`revoke all on function ${ASSINATURA_ACL} from ${papel}`, "i")]);
+describe("migration 142: segurança e isolamento", () => {
+  it.each(PAPEIS_SEM_EXECUTE)("REVOKE ALL da função para %s", (papel) => {
+    exigir(sqlLimpo, [new RegExp(`revoke all on function ${ASSINATURA_ESCAPADA} from ${papel}`, "i")]);
   });
 
-  it("não concede EXECUTE e não cria GRANT algum", () => {
+  it("nenhum GRANT é criado (nem EXECUTE)", () => {
     expect(comandosSql(sqlLimpo, "grant")).toEqual([]);
     proibir(sqlLimpo, [/grant\s+execute/i]);
   });
 
-  it("define owner postgres", () => {
+  it("o dono da função é postgres", () => {
     exigir(sqlLimpo, [
-      new RegExp(`alter function ${ASSINATURA_ACL} owner to postgres`, "i"),
+      new RegExp(`alter function ${ASSINATURA_ESCAPADA} owner to postgres`, "i"),
     ]);
   });
 
-  it("não cria trigger, policy, nem DML de infra", () => {
+  it("sem trigger, policy nem DML de infraestrutura", () => {
     proibir(sqlLimpo, [
       /create\s+trigger/i,
       /create\s+policy/i,
@@ -308,32 +304,29 @@ describe("migration 142 — segurança e isolamento", () => {
     ]);
   });
 
-  it("não toca tabelas de negócio nem notifica o PostgREST", () => {
+  it("não toca tabelas de negócio nem avisa o PostgREST", () => {
     proibir(sqlLimpo, [
-      "tab_pedidos",
-      "tab_caixas",
-      "tab_impressoras",
-      "tab_impressoes_cozinha",
+      "tab_pedidos", "tab_caixas", "tab_impressoras", "tab_impressoes_cozinha",
       /notify pgrst/i,
     ]);
   });
 });
 
-describe("migration 142 — postchecks fail-closed", () => {
-  it("possui postcheck 142 antes do COMMIT e não executa a função", () => {
+describe("migration 142: verificações finais que abortam a transação", () => {
+  it("o postcheck 142 vem antes do COMMIT e a função não é executada", () => {
     exigir(sql, [/postcheck 142/i]);
-    const posPostcheck = sql.search(/postcheck 142/i);
-    const posCommit = sql.search(/^\s*commit\s*;/im);
-    expect(posCommit).toBeGreaterThan(posPostcheck);
+    const posicaoPostcheck = sql.search(/postcheck 142/i);
+    const posicaoCommit = sql.search(/^\s*commit\s*;/im);
+    expect(posicaoCommit).toBeGreaterThan(posicaoPostcheck);
     proibir(sqlLimpo, [
-      new RegExp(`perform\\s+public\\.${FUNCAO}`, "i"),
-      new RegExp(`select\\s+public\\.${FUNCAO}`, "i"),
+      new RegExp(`perform\\s+public\\.${NOME_FUNCAO}`, "i"),
+      new RegExp(`select\\s+public\\.${NOME_FUNCAO}`, "i"),
     ]);
   });
 
-  it("valida assinatura, defaults, void, volatile, security definer, owner e search_path", () => {
+  it("confere assinatura, defaults, retorno void, volatile, security definer, dono e search_path", () => {
     exigir(sqlLimpo, [
-      new RegExp(`to_regprocedure\\('public\\.${FUNCAO}\\(uuid,\\s*text\\)'\\)`),
+      new RegExp(`to_regprocedure\\('public\\.${NOME_FUNCAO}\\(uuid,\\s*text\\)'\\)`),
       /p\.pronargs/,
       /p\.pronargdefaults/,
       /p\.provolatile/,
@@ -350,12 +343,12 @@ describe("migration 142 — postchecks fail-closed", () => {
     ]);
   });
 
-  it("nega EXECUTE de PUBLIC, anon, authenticated e service_role", () => {
-    const tem = (papel) =>
-      new RegExp(
-        `has_function_privilege\\('${papel}',\\s*'public\\.${FUNCAO}\\(uuid,\\s*text\\)',\\s*'execute'\\)`,
-      );
-    exigir(sqlLimpo, [tem("anon"), tem("authenticated"), tem("service_role")]);
+  it("confirma que PUBLIC, anon, authenticated e service_role não têm EXECUTE", () => {
+    exigir(sqlLimpo, [
+      padraoChecagemDePrivilegio("anon"),
+      padraoChecagemDePrivilegio("authenticated"),
+      padraoChecagemDePrivilegio("service_role"),
+    ]);
     proibir(sqlLimpo, [/has_function_privilege\(\s*'public'/]);
     exigir(sqlLimpo, ["aclexplode(", /grantee = 0/]);
     exigir(sql, [
@@ -367,8 +360,8 @@ describe("migration 142 — postchecks fail-closed", () => {
   });
 });
 
-describe("migration 142 — proibições de escopo", () => {
-  it("não contém token ou segredo hardcoded", () => {
+describe("migration 142: fora do escopo", () => {
+  it("não traz token nem segredo escrito no arquivo", () => {
     proibir(sql, SEGREDOS_PROIBIDOS);
   });
 });

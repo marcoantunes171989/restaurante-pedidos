@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from "vitest";
 
 import {
   appendReleaseEvent,
@@ -17,19 +19,19 @@ import {
 
 const SUPABASE_URL = "https://zzixvyspwszewhxzusot.supabase.co";
 // JWT legado fake (role=service_role), usado como SUPABASE_SERVICE_ROLE_KEY.
-const SERVICE_ROLE =
+const CHAVE_SERVICE_ROLE =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" +
   ".eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtbW9jay10ZXN0ZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo5OTk5OTk5OTk5fQ" +
   ".assinatura-fake-de-teste-nao-real";
 
 const RELEASE_ID = "33333333-3333-4333-8333-333333333333";
 const OPERATOR_ID = "44444444-4444-4444-8444-444444444444";
-const SHA_MAIN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const SHA_HML = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const COMMIT_MAIN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const COMMIT_HML = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
-function jsonResponse(status, payload, ok = status >= 200 && status < 300) {
-  const raw = JSON.stringify(payload);
-  return { ok, status, json: async () => payload, text: async () => raw };
+function respostaJson(status, payload, ok = status >= 200 && status < 300) {
+  const textoBruto = JSON.stringify(payload);
+  return { ok, status, json: async () => payload, text: async () => textoBruto };
 }
 
 // Mock genérico o bastante para os filtros PostgREST usados pelo
@@ -40,31 +42,31 @@ function mockFetchCapture() {
 
   const fn = vi.fn(async (url, options = {}) => {
     const target = String(url);
-    const method = String(options.method || "GET").toUpperCase();
+    const verbo = String(options.method || "GET").toUpperCase();
 
     if (target.includes("/rest/v1/app_release_events")) {
-      if (method === "POST") {
-        const body = JSON.parse(options.body);
-        eventRows.push(body);
-        return jsonResponse(201, [body]);
+      if (verbo === "POST") {
+        const corpoEnviado = JSON.parse(options.body);
+        eventRows.push(corpoEnviado);
+        return respostaJson(201, [corpoEnviado]);
       }
-      return jsonResponse(200, eventRows);
+      return respostaJson(200, eventRows);
     }
 
     if (target.includes("/rest/v1/app_release_runs")) {
-      if (method === "POST") {
-        const body = JSON.parse(options.body);
+      if (verbo === "POST") {
+        const corpoEnviado = JSON.parse(options.body);
         const now = new Date().toISOString();
-        const row = { created_at: now, updated_at: now, ...body };
+        const row = { created_at: now, updated_at: now, ...corpoEnviado };
         runsRows.set(row.id, row);
-        return jsonResponse(201, [row]);
+        return respostaJson(201, [row]);
       }
-      if (method === "PATCH") {
+      if (verbo === "PATCH") {
         const parsed = new URL(target);
         const idFilter = parsed.searchParams.get("id");
         const statusFilter = parsed.searchParams.get("status");
         const updatedAtFilter = parsed.searchParams.get("updated_at");
-        const body = JSON.parse(options.body);
+        const corpoEnviado = JSON.parse(options.body);
         const matched = [...runsRows.values()].filter((row) => {
           if (idFilter && String(row.id) !== idFilter.slice(3)) return false;
           if (statusFilter) {
@@ -77,17 +79,17 @@ function mockFetchCapture() {
           if (updatedAtFilter && String(row.updated_at) !== updatedAtFilter.slice(3)) return false;
           return true;
         });
-        const updated = matched.map((row) => {
-          const next = { ...row, ...body, updated_at: body.updated_at || new Date().toISOString() };
-          runsRows.set(row.id, next);
-          return next;
+        const atualizadas = matched.map((row) => {
+          const nova = { ...row, ...corpoEnviado, updated_at: corpoEnviado.updated_at || new Date().toISOString() };
+          runsRows.set(row.id, nova);
+          return nova;
         });
-        return jsonResponse(200, updated);
+        return respostaJson(200, atualizadas);
       }
-      return jsonResponse(200, [...runsRows.values()]);
+      return respostaJson(200, [...runsRows.values()]);
     }
 
-    throw new Error(`fetch inesperado no teste: ${target}`);
+    throw new Error(`chamada fetch não prevista neste teste: ${target}`);
   });
 
   fn.runsRows = runsRows;
@@ -97,7 +99,7 @@ function mockFetchCapture() {
 
 beforeEach(() => {
   process.env.SUPABASE_URL = SUPABASE_URL;
-  process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_ROLE;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_SERVICE_ROLE;
 });
 
 afterEach(() => {
@@ -115,8 +117,8 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
       id: RELEASE_ID,
       mode: "immediate",
       status: "REQUESTED",
-      baseSha: SHA_MAIN,
-      targetSha: SHA_HML,
+      baseSha: COMMIT_MAIN,
+      targetSha: COMMIT_HML,
       requestedByUserId: OPERATOR_ID,
       requestedByEmail: "operador@teste.com",
     });
@@ -141,8 +143,8 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
       id: RELEASE_ID,
       mode: "scheduled",
       status: "SCHEDULED",
-      baseSha: SHA_MAIN,
-      targetSha: SHA_HML,
+      baseSha: COMMIT_MAIN,
+      targetSha: COMMIT_HML,
       scheduledAt: new Date(Date.now() + 120_000).toISOString(),
     });
 
@@ -161,7 +163,7 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
     const now = new Date().toISOString();
     fetchMock.runsRows.set(RELEASE_ID, {
       id: RELEASE_ID, mode: "scheduled", status: "SCHEDULED",
-      base_sha: SHA_MAIN, target_sha: SHA_HML, updated_at: now, created_at: now,
+      base_sha: COMMIT_MAIN, target_sha: COMMIT_HML, updated_at: now, created_at: now,
     });
 
     const result = await claimReleaseForValidation({ id: RELEASE_ID, status: "SCHEDULED", updated_at: now });
@@ -182,7 +184,7 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
     const staleUpdatedAt = new Date(Date.now() - 5 * 60_000).toISOString();
     fetchMock.runsRows.set(RELEASE_ID, {
       id: RELEASE_ID, mode: "scheduled", status: "VALIDATING",
-      base_sha: SHA_MAIN, target_sha: SHA_HML, updated_at: staleUpdatedAt, created_at: staleUpdatedAt,
+      base_sha: COMMIT_MAIN, target_sha: COMMIT_HML, updated_at: staleUpdatedAt, created_at: staleUpdatedAt,
     });
 
     const result = await claimReleaseForValidation({
@@ -209,7 +211,7 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
       const now = new Date().toISOString();
       fetchMock.runsRows.set(RELEASE_ID, {
         id: RELEASE_ID, mode: "immediate", status: "DISPATCHED",
-        base_sha: SHA_MAIN, target_sha: SHA_HML, updated_at: now, created_at: now,
+        base_sha: COMMIT_MAIN, target_sha: COMMIT_HML, updated_at: now, created_at: now,
       });
 
       const result = await transitionRelease(RELEASE_ID, {
@@ -236,7 +238,7 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
     const now = new Date().toISOString();
     fetchMock.runsRows.set(RELEASE_ID, {
       id: RELEASE_ID, mode: "immediate", status: "SUCCEEDED",
-      base_sha: SHA_MAIN, target_sha: SHA_HML, updated_at: now, created_at: now,
+      base_sha: COMMIT_MAIN, target_sha: COMMIT_HML, updated_at: now, created_at: now,
     });
 
     const result = await transitionRelease(RELEASE_ID, {
@@ -255,7 +257,7 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
     const now = new Date().toISOString();
     fetchMock.runsRows.set(RELEASE_ID, {
       id: RELEASE_ID, mode: "immediate", status: "DISPATCHED",
-      base_sha: SHA_MAIN, target_sha: SHA_HML, updated_at: now, created_at: now,
+      base_sha: COMMIT_MAIN, target_sha: COMMIT_HML, updated_at: now, created_at: now,
     });
 
     const result = await transitionRelease(RELEASE_ID, {
@@ -302,14 +304,14 @@ describe("release-store — timeline de eventos (app_release_events)", () => {
       eventType: "RELEASE_DISPATCHED",
       statusTo: "DISPATCHED",
       source: "api",
-      metadata: { baseShaOriginal: SHA_MAIN, baseShaValidatedAtDispatch: SHA_HML },
+      metadata: { baseShaOriginal: COMMIT_MAIN, baseShaValidatedAtDispatch: COMMIT_HML },
     });
 
     expect(fetchMock.eventRows).toHaveLength(2);
     expect(fetchMock.eventRows[0].metadata).toBeNull();
     expect(fetchMock.eventRows[1].metadata).toEqual({
-      baseShaOriginal: SHA_MAIN,
-      baseShaValidatedAtDispatch: SHA_HML,
+      baseShaOriginal: COMMIT_MAIN,
+      baseShaValidatedAtDispatch: COMMIT_HML,
     });
   });
 

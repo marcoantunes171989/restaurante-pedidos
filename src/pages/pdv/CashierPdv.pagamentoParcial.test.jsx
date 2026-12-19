@@ -2,212 +2,237 @@
 // Pagamento parcial (migration 324): parte da mesa paga e vai embora, o resto continua consumindo.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-window.matchMedia = window.matchMedia || ((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+window.matchMedia = window.matchMedia || ((consulta) => ({ matches: true, media: consulta, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
 globalThis.ResizeObserver = globalThis.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
 globalThis.IntersectionObserver = globalThis.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
 vi.setConfig({ testTimeout: 60000 });
 
-let root, el;
-afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; });
+// ---------------------------------------------------------------- Montagem da tela
+let raiz = null;
+let contenedor = null;
+afterEach(() => {
+  if (raiz) act(() => raiz.unmount());
+  contenedor?.remove();
+  raiz = null;
+  contenedor = null;
+});
 
-const AGORA = new Date().toISOString();
-const ORDERS = [{ id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, items: [
-  { productId: 1, name: "Porção de fritas", price: 30, quantity: 1 },
-  { productId: 2, name: "Cerveja", price: 10, quantity: 4 },
-] }];
-const FORMAS = [{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }, { id: 2, nome: "PIX", tipo: "pix", active: true }];
+const INSTANTE = new Date().toISOString();
+const PEDIDOS_DA_MESA_01 = [{
+  id: "P1", lojaId: 9, table: "Mesa 01", command: "C-P1", status: "delivered", paymentStatus: "open", createdAtISO: INSTANTE, updatedAtISO: INSTANTE,
+  items: [
+    { productId: 1, name: "Porção de fritas", price: 30, quantity: 1 },
+    { productId: 2, name: "Cerveja", price: 10, quantity: 4 },
+  ],
+}];
+const FORMAS_DE_PAGAMENTO = [{ id: 1, nome: "Dinheiro", tipo: "dinheiro", active: true }, { id: 2, nome: "PIX", tipo: "pix", active: true }];
 
-/** Banco de mentira: só as funções do pagamento parcial. */
-function banco() {
-  const gravados = [];
+/** Banco de mentira: responde só às funções do pagamento parcial e registra cada chamada. */
+function criarBancoFalso() {
+  const pagamentosGravados = [];
   const chamadas = [];
   return {
-    gravados,
+    gravados: pagamentosGravados,
     chamadas,
-    rpc: async (nome, a) => {
-      chamadas.push([nome, a]);
-      if (nome === "app_conta_parciais") return { data: [...gravados], error: null };
+    rpc: async (nome, argumentos) => {
+      chamadas.push([nome, argumentos]);
+      if (nome === "app_conta_parciais") return { data: [...pagamentosGravados], error: null };
       if (nome === "app_conta_receber_parcial") {
-        const p = { id: gravados.length + 1, pedidoIds: a.p_pedido_ids, forma: a.p_forma, valor: a.p_valor, itens: a.p_itens, pagador: a.p_pagador, criadoEm: AGORA };
-        gravados.push(p);
-        return { data: p, error: null };
+        const pagamento = {
+          id: pagamentosGravados.length + 1, pedidoIds: argumentos.p_pedido_ids, forma: argumentos.p_forma, valor: argumentos.p_valor,
+          itens: argumentos.p_itens, pagador: argumentos.p_pagador, criadoEm: INSTANTE,
+        };
+        pagamentosGravados.push(pagamento);
+        return { data: pagamento, error: null };
       }
       return { data: null, error: { code: "PGRST202", message: "could not find the function" } };
     },
   };
 }
+const BANCO_SEM_MIGRATION_324 = { rpc: async () => ({ data: null, error: { code: "PGRST202", message: "could not find the function" } }) };
 
-const espera = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
-const q = (id) => el.querySelector(`[data-testid="${id}"]`);
-const clicar = async (alvo) => { await act(async () => { alvo.click(); }); await espera(); };
-const botao = (rotulo) => el.querySelector(`[aria-label="${rotulo}"]`);
-const porTexto = (raiz, txt) => [...raiz.querySelectorAll("button")].find((b) => b.textContent.trim() === txt);
+const aguardarTela = () => act(async () => { await new Promise((resolver) => setTimeout(resolver, 40)); });
+const porTestId = (id) => contenedor.querySelector(`[data-testid="${id}"]`);
+const clicar = async (alvo) => { await act(async () => { alvo.click(); }); await aguardarTela(); };
+const botaoPorRotulo = (rotulo) => contenedor.querySelector(`[aria-label="${rotulo}"]`);
+const botaoComTextoExato = (dentroDe, texto) => [...dentroDe.querySelectorAll("button")].find((botao) => botao.textContent.trim() === texto);
+const botaoQueContem = (texto) => [...contenedor.querySelectorAll("button")].find((botao) => botao.textContent.includes(texto));
+const chamadaDoPagamentoParcial = (banco) => banco.chamadas.find(([nome]) => nome === "app_conta_receber_parcial");
 
-async function montar(supabase, extra = {}) {
+async function montarCaixa(supabase, propriedades = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
-  el = document.createElement("div"); document.body.appendChild(el);
-  root = createRoot(el);
-  await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={FORMAS} lojaInfo={{ id: 9, nome: "Burger Station" }}
-    currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} supabase={supabase} {...extra} />));
-  await espera();
+  contenedor = document.createElement("div");
+  document.body.appendChild(contenedor);
+  raiz = createRoot(contenedor);
+  await act(async () => raiz.render(
+    <CashierPdv
+      orders={PEDIDOS_DA_MESA_01} formasPagamento={FORMAS_DE_PAGAMENTO} lojaInfo={{ id: 9, nome: "Burger Station" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} supabase={supabase}
+      {...propriedades}
+    />,
+  ));
+  await aguardarTela();
 }
-const abrirMesa = () => clicar([...el.querySelectorAll('[data-testid="lista-unica-card"]')][0]);
+const abrirMesa = () => clicar([...contenedor.querySelectorAll('[data-testid="lista-unica-card"]')][0]);
+
+// Digita o nome de quem vai pagar na tela de dividir a conta.
+async function digitarNomeDoPagador(nome) {
+  const campo = porTestId("dividir-nome-pagador");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(campo, nome);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
 
 describe("PDV: pagamento parcial com a mesa aberta", () => {
   it("paga meia porção e 2 cervejas, mostra o que ficou em aberto e mantém a mesa", async () => {
-    const db = banco();
-    await montar(db);
+    const banco = criarBancoFalso();
+    await montarCaixa(banco);
     await abrirMesa();
-    await clicar(q("btn-pagamento-parcial"));
-    await clicar(botao("Meia Porção de fritas"));
-    await clicar(botao("Somar Cerveja"));
-    await clicar(botao("Somar Cerveja"));
+    await clicar(porTestId("btn-pagamento-parcial"));
+    await clicar(botaoPorRotulo("Meia Porção de fritas"));
+    await clicar(botaoPorRotulo("Somar Cerveja"));
+    await clicar(botaoPorRotulo("Somar Cerveja"));
     // 15 + 20 = 35, mais 10% de serviço
-    expect(q("parcial-valor").value).toBe("38,50");
-    await clicar(porTexto(q("modal-pagamento-parcial"), "PIX"));
-    await clicar(q("parcial-confirmar"));
+    expect(porTestId("parcial-valor").value).toBe("38,50");
+    await clicar(botaoComTextoExato(porTestId("modal-pagamento-parcial"), "PIX"));
+    await clicar(porTestId("parcial-confirmar"));
 
-    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
-    expect(args).toMatchObject({ p_pedido_ids: ["P1"], p_forma: "PIX", p_valor: 38.5, p_caixa_id: 1 });
-    expect(args.p_itens.map((i) => [i.nome, i.qtd])).toEqual([["Porção de fritas", 0.5], ["Cerveja", 2]]);
+    const [, argumentos] = chamadaDoPagamentoParcial(banco);
+    expect(argumentos).toMatchObject({ p_pedido_ids: ["P1"], p_forma: "PIX", p_valor: 38.5, p_caixa_id: 1 });
+    expect(argumentos.p_itens.map((item) => [item.nome, item.qtd])).toEqual([["Porção de fritas", 0.5], ["Cerveja", 2]]);
 
-    const cupom = q("pre-conta-iframe").getAttribute("srcdoc");
+    const cupom = porTestId("pre-conta-iframe").getAttribute("srcdoc");
     expect(cupom).toContain("JÁ PAGO");
     expect(cupom).toContain("½x Porção de fritas");
     expect(cupom).toContain("2x Cerveja");
     expect(cupom).toContain("VALOR EM ABERTO");
     expect(cupom).toContain("38,50");
-    await clicar(q("pre-conta-fechar"));
+    await clicar(porTestId("pre-conta-fechar"));
 
-    expect(q("resumo-pago-aberto").textContent).toContain("38,50");
-    expect(q("lista-unica-parcial").textContent).toContain("38,50");
+    expect(porTestId("resumo-pago-aberto").textContent).toContain("38,50");
+    expect(porTestId("lista-unica-parcial").textContent).toContain("38,50");
   });
 
-  it("dividindo por itens, a pré-conta diz qual produto foi pago, inclusive depois de deixar em aberto", async () => {
-    const db = banco();
-    await montar(db);
+  it("ao dividir por itens, a pré-conta informa qual produto foi pago, mesmo depois de deixar a parte em aberto", async () => {
+    const banco = criarBancoFalso();
+    await montarCaixa(banco);
     await abrirMesa();
-    await clicar([...el.querySelectorAll("button")].find((b) => b.textContent.includes("Dividir conta")));
-    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
-    await clicar(contendo("Por itens"));
-    await clicar(contendo("1x Porção de fritas"));
-    await clicar(contendo("Lançar pagamento"));
-    await clicar(contendo("Deixar parte em aberto"));
+    await clicar(botaoQueContem("Dividir conta"));
+    await clicar(botaoQueContem("Por itens"));
+    await clicar(botaoQueContem("1x Porção de fritas"));
+    await clicar(botaoQueContem("Lançar pagamento"));
+    await clicar(botaoQueContem("Deixar parte em aberto"));
 
-    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
-    expect(args.p_itens.map((i) => [i.nome, i.qtd, i.valor])).toEqual([["Porção de fritas", 1, 33]]);
+    const [, argumentos] = chamadaDoPagamentoParcial(banco);
+    expect(argumentos.p_itens.map((item) => [item.nome, item.qtd, item.valor])).toEqual([["Porção de fritas", 1, 33]]);
 
-    await clicar(q("lista-unica-preconta"));
-    const cupom = q("pre-conta-iframe").getAttribute("srcdoc");
+    await clicar(porTestId("lista-unica-preconta"));
+    const cupom = porTestId("pre-conta-iframe").getAttribute("srcdoc");
     expect(cupom).toContain("JÁ PAGO");
     expect(cupom).toContain("ITENS EM ABERTO");
-    expect(cupom).not.toContain("Pagamento por valor");
+    expect(cupom).not.toContain("Pagamento por valor"); // pagamento por itens, não por valor
   });
 
-  it("na tela de dividir, o que já foi pago fica marcado e não entra de novo na cobrança", async () => {
-    const db = banco();
-    db.gravados.push({ id: 1, pedidoIds: ["P1"], forma: "PIX", valor: 55, criadoEm: AGORA, itens: [
-      { pedidoId: "P1", nome: "Porção de fritas", preco: 30, qtd: 1, valor: 33 },
-      { pedidoId: "P1", nome: "Cerveja", preco: 10, qtd: 2, valor: 22 },
-    ] });
-    await montar(db);
+  it("na tela de dividir, o item já pago fica marcado e não volta para a cobrança", async () => {
+    const banco = criarBancoFalso();
+    banco.gravados.push({
+      id: 1, pedidoIds: ["P1"], forma: "PIX", valor: 55, criadoEm: INSTANTE,
+      itens: [
+        { pedidoId: "P1", nome: "Porção de fritas", preco: 30, qtd: 1, valor: 33 },
+        { pedidoId: "P1", nome: "Cerveja", preco: 10, qtd: 2, valor: 22 },
+      ],
+    });
+    await montarCaixa(banco);
     await abrirMesa();
-    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
-    await clicar(contendo("Dividir conta"));
-    await clicar(contendo("Por itens"));
+    await clicar(botaoQueContem("Dividir conta"));
+    await clicar(botaoQueContem("Por itens"));
 
-    const pago = q("dividir-item-pago");
-    expect(pago.textContent).toContain("Porção de fritas");
-    expect(pago.textContent).toContain("✓ Pago");
-    expect(pago.disabled).toBe(true);
+    const itemPago = porTestId("dividir-item-pago");
+    expect(itemPago.textContent).toContain("Porção de fritas");
+    expect(itemPago.textContent).toContain("✓ Pago");
+    expect(itemPago.disabled).toBe(true);
 
-    const cerveja = q("dividir-item");
-    expect(cerveja.textContent).toContain("Já pago 2 · falta 2");
-    expect(cerveja.textContent).toContain("22,00");
+    const cerveja = porTestId("dividir-item");
+    const textoDaCerveja = cerveja.textContent;
+    expect(textoDaCerveja).toContain("Já pago 2 · falta 2");
+    expect(textoDaCerveja).toContain("22,00");
     await clicar(cerveja);
-    await clicar(contendo("Lançar pagamento"));
-    expect([...el.querySelectorAll('[data-testid="dividir-item-pago"]')]).toHaveLength(2);
+    await clicar(botaoQueContem("Lançar pagamento"));
+    expect([...contenedor.querySelectorAll('[data-testid="dividir-item-pago"]')]).toHaveLength(2);
   });
 
-  it("na conta dividida, o nome de quem pagou fica no pagamento e sai na pré-conta", async () => {
-    const db = banco();
-    await montar(db);
+  it("na conta dividida, o nome de quem pagou é gravado no pagamento e sai na pré-conta", async () => {
+    const banco = criarBancoFalso();
+    await montarCaixa(banco);
     await abrirMesa();
-    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
-    await clicar(contendo("Dividir conta"));
-    const campo = q("dividir-nome-pagador");
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(campo, "Marco");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await clicar(contendo("Lançar pagamento"));
-    expect(q("dividir-nome-pagador").value).toBe("");
-    expect(el.textContent).toContain("Marco · Parte 1 de 4");
-    await clicar(contendo("Deixar parte em aberto"));
+    await clicar(botaoQueContem("Dividir conta"));
+    await digitarNomeDoPagador("Marco");
+    await clicar(botaoQueContem("Lançar pagamento"));
+    expect(porTestId("dividir-nome-pagador").value).toBe("");
+    expect(contenedor.textContent).toContain("Marco · Parte 1 de 4");
+    await clicar(botaoQueContem("Deixar parte em aberto"));
 
-    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
-    expect(args.p_pagador).toBe("Marco · Parte 1 de 4");
-    await clicar(q("lista-unica-preconta"));
-    expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Marco · Parte 1 de 4");
+    const [, argumentos] = chamadaDoPagamentoParcial(banco);
+    expect(argumentos.p_pagador).toBe("Marco · Parte 1 de 4");
+    await clicar(porTestId("lista-unica-preconta"));
+    expect(porTestId("pre-conta-iframe").getAttribute("srcdoc")).toContain("Marco · Parte 1 de 4");
   });
 
-  it("a tela de venda concluída mostra o nome de quem pagou", async () => {
-    await montar(banco(), { baixarComandas: async () => ({ alertas: [] }) });
-    await abrirMesa();
-    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
-    await clicar(contendo("Dividir conta"));
-    const campo = q("dividir-nome-pagador");
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(campo, "Marco");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    for (let i = 0; i < 4; i++) await clicar(contendo("Lançar pagamento"));
-    await clicar([...el.querySelectorAll("button")].filter((b) => b.textContent.includes("← Voltar")).pop());
-    expect(el.textContent).toContain("Marco · Parte 1 de 4"); // lista da tela "Receber pagamento"
-    await clicar(q("btn-finalizar-f12"));
-    if (!q("sucesso-pagamentos")) await clicar(q("btn-finalizar-f12"));
-    await espera();
+  it("a tela de venda concluída exibe o nome de quem pagou", async () => {
+    await montarCaixa(criarBancoFalso(), { baixarComandas: async () => ({ alertas: [] }) });
+    await abrirMesa(); // abre a conta da Mesa 01
+    await clicar(botaoQueContem("Dividir conta"));
+    await digitarNomeDoPagador("Marco");
+    for (let parte = 0; parte < 4; parte++) await clicar(botaoQueContem("Lançar pagamento"));
+    await clicar([...contenedor.querySelectorAll("button")].filter((botao) => botao.textContent.includes("← Voltar")).pop());
+    expect(contenedor.textContent).toContain("Marco · Parte 1 de 4"); // lista da tela "Receber pagamento"
+    await clicar(porTestId("btn-finalizar-f12"));
+    if (!porTestId("sucesso-pagamentos")) await clicar(porTestId("btn-finalizar-f12"));
+    await aguardarTela();
 
-    const lista = q("sucesso-pagamentos").textContent;
-    expect(lista).toContain("Marco · Parte 1 de 4 · Dinheiro");
-    expect(lista).toContain("Parte 4 de 4 · Dinheiro");
+    const listaDePagamentos = porTestId("sucesso-pagamentos").textContent;
+    expect(listaDePagamentos).toContain("Marco · Parte 1 de 4 · Dinheiro");
+    expect(listaDePagamentos).toContain("Parte 4 de 4 · Dinheiro");
   });
 
   // Achado no teste real em HML (14/12): o item pago em parte entrava inteiro e a sobra saía de OUTRO pedido.
-  it("item pago em parte leva só o que falta dele, sem abater o mesmo produto de outro pedido", async () => {
-    const pedido = (id, quantity) => ({ ...ORDERS[0], id, command: `C-${id}`, items: [{ productId: 3, name: "Smash", price: 30, quantity }] });
-    const db = banco();
-    db.gravados.push({ id: 1, pedidoIds: ["A", "B"], forma: "PIX", valor: 44, criadoEm: AGORA, itens: [
-      { pedidoId: "A", nome: "Smash", preco: 30, qtd: 1, valor: 33 },
-      { pedidoId: "B", nome: "Smash", preco: 30, qtd: 0.3333, valor: 11 },
-    ] });
-    await montar(db, { orders: [pedido("A", 2), pedido("B", 1)] });
-    await abrirMesa();
-    const contendo = (txt) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
-    await clicar(contendo("Dividir conta"));
-    await clicar(contendo("Por itens"));
-    await clicar(contendo("Já pago ⅓ · falta ⅔"));
-    await clicar(contendo("Lançar pagamento"));
-    await clicar(contendo("Deixar parte em aberto"));
+  it("item pago em parte entra na cobrança só com o que falta dele, sem abater o mesmo produto de outro pedido", async () => {
+    const pedidoComSmash = (id, quantity) => ({ ...PEDIDOS_DA_MESA_01[0], id, command: `C-${id}`, items: [{ productId: 3, name: "Smash", price: 30, quantity }] });
+    const banco = criarBancoFalso();
+    banco.gravados.push({
+      id: 1, pedidoIds: ["A", "B"], forma: "PIX", valor: 44, criadoEm: INSTANTE,
+      itens: [
+        { pedidoId: "A", nome: "Smash", preco: 30, qtd: 1, valor: 33 },
+        { pedidoId: "B", nome: "Smash", preco: 30, qtd: 0.3333, valor: 11 },
+      ],
+    });
+    await montarCaixa(banco, { orders: [pedidoComSmash("A", 2), pedidoComSmash("B", 1)] });
+    await abrirMesa(); // abre a conta com os pedidos A e B
+    await clicar(botaoQueContem("Dividir conta"));
+    await clicar(botaoQueContem("Por itens"));
+    await clicar(botaoQueContem("Já pago ⅓ · falta ⅔"));
+    await clicar(botaoQueContem("Lançar pagamento"));
+    await clicar(botaoQueContem("Deixar parte em aberto"));
 
-    const [, args] = db.chamadas.find(([n]) => n === "app_conta_receber_parcial");
-    expect(args.p_valor).toBe(22);
-    expect(args.p_itens.map((i) => [i.pedidoId, i.qtd, i.valor])).toEqual([["B", 0.6667, 22]]);
+    const [, argumentos] = chamadaDoPagamentoParcial(banco);
+    expect(argumentos.p_valor).toBe(22);
+    expect(argumentos.p_itens.map((item) => [item.pedidoId, item.qtd, item.valor])).toEqual([["B", 0.6667, 22]]);
   });
 
-  it("botão da lista abre a pré-conta direto", async () => {
-    await montar(banco());
-    await clicar(q("lista-unica-preconta"));
-    expect(q("pre-conta-iframe").getAttribute("srcdoc")).toContain("Porção de fritas");
+  it("o botão da lista abre a pré-conta diretamente", async () => {
+    await montarCaixa(criarBancoFalso());
+    await clicar(porTestId("lista-unica-preconta"));
+    expect(porTestId("pre-conta-iframe").getAttribute("srcdoc")).toContain("Porção de fritas");
   });
 
-  it("banco sem a migration 324: não oferece pagamento parcial", async () => {
-    await montar({ rpc: async () => ({ data: null, error: { code: "PGRST202", message: "could not find the function" } }) });
+  it("banco sem a migration 324 não oferece o pagamento parcial", async () => {
+    await montarCaixa(BANCO_SEM_MIGRATION_324);
     await abrirMesa();
-    expect(q("btn-pagamento-parcial")).toBeNull();
-    expect(q("btn-pre-conta-resumo")).not.toBeNull();
+    expect(porTestId("btn-pagamento-parcial")).toBeNull();
+    expect(porTestId("btn-pre-conta-resumo")).not.toBeNull();
   });
 });

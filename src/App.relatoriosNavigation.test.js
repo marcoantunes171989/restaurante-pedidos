@@ -20,6 +20,8 @@ import { classificarPathname, rotaDoEstado } from "./lib/historicoNavegacao.js";
 import { ehIdRelatorioValido, RELATORIOS_IDS } from "./lib/relatoriosNav.js";
 
 const appSource = readFileSync("src/App.jsx", "utf8");
+// O menu lateral (SidebarNavItems, SidebarSubItem…) saiu do App e vive em src/app/MenuLateralAdmin.jsx.
+const menuSource = readFileSync("src/app/MenuLateralAdmin.jsx", "utf8");
 // Decisão de rota e efeitos de histórico foram extraídos do App.
 const appRotaSource = readFileSync("src/lib/appRota.js", "utf8");
 const hookRotas = readFileSync("src/hooks/useRotasDoApp.js", "utf8");
@@ -162,7 +164,7 @@ describe("MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
 
   it("10/11. RelatoriosAdmin NÃO possui useState local para a aba — recebe prop controlada + callback", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     const corpo = appSource.slice(idxInicio, idxFim);
     expect(idxInicio).toBeGreaterThan(-1);
     expect(idxFim).toBeGreaterThan(idxInicio);
@@ -233,28 +235,28 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
   });
 
   it("11/12. o item pai 'Relatórios' expande o submenu somente quando adminSection === 'relatorios', sem afetar os demais itens", () => {
-    const idx = appSource.indexOf("function SidebarNavItems(");
-    const fim = appSource.indexOf("\nfunction MobileAdminDrawer(");
+    const idx = menuSource.indexOf("export function SidebarNavItems(");
+    const fim = menuSource.indexOf("\n// Gaveta do celular");
     expect(idx).toBeGreaterThan(-1);
-    const corpo = appSource.slice(idx, fim);
+    const corpo = menuSource.slice(idx, fim);
     expect(corpo).toContain('const ehRelatorios = it.id === "relatorios";');
     expect(corpo).toContain("const expandido = ehRelatorios && sel;");
     // aria-expanded só é declarado para o item Relatórios (não falso nos demais)
     expect(corpo).toContain("ariaExpanded={ehRelatorios ? expandido : undefined}");
     // clique no item pai continua usando o mesmo setAdminSection central de sempre
-    expect(corpo).toContain("} else setAdminSection(it.id);");
+    expect(corpo).toContain("else setAdminSection(it.id);");
   });
 
   it("13/14. o filho correspondente a relatorioSub recebe destaque (selected) e aria-current='page'", () => {
-    const idxItens = appSource.indexOf("function SidebarNavItems(");
-    const fimItens = appSource.indexOf("\nfunction MobileAdminDrawer(");
-    const corpoItens = appSource.slice(idxItens, fimItens);
+    const idxItens = menuSource.indexOf("export function SidebarNavItems(");
+    const fimItens = menuSource.indexOf("\n// Gaveta do celular");
+    const corpoItens = menuSource.slice(idxItens, fimItens);
     expect(corpoItens).toContain("selected={relatorioSub === sub.id}");
 
-    const idxSub = appSource.indexOf("const SidebarSubItem = React.memo(");
-    const fimSub = appSource.indexOf("const cxSidebar = ");
+    const idxSub = menuSource.indexOf("export const SidebarSubItem = React.memo(");
+    const fimSub = menuSource.indexOf("// Grupo do menu");
     expect(idxSub).toBeGreaterThan(-1);
-    const corpoSub = appSource.slice(idxSub, fimSub);
+    const corpoSub = menuSource.slice(idxSub, fimSub);
     expect(corpoSub).toContain('aria-current={selected ? "page" : undefined}');
   });
 
@@ -268,9 +270,9 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
   });
 
   it("17/19/20/21. clique no filho usa exclusivamente onRelatorioSubChange + onNavigate central — nenhuma History API paralela na Sidebar", () => {
-    const idx = appSource.indexOf("function SidebarNavItems(");
-    const fim = appSource.indexOf("\nfunction MobileAdminDrawer(");
-    const corpo = appSource.slice(idx, fim);
+    const idx = menuSource.indexOf("export function SidebarNavItems(");
+    const fim = menuSource.indexOf("\n// Gaveta do celular");
+    const corpo = menuSource.slice(idx, fim);
     expect(corpo).toContain("onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }}");
     expect(corpo).not.toMatch(/window\.location/);
     expect(corpo).not.toMatch(/history\.pushState/);
@@ -285,7 +287,7 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
 
   it("22. a barra antiga de sub-abas (FilterChip) foi removida de dentro de RelatoriosAdmin", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     expect(idxInicio).toBeGreaterThan(-1);
     expect(idxFim).toBeGreaterThan(idxInicio);
     const corpo = appSource.slice(idxInicio, idxFim);
@@ -295,7 +297,7 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
 
   it("23. atalhos internos (Ver todos/Ver estoque/Ver permanência/Ver clientes) continuam chamando onAbaChange", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     const corpo = appSource.slice(idxInicio, idxFim);
     expect(corpo).toContain('onClick={() => onAbaChange("vendas")}');
     expect(corpo).toContain('onClick={() => onAbaChange("estoque")}');
@@ -305,7 +307,7 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
 
   it("título contextual — cobre geral/vendas/estoque/clientes/satisfacao sem repetir o título fixo antigo", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     const corpo = appSource.slice(idxInicio, idxFim);
     expect(corpo).toContain(
       '{aba === "geral" ? "Relatórios" : `Relatórios — ${RELATORIOS_SUBMENU_LABELS[aba]}`}',
@@ -318,7 +320,7 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
 
   it("27. RelatoriosAdmin continua sem useState próprio para a aba (reafirma o contrato do MG03 após a remoção da barra)", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     const corpo = appSource.slice(idxInicio, idxFim);
     expect(corpo).not.toMatch(/const \[aba, setAba\] = useState/);
   });
@@ -336,7 +338,7 @@ describe("MICROGATE 04 — submenu lateral de Relatórios", () => {
 describe("Suspense local das abas lazy de RelatoriosAdmin (não bolha pro Suspense raiz)", () => {
   it("o switch de abas (aba === ...) fica dentro de um React.Suspense local, com as 4 abas lazy dentro dele", () => {
     const idxInicio = appSource.indexOf("function RelatoriosAdmin({");
-    const idxFim = appSource.indexOf("\nfunction BadgeCupom({");
+    const idxFim = appSource.indexOf("\nfunction ", idxInicio + 10);
     const corpo = appSource.slice(idxInicio, idxFim);
 
     const idxSuspense = corpo.indexOf("<React.Suspense fallback={<FallbackPainel");

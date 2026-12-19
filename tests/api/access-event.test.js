@@ -1,121 +1,126 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import handler from "../../api/access-event.js";
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from "vitest";
+import rotaAccessEvent from "../../api/access-event.js";
 
-// ════════════════════════════════════════════════════════════
-// Gate REL-02C-SUPA-ISO-D — comprova que /api/access-event não usa mais
-// URL fixa de produção como fallback e falha fechado (sem fetch) quando a
-// configuração do Supabase está ausente.
-// ════════════════════════════════════════════════════════════
+const handler = rotaAccessEvent;
 
-function makeReq(body) {
-  return {
-    method: "POST",
-    headers: {},
-    body,
-  };
+// Garantia REL-02C-SUPA-ISO-D: /api/access-event não pode cair numa URL fixa de
+// produção como reserva e deve falhar fechado (sem nenhum fetch) quando a
+// configuração do Supabase está incompleta.
+
+const VARIAVEIS_DE_AMBIENTE = ["SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+const URL_HML = "https://hml-x.supabase.co";
+const CHAVE_DE_SERVICO = "chave-teste";
+const URL_CORRETA = "https://hml-correta.supabase.co";
+const URL_VITE_PROIBIDA = "https://vite-nao-deve-ser-usada.supabase.co";
+const URL_COMPATIVEL = "https://hml-compat.supabase.co";
+const REF_PRODUCAO_FIXA = /rwnzggjxhxnfrhstbxkm/;
+const EVENTO_VALIDO = { eventType: "LOGIN_DENIED", email: "teste@demo.com" };
+const RESPOSTA_SEM_CONFIG = { ok: false, skipped: true, error: "missing_config" };
+
+/** Requisição POST mínima aceita pelo handler. */
+function criarRequisicao(corpo) {
+  return { body: corpo, headers: {}, method: "POST" };
 }
 
-function makeRes() {
+/** Resposta falsa que guarda status, cabeçalhos e o corpo enviado. */
+function criarResposta() {
   return {
-    statusCode: 200,
-    _headers: {},
     body: null,
-    setHeader(k, v) { this._headers[k] = v; },
-    end(payload) { this.body = payload; },
-    json() { return JSON.parse(this.body); },
+    _headers: {},
+    statusCode: 200,
+    setHeader(nome, valor) { this._headers[nome] = valor; },
+    end(conteudo) { this.body = conteudo; },
+    json() { return JSON.parse(String(this.body)); },
   };
 }
 
-const bodyValido = { eventType: "LOGIN_DENIED", email: "teste@demo.com" };
+/** Executa o handler com o fetch global substituído por `fetchFalso` e devolve a resposta. */
+async function dispararEvento(fetchFalso) {
+  vi.stubGlobal("fetch", fetchFalso);
+  const resposta = criarResposta();
+  await handler(criarRequisicao(EVENTO_VALIDO), resposta);
+  return resposta;
+}
 
-beforeEach(() => {
-  delete process.env.SUPABASE_URL;
-  delete process.env.VITE_SUPABASE_URL;
-  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+/** fetch que responde sucesso vazio, usado quando o handler deveria chamar o Supabase. */
+const fetchComSucesso = () => vi.fn(async () => ({ ok: true, text: async () => "" }));
+
+beforeEach(function limparConfiguracao() {
+  for (const nome of VARIAVEIS_DE_AMBIENTE) delete process.env[nome];
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+afterEach(function desfazerSimulacoes() {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-describe("access-event — falha fechada sem configuração", () => {
-  it("sem SUPABASE_URL/VITE_SUPABASE_URL e sem SERVICE_ROLE_KEY: não chama fetch", async () => {
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+describe("access-event: falha fechada quando falta configuração", () => {
+  it("não chama fetch quando não há URL nem chave de serviço", async () => {
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(bodyValido), res);
+    const resposta = await dispararEvento(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ ok: false, skipped: true, error: "missing_config" });
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.statusCode).toBe(200);
+    expect(resposta.json()).toMatchObject(RESPOSTA_SEM_CONFIG);
   });
 
-  it("com URL configurada mas sem SERVICE_ROLE_KEY: não chama fetch", async () => {
-    process.env.SUPABASE_URL = "https://hml-x.supabase.co";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("não chama fetch quando há URL mas falta a chave de serviço", async () => {
+    process.env.SUPABASE_URL = URL_HML;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(bodyValido), res);
+    const resposta = await dispararEvento(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.json()).toMatchObject({ ok: false, skipped: true, error: "missing_config" });
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.json()).toMatchObject(RESPOSTA_SEM_CONFIG);
   });
 
-  it("com SERVICE_ROLE_KEY mas sem nenhuma URL: não chama fetch", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
-    const fn = vi.fn();
-    vi.stubGlobal("fetch", fn);
+  it("não chama fetch quando há chave de serviço mas nenhuma URL", async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = vi.fn();
 
-    const res = makeRes();
-    await handler(makeReq(bodyValido), res);
+    const resposta = await dispararEvento(fetchFalso);
 
-    expect(fn).not.toHaveBeenCalled();
-    expect(res.json()).toMatchObject({ ok: false, skipped: true, error: "missing_config" });
+    expect(fetchFalso).not.toHaveBeenCalled();
+    expect(resposta.json()).toMatchObject(RESPOSTA_SEM_CONFIG);
   });
 });
 
-describe("access-event — precedência SUPABASE_URL > VITE_SUPABASE_URL", () => {
-  it("usa SUPABASE_URL quando ambas as variáveis estão definidas com valores diferentes", async () => {
-    process.env.SUPABASE_URL = "https://hml-correta.supabase.co";
-    process.env.VITE_SUPABASE_URL = "https://vite-nao-deve-ser-usada.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
+describe("access-event: SUPABASE_URL tem precedência sobre VITE_SUPABASE_URL", () => {
+  it("usa SUPABASE_URL quando as duas variáveis existem com valores diferentes", async () => {
+    process.env.SUPABASE_URL = URL_CORRETA;
+    process.env.VITE_SUPABASE_URL = URL_VITE_PROIBIDA;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = fetchComSucesso();
 
-    const fn = vi.fn(async () => ({ ok: true, text: async () => "" }));
-    vi.stubGlobal("fetch", fn);
+    const resposta = await dispararEvento(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq(bodyValido), res);
-
-    expect(fn).toHaveBeenCalledTimes(1);
-    const [url] = fn.mock.calls[0];
-    expect(String(url)).toContain("https://hml-correta.supabase.co");
-    expect(String(url)).not.toContain("vite-nao-deve-ser-usada");
-    expect(res.json()).toMatchObject({ ok: true });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    const [urlChamada] = fetchFalso.mock.calls[0];
+    expect(String(urlChamada)).toContain(URL_CORRETA);
+    expect(String(urlChamada)).not.toContain("vite-nao-deve-ser-usada");
+    expect(resposta.json()).toMatchObject({ ok: true });
   });
 
-  it("VITE_SUPABASE_URL funciona como compatibilidade quando SUPABASE_URL está ausente", async () => {
-    process.env.VITE_SUPABASE_URL = "https://hml-compat.supabase.co";
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "chave-teste";
+  it("aceita VITE_SUPABASE_URL como alternativa quando SUPABASE_URL não existe", async () => {
+    process.env.VITE_SUPABASE_URL = URL_COMPATIVEL;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = CHAVE_DE_SERVICO;
+    const fetchFalso = fetchComSucesso();
 
-    const fn = vi.fn(async () => ({ ok: true, text: async () => "" }));
-    vi.stubGlobal("fetch", fn);
+    const resposta = await dispararEvento(fetchFalso);
 
-    const res = makeRes();
-    await handler(makeReq(bodyValido), res);
-
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(String(fn.mock.calls[0][0])).toContain("https://hml-compat.supabase.co");
-    expect(res.json()).toMatchObject({ ok: true });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(String(fetchFalso.mock.calls[0][0])).toContain(URL_COMPATIVEL);
+    expect(resposta.json()).toMatchObject({ ok: true });
   });
 });
 
-describe("access-event — não referencia mais o projeto fixo de produção", () => {
-  it("o código-fonte não contém a URL/ref fixa de produção", async () => {
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../../api/access-event.js", import.meta.url), "utf8");
-    expect(src).not.toMatch(/rwnzggjxhxnfrhstbxkm/);
+describe("access-event: sem referência ao projeto fixo de produção", () => {
+  it("o código-fonte do handler não contém a URL/ref fixa de produção", async () => {
+    const modulo = await import("node:fs");
+    const codigoFonte = modulo.readFileSync(new URL("../../api/access-event.js", import.meta.url), "utf8");
+    expect(codigoFonte).not.toMatch(REF_PRODUCAO_FIXA);
   });
 });

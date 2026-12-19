@@ -1,266 +1,266 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach as depoisDeCada, describe as grupo, expect as esperar, it as caso } from "vitest";
 import { montarContextoPlanoCozinha } from "./adminCozinhaNav";
 import {
   CHAVE_LOJA_CONTEXTO,
-  hidratarLojaContextoPersistido,
+  hidratarLojaContextoPersistido as hidratar,
   LOJA_PRINCIPAL_SUPER_ADMIN_ID,
-  lerLojaContextoPersistido,
-  limparLojaContextoPersistido,
-  persistirLojaContextoSePronto,
-  podeMontarPainelCozinha,
-  resolverLojaContextoPersistido,
-  resolverLojaPrincipalSuperAdmin,
-  salvarLojaContextoPersistido,
+  lerLojaContextoPersistido as lerPersistido,
+  limparLojaContextoPersistido as limparPersistido,
+  persistirLojaContextoSePronto as persistirSePronto,
+  podeMontarPainelCozinha as podeMontarCozinha,
+  resolverLojaContextoPersistido as resolverPersistido,
+  resolverLojaPrincipalSuperAdmin as resolverPrincipal,
+  salvarLojaContextoPersistido as salvarPersistido,
 } from "./lojaContextoStorage";
 
-// ── Personagens e empresas usadas nos cenários ──────────────────────────────
-const USUARIOS = {
+// ── Usuários e empresas usados nos cenários ─────────────────────────────────
+const PERFIS = {
   superAdmin: { id: 1, superAdmin: true, active: true },
   superInativo: { id: 1, superAdmin: true, active: false },
   outroSuper: { id: 9, superAdmin: true, active: true },
   gestor: { id: 2, superAdmin: false, active: true, lojaId: 10 },
 };
-const { superAdmin, superInativo, outroSuper, gestor } = USUARIOS;
+const { superAdmin, superInativo, outroSuper, gestor } = PERFIS;
 
-const BURGER = 4;
-const SUSHI = 7;
-const INATIVA = 8;
-const INEXISTENTE = 99;
-const lojas = [
-  { id: BURGER, nome: "Burger Station", active: true },
-  { id: SUSHI, nome: "Sushi House", active: true },
-  { id: INATIVA, nome: "Loja Inativa", active: false },
+const LOJA_BURGER = 4;
+const LOJA_SUSHI = 7;
+const LOJA_INATIVA = 8;
+const LOJA_INEXISTENTE = 99;
+const EMPRESAS = [
+  { id: LOJA_BURGER, nome: "Burger Station", active: true },
+  { id: LOJA_SUSHI, nome: "Sushi House", active: true },
+  { id: LOJA_INATIVA, nome: "Loja Inativa", active: false },
 ];
 
-// ── Atalhos de leitura/escrita direta no storage ────────────────────────────
-const textoNoStorage = () => localStorage.getItem(CHAVE_LOJA_CONTEXTO);
-const semChaveNoStorage = () => expect(textoNoStorage()).toBeNull();
-const gravarTexto = (texto) => localStorage.setItem(CHAVE_LOJA_CONTEXTO, texto);
-const esperarPersistido = (userId, lojaId) => expect(lerLojaContextoPersistido()).toEqual({ userId, lojaId });
+// ── Atalhos para ler e escrever direto no storage ───────────────────────────
+const conteudoDaChave = () => localStorage.getItem(CHAVE_LOJA_CONTEXTO);
+const exigirChaveAusente = () => esperar(conteudoDaChave()).toBeNull();
+const escreverNaChave = (texto) => localStorage.setItem(CHAVE_LOJA_CONTEXTO, texto);
+const exigirPersistido = (userId, lojaId) => esperar(lerPersistido()).toEqual({ userId, lojaId });
 
-afterEach(() => {
+depoisDeCada(() => {
   try { localStorage.removeItem(CHAVE_LOJA_CONTEXTO); } catch { /* ignore */ }
 });
 
-describe("persistência da empresa em foco", () => {
-  it("grava e lê somente userId + lojaId", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    esperarPersistido(1, BURGER);
-    const bruto = JSON.parse(textoNoStorage());
-    expect(Object.keys(bruto).sort()).toEqual(["lojaId", "userId"]);
-    expect(JSON.stringify(bruto)).not.toMatch(/email|token|jwt|password|senha/i);
+grupo("persistência da empresa em foco", () => {
+  caso("só userId e lojaId são gravados e lidos", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    exigirPersistido(1, LOJA_BURGER);
+    const objetoGravado = JSON.parse(conteudoDaChave());
+    esperar(Object.keys(objetoGravado).sort()).toEqual(["lojaId", "userId"]);
+    esperar(JSON.stringify(objetoGravado)).not.toMatch(/email|token|jwt|password|senha/i);
   });
 
-  it.each([
-    ["sem userId", null, BURGER],
+  caso.each([
+    ["sem userId", null, LOJA_BURGER],
     ["com a empresa limpa (visão geral)", 1, null],
-  ])("salvar %s apaga a chave em vez de gravar", (_rotulo, userId, lojaId) => {
-    salvarLojaContextoPersistido(1, BURGER);
-    salvarLojaContextoPersistido(userId, lojaId);
-    expect(lerLojaContextoPersistido()).toBeNull();
-    semChaveNoStorage();
+  ])("salvar %s remove a chave em vez de gravar", (_rotulo, userId, lojaId) => {
+    salvarPersistido(1, LOJA_BURGER);
+    salvarPersistido(userId, lojaId);
+    esperar(lerPersistido()).toBeNull();
+    exigirChaveAusente();
   });
 
-  it("limpar apaga o storage", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    limparLojaContextoPersistido();
-    expect(lerLojaContextoPersistido()).toBeNull();
+  caso("limpar esvazia o storage", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    limparPersistido();
+    esperar(lerPersistido()).toBeNull();
   });
 
-  it.each([
+  caso.each([
     ["JSON inválido", "{"],
-    ["JSON sem userId", JSON.stringify({ lojaId: BURGER })],
-  ])("%s: leitura devolve null e a entrada some do storage", (_rotulo, conteudo) => {
-    gravarTexto(conteudo);
-    expect(lerLojaContextoPersistido()).toBeNull();
-    semChaveNoStorage();
+    ["JSON sem userId", JSON.stringify({ lojaId: LOJA_BURGER })],
+  ])("%s: a leitura devolve null e a entrada é removida do storage", (_rotulo, conteudo) => {
+    escreverNaChave(conteudo);
+    esperar(lerPersistido()).toBeNull();
+    exigirChaveAusente();
   });
 });
 
-describe("resolverLojaContextoPersistido", () => {
-  const persistido = { userId: 1, lojaId: BURGER };
+grupo("resolverLojaContextoPersistido", () => {
+  const SALVO_DO_SUPER = { userId: 1, lojaId: LOJA_BURGER };
 
-  it.each([
-    ["restaura para super admin ativo com loja autorizada", superAdmin, persistido, lojas, BURGER],
-    ["userId diferente não restaura", outroSuper, persistido, lojas, null],
-    ["userId ausente não restaura", superAdmin, { userId: null, lojaId: BURGER }, lojas, null],
-    ["gestor não usa o storage (a loja vem do cadastro)", gestor, persistido, lojas, null],
-    ["loja fora da lista atual é descartada", superAdmin, persistido, [{ id: SUSHI, active: true }], null],
-    ["lista vazia não autoriza (espera as lojas atuais)", superAdmin, persistido, [], null],
-    ["loja explicitamente inativa não restaura", superAdmin, { userId: 1, lojaId: INATIVA }, lojas, null],
-    ["usuário inativo não restaura", superInativo, persistido, lojas, null],
-  ])("%s", (_rotulo, usuario, salvo, listaDeLojas, esperado) => {
-    expect(resolverLojaContextoPersistido(usuario, salvo, listaDeLojas)).toBe(esperado);
+  caso.each([
+    ["restaura para super admin ativo com loja autorizada", superAdmin, SALVO_DO_SUPER, EMPRESAS, LOJA_BURGER],
+    ["userId diferente não restaura", outroSuper, SALVO_DO_SUPER, EMPRESAS, null],
+    ["userId ausente não restaura", superAdmin, { userId: null, lojaId: LOJA_BURGER }, EMPRESAS, null],
+    ["gestor não usa o storage (a loja vem do cadastro)", gestor, SALVO_DO_SUPER, EMPRESAS, null],
+    ["loja fora da lista atual é descartada", superAdmin, SALVO_DO_SUPER, [{ id: LOJA_SUSHI, active: true }], null],
+    ["lista vazia não autoriza (espera as lojas atuais)", superAdmin, SALVO_DO_SUPER, [], null],
+    ["loja explicitamente inativa não restaura", superAdmin, { userId: 1, lojaId: LOJA_INATIVA }, EMPRESAS, null],
+    ["usuário inativo não restaura", superInativo, SALVO_DO_SUPER, EMPRESAS, null],
+  ])("%s", (_rotulo, usuario, salvo, listaDeLojas, resultadoEsperado) => {
+    esperar(resolverPersistido(usuario, salvo, listaDeLojas)).toBe(resultadoEsperado);
   });
 });
 
-describe("hidratarLojaContextoPersistido: caminho real do App", () => {
-  it("mesmo userId + loja autorizada restaura Burger Station", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(hidratarLojaContextoPersistido(superAdmin, lojas)).toBe(BURGER);
-    esperarPersistido(1, BURGER);
+grupo("hidratarLojaContextoPersistido: caminho real do App", () => {
+  caso("mesmo userId com loja autorizada restaura a Burger Station", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(hidratar(superAdmin, EMPRESAS)).toBe(LOJA_BURGER);
+    exigirPersistido(1, LOJA_BURGER);
   });
 
-  it.each([
-    ["userId diferente", outroSuper, 1, BURGER],
-    ["loja fora da lista", superAdmin, 1, INEXISTENTE],
-    ["loja inativa", superAdmin, 1, INATIVA],
-    ["gestor comum (ignora o contexto de super admin)", gestor, 1, BURGER],
-  ])("%s: não restaura e remove a chave", (_rotulo, usuario, idSalvoUsuario, idSalvoLoja) => {
-    salvarLojaContextoPersistido(idSalvoUsuario, idSalvoLoja);
-    expect(hidratarLojaContextoPersistido(usuario, lojas)).toBeNull();
-    semChaveNoStorage();
+  caso.each([
+    ["userId diferente", outroSuper, 1, LOJA_BURGER],
+    ["loja fora da lista", superAdmin, 1, LOJA_INEXISTENTE],
+    ["loja inativa", superAdmin, 1, LOJA_INATIVA],
+    ["gestor comum (ignora o contexto de super admin)", gestor, 1, LOJA_BURGER],
+  ])("%s: não restaura e remove a chave", (_rotulo, usuario, userIdSalvo, lojaIdSalva) => {
+    salvarPersistido(userIdSalvo, lojaIdSalva);
+    esperar(hidratar(usuario, EMPRESAS)).toBeNull();
+    exigirChaveAusente();
   });
 
-  it("troca de usuário não herda a seleção anterior", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(hidratarLojaContextoPersistido(outroSuper, lojas)).toBeNull();
-    salvarLojaContextoPersistido(9, SUSHI);
-    expect(hidratarLojaContextoPersistido(outroSuper, lojas)).toBe(SUSHI);
-    expect(hidratarLojaContextoPersistido(superAdmin, lojas)).toBeNull();
+  caso("quem entra depois não herda a seleção do usuário anterior", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(hidratar(outroSuper, EMPRESAS)).toBeNull();
+    salvarPersistido(9, LOJA_SUSHI);
+    esperar(hidratar(outroSuper, EMPRESAS)).toBe(LOJA_SUSHI);
+    esperar(hidratar(superAdmin, EMPRESAS)).toBeNull();
   });
 
-  it("sem usuário autenticado não aplica lojaId e não apaga o storage", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(hidratarLojaContextoPersistido(null, lojas)).toBeNull();
-    esperarPersistido(1, BURGER);
+  caso("sem usuário autenticado, não aplica lojaId e deixa o storage como está", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(hidratar(null, EMPRESAS)).toBeNull();
+    exigirPersistido(1, LOJA_BURGER);
   });
 });
 
-describe("empresa principal do super admin no login", () => {
-  const comPrincipal = (lojaPrincipalId, usuario = superAdmin) =>
-    hidratarLojaContextoPersistido(usuario, lojas, { lojaPrincipalId });
+grupo("empresa principal do super admin ao entrar", () => {
+  const hidratarComPrincipal = (lojaPrincipalId, usuario = superAdmin) =>
+    hidratar(usuario, EMPRESAS, { lojaPrincipalId });
 
-  it("a constante aponta para a Burger Station de PROD (loja 9)", () => {
-    expect(LOJA_PRINCIPAL_SUPER_ADMIN_ID).toBe(9);
+  caso("a constante é a Burger Station de PROD (loja 9)", () => {
+    esperar(LOJA_PRINCIPAL_SUPER_ADMIN_ID).toBe(9);
   });
 
-  it("sem empresa escolhida, o login abre a empresa principal", () => {
-    expect(comPrincipal(BURGER)).toBe(BURGER);
+  caso("sem empresa escolhida, o login abre a principal", () => {
+    esperar(hidratarComPrincipal(LOJA_BURGER)).toBe(LOJA_BURGER);
   });
 
-  it("empresa escolhida depois do login (F5) tem prioridade sobre a principal", () => {
-    salvarLojaContextoPersistido(1, SUSHI);
-    expect(comPrincipal(BURGER)).toBe(SUSHI);
+  caso("a empresa escolhida após o login (F5) vale mais que a principal", () => {
+    salvarPersistido(1, LOJA_SUSHI);
+    esperar(hidratarComPrincipal(LOJA_BURGER)).toBe(LOJA_SUSHI);
   });
 
-  it("seleção salva inválida cai na empresa principal e some do storage", () => {
-    salvarLojaContextoPersistido(1, INEXISTENTE);
-    expect(comPrincipal(BURGER)).toBe(BURGER);
-    semChaveNoStorage();
+  caso("seleção salva inválida volta à principal e sai do storage", () => {
+    salvarPersistido(1, LOJA_INEXISTENTE);
+    esperar(hidratarComPrincipal(LOJA_BURGER)).toBe(LOJA_BURGER);
+    exigirChaveAusente();
   });
 
-  it.each([
-    ["inexistente", INEXISTENTE],
-    ["inativa", INATIVA],
+  caso.each([
+    ["inexistente", LOJA_INEXISTENTE],
+    ["inativa", LOJA_INATIVA],
   ])("principal %s não força nada (visão geral)", (_rotulo, lojaPrincipalId) => {
-    expect(comPrincipal(lojaPrincipalId)).toBeNull();
+    esperar(hidratarComPrincipal(lojaPrincipalId)).toBeNull();
   });
 
-  it("gestor comum não recebe a empresa principal", () => {
-    expect(comPrincipal(BURGER, gestor)).toBeNull();
+  caso("gestor comum não ganha a empresa principal", () => {
+    esperar(hidratarComPrincipal(LOJA_BURGER, gestor)).toBeNull();
   });
 
-  it("super admin inativo não recebe a empresa principal", () => {
-    expect(resolverLojaPrincipalSuperAdmin(superInativo, lojas, BURGER)).toBeNull();
-  });
-});
-
-describe("persistirLojaContextoSePronto: evita corrida com a hidratação", () => {
-  const persistir = (parcial) => persistirLojaContextoSePronto({ hydrated: true, user: superAdmin, lojaId: null, ...parcial });
-
-  it("estado inicial null não apaga o storage antes da hidratação", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(persistir({ hydrated: false })).toBe(false);
-    esperarPersistido(1, BURGER);
-  });
-
-  it("seleção manual válida persiste depois da hidratação", () => {
-    persistir({ lojaId: BURGER });
-    esperarPersistido(1, BURGER);
-    persistir({ lojaId: SUSHI });
-    esperarPersistido(1, SUSHI);
-  });
-
-  it("não regrava se o valor hidratado não mudou", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(persistir({ lojaId: BURGER })).toBe(false);
-    esperarPersistido(1, BURGER);
-  });
-
-  it("Visão geral remove a chave depois da hidratação", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    expect(persistir({ lojaId: null })).toBe(true);
-    semChaveNoStorage();
-  });
-
-  it("gestor não grava contexto de super admin", () => {
-    persistir({ user: gestor, lojaId: BURGER });
-    semChaveNoStorage();
-  });
-
-  it("logout remove a chave", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    limparLojaContextoPersistido();
-    semChaveNoStorage();
+  caso("super admin inativo não ganha a empresa principal", () => {
+    esperar(resolverPrincipal(superInativo, EMPRESAS, LOJA_BURGER)).toBeNull();
   });
 });
 
-describe("podeMontarPainelCozinha", () => {
-  const entrada = (parcial) => ({ permitido: true, superAdmin: true, hydrated: true, lojaId: BURGER, lojas, ...parcial });
+grupo("persistirLojaContextoSePronto: evita corrida com a hidratação", () => {
+  const persistir = (ajustes) => persistirSePronto({ hydrated: true, user: superAdmin, lojaId: null, ...ajustes });
 
-  it.each([
+  caso("o estado inicial null não apaga o storage antes de hidratar", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(persistir({ hydrated: false })).toBe(false);
+    exigirPersistido(1, LOJA_BURGER);
+  });
+
+  caso("a seleção manual válida é gravada depois da hidratação", () => {
+    persistir({ lojaId: LOJA_BURGER });
+    exigirPersistido(1, LOJA_BURGER);
+    persistir({ lojaId: LOJA_SUSHI });
+    exigirPersistido(1, LOJA_SUSHI);
+  });
+
+  caso("não regrava quando o valor hidratado não mudou", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(persistir({ lojaId: LOJA_BURGER })).toBe(false);
+    exigirPersistido(1, LOJA_BURGER);
+  });
+
+  caso("a Visão geral apaga a chave depois da hidratação", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    esperar(persistir({ lojaId: null })).toBe(true);
+    exigirChaveAusente();
+  });
+
+  caso("gestor não grava contexto de super admin", () => {
+    persistir({ user: gestor, lojaId: LOJA_BURGER });
+    exigirChaveAusente();
+  });
+
+  caso("o logout apaga a chave", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    limparPersistido();
+    exigirChaveAusente();
+  });
+});
+
+grupo("podeMontarPainelCozinha", () => {
+  const montarEntrada = (ajustes) => ({ permitido: true, superAdmin: true, hydrated: true, lojaId: LOJA_BURGER, lojas: EMPRESAS, ...ajustes });
+
+  caso.each([
     ["ainda não hidratado", { hydrated: false }],
-    ["empresa inexistente", { lojaId: INEXISTENTE }],
-    ["empresa inativa", { lojaId: INATIVA }],
-  ])("super admin com contexto %s não monta o KitchenView", (_rotulo, parcial) => {
-    expect(podeMontarPainelCozinha(entrada(parcial))).toBe(false);
+    ["empresa inexistente", { lojaId: LOJA_INEXISTENTE }],
+    ["empresa inativa", { lojaId: LOJA_INATIVA }],
+  ])("super admin com contexto %s não monta o KitchenView", (_rotulo, ajustes) => {
+    esperar(podeMontarCozinha(montarEntrada(ajustes))).toBe(false);
   });
 
-  it.each([
-    ["hidratado com Burger Station", { lojaId: BURGER }],
+  caso.each([
+    ["hidratado com Burger Station", { lojaId: LOJA_BURGER }],
     ["em Visão geral hidratada (sem nome de empresa)", { lojaId: null }],
-  ])("super admin %s pode montar", (_rotulo, parcial) => {
-    expect(podeMontarPainelCozinha(entrada(parcial))).toBe(true);
+  ])("super admin %s pode montar", (_rotulo, ajustes) => {
+    esperar(podeMontarCozinha(montarEntrada(ajustes))).toBe(true);
   });
 
-  it("gestor autorizado não depende da hidratação de super admin", () => {
-    expect(podeMontarPainelCozinha(entrada({ superAdmin: false, hydrated: false, lojaId: 10 }))).toBe(true);
+  caso("gestor autorizado independe da hidratação de super admin", () => {
+    esperar(podeMontarCozinha(montarEntrada({ superAdmin: false, hydrated: false, lojaId: 10 }))).toBe(true);
   });
 });
 
-describe("deep-link /admin/cozinha recupera Burger Station", () => {
-  it("hidratação validada alimenta o contexto de plano da Cozinha", () => {
-    salvarLojaContextoPersistido(1, BURGER);
-    const lojaId = hidratarLojaContextoPersistido(superAdmin, lojas);
-    expect(lojaId).toBe(BURGER);
-    expect(lojas.find((l) => l.id === lojaId).nome).toBe("Burger Station");
-    const ctx = montarContextoPlanoCozinha(superAdmin, {
-      lojaContexto: lojaId,
-      assinaturas: [{ lojaId: BURGER, planoId: 2 }],
+grupo("deep-link /admin/cozinha recupera a Burger Station", () => {
+  caso("a hidratação validada alimenta o contexto de plano da Cozinha", () => {
+    salvarPersistido(1, LOJA_BURGER);
+    const lojaHidratada = hidratar(superAdmin, EMPRESAS);
+    esperar(lojaHidratada).toBe(LOJA_BURGER);
+    esperar(EMPRESAS.find((empresa) => empresa.id === lojaHidratada).nome).toBe("Burger Station");
+    const contextoDoPlano = montarContextoPlanoCozinha(superAdmin, {
+      lojaContexto: lojaHidratada,
+      assinaturas: [{ lojaId: LOJA_BURGER, planoId: 2 }],
       planos: [{ id: 2, slug: "profissional" }],
       planoModulos: [{ planoId: 2, moduloSlug: "kitchen", podeAcessar: true }],
     });
-    expect(ctx.assinatura.lojaId).toBe(BURGER);
-    expect(ctx.isSuperAdmin).toBe(true);
+    esperar(contextoDoPlano.assinatura.lojaId).toBe(LOJA_BURGER);
+    esperar(contextoDoPlano.isSuperAdmin).toBe(true);
   });
 });
 
-describe("storage indisponível", () => {
-  it("não quebra leitura, gravação, hidratação nem persistência", () => {
-    const proto = Storage.prototype;
-    const originais = { getItem: proto.getItem, setItem: proto.setItem, removeItem: proto.removeItem };
-    const estourar = () => { throw new Error("quota"); };
-    Object.assign(proto, { getItem: estourar, setItem: estourar, removeItem: estourar });
+grupo("storage indisponível", () => {
+  caso("leitura, gravação, hidratação e persistência não quebram", () => {
+    const protoStorage = Storage.prototype;
+    const metodosOriginais = { getItem: protoStorage.getItem, setItem: protoStorage.setItem, removeItem: protoStorage.removeItem };
+    const falharPorCota = () => { throw new Error("quota"); };
+    Object.assign(protoStorage, { getItem: falharPorCota, setItem: falharPorCota, removeItem: falharPorCota });
     try {
-      expect(lerLojaContextoPersistido()).toBeNull();
-      expect(() => salvarLojaContextoPersistido(1, BURGER)).not.toThrow();
-      expect(() => limparLojaContextoPersistido()).not.toThrow();
-      expect(hidratarLojaContextoPersistido(superAdmin, lojas)).toBeNull();
-      expect(() => persistirLojaContextoSePronto({ hydrated: true, user: superAdmin, lojaId: BURGER })).not.toThrow();
+      esperar(lerPersistido()).toBeNull();
+      esperar(() => salvarPersistido(1, LOJA_BURGER)).not.toThrow();
+      esperar(() => limparPersistido()).not.toThrow();
+      esperar(hidratar(superAdmin, EMPRESAS)).toBeNull();
+      esperar(() => persistirSePronto({ hydrated: true, user: superAdmin, lojaId: LOJA_BURGER })).not.toThrow();
     } finally {
-      Object.assign(proto, originais);
+      Object.assign(protoStorage, metodosOriginais);
     }
   });
 });

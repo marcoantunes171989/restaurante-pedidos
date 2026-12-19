@@ -15,13 +15,13 @@ async function montar(validarCupom) {
     const [total, setTotal] = useState(100);
     const [mapa, setCupomPorConta] = useState({});
     const [status, setStatus] = useState({ status: "vazio" });
-    const [processando, setProcessando] = useState(false);
+    const [emProcessamento, setProcessando] = useState(false); // sinaliza validação do cupom em andamento
     const conta = { key: "Mesa 01" };
     const acoes = useCupomDoCaixa({
       conta, cupom: mapa[conta.key] || null, total, validarCupom, notify,
       setCupomPorConta, setStatus, setProcessando, setBufferEntrada: () => {},
     });
-    tela = { ...acoes, setTotal, mapa, status, processando };
+    tela = { ...acoes, setTotal, mapa, status, processando: emProcessamento };
     return null;
   }
   root = createRoot(document.createElement("div"));

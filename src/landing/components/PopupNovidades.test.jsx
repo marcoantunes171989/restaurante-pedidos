@@ -1,132 +1,155 @@
-// @vitest-environment jsdom
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PopupNovidades from "./PopupNovidades.jsx";
-import { ehPaginaInicial } from "../utils.js";
+// @vitest-environment jsdom  -- DOM simulado
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PopupNovidades from './PopupNovidades.jsx';
+import { ehPaginaInicial } from '../utils.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-let root;
-let container;
+// Tempos (ms) do comportamento do anúncio
+const ATRASO_ABERTURA_MS = 2000;
+const ESPERA_LONGA_MS = 60000;
+
+// Seletores usados em mais de um teste
+const SELETOR_POPUP = '[data-testid="popup-novidades"]';
+const SELETOR_OUTRO_MODAL = '[data-teste="outro-modal"]';
+
+let raiz = null;
+let recipiente = null;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  window.scrollTo = vi.fn(); // jsdom não implementa rolagem (useBodyScrollLock restaura a posição)
+  // O jsdom não implementa rolagem e o useBodyScrollLock restaura a posição da página
+  window.scrollTo = vi.fn();
 });
 
 afterEach(() => {
-  if (root) act(() => root.unmount());
-  container?.remove();
-  document.querySelectorAll('[data-teste="outro-modal"]').forEach((el) => el.remove());
-  root = null;
-  container = null;
+  if (raiz) {
+    act(() => raiz.unmount());
+  }
+  recipiente?.remove();
+  document.querySelectorAll(SELETOR_OUTRO_MODAL).forEach((no) => no.remove());
+  raiz = null;
+  recipiente = null;
   vi.useRealTimers();
 });
 
-function montar(props = {}) {
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
-  act(() => root.render(<PopupNovidades {...props} />));
+function renderizar(propriedades = {}) {
+  recipiente = document.createElement('div');
+  document.body.appendChild(recipiente);
+  raiz = createRoot(recipiente);
+  act(() => raiz.render(<PopupNovidades {...propriedades} />));
 }
 
-const popup = () => document.querySelector('[data-testid="popup-novidades"]');
-const avancar = (ms) => act(() => { vi.advanceTimersByTime(ms); });
-
-describe("PopupNovidades", () => {
-  it("não abre antes de 2 segundos e abre aos 2 segundos", () => {
-    montar();
-    avancar(1999);
-    expect(popup()).toBeNull();
-    avancar(1);
-    expect(popup()).not.toBeNull();
-    expect(popup().getAttribute("role")).toBe("dialog");
-    expect(popup().textContent).toContain("Integração com iFood");
-    expect(popup().textContent).toContain("Atendente com IA no WhatsApp");
+const obterPopup = () => document.querySelector(SELETOR_POPUP);
+const andarNoTempo = (ms) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
   });
 
-  it("fecha no X e não abre de novo enquanto a página não for recarregada", () => {
-    montar();
-    avancar(2000);
-    const x = document.querySelector('button[aria-label="Fechar anúncio"]');
-    act(() => x.click());
-    expect(popup()).toBeNull();
-    avancar(60000);
-    expect(popup()).toBeNull();
+/** Navega para a URL dada, executa o corpo e sempre devolve o navegador à raiz. */
+function comUrl(url, corpo) {
+  window.history.pushState({}, '', url);
+  try {
+    corpo();
+  } finally {
+    window.history.pushState({}, '', '/');
+  }
+}
+
+describe('Anúncio de novidades da landing', () => {
+  it('só aparece depois de 2 segundos de página aberta', () => {
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS - 1);
+    expect(obterPopup()).toBeNull();
+    andarNoTempo(1);
+    expect(obterPopup()).not.toBeNull();
+    expect(obterPopup().getAttribute('role')).toBe('dialog');
+    expect(obterPopup().textContent).toContain('Integração com iFood');
+    expect(obterPopup().textContent).toContain('Atendente com IA no WhatsApp');
   });
 
-  it("fecha com a tecla Esc", () => {
-    montar();
-    avancar(2000);
-    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-    expect(popup()).toBeNull();
+  it('some ao clicar no X e não reaparece até a página ser recarregada', () => {
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS);
+    const botaoFechar = document.querySelector('button[aria-label="Fechar anúncio"]');
+    act(() => botaoFechar.click());
+    expect(obterPopup()).toBeNull();
+    andarNoTempo(ESPERA_LONGA_MS);
+    expect(obterPopup()).toBeNull();
   });
 
-  it("fecha ao clicar no fundo escuro", () => {
-    montar();
-    avancar(2000);
-    act(() => document.querySelector(".pp-popup-fundo").click());
-    expect(popup()).toBeNull();
+  it('some ao apertar a tecla Esc', () => {
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS);
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(obterPopup()).toBeNull();
   });
 
-  it("espera outro modal fechar antes de abrir", () => {
-    const outro = document.createElement("div");
-    outro.setAttribute("role", "dialog");
-    outro.setAttribute("aria-modal", "true");
-    outro.setAttribute("data-teste", "outro-modal");
-    document.body.appendChild(outro);
-    montar();
-    avancar(2000);
-    expect(popup()).toBeNull();
-    outro.remove();
-    avancar(1000);
-    expect(popup()).not.toBeNull();
+  it('some ao clicar no fundo escuro', () => {
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS);
+    act(() => document.querySelector('.pp-popup-fundo').click());
+    expect(obterPopup()).toBeNull();
   });
 
-  it("o link Quero saber mais abre o WhatsApp do consultor e fecha o pop-up", () => {
-    montar();
-    avancar(2000);
-    const link = [...popup().querySelectorAll("a")].find((a) => a.textContent.includes("Quero saber mais"));
-    expect(link.getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
-    expect(link.getAttribute("target")).toBe("_blank");
-    link.addEventListener("click", (e) => e.preventDefault());
-    act(() => link.click());
-    expect(popup()).toBeNull();
+  it('aguarda outro modal ser fechado para então aparecer', () => {
+    const modalAlheio = document.createElement('div');
+    modalAlheio.setAttribute('role', 'dialog');
+    modalAlheio.setAttribute('aria-modal', 'true');
+    modalAlheio.setAttribute('data-teste', 'outro-modal');
+    document.body.appendChild(modalAlheio);
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS);
+    expect(obterPopup()).toBeNull();
+    modalAlheio.remove();
+    andarNoTempo(1000);
+    expect(obterPopup()).not.toBeNull();
   });
 
-  it("não abre fora da página inicial (ex.: link digitado errado)", () => {
-    window.history.pushState({}, "", "/pagina-que-nao-existe");
-    try {
-      montar();
-      avancar(60000);
-      expect(popup()).toBeNull();
-    } finally {
-      window.history.pushState({}, "", "/");
-    }
+  it('o link "Quero saber mais" leva ao WhatsApp do consultor e fecha o anúncio', () => {
+    renderizar();
+    andarNoTempo(ATRASO_ABERTURA_MS);
+    const ancora = [...obterPopup().querySelectorAll('a')].find((a) =>
+      a.textContent.includes('Quero saber mais'),
+    );
+    expect(ancora.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    expect(ancora.getAttribute('target')).toBe('_blank');
+    ancora.addEventListener('click', (evento) => evento.preventDefault());
+    act(() => ancora.click());
+    expect(obterPopup()).toBeNull();
   });
 
-  it("abre na página inicial mesmo com parâmetros e âncora na URL", () => {
-    window.history.pushState({}, "", "/?utm_source=instagram#planos");
-    try {
-      montar();
-      avancar(2000);
-      expect(popup()).not.toBeNull();
-    } finally {
-      window.history.pushState({}, "", "/");
-    }
+  it('não aparece em rota inexistente (por exemplo, link digitado errado)', () => {
+    comUrl('/pagina-que-nao-existe', () => {
+      renderizar();
+      andarNoTempo(ESPERA_LONGA_MS);
+      expect(obterPopup()).toBeNull();
+    });
+  });
+
+  it('aparece na página inicial mesmo com query string e âncora', () => {
+    comUrl('/?utm_source=instagram#planos', () => {
+      renderizar();
+      andarNoTempo(ATRASO_ABERTURA_MS);
+      expect(obterPopup()).not.toBeNull();
+    });
   });
 });
 
-describe("ehPaginaInicial", () => {
-  it("aceita só a raiz do site", () => {
-    expect(ehPaginaInicial("/")).toBe(true);
-    expect(ehPaginaInicial("")).toBe(true);
-    expect(ehPaginaInicial("/index.html")).toBe(true);
-    expect(ehPaginaInicial("//")).toBe(true);
-    expect(ehPaginaInicial("/login")).toBe(false);
-    expect(ehPaginaInicial("/cardapio")).toBe(false);
-    expect(ehPaginaInicial("/ajuda/")).toBe(false);
-    expect(ehPaginaInicial("/qualquer-coisa")).toBe(false);
+describe('Função ehPaginaInicial', () => {
+  it('reconhece apenas a raiz do site como página inicial', () => {
+    const ehInicial = ['/', '', '/index.html', '//'];
+    const naoEhInicial = ['/login', '/cardapio', '/ajuda/', '/qualquer-coisa'];
+
+    expect(ehPaginaInicial(ehInicial[0])).toBe(true);
+    expect(ehPaginaInicial(ehInicial[1])).toBe(true);
+    expect(ehPaginaInicial(ehInicial[2])).toBe(true);
+    expect(ehPaginaInicial(ehInicial[3])).toBe(true);
+    expect(ehPaginaInicial(naoEhInicial[0])).toBe(false);
+    expect(ehPaginaInicial(naoEhInicial[1])).toBe(false);
+    expect(ehPaginaInicial(naoEhInicial[2])).toBe(false);
+    expect(ehPaginaInicial(naoEhInicial[3])).toBe(false);
   });
 });

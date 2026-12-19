@@ -1,19 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { fidelidadeHabilitada, numeroFidelidade } from "./fidelidade";
+import { describe as grupo, expect as esperar, it as caso } from "vitest";
+import { fidelidadeHabilitada as habilitada, numeroFidelidade as numero } from "./fidelidade";
 
-describe("regra de fidelidade", () => {
-  it("preserva zero como valor válido", () => {
-    expect(numeroFidelidade(0, 1)).toBe(0);
-    expect(numeroFidelidade("0", 100)).toBe(0);
+grupo("programa de fidelidade", () => {
+  caso("zero é um valor legítimo e não é trocado pelo padrão", () => {
+    esperar(numero(0, 1)).toBe(0);
+    esperar(numero("0", 100)).toBe(0);
   });
 
-  it("fica desabilitada quando ganho e resgate estão zerados", () => {
-    expect(fidelidadeHabilitada({ ativo: true, valorPorPonto: 0, pontosPorReal: 0 })).toBe(false);
+  caso("desligado quando ganho e resgate estão zerados", () => {
+    esperar(habilitada({ ativo: true, valorPorPonto: 0, pontosPorReal: 0 })).toBe(false);
   });
 
-  it("só fica habilitada com ganho e resgate positivos", () => {
-    expect(fidelidadeHabilitada({ ativo: true, valorPorPonto: 1, pontosPorReal: 100 })).toBe(true);
-    expect(fidelidadeHabilitada({ ativo: true, valorPorPonto: 1, pontosPorReal: 0 })).toBe(false);
-    expect(fidelidadeHabilitada({ ativo: true, valorPorPonto: 0, pontosPorReal: 100 })).toBe(false);
+  caso("habilitado apenas se ganho e resgate forem positivos", () => {
+    esperar(habilitada({ ativo: true, valorPorPonto: 1, pontosPorReal: 100 })).toBe(true);
+    esperar(habilitada({ ativo: true, valorPorPonto: 1, pontosPorReal: 0 })).toBe(false);
+    esperar(habilitada({ ativo: true, valorPorPonto: 0, pontosPorReal: 100 })).toBe(false);
   });
 });

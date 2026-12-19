@@ -330,13 +330,15 @@ describe("REL-02D: clique real no menu e seleção na busca (mesmo helper)", () 
 
 describe("REL-02D: invariáveis estruturais (texto de App.jsx; wiring do SPA monolítico)", () => {
   const app = readFileSync("src/App.jsx", "utf8");
+  // A definição do menu (grupos e itens) saiu do App e vive em src/app/menuDoAdmin.jsx.
+  const menuDoAdmin = readFileSync("src/app/menuDoAdmin.jsx", "utf8");
   const login = readFileSync("src/lib/appLogin.js", "utf8");
   const icones = readFileSync("src/components/PrimeIcons.jsx", "utf8");
 
   it("menu Operação usa ADMIN_COZINHA_NAV + IconCozinha uma única vez", () => {
-    const itemDaCozinha = /id: ADMIN_COZINHA_NAV\.id, icon: <IconCozinha \/>, label: ADMIN_COZINHA_NAV\.label/g;
-    expect((app.match(itemDaCozinha) || []).length).toBe(1);
-    expect(app).toContain('grupo: "Operação"');
+    const itemDaCozinha = /entrada\(ADMIN_COZINHA_NAV\.id, <IconCozinha \/>, ADMIN_COZINHA_NAV\.label\)/g;
+    expect((menuDoAdmin.match(itemDaCozinha) || []).length).toBe(1);
+    expect(menuDoAdmin).toContain('grupo("Operação", operacao)');
     expect(icones).toContain("export const IconCozinha");
     expect(typeof IconCozinha).toBe("function");
     expect(app).not.toContain('setAdminSection("kitchen")');
@@ -352,12 +354,12 @@ describe("REL-02D: invariáveis estruturais (texto de App.jsx; wiring do SPA mon
   });
 
   it("ordem dos demais itens do grupo Operação permanece no markup do menu", () => {
-    const inicio = app.indexOf('{ grupo: "Operação", itens: [');
+    const inicio = menuDoAdmin.indexOf("const operacao = [");
     expect(inicio).toBeGreaterThan(-1);
-    const fim = app.indexOf('{ grupo: "Gestão"', inicio);
-    const bloco = app.slice(inicio, fim);
-    const idsNoMarkup = [...bloco.matchAll(/(?:id:\s*(?:ADMIN_COZINHA_NAV\.id|"([^"]+)")|itemDoMenu\("([^"]+)")/g)]
-      .map((m) => m[1] || m[2] || ADMIN_COZINHA_NAV.id);
+    const fim = menuDoAdmin.indexOf("const gestao = [", inicio);
+    const bloco = menuDoAdmin.slice(inicio, fim);
+    const idsNoMarkup = [...bloco.matchAll(/entrada\((?:ADMIN_COZINHA_NAV\.id|"([^"]+)")/g)]
+      .map((m) => m[1] || ADMIN_COZINHA_NAV.id);
     expect(idsNoMarkup).toEqual(ADMIN_OPERACAO_ITENS.map((i) => i.id));
   });
 });

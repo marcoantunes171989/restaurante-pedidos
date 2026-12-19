@@ -1,7 +1,5 @@
-import { pedidoSeguro } from "./lib/impressaoSegura.js";
 import { confirmar } from "./lib/confirmar.js";
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
-import { createPortal } from "react-dom";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import { formatCurrency } from "./lib/formatCurrency.js";
 import { chaveComanda } from "./lib/comandaCadastro.js";
@@ -13,33 +11,39 @@ import AbasConfiguracoes from "./components/admin/AbasConfiguracoes.jsx";
 import ListaProdutos from "./components/admin/produtos/ListaProdutos.jsx";
 import InputAoSair from "./components/admin/produtos/InputAoSair.jsx";
 import { useJanelaNoCelular } from "./lib/useJanelaNoCelular.js";
-import { ABA_ATALHOS, abasDisponiveis, comAbaAtalhos, ehTelaDeConfiguracao, menuComConfiguracoesAgrupadas } from "./lib/centralConfiguracoes.js";
+import { ABA_ATALHOS, abasDisponiveis, comAbaAtalhos, ehTelaDeConfiguracao } from "./lib/centralConfiguracoes.js";
 import { ehAdministrador } from "./lib/telasExternasFiscais.js";
 import {
   fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,  escutarProdutos,  atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
   inserirFiscalLoteLog, fetchFiscalLoteLog, marcarFiscalLoteLogRevertido, escutarFiscalLoteLog,
-  fetchUsuarios,  inserirUsuario,  atualizarUsuario,  atualizarUsuariosPorLoja,  escutarUsuarios,
-  fetchAcessos,   inserirAcesso,   atualizarAcesso,   escutarAcessos,
-  fetchPedidos,   inserirPedido,   escutarPedidos,
+  // usuários
+  fetchUsuarios, inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario, escutarUsuarios,
+  // acessos
+  fetchAcessos, inserirAcesso, atualizarAcesso, escutarAcessos,
+  // pedidos
+  fetchPedidos, inserirPedido, escutarPedidos,
   atualizarStatusPedido, cancelarContaCaixaComPin, marcarSetorProntoPedido, atualizarItensPedido,
   atualizarClientePedido, transferirMesaPedido, solicitarContaMesa, marcarPagoPedido,
+  // formas de pagamento
   fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento,
+  // categorias
   fetchCategorias, inserirCategoria, atualizarCategoria, excluirCategoria, escutarCategorias,
   fetchLojas, atualizarLoja, salvarFuncionamentoLoja, escutarLojas, cadastrarEmpresa, registrarLicencaHistorico,
   fetchComandas, inserirComandas, escutarComandas, excluirComanda, renomearComanda, toggleComandaAtivo,
+  // cargos e mesas
   fetchCargos, inserirCargo, atualizarCargo, excluirCargo, escutarCargos,
   fetchMesas, inserirMesa, atualizarMesa, excluirMesa,
   fetchClientes, escutarClientes, upsertCliente, buscarClientePorTelefone,
   baixarEstoque, registrarPagamento,
-  excluirProduto, excluirFormaPagamento, excluirUsuario,
+  excluirProduto, excluirFormaPagamento,
   STATUS_APP_PARA_DB,
   uploadImagemProduto, validarImagemProduto,
   registrarDispositivo, fetchDispositivos, escutarDispositivos, renomearDispositivo,
   fetchPlanos, fetchAssinaturas, fetchPlanoModulos, escutarAssinaturas, salvarAssinatura,
   fetchLiberacoes, escutarLiberacoes, salvarLiberacao, fetchHistoricoLiberacoes,
   fetchPromocoes, inserirPromocao, atualizarPromocao, excluirPromocao, escutarPromocoes,
-  fetchCupons, inserirCupom, atualizarCupom, excluirCupom, validarCupom, consumirCupom,
+  fetchCupons, inserirCupom, atualizarCupom, excluirCupom, consumirCupom, validarCupom,
   fetchGruposOpcoes, fetchOpcoes, inserirGrupoOpcoes, atualizarGrupoOpcoes, excluirGrupoOpcoes, inserirOpcao, atualizarOpcao, excluirOpcao, escutarGruposOpcoes, escutarOpcoes,
   fetchFiscalIcms, inserirFiscalIcms, atualizarFiscalIcms, excluirFiscalIcms, escutarFiscalIcms,
   fetchFiscalNcm, inserirFiscalNcm, atualizarFiscalNcm, excluirFiscalNcm, escutarFiscalNcm, inserirFiscalNcmLote,
@@ -66,7 +70,7 @@ import {
   fetchImpressoesCozinha, inserirImpressoesCozinha,
   atualizarImpressaoCozinha, escutarImpressoesCozinha,
   fetchCaixas, fetchMovimentosCaixa, abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria, escutarCaixas,
-  fetchOperadoresCaixa, inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa, escutarOperadoresCaixa,
+  fetchOperadoresCaixa, escutarOperadoresCaixa, inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa,
   fetchFidelidadeRegras, salvarFidelidadeRegra, fetchFidelidadeRecompensas, inserirRecompensa, excluirRecompensa, atualizarRecompensa, fetchFidelidadeTransacoes, lancarFidelidadeTransacao, lancarPontosManual, escutarFidelidadeTransacoes, escutarFidelidadeRegras,
   fetchPesquisas, escutarPesquisas,
   fetchChamados, criarChamado, atualizarChamado, escutarChamados,
@@ -81,37 +85,36 @@ import {
   fetchEmpresasConvenio, inserirEmpresaConvenio, atualizarEmpresaConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
-  fetchVinculosDoCliente, criarVinculoCliente, removerVinculoCliente,
+  fetchVinculosDoCliente, removerVinculoCliente, criarVinculoCliente,
   supabase,
 } from "./lib/supabase";
 import { usandoSupabaseAuth } from "./lib/authMode";
 import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
-import { rotulosDasEtiquetas } from "./lib/etiquetasAvaliacao";
 import { parcelasNoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
-import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, pontosPor, transacaoDoBanco } from "./lib/fidelidade";
-import { useScrollLock } from "./lib/scrollLock";
+import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, transacaoDoBanco } from "./lib/fidelidade";
 import { abrirOperacaoMobile } from "./lib/operacaoMobileNav";
-import { fidelidadeHabilitada, numeroFidelidade } from "./lib/fidelidade";
+import { numeroFidelidade, fidelidadeHabilitada } from "./lib/fidelidade";
 import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
 import {
-  persistirLojaContextoSePronto,
   podeMontarPainelCozinha,
+  persistirLojaContextoSePronto,
 } from "./lib/lojaContextoStorage";
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
 import { pedidoCombinaBuscaCompleta, itemCombinaBusca } from "./lib/buscaPedido";
-import OrdersBusca from "./components/orders/OrdersBusca";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import { rotuloStatusPedido } from "./pages/pdv/pdvHelpers";
-import { useBuscaPersistida } from "./lib/useBuscaPersistida";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
-import { numeroPedidoDia, pedidoDoWhatsapp, rotuloNumeroPedido, rotuloNumeroPedidoDia, rotuloComanda, rotuloMesa, identificacaoPedido, comandaVisivel, rotuloComandaOuContato, numeroComCanal } from "./lib/numeroPedido";
-import SeloWhatsapp from "./components/orders/SeloWhatsapp";
-import SeloIfood from "./components/orders/SeloIfood";
+import {
+  identificacaoPedido,
+  rotuloComanda,
+  rotuloMesa,
+  rotuloNumeroPedidoDia,
+} from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
 import ConfirmModal from "./components/ConfirmModal.jsx";
 import { ehDominioProducao } from "./lib/ehDominioProducao.js";
@@ -124,7 +127,7 @@ import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
 import { SidebarTrilho } from "./components/admin/MenuLateral";
 import {
-  ACESSO_COZINHA, ADMIN_COZINHA_NAV, aoAcionarCozinhaAdmin, decidirAcessoCozinhaAdmin,
+  ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, aoAcionarCozinhaAdmin,
   filtrarBuscaTelas, montarSecoesBuscaAdmin,
 } from "./lib/adminCozinhaNav";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
@@ -141,11 +144,10 @@ import {
   limparRedirectPosLogin, marcarSessaoAtiva, motivoBloqueioDaEmpresa, temAcessoOperacional, usuarioSemModuloLiberado,
 } from "./lib/appSessaoLogin";
 import { ehIdRelatorioValido, RELATORIOS_IDS, relatorioVisivelNaLoja } from "./lib/relatoriosNav";
-import { ATALHOS_TELAS_EXTERNAS, TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
-import { Tv as IconeTv, Tablet as IconeTablet } from "lucide-react";
+import { TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { lojaVendePorPeso } from "./lib/relatorios/vendasPorQuilo.js";
 import { useUpgradeModais } from "./components/upgrade/UpgradeModais";
-import { QRScannerModal  } from "./components/QRScanner";
+import { QRScannerModal } from "./components/QRScanner";
 import { LogoPP } from "./components/BrandLogo";
 import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { mensagemErroAcesso, mensagemPorCodigoAuth } from "./login/authMessages";
@@ -155,14 +157,53 @@ import { acessosIniciaisDoPerfil, rotuloAcesso, textoBuscaUsuario } from "./lib/
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
 import { numeroWhatsAppValido } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
-import { whatsappAutomaticoApi } from "./lib/whatsappAutomatico";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage";
+import { entrarTelaCheia, sairTelaCheia } from "./app/telaCheia";
+import PainelPedidos from "./app/PainelPedidos";
+import CozinhaKds from "./app/CozinhaKds";
+import { executarAutoTestes } from "./app/autoTestes";
+import { RelatorioEstoque } from "./app/relatorios/RelatorioEstoque.jsx";
+import { MesaAdmin } from "./app/MesaAdmin.jsx";
+import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
+import { AdminUserActions, MobileAdminDrawer, SidebarHeader, SidebarNavItems, juntarClasses } from "./app/MenuLateralAdmin.jsx";
+import { RelatorioSatisfacao } from "./app/relatorios/RelatorioSatisfacao.jsx";
+import { RelatorioPermanencia } from "./app/relatorios/RelatorioPermanencia.jsx";
+import { CAMPO_FILTRO, ROTULO_FILTRO } from "./app/relatorios/estilosDosRelatorios.js";
+import { RelatorioCupom } from "./app/relatorios/RelatorioCupom.jsx";
+import { CupomNaoFiscalModal } from "./app/relatorios/CupomNaoFiscalModal.jsx";
+import { CuponsProdutoModal } from "./app/relatorios/CuponsProdutoModal.jsx";
+import { BadgeCliente, IconAcaoCliente } from "./app/relatorios/emblemas.jsx";
+import { CLIENTE_STATUS, CLIENTE_TIER } from "./app/relatorios/coresDosEmblemas.js";
+import { minutosEntreISO } from "./app/relatorios/tempoEContato.js";
+import { ClientePerfilPainel } from "./app/relatorios/perfilCliente.jsx";
+import { ModalVisualizarCupom } from "./app/relatorios/cupomVisual.jsx";
+import { DropdownSelect } from "./app/relatorios/menusFlutuantes.jsx";
+import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
+import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
+import {
+  ACESSOS_PADRAO,
+  CARGOS_INICIAIS,
+  CATEGORIAS_PADRAO,
+  PEDIDOS_EXEMPLO,
+  PRESETS_OPCOES,
+  PRODUTOS_EXEMPLO,
+  STATUS_TABLET_LABEL,
+  TEMPOS_PREPARO,
+  TIPOS_PRODUTO,
+  USUARIOS_INICIAIS,
+  detectarTipoProduto,
+} from "./app/dadosIniciais";
+import { gerarIdLocal, gerarTid } from "./app/idsLocais";
+import { statusMap } from "./app/statusPedido";
+import TabletCliente from "./app/TabletCliente";
+export { ProdutoModal } from "./app/ProdutoModal";
+import { isValidCommand } from "./app/comanda";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
-import { IconDashboard, IconRelatorios, IconCrm, IconProdutos, IconCategorias, IconMesas, IconCozinha, IconPagamento, IconQr, IconCardapio, IconEmpresas, IconUsuarios, IconCargos, IconPermissoes, IconLink, IconLicencas, IconVersoes, IconEmpresa, IconBusca, IconConfig, IconPromocao, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
+import { IconRelatorios, IconProdutos, IconMesas, IconPagamento, IconQr, IconCardapio, IconUsuarios, IconPermissoes, IconEmpresa, IconBusca, IconPromocao, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
@@ -181,7 +222,6 @@ import CentralFiscalAdmin from "./pages/admin/CentralFiscalAdmin";
 import LojaFiscalConfig from "./pages/admin/TributacaoAdmin";
 import LojaNfcePreValidacao from "./pages/admin/TestesNfceAdmin";
 import FiscalAdmin from "./pages/admin/CadastrosFiscaisAdmin";
-import Paginacao from "./components/Paginacao.jsx";
 import { PP_INP, PP_LBL } from "./lib/classesCampoAdmin.js";
 import { fallbackImage } from "./lib/fallbackImage.js";
 import { soDigitos } from "./lib/soDigitosTexto.js";
@@ -191,9 +231,9 @@ import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
 import { consultarCnpj } from "./lib/cnpjLookup";
-import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, GraficoTendencia, Indicador, Paginador, Ranking, SituacaoDados, Vazio } from "./components/graficos/Graficos.jsx";
+import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador, Paginador, Ranking, SituacaoDados, Vazio } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas, useDadosVendas } from "./components/graficos/contextoDados.js";
-import { agruparVisitas, ajustePedido, taxaPedido, totalPedido, intervaloPeriodo, canalDoPedido, chaveDia, concentracao, distribuicaoPorValor, ehPago, intervaloAnterior, mapaDeProdutos, margemDosPedidos, media as mediaDe, mediana, pedidosNoIntervalo, percentil, resumoVendas, rotuloComparacao, situacaoEstoque, variacaoPct } from "./lib/relatorios/analiseVendas.js";
+import { totalPedido, intervaloPeriodo, canalDoPedido, concentracao, ehPago, intervaloAnterior, mapaDeProdutos, margemDosPedidos, media as mediaDe, mediana, pedidosNoIntervalo, resumoVendas, variacaoPct } from "./lib/relatorios/analiseVendas.js";
 import { baixarCsv, escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { dataLocal, hojeISO as hojeLocal, horaCurta } from "./lib/periodos.js";
@@ -207,7 +247,7 @@ import { encerrarSessaoAcesso, limparSessionToken, registrarLoginNegado, verific
 import { ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
 import { resolverTelaAcesso } from "./lib/accessControl/screens.js";
 import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
-import { infoAparelhoAtual, liberarMesaDispositivoNoLogout } from "./lib/deviceLifecycle";
+import { liberarMesaDispositivoNoLogout, infoAparelhoAtual } from "./lib/deviceLifecycle";
 import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
 import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
@@ -218,12 +258,9 @@ import { // estilos e cores compartilhados do painel
   AVISO_LARANJA_SUAVE,
   AVISO_SEM_CADASTRO,
   BARRA_PETROLEO,
-  BARRA_RECEBIDO_PAINEL,
   BOTAO_ADICIONAR_BRANCO,
   BOTAO_CRIAR_GRUPO,
   BOTAO_EDITAR_RECOMPENSA,
-  BOTAO_FECHAR_JANELA,
-  BOTAO_ICONE_PERMANENCIA_BASE,
   BOTAO_LIMPAR_FILTROS,
   BOTAO_PADRAO_LEGADO,
   BRANCO_CSS,
@@ -233,7 +270,6 @@ import { // estilos e cores compartilhados do painel
   CAIXA_INFO_LARANJA,
   CAIXA_INFO_PETROLEO,
   CAIXA_PETROLEO_SUAVE,
-  CAMPO_BUSCA_ARREDONDADO_2XL,
   CAMPO_BUSCA_ARREDONDADO_XL,
   CARTAO_ABA_ATIVO,
   CARTAO_ABA_BASE,
@@ -241,21 +277,17 @@ import { // estilos e cores compartilhados do painel
   CARTAO_ABA_MOBILE_INATIVO,
   CARTAO_ADMIN,
   CARTAO_ADMIN_FOLGADO,
-  CARTAO_FILTROS_MESA,
   CARTAO_INDICADOR,
   CARTAO_PRODUTO_TOPO,
   CARTAO_USUARIO,
   CATEGORIA_LINHA,
   CHIP_NEUTRO,
-  DICA_PROXIMA_ACAO,
   FUNDO_BRANCO,
   FUNDO_LARANJA,
-  GRADIENTE_PETROLEO,
   ICONE_LARANJA_10,
   ICONE_LARANJA_6,
   ICONE_LARANJA_7,
   ICONE_LARANJA_9,
-  ICONE_MESA_LARANJA,
   ICONE_PETROLEO_7,
   ICONE_VAZIO_EMPRESA,
   ITEM_ATALHO_ATIVO,
@@ -266,10 +298,6 @@ import { // estilos e cores compartilhados do painel
   MENU_ACAO_ABERTO,
   MENU_ACAO_BASE,
   MENU_ACAO_FECHADO,
-  MESA_BOTAO_BASE,
-  MESA_BOTAO_LIVRE,
-  MESA_BOTAO_OCUPADA,
-  MESA_LIVRE,
   MOLDURA_FOTO_64,
   MOLDURA_FOTO_80,
   NOME_USUARIO,
@@ -277,13 +305,10 @@ import { // estilos e cores compartilhados do painel
   OPCAO_CATEGORIA_MARCADA,
   OPCAO_PETROLEO_LIVRE,
   OPCAO_PETROLEO_MARCADA,
-  ORDENAR_CABECALHO,
   PETROLEO,
   PONTO_BASE_6,
   PONTO_LARANJA_6,
   PONTO_LARANJA_8,
-  PONTO_STATUS_INFO,
-  REMOVER_FILTRO,
   SELETOR_EMPRESA_ABERTO,
   SELETOR_EMPRESA_BASE,
   SELETOR_EMPRESA_FECHADO,
@@ -300,8 +325,6 @@ import { // estilos e cores compartilhados do painel
   SELO_LARANJA_TEXTO_PETROLEO,
   SELO_OBRIGATORIO,
   SELO_PETROLEO,
-  SELO_STATUS_AVISO,
-  SELO_STATUS_INFO,
   SETA_SELETOR_BASE,
   TAG_PETROLEO,
   TEXTO_AVISO_CINZA,
@@ -312,25 +335,17 @@ import { // estilos e cores compartilhados do painel
   TITULO_LARANJA,
   TITULO_PETROLEO,
 } from "./lib/estilosAdmin.js";
-import TabletTableAccess from "./components/tablet/TabletTableAccess";
-import TabletMenuHeader from "./components/tablet/TabletMenuHeader";
-import { TabletCategorySidebar, TabletCategoryStrip } from "./components/tablet/TabletCategoryNav";
-import TabletProductCard from "./components/tablet/TabletProductCard";
-import TabletCartPanel from "./components/tablet/TabletCartPanel";
-import TabletMobileCartBar from "./components/tablet/TabletMobileCartBar";
-import TabletOrderTrackingDrawer from "./components/tablet/TabletOrderTrackingDrawer";
-import PainelDetalhe from "./components/ModalCentral.jsx";
 import { marcarCargaInicial } from "./lib/tempoReal.js";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, Bike, CircleHelp, ClipboardList, CreditCard, Clock, TrendingUp, CheckCircle2, Hourglass, Receipt, Wallet, SearchX, Gift, Star, Tag, Scale, ChevronRight, Store, ShoppingBag, Bot, Download, Landmark, LockKeyhole, Rocket, ChevronDown, LogOut, AlertTriangle, Copy, Crown, Database, Eye, MessageCircle, Package, Phone, Printer, Repeat, SlidersHorizontal, Snowflake, UserPlus, Users, Archive, FileText, Mail, MessageSquare, ThumbsUp, XCircle, Smartphone, Globe, PanelLeftClose, Plug } from "lucide-react";
+import { Activity, CircleHelp, ClipboardList, Clock, TrendingUp, CheckCircle2, Hourglass, Receipt, Wallet, SearchX, Star, Scale, ChevronRight, Store, ShoppingBag, Download, LockKeyhole, Copy, Crown, Eye, MessageCircle, Package, Phone, Repeat, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 
-// Metadata VISUAL do submenu lateral de Relatórios (Microgate 04) — rótulos
-// exibidos no menu e no título contextual da tela. Ids/paths/slugs continuam
-// vindo exclusivamente de src/lib/relatoriosNav.js (RELATORIOS_IDS), nunca
+// Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
+// aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
+// exclusivamente de src/lib/relatoriosNav.js (RELATORIOS_IDS) e nunca são
 // duplicados aqui.
 // Telas do painel baixadas só quando abertas (o login e a operação carregam mais rápido).
 const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
@@ -358,7 +373,11 @@ const MonitoramentoBancoAdmin = React.lazy(() => import("./pages/admin/Monitoram
 const IntegracoesAdmin = React.lazy(() => import("./pages/admin/IntegracoesAdmin"));
 
 // Operação (caixa, cozinha, bar), telas fiscais e comandas: baixadas no primeiro uso.
-const CashierPdv = preguicoso(() => import("./pages/pdv/CashierPdv"), "Abrindo o caixa…", { tela: true });
+const CashierPdv = preguicoso(
+  () => import("./pages/pdv/CashierPdv"),
+  "Abrindo o caixa…",
+  { tela: true },
+);
 const EmissaoFiscalConfig = preguicoso(() => import("./components/admin/fiscal/EmissaoFiscalConfig.jsx"));
 const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/TabelaIbptConfig.jsx"));
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
@@ -374,326 +393,64 @@ const XmlsFiscais = preguicoso(() => import("./components/admin/fiscal/XmlsFisca
 const VendasSemNotaFiscal = preguicoso(() => import("./components/admin/fiscal/VendasSemNotaFiscal.jsx"));
 const GeradorComandas = preguicoso(() => import("./components/QRComandas").then((m) => ({ default: m.GeradorComandas })));
 
+// Rótulos do submenu na ordem alfabética das chaves; a ordem de exibição vem
+// de RELATORIOS_IDS.
 const RELATORIOS_SUBMENU_LABELS = {
-  geral: "Visão geral",
-  vendas: "Vendas",
   canais: "Canais",
-  quilo: "Vendas por quilo",
+  clientes: "Clientes",
   cupom: "Cupom / Mesa / Comanda",
   estoque: "Estoque",
-  clientes: "Clientes",
+  geral: "Visão geral",
   permanencia: "Permanência",
+  quilo: "Vendas por quilo",
   satisfacao: "Satisfação",
+  vendas: "Vendas",
 };
 const RELATORIOS_SUBMENU_ITENS = Object.freeze(
   RELATORIOS_IDS.map((id) => Object.freeze({ id, label: RELATORIOS_SUBMENU_LABELS[id] })),
 );
 
-const initialProducts = [
-  { id: 1, name: "Risoto de Filé Mignon", category: "Pratos principais", price: 58.9, cost: 31.2, active: true, time: "25-35 min", description: "Arroz arbóreo, filé em tiras, parmesão e toque de vinho branco.", badge: "Mais pedido", imageUrl: "https://images.unsplash.com/photo-1476124369491-e7addf5db371?auto=format&fit=crop&w=900&q=80", ingredients: ["Arroz arbóreo", "Filé mignon", "Parmesão", "Vinho branco", "Manteiga", "Caldo especial"] },
-  { id: 2, name: "Parmegiana Executivo", category: "Pratos principais", price: 46.5, cost: 24.8, active: true, time: "20-30 min", description: "Filé empanado, molho artesanal, queijo gratinado, arroz e fritas.", badge: "Clássico", imageUrl: "https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?auto=format&fit=crop&w=900&q=80", ingredients: ["Filé empanado", "Molho de tomate", "Muçarela", "Arroz", "Batata frita", "Orégano"] },
-  { id: 3, name: "Burger Artesanal", category: "Lanches", price: 34.9, cost: 17.6, active: true, time: "15-25 min", description: "Blend bovino, cheddar, bacon, cebola caramelizada e molho da casa.", badge: "Novo", imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80", ingredients: ["Pão brioche", "Blend bovino", "Cheddar", "Bacon", "Cebola caramelizada", "Molho da casa"] },
-  { id: 4, name: "Salada Mediterrânea", category: "Entradas", price: 29.9, cost: 12.4, active: true, time: "10-15 min", description: "Mix de folhas, tomate cereja, queijo branco, azeitonas e azeite especial.", badge: "Leve", imageUrl: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80", ingredients: ["Alface", "Rúcula", "Tomate cereja", "Queijo branco", "Azeitonas", "Azeite especial"] },
-  { id: 5, name: "Suco Natural 500ml", category: "Bebidas", price: 12.9, cost: 4.1, active: true, time: "5-10 min", description: "Laranja, limão, abacaxi, maracujá ou morango.", badge: "Natural", imageUrl: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=900&q=80", ingredients: ["Fruta natural", "Água filtrada", "Gelo", "Açúcar opcional"] },
-  { id: 6, name: "Pudim da Casa", category: "Sobremesas", price: 17.9, cost: 6.7, active: true, time: "5-10 min", description: "Pudim cremoso com calda de caramelo artesanal.", badge: "Especial", imageUrl: "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=80", ingredients: ["Leite condensado", "Leite", "Ovos", "Calda de caramelo"] },
-];
-
-// Pedidos de exemplo: valem só quando o Supabase está fora do ar. Em produção o PDV
-// usa apenas pedidos, mesas, formas e clientes que vêm do banco.
-// Item usado nos pedidos de exemplo (mesma ordem de campos dos itens vindos do banco).
-const itemExemplo = (name, quantity, price, selectedIngredients, { removidos = [], observation = "" } = {}) => ({
-  name, quantity, price, selectedIngredients, removedIngredients: removidos, extraIngredients: [], observation,
-});
-const initialOrders = [
-  {
-    id: "PED-1024", table: "Mesa 07", command: "CMD-000245", status: "preparing", paymentStatus: "open", createdAt: "14:12",
-    items: [
-      itemExemplo("Parmegiana Executivo", 1, 46.5, ["Filé empanado", "Molho de tomate", "Muçarela", "Arroz", "Batata frita"], { removidos: ["Orégano"], observation: "Sem cebola" }),
-      itemExemplo("Suco Natural 500ml", 2, 12.9, ["Fruta natural", "Água filtrada", "Gelo"], { removidos: ["Açúcar opcional"], observation: "Laranja" }),
-    ],
-  },
-  {
-    id: "PED-1025", table: "Mesa 03", command: "CMD-000188", status: "received", paymentStatus: "open", createdAt: "14:16",
-    items: [
-      itemExemplo("Burger Artesanal", 1, 34.9, ["Pão brioche", "Blend bovino", "Cheddar", "Bacon", "Cebola caramelizada", "Molho da casa"], { observation: "Ao ponto" }),
-    ],
-  },
-  {
-    id: "PED-1026", table: "Mesa 12", command: "CMD-000301", status: "ready", paymentStatus: "open", createdAt: "14:04",
-    items: [
-      itemExemplo("Risoto de Filé Mignon", 1, 58.9, ["Arroz arbóreo", "Filé mignon", "Parmesão"]),
-      itemExemplo("Pudim da Casa", 1, 17.9, ["Leite condensado", "Leite", "Ovos", "Calda de caramelo"]),
-    ],
-  },
-];
-
-const categoriasPadrao = ["Entradas", "Pratos principais", "Lanches", "Bebidas", "Sobremesas"];
-
-// Tempos de preparo padronizados — aparecem igual em todas as telas (tablet, cozinha, etc.)
-const TEMPOS_PREPARO = ["5-10 min", "10-15 min", "15-20 min", "20-30 min", "25-35 min", "35-45 min", "45-60 min", "Mais de 60 min"];
-
-// ── Personalização inteligente do produto (aba "Opções") ─────────────
-// Tipos de produto e detecção pelo NOME da categoria (único sinal disponível).
-const TIPOS_PRODUTO = [
-  { id: "lanche", nome: "Lanche" }, { id: "pizza", nome: "Pizza" },
-  { id: "bebida", nome: "Bebida" }, { id: "sobremesa", nome: "Sobremesa / Açaí" },
-  { id: "salada", nome: "Salada" }, { id: "combo", nome: "Combo" },
-  { id: "prato", nome: "Prato" }, { id: "outro", nome: "Outro" },
-];
-function detectarTipoProduto(categoriaNome = "") {
-  const s = String(categoriaNome).toLowerCase();
-  if (/pizza/.test(s)) return "pizza";
-  if (/lanche|burg|hamb|x-|sandu|hot ?dog|cachorro/.test(s)) return "lanche";
-  if (/bebida|suco|refri|drink|cerveja|água|agua|chopp|vinho/.test(s)) return "bebida";
-  if (/aça|aca|sorvete|sobremesa|doce|milk ?shake|milkshake/.test(s)) return "sobremesa";
-  if (/salada/.test(s)) return "salada";
-  if (/combo/.test(s)) return "combo";
-  if (/prato|executivo|refei/.test(s)) return "prato";
-  return "outro";
-}
-// Sugestões de grupos de opções por tipo. Cada grupo: nome, obrigatório, min/max
-// e opções { nome, precoDelta }. Δ0 por padrão — o admin ajusta o preço depois.
-const PRESETS_OPCOES = {
-  lanche: [
-    { nome: "Ponto da carne", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "Mal passada", precoDelta: 0 }, { nome: "Ao ponto", precoDelta: 0 }, { nome: "Bem passada", precoDelta: 0 }] },
-    { nome: "Adicionais da casa", obrigatorio: false, minSelect: 0, maxSelect: 5, opcoes: [{ nome: "Bacon", precoDelta: 0 }, { nome: "Queijo extra", precoDelta: 0 }, { nome: "Ovo", precoDelta: 0 }, { nome: "Cheddar", precoDelta: 0 }] },
-  ],
-  pizza: [
-    { nome: "Número de fatias", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "4 fatias", precoDelta: 0 }, { nome: "6 fatias", precoDelta: 0 }, { nome: "8 fatias", precoDelta: 0 }, { nome: "10 fatias", precoDelta: 0 }] },
-    { nome: "Borda", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [{ nome: "Sem borda", precoDelta: 0 }, { nome: "Catupiry", precoDelta: 0 }, { nome: "Cheddar", precoDelta: 0 }, { nome: "Chocolate", precoDelta: 0 }] },
-  ],
-  bebida: [
-    { nome: "Tamanho", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "300ml", precoDelta: 0 }, { nome: "500ml", precoDelta: 0 }, { nome: "1L", precoDelta: 0 }] },
-    { nome: "Gelo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [{ nome: "Com gelo", precoDelta: 0 }, { nome: "Sem gelo", precoDelta: 0 }] },
-    { nome: "Limão", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [{ nome: "Com limão", precoDelta: 0 }, { nome: "Sem limão", precoDelta: 0 }] },
-  ],
-  sobremesa: [
-    { nome: "Tamanho", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "300ml", precoDelta: 0 }, { nome: "500ml", precoDelta: 0 }, { nome: "700ml", precoDelta: 0 }] },
-    { nome: "Acompanhamentos", obrigatorio: false, minSelect: 0, maxSelect: 5, opcoes: [{ nome: "Granola", precoDelta: 0 }, { nome: "Leite condensado", precoDelta: 0 }, { nome: "Banana", precoDelta: 0 }, { nome: "Morango", precoDelta: 0 }, { nome: "Paçoca", precoDelta: 0 }] },
-  ],
-  salada: [
-    { nome: "Molho", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "Azeite e limão", precoDelta: 0 }, { nome: "Balsâmico", precoDelta: 0 }, { nome: "Iogurte", precoDelta: 0 }, { nome: "Sem molho", precoDelta: 0 }] },
-    { nome: "Proteína", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [{ nome: "Frango grelhado", precoDelta: 0 }, { nome: "Atum", precoDelta: 0 }, { nome: "Sem proteína", precoDelta: 0 }] },
-  ],
-  combo: [
-    { nome: "Bebida do combo", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "Refrigerante", precoDelta: 0 }, { nome: "Suco", precoDelta: 0 }, { nome: "Água", precoDelta: 0 }] },
-  ],
-  prato: [
-    { nome: "Acompanhamento", obrigatorio: true, minSelect: 1, maxSelect: 1, opcoes: [{ nome: "Arroz e feijão", precoDelta: 0 }, { nome: "Salada", precoDelta: 0 }, { nome: "Fritas", precoDelta: 0 }] },
-  ],
-  outro: [],
-};
-// id temporário para grupos/opções em memória (modo criar) — contador simples
-// em escopo de módulo (fora do render, sem impureza no corpo do componente).
-let _tidSeq = 0;
-const gerarTid = () => `t${++_tidSeq}`;
-// Id local temporário (modo offline, sem banco) — contador puro em escopo de
-// módulo, para não introduzir chamada impura (Date.now) no corpo de render.
-let _idLocalSeq = 1000000;
-const gerarIdLocal = () => ++_idLocalSeq;
-
-// Genéricos de CRUD dos cadastros fiscais simples (CFOP, PIS, COFINS, IPI,
-// CEST) — em escopo de módulo para não criar closures no corpo de render.
-// `ctx` traz permissão/estado; `cfg` traz tabela/rótulo/campos.
-async function fiscalCrudAdd(ctx, cfg, dados) {
-  if (!ctx.podeAdmin) return ctx.notify("error", "Sem permissão administrativa.");
-  if (!String(dados?.[cfg.campoObrig] || "").trim()) return ctx.notify("error", `Informe o campo obrigatório do ${cfg.rotulo}.`);
-  const p = { ...dados, [cfg.campoObrig]: String(dados[cfg.campoObrig]).trim(), lojaId: ctx.lojaAtual };
-  try {
-    const saved = ctx.dbReady ? await cfg.inserirFn(p) : { ...p, id: gerarIdLocal(), ativo: true };
-    cfg.setState((cur) => [...cur, saved].sort((a, b) => String(a[cfg.ordenarPor] ?? "").localeCompare(String(b[cfg.ordenarPor] ?? ""))));
-  } catch (e) { ctx.notify("error", `Erro ao salvar ${cfg.rotulo}: ` + (e.message || e)); return; }
-  ctx.auditar("criar", cfg.entidade, null, { [cfg.campoObrig]: p[cfg.campoObrig] });
-  ctx.notify("success", `${cfg.rotulo} cadastrado.`);
-  return true;
-}
-async function fiscalCrudEditar(ctx, cfg, id, dados) {
-  if (!ctx.podeAdmin) return ctx.notify("error", "Sem permissão administrativa.");
-  cfg.setState((cur) => cur.map((x) => x.id === id ? { ...x, ...dados } : x));
-  if (ctx.dbReady) try { await cfg.atualizarFn(id, dados); } catch (e) { ctx.notify("error", `Erro ao salvar ${cfg.rotulo}: ` + (e.message || e)); }
-  ctx.auditar("editar", cfg.entidade, id);
-  return true;
-}
-async function fiscalCrudRemover(ctx, cfg, id) {
-  if (!ctx.podeAdmin) return ctx.notify("error", "Sem permissão administrativa.");
-  cfg.setState((cur) => cur.filter((x) => x.id !== id));
-  if (ctx.dbReady) try { await cfg.excluirFn(id); } catch (e) { ctx.notify("error", `Erro ao excluir ${cfg.rotulo}: ` + (e.message || e)); }
-  ctx.auditar("excluir", cfg.entidade, id);
-}
-
-// Genéricos de CRUD dos catálogos GLOBAIS da Central Fiscal (migration 085).
-// São globais (sem lojaId) e só o super admin escreve. `ctx` traz super/estado;
-// `cfg` traz tabela/rótulo/funções. Mantidos em escopo de módulo (React Compiler).
-async function catalogoCrudAdd(ctx, cfg, dados) {
-  if (!ctx.ehSuper) return ctx.notify("error", "Apenas o super administrador pode alterar a Central Fiscal.");
-  const codigo = String(dados?.codigo || "").trim();
-  if (!codigo) return ctx.notify("error", `Informe o código do ${cfg.rotulo}.`);
-  const p = { ...dados, codigo, criadoPor: ctx.usuarioId };
-  try {
-    const saved = ctx.dbReady ? await cfg.inserirFn(p) : { ...p, id: gerarIdLocal(), ativo: true };
-    cfg.setState((cur) => [...cur, saved].sort((a, b) => String(a.codigo ?? "").localeCompare(String(b.codigo ?? ""))));
-  } catch (e) {
-    const dup = String(e?.code) === "23505" || /duplicate|unique/i.test(e?.message || "");
-    ctx.notify("error", dup ? `Já existe um ${cfg.rotulo} com o código ${codigo}.` : `Erro ao salvar ${cfg.rotulo}: ` + (e.message || e));
-    return;
-  }
-  ctx.auditar("criar", cfg.entidade, null, { codigo });
-  ctx.notify("success", `${cfg.rotulo} cadastrado na Central Fiscal.`);
-  return true;
-}
-async function catalogoCrudEditar(ctx, cfg, id, dados) {
-  if (!ctx.ehSuper) return ctx.notify("error", "Apenas o super administrador pode alterar a Central Fiscal.");
-  cfg.setState((cur) => cur.map((x) => x.id === id ? { ...x, ...dados } : x));
-  if (ctx.dbReady) try { await cfg.atualizarFn(id, { ...dados, atualizadoPor: ctx.usuarioId }); } catch (e) { ctx.notify("error", `Erro ao salvar ${cfg.rotulo}: ` + (e.message || e)); }
-  ctx.auditar("editar", cfg.entidade, id);
-  return true;
-}
-async function catalogoCrudRemover(ctx, cfg, id) {
-  if (!ctx.ehSuper) return ctx.notify("error", "Apenas o super administrador pode alterar a Central Fiscal.");
-  cfg.setState((cur) => cur.filter((x) => x.id !== id));
-  if (ctx.dbReady) try { await cfg.excluirFn(id); } catch (e) { ctx.notify("error", `Erro ao excluir ${cfg.rotulo}: ` + (e.message || e)); }
-  ctx.auditar("excluir", cfg.entidade, id);
-}
-
-const defaultAccesses = [
-  { id: "tablet", label: "Tablet do cliente", desc: "Pedido, comanda e solicitação de conta", type: "Operacional", active: true },
-  { id: "kitchen", label: "Cozinha", desc: "Pedidos recebidos, preparo e finalização", type: "Operacional", active: true },
-  { id: "panel", label: "Painel público", desc: "Acompanhamento dos pedidos", type: "Visualização", active: true },
-  { id: "cashier", label: "Pagamento", desc: "Conta da mesa e fechamento", type: "Financeiro", active: true },
-  { id: "admin", label: "Administrativo", desc: "Produtos, preços, usuários e permissões", type: "Gestão", active: true },
-];
-
-const initialCargos = [
-  { id: 1, nome: "Gestor", descricao: "Administração geral da empresa", active: true },
-  { id: 2, nome: "Operador", descricao: "Operação geral do sistema", active: true },
-  { id: 3, nome: "Caixa", descricao: "Financeiro e fechamento de contas", active: true },
-  { id: 4, nome: "Cozinha", descricao: "Produção e preparo dos pedidos", active: true },
-  { id: 5, nome: "Garçom", descricao: "Atendimento e comandas das mesas", active: true },
-  { id: 6, nome: "Painel", descricao: "Exibição do painel de pedidos", active: true },
-  { id: 7, nome: "Cliente", descricao: "Acesso ao tablet/cardápio", active: true },
-];
-
-const initialUsers = [
-  { id: 1, name: "Administrador", email: "admin@restaurante.com", password: "123456", role: "Gestor", active: true, accessIds: ["tablet", "kitchen", "panel", "cashier", "admin"], superAdmin: true },
-  { id: 2, name: "Tablet Mesa", email: "tablet@restaurante.com", password: "123456", role: "Cliente", active: true, accessIds: ["tablet", "panel"] },
-  { id: 3, name: "Equipe Cozinha", email: "cozinha@restaurante.com", password: "123456", role: "Produção", active: true, accessIds: ["kitchen"] },
-  { id: 4, name: "Painel TV", email: "painel@restaurante.com", password: "123456", role: "Painel", active: true, accessIds: ["panel"] },
-  {
-    id: 5, name: "Caixa", email: "caixa@restaurante.com", password: "123456",
-    role: "Financeiro", active: true, accessIds: ["cashier"],
-  },
-];
-
-// Cores semânticas do fluxo de pedidos (paleta oficial 2026, --pp-info/
-// warning/success/danger) — únicos consumidores oficiais dessas 4 cores;
-// "delivered" fica neutro (cinza), sem cor semântica própria.
-export const statusMap = {
-  received:  { label: "Recebido",     title: "Pedido recebido",    order: 1, progress: 25,  dot: PONTO_STATUS_INFO,  chip: SELO_STATUS_INFO },
-  preparing: { label: "Em preparação",title: "Em preparação",      order: 2, progress: 65,  dot: FUNDO_LARANJA,  chip: SELO_STATUS_AVISO },
-  ready:     { label: "Finalizado",   title: "Pedido finalizado",  order: 3, progress: 100, dot: "bg-[#16A34A]",  chip: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)] border-[#16A34A]/20" },
-  delivered: { label: "Entregue",     title: "Pedido entregue",    order: 4, progress: 100, dot: "bg-slate-500",  chip: "bg-slate-100 text-slate-600 border-slate-200" },
-  cancelled: { label: "Cancelado",    title: "Pedido cancelado",   order: 5, progress: 0,   dot: "bg-[#DC2626]",  chip: "bg-[var(--pp-danger-soft)] text-[#DC2626] border-[#DC2626]/20" },
-};
+// Aparência dos status do pedido e rótulos do tablet: continuam exportados daqui.
+export { statusMap, STATUS_TABLET_LABEL, itemDetails };
 
 export { formatCurrency };
 
 // Duração humana em minutos (42 → "42min", 2788 → "46h 28min"): ver lib/duracaoMin.js.
 export { formatarDuracaoMin };
 
-export function isValidCommand(code) {
-  // Aceita qualquer prefixo de 1-5 letras + hífen + 4-8 números (ex: CMD-000001, RST-0001)
-  return /^[A-Z]{1,5}-\d{4,8}$/.test(String(code || "").trim().toUpperCase());
-}
+// A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
+export { isValidCommand };
 
-// Regras do "Modo de uso da empresa" (migration 026: interno | externo | ambos)
-// — únicas fontes da verdade para habilitar QR por mesa (recurso local) vs.
-// link/pedido externo. Centralizadas aqui para o admin (CardapioExternoAdmin)
-// e o cardápio público (CardapioPublico.jsx) nunca duplicarem a condicional;
-// o backend replica a mesma regra em public.pub_validar_pedido_mesa
-// (migration 065).
+// Regras do "Modo de uso da empresa" (migration 026: interno | externo | ambos).
+// São as únicas fontes da verdade para habilitar o QR por mesa (recurso local)
+// ou o link/pedido externo. Ficam aqui para que o admin (CardapioExternoAdmin) e
+// o cardápio público (CardapioPublico.jsx) nunca dupliquem a condicional; o
+// backend repete a mesma regra em public.pub_validar_pedido_mesa (migration 065).
+const MODOS_COM_QR_DE_MESA = ["interno", "ambos"];
+const MODOS_COM_PEDIDO_EXTERNO = ["externo", "ambos"];
 export function qrMesaEnabled(modoUso) {
-  return modoUso === "interno" || modoUso === "ambos";
+  return MODOS_COM_QR_DE_MESA.includes(modoUso);
 }
 export function externalOrderingEnabled(modoUso) {
-  return modoUso === "externo" || modoUso === "ambos";
+  return MODOS_COM_PEDIDO_EXTERNO.includes(modoUso);
 }
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
 // Identificador estável do aparelho (guardado no localStorage); usado nas versões e no bloqueio de acesso.
 const obterDeviceId = () => obterDeviceIdEstavel();
 
-// Erros de INTEGRIDADE do heartbeat de dispositivo (migration 125): mesa
-// tomada por outro aparelho, ou a sessão local não bate mais com a
-// registrada no servidor. Diferente de falhas transitórias (rede, RPC
-// ainda sem sessão pronta), estes NÃO podem ser tolerados em silêncio
-// quando este tablet ainda acha que está vinculado a uma mesa — force
-// nova seleção em vez de continuar operando como se fosse dono da mesa.
+// Erros de INTEGRIDADE do heartbeat de dispositivo (migration 125): mesa tomada
+// por outro aparelho, ou sessão local que não bate mais com a registrada no
+// servidor. Ao contrário das falhas transitórias (rede, RPC ainda sem sessão
+// pronta), estes NÃO podem ser tolerados em silêncio quando o tablet ainda acha
+// que está vinculado a uma mesa: é preciso forçar nova seleção, em vez de seguir
+// como se ele fosse dono da mesa.
+const ERROS_DE_INTEGRIDADE_DA_MESA = /mesa_em_uso_outro_dispositivo|device_session_mismatch/;
 export function erroExigeNovaSelecaoMesa(mensagemErro) {
-  return /mesa_em_uso_outro_dispositivo|device_session_mismatch/.test(String(mensagemErro || ""));
-}
-
-function createCartItem(product) {
-  return { ...product, quantity: 1, observation: "", selectedIngredients: [...(product.ingredients || [])], removedIngredients: [], extraIngredients: [], extraIngredientInput: "" };
+  return ERROS_DE_INTEGRIDADE_DA_MESA.test(String(mensagemErro || ""));
 }
 
 const ERRO_CARGA_VENDAS = "Não foi possível atualizar os dados de vendas. Verifique a conexão e tente novamente.";
-
-// Total cobrado do pedido: a mesma conta dos relatórios (src/lib/relatorios/analiseVendas.js).
-function totalComTaxa(order) {
-  return totalPedido(order);
-}
-function orderTotal(order) {
-  return order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-}
-
-// Pedido externo de RETIRADA ou ENTREGA (o cliente leva o produto embora) só
-// pode ser liberado para entrega depois do pagamento confirmado no Caixa —
-// "Consumo no local" (mesmo vindo do canal externo) não entra aqui, pois o
-// pagamento desse tipo é sempre depois, no fechamento da conta. Função pura
-// e reutilizada tanto pela trava real (marcarEntregue) quanto pelo aviso
-// visual no card da cozinha — uma única fonte de verdade pra essa regra.
-function pedidoExigePagamentoAntesDeEntregar(o) {
-  const pedidoExterno = o?.table === "Externo" || /^EXT-/.test(o?.command || "");
-  return pedidoExterno && /retirada|entrega/i.test(o?.table || "");
-}
-function pedidoAguardandoPagamento(o) {
-  return pedidoExigePagamentoAntesDeEntregar(o) && o?.paymentStatus !== "paid";
-}
-
-// Abre janela de impressão no padrão térmico 80mm (automação comercial / não fiscal).
-// Recebe o corpo já em HTML; aplica o cabeçalho/estilo padrão e dispara a impressão.
-function abrirImpressaoTermica(tituloDoc, corpoHTML) {
-  const j = window.open("", "_blank", "width=400,height=680");
-  if (!j) return;
-  j.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${tituloDoc}</title>
-  <style>
-    @page { size: 80mm auto; margin: 0; }
-    * { box-sizing: border-box; }
-    body { width: 80mm; margin: 0 auto; padding: 6mm 5mm; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 12px; color:#000; }
-    .c{text-align:center} .b{font-weight:bold} .big{font-size:15px} .sm{font-size:10px} .mut{color:#444}
-    .row{display:flex;justify-content:space-between;gap:8px}
-    .obs{font-size:10px;color:#333;padding-left:8px}
-    .hr{border-top:1px dashed #000;margin:6px 0}
-    .hr2{border-top:2px solid #000;margin:6px 0}
-  </style></head><body>${corpoHTML}
-  <script>window.onload=function(){window.print();}</script></body></html>`);
-  j.document.close();
-}
-
-export function itemDetails(item) {
-  return [
-    item.removedIngredients?.length ? `Sem: ${item.removedIngredients.join(", ")}` : "",
-    item.extraIngredients?.length ? `Adicionar: ${item.extraIngredients.join(", ")}` : "",
-    item.observation ? `Obs.: ${item.observation}` : "",
-  ].filter(Boolean).join(" • ");
-}
-
-// Pedido do iFood ainda aberto é fechado pela tela iFood (valores do iFood), não pelo caixa.
-const semIfoodAberto = (lista) => lista.filter((o) => !(o.origem === "ifood" && o.paymentStatus !== "paid"));
-
-function canAccess(user, accessId) {
-  return Boolean(user && user.active && user.accessIds.includes(accessId));
-}
 
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
@@ -708,54 +465,36 @@ async function sairIgnorandoFalha(logoutRef) {
     await logoutRef.current();
   } catch { /* ignore */ }
 }
-// Item simples do menu lateral do admin.
-const itemDoMenu = (id, icon, label) => ({ id, icon, label });
 const MSG_IMPRESSORA_CATEGORIA_OBRIGATORIA = "Selecione a impressora da categoria (obrigatória).";
 const SECOES_SUPERADMIN = ["integracoes", "controle-acessos", "audiencia-landing", "atualizar-producao", "monitoramento-banco", "licencas", "central-fiscal", "lojas", "auditoria", "ambientes", "manutencao"];
 
-// Ações configuráveis por módulo (briefing item 23 — migration 032)
-function runSelfTests() {
-  const sample = createCartItem(initialProducts[0]);
-  console.assert(sample.quantity === 1, "Novo item deve iniciar com quantidade 1");
-  console.assert(sample.selectedIngredients.length === initialProducts[0].ingredients.length, "Ingredientes devem ser copiados");
-  console.assert(isValidCommand("CMD-000245"), "Comanda válida deve passar");
-  console.assert(!isValidCommand("245"), "Comanda inválida deve falhar");
-  const totalPedidoInicial = orderTotal(initialOrders[0]);
-  console.assert(Math.abs(totalPedidoInicial - 72.3) < 0.001, "Total do pedido inicial deve considerar quantidade e preço");
-  console.assert(itemDetails({ removedIngredients: ["Cebola"], extraIngredients: ["Bacon"], observation: "Ao ponto" }).includes("Sem: Cebola"), "Detalhes devem incluir ingrediente removido");
-  console.assert(canAccess(initialUsers[0], "admin"), "Administrador deve acessar administrativo");
-  console.assert(!canAccess(initialUsers[2], "cashier"), "Cozinha não deve acessar caixa");
-  console.assert(canAccess(initialUsers[1], "tablet"), "Usuário do tablet deve acessar tablet");
-}
+if (typeof window !== "undefined") executarAutoTestes();
 
-if (typeof window !== "undefined") runSelfTests();
+// Mensagem (toast) sem texto: estado inicial e o que clearMessage() restaura.
+const MENSAGEM_VAZIA = { type: "", text: "" };
 
-// Conversor de status para salvar no banco
-// STATUS_APP_PARA_DB importado de ./lib/supabase
-
+// Aviso padrão das ações que exigem o acesso administrativo.
+const MSG_SEM_PERMISSAO_ADMIN = "Usuário sem permissão administrativa.";
+// Aviso genérico de ação sem permissão (cozinha, caixa).
+const MSG_SEM_PERMISSAO = "Usuário sem permissão.";
 
 function Metric({ label, value }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</p>
+    <div
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+    >
+      <p
+        className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"
+      >
+        {label}
+      </p>
       <p className="mt-1 text-base font-semibold text-slate-900">{value}</p>
     </div>
   );
 }
 
-// Rótulos de acompanhamento exibidos no TABLET (mesmos nomes dos estágios da
-// cozinha, mais amigáveis para o cliente acompanhar).
-export const STATUS_TABLET_LABEL = {
-  received:  "Na fila - Aguardando",
-  preparing: "Em produção - Preparando",
-  ready:     "Pronto para Retirar - Finalizado",
-  delivered: "Pedido Entregue",
-  cancelled: "Cancelado",
-};
-
-
 export default function RestaurantePedidoApp() {
-  // Todos os estados iniciam VAZIOS — dados sempre vêm do Supabase
+  // Todos os estados começam VAZIOS: os dados sempre vêm do Supabase.
   const [accesses, setAccesses] = useState([]);
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
@@ -764,26 +503,29 @@ export default function RestaurantePedidoApp() {
   const [cozinhaSetorInicial, setCozinhaSetorInicial] = useState(null); // "Filtrar cozinha" (tela de Setores → painel)
   const [cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano] = useState(false);
   const [opmobileTab, setOpmobileTab] = useState("central"); // sub-aba da Operação Mobile (rotas /operacional/*)
-  const [productsAll, setProducts] = useState([]); // todas as lojas — filtrado em `products`
-  const [ordersAll, setOrders] = useState([]);     // todas as lojas — filtrado em `orders`
+  // `productsAll` e `ordersAll` trazem todas as lojas; `products` e `orders`
+  // (mais abaixo) já são filtrados pela loja atual.
+  const [productsAll, setProducts] = useState([]);
+  const [ordersAll, setOrders] = useState([]);
   const [formasPagamento, setFormasPagamento] = useState([]);
   const [categoriasDb, setCategoriasDb] = useState([]);
   const [lojas, setLojas] = useState([]);
   const [cargos, setCargos] = useState([]);
   const [mesas, setMesas] = useState([]);
-  const [mesasErro, setMesasErro] = useState("");           // erro de carregamento (RPC) — distinto de "zero mesas" (migration 122)
+  // falha ao carregar (RPC), distinta de "zero mesas" (migration 122)
+  const [mesasErro, setMesasErro] = useState("");
   const [clientes, setClientes] = useState([]);
   const [empresasConvenioGlobal, setEmpresasConvenioGlobal] = useState([]); // razão social/CNPJ p/ o comprovante assinado do PDV (258/267)
   const [dispositivos, setDispositivos] = useState([]);
-  const [comandas, setComandas] = useState([]);            // comandas geradas (registro p/ validação)
-  const [comandasCarregadas, setComandasCarregadas] = useState(false); // tabela 019 disponível?
+  const [comandas, setComandas] = useState([]); // comandas geradas (registro para validação)
+  const [comandasCarregadas, setComandasCarregadas] = useState(false); // a tabela da migration 019 existe?
   const [planos, setPlanos] = useState([]);                // catálogo de planos (migration 037)
   const [assinaturas, setAssinaturas] = useState([]);      // assinatura por empresa
   const [planoModulos, setPlanoModulos] = useState([]);    // vínculo plano × módulo
   const [liberacoes, setLiberacoes] = useState([]);        // ajustes por empresa (migration 326)
   const [promocoes, setPromocoes] = useState([]);          // promoções por empresa (migration 039)
-  const [cupons, setCupons] = useState([]);                // cupons de desconto por loja (migration 075/121)
-  const [cuponsErro, setCuponsErro] = useState("");         // erro de carregamento (RPC) — distinto de "zero cupons"
+  const [cupons, setCupons] = useState([]); // cupons de desconto por loja (migrations 075/121)
+  const [cuponsErro, setCuponsErro] = useState(""); // falha ao carregar (RPC), distinta de "zero cupons"
   const [gruposOpcoes, setGruposOpcoes] = useState([]);    // grupos de adicionais/variações (migration 040)
   const [opcoes, setOpcoes] = useState([]);                // opções dos grupos
   const [fiscalIcms, setFiscalIcms] = useState([]);        // regras de ICMS (migration 081)
@@ -811,15 +553,16 @@ export default function RestaurantePedidoApp() {
   const [impressoesCozinha, setImpressoesCozinha] = useState([]); // fila de impressão por setor (migration 077)
   const [impressoras, setImpressoras] = useState([]); // impressoras cadastradas nos setores (migration 078)
   const [caixas, setCaixas] = useState([]);                // sessões de caixa (migration 042)
-  const [operadoresCaixa, setOperadoresCaixa] = useState([]); // operador de caixa (migration 266)
+  const [operadoresCaixa, setOperadoresCaixa] = useState([]); // operadores do caixa (migration 266)
   const [fidRegras, setFidRegras] = useState([]);          // fidelidade: regras (migration 043)
   const [fidRecompensas, setFidRecompensas] = useState([]); // fidelidade: recompensas
   const [fidTransacoes, setFidTransacoes] = useState([]);  // fidelidade: transações de pontos
   const [pesquisas, setPesquisas] = useState([]);          // pesquisas de satisfação (migration 059)
   const [chamados, setChamados] = useState([]);            // chamados de mesa (migration 044)
   const [auditoria, setAuditoria] = useState([]);          // trilha de auditoria (migration 045)
-  // Neutro até o bootstrap: usuário autenticado + lojas autorizadas. O localStorage
-  // não autoriza — só entra em lojaContexto depois de hidratarLojaContextoPersistido.
+  // Começa neutro até o bootstrap trazer o usuário autenticado e as lojas
+  // autorizadas. O localStorage não autoriza nada: o valor só entra em
+  // lojaContexto depois de hidratarLojaContextoPersistido.
   const [lojaContexto, setLojaContexto] = useState(null);
   const [lojaContextoHydrated, setLojaContextoHydrated] = useState(false);
   // Aviso "Sistema em atualização" (migration 172): consultado a cada 30 s.
@@ -832,18 +575,22 @@ export default function RestaurantePedidoApp() {
     });
   }, [lojaContextoHydrated, currentUser, lojaContexto]);
   const [dbReady, setDbReady] = useState(false);
-  // Erro REAL de backend (timeout/rede durante o carregamento autenticado) —
-  // distinto de "ainda sem sessão", que não deve acender o aviso de offline
-  // na tela de login (ver bootstrap abaixo e o guard C1 na LoginPage).
+  // Falha REAL de backend (timeout ou rede durante a carga autenticada). É
+  // diferente de "ainda sem sessão", que não deve acender o aviso de offline na
+  // tela de login (ver o bootstrap abaixo e o guard C1 da LoginPage).
   const [erroBackend, setErroBackend] = useState(false);
-  const [conexaoOk, setConexaoOk] = useState(true); // status do canal realtime de pedidos (usado no indicador do Caixa)
-  const [loading, setLoading]     = useState(true);
+  // Estado do canal realtime de pedidos (indicador do Caixa).
+  const [conexaoOk, setConexaoOk] = useState(true);
+  const [loading, setLoading] = useState(true);
   // Situação da carga de pedidos/produtos mostrada no Dashboard e nos Relatórios.
   const [cargaVendas, setCargaVendas] = useState({ carregando: false, erro: "" });
-  const [entregandoId, setEntregandoId] = useState(null); // id do pedido sendo marcado como entregue agora (desabilita o botão dele)
-  const entregandoRef = useRef(false); // trava síncrona contra duplo clique / condição de corrida (mesmo padrão do checkout público)
-  // Status de cozinha em voo: Set por pedido permite processar pedidos diferentes
-  // simultaneamente, mas impede duplo clique/RPC concorrente no mesmo pedido.
+  // Pedido que está sendo marcado como entregue agora (desabilita o botão dele).
+  const [entregandoId, setEntregandoId] = useState(null);
+  // Trava síncrona contra clique duplo e corrida (mesmo padrão do checkout público).
+  const entregandoRef = useRef(false);
+  // Status de cozinha em andamento: um Set por pedido permite atualizar
+  // pedidos diferentes ao mesmo tempo, mas barra clique duplo/RPC concorrente
+  // no MESMO pedido.
   const [statusAtualizandoIds, setStatusAtualizandoIds] = useState(() => new Set());
   const statusAtualizandoRef = useRef(new Set());
   // Trava síncrona por ID: impede RPC concorrente no mesmo acesso
@@ -870,9 +617,9 @@ export default function RestaurantePedidoApp() {
     accessRemoteRef.current = next;
     setAccesses(lista);
   }
-  const [scannerAberto, setScannerAberto] = useState(false);
+  const [scannerAberto, setScannerAberto] = useState(false); // leitor de QR da comanda (tablet)
 
-  // ── Carregamento inicial + Realtime para todas as tabelas ────
+  // ── Carga inicial + Realtime de todas as tabelas ────
   useEffect(() => {
     setLoading(true);
     let unsubs = [];
@@ -886,26 +633,25 @@ export default function RestaurantePedidoApp() {
       try {
         // Sob Supabase Auth, garante que a sessão (JWT) esteja anexada ANTES de
         // carregar os dados — assim, com RLS estrita, vêm os dados da empresa.
-        // Sem sessão (usuário ainda não logou), as tabelas administrativas são
-        // protegidas por RLS: uma leitura como anon retorna 42501 (permission
-        // denied), que NÃO é "backend indisponível" — é o esperado. Nesse caso
-        // pula o carregamento protegido (sem consultar/realtime nas tabelas
-        // administrativas como anon) e deixa a tela de login aparecer normal,
-        // sem o aviso de offline. Os dados reais são carregados com o JWT do
-        // usuário logo após o login (fluxo já existente: reload em /login com
-        // `pp_restore_once`, que refaz este bootstrap já com sessão ativa).
+        // Sem sessão (usuário ainda não logou), as tabelas administrativas estão
+        // protegidas por RLS: ler como anon devolve 42501 (permission denied),
+        // que NÃO significa "backend indisponível" — é o esperado. Nesse caso o
+        // carregamento protegido é pulado (nenhuma consulta nem Realtime nessas
+        // tabelas como anon) e a tela de login aparece normal, sem aviso de
+        // offline. Os dados reais chegam com o JWT do usuário logo após o login
+        // (reload em /login com `pp_restore_once`, que refaz este bootstrap já
+        // com sessão ativa).
         //
-        // supabase-js persiste o JWT em localStorage por conta própria — pode
-        // sobrar sessão lá (aba fechada sem logout, restore de ambiente, etc.)
-        // mesmo sem o marcador PRÓPRIO do app (`pp_sessao_ativa`/tab-scoped,
-        // sessionStorage) indicar sessão ativa nesta aba. Tratar esse JWT
-        // órfão como "sessão real" faria o lote protegido abaixo rodar com um
-        // token que pode falhar (RLS/claims), o que cai no catch geral e
-        // acende `erroBackend` — um falso "backend offline" na tela de login
-        // mesmo com o backend saudável (o JWT novo do login funciona normal
-        // logo em seguida). Por isso só confiamos em `aguardarSessao()` se
-        // também existir o marcador da aba — mesmo padrão já usado no efeito
-        // de restauração de sessão logo abaixo.
+        // O supabase-js guarda o JWT no localStorage por conta própria, então
+        // pode sobrar uma sessão lá (aba fechada sem logout, restauração de
+        // ambiente...) sem que o marcador PRÓPRIO do app (`pp_sessao_ativa`, no
+        // sessionStorage da aba) diga que há sessão. Tratar esse JWT órfão como
+        // sessão real faria o lote protegido rodar com um token que pode falhar
+        // (RLS/claims), cair no catch geral e acender `erroBackend`: um falso
+        // "backend offline" na tela de login, mesmo com o backend saudável (o
+        // JWT novo do login funciona logo em seguida). Por isso só confiamos em
+        // `aguardarSessao()` quando o marcador da aba também existe — o mesmo
+        // padrão do efeito de restauração de sessão mais abaixo.
         let sessaoAuth = null;
         if (usandoSupabaseAuth()) {
           let marcadorSessaoAtiva = false;
@@ -918,10 +664,10 @@ export default function RestaurantePedidoApp() {
             try { sessaoAuth = await aguardarSessao(); } catch { sessaoAuth = null; }
           }
           if (!sessaoAuth) {
+            // Sem marcador da aba (ou sem sessão real) isso não é falha de
+            // backend: um `erroBackend` deixado por um ciclo anterior
+            // (ex.: StrictMode) não pode acender o aviso aqui.
             setLoading(false);
-            // Sem marcador da aba (ou sem sessão real): não é falha de
-            // backend — nunca deixa um `erroBackend` de um ciclo anterior
-            // (ex.: StrictMode) acender o aviso indevidamente aqui.
             setErroBackend(false);
             return;
           }
@@ -1005,11 +751,11 @@ export default function RestaurantePedidoApp() {
         ]);
         // Uma busca travada não segura a abertura: segue após 8 s e aplica quando chegar.
         await Promise.race([complementares, new Promise((seguir) => setTimeout(seguir, 8000))]);
-        setDbReady(true);
         setLoading(false);
+        setDbReady(true);
         void adiaveis; // cada item já é tolerante (opcional()); só não entra na corrida acima
 
-        // Ativa Realtime para todas as tabelas — atualizações instantâneas
+        // A partir daqui os dados chegam em tempo real (Realtime), sem recarregar
         // (o que acabou de ser carregado não é lido de novo só porque o canal conectou).
         marcarCargaInicial();
         unsubs = [
@@ -1024,8 +770,8 @@ export default function RestaurantePedidoApp() {
         try { unsubs.push(escutarCategorias(setCategoriasDb)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarLojas(setLojas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarCargos(setCargos)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        // Mesas: sem Realtime direto (tab_mesas fechada a clientes na
-        // migration 122) — ver useEffect dedicado perto de addMesa/editarMesa.
+        // Mesas: tab_mesas foi fechada a clientes na migration 122, então não há
+        // Realtime direto — veja o useEffect dedicado junto de addMesa/editarMesa.
         try { unsubs.push(escutarClientes(setClientes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarEmpresasConvenio(setEmpresasConvenioGlobal)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         // Aparelhos: releitura periódica no useEffect abaixo (só com usuário logado).
@@ -1033,8 +779,8 @@ export default function RestaurantePedidoApp() {
         try { unsubs.push(escutarAssinaturas(setAssinaturas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarLiberacoes(setLiberacoes)); } catch { /* sem realtime: fica a carga inicial */ }
         try { unsubs.push(escutarPromocoes(setPromocoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        // Cupons: sem Realtime direto (tab_cupons fechada a clientes na
-        // migration 121) — ver useEffect dedicado perto de cuponsLoja.
+        // Cupons: tab_cupons foi fechada a clientes na migration 121, então não há
+        // Realtime direto — veja o useEffect dedicado junto de cuponsLoja.
         try { unsubs.push(escutarGruposOpcoes(setGruposOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarOpcoes(setOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarFiscalIcms(setFiscalIcms)); } catch { /* migration 081 pendente */ }
@@ -1066,20 +812,20 @@ export default function RestaurantePedidoApp() {
         try { unsubs.push(escutarPesquisas(setPesquisas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarChamados(setChamados)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
         try { unsubs.push(escutarAuditoria(setAuditoria)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-      } catch (err) {
-        console.warn("Supabase indisponível — usando fallback local:", err.message);
-        setProducts(initialProducts);
-        setUsers(initialUsers);
-        setAccesses(defaultAccesses);
-        setOrders(initialOrders);
-        setCargos(initialCargos);
-        setDbReady(false);
-        setLoading(false);
+      } catch (erro) {
+        console.warn("Supabase indisponível — usando fallback local:", erro.message);
+        setProducts(PRODUTOS_EXEMPLO);
+        setUsers(USUARIOS_INICIAIS);
+        setAccesses(ACESSOS_PADRAO);
+        setOrders(PEDIDOS_EXEMPLO);
+        setCargos(CARGOS_INICIAIS);
         setErroBackend(true);
+        setLoading(false);
+        setDbReady(false);
       }
     }
 
-    iniciar();
+    void iniciar();
     return () => {
       acessosCancelado = true;
       unsubs.forEach((fn) => fn && fn());
@@ -1095,7 +841,8 @@ export default function RestaurantePedidoApp() {
   const restaurouSessaoRef = useRef(false);
   const [authResolved, setAuthResolved] = useState(false);
   useEffect(() => {
-    if (loading || currentUser || restaurouSessaoRef.current) return;
+    const jaTentouRestaurar = restaurouSessaoRef.current;
+    if (loading || currentUser || jaTentouRestaurar) return;
     restaurouSessaoRef.current = true;
     (async () => {
       await restaurarSessaoDaAba({
@@ -1107,17 +854,17 @@ export default function RestaurantePedidoApp() {
     })();
   }, [loading, dbReady, users, currentUser]);
 
-  // ── Sincroniza a URL com a tela de login ────────────────────────
+  // ── Mantém a URL em /login enquanto não há usuário autenticado ──────
   // Sem usuário autenticado a URL é sempre `/login`. Também vale para o popstate (botão Voltar
   // com o login já aberto): sem isso a barra ficava em /admin/... e o reload depois das
   // credenciais reabria a tela anterior pela URL.
   useEffect(() => {
-    if (!authResolved || currentUser) return;
+    if (currentUser || !authResolved) return;
     const voltarParaLogin = () => { limparRedirectPosLogin(); forcarUrlLogin(); };
     voltarParaLogin();
     window.addEventListener("popstate", voltarParaLogin);
     return () => window.removeEventListener("popstate", voltarParaLogin);
-  }, [authResolved, currentUser]);
+  }, [currentUser, authResolved]);
 
   // Releituras periódicas param no login: sem sessão elas só gerariam 401.
   useEffect(() => {
@@ -1166,7 +913,7 @@ export default function RestaurantePedidoApp() {
   const [tableNumber, setTableNumber] = useState("");
   const [commandCode, setCommandCode] = useState("");
   const [customerName, setCustomerName] = useState("");
-  const [message, setMessage] = useState({ type: "", text: "" });
+  const [message, setMessage] = useState(MENSAGEM_VAZIA);
   // Toast "Operação concluída"/"Atenção necessária": some sozinho depois de um tempo, em
   // qualquer tela — o operador não precisa clicar no X. Reinicia o timer a cada notify()
   // novo, pra não fechar um aviso mais recente cedo demais.
@@ -1180,31 +927,49 @@ export default function RestaurantePedidoApp() {
     // sem essa guarda, eles somem sozinhos em 2s e a tela de login fica em
     // branco sem explicação nenhuma.
     if (!message.text || !currentUser) return;
-    mensagemTimerRef.current = setTimeout(() => setMessage({ type: "", text: "" }), 2000);
+    mensagemTimerRef.current = setTimeout(() => setMessage(MENSAGEM_VAZIA), 2000);
     return () => clearTimeout(mensagemTimerRef.current);
   }, [message, currentUser]);
 
   // Reautenticação pontual para RPCs administrativas sensíveis (app_admin_*):
   // a senha do admin só vive em memória; o pedido de volta está em lib/appUsuarios.js.
-  const [reautenticarAdmin, setReautenticarAdmin] = useState(null); // { resolve }
+  // { resolve } da janela de reautenticação do administrador
+  const [reautenticarAdmin, setReautenticarAdmin] = useState(null);
   const [adminSection, setAdminSection] = useState("dashboard");
-  // Subseção do relatório atual (Microgate 03) — só tem sentido quando
-  // adminSection === "relatorios"; único id permitido, nunca slug/pathname
-  // livre. Fonte de verdade para RelatoriosAdmin (controlado pelo App).
+  // Subseção do relatório atual (Microgate 03). Só faz sentido com
+  // adminSection === "relatorios"; é sempre um id permitido (nunca slug ou
+  // pathname livre) e a fonte de verdade do RelatoriosAdmin (controlado pelo App).
   const [relatorioSub, setRelatorioSub] = useState("geral");
-  // Migration 068: categoria passa a ser obrigatória e vinculada por ID —
-  // sem valor fixo no código (nenhuma categoria é assumida por padrão).
-  const [adminForm, setAdminForm] = useState({ name: "", category: "", categoriaId: null, price: "", cost: "", time: "15-25 min", imageUrl: "", ingredientsText: "", description: "" });
-  const [userForm, setUserForm] = useState({ name: "", email: "", password: "", role: "", cargoId: "", lojaId: "" });
+  // Migration 068: a categoria é obrigatória e vinculada por ID, por isso não
+  // há valor fixo no código (nenhuma categoria é presumida).
+  const [adminForm, setAdminForm] = useState({
+    name: "",
+    category: "",
+    categoriaId: null,
+    price: "",
+    cost: "",
+    time: "15-25 min",
+    imageUrl: "",
+    ingredientsText: "",
+    description: "",
+  });
+  const [userForm, setUserForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "",
+    cargoId: "",
+    lojaId: "",
+  });
   const [accessForm, setAccessForm] = useState({ id: "", label: "", desc: "", type: "Operacional" });
 
   // ── Navegação SPA com histórico real (URL ↔ tela interna) ───────────
   // O projeto não usa React Router: a navegação é por estado. Aqui espelhamos
   // a tela atual na URL (History API) para que VOLTAR/AVANÇAR do navegador
   // funcionem entre telas internas e NÃO joguem o usuário autenticado na landing.
-  // Trava de idempotência da baixa/pagamento: evita registrar financeiro/estoque em
-  // duplicidade se baixarComandas for chamada 2x para o mesmo alvo (duplo clique,
-  // re-render, callback repetido) antes da 1ª chamada concluir.
+  // Trava de idempotência da baixa/pagamento: se baixarComandas for chamada
+  // duas vezes para o mesmo alvo (clique duplo, re-render, callback repetido)
+  // antes de a primeira terminar, financeiro e estoque não são lançados em dobro.
   const processandoBaixaRef = useRef(new Set());
   // Decisão de rota (URL → tela) e efeitos de histórico: ver lib/appRota.js e
   // hooks/useRotasDoApp.js. O ctx é remontado a cada render (estado atual).
@@ -1220,23 +985,23 @@ export default function RestaurantePedidoApp() {
     aplicarRota, irParaFallbackSeguro, abaInicialDoUsuario, limparRedirectPosLogin, forcarUrlLogin,
   });
   const logoutRef = useRef(() => undefined);
-  // Bloqueia o heartbeat de dispositivo (2min/focus/visibilitychange) durante
-  // o logout — sem isso, ele pode reenviar mesa:"<atual>" concorrentemente
-  // enquanto logout() libera a mesa explicitamente (tableNumber só é zerado
-  // no fim da sequência). Ver logout() abaixo.
-  // Gate 8.36.1: passou a ser SOMENTE um guard de reentrância — true durante
-  // a execução de logout(), false no resto do tempo (inclusive enquanto o
-  // usuário está na tela /login). Quem impede heartbeat/revogação fora de
-  // uma execução de logout é sessaoDispositivoPronta (abaixo), não este ref.
+  // Barra o heartbeat de dispositivo (2min/focus/visibilitychange) durante o
+  // logout: sem isso ele poderia reenviar mesa:"<atual>" enquanto logout()
+  // libera a mesa de propósito (tableNumber só zera no fim da sequência).
+  // Veja logout() abaixo.
+  // Gate 8.36.1: virou SOMENTE um guard de reentrância — fica true durante a
+  // execução de logout() e false o resto do tempo (inclusive na tela /login).
+  // Quem impede heartbeat e revogação fora de um logout é
+  // sessaoDispositivoPronta (abaixo), não este ref.
   const logoutEmAndamentoRef = useRef(false);
   // Loja em que o aparelho bateu em device_loja_conflito (heartbeat para de tentar nela).
   const dispositivoConflitoRef = useRef(null);
-  // Gate 8.36.1: "a sessão necessária para registrar este dispositivo está
-  // pronta". false na tela de login, durante logout, e enquanto o login
-  // ainda não concluiu app_sessao_iniciar; true SOMENTE depois que
-  // app_sessao_iniciar concluir com sucesso (onSessionStarted, abaixo). É
-  // state (não ref) para provocar a remontagem do efeito de heartbeat de
-  // tab_dispositivos quando muda. Não confundir com dbReady.
+  // Gate 8.36.1: indica que "a sessão necessária para registrar este
+  // dispositivo está pronta". É false na tela de login, durante o logout e
+  // enquanto o login ainda não concluiu app_sessao_iniciar; vira true SÓ depois
+  // que app_sessao_iniciar termina com sucesso (onSessionStarted, abaixo).
+  // Precisa ser state (e não ref) para remontar o efeito de heartbeat de
+  // tab_dispositivos sempre que o valor muda. Não confundir com dbReady.
   const [sessaoDispositivoPronta, setSessaoDispositivoPronta] = useState(false);
   const sessaoDispositivoProntaRef = useRef(false);
   useEffect(() => {
@@ -1259,9 +1024,9 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  // ── Multi-loja: filtra todos os dados pela loja do usuário logado ──
+  // ── Multi-loja: todos os dados são filtrados pela loja do usuário logado ──
   const isSuperAdmin = !!currentUser?.superAdmin;
-  // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerenciar os cadastros
+  // O super admin não tem empresa fixa: escolhe uma "empresa em foco" para gerir os cadastros
   const lojaAtual = resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: currentUser?.lojaId });
   const lojaInfo = lojas.find((l) => Number(l.id) === Number(lojaAtual)) ?? null;
   // NCMs só da empresa em foco. A tabela TIPI tem milhares de linhas (vários MB): inteira, só nas telas que a
@@ -1286,35 +1051,36 @@ export default function RestaurantePedidoApp() {
   const carregandoNcm = dbReady && lojaAtual != null && ncmDaLoja !== lojaAtual;
   // Pontos vencidos viram lançamento ao entrar (o saldo do banco já os desconta mesmo antes disso).
   useEffect(() => { if (currentUser?.id && lojaAtual != null) registrarVencimentos(supabase, lojaAtual); }, [currentUser?.id, lojaAtual]);
-  // Pré-carrega o pacote do PDV assim que o login resolve: sem isso, o PRIMEIRO
-  // clique em "Pagamento"/caixa baixava o chunk na hora e o Suspense (preguicoso.jsx)
-  // mostrava um spinner pequeno sobre o fundo claro do hub por um instante antes da
-  // tela escura do caixa cobrir tudo — piscava visivelmente antes de abrir o pedido.
-  // import() do mesmo módulo é cacheado pelo navegador: carregar aqui faz o clique
-  // real já encontrar o chunk pronto, sem passar pelo fallback do Suspense.
-  useEffect(() => { if (canAccess(currentUser, "cashier")) import("./pages/pdv/CashierPdv"); }, [currentUser]);
+  // Pré-carrega o pacote do PDV assim que o login resolve. Sem isso, o PRIMEIRO
+  // clique em "Pagamento"/caixa baixava o chunk na hora e o Suspense
+  // (preguicoso.jsx) mostrava um spinner pequeno sobre o fundo claro do hub
+  // antes de a tela escura do caixa cobrir tudo, piscando ao abrir o pedido.
+  // O import() do mesmo módulo é cacheado pelo navegador: carregar aqui faz o
+  // clique real já encontrar o chunk pronto, sem passar pelo fallback.
+  useEffect(() => {
+    if (!canAccess(currentUser, "cashier")) return;
+    import("./pages/pdv/CashierPdv");
+  }, [currentUser]);
   // Controle de Acessos: batimento de presença (diferente do tab_dispositivos).
   // Se o admin encerrar a sessão à distância, o logout local acontece no próximo batimento.
   const revogarSessaoRemota = () => {
-    // Defesa em profundidade: mesmo que o hook dispare a revogação, uma
-    // segunda execução de logout não pode ser criada por cima da primeira.
+    // Defesa em profundidade: mesmo que o hook dispare a revogação, impede que
+    // um segundo logout seja criado por cima do que já está rodando.
     if (logoutEmAndamentoRef.current) return;
     Promise.resolve(logoutRef.current()).catch(() => { /* ignore */ });
   };
   useUserSessionHeartbeat(currentUser, {
     trackCompanyContext: isSuperAdmin,
     lojaId: isSuperAdmin ? lojaAtual : currentUser?.lojaId,
-    // Consultado em tempo real pelo hook antes de revogar — suprime a
-    // revogação remota quando (a) um logout local já está em andamento
-    // (evita limpar o token/duplicar logout), OU (b) ainda não existe uma
-    // sessão de dispositivo pronta para este lifecycle (tela de login,
-    // login que ainda não concluiu app_sessao_iniciar, ou logout que já
-    // zerou a flag). Durante uma sessão ativa normal (ambos false/true) a
-    // revogação remota continua funcionando normalmente.
+    // O hook consulta isto em tempo real antes de revogar e suprime a
+    // revogação remota quando (a) já há um logout local em andamento (evita
+    // limpar o token e duplicar o logout) ou (b) ainda não existe sessão de
+    // dispositivo pronta neste ciclo (tela de login, login sem
+    // app_sessao_iniciar concluído, ou logout que já zerou a flag). Em sessão
+    // ativa normal a revogação remota continua funcionando.
     shouldSuppressRevocation: () => logoutEmAndamentoRef.current || !sessaoDispositivoPronta,
-    // Habilita a sessão do dispositivo somente quando app_sessao_iniciar
-    // concluiu com sucesso — NÃO mexe mais em logoutEmAndamentoRef (guard
-    // de reentrância puro de logout(), ver acima).
+    // Liga a sessão do dispositivo só quando app_sessao_iniciar concluiu com
+    // sucesso; NÃO mexe em logoutEmAndamentoRef (guard de reentrância do logout()).
     onSessionStarted: () => { setSessaoDispositivoPronta(true); },
     onSessionRevoked: revogarSessaoRemota,
   });
@@ -1331,7 +1097,10 @@ export default function RestaurantePedidoApp() {
   });
   // Tempo de permanência por tela (usuário + dispositivo + rota atual)
   const telaAcessoAtual = currentUser
-    ? { ...resolverTelaAcesso({ activeTab, adminSection, opmobileTab }), contextKey: lojaAtual ?? "geral" }
+    ? {
+        ...resolverTelaAcesso({ activeTab, adminSection, opmobileTab }),
+        contextKey: lojaAtual ?? "geral",
+      }
     : null;
   useAccessPageTracking(currentUser, telaAcessoAtual);
   // SaaS: assinatura e plano da empresa em foco (Fase 1 — somente exibição)
@@ -1360,10 +1129,14 @@ export default function RestaurantePedidoApp() {
   }
 
   function irParaCozinha(setorId) {
+    const abrirPainel = () => {
+      setCozinhaBloqueadaPlano(false);
+      setActiveTab("kitchen");
+    };
     return aoAcionarCozinhaAdmin(currentUser, planoCtxCozinha, {
       setorId: setorId ?? null,
       setSetor: setCozinhaSetorInicial,
-      abrirPainel: () => { setCozinhaBloqueadaPlano(false); setActiveTab("kitchen"); },
+      abrirPainel,
       onSemPermissao: () => notify("error", "Sem permissão para acessar o painel da cozinha."),
       onBloqueadoPlano: () => {
         setCozinhaBloqueadaPlano(true);
@@ -1374,31 +1147,35 @@ export default function RestaurantePedidoApp() {
 
   useEffect(() => {
     if (!currentUser || activeTab !== "kitchen") return;
-    const d = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha);
-    if (d.estado === ACESSO_COZINHA.NEGADO_PERMISSAO) {
+    const decisao = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha);
+    if (decisao.estado === ACESSO_COZINHA.NEGADO_PERMISSAO) {
       irParaFallbackSeguro(currentUser);
       return;
     }
-    if (d.estado === ACESSO_COZINHA.BLOQUEADO_PLANO) {
+    if (decisao.estado === ACESSO_COZINHA.BLOQUEADO_PLANO) {
       setCozinhaBloqueadaPlano(true);
       if (canAccess(currentUser, "admin")) setActiveTab("admin");
     }
   }, [currentUser, activeTab, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoesAtuais]);
   // Caixa: sessão aberta da empresa em foco (migration 042)
   const caixaAberto = caixas.find((c) => c.status === "aberto" && (lojaAtual == null || c.lojaId === lojaAtual)) || null;
-  // Operador de caixa (migration 266) que abriu a sessão atual — usado no cupom da NFC-e
-  // (campo "Operador") em vez do usuário do painel, quando o caixa tiver sido aberto com operador.
-  const operadorCaixaAtual = caixaAberto?.operadorAberturaId ? (operadoresCaixa.find((o) => o.id === caixaAberto.operadorAberturaId) || null) : null;
+  // Operador de caixa (migration 266) que abriu a sessão atual: sai no cupom da
+  // NFC-e (campo "Operador") no lugar do usuário do painel, quando o caixa foi
+  // aberto com operador.
+  const operadorAberturaId = caixaAberto?.operadorAberturaId;
+  const operadorCaixaAtual = operadorAberturaId
+    ? operadoresCaixa.find((o) => o.id === operadorAberturaId) || null
+    : null;
 
   // ── Controle de versão por aparelho (heartbeat) ─────────────
   // Cada aparelho reporta sua versão atual ao Supabase, para o painel
   // "Controle de versões" comparar com a versão liberada.
   useEffect(() => {
-    // Sem sessão de dispositivo pronta (deslogado/em logout/login ainda não
-    // concluiu app_sessao_iniciar) não há dispositivo autenticado para
-    // reportar — evita 401 repetitivo em /login (app_dispositivo_registrar
-    // é authenticated-only). setCurrentUser(null) ou
-    // setSessaoDispositivoPronta(false) desmontam este efeito (deps abaixo).
+    // Sem sessão de dispositivo pronta (deslogado, em logout ou login ainda sem
+    // app_sessao_iniciar) não há dispositivo autenticado para reportar. Isso
+    // evita 401 repetido em /login (app_dispositivo_registrar só aceita
+    // authenticated). setCurrentUser(null) ou setSessaoDispositivoPronta(false)
+    // desmontam este efeito (deps abaixo).
     if (!dbReady || !currentUser?.id || !sessaoDispositivoPronta) return;
     // Super admin sem empresa selecionada: o banco recusa o registro
     // (app_dispositivo_registrar → 'loja_obrigatoria') e cada tentativa vira
@@ -1412,17 +1189,18 @@ export default function RestaurantePedidoApp() {
     // cada 2 min. Para de tentar nesta loja até a loja mudar ou a página recarregar.
     if (dispositivoConflitoRef.current === lojaAtual) return;
     const reportar = () => {
-      // Logout em andamento já cuida do cleanup explícito da mesa — não
-      // deixa o heartbeat concorrer e reescrever mesa:"<atual>" por cima.
-      // currentUserRef/sessaoDispositivoProntaRef (não os states) evitam
+      // Se há logout em andamento, ele já cuida de liberar a mesa: o heartbeat
+      // não pode concorrer nem reescrever mesa:"<atual>" por cima. Usamos
+      // currentUserRef/sessaoDispositivoProntaRef (e não os states) para evitar
       // closure obsoleta dentro do listener de focus/visibilitychange
       // registrado por este efeito.
       if (logoutEmAndamentoRef.current || !currentUserRef.current || !sessaoDispositivoProntaRef.current) return;
       if (dispositivoConflitoRef.current === lojaAtual) return;
       const { versao, standalone, plataforma } = infoAparelhoAtual();
-      registrarDispositivo({ deviceId: id, versao, lojaId: lojaAtual ?? null, plataforma, standalone, mesa: (tableNumber && Number(tableNumber) > 0) ? tableNumber : null }).catch((e) => {
-        // Erros transitórios (rede, RPC ainda sem sessão pronta) são
-        // tolerados silenciosamente — o próximo heartbeat tenta de novo.
+      const mesaDoAparelho = tableNumber && Number(tableNumber) > 0 ? tableNumber : null;
+      registrarDispositivo({ deviceId: id, versao, lojaId: lojaAtual ?? null, plataforma, standalone, mesa: mesaDoAparelho }).catch((e) => {
+        // Falhas transitórias (rede, RPC ainda sem sessão pronta) passam em
+        // silêncio: o próximo heartbeat tenta de novo.
         if (e?.message === "device_loja_conflito") { dispositivoConflitoRef.current = lojaAtual; return; }
         if (erroExigeNovaSelecaoMesa(e?.message) && tableNumber && Number(tableNumber) > 0) {
           setTableNumber("");
@@ -1447,10 +1225,10 @@ export default function RestaurantePedidoApp() {
     const idAlvo = Number(lojaAtual);
     return lista.filter((item) => item.lojaId == null || Number(item.lojaId) === idAlvo);
   };
-  const products      = filtraLoja(productsAll);
-  const orders        = filtraLoja(ordersAll);
+  const products = filtraLoja(productsAll);
+  const orders = filtraLoja(ordersAll);
   const formasPagamentoLoja = filtraLoja(formasPagamento);
-  const categoriasDbLoja    = filtraLoja(categoriasDb);
+  const categoriasDbLoja = filtraLoja(categoriasDb);
 
   // Etapa 1c (fiscal): emitente da loja para o selo "Nota fiscal" do PDV.
   // Só leitura; sem cadastro ou sem NFC-e/NF-e habilitada, o selo não aparece.
@@ -1489,42 +1267,46 @@ export default function RestaurantePedidoApp() {
   // E8: mesmo pacote fiscal do PDV para o caixa Operacional (CentralDoCaixa).
   const fiscalVendaPdv = useMemo(() => ({ emitente: emitenteFiscalLoja, config: configFiscalVendaLoja, ctx: ctxFiscalPdv }), [emitenteFiscalLoja, configFiscalVendaLoja, ctxFiscalPdv]);
 
-  // Categorias vêm do banco (ativas, da loja); fallback para as padrão se vazio
+  // As categorias vêm do banco (ativas, da loja); se não houver nenhuma, usa as padrão
   const nomesCategorias = categoriasDbLoja.filter((c) => c.active).map((c) => c.nome);
-  const categories = ["Todos", ...(nomesCategorias.length ? nomesCategorias : categoriasPadrao)];
+  const categories = ["Todos", ...(nomesCategorias.length ? nomesCategorias : CATEGORIAS_PADRAO)];
 
   const currentTable = `Mesa ${tableNumber.padStart(2, "0")}`;
-  // Ordem fixa do menu (independente da ordem alfabética que vem do banco)
+  // O menu segue uma ordem fixa, independente da ordem alfabética do banco
   const ordemMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
   const allowedTabs = useMemo(() =>
     accesses
       .filter((a) => a.active && podeAbrirTela(currentUser, a.id))
       .sort((a, b) => {
-        const ia = ordemMenu.indexOf(a.id); const ib = ordemMenu.indexOf(b.id);
-        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        const posA = ordemMenu.indexOf(a.id);
+        const posB = ordemMenu.indexOf(b.id);
+        return (posA === -1 ? 99 : posA) - (posB === -1 ? 99 : posB);
       }),
     [accesses, currentUser]
   );
   // Tablet do salão respeita a visibilidade "Tablet" do produto (migration 034)
   const activeProducts = products.filter((p) => p.active && p.visivelTablet !== false);
-  const filteredItems = useMemo(() => {
-    return activeProducts.filter((item) => selectedCategory === "Todos" || item.category === selectedCategory);
-  }, [activeProducts, selectedCategory]);
+  const filteredItems = useMemo(
+    () => activeProducts.filter((item) => selectedCategory === "Todos" || item.category === selectedCategory),
+    [activeProducts, selectedCategory],
+  );
 
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
   // Tablet do salão: taxa de serviço da empresa, a mesma que o caixa cobra.
   const { parametros: parametrosTablet } = useParametrosCaixa(supabase, currentUser ? lojaAtual : null);
   const taxaPercentualMesa = taxaDaMesa(parametrosTablet.taxaServico, currentTable);
   const serviceFee = valorDaTaxa(subtotal, taxaPercentualMesa);
-  const total = subtotal + serviceFee;
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const total = serviceFee + subtotal;
+  const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
   const economiaCart = cart.reduce((s, i) => s + (Number(i.economiaUnit) || 0) * i.quantity, 0);
-  // Conta da mesa = apenas pedidos NÃO PAGOS (após baixa no caixa, somem imediatamente)
-  // Conta da mesa: não pagos E não cancelados
-  const currentTableOrders = orders.filter((o) => o.table === currentTable && o.paymentStatus !== "paid" && o.status !== "cancelled");
+  // Conta da mesa: só pedidos NÃO pagos e NÃO cancelados (após a baixa no
+  // caixa eles somem na hora)
+  const currentTableOrders = orders.filter(
+    (o) => o.table === currentTable && o.paymentStatus !== "paid" && o.status !== "cancelled",
+  );
   // Cancelados da mesa (mostrados no acompanhamento, sem entrar no total)
   const currentTableCancelled = orders.filter((o) => o.table === currentTable && o.status === "cancelled");
-  const currentTableSubtotal = currentTableOrders.reduce((sum, o) => sum + orderTotal(o), 0);
+  const currentTableSubtotal = currentTableOrders.reduce((acc, o) => acc + orderTotal(o), 0);
   const currentTableTotal = currentTableSubtotal + valorDaTaxa(currentTableSubtotal, taxaPercentualMesa);
 
   // Pedidos ativos/ordenados/agrupados (só usados por Cozinha/Painel) recalculavam
@@ -1532,28 +1314,30 @@ export default function RestaurantePedidoApp() {
   // componente raiz), mesmo em telas que nem usam esse dado (admin/tablet) — agora
   // só refaz quando `orders` muda de verdade.
   const groupedOrders = useMemo(() => {
-    // Pedidos ativos = excluindo os já entregues (apenas para exibição na cozinha/painel)
+    // Só pedidos ativos (sem entregues nem cancelados) aparecem na cozinha e no painel
     const activeOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
 
-    // Ordenação estável: grupo de status, depois timestamp completo (não só
-    // "HH:MM"), com id como desempate final — evita pedidos trocando de posição
-    // a cada reload do realtime quando caem no mesmo minuto (flicker no painel/cozinha).
+    // Ordem estável: grupo de status, depois o timestamp completo (não só
+    // "HH:MM") e, por fim, o id como desempate. Assim os pedidos não trocam de
+    // lugar a cada recarga do realtime quando caem no mesmo minuto (flicker).
     const sortedOrders = [...activeOrders].sort((a, b) => {
-      const diff = (statusMap[a.status]?.order ?? 9) - (statusMap[b.status]?.order ?? 9);
-      if (diff !== 0) return diff;
-      const t = (a.createdAtISO || "").localeCompare(b.createdAtISO || "");
-      return t !== 0 ? t : String(a.id).localeCompare(String(b.id));
+      const ordemStatus = (statusMap[a.status]?.order ?? 9) - (statusMap[b.status]?.order ?? 9);
+      if (ordemStatus !== 0) return ordemStatus;
+      const porHorario = (a.createdAtISO || "").localeCompare(b.createdAtISO || "");
+      return porHorario !== 0 ? porHorario : String(a.id).localeCompare(String(b.id));
     });
 
     return {
-      received:  sortedOrders.filter((o) => o.status === "received"),
+      received: sortedOrders.filter((o) => o.status === "received"),
       preparing: sortedOrders.filter((o) => o.status === "preparing"),
-      ready:     sortedOrders.filter((o) => o.status === "ready"),
+      ready: sortedOrders.filter((o) => o.status === "ready"),
     };
   }, [orders]);
 
-  function notify(type, text) { setMessage({ type, text }); }
-  function clearMessage() { setMessage({ type: "", text: "" }); }
+  function notify(type, text) {
+    setMessage({ type, text });
+  }
+  function clearMessage() { setMessage(MENSAGEM_VAZIA); }
 
   // Login, restauração de sessão e logout: ver lib/appLogin.js (a senha digitada
   // só circula em memória; nada dela vai para storage nem para log).
@@ -1640,7 +1424,8 @@ export default function RestaurantePedidoApp() {
 
   function openTab(tabId) {
     if (!podeAbrirTela(currentUser, tabId)) return notify("error", "Usuário sem permissão para acessar esta tela.");
-    setActiveTab(tabId); clearMessage();
+    setActiveTab(tabId);
+    clearMessage();
   }
 
   function abrirTelaExterna(id) {
@@ -1657,30 +1442,33 @@ export default function RestaurantePedidoApp() {
 
   function addToCart(product) {
     clearMessage();
-    setCart((cur) => {
-      const ex = cur.find((i) => i.id === product.id && !i.comboId);
-      if (ex) return cur.map((i) => (i.id === product.id && !i.comboId) ? { ...i, quantity: i.quantity + 1 } : i);
-      return [...cur, createCartItem(product)];
+    setCart((atual) => {
+      const existente = atual.find((i) => i.id === product.id && !i.comboId);
+      if (existente) return atual.map((i) => (i.id === product.id && !i.comboId) ? { ...i, quantity: i.quantity + 1 } : i);
+      return [...atual, createCartItem(product)];
     });
   }
 
-  // Adiciona item já personalizado vindo do modal de detalhes
+  // Adiciona ao carrinho o item já personalizado no modal de detalhes
   function addConfiguredToCart(configurado) {
     clearMessage();
-    setCart((cur) => {
-      const ex = cur.find((i) => i.id === configurado.id && !i.comboId);
-      if (ex) {
-        // Já existe (fora de combo) — soma a quantidade e mantém a personalização mais recente
-        return cur.map((i) => (i.id === configurado.id && !i.comboId)
+    setCart((atual) => {
+      const existente = atual.find((i) => i.id === configurado.id && !i.comboId);
+      if (existente) {
+        // Já está no carrinho (fora de combo): soma a quantidade e fica com a
+        // personalização mais recente
+        return atual.map((i) => (i.id === configurado.id && !i.comboId)
           ? { ...configurado, quantity: i.quantity + configurado.quantity }
           : i);
       }
-      return [...cur, configurado];
+      return [...atual, configurado];
     });
   }
 
   function removeFromCart(pid) {
-    setCart((cur) => cur.map((i) => (i.id === pid && !i.comboId) ? { ...i, quantity: i.quantity - 1 } : i).filter((i) => i.quantity > 0));
+    setCart((atual) => atual
+      .map((i) => (i.id === pid && !i.comboId) ? { ...i, quantity: i.quantity - 1 } : i)
+      .filter((i) => i.quantity > 0));
   }
 
   // ── Combos no tablet — adiciona todos os produtos do combo de uma vez, com
@@ -1708,39 +1496,46 @@ export default function RestaurantePedidoApp() {
     notify("success", "Combo desfeito — os itens restantes voltaram ao preço normal.");
   }
 
-  // codigoOverride: passado pelo scanner para evitar problema de estado async
+  // codigoOverride: o scanner passa o código direto para evitar o atraso do estado
   async function handleSendOrder(codigoOverride) {
     if (!canAccess(currentUser, "tablet")) return notify("error", "Usuário sem permissão para realizar pedido no tablet.");
     if (cart.length === 0) return notify("error", "Adicione pelo menos um produto antes de enviar.");
-    // Mesa obrigatória; nome do cliente é opcional
+    // A mesa é obrigatória; o nome do cliente é opcional
     if (!tableNumber || Number(tableNumber) <= 0) return notify("error", "Informe o número da mesa antes de enviar.");
-    // Comanda obrigatória — feita pela leitura do QR Code da comanda
+    // A comanda é obrigatória e vem da leitura do QR Code
     const codigo = (codigoOverride || commandCode || "").trim().toUpperCase();
     if (!isValidCommand(codigo)) return notify("error", "Escaneie o QR Code da comanda para gerar o pedido.");
-    // Validação multi-loja: a comanda deve ter o prefixo da loja atual
+    // Multi-loja: o prefixo da comanda precisa ser o da loja atual
     if (lojaInfo && lojaInfo.prefixo) {
       const prefixoComanda = codigo.split("-")[0];
       if (prefixoComanda !== lojaInfo.prefixo) {
         return notify("error", `Comanda inválida! Verifique a comanda da loja atual. Esta comanda (${prefixoComanda}) não pertence à ${lojaInfo.nome} (${lojaInfo.prefixo}).`);
       }
     }
-    // Validação de existência: a comanda precisa ter sido GERADA no sistema para esta empresa.
-    // (Só aplica quando o registro de comandas está disponível — migration 019.)
+    // A comanda precisa ter sido GERADA no sistema para esta empresa (só vale
+    // quando o registro de comandas está disponível — migration 019).
     if (comandasCarregadas) {
       const encontrada = comandas.find((c) => c.codigo === codigo && c.lojaId === lojaAtual);
       if (!encontrada) {
-        return notify("error", "Comanda inválida ou não corresponde a esta empresa. Gere a comanda no sistema (Comandas QR).");
+        return notify(
+          "error",
+          "Comanda inválida ou não corresponde a esta empresa. Gere a comanda no sistema (Comandas QR).",
+        );
       }
       if (encontrada.ativo === false) {
         return notify("error", `Comanda ${codigo} está inativa e não aceita novos pedidos. Reative-a no painel Administrativo > Comandas QR.`);
       }
     }
     clearMessage();
-    // ID único: timestamp + aleatório (evita colisão de chave primária)
+    // ID único: timestamp + sufixo aleatório (evita colisão de chave primária)
+    const sufixoAleatorio = Math.floor(Math.random() * 90 + 10);
     const newOrder = {
-      id: `PED-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`,
-      table: currentTable, command: codigo, customer: customerName.trim() || "Cliente",
-      status: "received", paymentStatus: "open",
+      id: `PED-${Date.now().toString().slice(-7)}${sufixoAleatorio}`,
+      table: currentTable,
+      command: codigo,
+      customer: customerName.trim() || "Cliente",
+      status: "received",
+      paymentStatus: "open",
       createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
       // productId (aditivo) liga o item ao cadastro — base da nota fiscal (src/lib/pedidoItem.js).
       items: cart.map(itemPersistidoDoCarrinho),
@@ -1748,18 +1543,18 @@ export default function RestaurantePedidoApp() {
     };
 
     if (dbReady) {
-      // Grava no Supabase — se falhar, MOSTRA o erro (não esconde)
+      // Grava no Supabase; se falhar, MOSTRA o erro (não esconde)
       try {
-        const saved = await inserirPedido(newOrder);
-        setOrders((cur) => [saved, ...cur.filter((o) => o.id !== saved.id)]);
-        await enfileirarImpressaoPedido(saved, ORIGEM_FILA_TABLET);
-        // O Realtime vai propagar para cozinha e painel automaticamente
-      } catch (err) {
-        console.error("Falha ao salvar pedido no Supabase:", err);
-        return notify("error", mensagemDeItemRecusado(err) || `Erro ao salvar o pedido no banco: ${err.message || err}. Tente novamente.`);
+        const salvo = await inserirPedido(newOrder);
+        setOrders((cur) => [salvo, ...cur.filter((o) => o.id !== salvo.id)]);
+        await enfileirarImpressaoPedido(salvo, ORIGEM_FILA_TABLET);
+        // O Realtime propaga o pedido para a cozinha e o painel sozinho
+      } catch (erro) {
+        console.error("Falha ao salvar pedido no Supabase:", erro);
+        return notify("error", mensagemDeItemRecusado(erro) || `Erro ao salvar o pedido no banco: ${erro.message || erro}. Tente novamente.`);
       }
     } else {
-      // Modo offline — apenas local
+      // Modo offline: o pedido fica só neste aparelho
       setOrders((cur) => [newOrder, ...cur]);
       await enfileirarImpressaoPedido(newOrder, ORIGEM_FILA_TABLET);
     }
@@ -1767,8 +1562,8 @@ export default function RestaurantePedidoApp() {
     // Mantém a MESA fixa do tablet, mas SEMPRE limpa a comanda e o carrinho —
     // cada novo pedido exige ler/informar uma nova comanda (sem carregar a
     // comanda anterior).
-    setCart([]);
     setCustomerName("");
+    setCart([]);
     setCommandCode("");
     notify("success", `✅ Pedido enviado! Comanda ${codigo} vinculada à ${currentTable}.`);
     return true;
@@ -1780,79 +1575,64 @@ export default function RestaurantePedidoApp() {
       return { blocked: true, motivo: "permissao" };
     }
 
-    // Trava síncrona por ID: dois pedidos diferentes podem ser processados
-    // ao mesmo tempo, mas o mesmo pedido nunca dispara duas RPCs concorrentes.
+    // Trava síncrona por ID: pedidos diferentes podem ser processados ao mesmo
+    // tempo, mas o mesmo pedido nunca dispara duas RPCs concorrentes.
     if (statusAtualizandoRef.current.has(oid)) {
       return { blocked: true, motivo: "concorrencia" };
     }
 
     statusAtualizandoRef.current.add(oid);
-    setStatusAtualizandoIds((cur) => {
-      const next = new Set(cur);
-      next.add(oid);
-      return next;
-    });
+    setStatusAtualizandoIds((atual) => new Set(atual).add(oid));
 
     const statusDb = STATUS_APP_PARA_DB[status] ?? status;
 
     try {
       if (dbReady) {
-        // Banco conectado: a UI só muda de coluna APÓS a RPC confirmar.
-        // Isso elimina recebido -> preparando -> recebido -> preparando.
+        // Com o banco conectado, a UI só muda de coluna DEPOIS que a RPC
+        // confirma. Isso elimina o vai-e-vem recebido -> preparando -> recebido.
         const pedidoAtualizado = await atualizarStatusPedido(oid, statusDb);
+        if (!pedidoAtualizado) throw new Error("pedido_atualizado_nao_retornado");
 
-        if (!pedidoAtualizado) {
-          throw new Error("pedido_atualizado_nao_retornado");
-        }
-
-        setOrders((cur) => cur.map((o) =>
-          o.id === oid ? { ...o, ...pedidoAtualizado } : o
-        ));
-
+        setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, ...pedidoAtualizado } : o)));
         return { blocked: false, pedido: pedidoAtualizado };
       }
 
-      // Fallback local preservado somente quando o banco não está ativo.
+      // O fallback local só vale quando o banco não está ativo.
       const agora = new Date().toISOString();
-      const extra = {};
-      if (status === "preparing") extra.preparoEmISO = agora;
-      if (status === "ready")     extra.prontoEmISO  = agora;
+      const marcas = {};
+      if (status === "preparing") marcas.preparoEmISO = agora;
+      if (status === "ready") marcas.prontoEmISO = agora;
 
-      setOrders((cur) => cur.map((o) =>
-        o.id === oid ? { ...o, status, ...extra } : o
-      ));
-
+      setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status, ...marcas } : o)));
       return { blocked: false };
-    } catch (err) {
-      console.error("Erro ao atualizar status:", err);
+    } catch (erro) {
+      console.error("Erro ao atualizar status:", erro);
       notify("error", "Não foi possível alterar o status do pedido. Tente novamente.");
       return { blocked: true, motivo: "persistencia" };
     } finally {
       statusAtualizandoRef.current.delete(oid);
-
-      setStatusAtualizandoIds((cur) => {
-        const next = new Set(cur);
-        next.delete(oid);
-        return next;
+      setStatusAtualizandoIds((atual) => {
+        const restantes = new Set(atual);
+        restantes.delete(oid);
+        return restantes;
       });
     }
   }
 
-  // Retorna { blocked, motivo } além de disparar o toast de sempre — quem
-  // chama (ex.: card da cozinha) pode usar o retorno pra mostrar um aviso
-  // mais completo (modal com orientação), sem duplicar a regra aqui.
+  // Devolve { blocked, motivo } além de disparar o aviso de sempre: quem chama
+  // (ex.: o cartão da cozinha) pode usar o retorno para mostrar uma orientação
+  // mais completa (modal), sem duplicar a regra aqui.
   async function marcarEntregue(oid) {
-    if (!canAccess(currentUser, "kitchen")) { notify("error", "Usuário sem permissão."); return { blocked: true, motivo: "permissao" }; }
-    // Trava síncrona contra duplo clique/toque: sem isso, dois cliques rápidos
-    // no botão (ou um clique + o card ainda visível por um instante) podiam
-    // disparar duas gravações concorrentes pro mesmo pedido.
+    if (!canAccess(currentUser, "kitchen")) { notify("error", MSG_SEM_PERMISSAO); return { blocked: true, motivo: "permissao" }; }
+    // Trava síncrona contra clique/toque duplo: sem ela, dois cliques rápidos
+    // (ou um clique com o cartão ainda visível por um instante) podiam gravar
+    // duas vezes o mesmo pedido ao mesmo tempo.
     if (entregandoRef.current) return { blocked: true, motivo: "concorrencia" };
-    // Pedido externo de RETIRADA ou ENTREGA só é liberado após pagamento total
-    // (o cliente leva o produto embora — precisa estar quitado antes de sair
-    // com ele). "Consumo no local" (mesmo vindo do canal externo, ver
-    // enviar() em CardapioPublico.jsx) NÃO entra nessa trava: por regra de
-    // negócio o pagamento desse tipo de pedido é sempre depois, no
-    // fechamento da conta.
+    // Pedido externo de RETIRADA ou ENTREGA só sai depois do pagamento total:
+    // o cliente leva o produto embora, então precisa estar quitado. "Consumo no
+    // local" (mesmo vindo do canal externo, ver enviar() em CardapioPublico.jsx)
+    // NÃO entra na trava: por regra de negócio o pagamento desse tipo é sempre
+    // depois, no fechamento da conta.
     const ped = orders.find((o) => o.id === oid);
     if (pedidoAguardandoPagamento(ped)) {
       notify("error", "Pagamento pendente — finalize o pagamento antes de liberar a entrega.");
@@ -1860,40 +1640,41 @@ export default function RestaurantePedidoApp() {
     }
     entregandoRef.current = true;
     setEntregandoId(oid);
-    // Remove da view ativa imediatamente (UI responsiva)
+    // Tira o pedido da visão ativa na hora (interface responsiva)
     setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "delivered" } : o));
-    // Salva no banco pelo mesmo caminho confiável de updateOrderStatus: helper
-    // atualizarStatusPedido() + mapeamento oficial STATUS_APP_PARA_DB (delivered →
-    // 'entregue'), não chamamos updateOrderStatus() diretamente porque ela
-    // engole erros silenciosamente (sem repassar falha pra quem chamou) — e
-    // aqui precisamos saber se deu certo pra desfazer a atualização otimista
-    // e avisar o usuário em caso de falha, sem alterar o comportamento de
-    // Preparar/Finalizar.
+    // Grava no banco pelo mesmo caminho confiável do updateOrderStatus (helper
+    // atualizarStatusPedido() + mapeamento oficial STATUS_APP_PARA_DB, em que
+    // delivered vira 'entregue'). Não chamamos updateOrderStatus() direto porque
+    // ela engole os erros sem repassar a falha a quem chamou, e aqui precisamos
+    // saber se deu certo para desfazer a atualização otimista e avisar o usuário,
+    // sem mudar o comportamento de Preparar/Finalizar.
     const statusDb = STATUS_APP_PARA_DB.delivered; // 'entregue'
     if (dbReady) {
       try {
         await atualizarStatusPedido(oid, statusDb);
-      } catch (err) {
-        console.error("Erro ao marcar como entregue:", err);
-        // Desfaz a atualização otimista — sem isso, o card ficava mostrando
+      } catch (erro) {
+        console.error("Erro ao marcar como entregue:", erro);
+        // Desfaz a atualização otimista; sem isso o cartão continuaria como
         // "entregue" na tela mesmo com a gravação tendo falhado no banco.
         setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "ready" } : o));
         notify("error", "Não foi possível marcar o pedido como entregue. Tente novamente.");
       }
     }
-    entregandoRef.current = false;
     setEntregandoId(null);
+    entregandoRef.current = false;
     return { blocked: false };
   }
 
   // Confirma a retirada do produto no balcão a partir do financeiro (Caixa).
   // Conclui o pedido já pago; o caixa OU a cozinha podem confirmar.
   async function confirmarRetirada(oid) {
-    if (!(canAccess(currentUser, "cashier") || canAccess(currentUser, "kitchen"))) return notify("error", "Usuário sem permissão.");
+    if (!(canAccess(currentUser, "cashier") || canAccess(currentUser, "kitchen"))) return notify("error", MSG_SEM_PERMISSAO);
     const statusAnterior = ordersAll.find((o) => o.id === oid)?.status;
     setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "delivered" } : o));
     if (dbReady) {
-      try { await atualizarStatusPedido(oid, "entregue"); }
+      try {
+        await atualizarStatusPedido(oid, "entregue");
+      }
       catch (err) {
         console.error("Erro ao confirmar retirada:", err);
         setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: statusAnterior ?? o.status } : o));
@@ -1906,7 +1687,7 @@ export default function RestaurantePedidoApp() {
   // avança para "pronto" quando TODOS os setores com itens estão prontos —
   // até lá fica "preparing" (a Operação Mobile mostra "parcialmente pronto").
   async function marcarSetorPronto(oid, setor, presentes = []) {
-    if (!canAccess(currentUser, "kitchen")) return notify("error", "Usuário sem permissão.");
+    if (!canAccess(currentUser, "kitchen")) return notify("error", MSG_SEM_PERMISSAO);
     const agora = new Date().toISOString();
     const alvo = orders.find((o) => o.id === oid);
     if (!alvo) return;
@@ -1916,8 +1697,8 @@ export default function RestaurantePedidoApp() {
     const novoStatus = todosProntos ? "ready" : (alvo.status === "received" ? "preparing" : alvo.status);
     setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, setorStatus: novoSetor, status: novoStatus, ...(todosProntos ? { prontoEmISO: agora } : {}) } : o));
     if (dbReady) {
-      // Servidor recalcula o merge/todosProntos/status a partir de setor +
-      // presentes (nunca recebe o setor_status inteiro do browser).
+      // O servidor recalcula o merge/todosProntos/status a partir do setor e
+      // dos presentes (nunca recebe o setor_status inteiro do navegador).
       try { await marcarSetorProntoPedido(oid, setor, presentes); }
       catch (err) {
         console.error("Erro ao marcar setor pronto:", err);
@@ -1931,13 +1712,15 @@ export default function RestaurantePedidoApp() {
     ? "Este pedido já está pago e não pode ser cancelado."
     : "Não foi possível cancelar o pedido.";
 
-  // Cancela um pedido com justificativa (ex.: DESISTÊNCIA)
+  // Cancela um pedido registrando a justificativa (ex.: DESISTÊNCIA)
   async function cancelarPedido(oid, motivo) {
-    if (!canAccess(currentUser, "kitchen")) return notify("error", "Usuário sem permissão.");
+    if (!canAccess(currentUser, "kitchen")) return notify("error", MSG_SEM_PERMISSAO);
     const anterior = ordersAll.find((o) => o.id === oid);
-    setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o));
+    setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o)));
     if (dbReady) {
-      try { await atualizarStatusPedido(oid, "cancelado", motivo); }
+      try {
+        await atualizarStatusPedido(oid, "cancelado", motivo);
+      }
       catch (err) {
         console.error("Erro ao cancelar pedido:", err);
         if (anterior) setOrders((cur) => cur.map((o) => o.id === oid ? anterior : o));
@@ -2011,9 +1794,11 @@ export default function RestaurantePedidoApp() {
     if (alvo.status !== "received" && alvo.status !== "preparing") {
       return notify("error", "Este pedido já avançou na cozinha e não pode mais ser cancelado pelo tablet.");
     }
-    setOrders((cur) => cur.map((o) => o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o));
+    setOrders((cur) => cur.map((o) => (o.id === oid ? { ...o, status: "cancelled", cancelReason: motivo } : o)));
     if (dbReady) {
-      try { await atualizarStatusPedido(oid, "cancelado", motivo); }
+      try {
+        await atualizarStatusPedido(oid, "cancelado", motivo);
+      }
       catch (err) {
         console.error("Erro ao cancelar pedido (tablet):", err);
         setOrders((cur) => cur.map((o) => o.id === oid ? alvo : o));
@@ -2040,8 +1825,8 @@ export default function RestaurantePedidoApp() {
     }
     const idsDaConta = new Set(currentTableOrders.map((o) => o.id));
     setOrders((cur) => cur.map((o) => idsDaConta.has(o.id) ? { ...o, paymentStatus: "requested" } : o));
-    if (canAccess(currentUser, "cashier")) setActiveTab("cashier");
     registrarChamadoFn("conta");
+    if (canAccess(currentUser, "cashier")) setActiveTab("cashier");
     notify("success", "Conta solicitada ao caixa. Aguarde a conferência dos itens da mesa.");
   }
 
@@ -2102,8 +1887,9 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirPedido, atualizarItensPedido, atualizarClientePedido, upsertCliente, transferirMesaPedido },
   });
 
-  // Baixa das comandas após pagamento: marca pedidos NÃO PAGOS como pago + entregue (libera comanda)
-  // Baixa completa: pagamento + estoque + registro. info = { mesa, total, troco, detalhes }
+  // Baixa das comandas após o pagamento: marca os pedidos NÃO PAGOS como pagos e
+  // entregues (libera a comanda). Baixa completa = pagamento + estoque + registro.
+  // info = { mesa, total, troco, detalhes }
   async function baixarComandas(comandas, info = null, opts = {}) {
     // manterStatus: registra o pagamento SEM concluir a entrega (cliente pagou antes
     // de retirar — pedido continua aguardando o produto). Usado pela Operação Mobile.
@@ -2114,18 +1900,24 @@ export default function RestaurantePedidoApp() {
     // Fechamento no servidor (migration 218): valem exatamente os pedidos que a tela somou.
     const fechamento = dbReady && info?.fechamento?.pedidoIds?.length ? info.fechamento : null;
     const idsDaConta = fechamento ? new Set(fechamento.pedidoIds) : null;
-    const ehAlvo = (o) => idsDaConta ? idsDaConta.has(o.id) : somenteId ? o.id === somenteId : comandas.includes(o.command);
-    // Trava de idempotência por chave do alvo: 2ª chamada concorrente para o MESMO
-    // pedido/comanda (duplo clique, re-render, callback repetido) é ignorada enquanto
-    // a 1ª ainda está em andamento — evita duplicar baixa/estoque/financeiro.
+    const ehAlvo = (o) => {
+      if (idsDaConta) return idsDaConta.has(o.id);
+      if (somenteId) return o.id === somenteId;
+      return comandas.includes(o.command);
+    };
+    // Trava de idempotência pela chave do alvo: uma 2ª chamada concorrente para
+    // o MESMO pedido/comanda (clique duplo, re-render, callback repetido) é
+    // ignorada enquanto a 1ª não termina, evitando baixa/estoque/financeiro em dobro.
     const chave = somenteId != null ? `id:${somenteId}` : `cmd:${[...comandas].sort().join(",")}`;
     if (processandoBaixaRef.current.has(chave)) return notify("error", "Pagamento já está sendo processado.");
     const alvo = orders.filter((o) => ehAlvo(o) && o.paymentStatus !== "paid" && o.status !== "cancelled");
-    if (alvo.length === 0) return notify("error", "Nenhum pedido em aberto para essas comandas.");
+    if (alvo.length === 0) {
+      return notify("error", "Nenhum pedido em aberto para essas comandas.");
+    }
     processandoBaixaRef.current.add(chave);
     try {
-      // Itens vendidos (para baixa de estoque)
-      const itensVendidos = alvo.flatMap((o) => o.items.map((it) => ({ name: it.name, quantity: it.quantity })));
+      // Itens vendidos (base da baixa de estoque)
+      const itensVendidos = alvo.flatMap((o) => o.items.map(({ name, quantity }) => ({ name, quantity })));
       // Forma(s) de pagamento REAL do caixa (info.detalhes) — grava no pedido para
       // o Financeiro/relatórios agruparem por forma (PIX, Dinheiro, Pontos…). Sem
       // isso, pagamentos internos apareciam como "Não informado". Formas distintas
@@ -2169,7 +1961,8 @@ export default function RestaurantePedidoApp() {
       setOrders((cur) => cur.map((o) => (ehAlvo(o) && o.paymentStatus !== "paid" && o.status !== "cancelled") ? { ...o, paymentStatus: "paid", ...(formaLabel ? { pagamentoForma: formaLabel } : {}), ...(manterStatus ? {} : { status: "delivered" }) } : o));
       let alertasEstoque = [];
       let pagamentoGravado = noServidor; // os pedidos já constam como PAGOS no banco (o que a nota fiscal exige), mesmo que estoque/histórico falhem depois
-      let falhaGravacao = null; // erro real ao gravar a venda no banco (antes só ia para o console e a tela dizia "sucesso")
+      // erro real ao gravar a venda no banco (antes só ia para o console e a tela dizia "sucesso")
+      let falhaGravacao = null;
       if (dbReady) {
         try {
           if (!noServidor) {
@@ -2255,19 +2048,19 @@ export default function RestaurantePedidoApp() {
 
   // ── Gestão de comandas (excluir / renomear) ──────────────────
   async function excluirComandaFn(codigo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setComandas((cur) => cur.filter((c) => c.codigo !== codigo));
     if (dbReady) try { await excluirComanda(codigo); } catch (e) { notify("error", "Erro ao excluir comanda: " + e.message); return; }
     notify("success", "Comanda excluída.");
   }
   async function toggleComandaFn(codigo, ativo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setComandas((cur) => cur.map((c) => c.codigo === codigo ? { ...c, ativo } : c));
     if (dbReady) try { await toggleComandaAtivo(codigo, ativo); } catch (e) { notify("error", "Erro ao atualizar comanda: " + e.message); }
     notify("success", ativo ? "Comanda reativada." : "Comanda inativada. Referências preservadas.");
   }
   async function renomearComandaFn(codigoAntigo, codigoNovo) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (!codigoNovo?.trim()) return notify("error", "Informe o novo código.");
     if (chaveComanda(codigoNovo) === "") return notify("error", "Comanda inválida: use PREFIXO-NÚMERO, com o número de 1 a 9999.");
     if (comandas.some((c) => c.codigo !== codigoAntigo && (c.codigo === codigoNovo || chaveComanda(c.codigo) === chaveComanda(codigoNovo))))
@@ -2280,7 +2073,7 @@ export default function RestaurantePedidoApp() {
   // ── Formas de pagamento (admin) ──────────────────────────────
   // ── Categorias (admin) ──────────────────────────────────────
   async function addCategoria(nomeInformado, extras = {}) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const n = nomeInformado.trim();
     if (!n) return notify("error", "Informe o nome da categoria.");
     if (categoriasDb.some((c) => c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Categoria já existe.");
@@ -2298,7 +2091,7 @@ export default function RestaurantePedidoApp() {
     } catch (err) { notify("error", "Erro ao cadastrar: " + err.message); }
   }
   async function toggleCategoria(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const c = categoriasDb.find((x) => x.id === id);
     const active = !c?.active;
     setCategoriasDb((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
@@ -2309,7 +2102,7 @@ export default function RestaurantePedidoApp() {
     }
   }
   async function removerCategoria(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const excluida = categoriasDb.find((x) => x.id === id);
     setCategoriasDb((cur) => cur.filter((x) => x.id !== id));
     if (dbReady) try { await excluirCategoria(id); } catch (e) { if (excluida) setCategoriasDb((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
@@ -2323,7 +2116,7 @@ export default function RestaurantePedidoApp() {
 
   // ── Lojas (multi-empresa) ───────────────────────────────────
   async function toggleLoja(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const l = lojas.find((x) => x.id === id);
     const active = !l?.active;
     // Atualiza a empresa e, em cascata, todos os usuários dela (estado imediato, sem refresh)
@@ -2343,7 +2136,7 @@ export default function RestaurantePedidoApp() {
   }
   // ── Logo da empresa (usada nas comandas QR) ──────────────────
   async function salvarLogoEmpresa(id, logoUrl) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (!id) return notify("error", "Selecione uma empresa em foco para salvar a logo.");
     setLojas((cur) => cur.map((x) => x.id === id ? { ...x, logoUrl } : x));
     if (dbReady) try { await atualizarLoja(id, { logo_url: logoUrl }); }
@@ -2358,7 +2151,7 @@ export default function RestaurantePedidoApp() {
 
   // Salva as configurações do cardápio externo (migration 033) — config_externo jsonb
   async function salvarConfigExterno(id, config) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }
+    if (!canAccess(currentUser, "admin")) { notify("error", MSG_SEM_PERMISSAO_ADMIN); return false; }
     if (!id) { notify("error", "Selecione uma empresa em foco."); return false; }
     if (dbReady) try { await atualizarLoja(id, { config_externo: config }); }
     catch (e) { notify("error", "Erro ao salvar configurações: " + (e.message || e)); return false; }
@@ -2370,7 +2163,7 @@ export default function RestaurantePedidoApp() {
 
   // Salva as regras do CRM (migration 060) — config_crm jsonb { vipPedidos, vipValor, inatividadeDias }
   async function salvarConfigCrm(config) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const id = lojaAtual;
     if (!id) return notify("error", "Selecione uma empresa em foco para salvar as regras do CRM.");
     setLojas((cur) => cur.map((x) => x.id === id ? { ...x, configCrm: config } : x));
@@ -2406,7 +2199,7 @@ export default function RestaurantePedidoApp() {
 
   // ── Promoções (migration 039) ──────────────────────────────
   async function addPromocao(dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (!dados.nome?.trim()) return notify("error", "Informe o nome da promoção.");
     const nova = { ...dados, lojaId: lojaAtual };
     if (dbReady) { try { const r = await inserirPromocao(nova); setPromocoes((cur) => [r, ...cur]); } catch (e) { return notify("error", "Erro ao criar promoção: " + (e.message || e)); } }
@@ -2415,7 +2208,7 @@ export default function RestaurantePedidoApp() {
     return true;
   }
   async function editarPromocao(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setPromocoes((cur) => cur.map((p) => p.id === id ? { ...p, ...dados } : p));
     if (dbReady) try { await atualizarPromocao(id, { ...dados, lojaId: lojaAtual }); } catch (e) { return notify("error", "Erro ao salvar: " + (e.message || e)); }
     notify("success", "Promoção atualizada.");
@@ -2428,7 +2221,7 @@ export default function RestaurantePedidoApp() {
     if (dbReady) try { await atualizarPromocao(id, { ...p, ativo, lojaId: p?.lojaId ?? lojaAtual }); } catch { /* falha aqui não impede o restante */ }
   }
   async function removerPromocao(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setPromocoes((cur) => cur.filter((p) => p.id !== id));
     if (dbReady) try { await excluirPromocao(id); } catch (e) { notify("error", "Erro ao excluir: " + (e.message || e)); return; }
     notify("success", "Promoção excluída.");
@@ -2949,7 +2742,7 @@ export default function RestaurantePedidoApp() {
   // Atualiza SÓ identidade operacional da loja (nome/documento) — sem exigir
   // prefixo, para o editor fiscal não acoplar às regras de comanda.
   async function salvarIdentidadeLoja(id, { nome, documento }) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }
+    if (!canAccess(currentUser, "admin")) { notify("error", MSG_SEM_PERMISSAO_ADMIN); return false; }
     const patch = {}; const local = {};
     if (nome !== undefined) { const n = String(nome || "").trim(); if (n) { patch.nome = n; local.nome = n; } }
     if (documento !== undefined) { patch.documento = documento || null; local.documento = documento || null; }
@@ -2960,7 +2753,7 @@ export default function RestaurantePedidoApp() {
   }
   // Upsert do cadastro fiscal do emitente (loja_fiscal_emitente).
   async function salvarEmitenteFiscal(lojaId, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (lojaId == null) return notify("error", "Selecione a empresa.");
     if (!dbReady) return notify("error", "Banco indisponível. Aplique a migration 107.");
     let saved;
@@ -2974,21 +2767,21 @@ export default function RestaurantePedidoApp() {
   }
   const emitenteFiscalApi = { fetch: fetchLojaFiscalEmitente, salvar: salvarEmitenteFiscal, salvarIdentidade: salvarIdentidadeLoja };
   async function addFormaPagamento(forma) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (!forma.nome.trim()) return notify("error", "Informe o nome da forma de pagamento.");
     try {
       const comLoja = { ...forma, lojaId: lojaAtual };
-      const nova = dbReady ? await inserirFormaPagamento(comLoja) : { ...comLoja, id: Date.now() };
-      setFormasPagamento((cur) => [...cur, nova]);
+      const criada = dbReady ? await inserirFormaPagamento(comLoja) : { ...comLoja, id: Date.now() };
+      setFormasPagamento((atual) => [...atual, criada]);
       notify("success", "Forma de pagamento cadastrada.");
       return true;
-    } catch (err) { notify("error", "Erro ao cadastrar: " + err.message); }
+    } catch (erro) { notify("error", "Erro ao cadastrar: " + erro.message); }
   }
   async function toggleFormaPagamento(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const f = formasPagamento.find((x) => x.id === id);
-    const active = !f?.active;
-    setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const forma = formasPagamento.find((x) => x.id === id);
+    const active = !forma?.active;
+    setFormasPagamento((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
     if (dbReady) try { await atualizarFormaPagamento(id, { ativo: active }); }
     catch (e) {
       setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
@@ -2996,7 +2789,7 @@ export default function RestaurantePedidoApp() {
     }
   }
   async function editarFormaPagamento(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const n = dados.nome?.trim();
     if (!n) return notify("error", "Informe o nome da forma de pagamento.");
     setFormasPagamento((cur) => cur.map((x) => x.id === id ? { ...x, ...dados, nome: n } : x));
@@ -3010,10 +2803,10 @@ export default function RestaurantePedidoApp() {
   // Cadastro de produto — recebe o objeto COMPLETO do modal de 5 abas (base +
   // comercial/estoque + operação + fiscal). Números já vêm normalizados.
   async function addProduct(obj) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const o = obj || {};
     if (!o.name || !o.name.trim()) return notify("error", "Informe o nome do produto.");
-    // Migration 068 — categoria obrigatória, vínculo por ID (nunca por nome)
+    // Migration 068: categoria obrigatória, vinculada por ID (nunca por nome)
     if (o.categoriaId == null) return notify("error", "Selecione uma categoria para o produto.");
     const precoAdd = Number(o.price) || 0;
     const custoAdd = Number(o.cost) || 0;
@@ -3040,7 +2833,7 @@ export default function RestaurantePedidoApp() {
         await atualizarDisponibilidadeDiasProduto(saved.id, np.diasDisponibilidade);
         saved = { ...saved, diasDisponibilidade: np.diasDisponibilidade };
       }
-      setProducts((cur) => [saved, ...cur]);
+      setProducts((atual) => [saved, ...atual]);
     } catch (e) { notify("error", "Erro ao cadastrar: " + (e.message || e)); return; }
     // Grupos de opções montados na aba "Opções" (modo criar): agora que o produto
     // tem id, persiste cada grupo + suas opções (best-effort — o produto já existe).
@@ -3058,10 +2851,10 @@ export default function RestaurantePedidoApp() {
   }
 
   async function toggleProduct(pid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const product = products.find((p) => p.id === pid);
-    const active = !product?.active;
-    setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, active } : p));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const produto = products.find((p) => p.id === pid);
+    const active = !produto?.active;
+    setProducts((atual) => atual.map((p) => (p.id === pid ? { ...p, active } : p)));
     if (dbReady) try { await atualizarProduto(pid, { ativo: active }); }
     catch (e) {
       setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, active: !active } : p));
@@ -3069,17 +2862,22 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  // Edição completa de produto
+  // Edição completa do produto
   async function editarProduto(pid, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    // Migration 068 — categoria obrigatória, vínculo por ID (nunca por nome)
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    // Migration 068: categoria obrigatória, vinculada por ID (nunca por nome)
     if (dados.categoriaId == null) return notify("error", "Selecione uma categoria para o produto.");
     setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, ...dados } : p));
     if (dbReady) try {
       await atualizarProduto(pid, {
-        nome: dados.name, categoria: dados.category, categoria_id: dados.categoriaId, preco: Number(dados.price), custo: Number(dados.cost || 0),
+        nome: dados.name,
+        categoria: dados.category,
+        categoria_id: dados.categoriaId,
+        preco: Number(dados.price),
+        custo: Number(dados.cost || 0),
         tempo_preparo: dados.time, descricao: dados.description, url_imagem: dados.imageUrl,
-        ingredientes: dados.ingredients, estoque: Number(dados.estoque ?? 0),
+        ingredientes: dados.ingredients,
+        estoque: Number(dados.estoque ?? 0),
         adicionais: Array.isArray(dados.adicionais) ? dados.adicionais : [],
         // Migration 034 — promoção, estoque avançado e visibilidade por canal
         ...(dados.precoPromocional != null ? { preco_promocional: dados.precoPromocional > 0 ? dados.precoPromocional : null } : {}),
@@ -3124,7 +2922,7 @@ export default function RestaurantePedidoApp() {
   // Configurações › Tributação › Produtos: informa o "Crédito do Simples (%)" (CSOSN 101) em vários produtos de uma vez.
   // Mescla no JSONB fiscal de cada produto (não apaga origem, unidade etc.) e relê do banco para conferir o que ficou.
   async function aplicarCreditoSimples(ids = [], percentual) {
-    if (!canAccess(currentUser, "admin")) { notify("error", "Usuário sem permissão administrativa."); return false; }
+    if (!canAccess(currentUser, "admin")) { notify("error", MSG_SEM_PERMISSAO_ADMIN); return false; }
     const v = percentualCreditoSimples(percentual);
     if (v == null) { notify("error", "Informe o crédito do Simples entre 0,01 e 5 (%), conforme o contador."); return false; }
     const alvos = productsAll.filter((p) => ids.includes(p.id));
@@ -3145,14 +2943,14 @@ export default function RestaurantePedidoApp() {
   // Vincula/desvincula um produto a um setor de cozinha (atualiza só setor_id,
   // sem exigir os demais campos — usado pela tela de Setores de Cozinha)
   async function vincularProdutoSetor(pid, setorId) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, setorId: setorId ?? null } : p));
     if (dbReady) try { await atualizarProduto(pid, { setor_id: setorId || null }); } catch (e) { notify("error", "Erro ao vincular produto: " + (e.message || e)); }
   }
   // Salva campos QR do produto (visibilidade no QR, setor, ordem) sem exigir os
   // demais campos — usado pela tela "Cardápio QR". Reaproveita colunas existentes.
   async function salvarProdutoQr(pid, campos) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     setProducts((cur) => cur.map((p) => p.id === pid ? { ...p, ...campos } : p));
     const db = {};
     if (campos.visivelQr !== undefined) db.visivel_qr = !!campos.visivelQr;
@@ -3161,9 +2959,9 @@ export default function RestaurantePedidoApp() {
     if (dbReady && Object.keys(db).length) try { await atualizarProduto(pid, db); } catch (e) { notify("error", "Erro ao salvar: " + (e.message || e)); }
   }
   async function removerProduto(pid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const alvo = products.find((p) => p.id === pid);
-    setProducts((cur) => cur.filter((p) => p.id !== pid));
+    setProducts((atual) => atual.filter((p) => p.id !== pid));
     if (dbReady) try { await excluirProduto(pid); } catch (e) { if (alvo) setProducts((cur) => [...cur, alvo]); notify("error", "Erro ao excluir: " + e.message); return; }
     auditar("excluir", "produto", pid, { nome: alvo?.name });
     notify("success", "Produto excluído.");
@@ -3176,45 +2974,53 @@ export default function RestaurantePedidoApp() {
   };
   const { editarUsuario, removerUsuario, addUser, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus } = criarAcoesUsuarios(ctxUsuarios);
 
-  // Formas de pagamento — exclusão
+  // Formas de pagamento: exclusão
   async function removerFormaPagamento(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const excluida = formasPagamento.find((f) => f.id === id);
-    setFormasPagamento((cur) => cur.filter((f) => f.id !== id));
+    setFormasPagamento((atual) => atual.filter((x) => x.id !== id));
     if (dbReady) try { await excluirFormaPagamento(id); } catch (e) { if (excluida) setFormasPagamento((cur) => [...cur, excluida]); notify("error", "Erro ao excluir: " + e.message); return; }
     notify("success", "Forma de pagamento excluída.");
   }
 
-  // ── Cargos / Perfis ─────────────────────────────────────────
+  // ── Cargos e perfis ─────────────────────────────────────────
   async function addCargo({ nome, descricao }) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const n = (nome || "").trim();
-    if (!n) return notify("error", "Informe o nome do cargo.");
-    if (cargos.some((c) => c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Já existe um cargo com este nome.");
-    const novo = { nome: n, descricao: (descricao || "").trim(), active: true };
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const nomeLimpo = (nome || "").trim();
+    if (!nomeLimpo) return notify("error", "Informe o nome do cargo.");
+    if (cargos.some((c) => c.nome.toLowerCase() === nomeLimpo.toLowerCase())) return notify("error", "Já existe um cargo com este nome.");
+    const novo = { nome: nomeLimpo, descricao: (descricao || "").trim(), active: true };
     try {
-      const saved = dbReady ? await inserirCargo(novo) : { ...novo, id: Date.now() };
-      setCargos((cur) => [...cur, saved]);
-      notify("success", `Cargo "${n}" cadastrado.`);
+      const salvo = dbReady ? await inserirCargo(novo) : { ...novo, id: Date.now() };
+      setCargos((atual) => [...atual, salvo]);
+      notify("success", `Cargo "${nomeLimpo}" cadastrado.`);
       return true;
-    } catch (e) { notify("error", "Erro ao cadastrar cargo: " + e.message); }
+    } catch (erro) { notify("error", "Erro ao cadastrar cargo: " + erro.message); }
   }
   async function editarCargo(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const n = (dados.nome || "").trim();
-    if (!n) return notify("error", "Informe o nome do cargo.");
-    if (cargos.some((c) => c.id !== id && c.nome.toLowerCase() === n.toLowerCase())) return notify("error", "Já existe outro cargo com este nome.");
-    setCargos((cur) => cur.map((c) => c.id === id ? { ...c, nome: n, descricao: (dados.descricao || "").trim() } : c));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const nomeLimpo = (dados.nome || "").trim();
+    const descricaoLimpa = (dados.descricao || "").trim();
+    if (!nomeLimpo) return notify("error", "Informe o nome do cargo.");
+    if (cargos.some((c) => c.id !== id && c.nome.toLowerCase() === nomeLimpo.toLowerCase())) return notify("error", "Já existe outro cargo com este nome.");
+    setCargos((atual) => atual.map((c) => (c.id === id ? { ...c, nome: nomeLimpo, descricao: descricaoLimpa } : c)));
     // Mantém o nome do perfil sincronizado nos usuários vinculados a este cargo
-    setUsers((cur) => cur.map((u) => u.cargoId === id ? { ...u, role: n } : u));
-    if (dbReady) try { await atualizarCargo(id, { nome: n, descricao: (dados.descricao || "").trim() }); } catch (e) { notify("error", "Erro: " + e.message); return; }
-    notify("success", `Cargo "${n}" atualizado.`);
+    setUsers((atual) => atual.map((u) => (u.cargoId === id ? { ...u, role: nomeLimpo } : u)));
+    if (dbReady) {
+      try {
+        await atualizarCargo(id, { nome: nomeLimpo, descricao: descricaoLimpa });
+      } catch (erro) {
+        notify("error", "Erro: " + erro.message);
+        return;
+      }
+    }
+    notify("success", `Cargo "${nomeLimpo}" atualizado.`);
   }
   async function toggleCargo(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const c = cargos.find((x) => x.id === id);
-    const active = !c?.active;
-    setCargos((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const cargo = cargos.find((x) => x.id === id);
+    const active = !cargo?.active;
+    setCargos((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
     if (dbReady) try { await atualizarCargo(id, { ativo: active }); }
     catch (e) {
       setCargos((cur) => cur.map((x) => x.id === id ? { ...x, active: !active } : x));
@@ -3222,43 +3028,46 @@ export default function RestaurantePedidoApp() {
     }
   }
   async function removerCargo(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (users.some((u) => u.cargoId === id)) return notify("error", "Não é possível excluir: há usuários vinculados a este cargo. Inative-o.");
-    const c = cargos.find((x) => x.id === id);
-    setCargos((cur) => cur.filter((x) => x.id !== id));
-    if (dbReady) try { await excluirCargo(id); } catch (e) { if (c) setCargos((cur) => [...cur, c]); notify("error", "Erro ao excluir: " + e.message); return; }
-    notify("success", `Cargo "${c?.nome || ""}" excluído.`);
+    const cargo = cargos.find((x) => x.id === id);
+    setCargos((atual) => atual.filter((x) => x.id !== id));
+    if (dbReady) try { await excluirCargo(id); } catch (e) { if (cargo) setCargos((atual) => [...atual, cargo]); notify("error", "Erro ao excluir: " + e.message); return; }
+    notify("success", `Cargo "${cargo?.nome || ""}" excluído.`);
   }
 
   // ── Mesas (migration 122) ───────────────────────────────
-  // Mapeia mensagens de erro das RPCs de mesas (migration 122) para texto
-  // amigável — nunca deixa o erro bruto do Postgres/PostgREST chegar à tela.
+  // Traduz as mensagens de erro das RPCs de mesas (migration 122) para texto
+  // amigável: o erro bruto do Postgres/PostgREST nunca chega à tela.
+  // mesa_exclusao_nao_permitida (hardening final da migration 122): a exclusão
+  // física de mesas é proibida por política (nenhuma tabela histórica guarda um
+  // mesa_id persistente, então checar por texto daria falso positivo/negativo).
+  // O botão "Excluir" saiu de MesaAdmin; este mapeamento fica de defesa para
+  // qualquer chamada antiga ou manual à RPC.
   function mensagemErroMesa(e, acaoGenerica) {
     const msg = String(e?.message || e || "");
-    if (/duplicate|unique|idx_tab_mesas_numero_loja|mesa_numero_duplicado/i.test(msg)) return "Já existe uma mesa com esse número nesta loja.";
-    if (/does not exist|schema cache|PGRST20[24]/i.test(msg)) return "RPC de mesas ainda não existe no Supabase. Rode a migration 122 no SQL Editor.";
-    if (/not_authenticated/i.test(msg)) return "Sessão expirada — faça login novamente.";
-    if (/forbidden/i.test(msg)) return "Você não tem permissão para administrar mesas desta loja.";
-    if (/loja_obrigatoria|loja_invalida/i.test(msg)) return "Selecione uma empresa válida antes de continuar.";
-    if (/mesa_numero_invalido/i.test(msg)) return "Informe um número de mesa válido (1–999).";
-    if (/mesa_possui_historico/i.test(msg)) return "Esta mesa possui movimentações registradas e não pode ser excluída. Desative a mesa para preservar o histórico.";
-    // mesa_exclusao_nao_permitida (migration 122, hardening final): exclusão física
-    // de mesas é proibida por política (não há mesa_id persistente em nenhuma tabela
-    // histórica — checagem por texto pode dar falso negativo/positivo). O botão
-    // "Excluir" foi removido de MesaAdmin; este mapeamento fica como defesa para
-    // qualquer chamada antiga/manual à RPC.
-    if (/mesa_exclusao_nao_permitida/i.test(msg)) return "Para preservar o histórico da operação, mesas não podem ser excluídas. Desative a mesa quando ela não estiver mais em uso.";
-    if (/mesa_nao_encontrada/i.test(msg)) return "Mesa não encontrada (pode já ter sido removida).";
-    return acaoGenerica + msg;
+    const traducoes = [
+      [/duplicate|unique|idx_tab_mesas_numero_loja|mesa_numero_duplicado/i, "Já existe uma mesa com esse número nesta loja."],
+      [/does not exist|schema cache|PGRST20[24]/i, "RPC de mesas ainda não existe no Supabase. Rode a migration 122 no SQL Editor."],
+      [/not_authenticated/i, "Sessão expirada — faça login novamente."],
+      [/forbidden/i, "Você não tem permissão para administrar mesas desta loja."],
+      [/loja_obrigatoria|loja_invalida/i, "Selecione uma empresa válida antes de continuar."],
+      [/mesa_numero_invalido/i, "Informe um número de mesa válido (1–999)."],
+      [/mesa_possui_historico/i, "Esta mesa possui movimentações registradas e não pode ser excluída. Desative a mesa para preservar o histórico."],
+      [/mesa_exclusao_nao_permitida/i, "Para preservar o histórico da operação, mesas não podem ser excluídas. Desative a mesa quando ela não estiver mais em uso."],
+      [/mesa_nao_encontrada/i, "Mesa não encontrada (pode já ter sido removida)."],
+    ];
+    const traducao = traducoes.find(([padrao]) => padrao.test(msg));
+    return traducao ? traducao[1] : acaoGenerica + msg;
   }
-  // Mesas são carregadas via RPC escopada por loja (app_listar_mesas exige a
-  // loja em foco — obrigatória p/ super, derivada do JWT p/ não-super) — não
-  // dá pra "buscar tudo uma vez" como os demais módulos. Refaz a busca sempre
-  // que a loja em foco muda (super trocando "empresa em foco") ou quando o
-  // bootstrap termina. mesasErro distingue erro REAL de carregamento (RPC/
-  // rede) de "zero mesas cadastradas" — nunca engolido em catch silencioso
-  // (causa raiz original desta migration: permission denied virava "Nenhuma
-  // mesa cadastrada" no TabletTableAccess).
+  // As mesas vêm por uma RPC escopada por loja (app_listar_mesas exige a loja em
+  // foco: obrigatória para o super, derivada do JWT para os demais), então não dá
+  // para "buscar tudo uma vez" como nos outros módulos. A busca é refeita sempre
+  // que a loja em foco muda (super trocando a "empresa em foco") ou quando o
+  // bootstrap termina. mesasErro separa a falha REAL de carregamento (RPC/rede)
+  // de "zero mesas cadastradas" e nunca some num catch silencioso (causa raiz
+  // original da migration: permission denied virava "Nenhuma mesa cadastrada" no
+  // TabletTableAccess).
   useEffect(() => {
     let cancelado = false;
     if (!dbReady) return undefined;
@@ -3270,104 +3079,106 @@ export default function RestaurantePedidoApp() {
       try {
         const lista = await fetchMesas(lojaAtual);
         if (!cancelado) { setMesas(lista); setMesasErro(""); }
-      } catch (e) {
+      } catch (falha) {
         if (!cancelado) {
-          const erro = mensagemErroMesa(e, "Erro ao carregar mesas: ");
+          const textoErro = mensagemErroMesa(falha, "Erro ao carregar mesas: ");
           setMesas([]);
-          setMesasErro(erro);
-          notify("error", erro);
+          setMesasErro(textoErro);
+          notify("error", textoErro);
         }
       }
     })();
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+    };
   }, [dbReady, lojaAtual]);
   async function addMesa({ numero, nome, capacidade, localizacao }) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const n = parseInt(numero, 10);
-    if (!n || n < 1 || n > 999) return notify("error", "Informe um número de mesa válido (1–999).");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const numeroMesa = parseInt(numero, 10);
+    if (!numeroMesa || numeroMesa < 1 || numeroMesa > 999) return notify("error", "Informe um número de mesa válido (1–999).");
     const lojaId = lojaAtual ?? null;
     const mesasLoja = mesas.filter((m) => m.lojaId === lojaId || (m.lojaId == null && lojaId == null));
-    if (mesasLoja.some((m) => m.numero === n)) return notify("error", `Mesa ${n} já cadastrada.`);
-    const nova = { numero: n, nome: (nome || "").trim(), capacidade: capacidade ? parseInt(capacidade, 10) : null, lojaId, localizacao: (localizacao || "").trim() || null };
+    if (mesasLoja.some((m) => m.numero === numeroMesa)) return notify("error", `Mesa ${numeroMesa} já cadastrada.`);
+    const nova = { numero: numeroMesa, nome: (nome || "").trim(), capacidade: capacidade ? parseInt(capacidade, 10) : null, lojaId, localizacao: (localizacao || "").trim() || null };
     try {
-      const saved = dbReady ? await inserirMesa(nova) : { ...nova, id: Date.now(), active: true };
-      setMesas((cur) => [...cur, saved]);
-      notify("success", `Mesa Nº ${String(n).padStart(2, "0")} cadastrada.`);
+      const salva = dbReady ? await inserirMesa(nova) : { ...nova, id: Date.now(), active: true };
+      setMesas((atual) => [...atual, salva]);
+      notify("success", `Mesa Nº ${String(numeroMesa).padStart(2, "0")} cadastrada.`);
       return true;
     } catch (e) { notify("error", mensagemErroMesa(e, "Erro ao cadastrar mesa: ")); }
   }
-  // Envia o registro COMPLETO para app_atualizar_mesa (é um UPDATE total, não
-  // um patch): mescla o formulário (numero/nome/capacidade/localizacao) com o
-  // estado atual da mesa para não zerar observacao/permiteTablet/permiteQr
-  // nem reativar (ou desativar) `active` sem querer.
+  // Envia o registro COMPLETO para app_atualizar_mesa (é um UPDATE total, não um
+  // patch): mescla o formulário (numero/nome/capacidade/localizacao) com o estado
+  // atual da mesa para não zerar observacao/permiteTablet/permiteQr nem reativar
+  // (ou desativar) `active` sem querer.
   async function editarMesa(id, dados) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const atual = mesas.find((m) => m.id === id);
     if (!atual) return notify("error", "Mesa não encontrada (pode já ter sido removida).");
-    const n = parseInt(dados.numero, 10);
-    if (!n || n < 1 || n > 999) return notify("error", "Número de mesa inválido.");
+    const numeroMesa = parseInt(dados.numero, 10);
+    if (!numeroMesa || numeroMesa < 1 || numeroMesa > 999) return notify("error", "Número de mesa inválido.");
     const lojaId = lojaAtual ?? null;
-    if (mesas.some((m) => m.id !== id && m.numero === n && (m.lojaId === lojaId || (m.lojaId == null && lojaId == null)))) return notify("error", `Mesa ${n} já cadastrada.`);
+    if (mesas.some((m) => m.id !== id && m.numero === numeroMesa && (m.lojaId === lojaId || (m.lojaId == null && lojaId == null)))) return notify("error", `Mesa ${numeroMesa} já cadastrada.`);
     const nome = (dados.nome || "").trim();
     const capacidade = dados.capacidade ? parseInt(dados.capacidade, 10) : null;
     const localizacao = (dados.localizacao || "").trim() || null;
-    setMesas((cur) => cur.map((m) => m.id === id ? { ...m, numero: n, nome, capacidade, localizacao } : m));
+    setMesas((cur) => cur.map((m) => m.id === id ? { ...m, numero: numeroMesa, nome, capacidade, localizacao } : m));
     if (dbReady) {
       try {
-        await atualizarMesa(id, { ...atual, numero: n, nome, capacidade, localizacao });
+        await atualizarMesa(id, { ...atual, numero: numeroMesa, nome, capacidade, localizacao });
       } catch (e) {
-        setMesas((cur) => cur.map((m) => m.id === id ? atual : m));
+        setMesas((atuais) => atuais.map((m) => (m.id === id ? atual : m)));
         notify("error", mensagemErroMesa(e, "Erro ao salvar mesa: "));
         return;
       }
     }
-    notify("success", `Mesa Nº ${String(n).padStart(2, "0")} atualizada.`);
+    notify("success", `Mesa Nº ${String(numeroMesa).padStart(2, "0")} atualizada.`);
   }
-  // Também envia o registro completo (mesma razão de editarMesa) — sem isso,
+  // Também envia o registro completo (mesma razão de editarMesa). Sem isso,
   // atualizarMesa(id, { ativo: active }) não batia com o contrato de
   // app_atualizar_mesa (que lê `m.active`, não `m.ativo`) e sempre reenviava
   // ativo=true, nunca desativando a mesa de fato.
   async function toggleMesa(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const m = mesas.find((x) => x.id === id);
-    if (!m) return;
-    const active = !m.active;
-    setMesas((cur) => cur.map((x) => x.id === id ? { ...x, active } : x));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const mesa = mesas.find((x) => x.id === id);
+    if (!mesa) return;
+    const active = !mesa.active;
+    setMesas((atual) => atual.map((x) => (x.id === id ? { ...x, active } : x)));
     if (dbReady) {
       try {
-        await atualizarMesa(id, { ...m, active });
+        await atualizarMesa(id, { ...mesa, active });
       } catch (e) {
-        setMesas((cur) => cur.map((x) => x.id === id ? m : x));
+        setMesas((atual) => atual.map((x) => (x.id === id ? mesa : x)));
         notify("error", mensagemErroMesa(e, "Erro ao alterar status: "));
       }
     }
   }
   async function removerMesa(id) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
-    const m = mesas.find((x) => x.id === id);
-    if (!m) return;
-    setMesas((cur) => cur.filter((x) => x.id !== id));
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    const mesa = mesas.find((x) => x.id === id);
+    if (!mesa) return;
+    setMesas((atual) => atual.filter((x) => x.id !== id));
     if (dbReady) {
       try {
         await excluirMesa(id);
       } catch (e) {
-        setMesas((cur) => [...cur, m]);
+        setMesas((atual) => [...atual, mesa]);
         notify("error", mensagemErroMesa(e, "Erro ao excluir mesa: "));
         return;
       }
     }
-    notify("success", `Mesa Nº ${String(m?.numero || "").padStart(2, "0")} excluída.`);
+    notify("success", `Mesa Nº ${String(mesa?.numero || "").padStart(2, "0")} excluída.`);
   }
 
   async function addAccess() {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const id = accessForm.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     if (!id || !accessForm.label.trim()) return notify("error", "Informe código e descrição do acesso.");
     if (accesses.some((a) => a.id === id)) return notify("error", "Já existe um acesso com este código.");
-    const na = { id, label: accessForm.label.trim(), desc: accessForm.desc || "Acesso personalizado", type: accessForm.type || "Operacional", active: true };
+    const novoAcesso = { id, label: accessForm.label.trim(), desc: accessForm.desc || "Acesso personalizado", type: accessForm.type || "Operacional", active: true };
     try {
-      const saved = dbReady ? await inserirAcesso(na) : na;
-      setAccesses((cur) => [...cur, saved]);
+      const salvo = dbReady ? await inserirAcesso(novoAcesso) : novoAcesso;
+      setAccesses((atual) => [...atual, salvo]);
     } catch (e) { return notify("error", "Não foi possível cadastrar a permissão: " + (e.message || e)); }
     setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
     notify("success", "Permissão de acesso cadastrada com sucesso.");
@@ -3375,7 +3186,7 @@ export default function RestaurantePedidoApp() {
   }
 
   async function toggleAccessStatus(aid) {
-    if (!canAccess(currentUser, "admin")) return notify("error", "Usuário sem permissão administrativa.");
+    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (accessTogglingRef.current.has(aid)) return;
     const access = accesses.find((a) => a.id === aid);
     if (!access) return notify("error", "Acesso não encontrado.");
@@ -3383,7 +3194,7 @@ export default function RestaurantePedidoApp() {
     const active = !activeAnterior;
     const genInicio = accessRemoteRef.current.get(aid)?.gen ?? 0;
     accessTogglingRef.current.add(aid);
-    setAccesses((cur) => cur.map((a) => a.id === aid ? { ...a, active } : a));
+    setAccesses((atual) => atual.map((a) => (a.id === aid ? { ...a, active } : a)));
     if (!dbReady) { accessTogglingRef.current.delete(aid); return; }
     try {
       await atualizarAcesso(aid, { ativo: active });
@@ -3399,13 +3210,13 @@ export default function RestaurantePedidoApp() {
   }
 
   // ── Carregamento inicial ──────────────────────────────────────
-  // Também cobre a checagem de sessão (authResolved) — sem isso, uma rota
-  // protegida sem sessão chegaria a mostrar rapidamente a tela de login
-  // antes da restauração (reload pós-login) terminar de verificar.
+  // Cobre também a checagem de sessão (authResolved): sem isso, uma rota
+  // protegida sem sessão mostraria por um instante a tela de login antes de a
+  // restauração (reload pós-login) terminar de verificar.
   // Sem página de marca/splash: só um indicador leve, igual ao usado no
   // carregamento dos chunks (main.jsx/Abrindo) — mesma linguagem visual em
   // todo o sistema, sem o peso de uma segunda tela dedicada no meio do fluxo.
-  if (loading || !authResolved) {
+  if (!authResolved || loading) {
     return (
       <div data-theme="light">
         <div role="status" aria-label="Carregando" className="flex items-center justify-center" style={{ minHeight: "100dvh", backgroundColor: "#FFFFFF" }}>
@@ -3416,10 +3227,10 @@ export default function RestaurantePedidoApp() {
   }
 
   if (!currentUser) {
-    // `dbReady` aqui significaria "dados administrativos já carregados", o que
-    // é falso sempre que ainda não há sessão (C1) — não é o mesmo que backend
-    // offline. O aviso de indisponibilidade na tela de login deve refletir só
-    // uma falha REAL de conectividade/backend (`erroBackend`), nunca a mera
+    // Aqui `dbReady` significaria "dados administrativos já carregados", o que é
+    // falso sempre que ainda não há sessão (C1) — não é o mesmo que backend
+    // offline. O aviso de indisponibilidade na tela de login deve refletir só uma
+    // falha REAL de conectividade/backend (`erroBackend`), nunca a simples
     // ausência de sessão antes do login.
     return <LoginPage loginForm={loginForm} setLoginForm={setLoginForm} login={login} message={message} dbReady={!erroBackend} statusSistema={statusSistema} />;
   }
@@ -3440,11 +3251,23 @@ export default function RestaurantePedidoApp() {
   const bloqueioEmpresa = bloqueioAcessoEmpresa(assinaturaAtual, isSuperAdmin);
   if (bloqueioEmpresa) {
     return (
-      <div data-theme="light" className="tema-claro-area flex min-h-screen items-center justify-center bg-[#F7F8FA] px-6 text-[#182230]" style={{ minHeight: "100dvh" }}>
-        <div className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-3xl">🔒</div>
+      <div
+        data-theme="light"
+        className="tema-claro-area flex min-h-screen items-center justify-center bg-[#F7F8FA] px-6 text-[#182230]"
+        style={{ minHeight: "100dvh" }}
+      >
+        <div
+          className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]"
+        >
+          <div
+            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-3xl"
+          >
+            🔒
+          </div>
           <h1 className="page-title text-xl font-semibold text-[#182230]">{bloqueioEmpresa.titulo}</h1>
-          <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">{bloqueioEmpresa.descricao}</p>
+          <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">
+            {bloqueioEmpresa.descricao}
+          </p>
           <a href={`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso liberar o acesso ao Pedido Prime (${bloqueioEmpresa.titulo}).`)}`} target="_blank" rel="noopener noreferrer"
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#22A06B] py-3.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-[#2DBE7E]">💬 Falar com o consultor / suporte</a>
           <button onClick={logout} className="mt-2 w-full rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
@@ -3463,7 +3286,10 @@ export default function RestaurantePedidoApp() {
   const emOperacional = activeTab === "opmobile";
 
   return (
-    <div data-theme="light" className="tema-claro-area min-h-screen bg-[#F7F8FA] text-[#182230]">
+    <div
+      data-theme="light"
+      className="tema-claro-area min-h-screen bg-[#F7F8FA] text-[#182230]"
+    >
       {avisoOverdue && (
         <div className="sticky top-0 z-[80] border-b border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-center backdrop-blur-xl">
           <p className="text-sm font-semibold text-amber-100">⚠ Pagamento pendente — seu acesso será bloqueado em <b className="text-white">{Math.max(0, avisoOverdue.dias)} dia(s)</b> se o pagamento não for regularizado.{avisoOverdue.obs ? ` Motivo: ${avisoOverdue.obs}.` : ""} Entre em contato com o suporte.</p>
@@ -3504,44 +3330,67 @@ export default function RestaurantePedidoApp() {
           <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={filtraLoja(setoresCozinha)} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} tabInicial={opmobileTab} onTabChange={setOpmobileTab} onFechar={logout} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={filtraLoja(clientes)} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={filtraLoja(empresasConvenioGlobal)} impressoras={filtraLoja(impressoras)} />
         </div>
       ) : (
-      <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <header className="mb-6 rounded-[2rem] border border-[#174A63] p-5 shadow-2xl sm:p-7" style={{ background: "#012E46", color: "#FFFFFF" }}>
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+      >
+        <header
+          className="mb-6 rounded-[2rem] border border-[#174A63] p-5 shadow-2xl sm:p-7"
+          style={{ background: "#012E46", color: "#FFFFFF" }}
+        >
+          <div
+            className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div>
               <div className="mb-4 flex items-center gap-3">
                 <LogoPP size={48} />
                 <span className="text-xl font-semibold leading-none tracking-tight"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></span>
               </div>
-              <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div
+                className="mb-3 flex flex-wrap items-center gap-2"
+              >
                 <span className="inline-flex rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-2 text-sm font-semibold text-gold-200">Sistema para restaurantes • Acesso controlado</span>
               </div>
               <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">Pedido digital completo para restaurante</h1>
-              <p className="mt-3 text-sm leading-6 text-slate-300">Usuário logado: <strong className="text-white">{currentUser.name}</strong> • Perfil: {currentUser.role}</p>
+              <p className="mt-3 text-sm leading-6 text-slate-300">
+                Usuário logado: <strong className="text-white">{currentUser.name}</strong> • Perfil: {currentUser.role}
+              </p>
               <p className="text-sm leading-6 text-slate-300">Empresa: <strong className="text-white">{isSuperAdmin ? "Administrador geral (todas)" : (lojaInfo?.nome || "—")}</strong>{!isSuperAdmin && lojaInfo && <span className="text-slate-400"> ({lojaInfo.prefixo})</span>}</p>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[560px]">
-              <Metric label="Mesa" value={currentTable} />
-              <Metric label="Itens" value={totalItems} />
-              <Metric label="Pedidos" value={currentTableOrders.length} />
-              <Metric label="Total atual" value={formatCurrency(currentTableTotal || total)} />
+            <div
+              className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[560px]"
+            >
+              <Metric
+                label="Mesa"
+                value={currentTable}
+              />
+              <Metric
+                label="Itens"
+                value={totalItems}
+              />
+              <Metric
+                label="Pedidos"
+                value={currentTableOrders.length}
+              />
+              <Metric
+                label="Total atual"
+                value={formatCurrency(currentTableTotal || total)}
+              />
             </div>
           </div>
         </header>
 
         <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {allowedTabs.map((tab) => (
-            <button key={tab.id} onClick={() => {
-              // Fullscreen chamado ANTES de qualquer setState — precisa ser gesto direto
-              if (tab.id === "panel" || tab.id === "tablet") {
-                const el = document.documentElement;
-                const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-                if (fn) fn.call(el).catch(() => {});
-              } else if (document.fullscreenElement) {
-                const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-                if (fn) fn.call(document).catch(() => {});
-              }
-              openTab(tab.id);
-            }} className={`${CARTAO_ABA_BASE} ${activeTab === tab.id ? CARTAO_ABA_ATIVO : CARTAO_ABA_INATIVO}`}>
+            <button
+              key={tab.id}
+              onClick={() => {
+                // A tela cheia vem ANTES de qualquer setState: precisa ser gesto direto
+                if (tab.id === "panel" || tab.id === "tablet") entrarTelaCheia();
+                else if (document.fullscreenElement) sairTelaCheia();
+                openTab(tab.id);
+              }}
+              className={`${CARTAO_ABA_BASE} ${activeTab === tab.id ? CARTAO_ABA_ATIVO : CARTAO_ABA_INATIVO}`}
+            >
               <p className="text-sm font-semibold">{tab.label}</p>
               <p className="mt-1 text-xs opacity-75">{tab.desc}</p>
             </button>
@@ -3561,10 +3410,16 @@ export default function RestaurantePedidoApp() {
           // z-50, modais do PDV até z-130, cozinha/painel etc.) — antes ficava preso ao fluxo normal da
           // página, então um erro do caixa (ex.: pagamento recusado) nunca aparecia para o operador dentro
           // do PDV: a tela cheia do caixa cobria o aviso por baixo, sem nenhum sinal na tela ("não acontece nada").
-          // Padrão do sistema: SEMPRE no topo, ocupando toda a largura (nunca preso a um canto/rodapé
-          // sobre a barra lateral) — mesmo aviso para cadastro/edição/exclusão em qualquer tela.
-          <div role="alert" aria-live="assertive" className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b p-4 shadow-2xl ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}>
-            <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
+          // Padrão do sistema: SEMPRE no topo, ocupando toda a largura (nunca preso a um canto ou ao
+          // rodapé sobre a barra lateral), com o mesmo aviso para cadastro/edição/exclusão em qualquer tela.
+          <div
+            role="alert"
+            aria-live="assertive"
+            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b p-4 shadow-2xl ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}
+          >
+            <div
+              className="mx-auto flex max-w-5xl items-start justify-between gap-3"
+            >
               <div>
                 <p className="font-semibold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
                 <p className="text-sm opacity-90">{message.text}</p>
@@ -3576,33 +3431,57 @@ export default function RestaurantePedidoApp() {
 
         {reautenticarAdmin && (
           <ReautenticarAdminModal
-            onConfirmar={(senha) => { reautenticarAdmin.resolve(senha); setReautenticarAdmin(null); }}
-            onCancelar={() => { reautenticarAdmin.resolve(""); setReautenticarAdmin(null); }}
+            onConfirmar={(senha) => {
+              reautenticarAdmin.resolve(senha);
+              setReautenticarAdmin(null);
+            }}
+            onCancelar={() => {
+              reautenticarAdmin.resolve("");
+              setReautenticarAdmin(null);
+            }}
           />
         )}
 
         {["tablet", "panel", "cashier"].includes(activeTab) && bloqueadaPorAjuste(activeTab, planoCtxCozinha) && (
-          <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
+          <div
+            data-theme="light"
+            className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6"
+          >
             <div className="flex justify-end"><button type="button" onClick={logout} className="rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-[13px] font-semibold text-[#012E46]">Sair</button></div>
             <ModuloBloqueado slug={activeTab} liberacoes={liberacoesAtuais} />
           </div>
         )}
         {activeTab === "tablet" && !bloqueadaPorAjuste("tablet", planoCtxCozinha) && podeAbrirTela(currentUser, "tablet") && (
           <>
-            <TabletView
+            <TabletCliente
+              resumoDesconto={promoResumoDesconto}
               promocoes={filtraLoja(promocoes).filter((p) => p.ativo && p.mostrarTablet && promocaoVigente(p))}
-              categoriasDb={categoriasDbLoja} economiaCart={economiaCart}
-              onAdicionarCombo={adicionarComboTablet} onRemoverComboItem={setComboRemoverTablet}
-              gruposOpcoes={filtraLoja(gruposOpcoes)} opcoes={filtraLoja(opcoes)}
-              products={products} categories={categories}
-              filteredItems={filteredItems} setSelectedCategory={setSelectedCategory}
-              cart={cart} tableNumber={tableNumber} setTableNumber={setTableNumber}
-              customerName={customerName} setCustomerName={setCustomerName}
-              commandCode={commandCode} setCommandCode={setCommandCode}
-              addToCart={addToCart} removeFromCart={removeFromCart}
+              categoriasDb={categoriasDbLoja}
+              economiaCart={economiaCart}
+              onAdicionarCombo={adicionarComboTablet}
+              onRemoverComboItem={setComboRemoverTablet}
+              gruposOpcoes={filtraLoja(gruposOpcoes)}
+              opcoes={filtraLoja(opcoes)}
+              products={products}
+              categories={categories}
+              filteredItems={filteredItems}
+              setSelectedCategory={setSelectedCategory}
+              cart={cart}
+              tableNumber={tableNumber}
+              setTableNumber={setTableNumber}
+              customerName={customerName}
+              setCustomerName={setCustomerName}
+              commandCode={commandCode}
+              setCommandCode={setCommandCode}
+              addToCart={addToCart}
+              removeFromCart={removeFromCart}
               addConfiguredToCart={addConfiguredToCart}
-              subtotal={subtotal} serviceFee={serviceFee} total={total} taxaPercentual={taxaPercentualMesa}
-              handleSendOrder={handleSendOrder} requestBill={requestBill}
+              subtotal={subtotal}
+              serviceFee={serviceFee}
+              total={total}
+              taxaPercentual={taxaPercentualMesa}
+              handleSendOrder={handleSendOrder}
+              requestBill={requestBill}
               currentTableOrders={currentTableOrders}
               currentTableCancelled={currentTableCancelled}
               cancelarPedidoTablet={cancelarPedidoTablet}
@@ -3619,9 +3498,9 @@ export default function RestaurantePedidoApp() {
             {scannerAberto && (
               <QRScannerModal
                 onSucesso={(codigo) => {
-                  setCommandCode(codigo);   // atualiza o campo
+                  setCommandCode(codigo); // atualiza o campo
                   setScannerAberto(false);
-                  handleSendOrder(codigo);  // passa diretamente — sem problema de state async
+                  handleSendOrder(codigo); // passa o código direto: o state é assíncrono
                 }}
                 onCancelar={() => setScannerAberto(false)}
                 prefixoLoja={lojaInfo?.prefixo || "CMD"}
@@ -3645,26 +3524,46 @@ export default function RestaurantePedidoApp() {
         )}
 
         {activeTab === "kitchen" && podeMontarPainelCozinha({
-          permitido: acessoCozinha.podeRenderizarPainel,
-          superAdmin: isSuperAdmin,
-          hydrated: lojaContextoHydrated,
-          lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
           lojas,
+          hydrated: lojaContextoHydrated,
+          superAdmin: isSuperAdmin,
+          permitido: acessoCozinha.podeRenderizarPainel,
+          lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
         }) && (
           <React.Fragment>
             {estacaoImpressaoAuto}
-            <KitchenView groupedOrders={groupedOrders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} entregandoId={entregandoId} statusAtualizandoIds={statusAtualizandoIds} cancelarPedido={cancelarPedido} currentUser={currentUser} lojaInfo={lojaInfo} setores={filtraLoja(setoresCozinha)} produtos={products} setorInicial={cozinhaSetorInicial} />
+            <CozinhaKds
+              groupedOrders={groupedOrders}
+              updateOrderStatus={updateOrderStatus}
+              marcarEntregue={marcarEntregue}
+              entregandoId={entregandoId}
+              statusAtualizandoIds={statusAtualizandoIds}
+              cancelarPedido={cancelarPedido}
+              currentUser={currentUser}
+              lojaInfo={lojaInfo}
+              setores={filtraLoja(setoresCozinha)}
+              produtos={products}
+              setorInicial={cozinhaSetorInicial}
+            />
           </React.Fragment>
         )}
-        {activeTab === "kitchen" && acessoCozinha.estado === ACESSO_COZINHA.BLOQUEADO_PLANO && !canAccess(currentUser, "admin") && (
-          <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
+        {activeTab === "kitchen"
+          && acessoCozinha.estado === ACESSO_COZINHA.BLOQUEADO_PLANO
+          && !canAccess(currentUser, "admin") && (
+          <div
+            data-theme="light"
+            className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6"
+          >
             <ModuloBloqueado slug={ADMIN_COZINHA_NAV.id} liberacoes={liberacoesAtuais} />
           </div>
         )}
-        {activeTab === "panel" && !bloqueadaPorAjuste("panel", planoCtxCozinha) && podeAbrirTela(currentUser, "panel") && <PanelView groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
+        {activeTab === "panel" && !bloqueadaPorAjuste("panel", planoCtxCozinha) && podeAbrirTela(currentUser, "panel") && <PainelPedidos groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
         {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} blocoIfood={<BlocoDoIfood modo="caixa" lojaId={lojaInfo?.id} orders={orders} produtos={products} formasPagamento={formasPagamentoLoja} ctxFiscal={ctxFiscalPdv} impressoras={filtraLoja(impressoras)} onMarcarPronto={canAccess(currentUser, "kitchen") ? (id) => updateOrderStatus(id, "ready") : undefined} />} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDb} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={irParaFecharCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
-          <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6">
+          <div
+            data-theme="light"
+            className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6"
+          >
             <div className="mx-auto max-w-3xl">
               <button type="button" onClick={() => setActiveTab("cashier")} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline">
                 ← Voltar para o caixa
@@ -3695,1698 +3594,16 @@ export default function RestaurantePedidoApp() {
   );
 }
 
-// ════════════════════════════════════════════════════════════
-//  TabletView — tela cheia para pedidos do cliente
-// ════════════════════════════════════════════════════════════
-function TabletView({
-  promocoes = [], categoriasDb = [], economiaCart = 0, onAdicionarCombo = () => {}, onRemoverComboItem = () => {}, gruposOpcoes = [], opcoes = [],
-  products, categories, filteredItems, setSelectedCategory,
-  cart, tableNumber, setTableNumber,
-  customerName, setCustomerName, commandCode, setCommandCode,
-  addToCart, removeFromCart, addConfiguredToCart,
-  subtotal, serviceFee, total, taxaPercentual = 10,
-  handleSendOrder, requestBill, message, onAbrirScanner,
-  currentTableOrders = [], currentTableCancelled = [], cancelarPedidoTablet = () => {}, currentTableSubtotal = 0, currentTableTotal = 0,
-  lojaInfo, mesas = [], dispositivos = [], orders = [], fidCaixa = null,
-}) {
-  const [verConta, setVerConta]         = useState(false);
-  const [carrinhoAberto, setCarrinhoAberto] = useState(false); // gaveta do carrinho
-  const [produtoDetalhe, setProdutoDetalhe] = useState(null); // produto aberto no modal
-  const [trocarMesaAberto, setTrocarMesaAberto] = useState(false); // reabrir seleção de mesa
-  const [mesaManual, setMesaManual] = useState(""); // input manual quando não há mesas cadastradas
-
-  // Categoria em destaque no menu lateral (scroll-spy) — não filtra os produtos,
-  // apenas indica visualmente qual grupo está visível enquanto o cliente rola.
-  const [categoriaAtiva, setCategoriaAtiva] = useState("Todos");
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll("[data-cat-section]"));
-    if (!els.length) return;
-    const io = new IntersectionObserver((entries) => {
-      const visiveis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visiveis[0]) setCategoriaAtiva(visiveis[0].target.getAttribute("data-cat-section"));
-    }, { rootMargin: "-88px 0px -70% 0px", threshold: 0 });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [filteredItems, categories]);
-  function irParaCategoriaTablet(c) {
-    setCategoriaAtiva(c);
-    document.getElementById(`cat-${c}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  // Categorias exibidas no menu lateral: só as que têm produto ativo/visível
-  // vinculado (filteredItems já é a base de produtos ativos da mesa/empresa).
-  // "Destaques" só aparece se houver produto realmente marcado como destaque.
-  const temDestaquesReais = filteredItems.some((i) => (i.isFeatured && i.showOnHome !== false) || i.badge);
-  const categoriasVisiveis = categories.filter((c) => c === "Todos" ? temDestaquesReais : filteredItems.some((i) => i.category === c));
-  // Vitrine de produtos em destaque da tela de acesso (mesma prioridade real já
-  // usada na vitrine principal do tablet, linha ~2513: destaque cadastrado, com
-  // imagem própria — nunca inventa produto nem usa imagem de terceiro).
-  const produtosDestaqueAcesso = useMemo(() => filteredItems
-    .filter((i) => i.isFeatured && i.showOnHome !== false && i.imageUrl)
-    .sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0))
-    .slice(0, 6), [filteredItems]);
-
-  // Mesa do tablet por SESSÃO — decisão revertida de volta a pedido explícito
-  // (uma tentativa anterior persistiu em localStorage; causava a mesa antiga
-  // "colar" no aparelho depois de fechar/reabrir o navegador ou o PWA, mesmo
-  // com autovalidação contra o heartbeat). Regra atual: `tableNumber` vive
-  // só em memória (useState em RestaurantePedidoApp) — nada é escrito em
-  // localStorage/sessionStorage/IndexedDB para esta vinculação. Fechar e
-  // reabrir (ou logout, que já zera `tableNumber` — ver logout() acima)
-  // sempre volta a pedir a seleção. A chave antiga "pp_tablet_mesa" é limpa
-  // ativamente ao entrar nesta tela (efeito abaixo), pra autocurar qualquer
-  // aparelho que já tenha esse valor salvo de uma versão anterior.
-  const CHAVE_MESA_TABLET_ANTIGA = "pp_tablet_mesa";
-  useEffect(() => {
-    try { localStorage.removeItem(CHAVE_MESA_TABLET_ANTIGA); } catch { /* localStorage indisponível */ }
-  }, []);
-  const definirMesaTablet = async (numero) => {
-    // Associação inicial explícita da mesa é fail-closed: só entra no
-    // atendimento depois que app_dispositivo_registrar confirmar a
-    // persistência (RPC lança em caso de erro — deixa propagar para o
-    // catch em TabletTableAccess.confirmar/confirmarManual, que mantém
-    // o usuário na tela de seleção com o erro visível).
-    const { versao, standalone, plataforma } = infoAparelhoAtual();
-    await registrarDispositivo({ deviceId: obterDeviceId(), versao, lojaId: lojaInfo?.id ?? null, plataforma, standalone, mesa: numero });
-    setTableNumber(String(numero));
-    setTrocarMesaAberto(false);
-  };
-  const mesaSelecionada = mesas.find((m) => String(m.numero) === String(tableNumber)) || null;
-  // Precisa escolher a mesa após o login (em TODOS os dispositivos), enquanto
-  // nenhuma mesa estiver definida para o tablet.
-  const precisaMesa = !(tableNumber && Number(tableNumber) > 0);
-
-  // Mesas EM USO por outro dispositivo (ativo nos últimos 5 min) → indisponíveis
-  const meuDeviceId = obterDeviceId();
-  const mesasOcupadas = useMemo(() => {
-    const RECENTE = 5 * 60 * 1000;
-    const set = new Set();
-    (dispositivos || []).forEach((d) => {
-      if (d.deviceId === meuDeviceId || !d.mesa) return;
-      const ativo = d.ultimaAtividade && (Date.now() - new Date(d.ultimaAtividade).getTime()) < RECENTE;
-      if (ativo) set.add(String(d.mesa));
-    });
-    return set;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispositivos, meuDeviceId]);
-
-  // Mesas com pedido em aberto (não pago, não cancelado) — mesmo critério já
-  // usado no painel administrativo de Mesas (App.jsx/abertosDaMesa), aqui só
-  // para diferenciar "ocupada" (atendimento em andamento, seleção permitida
-  // com confirmação) de "em uso em outro dispositivo" (bloqueado).
-  const mesasComPedidoAberto = useMemo(() => {
-    const set = new Set();
-    (orders || []).forEach((o) => {
-      const m = /^Mesa (\d+)/.exec(o.table || "");
-      if (m && o.paymentStatus !== "paid" && o.status !== "cancelled") set.add(String(Number(m[1])));
-    });
-    return set;
-  }, [orders]);
-
-  // Sai da tela cheia ao trocar de tela (desmontar o tablet)
-  useEffect(() => () => sairTelaCheia(), []);
-  // Tela do cliente (kiosk): oculta o badge "Versão" do topo enquanto no tablet
-  useEffect(() => {
-    document.body.dataset.ppKiosk = "1";
-    window.dispatchEvent(new Event("pp-kiosk-change"));
-    return () => {
-      delete document.body.dataset.ppKiosk;
-      window.dispatchEvent(new Event("pp-kiosk-change"));
-    };
-  }, []);
-  // Trava a rolagem da página atrás do overlay: no celular, o conteúdo de fundo
-  // (maior que a viewport) deixava rolar e aparecer área vazia fora da tela fixa.
-  useEffect(() => {
-    const htmlOv = document.documentElement.style.overflow;
-    const bodyOv = document.body.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.documentElement.style.overflow = htmlOv;
-      document.body.style.overflow = bodyOv;
-    };
-  }, []);
-  // Mantém SEMPRE em tela cheia: a cada interação, se não estiver em tela cheia,
-  // reativa (navegadores exigem um gesto do usuário). Cobre o caso de sair da
-  // tela cheia (ESC/botão) ou sair e entrar novamente — a próxima ação reabre
-  // em tela cheia. (No iOS a API não existe → no-op; usar app na Tela de Início.)
-  useEffect(() => {
-    const tentar = () => {
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) entrarTelaCheia();
-    };
-    window.addEventListener("pointerdown", tentar);
-    window.addEventListener("keydown", tentar);
-    return () => {
-      window.removeEventListener("pointerdown", tentar);
-      window.removeEventListener("keydown", tentar);
-    };
-  }, []);
-  // Reset do fluxo ao QUITAR a conta: quando a MESMA mesa que tinha pedidos em
-  // aberto zera (todos quitados no caixa), volta ao estado inicial — limpa mesa,
-  // comanda, cliente e fecha a conta, pronto para o próximo cliente com uma nova
-  // comanda. (Comparar a mesa evita reset indevido ao trocar de mesa na mão.)
-  const mesaComPedidoRef = useRef(null);
-  useEffect(() => {
-    if (currentTableOrders.length > 0) {
-      mesaComPedidoRef.current = tableNumber;
-    } else if (
-      mesaComPedidoRef.current && mesaComPedidoRef.current === tableNumber &&
-      currentTableCancelled.length === 0 // mantém a mesa enquanto houver cancelados a exibir
-    ) {
-      mesaComPedidoRef.current = null;
-      // Mantém a MESA fixa do tablet (não limpa) — só zera comanda/cliente.
-      setCommandCode("");
-      setCustomerName("");
-      setVerConta(false);
-      setCarrinhoAberto(false);
-    }
-  }, [currentTableOrders.length, currentTableCancelled.length, tableNumber]);
-
-  const totalCartItems = cart.reduce((s, i) => s + i.quantity, 0);
-  const comandaValida  = isValidCommand(commandCode);
-  const temPedidoNaMesa = currentTableOrders.length > 0 && currentTableTotal > 0;
-  // Mesa + nome obrigatórios para escanear/enviar
-  // Mesa obrigatória; nome do cliente é opcional
-  const dadosCompletos = tableNumber && Number(tableNumber) > 0;
-  const podeEscanear = cart.length > 0 && dadosCompletos;
-  // Fechar conta só quando há pedido na mesa E todos foram entregues
-  const podeFecharConta = currentTableOrders.length > 0 && currentTableOrders.every((o) => o.status === "delivered");
-  // Conta já solicitada ao caixa? (permite reenviar caso o caixa tenha fechado/perdido)
-  const contaSolicitada = currentTableOrders.length > 0 && currentTableOrders.some((o) => o.paymentStatus === "requested");
-  const [confirmarConta, setConfirmarConta] = useState(false); // modal de confirmação do envio
-  const [cancelandoPedido, setCancelandoPedido] = useState(null); // pedido que o cliente quer cancelar
-
-  // Agrupa pedidos por comanda
-  const porComanda = currentTableOrders.reduce((acc, order) => {
-    const key = order.command;
-    if (!acc[key]) acc[key] = { comanda: key, pedidos: [], subtotal: 0 };
-    acc[key].pedidos.push(order);
-    acc[key].subtotal += order.items.reduce((s, i) => s + i.price * i.quantity, 0);
-    return acc;
-  }, {});
-
-  // ── Layout gourmet: ícone por categoria + card de produto ──
-  const iconeCategoria = (nome) => {
-    const n = (nome || "").toLowerCase();
-    if (n === "todos") return "⭐";
-    if (n.includes("entrada")) return "🥗";
-    if (n.includes("prato") || n.includes("principal")) return "🍽️";
-    if (n.includes("massa")) return "🍝";
-    if (n.includes("pizza")) return "🍕";
-    if (n.includes("hamb") || n.includes("lanche") || n.includes("burg")) return "🍔";
-    if (n.includes("bebida") || n.includes("suco") || n.includes("drink")) return "🥤";
-    if (n.includes("sobremesa") || n.includes("doce")) return "🍰";
-    if (n.includes("combo")) return "🎁";
-    if (n.includes("promo")) return "🏷️";
-    if (n.includes("açaí") || n.includes("acai") || n.includes("copo") || n.includes("tigela") || n.includes("bowl")) return "🫐";
-    if (n.includes("café") || n.includes("cafe")) return "☕";
-    if (n.includes("vitamina") || n.includes("shake")) return "🥤";
-    if (n.includes("porç") || n.includes("porc")) return "🍟";
-    return "🍴";
-  };
-  const TAGS_DESTAQUE = ["MAIS VENDIDO", "CHEF RECOMENDA", "NOVO", "ESPECIAL DA CASA"];
-  // Promoções vigentes no tablet — `promocoes` já vem filtrado por loja + ativo + mostrarTablet + vigência (call site)
-  const promosTabletVigentes = promocoes;
-  const catNomePorIdTablet = {}; (categoriasDb || []).forEach((c) => (catNomePorIdTablet[c.id] = c.nome));
-  const promoDoProdutoTablet = (item) => {
-    const base = Number(item?.price) || 0; if (!base) return null;
-    let melhor = null;
-    for (const p of promosTabletVigentes) {
-      if (p.tipo === "combo") continue; // combos não descontam por produto
-      const ids = Array.isArray(p.produtoIds) && p.produtoIds.length ? p.produtoIds : (p.produtoId ? [p.produtoId] : []);
-      const temAlvo = ids.length > 0 || p.categoriaId != null;
-      const alvoP = ids.includes(item.id);
-      const alvoC = p.categoriaId != null && catNomePorIdTablet[p.categoriaId] === item.category;
-      if (temAlvo ? !(alvoP || alvoC) : false) continue;
-      let preco = base, label = null;
-      if (p.descontoPercent != null && p.descontoPercent > 0) { preco = base * (1 - p.descontoPercent / 100); label = `-${p.descontoPercent}%`; }
-      else if (p.descontoValor != null && p.descontoValor > 0) { preco = Math.max(0, base - p.descontoValor); label = `-${formatCurrency(p.descontoValor)}`; }
-      else continue;
-      preco = Math.round(preco * 100) / 100;
-      if (preco < base && (melhor == null || preco < melhor.preco)) melhor = { preco, original: base, label };
-    }
-    return melhor;
-  };
-  const abrirProdutoComPromo = (item) => { const promo = promoDoProdutoTablet(item); setProdutoDetalhe(promo ? { ...item, price: promo.preco, precoOriginal: promo.original, economiaUnit: promo.original - promo.preco } : item); };
-  // Combos vigentes do tablet — pacote com preço fechado e produtos definidos
-  const combosTablet = promosTabletVigentes
-    .filter((p) => p.tipo === "combo" && Number(p.descontoValor) > 0)
-    .map((p) => {
-      const ids = Array.isArray(p.produtoIds) && p.produtoIds.length ? p.produtoIds : (p.produtoId ? [p.produtoId] : []);
-      const itens = ids.map((id) => (products || []).find((x) => x.id === id)).filter(Boolean);
-      const somaOriginal = itens.reduce((s, it) => s + (Number(it.price) || 0), 0);
-      return { promo: p, itens, somaOriginal, precoCombo: Number(p.descontoValor) };
-    })
-    .filter((c) => c.itens.length >= 1 && c.somaOriginal > 0);
-  // Faixa "Ofertas de hoje" — ícone/validade por tipo + clique (combo rola ao card, categoria filtra)
-  const combosRefTablet = useRef(null);
-  const DIAS_CURTOS_T = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const fmtHoraT = (h) => { if (!h) return ""; const hh = h.slice(0, 2), mm = h.slice(3, 5); return mm === "00" ? `${hh}h` : `${hh}h${mm}`; };
-  const validadeOfertaT = (p) => {
-    const partes = [];
-    if (Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7) partes.push(p.diasSemana.map((d) => DIAS_CURTOS_T[d]).join(", "));
-    if (p.horaInicio || p.horaFim) partes.push(`${fmtHoraT(p.horaInicio) || "…"}–${fmtHoraT(p.horaFim) || "…"}`);
-    return partes.join(" · ");
-  };
-  const clicarOfertaT = (p) => {
-    if (p.tipo === "combo") { combosRefTablet.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    const catNome = p.categoriaId != null ? catNomePorIdTablet[p.categoriaId] : null;
-    if (catNome && (categories || []).includes(catNome)) { setSelectedCategory(catNome); return; }
-    setSelectedCategory("Todos");
-  };
-  // Produto é "personalizável" quando tem de fato grupos de opções,
-  // adicionais ou ingredientes cadastrados — nunca um selo genérico.
-  const produtoPersonalizavel = (item) => {
-    const temGrupo = (gruposOpcoes || []).some((g) => g.produtoId === item.id && g.ativo !== false);
-    const temAdicional = (item.adicionais || []).some((a) => a && a.nome);
-    const temIngrediente = (item.ingredients || []).length > 0;
-    return temGrupo || temAdicional || temIngrediente;
-  };
-  const temConta = currentTableOrders.length > 0 || currentTableCancelled.length > 0;
-  // Status geral da conta da mesa (só combina status operacional + pagamento
-  // já existentes) — mostrado no botão "Pedidos" do cabeçalho do tablet, para
-  // o cliente ver o andamento sem abrir o painel.
-  const statusTabletConta = currentTableOrders.length === 0 ? null
-    : currentTableOrders.some((o) => o.paymentStatus === "requested") ? "Fechamento solicitado"
-    : currentTableOrders.every((o) => o.paymentStatus === "paid") ? "Pagamento confirmado"
-    : currentTableOrders.every((o) => o.status === "delivered") ? "Pedidos entregues"
-    : currentTableOrders.some((o) => o.status === "ready") ? "Pedido pronto"
-    : currentTableOrders.some((o) => o.status === "preparing") ? "Em preparação"
-    : "Pedido recebido";
-  const tomTabletConta = statusTabletConta == null ? null
-    : ["Pagamento confirmado", "Pedidos entregues", "Pedido pronto"].includes(statusTabletConta) ? "success"
-    : ["Fechamento solicitado", "Em preparação"].includes(statusTabletConta) ? "warning"
-    : "info";
-
-  // Fidelidade no tablet (dispositivo interno) — MESMA regra do caixa/smartphone.
-  // Projeta os pontos da compra atual (carrinho) sobre o subtotal sem taxa e
-  // atualiza em tempo real quando a regra muda (fidCaixa vem de fidRegraAtual).
-  const valorPorPontoTab = Number(fidCaixa?.valorPorPonto) || 0;
-  const fidAtivoTab = !!fidCaixa?.ativo && valorPorPontoTab > 0;
-  const pontosGanharCartTab = fidAtivoTab ? pontosPor(total, valorPorPontoTab) : 0; // sobre o total, com a taxa
-  const pontosContaTab = fidAtivoTab ? pontosPor(currentTableTotal, valorPorPontoTab) : 0;
-  // Etapa de preparo mais avançada entre os pedidos da mesa (0..3; -1 = nenhum).
-  const ORDEM_TAB = ["received", "preparing", "ready", "delivered"];
-  const stepIdxTab = currentTableOrders.length ? Math.max(0, ...currentTableOrders.map((o) => ORDEM_TAB.indexOf(o.status))) : -1;
-
-  // Envio do pedido: trava duplo clique/duplo toque e expõe um estado de
-  // carregamento para o botão. handleSendOrder já faz toda a validação e só
-  // limpa o carrinho em caso de sucesso — aqui só cuidamos do feedback
-  // visual e de abrir o acompanhamento assim que o pedido é aceito.
-  const [enviandoPedido, setEnviandoPedido] = useState(false);
-  const enviandoPedidoRef = useRef(false);
-  async function enviarPedidoTablet() {
-    if (enviandoPedidoRef.current || cart.length === 0) return;
-    enviandoPedidoRef.current = true;
-    setEnviandoPedido(true);
-    const sucesso = await handleSendOrder();
-    enviandoPedidoRef.current = false;
-    setEnviandoPedido(false);
-    if (sucesso) {
-      setCarrinhoAberto(false);
-      setVerConta(true);
-    }
-  }
-
-  return (
-    <div data-theme="light" className="tema-claro-area fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--client-background)]"
-      style={{ height: "100dvh", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
-
-      <TabletMenuHeader
-        lojaInfo={lojaInfo} mesaAtual={mesaSelecionada} tableNumber={tableNumber} dadosCompletos={dadosCompletos}
-        temConta={temConta} statusConta={statusTabletConta} tomConta={tomTabletConta}
-        onAbrirConta={() => setVerConta(true)}
-        totalCartItems={totalCartItems} onAbrirCarrinhoMobile={() => setCarrinhoAberto(true)}
-      />
-
-      {/* ── Corpo: categorias · vitrine · carrinho ── */}
-      <div className="flex flex-1 overflow-hidden">
-
-        <TabletCategorySidebar categorias={categoriasVisiveis} categoriaAtiva={categoriaAtiva} onSelecionar={irParaCategoriaTablet} iconeCategoria={iconeCategoria} />
-
-        {/* Vitrine central */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <TabletCategoryStrip categorias={categoriasVisiveis} categoriaAtiva={categoriaAtiva} onSelecionar={irParaCategoriaTablet} iconeCategoria={iconeCategoria} />
-
-          {/* Seções da vitrine */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
-            {/* Faixa de ofertas vigentes (promoções) */}
-            {promosTabletVigentes.length > 0 && (
-              <div className="mb-5">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]"><Tag aria-hidden="true" size={13} /> Ofertas de hoje</p>
-                <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
-                  {promosTabletVigentes.map((p) => {
-                    const ehCombo = p.tipo === "combo";
-                    const val = validadeOfertaT(p);
-                    const IconeOferta = ehCombo ? Gift : p.tipo === "horario" ? Clock : p.tipo === "destaque" ? Star : p.tipo === "valor" ? Wallet : Tag;
-                    return (
-                      <button key={p.id} type="button" onClick={() => clicarOfertaT(p)}
-                        className="group flex min-w-[210px] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white"><IconeOferta aria-hidden="true" size={18} /></span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{p.nome}</p>
-                          <p className="truncate text-xs font-semibold text-[var(--client-offer-hover)]">{promoResumoDesconto(p)}</p>
-                          {val && <p className="truncate text-[10px] font-semibold text-[var(--client-text-muted)]">{val}</p>}
-                        </div>
-                        <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-[var(--client-text-muted)] transition group-hover:translate-x-0.5" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {/* Combos — pacote com preço fechado (adiciona todos os produtos de uma vez) */}
-            {combosTablet.length > 0 && (
-              <div ref={combosRefTablet} className="mb-5 grid gap-3 scroll-mt-4 sm:grid-cols-2 lg:grid-cols-3">
-                {combosTablet.map((c) => (
-                  <div key={c.promo.id} className="flex flex-col rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white"><Gift aria-hidden="true" size={17} /></span>
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{c.promo.nome}</p><p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p></div>
-                    </div>
-                    <p className="mt-2 text-xs text-[var(--client-text-secondary)]">{c.itens.map((it) => it.name).join(" + ")}</p>
-                    <div className="mt-2 flex items-end justify-between">
-                      <div className="leading-none">
-                        {c.precoCombo < c.somaOriginal && <p className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">{formatCurrency(c.somaOriginal)}</p>}
-                        <p className="text-lg font-semibold text-[var(--client-offer-hover)]">{formatCurrency(c.precoCombo)}</p>
-                      </div>
-                    </div>
-                    <button type="button" onClick={() => onAdicionarCombo(c)} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--client-offer-hover)] text-sm font-semibold text-white transition active:scale-95 hover:brightness-95">Adicionar combo</button>
-                  </div>
-                ))}
-              </div>
-            )}
-            {filteredItems.length === 0 && combosTablet.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 opacity-70">
-                <SearchX aria-hidden="true" size={44} className="text-[var(--client-text-muted)]" />
-                <p className="text-base font-semibold text-[var(--client-text-primary)]">Nenhum produto encontrado</p>
-                <p className="text-sm text-[var(--client-text-muted)]">Tente outra categoria</p>
-              </div>
-            ) : (() => {
-              // Prioriza produtos marcados como destaque (migration 038); senão, cai
-              // no comportamento anterior (com badge / primeiros itens).
-              const marcados = filteredItems.filter((i) => i.isFeatured && i.showOnHome !== false).sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0));
-              const comTag = filteredItems.filter((i) => i.badge);
-              const destaques = (marcados.length > 0 ? marcados : comTag).slice(0, 8);
-              // Destaque é só uma vitrine adicional: o produto continua aparecendo
-              // na sua categoria de origem também (não remover/deduplicar entre seções).
-              const cabSecao = (titulo, qtd) => (
-                <div className="mb-4 flex items-center gap-3">
-                  <h2 className="shrink-0 text-base font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">{titulo}</h2>
-                  <span className="shrink-0 text-xs font-semibold text-[var(--client-text-muted)]">{qtd} {qtd === 1 ? "item" : "itens"}</span>
-                  <div className="h-px flex-1 bg-[var(--client-border)]" />
-                </div>
-              );
-              // 1 produto por linha em mobile/tablet (<1024px, ver critério do
-              // pedido); a partir de 1024px (lg — mesmo corte já usado para a
-              // barra lateral/carrinho permanente) passa a grid responsiva de
-              // 2+ colunas, conforme o espaço disponível. O card agora é
-              // horizontal (imagem à esquerda + conteúdo à direita) e precisa
-              // de bem mais largura por coluna do que o card vertical antigo
-              // — auto-fill com um mínimo generoso garante 1 coluna quando o
-              // painel lateral/carrinho permanente reduz demais o espaço, e
-              // mais colunas só quando cabem sem comprimir texto/imagem.
-              const gradeClasse = "grid grid-cols-1 gap-4 lg:gap-4 lg:[grid-template-columns:repeat(auto-fill,minmax(360px,1fr))]";
-              const cardParaItem = (item, tagAuto = null) => {
-                const promoCard = promoDoProdutoTablet(item);
-                const noCarrinho = cart.find((c) => c.id === item.id);
-                const etiqueta = (item.isFeatured && item.featuredLabel) || item.badge || tagAuto;
-                const indisponivel = item.disponivelHoje === false;
-                return (
-                  <TabletProductCard key={item.id} item={item} promo={promoCard} etiqueta={etiqueta} noCarrinho={noCarrinho}
-                    indisponivel={indisponivel} personalizavel={produtoPersonalizavel(item)}
-                    onAbrir={abrirProdutoComPromo} onRemover={(it) => removeFromCart(it.id)} />
-                );
-              };
-              return (
-                <div className="space-y-8">
-                  {destaques.length > 0 && (
-                    <section id="cat-Todos" data-cat-section="Todos" className="scroll-mt-4">
-                      {cabSecao("Destaques da casa", destaques.length)}
-                      <div className={gradeClasse}>
-                        {destaques.map((item, i) => cardParaItem(item, TAGS_DESTAQUE[i % TAGS_DESTAQUE.length]))}
-                      </div>
-                    </section>
-                  )}
-                  {categoriasVisiveis.filter((c) => c !== "Todos").map((c) => {
-                    const itens = filteredItems.filter((i) => i.category === c);
-                    if (itens.length === 0) return null;
-                    return (
-                      <section key={c} id={`cat-${c}`} data-cat-section={c} className="scroll-mt-4">
-                        {cabSecao(c, itens.length)}
-                        <div className={gradeClasse}>
-                          {itens.map((item) => cardParaItem(item))}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              );
-            })()}
-          </div>
-        </main>
-
-        {/* ── Carrinho (painel lateral permanente — desktop/tablet-paisagem) ── */}
-        <aside className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--client-border)] lg:flex xl:w-[380px]">
-          <TabletCartPanel
-            cart={cart} subtotal={subtotal} serviceFee={serviceFee} total={total} taxaPercentual={taxaPercentual} economiaCart={economiaCart} message={message}
-            mesaSelecionada={mesaSelecionada} tableNumber={tableNumber} dadosCompletos={dadosCompletos}
-            onTrocarMesa={() => setTrocarMesaAberto(true)}
-            customerName={customerName} setCustomerName={setCustomerName}
-            commandCode={commandCode} comandaValida={comandaValida} onAbrirScanner={onAbrirScanner} podeEscanear={podeEscanear}
-            addToCart={addToCart} removeFromCart={removeFromCart} onRemoverComboItem={onRemoverComboItem}
-            onEnviar={enviarPedidoTablet} enviando={enviandoPedido}
-            podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={() => setConfirmarConta(true)} temPedidoNaMesa={temPedidoNaMesa}
-            lojaInfo={lojaInfo}
-            pontosGanhar={pontosGanharCartTab} orderStage={stepIdxTab} hasActiveOrder={temPedidoNaMesa}
-            statusConta={statusTabletConta} tomConta={tomTabletConta} onAbrirAcompanhamento={() => setVerConta(true)}
-          />
-        </aside>
-      </div>
-
-      {/* ── Barra do carrinho (tablet-retrato/celular) ── */}
-      <TabletMobileCartBar totalCartItems={totalCartItems} total={total} onAbrir={() => setCarrinhoAberto(true)} />
-
-      {/* ── Gaveta/bottom-sheet do carrinho — tablet-retrato/celular ── */}
-      {carrinhoAberto && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4 lg:hidden" onClick={() => setCarrinhoAberto(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] shadow-[var(--client-shadow-floating)] sm:max-w-lg sm:rounded-[28px]">
-            <TabletCartPanel
-              cart={cart} subtotal={subtotal} serviceFee={serviceFee} total={total} taxaPercentual={taxaPercentual} economiaCart={economiaCart} message={message}
-              mesaSelecionada={mesaSelecionada} tableNumber={tableNumber} dadosCompletos={dadosCompletos}
-              onTrocarMesa={() => setTrocarMesaAberto(true)}
-              customerName={customerName} setCustomerName={setCustomerName}
-              commandCode={commandCode} comandaValida={comandaValida} onAbrirScanner={onAbrirScanner} podeEscanear={podeEscanear}
-              addToCart={addToCart} removeFromCart={removeFromCart} onRemoverComboItem={onRemoverComboItem}
-              onEnviar={enviarPedidoTablet} enviando={enviandoPedido}
-              podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={() => setConfirmarConta(true)} temPedidoNaMesa={temPedidoNaMesa}
-              lojaInfo={lojaInfo}
-              pontosGanhar={pontosGanharCartTab} orderStage={stepIdxTab} hasActiveOrder={temPedidoNaMesa}
-              statusConta={statusTabletConta} tomConta={tomTabletConta} onAbrirAcompanhamento={() => { setCarrinhoAberto(false); setVerConta(true); }}
-              onFechar={() => setCarrinhoAberto(false)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ── Acompanhamento de pedidos + conta da mesa ─────────── */}
-      {verConta && (
-        <TabletOrderTrackingDrawer
-          tableNumber={tableNumber} porComanda={porComanda} currentTableCancelled={currentTableCancelled}
-          currentTableSubtotal={currentTableSubtotal} currentTableTotal={currentTableTotal} taxaPercentual={taxaPercentual}
-          podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada}
-          orderStage={stepIdxTab} statusConta={statusTabletConta} tomConta={tomTabletConta} pontosConta={pontosContaTab}
-          onSolicitarFechamento={() => { setVerConta(false); setConfirmarConta(true); }}
-          onCancelarPedido={(order) => setCancelandoPedido(order)}
-          onFechar={() => setVerConta(false)}
-        />
-      )}
-
-      {/* ── Modal de detalhes/personalização do produto ───────── */}
-      {produtoDetalhe && (
-        <ProdutoModal
-          produto={produtoDetalhe}
-          grupos={gruposOpcoes} opcoes={opcoes}
-          onFechar={() => setProdutoDetalhe(null)}
-          onAdicionar={(itemConfig) => { addConfiguredToCart(itemConfig); setProdutoDetalhe(null); }}
-        />
-      )}
-
-      {/* ── Confirmação de envio da conta ao caixa ───────────── */}
-      {confirmarConta && (
-        <ConfirmModal
-          perigo={false}
-          titulo={contaSolicitada ? "Reenviar conta ao caixa?" : "Enviar conta ao caixa?"}
-          mensagem={contaSolicitada
-            ? "A conta desta mesa já foi enviada. Deseja reenviar a solicitação ao caixa (ex.: caso o caixa tenha fechado)?"
-            : "A conta será enviada ao caixa para conferência e fechamento. Deseja confirmar o envio?"}
-          confirmar={contaSolicitada ? "Sim, reenviar" : "Sim, enviar ao caixa"}
-          onConfirmar={() => { setConfirmarConta(false); requestBill(); }}
-          onCancelar={() => setConfirmarConta(false)}
-        />
-      )}
-
-      {/* Confirmação de cancelamento do pedido pelo cliente */}
-      {cancelandoPedido && (
-        <ConfirmModal
-          perigo={true}
-          titulo="Cancelar este pedido?"
-          mensagem={`Deseja cancelar o ${rotuloNumeroPedido(cancelandoPedido)}? Isso só é possível enquanto o pedido está na fila ou em preparo.`}
-          confirmar="Sim, cancelar pedido"
-          onConfirmar={() => { cancelarPedidoTablet(cancelandoPedido.id); setCancelandoPedido(null); }}
-          onCancelar={() => setCancelandoPedido(null)}
-        />
-      )}
-
-      {/* Seleção da mesa do tablet — obrigatória após o login; ou ao trocar */}
-      {(precisaMesa || trocarMesaAberto) && (
-        <TabletTableAccess
-          lojaInfo={lojaInfo}
-          mesas={mesas}
-          mesasOcupadasPorDispositivo={mesasOcupadas}
-          mesasComPedidoAberto={mesasComPedidoAberto}
-          tableNumber={tableNumber}
-          podeFechar={!precisaMesa}
-          onFechar={() => setTrocarMesaAberto(false)}
-          onConfirmar={definirMesaTablet}
-          produtosDestaque={produtosDestaqueAcesso}
-          mesaManual={mesaManual}
-          setMesaManual={setMesaManual}
-        />
-      )}
-
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Modal de detalhes/personalização do produto
-//  Ícones inline (mesma convenção de src/components/PrimeIcons.jsx —
-//  stroke=currentColor, sem lib externa) usados só aqui.
-// ════════════════════════════════════════════════════════════
-const pmIconBase = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-const PmIconVoltar   = () => (<svg {...pmIconBase}><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></svg>);
-const PmIconRelogio  = (p) => (<svg {...pmIconBase} width={13} height={13} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
-const PmIconEstrela  = (p) => (<svg {...pmIconBase} width={12} height={12} fill="currentColor" stroke="none" {...p}><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></svg>);
-const PmIconCoracao  = ({ preenchido }) => (<svg {...pmIconBase} fill={preenchido ? "currentColor" : "none"}><path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.4 4A5 5 0 0 1 12 7a5 5 0 0 1 6.6-3c3.4.5 5 3.8 3.4 7.2-2.5 4.7-10 9.3-10 9.3Z" /></svg>);
-const PmIconCheck    = (p) => (<svg {...pmIconBase} width={14} height={14} strokeWidth={3} {...p}><path d="M20 6 9 17l-5-5" /></svg>);
-const PmIconX        = (p) => (<svg {...pmIconBase} width={12} height={12} strokeWidth={3} {...p}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>);
-const PmIconMenos    = () => (<svg {...pmIconBase} width={18} height={18} strokeWidth={2.5}><path d="M5 12h14" /></svg>);
-const PmIconMais     = () => (<svg {...pmIconBase} width={18} height={18} strokeWidth={2.5}><path d="M12 5v14" /><path d="M5 12h14" /></svg>);
-const PmIconSpinner  = () => (<svg className="animate-spin" width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity=".25" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>);
-const PmIconAlerta   = () => (<svg {...pmIconBase} width={15} height={15} strokeWidth={2.4}><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 2 18a1.5 1.5 0 0 0 1.3 2.3h17.4A1.5 1.5 0 0 0 22 18L13.7 3.9a1.7 1.7 0 0 0-3.4 0Z" /></svg>);
-
-// Chip de seleção — usado em todas as seções de personalização (grupos de
-// opções, adicionais, remoção de ingredientes). Não reaproveita o FilterChip
-// (src/components/Prime.jsx) porque aquele acopla borda+fundo na mesma
-// variável de cor (preenchimento sólido, padrão das telas administrativas);
-// aqui o requisito é fundo suave + borda cheia na cor principal + ícone
-// condicional — por isso um componente local pequeno, com os MESMOS estados
-// (padrão/hover/foco/selecionado/desabilitado) e a MESMA cor de seleção
-// oficial (laranja, var(--client-primary) em src/index.css) em vez de um hex novo.
-function ChipSelecao({ selecionado, disabled = false, onClick, texto, detalhe, icone = "check" }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selecionado}
-      className={`group flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border !bg-white px-2.5 py-1.5 text-left text-xs font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--client-primary)] ${
-        disabled
-          ? "cursor-not-allowed border-[var(--client-disabled-border)] bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]"
-          : selecionado
-            ? "border-[var(--client-primary)] bg-white text-[var(--client-text-primary)]"
-            : "border-[var(--client-border)] bg-white text-[var(--client-text-secondary)] hover:border-[var(--client-border-strong)]"
-      }`}>
-      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-        disabled ? "border-[var(--client-disabled-border)]" : selecionado ? "border-[var(--client-primary)] bg-[var(--client-primary-hover)] text-[var(--client-info)]" : "border-[var(--client-border-strong)] text-transparent group-hover:border-[var(--client-text-muted)]"
-      }`}>
-        {icone === "remover" ? <PmIconX /> : <PmIconCheck />}
-      </span>
-      <span className="min-w-0">{texto}</span>
-      {detalhe != null && (
-        <span className={`shrink-0 text-[11px] font-semibold ${disabled ? "text-[var(--client-disabled-text)]" : selecionado ? "text-[var(--client-info)]" : "text-[var(--client-text-muted)]"}`}>{detalhe}</span>
-      )}
-    </button>
-  );
-}
-
-// Título de seção (grupo de opções / adicionais / remoção) com selo
-// Obrigatório · Opcional · Concluído — nunca só cor: sempre com texto/ícone.
-function SecaoTitulo({ titulo, subtitulo, selo }) {
-  return (
-    <div className="mb-1.5 flex items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">{titulo}</h3>
-        {subtitulo && <p className="mt-0.5 text-[10px] text-[var(--client-text-secondary)]">{subtitulo}</p>}
-      </div>
-      {selo && (
-        <span className={`inline-flex shrink-0 items-center gap-1 !bg-white px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${selo.tom}`}>
-          {selo.icone}{selo.texto}
-        </span>
-      )}
-    </div>
-  );
-}
-
-export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opcoes = [] }) {
-  useScrollLock(); // trava a rolagem do fundo enquanto o modal está aberto
-  const [quantidade, setQuantidade]   = useState(1);
-  const [selecionados, setSelecionados] = useState([...(produto.ingredients || [])]);
-  const [removidos, setRemovidos]       = useState([]);
-  const [extras, setExtras]             = useState([]); // nomes dos adicionais selecionados
-  const [observacao, setObservacao]     = useState("");
-  const [escolhas, setEscolhas]         = useState({});    // { [grupoId]: [opcaoId, ...] } — variações/adicionais estruturados
-  // Migration 255 — Tablet manda disponivelHoje (efetivo, dia-da-semana incluído);
-  // cardápio público já manda disponivel efetivo (pub_produtos_publico calcula no
-  // servidor) e não tem disponivelHoje — daí o fallback.
-  const indisponivel = (produto.disponivelHoje ?? produto.disponivel) === false; // defensivo: os chamadores já bloqueiam a abertura, mas a tela reage corretamente se acontecer
-
-  // Favorito — persistido localmente por empresa/dispositivo (sem tabela nova)
-  const FAV_KEY = `pedidoPrime:favoritos:${produto.lojaId || produto.empresaId || "geral"}`;
-  const lerFavoritos = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); } catch { return new Set(); } };
-  const [favorito, setFavorito] = useState(() => lerFavoritos().has(produto.id));
-  const [favPop, setFavPop] = useState(false); // microinteração: "pop" rápido no coração ao favoritar
-  const [toastFav, setToastFav] = useState("");
-  useEffect(() => { if (!toastFav) return; const t = setTimeout(() => setToastFav(""), 2000); return () => clearTimeout(t); }, [toastFav]);
-  useEffect(() => { if (!favPop) return; const t = setTimeout(() => setFavPop(false), 260); return () => clearTimeout(t); }, [favPop]);
-  function toggleFavorito() {
-    const set = lerFavoritos();
-    const novo = !favorito;
-    if (novo) set.add(produto.id); else set.delete(produto.id);
-    try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch { /* best-effort: favorito é conveniência local */ }
-    setFavorito(novo);
-    setFavPop(true);
-    setToastFav(novo ? "Produto adicionado aos favoritos" : "Produto removido dos favoritos");
-  }
-
-  // Imagem — skeleton enquanto carrega, fallback se falhar (mesmo padrão de
-  // src/CardapioPublico.jsx: nunca deixa a tela sem imagem).
-  const [imgPronta, setImgPronta] = useState(false);
-  const [imgSrc, setImgSrc] = useState(produto.imageUrl || fallbackImage);
-
-  // Observação — expansão controlada do textarea (cresce com o texto, com
-  // teto — não fica infinito nem empurra o botão de ação pra fora da tela).
-  const obsRef = useRef(null);
-  useEffect(() => {
-    const el = obsRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [observacao]);
-
-  // Adicionais cadastrados e vinculados ao produto: [{ nome, preco }]
-  const adicionais = (produto.adicionais || []).filter((a) => a && a.nome);
-  const extrasTotal = adicionais.filter((a) => extras.includes(a.nome)).reduce((s, a) => s + (Number(a.preco) || 0), 0);
-
-  // Grupos de opções estruturados (migration 040)
-  const gruposProduto = (grupos || []).filter((g) => g.produtoId === produto.id && g.ativo !== false).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-  const opcoesDoGrupo = (gid) => (opcoes || []).filter((o) => o.grupoId === gid && o.ativo !== false).sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-  function toggleOpcao(g, opcaoId) {
-    setEscolhas((cur) => {
-      const atual = cur[g.id] || [];
-      const max = g.maxSelect ?? 1;
-      let prox;
-      if (atual.includes(opcaoId)) prox = atual.filter((x) => x !== opcaoId);
-      else if (max <= 1) prox = [opcaoId];                       // seleção única → troca
-      else if (atual.length >= max) prox = [...atual.slice(1), opcaoId]; // respeita o máximo
-      else prox = [...atual, opcaoId];
-      return { ...cur, [g.id]: prox };
-    });
-  }
-  const opcoesTotal = gruposProduto.reduce((s, g) => s + (escolhas[g.id] || []).reduce((x, oid) => { const o = opcoesDoGrupo(g.id).find((op) => op.id === oid); return x + (o?.precoDelta || 0); }, 0), 0);
-  const grupoFaltando = gruposProduto.find((g) => g.obrigatorio && (escolhas[g.id] || []).length < (g.minSelect || 1));
-  const semPersonalizacao = gruposProduto.length === 0 && adicionais.length === 0 && (produto.ingredients || []).length === 0;
-  const podeAdicionar = !grupoFaltando && !indisponivel;
-
-  function toggleIngrediente(ing) {
-    if (selecionados.includes(ing)) {
-      setSelecionados((s) => s.filter((x) => x !== ing));
-      setRemovidos((r) => [...r, ing]);
-    } else {
-      setRemovidos((r) => r.filter((x) => x !== ing));
-      setSelecionados((s) => [...s, ing]);
-    }
-  }
-
-  function toggleExtra(nome) {
-    setExtras((e) => e.includes(nome) ? e.filter((x) => x !== nome) : [...e, nome]);
-  }
-
-  // Estado do botão de ação: idle -> enviando -> sucesso (breve, antes do
-  // fechamento que o próprio onAdicionar já dispara) | erro (se onAdicionar
-  // lançar). enviandoRef trava duplo clique/duplo toque de forma síncrona —
-  // mesmo padrão já usado no envio do pedido (src/CardapioPublico.jsx).
-  const [statusEnvio, setStatusEnvio] = useState("idle");
-  const enviandoRef = useRef(false);
-  const timeoutRef = useRef(null);
-  useEffect(() => () => clearTimeout(timeoutRef.current), []);
-
-  function confirmar() {
-    if (!podeAdicionar || enviandoRef.current) return;
-    enviandoRef.current = true;
-    setStatusEnvio("enviando");
-    // optionId/grupoId (aditivo): usados pelo cardápio público para montar o
-    // contrato V2 do pedido (src/CardapioPublico.jsx) — o servidor resolve
-    // nome/preço a partir do id, nunca confia nos campos grupo/nome/preco
-    // abaixo (mantidos só para exibição/compatibilidade das telas internas).
-    const selectedOptions = gruposProduto.flatMap((g) => (escolhas[g.id] || []).map((oid) => { const o = opcoesDoGrupo(g.id).find((op) => op.id === oid); return { grupo: g.nome, nome: o?.nome || "", preco: o?.precoDelta || 0, optionId: oid, grupoId: g.id }; }));
-    const payload = {
-      ...produto,
-      price: produto.price + extrasTotal + opcoesTotal, // preço unitário com adicionais + opções
-      quantity: quantidade,
-      selectedIngredients: selecionados,
-      removedIngredients: removidos,
-      extraIngredients: extras,
-      selectedOptions,
-      extraIngredientInput: "",
-      observation: observacao,
-    };
-    // Pequeno atraso proposital (~350ms): dá tempo do estado "sucesso" (✓
-    // Adicionado) ser percebido antes do modal fechar — onAdicionar já
-    // fecha a tela como parte do fluxo existente, então isso não muda nada
-    // além do instante exato em que esse fechamento acontece.
-    timeoutRef.current = setTimeout(() => {
-      try {
-        onAdicionar(payload);
-        setStatusEnvio("sucesso");
-      } catch (e) {
-        console.error("Erro ao adicionar produto ao carrinho:", e);
-        enviandoRef.current = false;
-        setStatusEnvio("erro");
-      }
-    }, 350);
-  }
-
-  const totalItem = (produto.price + extrasTotal + opcoesTotal) * quantidade;
-  const corTextoTotal = statusEnvio === "erro" ? "text-white/80" : "text-white/90";
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-[rgba(33,24,20,0.5)] backdrop-blur-sm p-0 sm:p-4"
-      style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }} onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="pm-titulo"
-        className="pp-product-modal relative flex w-full sm:w-[calc(100%-32px)] max-w-[520px] lg:max-w-[900px] flex-col lg:flex-row h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-y-auto overscroll-contain lg:overflow-hidden rounded-none sm:rounded-[22px] border-0 sm:border border-[var(--client-border)] bg-white shadow-[var(--client-shadow-floating)]">
-
-        {/* Voltar / Favoritar — barra STICKY: fica fixa no topo enquanto o
-            conteúdo (imagem inclusive) rola por baixo. Altura 0 para sobrepor a
-            imagem sem empurrá-la; respeita a safe-area (notch). No desktop vira
-            absoluta sobre a coluna da imagem. Botões sólidos, 44x44px. */}
-        <div className="pointer-events-none sticky top-0 z-30 h-0 lg:absolute lg:inset-x-0 lg:top-0">
-          <div className="flex items-center justify-between px-4" style={{ paddingTop: "max(0.875rem, calc(env(safe-area-inset-top) + 0.5rem))" }}>
-            <button onClick={onFechar} aria-label="Voltar"
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-primary)] shadow-[0_4px_14px_rgba(16,24,40,.12)] transition duration-200 hover:bg-[var(--client-surface-secondary)] active:scale-90">
-              <PmIconVoltar />
-            </button>
-            <button onClick={toggleFavorito} aria-label={favorito ? "Remover dos favoritos" : "Adicionar aos favoritos"} aria-pressed={favorito}
-              className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_4px_14px_rgba(16,24,40,.12)] transition duration-200 active:scale-90 ${favorito ? "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-hover)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}>
-              <span className={`block transition-transform duration-200 motion-reduce:transition-none ${favPop ? "scale-125" : "scale-100"}`}><PmIconCoracao preenchido={favorito} /></span>
-            </button>
-          </div>
-        </div>
-
-        {/* Feedback discreto de favorito — logo abaixo dos botões */}
-        {toastFav && (
-          <div role="status" className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--client-text-primary)] shadow-md" style={{ top: "calc(max(0.875rem, env(safe-area-inset-top)) + 3.75rem)" }}>{toastFav}</div>
-        )}
-
-        {/* ── Imagem do produto — RESPONSIVA por layout:
-            • Mobile/tablet (herói no topo, largura total): object-cover em TELA
-              CHEIA (full-bleed) — a foto ocupa todo o espaço, sem moldura, maior
-              e mais apetitosa. Altura em dvh (não vh) p/ a barra do Safari não
-              cortar (iOS/Android). Botões flutuam por cima (sticky h-0, safe-area).
-            • Desktop (lg): a imagem é a coluna lateral ALTA; ali object-cover
-              deixaria um recorte fino/esticado, então usa object-contain (produto
-              inteiro) com respiro (lg:p-6). ── */}
-        <div className="relative h-[clamp(190px,34dvh,300px)] shrink-0 overflow-hidden bg-white lg:h-auto lg:max-h-none lg:w-[42%]">
-          {!imgPronta && <div className="absolute inset-0 animate-pulse motion-reduce:animate-none bg-white" aria-hidden="true" />}
-          <img
-            src={imgSrc} alt={produto.name} decoding="async"
-            onLoad={() => setImgPronta(true)}
-            onError={() => { if (imgSrc !== fallbackImage) { setImgSrc(fallbackImage); setImgPronta(false); } else setImgPronta(true); }}
-            className={`h-full w-full object-cover object-center lg:object-contain lg:p-6 transition-opacity duration-300 motion-reduce:transition-none ${imgPronta ? "opacity-100" : "opacity-0"}`} />
-          {produto.badge && (
-            <span className="absolute left-4 bottom-4 rounded-md bg-[var(--client-offer-hover)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white shadow-lg">{produto.badge}</span>
-          )}
-          {indisponivel && (
-            <span className="absolute right-4 bottom-4 rounded-full border border-white/50 bg-[rgba(33,24,20,.7)] px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">Indisponível no momento</span>
-          )}
-        </div>
-
-        {/* ── Coluna de conteúdo (info + personalização + rodapé) ──
-            No mobile flui na rolagem do dialog; no desktop é coluna com scroll
-            próprio no corpo (lg:overflow). ── */}
-        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-          {/* Transição elegante da imagem pro conteúdo + informações do produto */}
-          <div className="shrink-0 bg-white px-3.5 pt-3 lg:px-5 lg:pt-4">
-            {produto.isFeatured && !indisponivel && (
-              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--client-primary-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--client-primary-hover)]">
-                <PmIconEstrela aria-hidden="true" /> {produto.featuredLabel || "Mais vendido"}
-              </span>
-            )}
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--client-text-secondary)]">
-              {produto.category && <span>{produto.category}</span>}
-              {produto.category && produto.time && <span aria-hidden="true" className="text-[var(--client-text-muted)]">•</span>}
-              {produto.time && <span className="inline-flex items-center gap-1"><PmIconRelogio aria-hidden="true" /> {produto.time}</span>}
-            </p>
-            <h2 id="pm-titulo" className="mt-1 text-[18px] font-semibold leading-tight tracking-tight text-[var(--client-text-primary)]">{produto.name}</h2>
-            <p className="mt-0.5 text-base font-semibold text-[var(--client-text-primary)]">{formatCurrency(produto.price)}</p>
-            {produto.description && <p className="mt-1 text-xs leading-5 text-[var(--client-text-secondary)]">{produto.description}</p>}
-          </div>
-
-          {/* Corpo — personalização + observação. No mobile flui na rolagem do
-              dialog; no desktop tem scroll próprio (lg:overflow-y-auto). */}
-          <div className="mt-3 space-y-4 bg-white px-3.5 pb-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-5">
-            {!semPersonalizacao && <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--client-text-secondary)]">Personalize seu pedido</p>}
-
-            {/* Grupos de variações/adicionais estruturados (migration 040) */}
-            {gruposProduto.map((g) => {
-              const sel = escolhas[g.id] || [];
-              const faltam = g.obrigatorio && sel.length < (g.minSelect || 1);
-              const unico = (g.maxSelect ?? 1) <= 1;
-              return (
-                <div key={g.id}>
-                  <SecaoTitulo titulo={g.nome} subtitulo={unico ? "Escolha 1 opção" : `Escolha até ${g.maxSelect ?? 1} opções`}
-                    selo={g.obrigatorio
-                      ? (faltam ? { tom: "bg-[var(--client-error-soft)] text-[var(--client-error)]", texto: "Obrigatório", icone: <PmIconAlerta /> } : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success)]", texto: "Concluído", icone: <PmIconCheck /> })
-                      : { tom: "bg-[var(--client-surface-secondary)] text-[var(--client-text-secondary)]", texto: "Opcional" }} />
-                  <div className="flex flex-wrap gap-2">
-                    {opcoesDoGrupo(g.id).map((o) => (
-                      <ChipSelecao key={o.id} selecionado={sel.includes(o.id)} onClick={() => toggleOpcao(g, o.id)}
-                        texto={o.nome} detalhe={o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")} />
-                    ))}
-                    {opcoesDoGrupo(g.id).length === 0 && <p className="text-xs text-[var(--client-text-secondary)]">Sem opções cadastradas.</p>}
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Adicionais (selecionáveis, com preço) */}
-            {adicionais.length > 0 && (
-              <div>
-                <SecaoTitulo titulo="Adicionais" selo={{ tom: "bg-[var(--client-surface-secondary)] text-[var(--client-text-secondary)]", texto: "Opcional" }} />
-                <div className="flex flex-wrap gap-2">
-                  {adicionais.map((a) => (
-                    <ChipSelecao key={a.nome} selecionado={extras.includes(a.nome)} onClick={() => toggleExtra(a.nome)}
-                      texto={a.nome} detalhe={(Number(a.preco) || 0) > 0 ? `+ ${formatCurrency(Number(a.preco))}` : "Grátis"} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Remover ingredientes */}
-            {(produto.ingredients || []).length > 0 && (
-              <div>
-                <SecaoTitulo titulo="Remover ingredientes" subtitulo="Selecione os itens que deseja remover do produto." selo={{ tom: "bg-[var(--client-surface-secondary)] text-[var(--client-text-secondary)]", texto: "Opcional" }} />
-                <div className="flex flex-wrap gap-2">
-                  {(produto.ingredients || []).map((ing) => (
-                    <ChipSelecao key={ing} icone="remover" selecionado={removidos.includes(ing)} onClick={() => toggleIngrediente(ing)} texto={`Sem ${ing}`} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Observação — card clean, expansão controlada */}
-            <div>
-              <label htmlFor="pm-observacao" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">Observação</label>
-              <div className="rounded-xl border border-[var(--client-border)] bg-white p-2.5 transition-colors duration-150 focus-within:border-[var(--client-primary)] focus-within:ring-2 focus-within:ring-[var(--client-focus-primary)]">
-                <textarea id="pm-observacao" ref={obsRef} value={observacao}
-                  onChange={(e) => setObservacao(e.target.value)}
-                  rows={2}
-                  placeholder="Ex.: ponto da carne, alergias, retirar molho..."
-                  className="block w-full resize-none overflow-y-auto bg-white text-xs text-[var(--client-text-primary)] outline-none placeholder:text-[var(--client-text-muted)]"
-                  style={{ maxHeight: 160 }} />
-              </div>
-            </div>
-          </div>
-
-          {/* Rodapé — quantidade + adicionar ao pedido, sempre visível. No mobile
-              é sticky bottom (fica fixo enquanto o dialog rola); no desktop é
-              estático no fim da coluna. Fundo sólido cobre o conteúdo por baixo. */}
-          <div className="sticky bottom-0 z-20 shrink-0 border-t border-[var(--client-border)] bg-white px-3.5 py-2.5 lg:static lg:px-5" style={{ paddingBottom: "max(0.625rem, calc(env(safe-area-inset-bottom) + 0.35rem))" }}>
-            {!podeAdicionar && !indisponivel && (
-              <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--client-error)]"><PmIconAlerta /> Escolha uma opção em "{grupoFaltando?.nome}" para continuar</p>
-            )}
-            <div className="flex items-stretch gap-2">
-              {/* Seletor de quantidade — compacto o bastante pra caber ao lado
-                  do botão mesmo em telas de 320px, sem descer do toque mínimo
-                  de 44x44px nos botões +/−. */}
-              <div className="flex items-center rounded-xl border border-[var(--client-border)] bg-white p-0.5">
-                <button type="button" onClick={() => setQuantidade((q) => Math.max(1, q - 1))} disabled={quantidade <= 1} aria-label="Diminuir quantidade"
-                  className="flex h-10 w-9 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90 disabled:cursor-not-allowed disabled:text-[var(--client-disabled-text)]">
-                  <PmIconMenos />
-                </button>
-                <span className="w-6 text-center text-base font-semibold text-[var(--client-text-primary)]" aria-live="polite" aria-atomic="true">{quantidade}</span>
-                <button type="button" onClick={() => setQuantidade((q) => q + 1)} aria-label="Aumentar quantidade"
-                  className="flex h-10 w-9 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90">
-                  <PmIconMais />
-                </button>
-              </div>
-              {/* Botão adicionar — laranja (ação principal), com estados idle/enviando/sucesso/erro/desabilitado */}
-              <button type="button" onClick={confirmar} disabled={!podeAdicionar || statusEnvio === "enviando"}
-                className={`flex min-h-[40px] flex-1 items-center justify-between gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-white transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed ${
-                  statusEnvio === "erro" ? "bg-[var(--client-error)]" : "btn-laranja bg-[var(--client-primary-hover)] hover:bg-[var(--client-primary)]"
-                } disabled:opacity-50 shadow-lg shadow-[var(--client-primary)]/20`}>
-                <span className="flex min-w-0 items-center gap-1.5 truncate">
-                  {statusEnvio === "enviando" && <PmIconSpinner />}
-                  {statusEnvio === "sucesso" && <PmIconCheck width={16} height={16} />}
-                  <span className="truncate">
-                    {indisponivel ? "Indisponível"
-                      : statusEnvio === "enviando" ? "Adicionando…"
-                      : statusEnvio === "sucesso" ? "Adicionado!"
-                      : statusEnvio === "erro" ? "Tentar novamente"
-                      : !podeAdicionar ? "Escolha as opções"
-                      : "Adicionar"}
-                  </span>
-                </span>
-                <span className={`shrink-0 whitespace-nowrap ${corTextoTotal}`}>{formatCurrency(totalItem)}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  COZINHA (KDS) — layout enxuto para tablet/TV e celular.
-//  Só a camada visual: tempo real, setores, avanço de status,
-//  entrega com trava de pagamento e cancelamento são os mesmos.
-//  Paleta: azul-petróleo predominante, laranja só em detalhes
-//  (pedido atrasado, observações, aviso de pagamento).
-// ════════════════════════════════════════════════════════════
-const KDS_ATRASO_MIN = 20; // minutos sem finalizar → pedido atrasado
-const KDS_ALERTA_MIN = 10; // a partir daqui o cronômetro já avisa (laranja claro)
-const KDS_NOVO_MIN = 2;    // pedido que acabou de chegar ganha o selo "Novo"
-const kdsChaveSetor = (lojaId) => `pp-cozinha-setor:${lojaId ?? "geral"}`;
-function kdsLerSetorSalvo(lojaId) {
-  try { const v = window.localStorage.getItem(kdsChaveSetor(lojaId)); return v ? JSON.parse(v) : null; } catch { return null; }
-}
-function kdsSalvarSetor(lojaId, setorId) {
-  try { if (setorId == null) window.localStorage.removeItem(kdsChaveSetor(lojaId)); else window.localStorage.setItem(kdsChaveSetor(lojaId), JSON.stringify(setorId)); } catch { /* armazenamento indisponível */ }
-}
-
-const kitchenCols = [
-  { key: "received",  label: "Na fila",    vazio: "Nenhum pedido na fila" },
-  { key: "preparing", label: "Preparando", vazio: "Nada em preparo" },
-  { key: "ready",     label: "Prontos",    vazio: "Nenhum pedido pronto" },
-];
-
-// Tipo de atendimento (mesa / retirada / entrega) a partir do texto da mesa
-function kdsTipoPedido(o) {
-  const t = String(o?.table || "");
-  if (/entrega|delivery/i.test(t)) return "entrega";
-  if (/retirada|balc/i.test(t)) return "retirada";
-  if (t === "Externo" || /^EXT-/.test(o?.command || "")) return "externo";
-  return "mesa";
-}
-
-function KdsIconeTipo({ tipo }) {
-  const p = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-  if (tipo === "entrega") return <svg {...p}><circle cx="5.5" cy="17.5" r="3" /><circle cx="18.5" cy="17.5" r="3" /><path d="M15 6h2l3.5 11.5M5.5 17.5 9 10h6l-3 7.5" /></svg>;
-  if (tipo === "retirada" || tipo === "externo") return <svg {...p}><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
-  return <svg {...p}><path d="M3 10h18M5 10v9M19 10v9M8 6h8" /></svg>;
-}
-
-function KitchenView({ groupedOrders, updateOrderStatus, marcarEntregue, entregandoId = null, statusAtualizandoIds = null, cancelarPedido, currentUser, lojaInfo, setores = [], produtos = [], setorInicial = null }) {
-  const [cancelando, setCancelando] = useState(null); // pedido a cancelar
-  const [avisoPagamentoPendente, setAvisoPagamentoPendente] = useState(null); // pedido bloqueado por falta de pagamento (Retirada/Entrega)
-  // null = todos. Sem setor vindo da tela de Setores, usa o último escolhido neste aparelho.
-  const [setorFiltro, setSetorFiltroState] = useState(() => setorInicial ?? kdsLerSetorSalvo(lojaInfo?.id));
-  const setSetorFiltro = (id) => { setSetorFiltroState(id); kdsSalvarSetor(lojaInfo?.id, id); };
-  const [buscaKds, setBuscaKds] = useBuscaPersistida("kds");
-  const [telaCheia, setTelaCheia] = useState(false);
-  const [colunaMobile, setColunaMobile] = useState("received"); // celular: uma coluna por vez
-  // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial
-  useEffect(() => { if (setorInicial != null) setSetorFiltroState(setorInicial); }, [setorInicial]);
-  useEffect(() => {
-    const aoMudar = () => setTelaCheia(!!(document.fullscreenElement || document.webkitFullscreenElement));
-    document.addEventListener("fullscreenchange", aoMudar);
-    document.addEventListener("webkitfullscreenchange", aoMudar);
-    return () => { document.removeEventListener("fullscreenchange", aoMudar); document.removeEventListener("webkitfullscreenchange", aoMudar); };
-  }, []);
-  // Mapa nome do produto → setor (itens do pedido referenciam por nome)
-  const setorDoProduto = useMemo(() => { const m = {}; produtos.forEach((p) => { if (p.setorId) m[p.name] = p.setorId; }); return m; }, [produtos]);
-  const setoresAtivos = setores.filter((s) => s.ativo !== false);
-  // Setor salvo que não existe mais (ou ainda não carregou) não esconde pedidos
-  const setorAtual = setorFiltro != null && setoresAtivos.some((s) => s.id === setorFiltro) ? setorFiltro : null;
-  const nomeSetorAtual = setoresAtivos.find((s) => s.id === setorAtual)?.nome || "";
-  // Aplica o filtro de setor sobre as colunas já agrupadas (sem alterar a lógica original)
-  // Prato pesado na balança (comida por quilo, item em kg) já saiu do buffet: não entra no preparo.
-  // Achado testando em HML: o card mostrava "0.642 · Refeição por kg" para a cozinha preparar.
-  const itensDePreparo = (o) => (o.items || []).filter((it) => it?.unidade !== "kg");
-  const soPratosPesados = (o) => (o.items || []).length > 0 && itensDePreparo(o).length === 0;
-  const pedidoNoSetor = (o) => setorAtual == null || itensDePreparo(o).some((it) => setorDoProduto[it.name] === setorAtual);
-  const grouped = useMemo(() => {
-    const out = {}; for (const k of Object.keys(groupedOrders || {})) out[k] = (groupedOrders[k] || []).filter((o) => !soPratosPesados(o) && pedidoNoSetor(o) && pedidoCombinaBuscaCompleta(o, buscaKds)); return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupedOrders, setorAtual, setorDoProduto, buscaKds]);
-  groupedOrders = grouped;
-  // Relógio: "agora" em estado (atualiza o relógio e os cronômetros dos cards)
-  const [agoraMs, setAgoraMs] = useState(() => Date.now());
-  const hora = new Date(agoraMs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-  useEffect(() => {
-    const tick = () => setAgoraMs(Date.now());
-    const ms = 1000 - new Date().getMilliseconds();
-    let iv;
-    const t = setTimeout(() => { tick(); iv = setInterval(tick, 1000); }, ms);
-    return () => { clearTimeout(t); clearInterval(iv); };
-  }, []);
-
-  // Sai do fullscreen ao trocar de tela
-  useEffect(() => () => sairTelaCheia(), []);
-
-  const minutosDe = (o) => o.createdAtISO ? Math.max(0, Math.floor((agoraMs -new Date(o.createdAtISO).getTime()) / 60000)) : null;
-  const ehAtrasado = (o) => { const m = minutosDe(o); return m != null && m >= KDS_ATRASO_MIN && (o.status === "received" || o.status === "preparing"); };
-  const totalAtrasados = [...(groupedOrders.received || []), ...(groupedOrders.preparing || [])].filter(ehAtrasado).length;
-
-  // Função de render (não componente) — evita remontar o card a cada segundo do relógio
-  function renderCardPedido(order) {
-    const minutos = minutosDe(order);
-    const atrasado = ehAtrasado(order);
-    const tipo = kdsTipoPedido(order);
-    const alterando = statusAtualizandoIds?.has(order.id);
-    const aguardandoPagamento = pedidoAguardandoPagamento(order);
-    const titulo = tipo === "mesa" ? rotuloMesa(order.table) || "Balcão" : tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : (order.table || "Externo");
-    const numeroCurto = rotuloNumeroPedido(order) || null; // "Pedido Nº 12" (antigo sem número: 4 últimos dígitos do id)
-    const ehWhatsapp = pedidoDoWhatsapp(order);
-    const alerta = !atrasado && minutos != null && minutos >= KDS_ALERTA_MIN && (order.status === "received" || order.status === "preparing");
-    const novo = order.status === "received" && minutos != null && minutos < KDS_NOVO_MIN;
-    // Com setor escolhido, o card mostra só os itens desse setor (o resto vira um aviso)
-    const todosItens = itensDePreparo(order);
-    const itens = setorAtual == null ? todosItens : todosItens.filter((it) => setorDoProduto[it.name] === setorAtual);
-    const outrosItens = todosItens.length - itens.length;
-    const btnPrincipal = "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
-    const btnPetroleo = `${btnPrincipal} bg-[#012E46] text-white hover:bg-[#023F5F]`;
-
-    return (
-      <article key={order.id} className={`relative overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(1,46,70,0.06),0_6px_18px_rgba(1,46,70,0.06)] ring-1 ${atrasado ? "ring-2 ring-[#F38525]" : "ring-[#012E46]/10"}`}>
-        {/* Faixa lateral: laranja quando atrasado */}
-        <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${atrasado ? "bg-[#F38525]" : order.status === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/15"}`} />
-
-        {/* Topo: onde vai + número · cronômetro */}
-        <header className="flex items-start justify-between gap-2 py-2.5 pl-4 pr-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start gap-1.5 text-[#012E46]">
-              <span className="mt-0.5 shrink-0"><KdsIconeTipo tipo={tipo} /></span>
-              <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
-                {titulo}{numeroCurto && <span className="block whitespace-nowrap text-[13px] font-medium tabular-nums text-[#012E46]/70">{numeroCurto}</span>}
-              </h3>
-            </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words text-[12px] text-[#52606D]">
-              <span className="whitespace-nowrap">{rotuloComandaOuContato(order)}</span>
-              {ehWhatsapp && <SeloWhatsapp />}
-              {order.origem === "ifood" && <SeloIfood />}
-              {novo && <span className="rounded-full bg-[#FFF4E5] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider text-[#012E46] ring-1 ring-[#F38525]/50">Novo</span>}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5">
-            {minutos != null && (
-              <span title={`Entrou às ${order.createdAt || ""}`}
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums ${atrasado ? "bg-[#F38525] text-[#012E46]" : alerta ? "bg-[#FFF4E5] text-[#012E46] ring-1 ring-[#F38525]/60" : "bg-[#012E46]/[0.07] text-[#012E46]"}`}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></svg>
-                {minutos} min
-              </span>
-            )}
-            {order.status !== "delivered" && (
-              <button type="button" onClick={() => setCancelando(order)} aria-label={`Cancelar pedido ${numeroCurto || order.command || ""}`} title="Cancelar pedido"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#7B8794] transition hover:bg-[#012E46]/[0.06] hover:text-[#012E46]">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
-            )}
-          </div>
-        </header>
-
-        {/* Itens */}
-        <ul className="space-y-2 border-t border-[#012E46]/[0.08] py-2.5 pl-4 pr-3">
-          {itens.map((item, idx) => {
-            const sem = item.removedIngredients?.length ? item.removedIngredients.join(", ") : "";
-            const mais = item.extraIngredients?.length ? item.extraIngredients.join(", ") : "";
-            const temDetalhe = sem || mais || item.observation;
-            return (
-              <li key={`${order.id}-${idx}`} className="flex gap-2.5">
-                <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-[#012E46] px-1 text-[12px] font-semibold tabular-nums text-white">{item.quantity}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold leading-6 text-[#012E46]">{item.name}</p>
-                  {temDetalhe && (
-                    <div className="mt-1 space-y-0.5 break-words rounded-md border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2 py-1 text-[12px] leading-snug text-[#012E46]">
-                      {sem && <p><span className="font-semibold">Sem:</span> {sem}</p>}
-                      {mais && <p><span className="font-semibold">Adicionar:</span> {mais}</p>}
-                      {item.observation && <p><span className="font-semibold">Obs.:</span> {item.observation}</p>}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-          {outrosItens > 0 && (
-            <li className="pl-[34px] text-[11px] font-medium text-[#7B8794]">+ {outrosItens} {outrosItens > 1 ? "itens" : "item"} de outros setores</li>
-          )}
-        </ul>
-
-        {/* Ação (uma principal por etapa) */}
-        <footer className="space-y-2 border-t border-[#012E46]/[0.08] px-3 py-2.5">
-          {aguardandoPagamento && (
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#012E46]">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#F38525]" aria-hidden /> Aguardando pagamento no caixa
-            </p>
-          )}
-          {order.status === "received" && (
-            <div className="flex gap-2">
-              <button type="button" onClick={() => updateOrderStatus(order.id, "preparing")} disabled={alterando} className={btnPetroleo}>
-                {alterando ? "Alterando…" : "Iniciar preparo"}
-              </button>
-              <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando}
-                className="min-h-[44px] rounded-xl border border-[#012E46]/20 bg-white px-3 text-sm font-semibold text-[#012E46] transition hover:bg-[#012E46]/[0.05] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
-                Pronto
-              </button>
-            </div>
-          )}
-          {order.status === "preparing" && (
-            <button type="button" onClick={() => updateOrderStatus(order.id, "ready")} disabled={alterando} className={`${btnPetroleo} w-full`}>
-              {alterando ? "Alterando…" : (<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5L20 7" /></svg>Marcar pronto</>)}
-            </button>
-          )}
-          {order.status === "ready" && (
-            <button type="button"
-              onClick={async () => {
-                const r = await marcarEntregue(order.id);
-                if (r?.blocked && r.motivo === "pagamento") {
-                  const ped = r.pedido || order;
-                  setAvisoPagamentoPendente({ ...ped, whatsapp: lojaInfo?.id ? "enviando" : null });
-                  // Avisa o cliente pelo WhatsApp da loja (se conectado), com no máximo 1 lembrete a cada 15 min.
-                  if (lojaInfo?.id) {
-                    whatsappAutomaticoApi.lembrarPagamento(lojaInfo.id, ped.id)
-                      .then((res) => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: res?.enviado ? "enviado" : res?.jaAvisado ? "recente" : null } : cur)))
-                      .catch(() => setAvisoPagamentoPendente((cur) => (cur?.id === ped.id ? { ...cur, whatsapp: null } : cur)));
-                  }
-                }
-              }}
-              disabled={entregandoId === order.id}
-              className={aguardandoPagamento
-                ? `${btnPrincipal} w-full border-2 border-[#F38525] bg-white text-[#012E46] hover:bg-[#FFF4E5]`
-                : `${btnPetroleo} w-full`}>
-              {entregandoId === order.id ? "Enviando…" : "Entregue"}
-            </button>
-          )}
-        </footer>
-      </article>
-    );
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
-
-      {/* ── Cabeçalho petróleo ─────────────────────────────── */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2.5 pt-1 text-white sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <LogoPP size={30} />
-          <div className="min-w-0">
-            <p className="break-words text-base font-semibold leading-tight">Cozinha{lojaInfo && <span className="ml-1.5 text-[13px] font-medium text-white/70">· {lojaInfo.nome}</span>}</p>
-            <p className="break-words text-[11px] text-white/60">{[currentUser?.name, nomeSetorAtual && `Setor: ${nomeSetorAtual}`].filter(Boolean).join(" · ")}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {totalAtrasados > 0 && (
-            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#F38525] px-2.5 py-1 text-[12px] font-semibold text-[#012E46]" role="status">
-              {totalAtrasados} atrasado{totalAtrasados > 1 ? "s" : ""}
-            </span>
-          )}
-          <p className="text-lg font-semibold tabular-nums">{hora}</p>
-          <button type="button" onClick={() => (telaCheia ? sairTelaCheia() : entrarTelaCheia())}
-            aria-label={telaCheia ? "Sair da tela cheia" : "Tela cheia"} title={telaCheia ? "Sair da tela cheia" : "Tela cheia (TV)"}
-            className="hidden h-9 w-9 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white md:flex">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              {telaCheia ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      {/* ── Área de pedidos ──────────────────────────────────── */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-t-[24px] bg-[#F2F5F7]">
-
-        {/* Barra: setores (se houver) + abas no celular */}
-        <div className="shrink-0 space-y-2 px-3 pt-3 sm:px-5">
-          <OrdersBusca valor={buscaKds} onChange={setBuscaKds} className="" />
-          {setoresAtivos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por setor">
-              {[{ id: null, nome: "Todos os setores" }, ...setoresAtivos].map((s) => {
-                const ativo = setorAtual === s.id || (s.id == null && setorAtual == null);
-                return (
-                  <button key={s.id ?? "todos"} type="button" onClick={() => setSetorFiltro(s.id)} aria-pressed={ativo}
-                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "bg-white text-[#012E46] ring-1 ring-[#012E46]/15 hover:bg-[#012E46]/[0.05]"}`}>
-                    {s.nome}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {/* Celular: escolhe a coluna */}
-          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 ring-1 ring-[#012E46]/10 md:hidden" role="tablist" aria-label="Etapa">
-            {kitchenCols.map(({ key, label }) => {
-              const ativo = colunaMobile === key;
-              const n = groupedOrders[key]?.length || 0;
-              return (
-                <button key={key} type="button" role="tab" aria-selected={ativo} onClick={() => setColunaMobile(key)}
-                  className={`flex min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>
-                  {label}
-                  <span className={`min-w-[1.25rem] rounded-full px-1.5 text-[11px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}>{n}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Colunas: 3 lado a lado (tablet/TV) ou 1 por vez (celular) */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-2 pt-3 sm:px-5 md:grid-cols-3 lg:gap-4">
-          {kitchenCols.map(({ key, label, vazio }) => {
-            const lista = groupedOrders[key] || [];
-            return (
-              <section key={key} aria-label={label} className={`min-h-0 flex-col ${colunaMobile === key ? "flex" : "hidden"} md:flex`}>
-                <h2 className="mb-2 hidden items-center gap-2 px-1 md:flex">
-                  <span className={`h-2.5 w-2.5 rounded-full ${key === "preparing" ? "bg-[#F38525]" : key === "ready" ? "bg-[#012E46]" : "bg-[#012E46]/35"}`} aria-hidden />
-                  <span className="text-[11px] font-semibold uppercase tracking-widest text-[#012E46]">{label}</span>
-                  <span className="ml-auto rounded-full bg-[#012E46] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">{lista.length}</span>
-                </h2>
-                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6 pr-0.5">
-                  {lista.length === 0 && (
-                    <p className="mt-10 text-center text-sm font-medium text-[#7B8794]">{vazio}</p>
-                  )}
-                  {lista.map((order) => renderCardPedido(order))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Modal de cancelamento com justificativa */}
-      {cancelando && (
-        <CancelarModal
-          pedido={cancelando}
-          onConfirmar={(motivo) => { cancelarPedido(cancelando.id, motivo); setCancelando(null); }}
-          onFechar={() => setCancelando(null)}
-        />
-      )}
-
-      {avisoPagamentoPendente && (
-        <AvisoPagamentoPendenteModal pedido={avisoPagamentoPendente} onFechar={() => setAvisoPagamentoPendente(null)} />
-      )}
-
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Modal de cancelamento com justificativa
-// ════════════════════════════════════════════════════════════
-function CancelarModal({ pedido, onConfirmar, onFechar }) {
-  const motivos = ["DESISTÊNCIA", "Erro no pedido", "Item indisponível", "Demora no preparo", "Solicitação do cliente", "Outro"];
-  const [motivo, setMotivo] = useState("DESISTÊNCIA");
-  const [obs, setObs] = useState("");
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[24px] border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--pp-text)]">✕ Cancelar pedido</h2>
-            <p className="text-xs text-[var(--pp-text-muted)]">{identificacaoPedido(pedido)}</p>
-          </div>
-          <button onClick={onFechar} className="rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2 text-sm font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-border)]/40 transition duration-200">✕</button>
-        </div>
-        <div className="px-6 py-4 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Justificativa do cancelamento</p>
-          <div className="grid grid-cols-2 gap-2">
-            {motivos.map((m) => (
-              <button key={m} onClick={() => setMotivo(m)}
-                className={`rounded-2xl border px-3 py-2.5 text-xs font-semibold transition duration-200 ${motivo === m ? "border-[var(--pp-danger)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>
-                {m}
-              </button>
-            ))}
-          </div>
-          {motivo === "Outro" && (
-            <input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Descreva o motivo..."
-              className="w-full rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-[var(--pp-text)] outline-none focus:border-[var(--pp-danger)] focus:ring-2 focus:ring-[var(--pp-danger)]/15" />
-          )}
-          <button
-            onClick={() => onConfirmar(motivo === "Outro" ? (obs.trim() || "Outro") : motivo)}
-            className="mt-1 w-full rounded-2xl bg-[var(--pp-danger)] py-4 text-sm font-semibold text-white hover:brightness-90 transition duration-200 active:scale-95">
-            Confirmar cancelamento
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════
-//  Aviso ao tentar "Entregue" com pagamento pendente
-//  (pedido de Retirada/Entrega ainda não pago) — orienta o operador
-//  sobre o que fazer, em vez de deixar só um toast passageiro.
-// ════════════════════════════════════════════════════════════
-// Visual no padrão da cozinha: petróleo, laranja só no destaque, texto curto.
-function AvisoPagamentoPendenteModal({ pedido, onFechar }) {
-  const tipo = kdsTipoPedido(pedido);
-  const tipoTxt = tipo === "entrega" ? "Entrega" : tipo === "retirada" ? "Retirada" : "";
-  const whatsTxt = pedido.whatsapp === "enviando" ? "Avisando o cliente pelo WhatsApp…"
-    : pedido.whatsapp === "enviado" ? "Cliente avisado pelo WhatsApp."
-    : pedido.whatsapp ? "Cliente já foi lembrado pelo WhatsApp há poucos minutos." : "";
-  const passos = ["Leve o pedido ao Caixa", "Caixa confirma o pagamento", "Toque em Entregue de novo"];
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/45 p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="aviso-pagto-titulo" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[22rem] overflow-hidden rounded-2xl bg-white shadow-[0_20px_50px_rgba(1,46,70,0.25)]">
-        {/* Topo */}
-        <div className="flex items-start gap-3 px-5 pb-3 pt-5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF4E5] text-[#F38525]" aria-hidden>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
-          </span>
-          <div className="min-w-0">
-            <h2 id="aviso-pagto-titulo" className="text-base font-semibold leading-snug text-[#012E46]">Falta o pagamento</h2>
-            <p className="mt-0.5 break-words text-[12px] text-[#52606D]">{[rotuloNumeroPedido(pedido), tipoTxt, rotuloComanda(pedido.command)].filter(Boolean).join(" · ")}</p>
-          </div>
-        </div>
-
-        <div className="space-y-3 px-5 pb-4">
-          <p className="text-[13px] leading-relaxed text-[#52606D]">
-            Entrega e retirada só saem depois do pagamento confirmado no <span className="font-semibold text-[#012E46]">Caixa</span>.
-            {pedido.pagamentoForma && <> Forma escolhida: <span className="font-semibold text-[#012E46]">{pedido.pagamentoForma}</span>.</>}
-          </p>
-
-          {whatsTxt && (
-            <p role="status" className="flex items-center gap-2 rounded-xl bg-[#012E46]/[0.05] px-3 py-2 text-[12px] font-medium text-[#012E46]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
-              {whatsTxt}
-            </p>
-          )}
-
-          <ol className="space-y-1.5">
-            {passos.map((txt, i) => (
-              <li key={txt} className="flex items-center gap-2.5 text-[13px] text-[#012E46]">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${i === 0 ? "bg-[#F38525] text-[#012E46]" : "bg-[#012E46]/[0.08] text-[#012E46]"}`}>{i + 1}</span>
-                {txt}
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="px-5 pb-5">
-          <button type="button" onClick={onFechar} autoFocus
-            className="min-h-[44px] w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white transition hover:bg-[#023F5F] active:scale-[0.98]">
-            Entendi
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const panelStatusConfig = {
-  received:  { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: TEXTO_PETROLEO, num: "bg-[#012E46]", bar: "bg-[#012E46]", icon: "⏳",   progress: 25  },
-  preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#9A6A00]", num: FUNDO_LARANJA, bar: FUNDO_LARANJA, icon: "👨‍🍳", progress: 65  },
-  ready:     { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[#16A34A]", bar: "bg-[#16A34A]", icon: "✅",   progress: 100 },
-};
-
-function entrarTelaCheia() {
-  // iOS (Safari/Chrome) NÃO suporta Fullscreen API para elementos — só vídeo.
-  // Nesses navegadores os métodos abaixo são undefined → no-op silencioso.
-  // A tela cheia real no iOS vem do modo standalone (Adicionar à Tela de Início).
-  const el = document.documentElement;
-  const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-  if (fn) { try { Promise.resolve(fn.call(el)).catch(() => {}); } catch { /* ignora */ } }
-}
-
-function sairTelaCheia() {
-  const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-  if (fn && document.fullscreenElement) fn.call(document).catch(() => {});
-}
-
-function PanelView({ groupedOrders, products = [], lojaInfo }) {
-  const [hora, setHora] = useState(() =>
-    new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-  );
-  const [agora, setAgora] = useState(Date.now()); // tick para os contadores
-
-  // Relógio + tick dos contadores (a cada segundo)
-  useEffect(() => {
-    const tick = () => {
-      setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-      setAgora(Date.now());
-    };
-    const ms = 1000 - new Date().getMilliseconds();
-    let intervalo;
-    const timeout = setTimeout(() => { tick(); intervalo = setInterval(tick, 1000); }, ms);
-    return () => { clearTimeout(timeout); clearInterval(intervalo); };
-  }, []);
-
-  // Tempo médio (min) do produto a partir do campo "time" (ex.: "25-35 min")
-  const tempoMedioDe = (nome) => {
-    const p = products.find((x) => x.name === nome);
-    if (!p || !p.time) return 0;
-    const nums = String(p.time).match(/\d+/g);
-    if (!nums) return 0;
-    return nums.length >= 2 ? (Number(nums[0]) + Number(nums[1])) / 2 : Number(nums[0]);
-  };
-  // Tempo estimado do pedido = maior tempo médio entre os itens (o mais demorado define)
-  const tempoEstimadoPedido = (order) => Math.max(0, ...order.items.map((it) => tempoMedioDe(it.name)));
-  const fmtTimer = (ms) => {
-    const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); const r = s % 60;
-    // A partir de 1h, rola para horas (h:mm:ss) — nunca mostra "90:23" de minutos.
-    return h > 0
-      ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`
-      : `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-  };
-
-  // Entra em tela cheia automaticamente quando aberto pelo app (PWA em modo
-  // standalone/fullscreen). A Fullscreen API do navegador exige um gesto do
-  // usuário, então também tentamos na primeira interação como fallback. Fora
-  // do app (aba normal do navegador) não força — usar F11 se quiser.
-  useEffect(() => {
-    const standalone = !!(
-      window.matchMedia?.("(display-mode: standalone)")?.matches ||
-      window.matchMedia?.("(display-mode: fullscreen)")?.matches ||
-      window.navigator.standalone
-    );
-    if (!standalone) return;
-    entrarTelaCheia(); // tenta imediatamente (funciona em contextos de quiosque/app)
-    const tentar = () => {
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) entrarTelaCheia();
-    };
-    window.addEventListener("pointerdown", tentar);
-    window.addEventListener("keydown", tentar);
-    return () => {
-      window.removeEventListener("pointerdown", tentar);
-      window.removeEventListener("keydown", tentar);
-    };
-  }, []);
-
-  // Sair do fullscreen ao desmontar (troca de aba)
-  useEffect(() => {
-    return () => sairTelaCheia();
-  }, []);
-
-  const todosOrdenados = [
-    ...(groupedOrders.received  || []),
-    ...(groupedOrders.preparing || []),
-    ...(groupedOrders.ready     || []),
-  ];
-  const total = todosOrdenados.length;
-
-  const colunas = [
-    { key: "received",  titulo: "Aguardando",  sub: "Na fila para preparo"   },
-    { key: "preparing", titulo: "Preparando",  sub: "Em produção na cozinha" },
-    { key: "ready",     titulo: "Pronto!",     sub: "Retire no balcão"       },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F7F8FA] overflow-hidden" style={{ fontSize: "clamp(10px, 1.2vw, 16px)", paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
-
-      {/* ── Cabeçalho ─────────────────────────────────────────── */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-white px-[2vw] py-[1vh]">
-        <div className="flex items-center gap-[1vw]">
-          <div className="flex items-center justify-center"
-            style={{ width: "clamp(36px,4vw,60px)", height: "clamp(36px,4vw,60px)" }}>
-            <LogoPP size={60} className="!h-full !w-full" />
-          </div>
-          <div>
-            <p className="font-semibold uppercase tracking-[0.25em] text-[#F38525] leading-none" style={{ fontSize: "clamp(8px,0.85vw,13px)" }}>
-              Painel de Pedidos
-            </p>
-            <h1 className="font-semibold tracking-tight text-[#182230] leading-tight"
-              style={{ fontSize: "clamp(14px,2vw,28px)" }}>
-              {lojaInfo?.nome || "Pedido Prime"}
-            </h1>
-            <p className="text-[#667085] font-semibold" style={{ fontSize: "clamp(9px,0.9vw,13px)" }}>
-              Acompanhe o status do seu pedido em tempo real
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-[2vw]">
-          {/* Legenda inline no header (telas pequenas ficam visíveis) */}
-          <p className="hidden sm:block text-[#98A2B3] font-semibold" style={{ fontSize: "clamp(8px,0.75vw,11px)" }}>
-            🔢 Senha = letra + número do pedido · R retirada · D entrega · M mesa · L no local · B balcão
-          </p>
-          {/* Relógio */}
-          <div className="rounded-2xl bg-[#F8FAFC] text-right" style={{ padding: "clamp(4px,0.6vw,10px) clamp(8px,1vw,16px)" }}>
-            <p className="font-semibold uppercase tracking-widest text-[#667085]" style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>Horário</p>
-            <p className="font-semibold tabular-nums text-[#182230]" style={{ fontSize: "clamp(18px,3vw,42px)" }}>{hora}</p>
-          </div>
-          {/* Total */}
-          <div className="rounded-[1vw] border border-[#86EFAC] bg-[#ECFDF3] text-center"
-            style={{ padding: "clamp(4px,0.8vw,12px) clamp(8px,1.2vw,20px)" }}>
-            <p className="font-semibold text-[#047857]" style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>Total ativo</p>
-            <p className="font-semibold text-[#16A34A]" style={{ fontSize: "clamp(18px,2.5vw,36px)" }}>{total}</p>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Colunas ───────────────────────────────────────────── */}
-      <div className="flex flex-1 overflow-x-auto overflow-y-hidden">
-        {colunas.map(({ key, titulo, sub }) => {
-          const cfg = panelStatusConfig[key];
-          const lista = groupedOrders[key] || [];
-          const isReady = key === "ready";
-
-          return (
-            <div key={key} className="flex flex-1 flex-col border-r border-[#E5E7EB] last:border-r-0 min-w-[260px]">
-
-              {/* Cabeçalho da coluna */}
-              <div className={`shrink-0 border-b ${cfg.col}`}
-                style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.5vw,24px)" }}>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className={`font-semibold uppercase tracking-widest truncate ${cfg.text}/80`}
-                      style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{sub}</p>
-                    <h2 className={`font-semibold leading-tight ${cfg.text}`}
-                      style={{ fontSize: "clamp(13px,1.8vw,26px)" }}>
-                      {cfg.icon} {titulo}
-                    </h2>
-                  </div>
-                  <span className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold text-white ${cfg.num}`}
-                    style={{ width: "clamp(28px,3vw,48px)", height: "clamp(28px,3vw,48px)", fontSize: "clamp(12px,1.4vw,20px)" }}>
-                    {lista.length}
-                  </span>
-                </div>
-                <div className="mt-[0.8vh] overflow-hidden rounded-full bg-white/60" style={{ height: "clamp(3px,0.4vh,6px)" }}>
-                  <div className={`h-full rounded-full transition-all duration-700 ${cfg.bar}`}
-                    style={{ width: lista.length ? "100%" : "0%" }} />
-                </div>
-              </div>
-
-              {/* Cards */}
-              <div className="flex-1 overflow-y-auto bg-[#F7F8FA]" style={{ padding: "clamp(6px,1vh,16px) clamp(6px,1vw,16px)", gap: "clamp(6px,1vh,14px)", display: "flex", flexDirection: "column" }}>
-                {lista.length === 0 && (
-                  <div className="flex flex-1 flex-col items-center justify-center gap-2 opacity-70">
-                    <span style={{ fontSize: "clamp(24px,4vw,56px)" }}>🕐</span>
-                    <p className="font-semibold text-[#98A2B3]" style={{ fontSize: "clamp(9px,0.9vw,13px)" }}>Nenhum pedido no momento</p>
-                  </div>
-                )}
-                {lista.map((order) => {
-                  const num = numeroComCanal(order);
-                  return (
-                    <article key={order.id}
-                      className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[#E5E7EB] bg-white transition-all duration-300 shadow-[0_8px_24px_rgba(16,24,40,0.06)] ${isReady ? "ring-2 ring-[#16A34A]/50" : ""}`}
-                      style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.2vw,18px)" }}>
-
-                      {/* Linha superior: número + id + badge RETIRAR */}
-                      <div className="mb-[1vh] flex items-center gap-[1vw]">
-                        <div className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold text-white shadow-sm ${cfg.num}`}
-                          style={{ minWidth: "clamp(32px,4vw,64px)", height: "clamp(32px,4vw,64px)", padding: "0 0.6vw", fontSize: "clamp(14px,2vw,32px)" }}>
-                          {num}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold uppercase tracking-widest text-[#98A2B3] truncate"
-                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>Pedido Nº</p>
-                          <p className="text-[#667085] truncate"
-                            style={{ fontSize: "clamp(7px,0.65vw,10px)" }}>{order.createdAt}{pedidoDoWhatsapp(order) ? " • 💬 WhatsApp" : ""}</p>
-                        </div>
-                        {isReady && (
-                          <span className="shrink-0 animate-pulse rounded-full bg-[#16A34A] font-semibold text-white"
-                            style={{ padding: "clamp(2px,0.4vh,6px) clamp(6px,0.8vw,12px)", fontSize: "clamp(7px,0.7vw,11px)" }}>
-                            RETIRAR
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Mesa + cliente */}
-                      <div className="mb-[0.8vh] flex items-end justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-semibold uppercase tracking-widest text-[#98A2B3]"
-                            style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>{/^Mesa/i.test(order.table || "") ? "Mesa Nº" : "Local"}</p>
-                          <p className="font-semibold leading-none text-[#182230]"
-                            style={{ fontSize: "clamp(24px,4vw,64px)" }}>
-                            {order.table.replace("Mesa ", "")}
-                          </p>
-                          {order.customer && (
-                            <p className="mt-[0.3vh] font-semibold text-[#012E46] truncate"
-                              style={{ fontSize: "clamp(9px,1vw,15px)" }}>👤 {order.customer}</p>
-                          )}
-                        </div>
-                        {comandaVisivel(order.command) && (<div className="text-right shrink-0">
-                          <p className="font-semibold uppercase tracking-widest text-[#98A2B3]"
-                            style={{ fontSize: "clamp(6px,0.55vw,9px)" }}>Comanda Nº</p>
-                          <p className="font-mono font-semibold text-[#475467]"
-                            style={{ fontSize: "clamp(8px,0.8vw,12px)" }}>{comandaVisivel(order.command)}</p>
-                        </div>)}
-                      </div>
-
-                      {/* Itens */}
-                      <div className="mb-[0.8vh]" style={{ display: "flex", flexDirection: "column", gap: "clamp(1px,0.3vh,4px)" }}>
-                        {order.items.map((item, i) => (
-                          <p key={i} className="text-[#667085] truncate" style={{ fontSize: "clamp(8px,0.75vw,11px)" }}>
-                            <span className="font-semibold text-[#475467]">{item.quantity}x</span> {item.name}
-                          </p>
-                        ))}
-                      </div>
-
-                      {/* Contador / tempo médio de preparo */}
-                      {(() => {
-                        const estMin = tempoEstimadoPedido(order);
-                        const estMs = estMin * 60000;
-                        if (key === "preparing" && order.preparoEmISO) {
-                          const decorrido = agora - new Date(order.preparoEmISO).getTime();
-                          const dentro = decorrido <= estMs;
-                          const restante = estMs - decorrido;
-                          return (
-                            <div className={`mb-[0.8vh] flex items-center justify-between rounded-[0.8vw] px-[1vw] py-[0.5vh] border ${dentro ? "bg-[#FFF7E0] border-[#F4D27A]" : "bg-[#FFF1F2] border-[#FDA4AF]"}`}>
-                              <span className="font-semibold uppercase tracking-widest" style={{ fontSize: "clamp(6px,0.6vw,9px)", color: dentro ? "#9A6A00" : "#B42318" }}>
-                                ⏱ {dentro ? "No prazo" : "Atrasado"} {estMin > 0 && `• média ${formatarDuracaoMin(estMin)}`}
-                              </span>
-                              <span className="font-semibold tabular-nums" style={{ fontSize: "clamp(12px,1.5vw,22px)", color: dentro ? "#9A6A00" : "#B42318" }}>
-                                {dentro && restante > 0 ? `falta ${fmtTimer(restante)}` : fmtTimer(decorrido)}
-                              </span>
-                            </div>
-                          );
-                        }
-                        if (key === "received") {
-                          return (
-                            <div className={BARRA_RECEBIDO_PAINEL}>
-                              <span className="font-semibold uppercase tracking-widest text-[#012E46]" style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>⏳ Na fila</span>
-                              {estMin > 0 && <span className="font-semibold text-[#012E46]" style={{ fontSize: "clamp(9px,1vw,14px)" }}>~{estMin}min preparo</span>}
-                            </div>
-                          );
-                        }
-                        if (key === "ready" && order.preparoEmISO && order.prontoEmISO) {
-                          const realMs = new Date(order.prontoEmISO).getTime() - new Date(order.preparoEmISO).getTime();
-                          const noPrazo = realMs <= estMs;
-                          return (
-                            <div className="mb-[0.8vh] flex items-center justify-between rounded-[0.8vw] border border-[#86EFAC] bg-[#ECFDF3] px-[1vw] py-[0.5vh]">
-                              <span className="font-semibold uppercase tracking-widest text-[#047857]" style={{ fontSize: "clamp(6px,0.6vw,9px)" }}>
-                                ✅ Pronto em {fmtTimer(realMs)} {estMin > 0 && (noPrazo ? "• no prazo" : "• acima da média")}
-                              </span>
-                            </div>
-                          );
-                        }
-                        return null;
-                      })()}
-
-                      {/* Barra de progresso */}
-                      <div className="overflow-hidden rounded-full bg-[#E5E7EB]" style={{ height: "clamp(3px,0.5vh,7px)" }}>
-                        <div className={`h-full rounded-full transition-all duration-1000 ${cfg.bar}`}
-                          style={{ width: `${cfg.progress}%` }} />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-    </div>
-  );
-}
-
 // Tela do PDV desktop (rota /app/caixa): src/pages/pdv/CashierPdv.jsx
 
-// ════════════════════════════════════════════════════════════
-//  Máscara de moeda BRL para inputs
-// ════════════════════════════════════════════════════════════
+// ── Máscara de moeda BRL para campos de valor ──────────────────
 function moedaParaNumero(str) {
-  const digits = String(str).replace(/\D/g, "");
-  return Number(digits) / 100;
+  const digitos = String(str).replace(/\D/g, "");
+  return Number(digitos) / 100;
 }
+const FORMATO_MOEDA_BRL = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 function numeroParaMoeda(num) {
-  return Number(num || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number(num || 0).toLocaleString("pt-BR", FORMATO_MOEDA_BRL);
 }
 
 // Medida única dos dois campos do menu (empresa em foco e busca de telas):
@@ -5396,28 +3613,37 @@ const CAMPO_MENU_ICONE = "flex h-7 w-7 shrink-0 items-center justify-center roun
 
 // CompanySelector — seletor de "Empresa em foco" (super admin). Fica sobre o
 // menu AZUL PETRÓLEO profundo (--pp-nav) e segue o mesmo esquema monocromático:
-// seleção/hover/foco em branco translúcido, igual aos itens do menu lateral;
+// seleção, hover e foco em branco translúcido, como nos itens do menu lateral;
 // o laranja fica reservado às ações principais do sistema.
 const Globo = ({ className = "h-4 w-4" }) => (<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.7-3.8-9S9.5 5.5 12 3Z" /></svg>);
 
 function CompanySelector({ lojas = [], valor, onChange }) {
   const [aberto, setAberto] = useState(false);
-  const [busca, setBusca]   = useState("");
+  const [textoBusca, setTextoBusca]   = useState("");
   const atual = lojas.find((l) => l.id === valor) || null;
-  const termo = busca.trim().toLowerCase();
-  const lista = termo ? lojas.filter((l) => `${l.nome} ${l.prefixo}`.toLowerCase().includes(termo)) : lojas;
-  const escolher = (id) => { onChange(id); setAberto(false); setBusca(""); };
-  const item = (sel) => `group flex w-full items-center gap-2 rounded-lg border-l-2 px-2 py-1.5 text-left text-[12.5px] font-normal tracking-[0.01em] transition duration-150 ${sel ? "border-l-white/80 bg-white/[0.11] text-white" : "border-l-transparent text-white/75 hover:bg-white/[0.06] hover:text-white"}`;
-  const avatar = (sel) => `flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${sel ? "border-white/20 bg-white/[0.08] text-white" : "border-white/10 bg-white/[0.04] text-white/65 group-hover:text-white"}`;
+  const termoNormalizado = textoBusca.trim().toLowerCase();
+  const empresasFiltradas = termoNormalizado ? lojas.filter((l) => `${l.nome} ${l.prefixo}`.toLowerCase().includes(termoNormalizado)) : lojas;
+  const escolherEmpresa = (id) => { onChange(id); setAberto(false); setTextoBusca(""); };
+  const classeItem = (selecionada) => `group flex w-full items-center gap-2 rounded-lg border-l-2 px-2 py-1.5 text-left text-[12.5px] font-normal tracking-[0.01em] transition duration-150 ${selecionada ? "border-l-white/80 bg-white/[0.11] text-white" : "border-l-transparent text-white/75 hover:bg-white/[0.06] hover:text-white"}`;
+  const classeAvatar = (selecionada) => `flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${selecionada ? "border-white/20 bg-white/[0.08] text-white" : "border-white/10 bg-white/[0.04] text-white/65 group-hover:text-white"}`;
 
   return (
-    <div className="relative" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
-      <button onClick={() => setAberto((o) => !o)} aria-haspopup="listbox" aria-expanded={aberto}
-        className={`group ${CAMPO_MENU} ${aberto ? "border-white/20 bg-white/[0.11]" : "border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]"}`}>
+    <div
+      className="relative"
+      style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}
+    >
+      <button
+        onClick={() => setAberto((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={aberto}
+        className={`group ${CAMPO_MENU} ${aberto ? "border-white/20 bg-white/[0.11]" : "border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]"}`}
+      >
         <span className={CAMPO_MENU_ICONE}>
           {atual ? <IconEmpresa /> : <Globo />}
         </span>
-        <div className="min-w-0 flex-1">
+        <div
+          className="min-w-0 flex-1"
+        >
           <p className="truncate text-[14px] font-medium leading-tight text-white">{atual ? atual.nome : "Visão geral"}</p>
           <p className="truncate text-[12px] font-normal leading-tight text-white/55">{atual ? `Comandas: ${atual.prefixo}` : "Todas as empresas"}</p>
         </div>
@@ -5426,37 +3652,66 @@ function CompanySelector({ lojas = [], valor, onChange }) {
 
       {aberto && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46] shadow-xl">
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setAberto(false)}
+          />
+          <div
+            role="listbox"
+            className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46] shadow-xl"
+          >
             {lojas.length > 6 && (
               <div className="border-b border-white/[0.08] p-1.5">
-                <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2 py-1 transition focus-within:border-white/30">
+                <div
+                  className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2 py-1 transition focus-within:border-white/30"
+                >
                   <span className="shrink-0 text-white/60"><IconBusca /></span>
-                  <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar empresa..."
-                    className="w-full bg-transparent text-[10px] text-white outline-none placeholder:text-white/40" />
+                  <input
+                    autoFocus
+                    value={textoBusca}
+                    onChange={(e) => setTextoBusca(e.target.value)}
+                    placeholder="Buscar empresa..."
+                    className="w-full bg-transparent text-[10px] text-white outline-none placeholder:text-white/40"
+                  />
                 </div>
               </div>
             )}
-            <div className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1">
-              <button onClick={() => escolher(null)} className={item(valor == null)} role="option" aria-selected={valor == null}>
-                <span className={avatar(valor == null)}><Globo /></span>
+            <div
+              className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1"
+            >
+              <button
+                onClick={() => escolherEmpresa(null)}
+                className={classeItem(valor == null)}
+                role="option"
+                aria-selected={valor == null}
+              >
+                <span className={classeAvatar(valor == null)}><Globo /></span>
                 <span className="flex-1 truncate">Visão geral (todas)</span>
                 {valor == null && <span className="shrink-0 text-white">✓</span>}
               </button>
-              {lista.map((l) => {
-                const sel = valor === l.id;
+              {empresasFiltradas.map((l) => {
+                const selecionada = valor === l.id;
                 return (
-                  <button key={l.id} onClick={() => escolher(l.id)} className={item(sel)} role="option" aria-selected={sel}>
-                    <span className={avatar(sel)}><IconEmpresa /></span>
+                  <button
+                    key={l.id}
+                    onClick={() => escolherEmpresa(l.id)}
+                    className={classeItem(selecionada)}
+                    role="option"
+                    aria-selected={selecionada}
+                  >
+                    <span className={classeAvatar(selecionada)}><IconEmpresa /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{l.nome}</span>
-                      <span className="block truncate text-[8.5px] text-white/55">{l.prefixo}{l.active === false ? " • inativa" : ""}</span>
+                      <span className="block truncate text-[8.5px] text-white/55">
+                        {l.prefixo}
+                        {l.active === false ? " • inativa" : ""}
+                      </span>
                     </span>
-                    {sel && <span className="shrink-0 text-white">✓</span>}
+                    {selecionada && <span className="shrink-0 text-white">✓</span>}
                   </button>
                 );
               })}
-              {lista.length === 0 && <p className="px-2 py-3 text-center text-xs text-white/60">Nenhuma empresa.</p>}
+              {empresasFiltradas.length === 0 && <p className="px-2 py-3 text-center text-xs text-white/60">Nenhuma empresa.</p>}
             </div>
           </div>
         </>
@@ -5469,25 +3724,28 @@ function CompanySelector({ lojas = [], valor, onChange }) {
 // customizado na PALETA (petróleo), no lugar do <select> nativo (destaque cinza
 // do SO). Campo e realce de seleção em azul petróleo.
 function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
-  const [aberto, setAberto] = useState(false);
+  const [listaAberta, setListaAberta] = useState(false);
   const atual = lojas.find((l) => String(l.id) === String(valor)) || null;
   return (
     <div className="relative mt-4">
-      <button type="button" onClick={() => setAberto((o) => !o)} aria-haspopup="listbox" aria-expanded={aberto}
-        className={`${SELETOR_EMPRESA_BASE} ${aberto ? SELETOR_EMPRESA_ABERTO : SELETOR_EMPRESA_FECHADO}`}>
+      <button type="button" onClick={() => setListaAberta((o) => !o)} aria-haspopup="listbox" aria-expanded={listaAberta}
+        className={`${SELETOR_EMPRESA_BASE} ${listaAberta ? SELETOR_EMPRESA_ABERTO : SELETOR_EMPRESA_FECHADO}`}>
         <span className={SELETOR_EMPRESA_ICONE}><IconEmpresa /></span>
         <span className={`min-w-0 flex-1 truncate text-sm ${atual ? "font-semibold text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{atual ? `${atual.nome} (${atual.prefixo})` : "Selecione a empresa…"}</span>
-        <svg className={`${SETA_SELETOR_BASE} ${aberto ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+        <svg className={`${SETA_SELETOR_BASE} ${listaAberta ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
       </button>
-      {aberto && (
+      {listaAberta && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setListaAberta(false)}
+          />
           <div role="listbox" className={SELETOR_EMPRESA_LISTA}>
             {lojas.map((l) => {
               const sel = String(l.id) === String(valor);
               return (
                 <button key={l.id} type="button" role="option" aria-selected={sel}
-                  onClick={() => { onChange(l.id); setAberto(false); }}
+                  onClick={() => { onChange(l.id); setListaAberta(false); }}
                   className={`${SELETOR_EMPRESA_OPCAO_BASE} ${sel ? OPCAO_PETROLEO_MARCADA : OPCAO_PETROLEO_LIVRE}`}>
                   <span className="min-w-0 flex-1 truncate">{l.nome} <span className={sel ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span></span>
                   {sel && <span className="shrink-0" aria-hidden="true">✓</span>}
@@ -5559,7 +3817,9 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       <PageHeader icone={<IconPagamento />} titulo="Visão Financeira"
         descricao="Receitas, valores em aberto e formas de pagamento — consolidados dos pedidos do período." />
       <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>} />
         <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
         <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
@@ -5571,14 +3831,20 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
           <EmptyState titulo="Sem receitas no período" dica="Não há pedidos pagos no período selecionado." />
         ) : (
           <div className="mt-4 space-y-3">
-            {formas.map((f, indice) => (
-              <div key={f.nome}>
+            {formas.map((forma, indice) => (
+              <div key={forma.nome}>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-semibold text-[#012E46]">{f.nome}</span>
-                  <span className="font-semibold text-[#012E46]">{formatCurrency(f.valor)}</span>
+                  <span className="font-semibold text-[#012E46]">{forma.nome}</span>
+                  <span className="font-semibold text-[#012E46]">{formatCurrency(forma.valor)}</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]">
-                  <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${(f.valor / maxForma) * 100}%`, backgroundColor: PALETA_FORMAS[indice % PALETA_FORMAS.length] }} />
+                  <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{
+                      width: `${(forma.valor / maxForma) * 100}%`,
+                      backgroundColor: PALETA_FORMAS[indice % PALETA_FORMAS.length],
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -5622,24 +3888,35 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
 }
 
 // ── Financeiro → Lançamentos (CRUD) — migration 063, front tolerante ──
-function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salvando }) {
+function LancamentoModal({
+  inicial,
+  contexto = "todos",
+  onFechar,
+  onSalvar,
+  salvando,
+}) {
   const [f, setF] = useState(() => ({ ...inicial, valor: (inicial.valor !== "" && inicial.valor != null) ? rawParaMoeda(String(Math.round(Number(inicial.valor) * 100))) : "" }));
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
   const inp = CAMPO_INPUT_CLS;
   const lbl = CAMPO_LABEL_CLS;
   const catsSugeridas = f.tipo === "receita" ? ["Vendas", "Serviços", "Gorjetas", "Outros"] : ["Insumos", "Aluguel", "Salários", "Energia", "Água", "Marketing", "Manutenção", "Impostos", "Outros"];
   const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data;
-  const ehReceita = f.tipo === "receita";
-  const contaReceber = contexto === "receber";
-  const contaPagar = contexto === "pagar";
-  const tituloModal = f.id
-    ? (contaReceber ? "Editar conta a receber" : contaPagar ? "Editar conta a pagar" : "Editar lançamento financeiro")
-    : (contaReceber ? "Nova conta a receber" : contaPagar ? "Nova conta a pagar" : "Novo lançamento financeiro");
-  const descricaoContexto = contaReceber
-    ? "Registre e acompanhe um valor que a empresa tem a receber."
-    : contaPagar
-      ? "Registre e acompanhe uma obrigação financeira da empresa."
-      : "Registre uma receita, despesa ou movimentação financeira da empresa.";
+  const ehEntrada = f.tipo === "receita";
+  const contextoReceber = contexto === "receber";
+  const contextoPagar = contexto === "pagar";
+  const chaveContexto = contextoReceber ? "receber" : contextoPagar ? "pagar" : "todos";
+  const titulosPorContexto = {
+    receber: { editar: "Editar conta a receber", novo: "Nova conta a receber" },
+    pagar: { editar: "Editar conta a pagar", novo: "Nova conta a pagar" },
+    todos: { editar: "Editar lançamento financeiro", novo: "Novo lançamento financeiro" },
+  };
+  const descricoesPorContexto = {
+    receber: "Registre e acompanhe um valor que a empresa tem a receber.",
+    pagar: "Registre e acompanhe uma obrigação financeira da empresa.",
+    todos: "Registre uma receita, despesa ou movimentação financeira da empresa.",
+  };
+  const tituloModal = titulosPorContexto[chaveContexto][f.id ? "editar" : "novo"];
+  const descricaoContexto = descricoesPorContexto[chaveContexto];
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
@@ -5651,26 +3928,60 @@ function LancamentoModal({ inicial, contexto = "todos", onFechar, onSalvar, salv
           <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className={lbl}>Descrição do lançamento *</label><input autoFocus value={f.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={contaReceber ? "Ex.: Serviço prestado ou venda faturada" : contaPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"} className={inp} /></div>
+          <div className="sm:col-span-2">
+            <label className={lbl}>Descrição do lançamento *</label>
+            <input
+              autoFocus
+              value={f.descricao}
+              onChange={(e) => set("descricao", e.target.value)}
+              placeholder={contextoReceber ? "Ex.: Serviço prestado ou venda faturada" : contextoPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"}
+              className={inp}
+            />
+          </div>
           <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div><label className={lbl}>Data do lançamento *</label><input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} /></div>
-          <div><label className={lbl}>Data de vencimento</label><input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} /></div>
+          <div>
+            <label className={lbl}>Data do lançamento *</label>
+            <input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
+          </div>
+          <div>
+            <label className={lbl}>Data de vencimento</label>
+            <input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
+          </div>
           <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
           <div className="sm:col-span-2">
             <label className={lbl}>Categoria</label>
-            <input value={f.categoria} onChange={(e) => set("categoria", e.target.value)} placeholder={ehReceita ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"} className={inp} />
+            <input
+              value={f.categoria}
+              onChange={(e) => set("categoria", e.target.value)}
+              placeholder={ehEntrada ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"}
+              className={inp}
+            />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {catsSugeridas.map((cat) => (
-                <FilterChip key={cat} size="sm" selected={f.categoria === cat} label={cat} onClick={() => set("categoria", cat)} />
+                <FilterChip
+                  key={cat}
+                  size="sm"
+                  selected={f.categoria === cat}
+                  label={cat}
+                  onClick={() => set("categoria", cat)}
+                />
               ))}
             </div>
           </div>
-          <div className="sm:col-span-2"><label className={lbl}>{ehReceita ? "Forma de recebimento" : "Forma de pagamento"}</label><input value={f.formaPagamento} onChange={(e) => set("formaPagamento", e.target.value)} placeholder={ehReceita ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"} className={inp} /></div>
+          <div className="sm:col-span-2">
+            <label className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
+            <input
+              value={f.formaPagamento}
+              onChange={(e) => set("formaPagamento", e.target.value)}
+              placeholder={ehEntrada ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"}
+              className={inp}
+            />
+          </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contaReceber || contaPagar ? "Salvar conta" : "Salvar lançamento")}</button>
+          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</button>
         </div>
       </div>
     </div>
@@ -5685,8 +3996,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const [msg, setMsg] = useState(null);
   const [filtroTipo, setFiltroTipo] = useState(modo === "receber" ? "receita" : modo === "pagar" ? "despesa" : "todos");
   const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : "pendente");
-  const [busca, setBusca] = useState("");
-  const [modal, setModal] = useState(null);
+  const [termoBusca, setTermoBusca] = useState("");
+  const [modalAberto, setModalAberto] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mostrarVendas, setMostrarVendas] = useState(false);
 
@@ -5702,7 +4013,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     try {
       if (form.id) { const up = await atualizarLancamento(form.id, form); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento atualizado."); }
       else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", "Lançamento adicionado."); }
-      setModal(null);
+      setModalAberto(null);
     } catch { flash("error", "Não foi possível salvar. Verifique se a migration 063 foi aplicada no Supabase."); }
     setSalvando(false);
   }
@@ -5742,7 +4053,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
-  const q = busca.trim().toLowerCase();
+  const q = termoBusca.trim().toLowerCase();
   const base = mostrarVendas ? [...autoRows, ...lista] : lista;
   const filtrada = base.filter((l) => {
     const okTipo = filtroTipo === "todos" || l.tipo === filtroTipo;
@@ -5771,9 +4082,11 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   ];
 
   return (
-    <main className="space-y-5">
+    <main
+      className="space-y-5"
+    >
       <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
-        acao={<PrimeButton onClick={() => setModal(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
+        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
 
       {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
 
@@ -5787,18 +4100,39 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2"
+        >
           {[["todos", "Todos"], ["receita", "Receitas"], ["despesa", "Despesas"]].map(([id, l]) => (
-            <FilterChip key={id} size="sm" selected={filtroTipo === id} label={l} onClick={() => setFiltroTipo(id)} />
+            <FilterChip
+              key={id}
+              size="sm"
+              selected={filtroTipo === id}
+              label={l}
+              onClick={() => setFiltroTipo(id)}
+            />
           ))}
           <span className="mx-1 h-6 w-px self-center bg-[var(--pp-border)]" />
           {[["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]].map(([id, l]) => (
-            <FilterChip key={id} size="sm" selected={filtroStatus === id} label={l} onClick={() => setFiltroStatus(id)} />
+            <FilterChip
+              key={id}
+              size="sm"
+              selected={filtroStatus === id}
+              label={l}
+              onClick={() => setFiltroStatus(id)}
+            />
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <FilterChip selected={mostrarVendas} label={mostrarVendas ? "Vendas: on" : "Vendas: off"} onClick={() => setMostrarVendas((v) => !v)} tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
+        <div
+          className="flex flex-wrap gap-2"
+        >
+          <FilterChip
+            selected={mostrarVendas}
+            label={mostrarVendas ? "Vendas: on" : "Vendas: off"}
+            onClick={() => setMostrarVendas((v) => !v)}
+            tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
+          />
+          <input value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
           <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
         </div>
       </div>
@@ -5807,7 +4141,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         {carregando ? (
           <p className="py-14 text-center text-sm text-[var(--pp-text-muted)]">Carregando lançamentos…</p>
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModal(novoVazio())}>+ Novo lançamento</PrimeButton>} />
+          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}>+ Novo lançamento</PrimeButton>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
@@ -5829,7 +4163,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
                         <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">nota fiscal</span>
                       ) : (<>
                         {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">Baixar</button>}
-                        <button onClick={() => setModal({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
+                        <button onClick={() => setModalAberto({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
                         <button onClick={() => remover(l)} className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2.5 py-1 text-[11px] font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>
                       </>)}
                     </td>
@@ -5864,7 +4198,15 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         </div>
       )}
 
-      {modal && <LancamentoModal inicial={modal} contexto={modo} salvando={salvando} onFechar={() => setModal(null)} onSalvar={salvar} />}
+      {modalAberto && (
+        <LancamentoModal
+          inicial={modalAberto}
+          contexto={modo}
+          salvando={salvando}
+          onFechar={() => setModalAberto(null)}
+          onSalvar={salvar}
+        />
+      )}
     </main>
   );
 }
@@ -5898,7 +4240,14 @@ const IDENTIFICACAO_PDV_CONVENIO = [
   { id: "cpf_pin", label: "CPF + PIN do cliente" },
 ];
 const VAZIO_EMPRESA_CONVENIO = {
-  razaoSocial: "", nomeFantasia: "", documentoTipo: "cnpj", cnpj: "", cpf: "", ie: "", contatoNome: "", contatoTelefone: "",
+  razaoSocial: "",
+  nomeFantasia: "",
+  documentoTipo: "cnpj",
+  cnpj: "",
+  cpf: "",
+  ie: "",
+  contatoNome: "",
+  contatoTelefone: "",
   condicaoVencimento: "dia_fixo", diaFechamento: 10, prazoDias: 30, limiteCredito: "", ativo: true,
   endereco: null, // { CEP, xLgr, nro, xCpl, xBairro, xMun, UF, cMun, fone } — mesmo formato do destinatário da NF-e
   emailNfe: "", naturezaCfopPadrao: "", limiteClientePadrao: "", formaCobranca: "boleto",
@@ -5922,8 +4271,9 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
   const lbl = CAMPO_LABEL_CLS;
   const secao = "mb-3 text-[12px] font-semibold uppercase tracking-widest text-[#012E46]";
   const pessoaFisica = f.documentoTipo === "cpf";
-  const valido = f.razaoSocial.trim().length > 0
-    && (pessoaFisica ? String(f.cpf || "").replace(/\D/g, "").length === 11 : String(f.cnpj || "").replace(/\D/g, "").length >= 11);
+  const qtdDigitosCpf = String(f.cpf || "").replace(/\D/g, "").length;
+  const qtdDigitosCnpj = String(f.cnpj || "").replace(/\D/g, "").length;
+  const valido = f.razaoSocial.trim().length > 0 && (pessoaFisica ? qtdDigitosCpf === 11 : qtdDigitosCnpj >= 11);
   const enderecoResumo = [f.endereco?.xLgr && `${f.endereco.xLgr}${f.endereco.nro ? `, ${f.endereco.nro}` : ""}`, f.endereco?.xBairro, f.endereco?.xMun && f.endereco?.UF ? `${f.endereco.xMun}/${f.endereco.UF}` : f.endereco?.xMun, f.endereco?.CEP]
     .filter(Boolean).join(" · ");
   const convenioDesde = f.criadoEm ? new Date(f.criadoEm).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" }) : null;
@@ -5957,12 +4307,18 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
     <>
       {!f.id && (
         <div className="mb-4 flex items-center gap-1.5">
-          <button type="button" onClick={() => set("documentoTipo", "cnpj")}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+          <button
+            type="button"
+            onClick={() => set("documentoTipo", "cnpj")}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${!pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}
+          >
             CNPJ
           </button>
-          <button type="button" onClick={() => set("documentoTipo", "cpf")}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>
+          <button
+            type="button"
+            onClick={() => set("documentoTipo", "cpf")}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${pessoaFisica ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}
+          >
             CPF
           </button>
         </div>
@@ -5978,9 +4334,19 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
             <label className={lbl}>CNPJ *</label>
             <div className="flex gap-2">
               <div className="flex-1">
-                <CampoDocumentoFiscal value={f.cnpj} onChange={(v) => set("cnpj", v)} placeholder="00.000.000/0000-00" className={`${CAMPO_INPUT_CLS} w-full`} />
+                <CampoDocumentoFiscal
+                  value={f.cnpj}
+                  onChange={(v) => set("cnpj", v)}
+                  placeholder="00.000.000/0000-00"
+                  className={`${CAMPO_INPUT_CLS} w-full`}
+                />
               </div>
-              <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando} className="h-11 shrink-0 self-start whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
+              <button
+                type="button"
+                onClick={buscarCnpjDados}
+                disabled={cnpjEstado.buscando}
+                className="h-11 shrink-0 self-start whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60"
+              >
                 {cnpjEstado.buscando ? "Buscando…" : "Buscar"}
               </button>
             </div>
@@ -5989,7 +4355,12 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
           </div>
         )}
         <div><label className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Transportadora Rota Sul Ltda"} className={inp} /></div>
-        {!pessoaFisica && <div><label className={lbl}>Inscrição estadual</label><input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} /></div>}
+        {!pessoaFisica && (
+          <div>
+            <label className={lbl}>Inscrição estadual</label>
+            <input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} />
+          </div>
+        )}
         <div className={pessoaFisica ? "sm:col-span-2" : ""}>
           <label className={lbl}>Endereço completo</label>
           {enderecoAberto ? (
@@ -6032,7 +4403,9 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
         </div>
         <div>
           <label className={lbl}>Vencimento</label>
-          <div className="flex gap-2">
+          <div
+            className="flex gap-2"
+          >
             <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={CAMPO_SELECT_CLS}>
               {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
@@ -8257,231 +6630,6 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   );
 }
 
-// Itens de navegação do menu administrativo — compartilhado entre a sidebar
-// fixa (desktop) e o drawer mobile, para não duplicar a navegação em dois
-// componentes (rótulos, ícones e regra de bloqueio por plano ficam num só lugar).
-// ════════════════════════════════════════════════════════════
-//  Design System do Sidebar administrativo — componentes oficiais.
-//  Todo menu lateral do Pedido Prime deve usar exclusivamente estes
-//  componentes (SidebarHeader, CompanySelector, SidebarSection,
-//  SidebarItem, SidebarFooter — este reúne usuário logado + Sair).
-//  Nenhum CSS próprio
-//  fora daqui — tokens de cor centralizados nestes componentes.
-// ════════════════════════════════════════════════════════════
-
-// Cabeçalho: marca + subtítulo de contexto. `onClose` (opcional) mostra o
-// botão de fechar — usado só no drawer mobile.
-function SidebarHeader({ subtitulo, onClose, onRecolher }) {
-  return (
-    <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-      <LogoPP size={34} />
-      <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
-        <p className="text-[12px] text-white/70 truncate">{subtitulo}</p>
-      </div>
-      {onRecolher && (
-        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80">
-          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-      {onClose && (
-        <button onClick={onClose} aria-label="Fechar menu"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]">✕</button>
-      )}
-    </div>
-  );
-}
-
-// Item de navegação — ÚNICO componente oficial para itens de menu lateral.
-// Menu monocromático em AZUL PETRÓLEO: sobre o fundo profundo (--pp-nav), o
-// estado ativo "acende" no petróleo CLARO (--pp-nav-accent), tom sobre tom.
-// Estados: normal (fundo transparente, texto e ícone brancos a 75%); hover (fundo
-// petróleo claro suave a 10% + rótulo branco); selecionado (fundo a 16% + borda
-// esquerda de 3px em petróleo claro + ícone e rótulo em petróleo claro, peso 700).
-// O petróleo claro passa AA (cerca de 5:1) no fundo profundo.
-const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
-  return (
-    <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined}
-      {...(ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {})}
-      className={cxSidebar(
-        "group relative flex min-h-[38px] w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-[14px] tracking-[0.01em] transition-all duration-200 ease-out",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80",
-        selected
-          ? "border-l-white/80 bg-white/[0.11] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-          : "border-l-transparent font-medium text-white/75 hover:bg-white/[0.06] hover:text-white"
-      )}>
-      <span className={cxSidebar("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
-      <span className={cxSidebar("min-w-0 text-left leading-5", blocked && "opacity-50")}>{label}</span>
-      {!blocked && badge > 0 && (
-        <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white ${badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={badgeTipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`}>
-          {badge > 99 ? "99+" : badge}
-        </span>
-      )}
-      {blocked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0 text-white/45" aria-label="Disponível em outro plano" />}
-    </button>
-  );
-});
-// Subitem do submenu lateral (usado hoje apenas por "Relatórios" — Microgate
-// 04): recuado, tipografia levemente secundária, reaproveita o padrão visual
-// (cores/hover/focus) do SidebarItem em escala menor.
-const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onClick }) {
-  return (
-    <button onClick={onClick} aria-current={selected ? "page" : undefined}
-      className={cxSidebar(
-        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[14px] tracking-[0.01em] transition-all duration-150 ease-out",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80",
-        selected
-          ? "bg-white/[0.14] font-semibold text-white"
-          : "font-medium text-white/60 hover:bg-white/[0.06] hover:text-white/90"
-      )}>
-      <span className="min-w-0 leading-5">{label}</span>
-    </button>
-  );
-});
-const cxSidebar = (...c) => c.filter(Boolean).join(" ");
-
-// Grupo do menu (Visão Geral, Operação…): sempre aberto, sem seta. O nome do
-// grupo é um título em negrito, com respiro acima — os grupos ficam separados
-// pelo espaço, não por caixas.
-function SidebarSection({ titulo, children }) {
-  const id = React.useId();
-  return (
-    <section aria-labelledby={id} className="pt-5 first:pt-1">
-      <h3 id={id} className="mb-1.5 px-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white">{titulo}</h3>
-      <div className="space-y-1">{children}</div>
-    </section>
-  );
-}
-
-// Usuário no topo: nome visível e, ao tocar, os dados da conta e a saída.
-function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
-  const nome = currentUser?.name || "Usuário";
-  const papel = isSuperAdmin ? "Administrador geral" : (currentUser?.role || "Usuário");
-  const versao = (typeof __APP_VERSION__ !== "undefined") ? __APP_VERSION__ : "local";
-  const [aberto, setAberto] = useState(false);
-  const raizRef = useRef(null);
-  const botaoRef = useRef(null);
-  useEffect(() => {
-    if (!aberto) return undefined;
-    const fora = (e) => { if (!raizRef.current?.contains(e.target)) setAberto(false); };
-    const tecla = (e) => { if (e.key === "Escape") { setAberto(false); botaoRef.current?.focus(); } };
-    document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); };
-  }, [aberto]);
-  return (
-    <div ref={raizRef} className="relative min-w-0 font-[inherit]">
-      <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} data-testid="menu-usuario"
-        className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#E1E7EB] bg-white py-1 pl-3 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
-        <span className="min-w-0">
-          <span className="block max-w-[10rem] truncate text-[14px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
-          <span className="hidden max-w-56 truncate text-[12px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
-        </span>
-        <ChevronDown className={cxSidebar("h-4 w-4 shrink-0 text-[#667085] transition-transform duration-200", aberto && "rotate-180")} aria-hidden="true" />
-      </button>
-      {aberto && (
-        <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#E1E7EB] bg-white shadow-[0_18px_40px_-12px_rgba(1,46,70,0.28)]">
-          <div className="border-b border-[#EEF2F4] p-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#012E46]">{nome}</p>
-              {currentUser?.email && <p className="truncate text-xs text-[#667085]">{currentUser.email}</p>}
-              <p className="truncate text-xs text-[#667085]">{papel}{lojaInfo?.nome ? ` · ${lojaInfo.nome}` : ""}</p>
-            </div>
-          </div>
-          <div className="p-1.5">
-            <button type="button" role="menuitem" onClick={() => { setAberto(false); onSair(); }}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-[#C81E4A] transition-colors hover:bg-[#FDF2F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C81E4A]">
-              <LogOut className="h-4 w-4" aria-hidden="true" /> Sair do sistema
-            </button>
-          </div>
-          <p className="border-t border-[#EEF2F4] px-3 py-2 text-[12px] text-[#667085]" data-testid="versao-sistema">Versão {versao}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Menu de navegação — monta as seções a partir de SidebarSection + SidebarItem
-// (nenhum outro componente deve renderizar itens de menu fora deste par).
-function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, vendePorPeso = false }) {
-  const grupos = menuComConfiguracoesAgrupadas(menu);
-  return (
-    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
-      {grupos.map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo}>
-          {g.itens.map((it) => {
-            const sel = ativo === it.id || !!it.tambem?.includes(ativo);
-            const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes });
-            const ehRelatorios = it.id === "relatorios";
-            const expandido = ehRelatorios && sel;
-            return (
-              <React.Fragment key={it.id}>
-                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0} badgeTipo={it.badgeTipo}
-                  title={bloq ? "Não liberado para a empresa" : (it.id === "operacaomobile" ? "Abre a Central Operacional (tela cheia)" : (it.id === ADMIN_COZINHA_NAV.id ? "Abre o painel da Cozinha" : undefined))}
-                  ariaExpanded={ehRelatorios ? expandido : undefined}
-                  onClick={() => {
-                    if (it.id === "operacaomobile") {
-                      abrirOperacaoMobile();
-                    } else if (it.id === ADMIN_COZINHA_NAV.id) {
-                      irParaCozinha?.();
-                    } else setAdminSection(it.id);
-                    onNavigate?.();
-                  }} />
-                {expandido && (
-                  <div className="ml-[18px] mt-0.5 space-y-0.5 border-l border-white/10 pl-2.5" aria-label="Subseções de Relatórios">
-                    {RELATORIOS_SUBMENU_ITENS.filter((sub) => relatorioVisivelNaLoja(sub.id, { vendePorPeso })).map((sub) => (
-                      <SidebarSubItem key={sub.id} label={sub.label} selected={relatorioSub === sub.id}
-                        onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }} />
-                    ))}
-                  </div>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </SidebarSection>
-      ))}
-    </nav>
-  );
-}
-
-// Drawer de navegação mobile — substitui o menu fixo por um painel deslizante
-// com foco preso dentro dele (Tab/Shift+Tab não escapam), Esc fecha, clique no
-// backdrop fecha, e o foco retorna ao botão que abriu ao fechar.
-function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo }) {
-  useScrollLock(open);
-  const panelRef = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const painel = panelRef.current;
-    const foco = painel?.querySelector("button, a, input, select, [tabindex]:not([tabindex='-1'])");
-    foco?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); onClose(); return; }
-      if (e.key !== "Tab" || !painel) return;
-      const focáveis = painel.querySelectorAll("button, a, input, select, [tabindex]:not([tabindex='-1'])");
-      if (focáveis.length === 0) return;
-      const primeiro = focáveis[0], ultimo = focáveis[focáveis.length - 1];
-      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
-      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      triggerRef?.current?.focus(); // restaura o foco ao botão que abriu o drawer
-    };
-  }, [open]);
-  if (!open) return null;
-  return (
-    <div id="drawer-admin-mobile" className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label={titulo || "Menu de navegação"}>
-      <div className="absolute inset-0 bg-black/50 animate-[pp-fade-in_220ms_ease-out_both]" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)] shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, removerMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
   // Valor realmente cobrado em cada pedido (migration 221); em aberto, a taxa atual da empresa em foco.
   const { parametros: parametrosCobranca, doServidor: temParametros } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
@@ -8493,120 +6641,8 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
   const planoCtx = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
-  // Menu reorganizado por contexto (SaaS premium) — mesmos ids e permissões de antes
-  const menu = [
-    { grupo: "Visão Geral", itens: [
-      { id: "dashboard", icon: <IconDashboard />, label: "Dashboard" },
-      { id: "copiloto", icon: <Bot className="h-4 w-4" />, label: "Copiloto IA" },
-      { id: "relatorios", icon: <IconRelatorios />, label: "Relatórios" },
-    ]},
-    // WhatsApp da loja: atendimento (com contador de não lidas) e configurações, num grupo próprio.
-    { grupo: "WhatsApp", itens: [
-      { id: "whatsapp", icon: <MessageCircle className="h-4 w-4" />, label: "Atendimento", badge: naoLidasWhatsapp },
-      { id: "whatsapp-crm", icon: <Users className="h-4 w-4" />, label: "CRM", badge: foraDaMetaWhatsapp, badgeTipo: "espera" },
-      // Captação ativa só existe no banco de homologação (migrations 319/321/330, "Escopo-release: hml"):
-      // no domínio de produção não aparece. Tirar esta condição quando as tabelas forem para o PROD.
-      ...(!ehDominioProducao() && isSuperAdmin ? [{ id: "whatsapp-captacao", icon: <Users className="h-4 w-4" />, label: "Captação ativa" }] : []),
-      // Agente de vendas (migration 334, "Escopo-release: hml"): mesma regra da captação.
-      ...(!ehDominioProducao() && isSuperAdmin ? [{ id: "whatsapp-agente", icon: <Bot className="h-4 w-4" />, label: "Agente de vendas" }] : []),
-      { id: "whatsapp-config", icon: <SlidersHorizontal className="h-4 w-4" />, label: "Configurações" },
-    ]},
-    { grupo: "Operação", itens: [
-      { id: "mesas", icon: <IconMesas />, label: "Mesas" },
-      { id: "comandas-gestao", icon: <IconQr />, label: "Comandas" },
-      { id: "comandas", icon: <IconQr />, label: "QR Code" },
-      { id: "chamados", icon: <IconMesas />, label: "Chamados" },
-      { id: ADMIN_COZINHA_NAV.id, icon: <IconCozinha />, label: ADMIN_COZINHA_NAV.label },
-      { id: "setores", icon: <IconCategorias />, label: "Setores de Produtos" },
-      itemDoMenu("setor-impressoras", <IconImpressora />, "Setor Impressoras"),
-      itemDoMenu("impressoes", <IconImpressora />, "Impressões Setores"),
-      // "Operação Mobile" e "Acessos Operacionais" saíram do menu (duplicavam o PDV e
-      // ficaram sem uso). As rotas continuam: /operacional segue sendo o app do
-      // celular (garçom, entregador, op_managed) e os acessos op_* não mudam.
-    ]},
-    // Telas externas (PDV, Painel, Tablet, app do celular, cardápio do cliente): só para o
-    // administrador / super admin, para validar a operação sem trocar de usuário.
-    ...(ehAdministrador(currentUser) ? [{ grupo: "Telas do sistema", itens: ATALHOS_TELAS_EXTERNAS.map((a) => ({
-      id: a.id, label: a.label,
-      icon: a.id === "tela-pdv" ? <CreditCard className="h-4 w-4" /> : a.id === "tela-painel" ? <IconeTv className="h-4 w-4" />
-        : a.id === "tela-tablet" ? <IconeTablet className="h-4 w-4" /> : a.id === "tela-celular" ? <Smartphone className="h-4 w-4" /> : <Globe className="h-4 w-4" />,
-    })) }] : []),
-    { grupo: "Gestão", itens: [
-      { id: "products", icon: <IconProdutos />, label: "Produtos" },
-      { id: "categorias", icon: <IconCategorias />, label: "Categorias" },
-      { id: "promocoes", icon: <IconPromocao />, label: "Promoções" },
-      itemDoMenu("cupons", <IconPromocao />, "Cupons"),
-      { id: "crm", icon: <IconCrm />, label: "Clientes / CRM" },
-      { id: "fidelidade", icon: <IconLicencas />, label: "Fidelidade" },
-      { id: "cardapioqr", icon: <IconQr />, label: "Cardápio QR" },
-      { id: "cardapioext", icon: <IconCardapio />, label: "Cardápio Externo" },
-      { id: "entregadores", icon: <Bike className="h-4 w-4" />, label: "Entregadores" },
-      // iFood ainda não foi liberado em produção (migration 345 é só de HML).
-      ...(!ehDominioProducao() ? [{ id: "ifood", icon: <ShoppingBag className="h-4 w-4" />, label: "iFood" }] : []),
-    ]},
-    // Grupo Fiscal (etapa 1): reúne as telas fiscais da loja que antes ficavam soltas em Gestão.
-    // Mesmos ids e permissões de antes — só mudou o agrupamento e o rótulo de "fiscal".
-    { grupo: "Fiscal", itens: [
-      { id: "painel-fiscal", icon: <CheckCircle2 className="h-4 w-4" />, label: "Painel Fiscal" },
-      { id: "monitor-sefaz", icon: <Activity className="h-4 w-4" />, label: "Monitor SEFAZ" },
-      { id: "notas-fiscais", icon: <ClipboardList className="h-4 w-4" />, label: "Notas Emitidas" },
-      { id: "vendas-sem-nota", icon: <Receipt className="h-4 w-4" />, label: "Venda Balcão" },
-      { id: "cancelamento-nfce", icon: <SearchX className="h-4 w-4" />, label: "Cancelar NFC-e" },
-      { id: "cancelamento-nfe", icon: <SearchX className="h-4 w-4" />, label: "Cancelar NF-e" },
-      { id: "xmls-fiscais", icon: <Download className="h-4 w-4" />, label: "XMLs fiscais" },
-      { id: "dados-fiscais-empresa", icon: <Store className="h-4 w-4" />, label: "Dados da Empresa" },
-      { id: "emissao-fiscal", icon: <LockKeyhole className="h-4 w-4" />, label: "Emissão" },
-      { id: "config-fiscal", icon: <Receipt className="h-4 w-4" />, label: "Tributação" },
-      { id: "tributos-ibpt", icon: <TrendingUp className="h-4 w-4" />, label: "Tributos (IBPT)" },
-      { id: "testes-fiscais", icon: <Hourglass className="h-4 w-4" />, label: "Testes (homologação)" },
-      { id: "fiscal", icon: <Landmark className="h-4 w-4" />, label: "Cadastros Fiscais" },
-      { id: "como-funciona-fiscal", icon: <CircleHelp className="h-4 w-4" />, label: "Como funciona" },
-    ]},
-    { grupo: "Financeiro", itens: [
-      { id: "financeiro", icon: <IconPagamento />, label: "Visão Financeira" },
-      { id: "lancamentos", icon: <IconPagamento />, label: "Lançamentos" },
-      { id: "contas-receber", icon: <IconPagamento />, label: "Contas a Receber" },
-      { id: "contas-pagar", icon: <IconPagamento />, label: "Contas a Pagar" },
-      { id: "convenio", icon: <IconPagamento />, label: "Convênio" },
-      { id: "caixa", icon: <IconPagamento />, label: "Fechamento de Caixa" },
-      { id: "pagamento", icon: <IconPagamento />, label: "Formas de Pagamento" },
-      { id: "fiscal-caixa", icon: <IconPagamento />, label: "Fiscal de Caixa" },
-    ]},
-    { grupo: "Administração", itens: [
-      { id: "config", icon: <IconConfig />, label: "Configurações" },
-      { id: "plano", icon: <IconLicencas />, label: "Meu Plano" },
-      // Empresa: super admin gerencia todas (grupo Plataforma); usuário comum vê a sua
-      ...(!isSuperAdmin ? [
-        { id: "minhaempresa", icon: <IconEmpresa />, label: "Minha Empresa" },
-        { id: "versoes", icon: <IconVersoes />, label: "Controle de Versões" },
-      ] : []),
-    ]},
-    ...(isSuperAdmin ? [
-      { grupo: "Acessos", itens: [
-        { id: "users", icon: <IconUsuarios />, label: "Usuários" },
-        { id: "cargos", icon: <IconCargos />, label: "Cargos / Perfis" },
-        { id: "access", icon: <IconPermissoes />, label: "Permissões" },
-        { id: "link", icon: <IconLink />, label: "Usuário x Acesso" },
-        // Controle de Acessos: só o administrador geral do projeto vê
-        itemDoMenu("controle-acessos", <IconPermissoes />, "Controle de Acessos"),
-        { id: "audiencia-landing", icon: <IconDashboard />, label: "Audiência da Landing" },
-        { id: "auditoria", icon: <IconPermissoes />, label: "Auditoria" },
-      ]},
-      { grupo: "Plataforma", itens: [
-        { id: "lojas", icon: <IconEmpresas />, label: "Empresas" },
-        { id: "central-fiscal", icon: <Landmark className="h-4 w-4" />, label: "Central Fiscal" },
-        { id: "licencas", icon: <IconLicencas />, label: "Licenças de Uso" },
-        { id: "versoes", icon: <IconVersoes />, label: "Controle de Versões" },
-        // Publicar só faz sentido a partir do site de HML — no próprio domínio
-        // de produção o item nem aparece (ver ehDominioProducao).
-        ...(ehDominioProducao() ? [] : [{ id: "atualizar-producao", icon: <Rocket className="h-4 w-4" />, label: "Atualizar Produção" }]),
-        { id: "monitoramento-banco", icon: <Database className="h-4 w-4" />, label: "Monitoramento do Banco" },
-        { id: "integracoes", icon: <Plug className="h-4 w-4" />, label: "Integrações" },
-      ]},
-      // O antigo grupo "Versões & Atualizações" (Controle de Atualização) foi
-      // removido: tudo fica em Plataforma → Atualizar Produção.
-    ] : []),
-  ];
+  // Menu por contexto: grupos, ícones e o que cada perfil enxerga ficam em app/menuDoAdmin.jsx.
+  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser });
   // "kitchen" é aba operacional (/admin/cozinha), não seção interna do AdminView.
   const itensValidos = menu.flatMap((g) => g.itens).map((i) => i.id).filter((id) => id !== ADMIN_COZINHA_NAV.id);
   const ativo = itensValidos.includes(adminSection) ? adminSection : "dashboard";
@@ -8691,7 +6727,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
 
       {/* ── Menu lateral esquerdo (fixo) — hierarquia oficial: Logo → Usuário
           → Empresa → Menu (protagonista) → Rodapé → Sair ── */}
-      <aside className={cxSidebar("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", prefMenu.recolhido ? "w-[72px]" : "w-64")}
+      <aside className={juntarClasses("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", prefMenu.recolhido ? "w-[72px]" : "w-64")}
         data-recolhido={prefMenu.recolhido ? "true" : "false"}>
         {prefMenu.recolhido ? (
           <SidebarTrilho menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
@@ -8707,7 +6743,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               </div>
             )}
             {buscaRapida()}
-            <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
+            <SidebarNavItems subitensRelatorios={RELATORIOS_SUBMENU_ITENS} menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
               assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes} irParaCozinha={irParaCozinha}
               relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
           </>
@@ -8725,7 +6761,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           </div>
         )}
         {buscaRapida(() => { setCmdOpen(true); setMenuMobileAberto(false); })}
-        <SidebarNavItems menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
+        <SidebarNavItems subitensRelatorios={RELATORIOS_SUBMENU_ITENS} menu={menu} ativo={ativo} setAdminSection={navegarAdmin} canAccessModule={canAccessModule}
           assinaturaAtual={assinaturaAtual} planoAtual={planoAtual} planoModulos={planoModulos} isSuperAdmin={isSuperAdmin} liberacoes={liberacoes}
           onNavigate={() => setMenuMobileAberto(false)} irParaCozinha={irParaCozinha}
           relatorioSub={relatorioSub} onRelatorioSubChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />
@@ -9218,322 +7254,6 @@ class SecaoErrorBoundary extends React.Component {
     }
     return this.props.children;
   }
-}
-
-// Cor de texto legível SOBRE um fundo colorido: claro (branco) em fundos
-// escuros, grafite escuro em fundos claros — decidido pela luminância perceptual
-// (YIQ). Usado em rótulos que ficam DENTRO de segmentos/barras coloridas (fundo
-// via style inline), onde o remap global .text-white→grafite não se aplica.
-function corTextoContraste(hex) {
-  const h = String(hex || "").replace("#", "");
-  if (h.length < 6) return "#FFFFFF";
-  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000; // 0 (escuro) … 255 (claro)
-  return yiq >= 150 ? "#2D3436" : "#FFFFFF";
-}
-
-// Painel de insights — ícone + cor semântica (só azul/verde/laranja/violeta/
-// vermelho — vermelho reservado ao caso realmente crítico: estoque zerado).
-const INSIGHT_TONS_VENDAS = {
-  success: { Icone: TrendingUp, bg: "bg-[#2F9E52]/10 text-[#1F7A3D]" },
-  warning: { Icone: AlertTriangle, bg: "bg-[#F38525]/10 text-[var(--pp-laranja)]" },
-  info:    { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
-  violet:  { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
-  danger:  { Icone: AlertTriangle, bg: "bg-[#C81E4A]/10 text-[#C81E4A]" },
-};
-function InsightCardVendas({ tom = "info", titulo, texto, acaoLabel, onAcao }) {
-  const t = INSIGHT_TONS_VENDAS[tom] || INSIGHT_TONS_VENDAS.info;
-  return (
-    <div className="flex h-full items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(13,27,42,0.04)]">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${t.bg}`} aria-hidden="true"><t.Icone className="h-4 w-4" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[var(--pp-text)]">{texto}</p>
-        {acaoLabel && onAcao && (
-          <button onClick={onAcao} className="mt-1.5 text-[11px] font-semibold text-[#012E46] transition hover:text-[#012E46]">{acaoLabel} →</button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Relatório de estoque (derivado das vendas do período) ────
-const ORDEM_ESTOQUE = [
-  ["nome", "Produto"], ["categoria", "Categoria"], ["vendido", "Vendido"], ["posterior", "Atual"], ["minimo", "Mínimo"],
-  ["cobertura", "Cobertura"], ["giro", "Giro"], ["custoUnit", "Custo un."], ["valorEstoque", "Valor"], ["status", "Situação"],
-];
-const COR_SITUACAO_ESTOQUE = { critico: "#C81E4A", atencao: "#F38525", excesso: "#5591B0", semMovimento: "#9CA3AF", normal: "#2F9E52", semControle: "#D0D5DD" };
-const CAMPO_FILTRO = "pdv-toque min-h-[40px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46]";
-const ROTULO_FILTRO = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-
-function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fim, lojaInfo, irParaProdutos }) {
-  const [busca, setBusca] = useState("");
-  const [ordenacao, setOrdenacao] = useState({ campo: "vendido", dir: "desc" });
-  const [fCategoria, setFCategoria] = useState("todas");
-  const [fStatus, setFStatus] = useState("todos");
-  const [fMin, setFMin] = useState("");
-  const [fMax, setFMax] = useState("");
-  const [somenteCriticos, setSomenteCriticos] = useState(false);
-  const [mostrarFiltros, setMostrarFiltros] = useState(false);
-  const [detalhe, setDetalhe] = useState(null);
-  const [pagina, setPagina] = useState(1);
-  const POR_PAGINA = 10;
-
-  const pagos = filtrados.filter(ehPago);
-  const vendidoPor = (lista) => lista.reduce((m, o) => { o.items.forEach((it) => { m[it.name] = (m[it.name] || 0) + it.quantity; }); return m; }, {});
-  const vendido = vendidoPor(pagos);
-  const vendidoAntes = vendidoPor(pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)).filter(ehPago));
-  const temAnterior = Object.keys(vendidoAntes).length > 0;
-
-  // Dias do período: em "Tudo", contados a partir da primeira venda.
-  const [inicio, termino] = intervaloPeriodo(periodo, ini, fim);
-  const primeiraVenda = pagos.reduce((m, o) => (o.createdAtISO ? Math.min(m, new Date(o.createdAtISO).getTime()) : m), Date.now());
-  const dias = Math.max(1, Math.ceil((Math.min(termino.getTime(), Date.now()) - (inicio.getTime() > 0 ? inicio.getTime() : primeiraVenda)) / 864e5));
-
-  const mapaProd = mapaDeProdutos(products);
-  const linhas = products.filter((p) => p.active !== false).map((p) => {
-    const controla = p.controlaEstoque === true;
-    const posterior = Number(p.estoque) || 0;
-    const minimo = Number(p.estoqueMinimo) || 0;
-    const saida = vendido[p.name] || 0;
-    const custoUnit = mapaProd.get(p.name)?.custo ?? null;
-    const anterior = controla ? posterior + saida : null;
-    const estoqueMedio = controla ? (anterior + posterior) / 2 : 0;
-    return {
-      nome: p.name, categoria: p.category || "Outros", controla, posterior, minimo, vendido: saida, anterior, custoUnit,
-      valorEstoque: controla && custoUnit != null ? Math.max(0, posterior) * custoUnit : null,
-      cobertura: controla && saida > 0 ? Math.max(0, posterior) / (saida / dias) : null,
-      giro: controla && estoqueMedio > 0 ? saida / estoqueMedio : null,
-      mediaDia: saida / dias,
-      status: situacaoEstoque({ controla, estoque: posterior, minimo, vendido: saida, dias }),
-    };
-  });
-  const controladas = linhas.filter((l) => l.controla);
-  const custoDe = (mapaVendas) => Object.entries(mapaVendas).reduce((s, [nome, qtd]) => s + qtd * (mapaProd.get(nome)?.custo ?? 0), 0);
-  const temCusto = products.some((p) => Number(p.cost) > 0);
-  const cmv = custoDe(vendido);
-  const unidades = controladas.reduce((s, l) => s + Math.max(0, l.posterior), 0);
-  const valorTotal = controladas.reduce((s, l) => s + (l.valorEstoque || 0), 0);
-  const parado = controladas.filter((l) => l.vendido === 0 && l.valorEstoque > 0).reduce((s, l) => s + l.valorEstoque, 0);
-  const coberturaMediana = mediana(controladas.filter((l) => l.cobertura != null).map((l) => l.cobertura));
-  const estoqueMedioTotal = controladas.reduce((s, l) => s + (l.anterior + Math.max(0, l.posterior)) / 2, 0);
-  const giroGeral = estoqueMedioTotal > 0 ? controladas.reduce((s, l) => s + l.vendido, 0) / estoqueMedioTotal : null;
-  const semCusto = linhas.filter((l) => l.custoUnit == null).length;
-
-  const menorCobertura = controladas.filter((l) => l.cobertura != null).sort((a, b) => a.cobertura - b.cobertura).slice(0, 6);
-  const reposicao = controladas.filter((l) => (l.status === "critico" || l.status === "atencao") && l.minimo > l.posterior)
-    .sort((a, b) => b.mediaDia - a.mediaDia || (b.minimo - b.posterior) - (a.minimo - a.posterior)).slice(0, 8);
-  const imobilizado = controladas.filter((l) => l.valorEstoque > 0).sort((a, b) => b.valorEstoque - a.valorEstoque).slice(0, 6);
-  const demandaDobrou = linhas.filter((l) => (vendidoAntes[l.nome] || 0) > 0 && l.vendido > vendidoAntes[l.nome] * 2);
-
-  const categoriasDisponiveis = Array.from(new Set(linhas.map((l) => l.categoria))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const termo = busca.trim().toLowerCase();
-  const filtradas = linhas.filter((l) => {
-    if (termo && !`${l.nome} ${l.categoria}`.toLowerCase().includes(termo)) return false;
-    if (fCategoria !== "todas" && l.categoria !== fCategoria) return false;
-    if (fStatus !== "todos" && l.status !== fStatus) return false;
-    if (somenteCriticos && l.status !== "critico" && l.status !== "atencao") return false;
-    if (fMin && l.posterior < Number(fMin)) return false;
-    if (fMax && l.posterior > Number(fMax)) return false;
-    return true;
-  });
-  const ordenadas = [...filtradas].sort((x, y) => {
-    const dir = ordenacao.dir === "asc" ? 1 : -1;
-    const campo = ordenacao.campo;
-    if (campo === "nome" || campo === "categoria" || campo === "status") return dir * String(x[campo]).localeCompare(String(y[campo]), "pt-BR");
-    if (x[campo] == null || y[campo] == null) return (x[campo] == null ? 1 : 0) - (y[campo] == null ? 1 : 0);
-    return dir * (x[campo] - y[campo]);
-  });
-  const totalPaginas = Math.max(1, Math.ceil(ordenadas.length / POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const visiveis = ordenadas.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
-  useEffect(() => { setPagina(1); }, [periodo, ini, fim, busca, fCategoria, fStatus, fMin, fMax, somenteCriticos, ordenacao]);
-
-  const ordenarPor = (campo) => setOrdenacao((o) => (o.campo === campo ? { campo, dir: o.dir === "desc" ? "asc" : "desc" } : { campo, dir: "desc" }));
-  const filtrosAtivos = fCategoria !== "todas" || fStatus !== "todos" || !!fMin || !!fMax;
-  const emDias = (v) => (v == null ? "—" : `${Math.round(v).toLocaleString("pt-BR")} dia(s)`);
-  const moedaOu = (v) => (v == null ? "—" : formatCurrency(v));
-
-  function exportarCSV() {
-    baixarCsv(`relatorio-estoque-${periodo}.csv`,
-      ["Produto", "Categoria", "Estoque anterior", "Vendido no período", "Estoque atual", "Estoque mínimo", "Cobertura (dias)", "Custo unitário", "Valor em estoque", "Situação"],
-      ordenadas.map((l) => [l.nome, l.categoria, l.anterior ?? "", l.vendido, l.controla ? l.posterior : "", l.controla ? l.minimo : "", l.cobertura == null ? "" : Math.round(l.cobertura), l.custoUnit ?? "", l.valorEstoque == null ? "" : Number(l.valorEstoque.toFixed(2)), ESTOQUE_STATUS[l.status].label]));
-  }
-  function exportarPDF() {
-    const empresa = escHtml(lojaInfo?.nome || "Restaurante");
-    const linhasHtml = ordenadas.map((l) => `<tr><td>${escHtml(l.nome)}</td><td>${escHtml(l.categoria)}</td><td class="r">${l.anterior ?? "—"}</td><td class="r">${l.vendido}</td><td class="r">${l.controla ? l.posterior : "—"}</td><td class="r">${l.controla ? l.minimo : "—"}</td><td class="r">${moedaOu(l.valorEstoque)}</td><td>${ESTOQUE_STATUS[l.status].label}</td></tr>`).join("");
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Estoque — ${empresa}</title>
-    <style>
-      @page { size: A4; margin: 14mm; }
-      * { box-sizing: border-box; }
-      body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
-      h1 { font-size: 18px; margin-bottom: 4px; }
-      p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 10px; }
-      th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 8px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 6px; }
-      td { padding: 6px 6px; border-bottom: 1px solid #f1f5f9; }
-      td.r, th.r { text-align: right; }
-    </style></head><body>
-      <h1>Relatório de Estoque — ${empresa}</h1>
-      <p class="sub">${ordenadas.length} produto(s) · Valor em estoque ${formatCurrency(valorTotal)}</p>
-      <table><thead><tr><th>Produto</th><th>Categoria</th><th class="r">Anterior</th><th class="r">Vendido</th><th class="r">Atual</th><th class="r">Mínimo</th><th class="r">Valor</th><th>Situação</th></tr></thead>
-      <tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}</script>
-    </body></html>`;
-    const j = window.open("", "_blank", "width=1000,height=1000");
-    if (!j) return;
-    j.document.write(html);
-    j.document.close();
-  }
-
-  return (
-    <div className="space-y-3">
-      <BarraDeAcoes>
-        <BotaoAcao icone={Download} onClick={exportarCSV} disabled={!ordenadas.length}>Exportar CSV</BotaoAcao>
-        <BotaoAcao icone={Printer} onClick={exportarPDF} disabled={!ordenadas.length}>PDF / Imprimir</BotaoAcao>
-        <BotaoAcao icone={AlertTriangle} ativo={somenteCriticos} perigo aria-pressed={somenteCriticos} onClick={() => setSomenteCriticos((v) => !v)}>Somente críticos</BotaoAcao>
-        <BotaoAcao icone={Package} onClick={irParaProdutos}>Cadastro de produtos</BotaoAcao>
-      </BarraDeAcoes>
-
-      <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Unidades em estoque" valor={controladas.length ? unidades.toLocaleString("pt-BR") : "—"} icone={Package}
-          detalhe={`${controladas.length} de ${linhas.length} produto(s) com controle`} />
-        <Indicador rotulo="Valor em estoque" valor={temCusto && controladas.length ? formatCurrency(valorTotal) : "—"} icone={Wallet}
-          detalhe={controladas.length ? "Estoque × custo cadastrado" : "Ligue o controle de estoque no produto"} />
-        <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"} icone={Receipt}
-          variacao={temAnterior ? variacaoPct(cmv, custoDe(vendidoAntes)) : null} comparadoA={rotuloComparacao(periodo)} inverter
-          detalhe={temCusto ? "Unidades vendidas × custo" : "Cadastre o custo dos produtos"} />
-        <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} icone={Clock} detalhe="Mediana, no ritmo do período" />
-        <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`} icone={Repeat}
-          detalhe="Saídas ÷ estoque médio" />
-        <Indicador rotulo="Capital parado" valor={temCusto && controladas.length ? formatCurrency(parado) : "—"} icone={Snowflake} alerta={parado > 0} detalhe="Estoque sem nenhuma venda" />
-      </GradeIndicadores>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Situação do estoque" descricao="Produtos ativos por situação">
-          <Composicao formatar={(v) => `${v} produto(s)`} vazio="Nenhum produto cadastrado."
-            partes={["critico", "atencao", "excesso", "semMovimento", "normal", "semControle"].map((s) => ({
-              rotulo: ESTOQUE_STATUS[s].label,
-              valor: linhas.filter((l) => l.status === s).length,
-              cor: COR_SITUACAO_ESTOQUE[s],
-              detalhe: s === "excesso" ? "Mais de 90 dias de cobertura" : s === "critico" ? "Estoque zerado" : s === "atencao" ? "No mínimo ou abaixo" : null,
-            })).filter((p) => p.valor > 0)} />
-        </Cartao>
-        <Cartao titulo="Reposição sugerida" descricao="Quanto falta para voltar ao mínimo">
-          <Ranking vazio="Nenhum produto abaixo do mínimo." formatar={(v) => v} destacarPrimeiro={false}
-            itens={reposicao.map((l) => ({ chave: l.nome, rotulo: l.nome, valor: l.minimo - l.posterior, texto: `+${l.minimo - l.posterior} un.`, detalhe: `Tem ${l.posterior} · mínimo ${l.minimo} · sai ${l.mediaDia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}/dia` }))} />
-        </Cartao>
-        <Cartao titulo="Menor cobertura" descricao="Dias que o estoque dura no ritmo do período">
-          <Ranking vazio="Sem vendas de produtos com estoque controlado." destacarPrimeiro={false} formatar={(v) => v}
-            maximo={Math.max(1, ...menorCobertura.map((l) => l.cobertura))}
-            itens={menorCobertura.map((l) => ({ chave: l.nome, rotulo: l.nome, valor: l.cobertura, texto: l.cobertura < 1 ? "menos de 1 dia" : emDias(l.cobertura), cor: l.cobertura < 7 ? "#C81E4A" : "#012E46", detalhe: `${l.posterior} un. em estoque` }))} />
-        </Cartao>
-        <Cartao titulo="Maior valor imobilizado" descricao="Onde o dinheiro do estoque está">
-          <Ranking vazio="Sem estoque com custo cadastrado."
-            itens={imobilizado.map((l) => ({ chave: l.nome, rotulo: l.nome, valor: l.valorEstoque, detalhe: `${l.posterior} un. × ${formatCurrency(l.custoUnit)}${l.vendido === 0 ? " · sem venda no período" : ""}` }))} />
-        </Cartao>
-      </div>
-
-      {demandaDobrou.length > 0 && (
-        <p className="rounded-2xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
-          <b className="text-[#012E46]">Saída mais que dobrou</b> em relação a {rotuloComparacao(periodo)}: {demandaDobrou.map((l) => `${l.nome} (${vendidoAntes[l.nome]} → ${l.vendido})`).join(", ")}. Confira se a demanda subiu ou se houve erro de baixa.
-        </p>
-      )}
-
-      <Cartao titulo="Produtos" descricao={`${ordenadas.length} produto(s) · estoque anterior = atual + vendido no período (não considera reposições)`}>
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto ou categoria" aria-label="Buscar produto ou categoria" className={`${CAMPO_FILTRO} min-w-0 flex-1`} />
-          <BotaoAcao icone={SlidersHorizontal} ativo={mostrarFiltros || filtrosAtivos} aria-expanded={mostrarFiltros} onClick={() => setMostrarFiltros((v) => !v)}>Filtros{filtrosAtivos ? " •" : ""}</BotaoAcao>
-        </div>
-        {mostrarFiltros && (
-          <div className="pp-anim-fade mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <div>
-              <label className={ROTULO_FILTRO}>Categoria</label>
-              <DropdownSelect ariaLabel="Categoria" valor={fCategoria} onSelecionar={setFCategoria} className={`${CAMPO_FILTRO} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...categoriasDisponiveis.map((c) => ({ valor: c, rotulo: c }))]} />
-            </div>
-            <div>
-              <label className={ROTULO_FILTRO}>Situação</label>
-              <DropdownSelect ariaLabel="Situação" valor={fStatus} onSelecionar={setFStatus} className={`${CAMPO_FILTRO} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todas" }, ...Object.keys(ESTOQUE_STATUS).map((s) => ({ valor: s, rotulo: ESTOQUE_STATUS[s].label }))]} />
-            </div>
-            <div><label className={ROTULO_FILTRO}>Estoque de</label><input value={fMin} onChange={(e) => setFMin(e.target.value.replace(/[^\d]/g, ""))} placeholder="0" inputMode="numeric" className={CAMPO_FILTRO} /></div>
-            <div><label className={ROTULO_FILTRO}>Estoque até</label><input value={fMax} onChange={(e) => setFMax(e.target.value.replace(/[^\d]/g, ""))} placeholder="999" inputMode="numeric" className={CAMPO_FILTRO} /></div>
-            {filtrosAtivos && (
-              <button type="button" onClick={() => { setFCategoria("todas"); setFStatus("todos"); setFMin(""); setFMax(""); }} className="col-span-2 text-left text-xs font-semibold text-[#012E46] underline lg:col-span-4">Limpar filtros</button>
-            )}
-          </div>
-        )}
-
-        {visiveis.length === 0 ? (
-          <Vazio titulo={linhas.length ? "Nenhum produto encontrado." : "Nenhum produto cadastrado."} dica={linhas.length ? "Ajuste a busca ou os filtros." : ""} />
-        ) : (
-          <>
-            <label className="mb-2 block xl:hidden">
-              <span className={ROTULO_FILTRO}>Ordenar por</span>
-              <select value={ordenacao.campo} onChange={(e) => setOrdenacao({ campo: e.target.value, dir: ["nome", "categoria", "status", "cobertura"].includes(e.target.value) ? "asc" : "desc" })} className={CAMPO_FILTRO}>
-                {ORDEM_ESTOQUE.map(([campo, rotulo]) => <option key={campo} value={campo}>{rotulo}</option>)}
-              </select>
-            </label>
-            <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
-              {visiveis.map((l) => (
-                <li key={l.nome} className="min-w-0">
-                  <button type="button" onClick={() => setDetalhe(l)} className="block h-full w-full rounded-xl border border-[var(--pp-border)] p-3 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{l.nome}</span>
-                        <span className="block text-[11px] text-[var(--pp-text-muted)]">{l.categoria}</span>
-                      </span>
-                      <BadgeEstoque status={l.status} />
-                    </span>
-                    <dl className="mt-2 grid grid-cols-3 gap-2">
-                      <Dado rotulo="Atual">{l.controla ? l.posterior : "—"}</Dado>
-                      <Dado rotulo="Vendido">{l.vendido}</Dado>
-                      <Dado rotulo="Cobertura">{emDias(l.cobertura)}</Dado>
-                    </dl>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <table className="hidden w-full border-collapse text-[13px] xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
-                <tr>
-                  {ORDEM_ESTOQUE.map(([campo, rotulo]) => (
-                    <th key={campo} aria-sort={ordenacao.campo === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
-                      <button type="button" onClick={() => ordenarPor(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : ""}</button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {visiveis.map((l) => (
-                  <tr key={l.nome} onClick={() => setDetalhe(l)} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-                    <td className="px-2 py-2.5"><button type="button" className="text-left font-semibold text-[#012E46]">{l.nome}</button></td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.categoria}</td>
-                    <td className="px-2 py-2.5 font-semibold text-[#012E46]">{l.vendido}</td>
-                    <td className="px-2 py-2.5 font-semibold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.controla ? l.minimo : "—"}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{emDias(l.cobertura)}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{l.giro == null ? "—" : `${l.giro.toFixed(2).replace(".", ",")}×`}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text-muted)]">{moedaOu(l.custoUnit)}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{moedaOu(l.valorEstoque)}</td>
-                    <td className="px-2 py-2.5"><BadgeEstoque status={l.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-        <Paginador pagina={paginaAtual} total={ordenadas.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="produto(s)" />
-        {semCusto > 0 && <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
-      </Cartao>
-
-      {detalhe && (
-        <ModalDetalheProdutoEstoque produto={detalhe} onFechar={() => setDetalhe(null)}
-          onAbrirCadastro={() => { setDetalhe(null); irParaProdutos(); }} />
-      )}
-    </div>
-  );
 }
 
 // ── Relatório de clientes ─────────────────────────────────────
@@ -10093,2598 +7813,7 @@ function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMes
   );
 }
 
-// ── Relatório analítico por cupom fiscal / mesa / comanda ────
-// Badge de indicador do cupom — paleta oficial restrita a estas 5 cores.
-const INDICADOR_CUPOM_CORES = { cancelada: "#C81E4A", reimpressa: LARANJA, enviada: "#2F9E52", fiscal: PETROLEO, naoFiscal: "#8A7D73" };
-function BadgeCupom({ tipo, children }) {
-  const cor = INDICADOR_CUPOM_CORES[tipo] || INDICADOR_CUPOM_CORES.naoFiscal;
-  return <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${cor}1A`, color: cor }}>{children}</span>;
-}
-// Badge de anomalia — só estas 4 cores oficiais (azul=informativo,
-// laranja=atenção, vermelho=crítico; verde reservado para "sem anomalias").
-const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#C81E4A", verde: "#2F9E52" };
-function BadgeAnomalia({ cor, children }) {
-  const hex = ANOMALIA_CORES[cor] || ANOMALIA_CORES.laranja;
-  return <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${hex}1A`, color: hex }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: hex }} />{children}</span>;
-}
-
-// Status de estoque: a paleta oficial se limita a estas 5 cores. A sexta (#012E46)
-// fica de fora porque o BadgeCupom tipo="fiscal" a usa à parte no caso "informativo"
-// (custo sem cadastro, que não é um nível de estoque).
-const ESTOQUE_STATUS = {
-  normal: { label: "Normal", cor: "#2F9E52" },
-  atencao: { label: "Atenção", cor: LARANJA },
-  critico: { label: "Crítico", cor: "#C81E4A" },
-  excesso: { label: "Excesso", cor: "#5591B0" },
-  semMovimento: { label: "Sem movimento", cor: "#64748B" },
-  semControle: { label: "Sem controle", cor: "#667085" },
-};
-function BadgeEstoque({ status }) {
-  const s = ESTOQUE_STATUS[status] || ESTOQUE_STATUS.normal;
-  return <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${s.cor}1A`, color: s.cor }}>{s.label}</span>;
-}
-
-
-// Detalhe do produto (aba Estoque) — visualização, ao clicar na linha da
-// tabela. Só os campos já calculados por linha (linhasEstoqueEnriquecidas);
-// nenhuma consulta nova. Usa o painel de detalhes compartilhado (PainelDetalhe).
-function ModalDetalheProdutoEstoque({ produto, onFechar, onAbrirCadastro }) {
-  if (!produto) return null;
-  const l = produto;
-  return (
-    <PainelDetalhe aberto={!!produto} tamanho="md" ariaLabel={`Detalhe do produto ${l.nome}`} titulo={l.nome}
-      badges={<BadgeEstoque status={l.status} />} subtitulo={l.categoria || "Sem categoria"}
-      onFechar={onFechar}
-      rodape={<div className="flex justify-end"><button onClick={onAbrirCadastro} className="h-11 w-full rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white transition hover:bg-[#0B4561] sm:w-auto">Abrir cadastro do produto</button></div>}>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ["Estoque anterior", l.controla ? `${l.anterior} un.` : "—"], ["Vendido no período", `${l.vendido} un.`],
-          ["Estoque atual", l.controla ? `${l.posterior} un.` : "—"], ["Estoque mínimo", l.controla ? `${l.minimo} un.` : "—"],
-          ["Custo unitário", l.custoUnit == null ? "—" : formatCurrency(l.custoUnit)], ["Valor em estoque", l.valorEstoque == null ? "—" : formatCurrency(l.valorEstoque)],
-          ["Cobertura estimada", l.cobertura != null ? `${l.cobertura.toFixed(1)} dia(s)` : "—"], ["Status", ESTOQUE_STATUS[l.status]?.label || l.status],
-        ].map(([r, v]) => (
-          <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3">
-            <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]">{v}</p>
-          </div>
-        ))}
-      </div>
-    </PainelDetalhe>
-  );
-}
-
-// Classificação por valor (tier) e status comportamental do cliente — só
-// estas cores oficiais. "Ouro"/"Prata"/"Bronze" usam âmbar/cinza/slate como
-// aproximação semântica dentro da paleta permitida (não há dourado/prateado
-// na paleta oficial).
-const CLIENTE_TIER = {
-  vip: { label: "VIP", cor: "#8B5CF6" },
-  ouro: { label: "Ouro", cor: LARANJA },
-  prata: { label: "Prata", cor: "#64748B" },
-  bronze: { label: "Bronze", cor: "#334155" },
-};
-const CLIENTE_STATUS = {
-  novo: { label: "Novo", cor: PETROLEO },
-  recorrente: { label: "Recorrente", cor: "#2F9E52" },
-  recuperado: { label: "Recuperado", cor: "#2A6F92" },
-  risco: { label: "Em risco", cor: LARANJA },
-  inativo: { label: "Inativo", cor: "#C81E4A" },
-  ativo: { label: "Ativo", cor: "#5591B0" },
-  semDados: { label: "—", cor: "#667085" },
-};
-// Classificação do score de relacionamento (0–100) — cor só do indicador.
-const SCORE_CLASSIFICACAO_CORES = {
-  VIP: "#8B5CF6", Frequente: "#2F9E52", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#C81E4A",
-};
-function BadgeCliente({ mapa, chave }) {
-  const s = mapa[chave] || { label: chave, cor: "#64748B" };
-  return <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${s.cor}1A`, color: s.cor }}>{s.label}</span>;
-}
-
-// Botão de ação rápida por cliente (32px) — único e reutilizado por todos
-// os ícones da seção "Ações rápidas por cliente" e do perfil lateral.
-// e.stopPropagation() sempre impede que o clique também dispare a linha da
-// tabela (abrir o perfil duas vezes / duas ações ao mesmo tempo).
-function IconAcaoCliente({ icone, label, onClick, disabled = false, carregando = false }) {
-  return (
-    <button type="button" title={label} aria-label={label} disabled={disabled || carregando}
-      onClick={(e) => { e.stopPropagation(); if (!disabled && !carregando) onClick(e); }}
-      className={`${BOTAO_ICONE_PERMANENCIA_BASE} ${
-        disabled ? "cursor-not-allowed border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] opacity-40"
-          : "cursor-pointer border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)] hover:text-[#012E46]"
-      }`}>
-      {carregando ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--pp-border)] border-t-[#012E46]" /> : icone}
-    </button>
-  );
-}
-
-// Painel lateral de perfil do cliente — só campos calculáveis a partir dos
-// pedidos já carregados; cidade/aniversário/observações/responsável não
-// existem no cadastro (tab_clientes só tem nome/telefone) e aparecem "—".
-// Painel/drawer lateral de perfil do cliente — CRM premium. Só altera este
-// componente e diretos (IconAcaoCliente, BadgeCliente); reutiliza
-// useScrollLock (já usado por outros modais do projeto) e o mesmo padrão de
-// foco preso/Esc/restaura-foco já usado em MobileAdminDrawer.
-function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTelefone, onAbrirCupom, onExportarHistorico }) {
-  const contatoRef = useRef(null);
-  const historicoRef = useRef(null);
-  const [verTodosPedidos, setVerTodosPedidos] = useState(false);
-  useEffect(() => { if (!cliente) setVerTodosPedidos(false); }, [cliente]);
-
-  if (!cliente) return null;
-  const c = cliente;
-  const iniciais = c.cliente.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
-  const corScore = c.score != null ? (SCORE_CLASSIFICACAO_CORES[c.scoreClassificacao] || "var(--pp-text-muted)") : "#CBD5E1";
-  const pedidosExibidos = verTodosPedidos ? (c.ultimosPedidos || []) : (c.ultimosPedidos || []).slice(0, 5);
-
-  const proximaAcao = c.status === "inativo" ? "Enviar oferta de reativação"
-    : c.status === "risco" ? "Fazer contato antes que o cliente fique inativo"
-    : c.classificacao === "vip" ? "Manter relacionamento próximo — cliente âncora"
-    : c.status === "novo" ? "Dar boas-vindas e incentivar a segunda compra"
-    : "Nenhuma ação urgente identificada";
-
-  return (
-    <PainelDetalhe aberto={!!cliente} ariaLabel={`Perfil de ${c.cliente}`} onFechar={onFechar} colunas={2} tamanho="xl"
-      icone={<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#012E46]/10 text-base font-semibold text-[#012E46]" aria-hidden="true">{iniciais}</span>}
-      titulo={<span title={c.cliente}>{c.cliente}</span>}
-      badges={<>
-        {c.classificacao === "vip" && <BadgeCliente mapa={CLIENTE_TIER} chave="vip" />}
-        <BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} />
-        {c.frequente && <BadgeCliente mapa={{ frequente: { label: "Frequente", cor: "#2F9E52" } }} chave="frequente" />}
-      </>}
-      acoes={<>
-        <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={c.telefone ? "Enviar WhatsApp" : "Sem telefone válido cadastrado"} disabled={!telefoneValidoParaBadgeE(c.telefone)} onClick={() => onWhatsApp(c)} />
-        <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label={c.telefone ? "Copiar telefone" : "Sem telefone válido cadastrado"} disabled={!telefoneValidoParaBadgeE(c.telefone)} onClick={() => onCopiarTelefone(c)} />
-        <IconAcaoCliente icone={<Users className="h-4 w-4" />} label="Ver dados de cadastro" onClick={() => contatoRef.current?.scrollIntoView({ block: "nearest" })} />
-      </>}
-      >
-      {/* 3. Score de relacionamento */}
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Score de relacionamento</p>
-              {c.scoreClassificacao && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${corScore}1A`, color: corScore }}>{c.scoreClassificacao}</span>}
-            </div>
-            {c.score == null ? (
-              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Sem dados suficientes para calcular o score (nenhuma compra paga registrada).</p>
-            ) : (
-              <>
-                <div className="mt-2 flex items-end gap-2">
-                  <span className="text-2xl font-semibold text-[var(--pp-text)]">{c.score}</span>
-                  <span className="mb-1 text-xs text-[var(--pp-text-muted)]">/ 100</span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--pp-border)]">
-                  <div className="h-full rounded-full transition-all" style={{ width: `${c.score}%`, background: corScore }} />
-                </div>
-                <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Baseado em recência, recorrência, ticket e valor acumulado — dados reais deste cliente.</p>
-              </>
-            )}
-          </div>
-
-          {/* 2. Resumo do cliente */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Resumo do cliente</p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                ["Total de pedidos", `${c.totalPedidosVida}`], ["Faturamento acumulado", formatCurrency(c.faturamentoTotal)],
-                ["Ticket médio", formatCurrency(c.ticketMedioVida)], ["Última compra", c.ultima ? c.ultima.toLocaleDateString("pt-BR") : "—"],
-                ["Frequência de compra", c.frequenciaMensal != null ? `${c.frequenciaMensal.toFixed(1)}/mês` : "—"], ["Dias sem comprar", c.diasSemComprar != null ? `${c.diasSemComprar} dia(s)` : "—"],
-                ["Tempo médio de permanência", c.tempoMedioPermanencia != null ? formatarDuracaoMin(c.tempoMedioPermanencia) : "—"], ["Canal predominante", c.canalPredominante || "—"],
-                ["Mesa mais utilizada", c.mesaFavorita || "—"], ["Forma de pagamento favorita", c.formaPagamentoFavorita || "—"],
-              ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                  <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]" title={v}>{v}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Dados de contato */}
-          <div ref={contatoRef}>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Dados de contato</p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                ["Telefone", c.telefone || "—"], ["WhatsApp", c.telefone || "—"],
-                ["Aniversário", "—"], ["Cidade", "—"],
-                ["Data de cadastro", "—"], ["Maior compra", formatCurrency(c.maiorCompra)],
-              ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                  <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]" title={v}>{v}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Aniversário, cidade e data de cadastro não existem no cadastro do cliente hoje (só nome e telefone) — aparecem como "—".</p>
-          </div>
-
-          {/* 4. Preferências */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Preferências</p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                ["Produto favorito", c.produtoFavorito || "—"], ["Categoria favorita", c.categoriaFavorita || "—"],
-                ["Horário preferido", c.horarioPreferido || "—"], ["Combinação mais comprada", c.parFavorito || "—"],
-                ["Observações", "—"],
-              ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                  <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]" title={v}>{v}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Não há campo de observações no cadastro do cliente — sem estrutura existente para adicionar uma nota aqui.</p>
-          </div>
-
-          {/* 7. Insights e oportunidades */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Insights e oportunidades</p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                c.status === "risco" && ["Apto para campanha", "Sim — em risco, ainda recuperável"],
-                ["Ticket vs. média geral", c.ticketMedioVida > 0 ? (c.ticketMedioVida > c.ticketPeriodo ? "Acima da média" : "Dentro/abaixo da média") : "—"],
-                c.diasSemComprar != null && c.diasSemComprar > 30 && ["Sem retorno", `${c.diasSemComprar} dia(s)`],
-                c.produtoFavorito && ["Produto p/ oferta", c.produtoFavorito],
-                c.horarioPreferido && ["Melhor horário p/ contato", c.horarioPreferido],
-              ].filter(Boolean).map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                  <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]">{v}</p>
-                </div>
-              ))}
-            </div>
-            <p className={DICA_PROXIMA_ACAO}>Próxima ação recomendada: {proximaAcao}</p>
-          </div>
-
-          {/* 5/6. Histórico de pedidos */}
-          <div ref={historicoRef}>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Histórico de pedidos</p>
-              {onExportarHistorico && (
-                <button onClick={() => onExportarHistorico(c)} className="text-[11px] font-semibold text-[#012E46] transition hover:text-[#012E46]">Exportar</button>
-              )}
-            </div>
-            {(!c.ultimosPedidos || c.ultimosPedidos.length === 0) ? (
-              <p className="text-xs text-[var(--pp-text-muted)]">Nenhum pedido encontrado.</p>
-            ) : (
-              <>
-                <div className="space-y-1.5">
-                  {pedidosExibidos.map((p, i) => {
-                    const qtdItens = p.pedidoObj?.items?.reduce((s, it) => s + it.quantity, 0) || 0;
-                    const canalMesa = p.pedidoObj?.table || (p.pedidoObj?.command ? "QR Code" : "Balcão");
-                    return (
-                      <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={p.quando ? p.quando.toLocaleString("pt-BR") : ""}>{p.quando ? p.quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} · Cupom · {rotuloNumeroPedidoDia(p)}</span>
-                          <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
-                          <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold ${statusMap[p.status]?.chip}`}>{statusMap[p.status]?.label}</span>
-                          <span>{canalMesa}</span>
-                          <span>{qtdItens} item(ns)</span>
-                          <span>{p.pedidoObj?.pagamentoForma || "Não informado"}</span>
-                          {onAbrirCupom && (
-                            <button onClick={() => onAbrirCupom(p.pedidoObj)} title="Ver cupom" aria-label="Ver detalhe deste cupom"
-                              className="ml-auto rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver cupom</button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {!verTodosPedidos && c.ultimosPedidos.length > 5 && (
-                  <button onClick={() => setVerTodosPedidos(true)} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver todos ({c.ultimosPedidos.length})</button>
-                )}
-              </>
-            )}
-      </div>
-    </PainelDetalhe>
-  );
-}
-function telefoneValidoParaBadgeE(telefone) {
-  const digitos = String(telefone || "").replace(/\D/g, "");
-  return digitos.length >= 10 && digitos.length <= 11;
-}
-
-function minutosEntreISO(a, b) { if (!a || !b) return null; const ms = new Date(b) - new Date(a); return ms > 0 ? ms / 60000 : null; }
-
-// Timeline visual da venda — Criado → Enviado à cozinha → Em preparo →
-// Finalizado → Pago, com horário e tempo entre etapas. "Enviado à cozinha"
-// reaproveita o mesmo instante de "Criado": o modelo de dados não registra um
-// evento distinto para o envio à cozinha (só existem preparoEmISO/prontoEmISO).
-function TimelineVenda({ pedido }) {
-  const cancelado = pedido.status === "cancelled";
-  const passos = [
-    { chave: "criado", rotulo: "Pedido criado", quando: pedido.createdAtISO },
-    { chave: "cozinha", rotulo: "Enviado à cozinha", quando: pedido.createdAtISO },
-    { chave: "preparo", rotulo: "Em preparo", quando: pedido.preparoEmISO },
-    { chave: "pronto", rotulo: "Finalizado", quando: pedido.prontoEmISO },
-    { chave: "pago", rotulo: cancelado ? "Cancelado" : "Pago", quando: cancelado ? pedido.updatedAtISO : (pedido.paymentStatus === "paid" ? pedido.updatedAtISO : null) },
-  ];
-  const ultimoAlcancadoIdx = passos.reduce((acc, p, i) => (p.quando ? i : acc), -1);
-  const tempoTotal = minutosEntreISO(pedido.createdAtISO, pedido.updatedAtISO);
-  return (
-    <div>
-      <div className="flex items-start">
-        {passos.map((p, i) => {
-          const feito = !!p.quando;
-          const atual = i === ultimoAlcancadoIdx && i < passos.length - 1;
-          const delta = feito && passos[i - 1]?.quando ? minutosEntreISO(passos[i - 1].quando, p.quando) : null;
-          const cor = cancelado && p.chave === "pago" ? "#C81E4A" : atual ? "#012E46" : feito ? "#2F9E52" : "var(--pp-border)";
-          return (
-            <div key={p.chave} className="flex flex-1 flex-col items-center text-center">
-              <div className="flex w-full items-center">
-                <div className="h-0.5 flex-1" style={{ background: i === 0 ? "transparent" : (feito ? "#2F9E52" : "var(--pp-border)") }} />
-                <span className="h-3 w-3 shrink-0 rounded-full ring-4" style={{ background: cor, "--tw-ring-color": `${cor}26` }} />
-                <div className="h-0.5 flex-1" style={{ background: i === passos.length - 1 ? "transparent" : (feito && passos[i + 1]?.quando ? "#2F9E52" : "var(--pp-border)") }} />
-              </div>
-              <p className="mt-1.5 px-1 text-[10px] font-semibold leading-tight" style={{ color: feito ? "var(--pp-text)" : "var(--pp-text-muted)" }}>{p.rotulo}</p>
-              <p className="text-[9px] text-[var(--pp-text-muted)]">{p.quando ? new Date(p.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—"}</p>
-              {delta != null && <p className="text-[9px] font-semibold text-[#012E46]">+{formatarDuracaoMin(delta)}</p>}
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[11px]">
-        <span className="text-[var(--pp-text-muted)]">Status atual: <b className="text-[var(--pp-text)]">{statusMap[pedido.status]?.label || pedido.status}</b></span>
-        <span className="text-[var(--pp-text-muted)]">Tempo total: <b className="text-[var(--pp-text)]">{tempoTotal != null ? formatarDuracaoMin(tempoTotal) : "—"}</b></span>
-      </div>
-    </div>
-  );
-}
-
-// Modal premium — visualização completa da venda (resumo, itens, financeiro,
-// auditoria local e anomalias). Somente leitura: não há botão de reimpressão
-// aqui (fica em CupomNaoFiscalModal); oferece atalhos para abri-lo.
-function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias = [], acao, onFechar, onReimprimir, onEnviar }) {
-  const subtotal = orderTotal(pedido);
-  const total = totalComTaxa(pedido);
-  const taxa = taxaPedido(pedido);
-  const ajuste = ajustePedido(pedido);
-  const temCusto = pedido.items.some((it) => custoPorNome[it.name] > 0);
-  const lucroBruto = subtotal - pedido.items.reduce((s, it) => s + (custoPorNome[it.name] ?? 0) * it.quantity, 0);
-  const margemPct = subtotal > 0 ? (lucroBruto / subtotal) * 100 : 0;
-  const registros = [
-    pedido.status === "cancelled" && ["Cancelado", pedido.cancelReason || "Motivo não informado"],
-    acao?.reimpresso && ["Reimpresso por", `${acao.reimpresso.por} · ${new Date(acao.reimpresso.quando).toLocaleString("pt-BR")}`],
-    acao?.enviado && ["Enviado por", `${acao.enviado.por} · ${new Date(acao.enviado.quando).toLocaleString("pt-BR")}`],
-  ].filter(Boolean);
-  const rotulo = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-  return (
-    <PainelDetalhe aberto={!!pedido} colunas={2} ariaLabel={`Cupom · ${rotuloNumeroPedidoDia(pedido)}`} onFechar={onFechar}
-      titulo={`Cupom · ${rotuloNumeroPedidoDia(pedido)}`}
-      subtitulo={`${lojaInfo?.nome || "Restaurante"} · ${pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt}`}
-      rodape={<div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <BotaoAcao icone={Printer} onClick={onReimprimir}>Imprimir</BotaoAcao>
-        <BotaoAcao icone={MessageCircle} onClick={onEnviar}>Enviar</BotaoAcao>
-      </div>}>
-      {anomalias.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {anomalias.map((a, i) => <BadgeAnomalia key={i} cor={a.cor}>{a.texto}</BadgeAnomalia>)}
-        </div>
-      )}
-
-      <TimelineVenda pedido={pedido} />
-
-      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-3">
-        <Dado rotulo="Cliente">{pedido.customer || "Não identificado"}</Dado>
-        <Dado rotulo="Mesa">{pedido.table || "Balcão"}</Dado>
-        <Dado rotulo="Comanda">{comandaVisivel(pedido.command) || "—"}</Dado>
-        <Dado rotulo="Pagamento">{pedido.pagamentoForma || "Não informado"}</Dado>
-        <Dado rotulo="Canal">{canalDoPedido(pedido)}</Dado>
-      </dl>
-
-      <section>
-        <p className={rotulo}>Itens</p>
-        <ul className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)]">
-          {pedido.items.map((it, i) => (
-            <li key={i} className="px-3 py-2.5">
-              <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 text-sm font-semibold text-[var(--pp-text)] [overflow-wrap:anywhere]">{it.quantity}× {it.name}</span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(it.price * it.quantity)}</span>
-              </div>
-              <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(it.price)} cada</p>
-              {it.removedIngredients?.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Sem: {it.removedIngredients.join(", ")}</p>}
-              {it.extraIngredients?.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Adicionais: {it.extraIngredients.join(", ")}</p>}
-              {it.observation && <p className="text-[11px] text-[var(--pp-text-muted)]">Obs.: {it.observation}</p>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <p className={rotulo}>Valores</p>
-        <dl className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)] text-sm">
-          <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Subtotal</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(subtotal)}</dd></div>
-          {taxa > 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Taxa de serviço</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(taxa)}</dd></div>}
-          {ajuste !== 0 && <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">{ajuste < 0 ? "Desconto" : "Acréscimo"}</dt><dd className="tabular-nums text-[var(--pp-text)]">{formatCurrency(ajuste)}</dd></div>}
-          <div className="flex justify-between gap-3 bg-[rgba(1,46,70,0.035)] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
-          {temCusto && (
-            <div className="flex justify-between gap-3 px-3 py-2"><dt className="text-[var(--pp-text-muted)]">Lucro estimado</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : "#C81E4A" }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
-          )}
-        </dl>
-      </section>
-
-      {registros.length > 0 && (
-        <section>
-          <p className={rotulo}>Registros</p>
-          <dl className="grid gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
-            {registros.map(([r, v]) => <Dado key={r} rotulo={r}>{v}</Dado>)}
-          </dl>
-        </section>
-      )}
-    </PainelDetalhe>
-  );
-}
-
-// ── Menu de ações "⋯" — componente único e reutilizável para qualquer menu
-// desse tipo no projeto (hoje usado só no card de cupom; varredura no
-// projeto não encontrou outro menu "..." equivalente). Renderiza via Portal
-// em document.body: nunca é cortado por overflow/z-index de um card
-// ancestral, calcula a própria posição a partir do botão-gatilho (âncora),
-// abre à direita/abaixo por padrão e inverte para cima quando falta espaço,
-// fecha ao clicar fora, Esc, rolar a página ou trocar de página/filtro, e
-// nunca desloca o layout (position:fixed, fora do fluxo do documento).
-// anchorsRef/anchorId (em vez de um elemento já resolvido): o valor de um
-// ref só pode ser lido dentro de efeitos/handlers, nunca durante o render —
-// ler diretamente no corpo do componente pai (num .map, por exemplo) quebra
-// essa regra. Aqui cada efeito resolve anchorsRef.current[anchorId] só na
-// hora de usar.
-function MenuAcoesCupom({ anchorsRef, anchorId, aberto, onFechar, itens }) {
-  const menuRef = useRef(null);
-  const [pos, setPos] = useState(null);
-
-  useEffect(() => {
-    const anchorEl = anchorsRef.current[anchorId];
-    if (!aberto || !anchorEl) { setPos(null); return; }
-    function calcularPosicao() {
-      const r = anchorEl.getBoundingClientRect();
-      const largura = 240;
-      const alturaEstimada = itens.length * 36 + 16;
-      const espacoAbaixo = window.innerHeight - r.bottom;
-      const abrirParaCima = espacoAbaixo < alturaEstimada + 12 && r.top > alturaEstimada;
-      const left = Math.max(8, Math.min(r.right - largura, window.innerWidth - largura - 8));
-      const top = abrirParaCima ? r.top - alturaEstimada - 6 : r.bottom + 6;
-      setPos({ top, left, largura });
-    }
-    calcularPosicao();
-    window.addEventListener("resize", calcularPosicao);
-    // Rolar a página fecha (em vez de reposicionar) — evita um menu
-    // flutuante "descolado" do botão que o abriu.
-    window.addEventListener("scroll", onFechar, true);
-    return () => {
-      window.removeEventListener("resize", calcularPosicao);
-      window.removeEventListener("scroll", onFechar, true);
-    };
-  }, [aberto, anchorsRef, anchorId, itens.length, onFechar]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    const primeiro = menuRef.current?.querySelector("button:not(:disabled)");
-    primeiro?.focus();
-    function aoTeclado(e) {
-      if (e.key === "Escape") { onFechar(); anchorsRef.current[anchorId]?.focus(); return; }
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      if (!menuRef.current) return;
-      e.preventDefault();
-      const focaveis = Array.from(menuRef.current.querySelectorAll("button:not(:disabled)"));
-      const idx = focaveis.indexOf(document.activeElement);
-      const prox = e.key === "ArrowDown" ? focaveis[idx + 1] || focaveis[0] : focaveis[idx - 1] || focaveis[focaveis.length - 1];
-      prox?.focus();
-    }
-    document.addEventListener("keydown", aoTeclado);
-    return () => document.removeEventListener("keydown", aoTeclado);
-  }, [aberto, onFechar, anchorsRef, anchorId]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function aoClicarFora(e) {
-      if (menuRef.current?.contains(e.target) || anchorsRef.current[anchorId]?.contains(e.target)) return;
-      onFechar();
-    }
-    document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, [aberto, onFechar, anchorsRef, anchorId]);
-
-  if (!aberto || !pos) return null;
-
-  return createPortal(
-    <div ref={menuRef} role="menu" aria-label="Mais ações do cupom"
-      style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.largura, zIndex: 9999 }}
-      className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-white p-1.5 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
-      {itens.map((it, i) => (
-        <button key={i} type="button" role="menuitem" disabled={it.disabled} title={it.disabled ? it.motivo : undefined}
-          onClick={() => { if (it.disabled) return; onFechar(); it.onClick(); }}
-          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
-            it.disabled ? "cursor-not-allowed text-[var(--pp-text-muted)]"
-              : it.perigo ? "text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"
-              : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
-          }`}>
-          <span className="text-[var(--pp-text-muted)]" aria-hidden="true">{it.icone}</span>{it.label}
-        </button>
-      ))}
-    </div>,
-    document.body
-  );
-}
-
-// ── Dropdown de seleção único e reutilizável — substitui <select> nativo
-// nos filtros desta aba. O <select> nativo, sobretudo em mobile, pode focar
-// e rolar a página ao abrir (o navegador tenta "revelar" o elemento) —
-// aqui a lista abre num Portal em document.body (position:fixed, calculado
-// por getBoundingClientRect), então nunca ocupa espaço no fluxo, nunca
-// altera a largura/altura do botão-âncora e nunca desloca a página. Só um
-// dropdown fica aberto por vez (cada instância controla seu próprio
-// estado; nenhum estado é compartilhado entre filtros). Reutilizável para
-// qualquer filtro futuro do tipo "select".
-function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, className = "" }) {
-  const [aberto, setAberto] = useState(false);
-  const btnRef = useRef(null);
-  const menuRef = useRef(null);
-  const [pos, setPos] = useState(null);
-  const atual = opcoes.find((o) => o.valor === valor);
-
-  useEffect(() => {
-    if (!aberto) { setPos(null); return; }
-    function calcular() {
-      const el = btnRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const largura = r.width;
-      const alturaEstimada = Math.min(opcoes.length * 34 + 10, 260);
-      const espacoAbaixo = window.innerHeight - r.bottom;
-      const abrirParaCima = espacoAbaixo < alturaEstimada + 8 && r.top > alturaEstimada;
-      const left = Math.max(8, Math.min(r.left, window.innerWidth - largura - 8));
-      const top = abrirParaCima ? r.top - alturaEstimada - 6 : r.bottom + 6;
-      setPos({ top, left, largura });
-    }
-    function fecharAoRolar() { setAberto(false); }
-    calcular();
-    window.addEventListener("resize", calcular);
-    // Rolar fecha (em vez de reposicionar) — evita um menu flutuante
-    // "descolado" do botão e nunca causa jump: a página não se move por
-    // causa do menu, o menu é que some se a página rolar por outro motivo.
-    window.addEventListener("scroll", fecharAoRolar, true);
-    return () => {
-      window.removeEventListener("resize", calcular);
-      window.removeEventListener("scroll", fecharAoRolar, true);
-    };
-  }, [aberto, opcoes.length]);
-
-  // Foca a opção selecionada ao abrir — preventScroll evita que o próprio
-  // foco programático role a página (equivalente a nunca usar scrollIntoView).
-  useEffect(() => {
-    if (!aberto || !pos || !menuRef.current) return;
-    const alvo = menuRef.current.querySelector('[data-selecionado="true"]') || menuRef.current.querySelector("button");
-    alvo?.focus({ preventScroll: true });
-  }, [aberto, pos]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function aoTeclado(e) {
-      if (e.key === "Escape") { setAberto(false); btnRef.current?.focus({ preventScroll: true }); return; }
-      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !menuRef.current) return;
-      e.preventDefault();
-      const focaveis = Array.from(menuRef.current.querySelectorAll("button"));
-      const idx = focaveis.indexOf(document.activeElement);
-      const prox = e.key === "ArrowDown" ? focaveis[idx + 1] || focaveis[0] : focaveis[idx - 1] || focaveis[focaveis.length - 1];
-      prox?.focus({ preventScroll: true });
-    }
-    document.addEventListener("keydown", aoTeclado);
-    return () => document.removeEventListener("keydown", aoTeclado);
-  }, [aberto]);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function aoClicarFora(e) {
-      if (menuRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return;
-      setAberto(false);
-    }
-    document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, [aberto]);
-
-  return (
-    <>
-      <button ref={btnRef} type="button" onClick={() => setAberto((v) => !v)}
-        aria-haspopup="listbox" aria-expanded={aberto} aria-label={ariaLabel} className={className}>
-        <span className="truncate">{atual?.rotulo || ""}</span>
-        <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[var(--pp-text-muted)]">▾</span>
-      </button>
-      {aberto && pos && createPortal(
-        <div ref={menuRef} role="listbox" aria-label={ariaLabel}
-          style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.largura, zIndex: 9999 }}
-          className="pp-anim-fade max-h-64 overflow-auto rounded-[10px] border border-[var(--pp-border)] bg-white p-1 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
-          {opcoes.map((o) => (
-            <button key={o.valor} type="button" role="option" aria-selected={o.valor === valor} data-selecionado={o.valor === valor}
-              onClick={() => { setAberto(false); onSelecionar(o.valor); btnRef.current?.focus({ preventScroll: true }); }}
-              className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
-                o.valor === valor ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
-              }`}>
-              {o.rotulo}
-            </button>
-          ))}
-        </div>,
-        document.body
-      )}
-    </>
-  );
-}
-
-function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini, fim, currentUser = null }) {
-  const [cupomSel, setCupomSel] = useState(null);
-  const [cupomVisualizar, setCupomVisualizar] = useState(null);
-  const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(10);
-  const [busca, setBusca] = useState("");
-  const [mostrarFiltros, setMostrarFiltros] = useState(false);
-  const [fCliente, setFCliente] = useState("");
-  const [fMesa, setFMesa] = useState("");
-  const [fComanda, setFComanda] = useState("");
-  const [fCupomId, setFCupomId] = useState("");
-  const [fProduto, setFProduto] = useState("");
-  const [fCategoria, setFCategoria] = useState("todas");
-  const [fCanal, setFCanal] = useState("todos");
-  const [fFormaPag, setFFormaPag] = useState("todas");
-  const [fStatus, setFStatus] = useState("todos");
-  const [fValorMin, setFValorMin] = useState("");
-  const [fValorMax, setFValorMax] = useState("");
-  const [fLucroMin, setFLucroMin] = useState("");
-  const [fLucroMax, setFLucroMax] = useState("");
-  const [fTempoPrepMin, setFTempoPrepMin] = useState("");
-  const [fTempoPrepMax, setFTempoPrepMax] = useState("");
-  const [fHoraIni, setFHoraIni] = useState("");
-  const [fHoraFim, setFHoraFim] = useState("");
-  const [fSomenteReimpressos, setFSomenteReimpressos] = useState(false);
-  const [ordenacao, setOrdenacao] = useState("recente");
-  const [expandidos, setExpandidos] = useState(() => new Set());
-  const [selecionados, setSelecionados] = useState(() => new Set());
-  const [arquivados, setArquivados] = useState(() => new Set());
-  const [mostrarArquivados, setMostrarArquivados] = useState(false);
-  const [acoesLog, setAcoesLog] = useState(() => new Map()); // id -> { reimpressoPor, reimpressoQuando, reimpressoCount, enviadoPor, enviadoQuando }
-  const [menuAberto, setMenuAberto] = useState(null); // id do cupom com o menu "⋯" aberto (estado único por linha)
-  const menuAnchorsRef = useRef({}); // id -> elemento do botão "⋯", usado para ancorar o menu em Portal
-  const [toastCupom, setToastCupom] = useState("");
-
-  const pagos = pedidos.filter(ehPago);
-  const cancelados = pedidos.filter((o) => o.status === "cancelled");
-  const nomeUsuarioAtual = currentUser?.name || currentUser?.email || "Usuário";
-
-  // ── Painel resumo (mesmos totais já usados no relatório, sem consulta nova) ──
-  const valores = pagos.map((o) => totalComTaxa(o));
-  function registrarAcao(id, tipo) {
-    const quando = new Date().toISOString();
-    setAcoesLog((cur) => {
-      const n = new Map(cur);
-      const atual = n.get(id) || {};
-      if (tipo === "reimpresso") n.set(id, { ...atual, reimpressoPor: nomeUsuarioAtual, reimpressoQuando: quando, reimpressoCount: (atual.reimpressoCount || 0) + 1 });
-      if (tipo === "enviado") n.set(id, { ...atual, enviadoPor: nomeUsuarioAtual, enviadoQuando: quando });
-      return n;
-    });
-  }
-
-  // ── Custo/margem — a partir de products (já carregado pelo pai, sem
-  // consulta nova) — usado no cabeçalho, no resumo financeiro e nas anomalias.
-  const custoPorNome = Object.fromEntries(products.map((p) => [p.name, Number(p.cost) || 0]));
-  function margemPedido(o) { return orderTotal(o) - o.items.reduce((s, it) => s + (custoPorNome[it.name] ?? 0) * it.quantity, 0); }
-  // ── Tempo — derivados dos timestamps já existentes no pedido
-  // (createdAtISO, preparoEmISO, prontoEmISO, updatedAtISO) — nenhum dado novo. ──
-  function tempoVenda(o) { return minutosEntreISO(o.createdAtISO, o.updatedAtISO); }
-  function tempoPreparoPedido(o) { return minutosEntreISO(o.preparoEmISO, o.prontoEmISO); }
-  function tempoAteCozinhaPedido(o) { return minutosEntreISO(o.createdAtISO, o.preparoEmISO); }
-  function tempoFechamentoPedido(o) { return minutosEntreISO(o.prontoEmISO, o.updatedAtISO); }
-
-  // ── Métricas globais do período (para KPIs, métricas premium e limiares de anomalia) ──
-  const tPreparoValidos = pagos.map(tempoPreparoPedido).filter((v) => v != null);
-  const tempoPreparoMedioGlobal = tPreparoValidos.length ? tPreparoValidos.reduce((s, v) => s + v, 0) / tPreparoValidos.length : 0;
-  const tCozinhaValidos = pagos.map(tempoAteCozinhaPedido).filter((v) => v != null);
-  const tempoCozinhaMedioGlobal = tCozinhaValidos.length ? tCozinhaValidos.reduce((s, v) => s + v, 0) / tCozinhaValidos.length : 0;
-  const tFechamentoValidos = pagos.map(tempoFechamentoPedido).filter((v) => v != null);
-  const tempoFechamentoMedioGlobal = tFechamentoValidos.length ? tFechamentoValidos.reduce((s, v) => s + v, 0) / tFechamentoValidos.length : 0;
-  const tVendaValidos = pagos.map(tempoVenda).filter((v) => v != null);
-  const tempoAtendimentoMedioGlobal = tVendaValidos.length ? tVendaValidos.reduce((s, v) => s + v, 0) / tVendaValidos.length : 0;
-  const itensPorCupom = pagos.length ? pagos.reduce((s, o) => s + o.items.reduce((x, it) => x + it.quantity, 0), 0) / pagos.length : null;
-  const porTotal = [...pagos].sort((a, b) => totalComTaxa(b) - totalComTaxa(a));
-  const maiorCupom = porTotal[0] || null;
-  const menorCupom = porTotal[porTotal.length - 1] || null;
-  const temCusto = products.some((p) => Number(p.cost) > 0);
-  const maiorLucro = temCusto ? [...pagos].sort((a, b) => margemPedido(b) - margemPedido(a))[0] || null : null;
-
-  // ── Anomalias — detecção automática por cupom, só com dados reais (sem
-  // limite configurável de desconto, troco ou histórico de forma de
-  // pagamento alterada: nenhum desses existe no modelo de dados hoje). ──
-  function anomaliasDoPedido(o) {
-    const lista = [];
-    const valor = totalComTaxa(o);
-    const tPrep = tempoPreparoPedido(o);
-    const tCoz = tempoAteCozinhaPedido(o);
-    const margem = margemPedido(o);
-    const removidosTotal = o.items.reduce((s, it) => s + (it.removedIngredients?.length || 0), 0);
-    const reimp = acoesLog.get(o.id)?.reimpressoCount || 0;
-    if (o.status === "cancelled") lista.push({ cor: "vermelho", texto: "Venda cancelada" });
-    if (valor === 0) lista.push({ cor: "vermelho", texto: "Valor zerado" });
-    if (Object.keys(custoPorNome).length > 0 && margem < 0) lista.push({ cor: "vermelho", texto: "Lucro negativo" });
-    if (tPrep != null && tempoPreparoMedioGlobal > 0 && tPrep > tempoPreparoMedioGlobal * 1.5) lista.push({ cor: "laranja", texto: "Tempo de preparo acima da média" });
-    if (tCoz != null && tempoCozinhaMedioGlobal > 0 && tCoz > tempoCozinhaMedioGlobal * 1.5) lista.push({ cor: "laranja", texto: "Tempo de espera elevado" });
-    if (reimp >= 2) lista.push({ cor: "laranja", texto: `Múltiplas reimpressões (${reimp}x)` });
-    if (removidosTotal >= 3) lista.push({ cor: "azul", texto: "Muitos ingredientes removidos" });
-    return lista;
-  }
-
-  // ── Busca + filtros + ordenação (tudo local, sobre os pedidos já carregados) ──
-  const formasDisponiveis = Array.from(new Set(pagos.map((o) => o.pagamentoForma || "Não informado"))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const catPorNomeProd = Object.fromEntries(products.map((p) => [p.name, p.category]));
-  const categoriasDisponiveis = Array.from(new Set(pagos.flatMap((o) => o.items.map((it) => catPorNomeProd[it.name] || "Outros")))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const buscaLower = busca.trim().toLowerCase();
-  const baseVisivel = mostrarArquivados ? pagos : pagos.filter((o) => !arquivados.has(o.id));
-  const filtrados = baseVisivel.filter((o) => {
-    if (buscaLower && !pedidoCombinaBuscaCompleta(o, busca)) return false;
-    if (fCliente.trim() && !(o.customer || "").toLowerCase().includes(fCliente.trim().toLowerCase())) return false;
-    if (fMesa.trim() && !String(o.table || "").toLowerCase().includes(fMesa.trim().toLowerCase())) return false;
-    if (fComanda.trim() && !String(o.command || "").toLowerCase().includes(fComanda.trim().toLowerCase())) return false;
-    if (fCupomId.trim() && !String(o.id).toLowerCase().includes(fCupomId.trim().toLowerCase())) return false;
-    if (fProduto.trim() && !o.items.some((it) => it.name.toLowerCase().includes(fProduto.trim().toLowerCase()))) return false;
-    if (fCategoria !== "todas" && !o.items.some((it) => (catPorNomeProd[it.name] || "Outros") === fCategoria)) return false;
-    if (fCanal !== "todos" && canalDoPedido(o) !== fCanal) return false;
-    if (fFormaPag !== "todas" && (o.pagamentoForma || "Não informado") !== fFormaPag) return false;
-    if (fStatus !== "todos" && o.status !== fStatus) return false;
-    if (fSomenteReimpressos && !(acoesLog.get(o.id)?.reimpressoCount > 0)) return false;
-    const valor = totalComTaxa(o);
-    if (fValorMin.trim() && valor < Number(fValorMin)) return false;
-    if (fValorMax.trim() && valor > Number(fValorMax)) return false;
-    const lucroO = margemPedido(o);
-    if (fLucroMin.trim() && lucroO < Number(fLucroMin)) return false;
-    if (fLucroMax.trim() && lucroO > Number(fLucroMax)) return false;
-    const tPrepO = tempoPreparoPedido(o);
-    if (fTempoPrepMin.trim() && (tPrepO == null || tPrepO < Number(fTempoPrepMin))) return false;
-    if (fTempoPrepMax.trim() && (tPrepO == null || tPrepO > Number(fTempoPrepMax))) return false;
-    if ((fHoraIni || fHoraFim) && o.createdAtISO) {
-      const hm = new Date(o.createdAtISO).toTimeString().slice(0, 5);
-      if (fHoraIni && hm < fHoraIni) return false;
-      if (fHoraFim && hm > fHoraFim) return false;
-    }
-    return true;
-  });
-  const ordenados = [...filtrados].sort((x, y) => {
-    const vx = totalComTaxa(x), vy = totalComTaxa(y);
-    if (ordenacao === "antigo") return new Date(x.createdAtISO || 0) - new Date(y.createdAtISO || 0);
-    if (ordenacao === "maior") return vy - vx;
-    if (ordenacao === "menor") return vx - vy;
-    if (ordenacao === "maiorLucro") return margemPedido(y) - margemPedido(x);
-    return new Date(y.createdAtISO || 0) - new Date(x.createdAtISO || 0); // recente (padrão)
-  });
-
-  // Volta para a página 1 ao trocar período/filtro/busca/ordenação ou a
-  // quantidade por página.
-  useEffect(() => { setPagina(1); }, [periodo, ini, fim, porPagina, busca, fCliente, fMesa, fComanda, fCupomId, fProduto, fCategoria, fCanal, fFormaPag, fStatus, fValorMin, fValorMax, fLucroMin, fLucroMax, fTempoPrepMin, fTempoPrepMax, fHoraIni, fHoraFim, fSomenteReimpressos, ordenacao, mostrarArquivados]);
-  const totalPaginas = Math.max(1, Math.ceil(ordenados.length / porPagina));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const visiveis = ordenados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
-
-  // Fecha o menu "⋯" ao trocar de página ou qualquer filtro — nunca deixa um
-  // menu aberto ancorado a um botão que já não está mais na lista visível.
-  useEffect(() => { setMenuAberto(null); }, [paginaAtual, busca, fCliente, fMesa, fComanda, fCupomId, fProduto, fCategoria, fCanal, fFormaPag, fStatus, fValorMin, fValorMax, fLucroMin, fLucroMax, fTempoPrepMin, fTempoPrepMax, fHoraIni, fHoraFim, fSomenteReimpressos, ordenacao, mostrarArquivados]);
-
-  function limparFiltros() {
-    setFCliente(""); setFMesa(""); setFComanda(""); setFCupomId(""); setFProduto(""); setFCategoria("todas"); setFCanal("todos");
-    setFFormaPag("todas"); setFStatus("todos"); setFValorMin(""); setFValorMax(""); setFLucroMin(""); setFLucroMax("");
-    setFTempoPrepMin(""); setFTempoPrepMax(""); setFHoraIni(""); setFHoraFim(""); setFSomenteReimpressos(false);
-  }
-  const filtrosAtivos = [fCliente, fMesa, fComanda, fCupomId, fProduto].some((v) => v.trim())
-    || fCategoria !== "todas" || fCanal !== "todos" || fFormaPag !== "todas" || fStatus !== "todos"
-    || fValorMin || fValorMax || fLucroMin || fLucroMax || fTempoPrepMin || fTempoPrepMax || fHoraIni || fHoraFim || fSomenteReimpressos;
-
-  function alternar(setSet, id) { setSet((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; }); }
-  function avisar(msg) { setToastCupom(msg); setTimeout(() => setToastCupom(""), 2000); }
-
-  // ── Reimpressão rápida (bulk) — mesmo modelo 80mm do CupomNaoFiscalModal,
-  // versão compacta para não abrir o modal completo por item selecionado. ──
-  function imprimirCupomRapido(original) {
-    const o = pedidoSeguro(original);
-    const empresa = escHtml(lojaInfo?.nome || "Restaurante");
-    const dataStr = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
-    const subtotalO = orderTotal(o);
-    const taxaO = taxaPedido(o);
-    const ajusteO = ajustePedido(o);
-    const linhas = o.items.map((it) => `<div class="row"><span>${it.quantity}x ${it.name}</span><span>${formatCurrency(it.price * it.quantity)}</span></div>`).join("");
-    const corpo = `
-      <p class="c b big">${empresa}</p>
-      <p class="c">CUPOM NÃO FISCAL</p>
-      <p class="c sm mut">Documento sem valor fiscal</p>
-      <div class="hr2"></div>
-      <p>Cupom: ${rotuloNumeroPedidoDia(o)}</p>
-      <p>Data: ${dataStr}</p>
-      <p>${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" &nbsp;•&nbsp; ")}</p>
-      ${o.customer ? `<p>Cliente: ${o.customer}</p>` : ""}
-      <div class="hr"></div>
-      ${linhas}
-      <div class="hr"></div>
-      <div class="row"><span>Subtotal</span><span>${formatCurrency(subtotalO)}</span></div>
-      <div class="row"><span>Taxa de serviço</span><span>${formatCurrency(taxaO)}</span></div>
-      ${ajusteO ? `<div class="row"><span>${ajusteO < 0 ? "Desconto" : "Acréscimo"}</span><span>${formatCurrency(ajusteO)}</span></div>` : ""}
-      <div class="row b big"><span>TOTAL</span><span>${formatCurrency(totalComTaxa(o))}</span></div>
-      <div class="hr2"></div>
-      <p class="c">Obrigado pela preferência!</p>`;
-    abrirImpressaoTermica(`Cupom · ${rotuloNumeroPedidoDia(o)}`, corpo);
-  }
-  function reimprimirSelecionados() {
-    if (selecionados.size === 0) return;
-    const ids = Array.from(selecionados);
-    ids.forEach((id) => { const o = pagos.find((x) => x.id === id); if (o) imprimirCupomRapido(o); registrarAcao(id, "reimpresso"); });
-    avisar(`${ids.length} cupom(ns) enviado(s) para impressão. Libere pop-ups se alguma janela não abrir.`);
-  }
-  async function enviarSelecionadosWhatsApp() {
-    if (selecionados.size === 0) return;
-    const ids = Array.from(selecionados);
-    const itens = ids.map((id) => pagos.find((o) => o.id === id)).filter(Boolean);
-    if (itens.length === 0) return;
-    const texto = `Resumo de ${itens.length} cupom(ns):\n` + itens.map((o) => `Cupom · ${rotuloNumeroPedidoDia(o)} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
-    const fone = await confirmar({ titulo: "Enviar por WhatsApp", mensagem: "Informe o telefone do destinatário, com DDD.", confirmar: "Enviar", perigo: false, campo: { rotulo: "Telefone (ex.: 11999998888)", tipo: "tel", obrigatorio: true } });
-    if (!fone) return;
-    const num = fone.replace(/\D/g, "");
-    window.open(`https://wa.me/55${num}?text=${encodeURIComponent(texto)}`, "_blank");
-    ids.forEach((id) => registrarAcao(id, "enviado"));
-  }
-  // lista: opcional — default é a seleção em lote; o menu "⋯" de um único
-  // cupom chama enviarCupomEmail([o]) diretamente, reaproveitando a mesma função.
-  function enviarCupomEmail(lista) {
-    if (!lista || lista.length === 0) return;
-    const assunto = `Resumo de ${lista.length} cupom(ns) — ${lojaInfo?.nome || "Restaurante"}`;
-    const corpo = lista.map((o) => `Cupom · ${rotuloNumeroPedidoDia(o)} — ${o.table || "Balcão"} — ${formatCurrency(totalComTaxa(o))}`).join("\n");
-    window.open(`mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`, "_blank");
-    lista.forEach((o) => registrarAcao(o.id, "enviado"));
-  }
-  function enviarSelecionadosEmail() {
-    if (selecionados.size === 0) return;
-    enviarCupomEmail(Array.from(selecionados).map((id) => pagos.find((o) => o.id === id)).filter(Boolean));
-  }
-  function arquivarSelecionados() {
-    if (selecionados.size === 0) return;
-    const ids = Array.from(selecionados);
-    setArquivados((cur) => new Set([...cur, ...ids]));
-    setSelecionados(() => new Set());
-    avisar(`${ids.length} cupom(ns) arquivado(s) nesta sessão. Use "Mostrar arquivados" para vê-los novamente.`);
-  }
-  // lista: opcional — default é a listagem filtrada/ordenada atual; o menu
-  // "⋯" de um único cupom chama exportarCupomPDF([o]) diretamente.
-  function exportarCupomPDF(lista = ordenados) {
-    const empresa = lojaInfo?.nome || "Restaurante";
-    const linhas = lista.map(pedidoSeguro).map((o) => `<tr><td>${rotuloNumeroPedidoDia(o)}</td><td>${o.table || "—"}</td><td>${comandaVisivel(o.command) || "—"}</td><td>${o.customer || "—"}</td><td>${o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</td><td>${statusMap[o.status]?.label || o.status}</td><td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`).join("");
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupons — ${escHtml(empresa)}</title>
-    <style>
-      @page { size: A4; margin: 14mm; }
-      * { box-sizing: border-box; }
-      body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
-      h1 { font-size: 18px; margin-bottom: 4px; }
-      p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 11px; }
-      th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }
-      td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
-      td.r, th.r { text-align: right; }
-    </style></head><body>
-      <h1>Relatório de Cupons — ${escHtml(empresa)}</h1>
-      <p class="sub">${lista.length} cupom(ns) · Faturamento ${formatCurrency(lista.reduce((s, o) => s + totalComTaxa(o), 0))}</p>
-      <table><thead><tr><th>Cupom</th><th>Mesa</th><th>Comanda</th><th>Cliente</th><th>Data/Hora</th><th>Status</th><th class="r">Valor</th></tr></thead>
-      <tbody>${linhas}</tbody></table>
-      <script>window.onload=function(){window.print();}</script>
-    </body></html>`;
-    const j = window.open("", "_blank", "width=900,height=1000");
-    if (!j) return;
-    j.document.write(html);
-    j.document.close();
-  }
-  function exportarCupomExcel() {
-    baixarCsv(`cupons-${periodo}.csv`, ["Cupom", "Mesa", "Comanda", "Cliente", "Data", "Status", "Forma de pagamento", "Valor"],
-      ordenados.map((o) => [o.id, o.table || "", o.command || "", o.customer || "", o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt,
-        statusMap[o.status]?.label || o.status, o.pagamentoForma || "", Number(totalComTaxa(o).toFixed(2))]));
-  }
-
-  const inputCls = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
-  const labelCls = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-
-  return (
-    <div className="space-y-4">
-      <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Cupons pagos" valor={pagos.length.toLocaleString("pt-BR")} icone={Receipt}
-          detalhe={itensPorCupom == null ? null : `${itensPorCupom.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} item(ns) por cupom`} />
-        <Indicador rotulo="Cupom mediano" valor={pagos.length ? formatCurrency(mediana(valores)) : "—"} icone={Wallet} detalhe="Metade vendeu até este valor" />
-        <Indicador rotulo="Maior venda" valor={maiorCupom ? formatCurrency(totalComTaxa(maiorCupom)) : "—"} icone={TrendingUp} detalhe={maiorCupom ? `Cupom · ${rotuloNumeroPedidoDia(maiorCupom)}` : null} />
-        <Indicador rotulo="Menor venda" valor={menorCupom ? formatCurrency(totalComTaxa(menorCupom)) : "—"} icone={Tag} detalhe={menorCupom ? `Cupom · ${rotuloNumeroPedidoDia(menorCupom)}` : null} />
-        <Indicador rotulo="Maior lucro estimado" valor={maiorLucro ? formatCurrency(margemPedido(maiorLucro)) : "—"} icone={Star}
-          detalhe={maiorLucro ? `Cupom · ${rotuloNumeroPedidoDia(maiorLucro)} · preço − custo` : "Cadastre o custo dos produtos"} />
-        <Indicador rotulo="Cancelados" valor={cancelados.length.toLocaleString("pt-BR")} icone={XCircle} alerta={cancelados.length > 0}
-          detalhe={cancelados.length ? `${formatCurrency(cancelados.reduce((s, o) => s + totalComTaxa(o), 0))} não vendidos` : "Nenhum no período"} />
-      </GradeIndicadores>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Cupons por faixa de valor" descricao="Quantidade de vendas em cada faixa">
-          <GraficoColunas formatar={(v) => `${v} cupom(ns)`} formatarEixo={(v) => v} destacarMaior rotuloMaior="Faixa mais comum"
-            dados={distribuicaoPorValor(valores).map((f) => ({ rotulo: f.rotulo.replace("R$ ", "").replace("acima de ", "> "), valor: f.qtd, total: f.valor }))}
-            detalhe={(d) => formatCurrency(d.total)} />
-        </Cartao>
-        <Cartao titulo="Para onde vai o tempo" descricao="Médias dos cupons com os horários registrados">
-          <Composicao formatar={(v) => formatarDuracaoMin(Math.round(v))} vazio="Sem horários de preparo registrados no período."
-            partes={[
-              { rotulo: "Do pedido até a cozinha", valor: tempoCozinhaMedioGlobal, cor: "#89B4CA" },
-              { rotulo: "Preparo", valor: tempoPreparoMedioGlobal, cor: "#2A6F92" },
-              { rotulo: "Do pronto ao pagamento", valor: tempoFechamentoMedioGlobal, cor: "#012E46" },
-            ]} />
-          {tempoAtendimentoMedioGlobal > 0 && (
-            <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2 text-xs text-[var(--pp-text-body)]">Do pedido ao pagamento: <b className="text-[#012E46]">{formatarDuracaoMin(Math.round(tempoAtendimentoMedioGlobal))}</b> em média. Não há registro separado do momento da entrega.</p>
-          )}
-        </Cartao>
-      </div>
-
-      {/* Busca + ordenação + filtros avançados */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
-            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
-          <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao}
-            className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]"
-            opcoes={[
-              { valor: "recente", rotulo: "Mais recente" },
-              { valor: "antigo", rotulo: "Mais antigo" },
-              { valor: "maior", rotulo: "Maior valor" },
-              { valor: "menor", rotulo: "Menor valor" },
-              { valor: "maiorLucro", rotulo: "Maior lucro" },
-            ]} />
-          <button onClick={() => setMostrarFiltros((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltros || filtrosAtivos ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
-            <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{filtrosAtivos ? " •" : ""}
-          </button>
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
-            <input type="checkbox" checked={mostrarArquivados} onChange={(e) => setMostrarArquivados(e.target.checked)} />
-            Mostrar arquivados {arquivados.size > 0 ? `(${arquivados.size})` : ""}
-          </label>
-        </div>
-        {mostrarFiltros && (
-          <div className="pp-anim-fade mt-3 grid gap-3 border-t border-[#F1F5F9] pt-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div><label className={labelCls}>Cliente</label><input value={fCliente} onChange={(e) => setFCliente(e.target.value)} placeholder="Nome do cliente" className={inputCls} /></div>
-            <div><label className={labelCls}>Mesa</label><input value={fMesa} onChange={(e) => setFMesa(e.target.value)} placeholder="Nº da mesa" className={inputCls} /></div>
-            <div><label className={labelCls}>Comanda</label><input value={fComanda} onChange={(e) => setFComanda(e.target.value)} placeholder="Código da comanda" className={inputCls} /></div>
-            <div><label className={labelCls}>Cupom</label><input value={fCupomId} onChange={(e) => setFCupomId(e.target.value)} placeholder="Nº do cupom" className={inputCls} /></div>
-            <div><label className={labelCls}>Produto</label><input value={fProduto} onChange={(e) => setFProduto(e.target.value)} placeholder="Nome do produto" className={inputCls} /></div>
-            <div>
-              <label className={labelCls}>Categoria</label>
-              <DropdownSelect ariaLabel="Categoria" valor={fCategoria} onSelecionar={setFCategoria} className={`${inputCls} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...categoriasDisponiveis.map((c) => ({ valor: c, rotulo: c }))]} />
-            </div>
-            <div>
-              <label className={labelCls}>Canal / Origem</label>
-              <DropdownSelect ariaLabel="Canal / Origem" valor={fCanal} onSelecionar={setFCanal} className={`${inputCls} flex items-center justify-between text-left`}
-                opcoes={[
-                  { valor: "todos", rotulo: "Todos" },
-                  { valor: "Mesa / QR Code", rotulo: "Mesa / QR Code" },
-                  { valor: "Mesa", rotulo: "Mesa" },
-                  { valor: "Balcão / Delivery", rotulo: "Balcão / Delivery" },
-                ]} />
-            </div>
-            <div>
-              <label className={labelCls}>Forma de pagamento</label>
-              <DropdownSelect ariaLabel="Forma de pagamento" valor={fFormaPag} onSelecionar={setFFormaPag} className={`${inputCls} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...formasDisponiveis.map((f) => ({ valor: f, rotulo: f }))]} />
-            </div>
-            <div>
-              <label className={labelCls}>Status</label>
-              <DropdownSelect ariaLabel="Status" valor={fStatus} onSelecionar={setFStatus} className={`${inputCls} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todos" }, ...Object.keys(statusMap).map((s) => ({ valor: s, rotulo: statusMap[s].label }))]} />
-            </div>
-            <div><label className={labelCls}>Valor inicial</label><input value={fValorMin} onChange={(e) => setFValorMin(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="R$ 0,00" inputMode="decimal" className={inputCls} /></div>
-            <div><label className={labelCls}>Valor final</label><input value={fValorMax} onChange={(e) => setFValorMax(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="R$ 999,00" inputMode="decimal" className={inputCls} /></div>
-            <div><label className={labelCls}>Lucro mínimo</label><input value={fLucroMin} onChange={(e) => setFLucroMin(e.target.value.replace(/[^\d.,-]/g, ""))} placeholder="R$ 0,00" inputMode="decimal" className={inputCls} /></div>
-            <div><label className={labelCls}>Lucro máximo</label><input value={fLucroMax} onChange={(e) => setFLucroMax(e.target.value.replace(/[^\d.,-]/g, ""))} placeholder="R$ 999,00" inputMode="decimal" className={inputCls} /></div>
-            <div><label className={labelCls}>Tempo de preparo mín. (min)</label><input value={fTempoPrepMin} onChange={(e) => setFTempoPrepMin(e.target.value.replace(/[^\d]/g, ""))} placeholder="0" inputMode="numeric" className={inputCls} /></div>
-            <div><label className={labelCls}>Tempo de preparo máx. (min)</label><input value={fTempoPrepMax} onChange={(e) => setFTempoPrepMax(e.target.value.replace(/[^\d]/g, ""))} placeholder="60" inputMode="numeric" className={inputCls} /></div>
-            <div><label className={labelCls}>Horário inicial</label><input type="time" value={fHoraIni} onChange={(e) => setFHoraIni(e.target.value)} className={inputCls} /></div>
-            <div><label className={labelCls}>Horário final</label><input type="time" value={fHoraFim} onChange={(e) => setFHoraFim(e.target.value)} className={inputCls} /></div>
-            <label className="flex items-end gap-1.5 pb-2 text-xs font-semibold text-[var(--pp-text-body)]">
-              <input type="checkbox" checked={fSomenteReimpressos} onChange={(e) => setFSomenteReimpressos(e.target.checked)} /> Somente reimpressos
-            </label>
-            {filtrosAtivos && (
-              <button onClick={limparFiltros} className="self-end text-left text-[11px] font-semibold text-[#012E46] hover:text-[#012E46] sm:col-span-2 lg:col-span-4">✕ Limpar filtros</button>
-            )}
-            <p className="text-[10px] text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-4">Filtro por "Operador" não disponível — nenhum pedido registra o usuário responsável no modelo de dados atual.</p>
-          </div>
-        )}
-      </div>
-
-      {/* Ações em lote */}
-      <div className="space-y-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-        <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
-          <input type="checkbox" checked={visiveis.length > 0 && visiveis.every((o) => selecionados.has(o.id))}
-            onChange={(e) => setSelecionados((cur) => { const n = new Set(cur); visiveis.forEach((o) => (e.target.checked ? n.add(o.id) : n.delete(o.id))); return n; })} />
-          Selecionar página {selecionados.size > 0 ? `(${selecionados.size})` : ""}
-        </label>
-        <BarraDeAcoes>
-          <BotaoAcao icone={Printer} onClick={reimprimirSelecionados} disabled={selecionados.size === 0}>Imprimir selecionados</BotaoAcao>
-          <BotaoAcao icone={MessageCircle} onClick={enviarSelecionadosWhatsApp} disabled={selecionados.size === 0}>WhatsApp</BotaoAcao>
-          <BotaoAcao icone={Mail} onClick={enviarSelecionadosEmail} disabled={selecionados.size === 0}>E-mail</BotaoAcao>
-          <BotaoAcao icone={Archive} onClick={arquivarSelecionados} disabled={selecionados.size === 0}>Arquivar</BotaoAcao>
-          <BotaoAcao icone={FileText} onClick={() => exportarCupomPDF()} disabled={!ordenados.length}>PDF da lista</BotaoAcao>
-          <BotaoAcao icone={Download} onClick={exportarCupomExcel} disabled={!ordenados.length}>CSV da lista</BotaoAcao>
-        </BarraDeAcoes>
-        <p className="text-[11px] text-[var(--pp-text-muted)]">{ordenados.length} cupom(ns) na lista{filtrosAtivos || busca.trim() ? ` · ${formatCurrency(ordenados.reduce((s, o) => s + totalComTaxa(o), 0))} no filtro` : ""}. Arquivar e enviar valem só nesta sessão. Para cancelar um pedido, use Pedidos ou Cozinha.</p>
-      </div>
-      {toastCupom && <p className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-2.5 text-xs text-[var(--pp-text-body)]">{toastCupom}</p>}
-
-      {/* Listagem — cards expansíveis */}
-      {ordenados.length === 0 && (
-        <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">
-          {pagos.length === 0 ? "Nenhum cupom pago no período." : "Nenhum cupom encontrado para os filtros aplicados."}
-        </p>
-      )}
-      <div className="space-y-3">
-        {visiveis.map((o) => {
-          const aberto = expandidos.has(o.id);
-          const valor = totalComTaxa(o);
-          const acao = acoesLog.get(o.id);
-          const anomalias = anomaliasDoPedido(o);
-          return (
-            <div key={o.id} className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
-              {/* Cabeçalho do card */}
-              <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-                <input type="checkbox" className="mt-1.5" checked={selecionados.has(o.id)} onChange={() => alternar(setSelecionados, o.id)} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-semibold text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
-                    <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text)]">{rotuloMesa(o.table) || "Balcão"}</span>
-                    {comandaVisivel(o.command) && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--pp-text-muted)]">{rotuloComanda(o.command)}</span>}
-                    <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
-                    {o.status === "cancelled" && <BadgeCupom tipo="cancelada">Cancelada</BadgeCupom>}
-                    {acao?.reimpressoCount > 0 && <BadgeCupom tipo="reimpressa">Reimpressa{acao.reimpressoCount > 1 ? ` ×${acao.reimpressoCount}` : ""}</BadgeCupom>}
-                    {acao?.enviadoQuando && <BadgeCupom tipo="enviada">Enviada</BadgeCupom>}
-                    {arquivados.has(o.id) && <BadgeCupom tipo="naoFiscal">Arquivada</BadgeCupom>}
-                    <BadgeCupom tipo="naoFiscal">Não Fiscal</BadgeCupom>
-                  </div>
-                  {anomalias.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {anomalias.map((a, i) => <BadgeAnomalia key={i} cor={a.cor}>{a.texto}</BadgeAnomalia>)}
-                    </div>
-                  )}
-                  <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    <Dado rotulo="Cliente">{o.customer || "Não identificado"}</Dado>
-                    <Dado rotulo="Data">{o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : o.createdAt}</Dado>
-                    <Dado rotulo="Até o pagamento">{tempoVenda(o) != null ? formatarDuracaoMin(tempoVenda(o)) : "—"}</Dado>
-                    <Dado rotulo="Pagamento">{o.pagamentoForma || "Não informado"}</Dado>
-                    <Dado rotulo="Canal">{canalDoPedido(o)}</Dado>
-                  </dl>
-                </div>
-                <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end">
-                  <span className="page-title text-lg font-semibold text-[var(--pp-text)]">{formatCurrency(valor)}</span>
-                  <div className="relative flex flex-wrap items-center gap-1.5">
-                    <button onClick={() => setCupomVisualizar(o)} title="Visualizar"
-                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Eye className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Visualizar</button>
-                    <button onClick={() => alternar(setExpandidos, o.id)} title={aberto ? "Recolher" : "Expandir"}
-                      className="rounded-lg border border-[var(--pp-border)] px-2 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">{aberto ? "▲" : "▼"}</button>
-                    <button onClick={() => { setCupomSel(o); registrarAcao(o.id, "reimpresso"); }} title="Reimprimir" aria-label="Reimprimir"
-                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Printer className="h-3.5 w-3.5" aria-hidden="true" /></button>
-                    <button onClick={() => { setCupomSel(o); registrarAcao(o.id, "enviado"); }} title="Enviar" aria-label="Enviar"
-                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /></button>
-                    <button ref={(el) => { menuAnchorsRef.current[o.id] = el; }}
-                      onClick={() => setMenuAberto((cur) => (cur === o.id ? null : o.id))} title="Mais opções"
-                      aria-haspopup="menu" aria-expanded={menuAberto === o.id}
-                      className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">⋯</button>
-                    <MenuAcoesCupom anchorsRef={menuAnchorsRef} anchorId={o.id} aberto={menuAberto === o.id} onFechar={() => setMenuAberto(null)}
-                      itens={[
-                        { icone: <Eye className="h-4 w-4" />, label: "Visualizar cupom", onClick: () => setCupomVisualizar(o) },
-                        { icone: <Printer className="h-4 w-4" />, label: "Reimprimir", onClick: () => { setCupomSel(o); registrarAcao(o.id, "reimpresso"); } },
-                        { icone: <FileText className="h-4 w-4" />, label: "Exportar PDF", onClick: () => exportarCupomPDF([o]) },
-                        { icone: <MessageCircle className="h-4 w-4" />, label: "Enviar por WhatsApp", onClick: () => { setCupomSel(o); registrarAcao(o.id, "enviado"); } },
-                        { icone: <Mail className="h-4 w-4" />, label: "Enviar por e-mail", onClick: () => enviarCupomEmail([o]) },
-                        { icone: <Clock className="h-4 w-4" />, label: "Ver auditoria", onClick: () => setExpandidos((cur) => new Set(cur).add(o.id)) },
-                        {
-                          icone: <Archive className="h-4 w-4" />, label: arquivados.has(o.id) ? "Desarquivar" : "Arquivar", perigo: !arquivados.has(o.id),
-                          onClick: async () => {
-                            if (!arquivados.has(o.id) && (await confirmar({ titulo: "Arquivar cupom", mensagem: `Arquivar o cupom ${numeroPedidoDia(o)}? Ele deixa de aparecer na listagem (nesta sessão), a menos que "Mostrar arquivados" esteja marcado.`, confirmar: "Arquivar" })) === null) return;
-                            alternar(setArquivados, o.id);
-                          },
-                        },
-                      ]} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Detalhes expandidos */}
-              {aberto && (
-                <div className="pp-anim-fade border-t border-[#F1F5F9] bg-[rgba(1,46,70,0.035)] px-5 py-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Linha do tempo da venda</p>
-                  <div className="mb-4 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                    <TimelineVenda pedido={o} />
-                  </div>
-
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Itens vendidos</p>
-                  <div className="space-y-2">
-                    {o.items.map((it, i) => (
-                      <div key={i} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5">
-                        <div className="flex items-center justify-between gap-2 text-sm">
-                          <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
-                          <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">un. {formatCurrency(it.price)}</span>
-                          <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
-                        </div>
-                        {(it.removedIngredients?.length > 0 || it.extraIngredients?.length > 0 || it.observation) && (
-                          <div className="mt-1 space-y-0.5 text-[11px] text-[var(--pp-text-muted)]">
-                            {it.removedIngredients?.length > 0 && <p>Sem: {it.removedIngredients.join(", ")}</p>}
-                            {it.extraIngredients?.length > 0 && <p>Adicionais: {it.extraIngredients.join(", ")}</p>}
-                            {it.observation && <p>Obs: {it.observation}</p>}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {[
-                      { r: "Taxa de serviço", v: formatCurrency(taxaPedido(o)) }, { r: "Forma de pagamento", v: o.pagamentoForma || "Não informado" },
-                      { r: "Tempo de preparo", v: tempoPreparoPedido(o) != null ? formatarDuracaoMin(tempoPreparoPedido(o)) : "—" }, { r: "Tempo até o pagamento", v: tempoVenda(o) != null ? formatarDuracaoMin(tempoVenda(o)) : "—" },
-                    ].map((c) => (
-                      <div key={c.r} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
-                        <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.r}</p>
-                        <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]">{c.v}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
-                    <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Subtotal · Lucro estimado</span>
-                    <span className="text-sm font-semibold text-[var(--pp-text)]">{formatCurrency(orderTotal(o))} <span className={margemPedido(o) >= 0 ? "text-[#1F7A3D]" : "text-[#C81E4A]"}>· {formatCurrency(margemPedido(o))}</span></span>
-                  </div>
-
-                  <p className="mb-2 mt-3 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Auditoria</p>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {[
-                      ["Criado por", "—"], ["Cancelado por", o.status === "cancelled" ? (o.cancelReason || "Motivo não informado") : "—"],
-                      ["Reimpresso por", acao?.reimpressoPor ? `${acao.reimpressoPor} · ${new Date(acao.reimpressoQuando).toLocaleTimeString("pt-BR")}` : "—"],
-                      ["Enviado por", acao?.enviadoPor ? `${acao.enviadoPor} · ${new Date(acao.enviadoQuando).toLocaleTimeString("pt-BR")}` : "—"],
-                    ].map(([r, v]) => (
-                      <div key={r} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5">
-                        <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{r}</p>
-                        <p className="mt-0.5 truncate text-xs font-semibold text-[var(--pp-text)]">{v}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <Paginacao pagina={paginaAtual} totalPaginas={totalPaginas} total={ordenados.length} porPagina={porPagina}
-        onMudar={setPagina} rotulo="cupom(ns)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
-
-      {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} onAcao={(tipo) => registrarAcao(cupomSel.id, tipo === "whatsapp" ? "enviado" : "reimpresso")} />}
-      {cupomVisualizar && (
-        <ModalVisualizarCupom pedido={cupomVisualizar} lojaInfo={lojaInfo} custoPorNome={custoPorNome} anomalias={anomaliasDoPedido(cupomVisualizar)}
-          acao={{ reimpresso: acoesLog.get(cupomVisualizar.id)?.reimpressoPor ? { por: acoesLog.get(cupomVisualizar.id).reimpressoPor, quando: acoesLog.get(cupomVisualizar.id).reimpressoQuando } : null,
-                  enviado: acoesLog.get(cupomVisualizar.id)?.enviadoPor ? { por: acoesLog.get(cupomVisualizar.id).enviadoPor, quando: acoesLog.get(cupomVisualizar.id).enviadoQuando } : null }}
-          onFechar={() => setCupomVisualizar(null)}
-          onReimprimir={() => { setCupomSel(cupomVisualizar); registrarAcao(cupomVisualizar.id, "reimpresso"); setCupomVisualizar(null); }}
-          onEnviar={() => { setCupomSel(cupomVisualizar); registrarAcao(cupomVisualizar.id, "enviado"); setCupomVisualizar(null); }} />
-      )}
-    </div>
-  );
-}
-
-// ── Relatório de permanência média por comanda ───────────────
-// Modal: cupons em que um produto foi vendido (com impressão)
-// ════════════════════════════════════════════════════════════
-//  Cupom não fiscal profissional (80mm) — impressão e WhatsApp
-// ════════════════════════════════════════════════════════════
-function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () => {} }) {
-  const [formato, setFormato] = useState("80mm"); // "80mm" | "a4"
-  const empresa = lojaInfo?.nome || "Restaurante";
-  const subtotal = orderTotal(pedido);
-  const taxa = taxaPedido(pedido);
-  const ajuste = ajustePedido(pedido);
-  const total = totalComTaxa(pedido);
-  const rotuloAjuste = ajuste < 0 ? "Desconto" : "Acréscimo";
-  const dataStr = pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt;
-  const totalItens = pedido.items.reduce((s, it) => s + it.quantity, 0);
-
-  const texto = (() => {
-    let t = `*${empresa.toUpperCase()} — CUPOM NÃO FISCAL*\n`;
-    t += "Documento sem valor fiscal\n";
-    t += `Cupom: ${rotuloNumeroPedidoDia(pedido)}\n`;
-    t += `Data: ${dataStr}\n`;
-    t += `${[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}\n`;
-    if (pedido.customer) t += `Cliente: ${pedido.customer}\n`;
-    t += "------------------------------\n";
-    pedido.items.forEach((it) => {
-      t += `${it.quantity}x ${it.name} - ${formatCurrency(it.price * it.quantity)}\n`;
-      if (it.removedIngredients?.length) t += `   Sem: ${it.removedIngredients.join(", ")}\n`;
-      if (it.extraIngredients?.length) t += `   Extra: ${it.extraIngredients.join(", ")}\n`;
-    });
-    t += "------------------------------\n";
-    t += `Subtotal: ${formatCurrency(subtotal)}\n`;
-    t += `Taxa de servico: ${formatCurrency(taxa)}\n`;
-    if (ajuste) t += `${rotuloAjuste}: ${formatCurrency(ajuste)}\n`;
-    t += `*TOTAL: ${formatCurrency(total)}*\n`;
-    t += "\nObrigado pela preferencia!";
-    return t;
-  })();
-
-  async function enviarWhatsApp() {
-    const fone = await confirmar({ titulo: "Enviar por WhatsApp", mensagem: "Informe o telefone do cliente, com DDD.", confirmar: "Enviar", perigo: false, campo: { rotulo: "Telefone (ex.: 11999998888)", tipo: "tel", obrigatorio: true } });
-    if (!fone) return;
-    const num = fone.replace(/\D/g, "");
-    window.open(`https://wa.me/55${num}?text=${encodeURIComponent(texto)}`, "_blank");
-    onAcao("whatsapp");
-  }
-  function imprimir() {
-    const seguro = pedidoSeguro(pedido);
-    const linhas = seguro.items.map((it) =>
-      `<div class="row"><span>${it.quantity}x ${it.name}</span><span>${formatCurrency(it.price * it.quantity)}</span></div>` +
-      ((it.removedIngredients?.length) ? `<div class="obs">Sem: ${it.removedIngredients.join(", ")}</div>` : "") +
-      ((it.extraIngredients?.length) ? `<div class="obs">Extra: ${it.extraIngredients.join(", ")}</div>` : "") +
-      ((it.observation) ? `<div class="obs">Obs: ${it.observation}</div>` : "")
-    ).join("");
-    const corpo = `
-      <p class="c b big">${escHtml(empresa)}</p>
-      <p class="c">CUPOM NÃO FISCAL</p>
-      <p class="c sm mut">Documento sem valor fiscal</p>
-      <div class="hr2"></div>
-      <p>Cupom: ${rotuloNumeroPedidoDia(seguro)}</p>
-      <p>Data: ${dataStr}</p>
-      <p>${[rotuloMesa(seguro.table), rotuloComanda(seguro.command)].filter(Boolean).join(" &nbsp;•&nbsp; ")}</p>
-      ${seguro.customer ? `<p>Cliente: ${seguro.customer}</p>` : ""}
-      <div class="hr"></div>
-      ${linhas}
-      <div class="hr"></div>
-      <div class="row"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
-      <div class="row"><span>Taxa de servico</span><span>${formatCurrency(taxa)}</span></div>
-      ${ajuste ? `<div class="row"><span>${rotuloAjuste}</span><span>${formatCurrency(ajuste)}</span></div>` : ""}
-      <div class="row b big"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>
-      <div class="hr2"></div>
-      <p class="c">Obrigado pela preferencia!</p>
-      <p class="c sm">Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
-    abrirImpressaoTermica(`Cupom · ${rotuloNumeroPedidoDia(seguro)}`, corpo);
-  }
-
-  // ── Impressão A4 — layout comercial elegante ──────────────────
-  function imprimirA4() {
-    const seguro = pedidoSeguro(pedido);
-    const linhas = seguro.items.map((it, i) => {
-      const det = itemDetails(it);
-      return `<tr class="${i % 2 ? "alt" : ""}">
-        <td class="qt">${it.quantity}×</td>
-        <td class="nm"><span class="np">${it.name}</span>${det ? `<span class="dt">${det}</span>` : ""}</td>
-        <td class="un">${formatCurrency(it.price)}</td>
-        <td class="tt">${formatCurrency(it.price * it.quantity)}</td>
-      </tr>`;
-    }).join("");
-    const inicial = (empresa || "R").charAt(0).toUpperCase();
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupom · ${rotuloNumeroPedidoDia(seguro)}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .doc{max-width:680px;margin:0 auto}
-  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px}
-  .logo{width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
-  .emp{flex:1}
-  .emp h1{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
-  .emp p{font-size:12px;color:#667085;margin-top:2px}
-  .pill{align-self:flex-start;background:#DCE8EA;color:${PETROLEO};border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
-  .info{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
-  .card{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:${BRANCO_CSS}}
-  .card .l{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#94a3b8}
-  .card .v{font-size:14px;font-weight:700;margin-top:3px;word-break:break-word}
-  table{width:100%;border-collapse:collapse;margin-top:6px}
-  thead th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#667085;text-align:left;padding:10px 8px;border-bottom:2px solid #e2e8f0}
-  thead th.r,tbody td.un,tbody td.tt{text-align:right}
-  tbody td{padding:11px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;font-size:13px}
-  tbody tr.alt td{background:${BRANCO_CSS}}
-  td.qt{font-weight:800;color:${PETROLEO};width:48px}
-  .np{font-weight:700;display:block}
-  .dt{display:block;font-size:11px;color:#667085;margin-top:2px}
-  td.un{color:#667085}
-  td.tt{font-weight:800}
-  .tot{margin-top:18px;display:flex;justify-content:flex-end}
-  .totbox{width:300px}
-  .tr{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;color:#475569}
-  .tr.grand{margin-top:6px;padding:14px 16px;background:linear-gradient(135deg,${PETROLEO},#012e46);color:#fff;border-radius:14px;font-size:18px;font-weight:800}
-  .ft{margin-top:26px;border-top:1px dashed #cbd5e1;padding-top:16px;text-align:center;color:#667085}
-  .ft .ty{font-size:15px;font-weight:800;color:#0f172a}
-  .ft .nf{font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
-</style></head><body>
-  <div class="doc">
-    <div class="top">
-      <div class="logo">${inicial}</div>
-      <div class="emp"><h1>${escHtml(empresa)}</h1><p>Cupom de venda · automação comercial</p></div>
-      <span class="pill">Não fiscal</span>
-    </div>
-    <div class="info">
-      <div class="card"><div class="l">Cupom</div><div class="v">${rotuloNumeroPedidoDia(seguro)}</div></div>
-      <div class="card"><div class="l">Data / Hora</div><div class="v">${dataStr}</div></div>
-      <div class="card"><div class="l">${rotuloMesa(seguro.table) || "Mesa"}</div><div class="v">${rotuloComanda(seguro.command) || "—"}</div></div>
-      <div class="card"><div class="l">Cliente</div><div class="v">${seguro.customer || "—"}</div></div>
-    </div>
-    <table>
-      <thead><tr><th>Qtd</th><th>Item</th><th class="r">Unitário</th><th class="r">Total</th></tr></thead>
-      <tbody>${linhas}</tbody>
-    </table>
-    <div class="tot"><div class="totbox">
-      <div class="tr"><span>Subtotal (${totalItens} ${totalItens === 1 ? "item" : "itens"})</span><span>${formatCurrency(subtotal)}</span></div>
-      <div class="tr"><span>Taxa de serviço</span><span>${formatCurrency(taxa)}</span></div>
-      ${ajuste ? `<div class="tr"><span>${rotuloAjuste}</span><span>${formatCurrency(ajuste)}</span></div>` : ""}
-      <div class="tr grand"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>
-    </div></div>
-    <div class="ft">
-      <p class="ty">Obrigado pela preferência!</p>
-      <p class="nf">Documento sem valor fiscal · emitido em ${new Date().toLocaleString("pt-BR")}</p>
-    </div>
-  </div>
-  <script>window.onload=function(){window.print();}</script>
-</body></html>`;
-    const j = window.open("", "_blank", "width=820,height=900");
-    if (!j) return;
-    j.document.write(html);
-    j.document.close();
-  }
-
-  function imprimirCupom() { formato === "a4" ? imprimirA4() : imprimir(); onAcao("imprimir"); }
-
-  return (
-    <PainelDetalhe tamanho="md" ariaLabel="Cupom não fiscal" titulo="Cupom não fiscal" subtitulo={`${rotuloNumeroPedidoDia(pedido)} · ${empresa}`} onFechar={onFechar}
-      rodape={
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[13px] text-[var(--pp-text-muted)]">{formato === "80mm" ? "Impressora térmica de bobina (não fiscal)." : "Impressora comum (A4), layout comercial."}</p>
-            <div role="group" aria-label="Formato da impressão" className="flex shrink-0 gap-1 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-1">
-              {[["80mm", "Cupom 80mm"], ["a4", "Folha A4"]].map(([id, rotulo]) => (
-                <button key={id} type="button" aria-pressed={formato === id} onClick={() => setFormato(id)}
-                  className={`h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition ${formato === id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-white"}`}>{rotulo}</button>
-              ))}
-            </div>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={imprimirCupom} className="btn-imprimir h-11 rounded-xl text-sm font-semibold">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
-            <button type="button" onClick={enviarWhatsApp} className="btn-verde h-11 rounded-xl text-sm font-semibold">Enviar pelo WhatsApp</button>
-          </div>
-        </div>
-      }>
-        {/* Prévia 80mm */}
-        <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
-          <p className="text-center text-base font-semibold">{empresa}</p>
-          <p className="text-center text-[11px]">CUPOM NÃO FISCAL</p>
-          <p className="text-center text-[9px] text-slate-500">Documento sem valor fiscal</p>
-          <div className="my-2 border-t border-dashed border-slate-400" />
-          <p className="text-[11px]">Cupom: {rotuloNumeroPedidoDia(pedido)}</p>
-          <p className="text-[11px]">Data: {dataStr}</p>
-          <p className="text-[11px]">{[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}</p>
-          {pedido.customer && <p className="text-[11px]">Cliente: {pedido.customer}</p>}
-          <div className="my-2 border-t border-dashed border-slate-400" />
-          {pedido.items.map((it, i) => (
-            <div key={i} className="mb-1">
-              <div className="flex justify-between text-[11px]"><span>{it.quantity}x {it.name}</span><span>{formatCurrency(it.price * it.quantity)}</span></div>
-              {it.removedIngredients?.length > 0 && <p className="pl-2 text-[9px] text-slate-500">Sem: {it.removedIngredients.join(", ")}</p>}
-              {it.extraIngredients?.length > 0 && <p className="pl-2 text-[9px] text-slate-500">Extra: {it.extraIngredients.join(", ")}</p>}
-              {it.observation && <p className="pl-2 text-[9px] text-slate-500">Obs: {it.observation}</p>}
-            </div>
-          ))}
-          <div className="my-2 border-t border-dashed border-slate-400" />
-          <div className="flex justify-between text-[11px]"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
-          <div className="flex justify-between text-[11px]"><span>Taxa de serviço</span><span>{formatCurrency(taxa)}</span></div>
-          {ajuste !== 0 && <div className="flex justify-between text-[11px]"><span>{rotuloAjuste}</span><span>{formatCurrency(ajuste)}</span></div>}
-          <div className="mt-1 flex justify-between text-[14px] font-semibold"><span>TOTAL</span><span>{formatCurrency(total)}</span></div>
-          <div className="my-2 border-t border-dashed border-slate-400" />
-          <p className="text-center text-[10px]">Obrigado pela preferência!</p>
-        </div>
-    </PainelDetalhe>
-  );
-}
-
-function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
-  const [cupomSel, setCupomSel] = useState(null); // pedido escolhido para o cupom profissional
-  const [formato, setFormato] = useState("80mm"); // "80mm" | "a4"
-  const totalQtd = cupons.reduce((s, o) => s + o.items.filter((it) => it.name === nome).reduce((x, it) => x + it.quantity, 0), 0);
-  const totalValor = cupons.reduce((s, o) => s + o.items.filter((it) => it.name === nome).reduce((x, it) => x + it.price * it.quantity, 0), 0);
-
-  // Impressão A4 — relatório por produto, layout comercial elegante
-  function imprimirA4() {
-    const produto = escHtml(nome);
-    const empresa = escHtml(lojaInfo?.nome || "Restaurante");
-    const inicial = (empresa || "R").charAt(0).toUpperCase();
-    const linhas = cupons.map(pedidoSeguro).map((o, i) => {
-      const its = o.items.filter((it) => it.name === produto);
-      const q = its.reduce((x, it) => x + it.quantity, 0);
-      const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
-      const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
-      return `<tr class="${i % 2 ? "alt" : ""}">
-        <td class="cp"><span class="np">${rotuloNumeroPedidoDia(o)}</span><span class="dt">${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" · ")}</span></td>
-        <td>${o.customer || "—"}</td>
-        <td class="dh">${dt}</td>
-        <td class="qt">${q}</td>
-        <td class="tt">${formatCurrency(v)}</td>
-      </tr>`;
-    }).join("");
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório — ${produto}</title>
-<style>
-  @page{size:A4;margin:14mm}*{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .doc{max-width:720px;margin:0 auto}
-  .top{display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px}
-  .logo{width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
-  .emp{flex:1}.emp h1{font-size:22px;font-weight:800;letter-spacing:-.5px}.emp p{font-size:12px;color:#667085;margin-top:2px}
-  .pill{align-self:flex-start;background:#DCE8EA;color:${PETROLEO};border:1px solid #9BB4C0;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
-  .info{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-  .card{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:${BRANCO_CSS}}
-  .card .l{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#94a3b8}
-  .card .v{font-size:16px;font-weight:800;margin-top:3px}
-  table{width:100%;border-collapse:collapse;margin-top:6px}
-  thead th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#667085;text-align:left;padding:10px 8px;border-bottom:2px solid #e2e8f0}
-  thead th.qt,thead th.tt,tbody td.qt,tbody td.tt{text-align:right}
-  tbody td{padding:11px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;font-size:12px}
-  tbody tr.alt td{background:${BRANCO_CSS}}
-  .np{font-weight:800;display:block}.dt{display:block;font-size:10px;color:#94a3b8;margin-top:2px}
-  td.dh{color:#667085}td.qt{font-weight:800;color:${PETROLEO}}td.tt{font-weight:800}
-  tfoot td{padding:14px 8px;font-size:14px;font-weight:800;border-top:2px solid #0f172a}
-  tfoot td.tt{text-align:right;color:${PETROLEO};font-size:16px}
-  .ft{margin-top:24px;border-top:1px dashed #cbd5e1;padding-top:14px;text-align:center;color:#667085;font-size:10px;text-transform:uppercase;letter-spacing:1px}
-</style></head><body>
-  <div class="doc">
-    <div class="top">
-      <div class="logo">${inicial}</div>
-      <div class="emp"><h1>${empresa}</h1><p>Relatório de vendas por produto</p></div>
-      <span class="pill">Uso interno</span>
-    </div>
-    <div class="info">
-      <div class="card"><div class="l">Produto</div><div class="v">${produto}</div></div>
-      <div class="card"><div class="l">Cupons</div><div class="v">${cupons.length}</div></div>
-      <div class="card"><div class="l">Total vendido</div><div class="v" style="color:#059669">${formatCurrency(totalValor)}</div></div>
-    </div>
-    <table>
-      <thead><tr><th>Cupom</th><th>Cliente</th><th>Data / Hora</th><th class="qt">Qtd</th><th class="tt">Valor</th></tr></thead>
-      <tbody>${linhas}</tbody>
-      <tfoot><tr><td colspan="3">TOTAL</td><td class="qt">${totalQtd} un</td><td class="tt">${formatCurrency(totalValor)}</td></tr></tfoot>
-    </table>
-    <div class="ft">Documento sem valor fiscal · emitido em ${new Date().toLocaleString("pt-BR")}</div>
-  </div>
-  <script>window.onload=function(){window.print();}</script>
-</body></html>`;
-    const j = window.open("", "_blank", "width=860,height=900");
-    if (!j) return;
-    j.document.write(html); j.document.close();
-  }
-
-  function imprimirRelatorio() { formato === "a4" ? imprimirA4() : imprimir(); }
-
-  function imprimir() {
-    const produto = escHtml(nome);
-    const empresa = escHtml(lojaInfo?.nome || "Restaurante");
-    const linhas = cupons.map(pedidoSeguro).map((o) => {
-      const its = o.items.filter((it) => it.name === produto);
-      const q = its.reduce((x, it) => x + it.quantity, 0);
-      const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
-      const dt = o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt;
-      return `<div style="margin-bottom:5px">
-        <div class="b">${rotuloNumeroPedidoDia(o)}</div>
-        <div class="sm mut">${[rotuloMesa(o.table), rotuloComanda(o.command)].filter(Boolean).join(" • ")}</div>
-        <div class="sm mut">${o.customer || "-"} • ${dt}</div>
-        <div class="row"><span>${q}x ${produto}</span><span>${formatCurrency(v)}</span></div>
-        <div class="hr"></div>
-      </div>`;
-    }).join("");
-    const corpo = `
-      <p class="c b big">${empresa}</p>
-      <p class="c">RELATÓRIO DE VENDAS</p>
-      <p class="c sm mut">Documento sem valor fiscal</p>
-      <div class="hr2"></div>
-      <p>Produto: <span class="b">${produto}</span></p>
-      <p class="sm">Cupons: ${cupons.length}</p>
-      <p class="sm">Emitido em ${new Date().toLocaleString("pt-BR")}</p>
-      <div class="hr2"></div>
-      ${linhas}
-      <div class="hr2"></div>
-      <div class="row b"><span>TOTAL (${totalQtd} un)</span><span>${formatCurrency(totalValor)}</span></div>
-      <div class="hr2"></div>
-      <p class="c sm">Relatório por produto — uso interno</p>`;
-    abrirImpressaoTermica(`Relatório — ${produto}`, corpo);
-  }
-
-  return (
-    <>
-      <PainelDetalhe aberto ariaLabel={`Cupons do produto ${nome}`} onFechar={onFechar}
-        titulo={`Cupons — ${nome}`} subtitulo={`${cupons.length} cupom(ns) • ${totalQtd} un • ${formatCurrency(totalValor)}`}
-        acoes={<>
-          <div className="flex items-center gap-1 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-1">
-            <button onClick={() => setFormato("80mm")}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${formato === "80mm" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>80mm</button>
-            <button onClick={() => setFormato("a4")}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${formato === "a4" ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:bg-white"}`}>A4</button>
-          </div>
-          <button onClick={imprimirRelatorio} className="btn-imprimir rounded-xl px-4 py-2 text-xs font-semibold">Imprimir</button>
-        </>}
-        rodape={null}>
-        {cupons.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cupom pago com este produto no período.</p>}
-        <div className="space-y-2">
-          {cupons.map((o) => {
-            const its = o.items.filter((it) => it.name === nome);
-            const q = its.reduce((x, it) => x + it.quantity, 0);
-            const v = its.reduce((x, it) => x + it.price * it.quantity, 0);
-            return (
-              <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{identificacaoPedido(o)}</p>
-                  <p className="truncate text-sm text-[var(--pp-text)]">{o.customer || "-"} • {o.createdAtISO ? new Date(o.createdAtISO).toLocaleString("pt-BR") : o.createdAt}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-semibold text-[var(--pp-text)]">{q} un</p>
-                  <p className="text-sm font-semibold text-[#2F9E52]">{formatCurrency(v)}</p>
-                </div>
-                <button onClick={() => setCupomSel(o)} title="Ver cupom não fiscal (imprimir / WhatsApp)"
-                  className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Cupom</button>
-              </div>
-            );
-          })}
-        </div>
-      </PainelDetalhe>
-      {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} />}
-    </>
-  );
-}
-
-// Detalhe da comanda (aba Permanência) — drawer premium padrão ERP/PDV, ao
-// clicar em "Ver detalhes". Reaproveita ESTOQUE_STATUS/BadgeEstoque (mesmos
-// rótulos e cores Normal/Atenção/Crítico já usados na aba Estoque),
-// TimelineVenda (mesma linha do tempo do cupom) e o mesmo padrão de
-// drawer/focus-trap/scroll-lock já usado em ClientePerfilPainel. Abre o
-// cupom de um pedido específico via ModalVisualizarCupom (visualização) ou
-// diretamente via CupomNaoFiscalModal (imprimir/compartilhar) — os dois já
-// usados em outras abas, nenhum modal novo foi criado.
-function ItemComandaDetalheE({ item }) {
-  const [aberto, setAberto] = useState(false);
-  const temDetalhe = item.removedIngredients?.length > 0 || item.extraIngredients?.length > 0 || !!item.observation;
-  return (
-    <div className="rounded-xl border border-[#E2E8F0]">
-      <button type="button" onClick={() => temDetalhe && setAberto((v) => !v)}
-        className={`grid w-full grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-3 py-2.5 text-left text-xs sm:grid-cols-[1fr_60px_70px_80px_90px] ${temDetalhe ? "cursor-pointer hover:bg-[#F8FAFC]" : "cursor-default"}`}>
-        <span className="min-w-0 truncate font-semibold text-[#0D1B2A]">{temDetalhe ? (aberto ? "▾ " : "▸ ") : ""}{item.name}</span>
-        <span className="hidden text-right text-[#64748B] sm:block">{item.quantity}x</span>
-        <span className="hidden text-right text-[#64748B] sm:block">{formatCurrency(item.price)}</span>
-        <span className="text-right font-semibold text-[#0D1B2A]">{formatCurrency(item.price * item.quantity)}</span>
-        <span className="hidden justify-self-end sm:block"><span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusMap[item.statusPedido]?.chip || "border-slate-200 bg-slate-100 text-slate-600"}`}>{statusMap[item.statusPedido]?.label || item.statusPedido}</span></span>
-      </button>
-      <p className="px-3 pb-2 text-[10px] text-[#94A3B8] sm:hidden">{item.quantity}x · un. {formatCurrency(item.price)} · {statusMap[item.statusPedido]?.label || item.statusPedido}</p>
-      {aberto && temDetalhe && (
-        <div className="space-y-0.5 border-t border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#64748B]">
-          {item.removedIngredients?.length > 0 && <p>Ingredientes removidos: {item.removedIngredients.join(", ")}</p>}
-          {item.extraIngredients?.length > 0 && <p>Adicionais: {item.extraIngredients.join(", ")}</p>}
-          {item.observation && <p>Observações: {item.observation}</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ModalDetalheComanda({
-  comanda, mediaGeralMinutos, mediaTicketGeral = 0, mediaItensGeral = 0, mediaPreparoGeral = null,
-  mediaTempoAtePagamentoGeral = null, horarioReferencia = null, custoPorNome = {}, historicoCliente = null,
-  onFechar, onVerCupom, onImprimirCompartilhar,
-}) {
-  if (!comanda) return null;
-  const c = comanda;
-  const variacaoPct = mediaGeralMinutos > 0 ? ((c.minutos - mediaGeralMinutos) / mediaGeralMinutos) * 100 : null;
-  const pedidosOrdenados = [...c.pedidos].sort((a, b) => new Date(a.createdAtISO) - new Date(b.createdAtISO));
-  const ultimoPedido = pedidosOrdenados[pedidosOrdenados.length - 1];
-  const prontos = pedidosOrdenados.map((o) => o.prontoEmISO).filter(Boolean);
-  const preparos = pedidosOrdenados.map((o) => o.preparoEmISO).filter(Boolean);
-  const pedidoTimelineSintetico = {
-    status: ultimoPedido.status, paymentStatus: "paid",
-    createdAtISO: c.inicio, preparoEmISO: preparos[0] || null, prontoEmISO: prontos[prontos.length - 1] || null, updatedAtISO: c.fim,
-  };
-  const temCusto = Object.keys(custoPorNome).length > 0;
-  const lucroEstimado = temCusto ? c.pedidos.reduce((s, o) => s + o.items.reduce((x, it) => x + ((it.price || 0) - (custoPorNome[it.name] ?? 0)) * it.quantity, 0), 0) : null;
-  const margemPct = temCusto && c.valor > 0 ? (lucroEstimado / c.valor) * 100 : null;
-
-  const cardsResumo = [
-    ["📅", "Abertura", new Date(c.inicio).toLocaleString("pt-BR"), "Início do atendimento"],
-    ["🏁", "Fechamento", new Date(c.fim).toLocaleString("pt-BR"), "Encerramento / pagamento"],
-    ["⏱️", "Permanência", formatarDuracaoMin(c.minutos), "Tempo total na mesa"],
-    ["💰", "Valor total", formatCurrency(c.valor), "Total cobrado"],
-    ["🎯", "Ticket médio", formatCurrency(c.ticketMedio), "Por pedido da comanda"],
-    ["📦", "Qtde itens", `${c.itens}`, "Itens consumidos"],
-    ["💳", "Forma de pagamento", c.formaPagamento || "Não informado", "Registrada no pedido"],
-    ["📊", "Comparação com a média", variacaoPct != null ? `${variacaoPct >= 0 ? "+" : ""}${variacaoPct.toFixed(0)}%` : "—", "Frente à média do período"],
-    ["📈", "Lucro estimado", lucroEstimado != null ? `${formatCurrency(lucroEstimado)} · ${margemPct.toFixed(0)}%` : "—", temCusto ? "Preço − custo cadastrado" : "Nenhum produto com custo cadastrado"],
-  ];
-
-  // ── Indicadores inteligentes — só quando o dado real sustenta o badge ──
-  const indicadores = [];
-  if (variacaoPct != null && variacaoPct > 0) indicadores.push({ texto: "Permanência acima da média", cor: LARANJA });
-  if (mediaTicketGeral > 0 && c.ticketMedio > mediaTicketGeral * 1.5) indicadores.push({ texto: "Ticket alto", cor: "#10B981" });
-  if (historicoCliente && historicoCliente.totalPedidos >= 10) indicadores.push({ texto: "Cliente frequente", cor: "#8B5CF6" });
-  const temposPreparoComanda = pedidosOrdenados.filter((o) => o.preparoEmISO && o.prontoEmISO).map((o) => minutosEntreISO(o.preparoEmISO, o.prontoEmISO));
-  const mediaPreparoComanda = temposPreparoComanda.length ? temposPreparoComanda.reduce((s, v) => s + v, 0) / temposPreparoComanda.length : null;
-  if (mediaPreparoComanda != null && mediaPreparoGeral > 0 && mediaPreparoComanda > mediaPreparoGeral * 1.3) indicadores.push({ texto: "Tempo de preparo elevado", cor: "#EF4444" });
-  if (mediaItensGeral > 0 && c.itens > mediaItensGeral * 1.5) indicadores.push({ texto: "Comanda longa", cor: PETROLEO });
-
-  // ── Insights — apenas comparações com dados já calculados no período ──
-  const subtotalComanda = c.pedidos.reduce((s, o) => s + orderTotal(o), 0);
-  const insights = [];
-  if (variacaoPct != null && variacaoPct > 20) insights.push(`Tempo acima da média do período (+${variacaoPct.toFixed(0)}%).`);
-  if (c.tempoAtePagamento != null && mediaTempoAtePagamentoGeral > 0 && c.tempoAtePagamento > mediaTempoAtePagamentoGeral * 1.3) insights.push("Fluxo lento no fechamento — tempo entre o pedido pronto e o pagamento acima da média.");
-  if (historicoCliente && historicoCliente.totalPedidos > 1) insights.push(`Cliente recorrente — ${historicoCliente.totalPedidos} pedido(s) no histórico.`);
-  if (mediaTicketGeral > 0 && c.ticketMedio > mediaTicketGeral * 1.3) insights.push("Ticket superior à média do período.");
-  if (horarioReferencia && c.horaIni === horarioReferencia.hora) insights.push(`Maior permanência do período costuma ocorrer às ${String(c.horaIni).padStart(2, "0")}h — mesmo horário desta comanda.`);
-
-  const itensComanda = c.pedidos.flatMap((o) => o.items.map((it, i) => ({ ...it, statusPedido: o.status, chave: `${o.id}-${i}` })));
-
-  return (
-    <PainelDetalhe aberto={!!comanda} ariaLabel={`Detalhe da comanda ${c.comanda}`} onFechar={onFechar} colunas={2} tamanho="xl"
-      titulo={rotuloComanda(c.comanda)} badges={<BadgeEstoque status={c.status} />}
-      subtitulo={`${c.mesa || "Balcão"} · ${c.canal} · ${statusMap[ultimoPedido.status]?.label || ultimoPedido.status}`}
-      statsLinha={<>
-        <span className="text-[#64748B]">Permanência: <b className="text-[#0D1B2A]">{formatarDuracaoMin(c.minutos)}</b></span>
-        <span className="text-[#64748B]">Valor total: <b className="text-[#0D1B2A]">{formatCurrency(c.valor)}</b></span>
-      </>}
-      acoes={<>
-        <button onClick={() => onVerCupom?.(ultimoPedido)} title="Ver o cupom do pedido mais recente desta comanda" className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[#E8EDF0]">Ver cupom</button>
-        <button onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Imprimir o cupom do pedido mais recente" className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-[#F1F5F9]">Imprimir</button>
-        <button onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Compartilhar o cupom por WhatsApp" className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-[#F1F5F9]">💬 Compartilhar</button>
-      </>}>
-      {c.pedidos.length > 1 && <p className="-mt-3 text-[10px] text-[#94A3B8]">Esta comanda agrupa {c.pedidos.length} pedidos — as ações acima usam o cupom do pedido mais recente ({ultimoPedido.id}), pois não existe um cupom único por comanda no modelo de dados.</p>}
-          {/* Indicadores inteligentes */}
-          {indicadores.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {indicadores.map((ind, i) => (
-                <span key={i} className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ background: `${ind.cor}1A`, color: ind.cor }}>✔ {ind.texto}</span>
-              ))}
-            </div>
-          )}
-
-          {/* 3. Timeline da venda */}
-          <div className="rounded-2xl border border-[#E2E8F0] p-4">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Linha do tempo</p>
-            <TimelineVenda pedido={pedidoTimelineSintetico} />
-          </div>
-
-          {/* 2. Cards resumo */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Resumo</p>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {cardsResumo.map(([icone, titulo, valor, desc]) => (
-                <div key={titulo} className="rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-sm">
-                  <span className="text-sm" aria-hidden="true">{icone}</span>
-                  <p className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{titulo}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-[#0D1B2A]" title={valor}>{valor}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-[#94A3B8]" title={desc}>{desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 4. Produtos da comanda */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Produtos da comanda</p>
-            <div className="hidden grid-cols-[1fr_60px_70px_80px_90px] gap-2 px-3 pb-1 text-[9px] font-semibold uppercase tracking-widest text-[#94A3B8] sm:grid">
-              <span>Produto</span><span className="text-right">Qtd.</span><span className="text-right">Unitário</span><span className="text-right">Total</span><span className="justify-self-end">Status</span>
-            </div>
-            <div className="space-y-1.5">
-              {itensComanda.map((it) => <ItemComandaDetalheE key={it.chave} item={it} />)}
-            </div>
-          </div>
-
-          {/* 5. Resumo financeiro */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Resumo financeiro</p>
-            <div className="divide-y divide-[#F1F5F9] rounded-2xl border border-[#E2E8F0]">
-              {[
-                ["Subtotal", formatCurrency(subtotalComanda)], ["Desconto", "—"], ["Acréscimos", "—"],
-                ["Taxa de serviço", formatCurrency(c.valor - subtotalComanda)], ["Taxa de entrega", "—"],
-              ].map(([r, v]) => (
-                <div key={r} className="flex items-center justify-between px-3.5 py-2 text-sm">
-                  <span className="text-[#64748B]">{r}</span><span className="font-semibold text-[#334155]">{v}</span>
-                </div>
-              ))}
-              <div className="flex items-center justify-between bg-[#F8FAFC] px-3.5 py-2.5">
-                <span className="text-sm font-semibold text-[#0D1B2A]">Total</span><span className="text-base font-semibold text-[#0D1B2A]">{formatCurrency(c.valor)}</span>
-              </div>
-              <div className="flex items-center justify-between px-3.5 py-2 text-sm">
-                <span className="text-[#64748B]">Lucro estimado</span>
-                <span className={`font-semibold ${lucroEstimado == null ? "text-[#94A3B8]" : lucroEstimado >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>{lucroEstimado != null ? formatCurrency(lucroEstimado) : "—"}</span>
-              </div>
-              <div className="flex items-center justify-between px-3.5 py-2 text-sm">
-                <span className="text-[#64748B]">Margem</span>
-                <span className="font-semibold text-[#334155]">{margemPct != null ? `${margemPct.toFixed(0)}%` : "—"}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 6. Auditoria */}
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Auditoria</p>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {[
-                ["Criado por", "—"], ["Alterado por", "—"], ["Cancelado por", "—"],
-                ["Reimpresso por", "—"], ["Última alteração", new Date(c.fim).toLocaleString("pt-BR")], ["Qtde. reimpressões", "—"],
-              ].map(([r, v]) => (
-                <div key={r} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{r}</p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-[#0D1B2A]">{v}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[10px] text-[#94A3B8]">Não há coluna de operador/reimpressões por pedido no banco hoje — campos exibidos como "—" não foram inventados.</p>
-          </div>
-
-          {/* 8. Histórico do cliente */}
-          {historicoCliente && (
-            <div>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Histórico do cliente · {historicoCliente.nome}</p>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {[
-                  ["Total de pedidos", `${historicoCliente.totalPedidos}`], ["Total gasto", formatCurrency(historicoCliente.totalGasto)],
-                  ["Ticket médio", formatCurrency(historicoCliente.ticketMedio)], ["Frequência", `${historicoCliente.frequenciaMensal.toFixed(1)}/mês`],
-                  ["Última visita", historicoCliente.ultimaVisita ? new Date(historicoCliente.ultimaVisita).toLocaleDateString("pt-BR") : "—"],
-                  ["Produto favorito", historicoCliente.produtoFavorito || "—"],
-                ].map(([r, v]) => (
-                  <div key={r} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                    <p className="text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{r}</p>
-                    <p className="mt-0.5 truncate text-xs font-semibold text-[#0D1B2A]">{v}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 9. Insights */}
-          {insights.length > 0 && (
-            <div>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]">Insights</p>
-              <div className="space-y-1.5">
-                {insights.map((txt, i) => (
-                  <p key={i} className="rounded-xl bg-[#8B5CF6]/10 px-3 py-2 text-xs font-semibold text-[#8B5CF6]">{txt}</p>
-                ))}
-              </div>
-            </div>
-          )}
-    </PainelDetalhe>
-  );
-}
-
-function RelatorioPermanencia({ pedidos, orders = [], products = [], periodo, ini, fim, lojaInfo }) {
-  const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(10);
-  const [buscaPermE, setBuscaPermE] = useState("");
-  const [ordenacaoPermE, setOrdenacaoPermE] = useState({ campo: "minutos", dir: "desc" });
-  const [fMesaPermE, setFMesaPermE] = useState("");
-  const [fCanalPermE, setFCanalPermE] = useState("todos");
-  const [fStatusPermE, setFStatusPermE] = useState("todos");
-  const [fFaixaPermE, setFFaixaPermE] = useState("todas");
-  const [mostrarFiltrosPermE, setMostrarFiltrosPermE] = useState(false);
-  const [somenteAcimaMediaPermE, setSomenteAcimaMediaPermE] = useState(false);
-  const [comandaDetalheE, setComandaDetalheE] = useState(null);
-  const [cupomSelPermE, setCupomSelPermE] = useState(null);
-  const [pedidoVisualizarPermE, setPedidoVisualizarPermE] = useState(null);
-  const custoPorNomePermE = Object.fromEntries(products.map((p) => [p.name, Number(p.cost) || 0]));
-
-  // Uma linha por atendimento: a comanda reutilizada depois do pagamento abre outra.
-  const listaBase = agruparVisitas(pedidos).map((c) => {
-    const ms = new Date(c.fim) - new Date(c.inicio);
-    const minutos = c.minutos;
-    const dia = new Date(c.inicio).toLocaleDateString("pt-BR", { weekday: "long" });
-    const horaIni = new Date(c.inicio).getHours();
-    const valor = c.pedidos.reduce((s, o) => s + totalComTaxa(o), 0);
-    const itens = c.pedidos.reduce((s, o) => s + o.items.reduce((x, it) => x + it.quantity, 0), 0);
-    const ticketMedio = c.pedidos.length ? valor / c.pedidos.length : 0;
-    const prontos = c.pedidos.map((o) => o.prontoEmISO).filter(Boolean).sort();
-    const tempoAtePagamento = prontos.length ? minutosEntreISO(prontos[prontos.length - 1], c.fim) : null;
-    const canal = canalDoPedido(c.pedidos[0]);
-    const formaPagamento = c.pedidos.find((o) => o.pagamentoForma)?.pagamentoForma || null;
-    return { ...c, ms, minutos, dia, horaIni, valor, itens, ticketMedio, tempoAtePagamento, canal, formaPagamento };
-  });
-  const mediaGeralMinutos = listaBase.length ? listaBase.reduce((s, c) => s + c.minutos, 0) / listaBase.length : 0;
-  function statusPermDe(minutos) {
-    if (mediaGeralMinutos <= 0) return "normal";
-    if (minutos > mediaGeralMinutos * 2) return "critico";
-    if (minutos > mediaGeralMinutos) return "atencao";
-    return "normal";
-  }
-  const lista = listaBase.map((c) => ({ ...c, status: statusPermDe(c.minutos), variacaoMedia: mediaGeralMinutos > 0 ? ((c.minutos - mediaGeralMinutos) / mediaGeralMinutos) * 100 : null }));
-  const mediaTicketGeralPermE = lista.length ? lista.reduce((s, c) => s + c.ticketMedio, 0) / lista.length : 0;
-  const mediaItensGeralPermE = lista.length ? lista.reduce((s, c) => s + c.itens, 0) / lista.length : 0;
-  const temposPreparoGeraisPermE = pedidos.filter((o) => o.preparoEmISO && o.prontoEmISO).map((o) => minutosEntreISO(o.preparoEmISO, o.prontoEmISO));
-  const mediaPreparoGeralPermE = temposPreparoGeraisPermE.length ? temposPreparoGeraisPermE.reduce((s, v) => s + v, 0) / temposPreparoGeraisPermE.length : null;
-
-  // ── Histórico do cliente da comanda aberta no drawer — computado só
-  // quando o drawer está aberto (carregamento sob demanda, sem consulta
-  // nova: reaproveita o "orders" completo já recebido por esta aba). ──
-  const clienteChaveDetalheE = comandaDetalheE?.pedidos?.[0]?.customer || comandaDetalheE?.pedidos?.[0]?.clienteTelefone || null;
-  const historicoClienteDetalheE = useMemo(() => {
-    if (!clienteChaveDetalheE) return null;
-    const doCliente = orders.filter((o) => (o.customer || o.clienteTelefone) === clienteChaveDetalheE && o.paymentStatus === "paid");
-    if (doCliente.length === 0) return null;
-    const totalGasto = doCliente.reduce((s, o) => s + totalComTaxa(o), 0);
-    const datas = doCliente.map((o) => o.createdAtISO).filter(Boolean).sort();
-    const ultimaVisita = datas[datas.length - 1] || null;
-    const primeiraVisita = datas[0] || null;
-    const mesesAtivo = primeiraVisita && ultimaVisita ? Math.max(1, (new Date(ultimaVisita) - new Date(primeiraVisita)) / (1000 * 60 * 60 * 24 * 30)) : 1;
-    const contagemProdutos = {};
-    doCliente.forEach((o) => o.items.forEach((it) => { contagemProdutos[it.name] = (contagemProdutos[it.name] || 0) + it.quantity; }));
-    const produtoFavorito = Object.entries(contagemProdutos).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-    return {
-      nome: doCliente[0].customer || "Cliente", totalPedidos: doCliente.length, totalGasto,
-      ticketMedio: totalGasto / doCliente.length, frequenciaMensal: doCliente.length / mesesAtivo, ultimaVisita, produtoFavorito,
-    };
-  }, [clienteChaveDetalheE, orders]);
-
-  // ── Comparativo com o período anterior (mesma técnica já usada nas
-  // demais abas: filtra o orders completo pelo intervalo anterior de mesma
-  // duração — nenhuma consulta nova). ──
-  const comparativoPermE = (() => {
-    if (periodo === "tudo") return null;
-    const [a0, b0] = intervaloPeriodo(periodo, ini, fim);
-    if (!a0 || a0.getTime() <= 0) return null;
-    const dur = b0.getTime() - a0.getTime();
-    const anterioresP = orders.filter((o) => {
-      if (!(o.paymentStatus === "paid" && o.createdAtISO && o.updatedAtISO)) return false;
-      const d = new Date(o.createdAtISO);
-      return d >= new Date(a0.getTime() - dur - 1) && d <= new Date(a0.getTime() - 1);
-    });
-    if (anterioresP.length === 0) return null;
-    const listaAnt = agruparVisitas(anterioresP).map((v) => v.minutos);
-    const mediaAnt = listaAnt.length ? listaAnt.reduce((s, v) => s + v, 0) / listaAnt.length : 0;
-    const varPct = (at, an) => an > 0 ? ((at - an) / an) * 100 : (at > 0 ? 100 : null);
-    return { mediaAnterior: mediaAnt, comandasAnterior: listaAnt.length, variacaoMedia: varPct(mediaGeralMinutos, mediaAnt), variacaoComandas: varPct(lista.length, listaAnt.length) };
-  })();
-
-  // ── 1. KPIs adicionais ──
-  const comandasAcimaMediaE = lista.filter((c) => c.minutos > mediaGeralMinutos).length;
-  const noSalao = lista.filter((c) => c.canal === "Mesa / QR Code" && c.mesa);
-  const mesasDistintasPermE = new Set(noSalao.map((c) => c.mesa));
-  const giroMedioMesasE = mesasDistintasPermE.size ? noSalao.length / mesasDistintasPermE.size : null;
-  // Tempo ocioso estimado: intervalo entre o fechamento de uma comanda e a
-  // abertura da próxima NA MESMA mesa (só quando a mesa teve 2+ comandas).
-  const tempoOciosoEstimadoE = (() => {
-    const porMesaOrd = {};
-    noSalao.forEach((c) => { (porMesaOrd[c.mesa] ||= []).push(c); });
-    const gaps = [];
-    Object.values(porMesaOrd).forEach((doMesa) => {
-      const ord = [...doMesa].sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
-      for (let i = 1; i < ord.length; i++) {
-        const mesmoDia = chaveDia(ord[i - 1].fim) === chaveDia(ord[i].inicio);
-        const gap = mesmoDia ? minutosEntreISO(ord[i - 1].fim, ord[i].inicio) : null;
-        if (gap != null) gaps.push(gap);
-      }
-    });
-    return gaps.length ? gaps.reduce((s, v) => s + v, 0) / gaps.length : null;
-  })();
-  const porHoraPermE = {};
-  lista.forEach((c) => { (porHoraPermE[c.horaIni] ||= { soma: 0, n: 0 }); porHoraPermE[c.horaIni].soma += c.minutos; porHoraPermE[c.horaIni].n += 1; });
-  const horariosPermE = Object.entries(porHoraPermE).map(([h, v]) => ({ hora: Number(h), media: mediana(lista.filter((c) => c.horaIni === Number(h)).map((c) => c.minutos)), n: v.n }));
-  const horarioMaiorPermanenciaE = horariosPermE.length ? horariosPermE.reduce((b, d) => (d.media > b.media ? d : b)) : null;
-  const temposAtePagamentoE = lista.map((c) => c.tempoAtePagamento).filter((v) => v != null);
-  const tempoMedioAtePagamentoE = temposAtePagamentoE.length ? temposAtePagamentoE.reduce((s, v) => s + v, 0) / temposAtePagamentoE.length : null;
-
-  const medianaMinutos = mediana(lista.map((c) => c.minutos));
-  const p90Minutos = percentil(lista.map((c) => c.minutos), 90);
-  const fechadosOutroDia = lista.filter((c) => chaveDia(c.inicio) !== chaveDia(c.fim)).length;
-  const medianaAtePagamentoE = mediana(lista.map((c) => c.tempoAtePagamento).filter((v) => v != null));
-  const eixoTempo = (v) => (v >= 120 ? `${Math.round(v / 60)}h` : `${v}min`);
-
-  // Permanência típica por dia da semana, na ordem do calendário.
-  const diasGraficoE = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"].map((nome) => {
-    const doDia = lista.filter((c) => c.dia.startsWith(nome));
-    return { rotulo: nome.slice(0, 3), valor: Math.round(mediana(doDia.map((c) => c.minutos)) ?? 0), qtd: doDia.length };
-  });
-
-  // ── 4. Distribuição por faixa ──
-  const FAIXAS_PERM_E = [
-    { rotulo: "Até 30 min", min: 0, max: 30, cor: "#2F9E52" },
-    { rotulo: "31–60 min", min: 31, max: 60, cor: PETROLEO },
-    { rotulo: "61–90 min", min: 61, max: 90, cor: "#5591B0" },
-    { rotulo: "91–120 min", min: 91, max: 120, cor: LARANJA },
-    { rotulo: "Acima de 120 min", min: 121, max: Infinity, cor: "#C81E4A" },
-  ];
-  const distribuicaoFaixasE = FAIXAS_PERM_E.map((f) => ({ label: f.rotulo, valor: lista.filter((c) => c.minutos >= f.min && c.minutos <= f.max).length, cor: f.cor }));
-  function faixaDe(minutos) {
-    const f = FAIXAS_PERM_E.find((f) => minutos >= f.min && minutos <= f.max);
-    return f ? f.rotulo : "—";
-  }
-
-  // ── 5. Análise por horário ──
-  const horariosGraficoE = [...horariosPermE].sort((a, b) => ((a.hora + 18) % 24) - ((b.hora + 18) % 24)).map((h) => ({ rotulo: `${String(h.hora).padStart(2, "0")}h`, valor: Math.round(h.media), qtd: h.n, variacao: mediaGeralMinutos > 0 ? ((h.media - mediaGeralMinutos) / mediaGeralMinutos) * 100 : null }));
-  const faturamentoPorHoraE = {};
-  pedidos.filter((o) => o.paymentStatus === "paid" && o.createdAtISO).forEach((o) => { const h = new Date(o.createdAtISO).getHours(); faturamentoPorHoraE[h] = (faturamentoPorHoraE[h] || 0) + totalComTaxa(o); });
-  const horaPicoFaturamentoE = Object.entries(faturamentoPorHoraE).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const relacaoPermanenciaFaturamentoE = (horaPicoFaturamentoE != null && horarioMaiorPermanenciaE)
-    ? (Number(horaPicoFaturamentoE) === horarioMaiorPermanenciaE.hora
-      ? `O horário de pico de faturamento (${String(horaPicoFaturamentoE).padStart(2, "0")}h) coincide com o de maior permanência — o giro de mesas nesse horário é o principal limitador de faturamento adicional.`
-      : `O horário de pico de faturamento (${String(horaPicoFaturamentoE).padStart(2, "0")}h) não coincide com o de maior permanência (${String(horarioMaiorPermanenciaE.hora).padStart(2, "0")}h) — a demora não parece limitar o horário mais forte de vendas.`)
-    : null;
-
-  // ── 6. Detalhe por comanda: busca + ordenação + filtros — reaproveita o
-  // mesmo estado de paginação já existente. ──
-  const mesasPermDisponiveisE = Array.from(new Set(lista.map((c) => c.mesa).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b), "pt-BR"));
-  const canaisPermDisponiveisE = Array.from(new Set(lista.map((c) => c.canal))).sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const buscaPermLowerE = buscaPermE.trim().toLowerCase();
-  const listaFiltradaE = lista.filter((c) => {
-    if (buscaPermLowerE && !itemCombinaBusca(buscaPermE, [comandaVisivel(c.comanda), c.mesa, c.canal, c.formaPagamento], c.pedidos)) return false;
-    if (fMesaPermE.trim() && String(c.mesa || "").toLowerCase() !== fMesaPermE.trim().toLowerCase()) return false;
-    if (fCanalPermE !== "todos" && c.canal !== fCanalPermE) return false;
-    if (fStatusPermE !== "todos" && c.status !== fStatusPermE) return false;
-    if (fFaixaPermE !== "todas" && faixaDe(c.minutos) !== fFaixaPermE) return false;
-    if (somenteAcimaMediaPermE && c.minutos <= mediaGeralMinutos) return false;
-    return true;
-  });
-  const listaOrdenada = [...listaFiltradaE].sort((x, y) => {
-    const dir = ordenacaoPermE.dir === "asc" ? 1 : -1;
-    const campo = ordenacaoPermE.campo;
-    if (campo === "comanda" || campo === "mesa" || campo === "canal" || campo === "status") return dir * String(x[campo] ?? "").localeCompare(String(y[campo] ?? ""), "pt-BR");
-    if (campo === "inicio" || campo === "fim") return dir * (new Date(x[campo]) - new Date(y[campo]));
-    return dir * ((x[campo] ?? 0) - (y[campo] ?? 0));
-  });
-  function alternarOrdemPermE(campo) {
-    setOrdenacaoPermE((o) => (o.campo === campo ? { campo, dir: o.dir === "desc" ? "asc" : "desc" } : { campo, dir: "desc" }));
-  }
-  function limparFiltrosPermE() {
-    setFMesaPermE(""); setFCanalPermE("todos"); setFStatusPermE("todos"); setFFaixaPermE("todas"); setSomenteAcimaMediaPermE(false);
-  }
-  const filtrosPermAtivosE = !!fMesaPermE || fCanalPermE !== "todos" || fStatusPermE !== "todos" || fFaixaPermE !== "todas" || somenteAcimaMediaPermE;
-
-  // Volta para a página 1 ao trocar período, busca, filtro ou ordenação
-  // (reaproveita o mesmo estado de paginação já existente).
-  useEffect(() => { setPagina(1); }, [periodo, ini, fim, porPagina, buscaPermE, fMesaPermE, fCanalPermE, fStatusPermE, fFaixaPermE, somenteAcimaMediaPermE, ordenacaoPermE]);
-  const totalPaginas = Math.max(1, Math.ceil(listaOrdenada.length / porPagina));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const listaVisivel = listaOrdenada.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
-
-  // ── 8. Ações rápidas ──
-  function exportarPermExcelE() {
-    let csv = "Comanda;Mesa;Canal;Abertura;Fechamento;Permanencia (min);Valor;Ticket medio;Itens;Status\n";
-    listaOrdenada.forEach((c) => {
-      csv += `${c.comanda};${c.mesa || ""};${c.canal};${new Date(c.inicio).toLocaleString("pt-BR")};${new Date(c.fim).toLocaleString("pt-BR")};${c.minutos};${c.valor.toFixed(2)};${c.ticketMedio.toFixed(2)};${c.itens};${ESTOQUE_STATUS[c.status]?.label || c.status}\n`;
-    });
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url; link.download = `relatorio-permanencia-${periodo}.csv`; link.click();
-    URL.revokeObjectURL(url);
-  }
-  function exportarPermPDFE() {
-    const empresa = lojaInfo?.nome || "Restaurante";
-    const linhasHtml = listaOrdenada.map((c) => `<tr><td>${escHtml(c.comanda)}</td><td>${escHtml(c.mesa || "—")}</td><td>${c.canal}</td><td>${formatarDuracaoMin(c.minutos)}</td><td class="r">${formatCurrency(c.valor)}</td><td>${ESTOQUE_STATUS[c.status]?.label || c.status}</td></tr>`).join("");
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência — ${empresa}</title>
-    <style>
-      @page { size: A4; margin: 14mm; }
-      * { box-sizing: border-box; }
-      body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
-      h1 { font-size: 18px; margin-bottom: 4px; }
-      p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 11px; }
-      th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }
-      td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
-      td.r, th.r { text-align: right; }
-    </style></head><body>
-      <h1>Relatório de Permanência — ${empresa}</h1>
-      <p class="sub">${listaOrdenada.length} comanda(s) · Permanência média ${formatarDuracaoMin(Math.round(mediaGeralMinutos))}</p>
-      <table><thead><tr><th>Comanda</th><th>Mesa</th><th>Canal</th><th>Permanência</th><th class="r">Valor</th><th>Status</th></tr></thead>
-      <tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}</script>
-    </body></html>`;
-    const j = window.open("", "_blank", "width=900,height=1000");
-    if (!j) return;
-    j.document.write(html);
-    j.document.close();
-  }
-
-  const inputClsPermE = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
-  const labelClsPermE = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-
-  return (
-    <div className="space-y-6">
-      <BarraDeAcoes>
-        <BotaoAcao icone={Download} onClick={exportarPermExcelE} disabled={!listaOrdenada.length}>Exportar CSV</BotaoAcao>
-        <BotaoAcao icone={Printer} onClick={exportarPermPDFE} disabled={!listaOrdenada.length}>PDF / Imprimir</BotaoAcao>
-        <BotaoAcao icone={AlertTriangle} ativo={somenteAcimaMediaPermE} aria-pressed={somenteAcimaMediaPermE} onClick={() => setSomenteAcimaMediaPermE((v) => !v)}>Acima da média ({comandasAcimaMediaE})</BotaoAcao>
-      </BarraDeAcoes>
-
-      <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Permanência média" valor={lista.length ? formatarDuracaoMin(Math.round(mediaGeralMinutos)) : "—"} icone={Clock}
-          variacao={comparativoPermE?.variacaoMedia} comparadoA={rotuloComparacao(periodo)} inverter detalhe={`${lista.length} atendimento(s) pagos`} />
-        <Indicador rotulo="Mediana" valor={medianaMinutos == null ? "—" : formatarDuracaoMin(Math.round(medianaMinutos))} icone={Hourglass}
-          detalhe={p90Minutos == null ? null : `9 em cada 10 fecham em até ${formatarDuracaoMin(Math.round(p90Minutos))}`} />
-        <Indicador rotulo="Do pronto ao pagamento" valor={medianaAtePagamentoE != null ? formatarDuracaoMin(Math.round(medianaAtePagamentoE)) : "—"} icone={Wallet} detalhe="Mediana por atendimento" />
-        <Indicador rotulo="Giro por mesa" valor={giroMedioMesasE != null ? `${giroMedioMesasE.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}×` : "—"} icone={Repeat} detalhe="Atendimentos por mesa usada" />
-        <Indicador rotulo="Intervalo entre atendimentos" valor={tempoOciosoEstimadoE != null ? formatarDuracaoMin(Math.round(tempoOciosoEstimadoE)) : "—"} icone={Snowflake} detalhe="Mesma mesa, no mesmo dia" />
-        <Indicador rotulo="Pagos em outro dia" valor={fechadosOutroDia.toLocaleString("pt-BR")} icone={AlertTriangle} alerta={fechadosOutroDia > 0}
-          detalhe={fechadosOutroDia ? "Contas que ficaram abertas e aumentam a média" : "Todos pagos no mesmo dia"} />
-      </GradeIndicadores>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Quanto tempo leva" descricao="Atendimentos por faixa de permanência">
-          <GraficoColunas formatar={(v) => `${v} atendimento(s)`} formatarEixo={(v) => v} rotuloMaior="Faixa mais comum"
-            dados={distribuicaoFaixasE.map((f) => ({ rotulo: f.label.replace(" min", "").replace("Acima de ", "> ").replace("Até ", "≤ "), valor: f.valor }))} />
-        </Cartao>
-        <Cartao titulo="Por dia da semana" descricao="Tempo típico (mediana)">
-          <GraficoColunas formatar={(v) => formatarDuracaoMin(v)} formatarEixo={eixoTempo} rotuloMaior="Mais demorado" dados={diasGraficoE}
-            detalhe={(d) => `${d.qtd} atendimento(s)`} />
-        </Cartao>
-        <Cartao className="lg:col-span-2" titulo="Por horário de abertura" descricao="Tempo típico (mediana)">
-          <GraficoColunas formatar={(v) => formatarDuracaoMin(v)} formatarEixo={eixoTempo} rotuloMaior="Mais demorado" dados={horariosGraficoE}
-            detalhe={(d) => `${d.qtd} atendimento(s)`} />
-          {relacaoPermanenciaFaturamentoE && <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2 text-xs text-[var(--pp-text-body)]">{relacaoPermanenciaFaturamentoE}</p>}
-        </Cartao>
-      </div>
-
-      {/* Busca + filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input value={buscaPermE} onChange={(e) => setBuscaPermE(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
-            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
-          <button onClick={() => setMostrarFiltrosPermE((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltrosPermE || filtrosPermAtivosE ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
-            <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{filtrosPermAtivosE ? " •" : ""}
-          </button>
-        </div>
-        {mostrarFiltrosPermE && (
-          <div className="pp-anim-fade mt-3 grid gap-3 border-t border-[#F1F5F9] pt-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className={labelClsPermE}>Mesa</label>
-              <DropdownSelect ariaLabel="Mesa" valor={fMesaPermE || "todas"} onSelecionar={(v) => setFMesaPermE(v === "todas" ? "" : v)} className={`${inputClsPermE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...mesasPermDisponiveisE.map((m) => ({ valor: String(m), rotulo: String(m) }))]} />
-            </div>
-            <div>
-              <label className={labelClsPermE}>Canal</label>
-              <DropdownSelect ariaLabel="Canal" valor={fCanalPermE} onSelecionar={setFCanalPermE} className={`${inputClsPermE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todos" }, ...canaisPermDisponiveisE.map((c) => ({ valor: c, rotulo: c }))]} />
-            </div>
-            <div>
-              <label className={labelClsPermE}>Status</label>
-              <DropdownSelect ariaLabel="Status" valor={fStatusPermE} onSelecionar={setFStatusPermE} className={`${inputClsPermE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "normal", rotulo: "Normal" }, { valor: "atencao", rotulo: "Atenção" }, { valor: "critico", rotulo: "Crítico" }]} />
-            </div>
-            <div>
-              <label className={labelClsPermE}>Faixa de permanência</label>
-              <DropdownSelect ariaLabel="Faixa de permanência" valor={fFaixaPermE} onSelecionar={setFFaixaPermE} className={`${inputClsPermE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...FAIXAS_PERM_E.map((f) => ({ valor: f.rotulo, rotulo: f.rotulo }))]} />
-            </div>
-            {filtrosPermAtivosE && (
-              <button onClick={limparFiltrosPermE} className="self-end text-left text-[11px] font-semibold text-[#012E46] hover:text-[#012E46] sm:col-span-2 lg:col-span-4">✕ Limpar filtros</button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 6. Detalhe por comanda */}
-      <div className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
-        <div className="border-b border-[var(--pp-border)] px-5 py-3.5">
-          <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Detalhe por comanda</h3>
-          <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{listaOrdenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
-        </div>
-        {listaVisivel.length === 0 && (
-          <p className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)] xl:hidden">{lista.length === 0 ? "Nenhum atendimento pago no período." : "Nada encontrado para os filtros aplicados."}</p>
-        )}
-        {listaVisivel.length > 0 && (
-          <div className="p-3 xl:hidden">
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ordenar por
-              <select value={ordenacaoPermE.campo} onChange={(e) => setOrdenacaoPermE({ campo: e.target.value, dir: "desc" })} className={`${CAMPO_FILTRO} mt-1 normal-case`}>
-                <option value="minutos">Maior permanência</option><option value="valor">Maior valor</option><option value="inicio">Mais recente</option><option value="itens">Mais itens</option>
-              </select>
-            </label>
-            <ul className="grid gap-2 md:grid-cols-2">
-              {listaVisivel.map((c) => (
-                <li key={`${c.comanda}-${c.inicio}`} className="min-w-0">
-                  <button type="button" onClick={() => setComandaDetalheE(c)} className="block w-full rounded-xl border border-[var(--pp-border)] p-3 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{rotuloComanda(c.comanda)}</span>
-                        <span className="block text-[11px] text-[var(--pp-text-muted)]">{c.mesa || "Balcão"} · {new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
-                      </span>
-                      <BadgeEstoque status={c.status} />
-                    </span>
-                    <dl className="mt-2 grid grid-cols-3 gap-2">
-                      <Dado rotulo="Permanência">{formatarDuracaoMin(c.minutos)}</Dado>
-                      <Dado rotulo="Valor">{formatCurrency(c.valor)}</Dado>
-                      <Dado rotulo="Itens">{c.itens}</Dado>
-                    </dl>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="hidden max-h-[520px] overflow-auto xl:block">
-          <table className="w-full border-collapse text-[13px]">
-            <thead className="sticky top-0 z-10 bg-[rgba(1,46,70,0.04)]">
-              <tr className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                {[
-                  ["comanda", "Comanda"], ["mesa", "Mesa/Canal"], ["inicio", "Abertura"], ["fim", "Fechamento"],
-                  ["minutos", "Permanência"], ["valor", "Valor"], ["ticketMedio", "Ticket médio"], ["itens", "Itens"], ["status", "Status"],
-                ].map(([campo, rotulo]) => (
-                  <th key={campo} className="whitespace-nowrap border-b border-[var(--pp-border)] px-3 py-2.5 text-left">
-                    <button onClick={() => alternarOrdemPermE(campo)} className={ORDENAR_CABECALHO}>
-                      {rotulo}{ordenacaoPermE.campo === campo ? (ordenacaoPermE.dir === "desc" ? " ▼" : " ▲") : ""}
-                    </button>
-                  </th>
-                ))}
-                <th className="border-b border-[var(--pp-border)] px-3 py-2.5 text-left">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {listaVisivel.length === 0 && (
-                <tr><td colSpan={10} className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)]">
-                  {lista.length === 0 ? "Nenhuma comanda paga no período." : "Nenhuma comanda encontrada para os filtros aplicados."}
-                </td></tr>
-              )}
-              {listaVisivel.map((c, i) => (
-                <tr key={i} onClick={() => setComandaDetalheE(c)} className="cursor-pointer border-b border-[#F1F5F9] transition hover:bg-[rgba(1,46,70,0.04)]">
-                  <td className="px-3 py-2.5 font-mono font-semibold text-[var(--pp-text)]">{c.comanda}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{c.mesa || "Balcão"}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{new Date(c.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{new Date(c.fim).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="px-3 py-2.5 font-semibold" style={{ color: c.status === "critico" ? "#C81E4A" : c.status === "atencao" ? "#F38525" : "var(--pp-text)" }}>{formatarDuracaoMin(c.minutos)}</td>
-                  <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{formatCurrency(c.valor)}</td>
-                  <td className="px-3 py-2.5 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketMedio)}</td>
-                  <td className="px-3 py-2.5 font-mono text-[var(--pp-text-body)]">{c.itens}</td>
-                  <td className="px-3 py-2.5"><BadgeEstoque status={c.status} /></td>
-                  <td className="px-3 py-2.5">
-                    <button onClick={(e) => { e.stopPropagation(); setComandaDetalheE(c); }} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver detalhes</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <Paginacao pagina={paginaAtual} totalPaginas={totalPaginas} total={listaOrdenada.length} porPagina={porPagina}
-        onMudar={setPagina} rotulo="comanda(s)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
-
-      {comandaDetalheE && (
-        <ModalDetalheComanda comanda={comandaDetalheE} mediaGeralMinutos={mediaGeralMinutos} mediaTicketGeral={mediaTicketGeralPermE}
-          mediaItensGeral={mediaItensGeralPermE} mediaPreparoGeral={mediaPreparoGeralPermE} mediaTempoAtePagamentoGeral={tempoMedioAtePagamentoE}
-          horarioReferencia={horarioMaiorPermanenciaE} custoPorNome={custoPorNomePermE} historicoCliente={historicoClienteDetalheE}
-          onFechar={() => setComandaDetalheE(null)} onVerCupom={setPedidoVisualizarPermE} onImprimirCompartilhar={setCupomSelPermE} />
-      )}
-      {pedidoVisualizarPermE && (
-        <ModalVisualizarCupom pedido={pedidoVisualizarPermE} lojaInfo={lojaInfo} custoPorNome={custoPorNomePermE} onFechar={() => setPedidoVisualizarPermE(null)}
-          onReimprimir={() => { setCupomSelPermE(pedidoVisualizarPermE); setPedidoVisualizarPermE(null); }}
-          onEnviar={() => { setCupomSelPermE(pedidoVisualizarPermE); setPedidoVisualizarPermE(null); }} />
-      )}
-      {cupomSelPermE && <CupomNaoFiscalModal pedido={cupomSelPermE} lojaInfo={lojaInfo} onFechar={() => setCupomSelPermE(null)} />}
-    </div>
-  );
-}
-
-// ── Relatório de Pesquisa de Satisfação (migration 059) ──────────────
-const SATISF_PERGUNTAS = [
-  { key: "exp_geral", label: "Experiência geral" },
-  { key: "facilidade", label: "Facilidade do pedido" },
-  { key: "tempo", label: "Tempo de atendimento" },
-  { key: "qualidade", label: "Qualidade dos produtos" },
-  { key: "cardapio", label: "Clareza do cardápio" },
-  { key: "atendimento", label: "Atendimento da equipe" },
-  { key: "status_pedido", label: "Comunicação do status" },
-  { key: "recomendacao", label: "Recomendaria o local" },
-];
-// Categorização de comentários por tema — regra local por palavras-chave
-// (sem IA/serviço externo, nenhum dado pessoal sai do navegador). Um
-// comentário pode pertencer a mais de um tema; sem correspondência cai em
-// "Outros".
-const TEMAS_SATISFACAO = [
-  { tema: "Atendimento", palavras: ["atendimento", "atenciosa", "atencioso", "educad", "grosseir", "simpátic", "simpatic", "garçom", "garçonete", "equipe", "funcionári"] },
-  { tema: "Tempo de espera", palavras: ["demora", "demorou", "lento", "devagar", "espera", "atraso", "atrasou", "rápido", "rapido", "agilidade", "demorad"] },
-  { tema: "Produto", palavras: ["produto", "prato", "porção", "porcao", "sabor", "gosto", "temperatura", "fria", "frio", "quente", "lanche"] },
-  { tema: "Qualidade", palavras: ["qualidade", "excelente", "ótimo", "otimo", "péssimo", "pessimo", "horrível", "horrivel", "maravilhos"] },
-  { tema: "Cardápio", palavras: ["cardápio", "cardapio", "opções", "opcoes", "variedade", "menu"] },
-  { tema: "Preço", palavras: ["preço", "preco", "caro", "barato", "valor", "custo"] },
-  { tema: "Ambiente", palavras: ["ambiente", "limpeza", "limpo", "suj", "barulho", "música", "musica", "decoração", "decoracao"] },
-  { tema: "Comunicação", palavras: ["comunicação", "comunicacao", "informou", "avisou", "acompanhamento", "status do pedido"] },
-];
-function categorizarComentario(texto) {
-  const t = (texto || "").toLowerCase();
-  const temas = TEMAS_SATISFACAO.filter((c) => c.palavras.some((p) => t.includes(p))).map((c) => c.tema);
-  return temas.length ? temas : ["Outros"];
-}
-function mediaNotasValidas(notas) {
-  const vals = Object.values(notas || {}).filter((v) => v != null && v > 0);
-  return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
-}
-function classificacaoMediaSatE(media) {
-  if (media == null) return null;
-  if (media >= 4.5) return { label: "Excelente", cor: "#2F9E52" };
-  if (media >= 3.5) return { label: "Bom", cor: PETROLEO };
-  if (media >= 2.5) return { label: "Atenção", cor: LARANJA };
-  return { label: "Crítico", cor: "#C81E4A" };
-}
-
-function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedidos = [], orders = [], periodo, ini, fim, lojaInfo }) {
-  const [buscaSatE, setBuscaSatE] = useState("");
-  const [fCanalSatE, setFCanalSatE] = useState("todos");
-  const [fNotaSatE, setFNotaSatE] = useState("todas");
-  const [fPerguntaSatE, setFPerguntaSatE] = useState("todas");
-  const [fComentarioSatE, setFComentarioSatE] = useState("todos");
-  const [mostrarFiltrosSatE, setMostrarFiltrosSatE] = useState(false);
-  const [somenteDetratoresSatE, setSomenteDetratoresSatE] = useState(false);
-  const [ordenarNotasSatE, setOrdenarNotasSatE] = useState("piores");
-  const [ordenacaoComentariosSatE, setOrdenacaoComentariosSatE] = useState("recentes");
-  const [paginaSatE, setPaginaSatE] = useState(1);
-  const [porPaginaSatE, setPorPaginaSatE] = useState(10);
-  const [avisoSatE, setAvisoSatE] = useState(null);
-  const [cupomSelSatE, setCupomSelSatE] = useState(null);
-  const comentariosRef = useRef(null);
-
-  const pedidoDaPesquisa = new Map(orders.map((o) => [o.id, o]));
-  const lista = pesquisas.filter((q) => {
-    if (buscaSatE.trim() && !itemCombinaBusca(buscaSatE, [q.clienteTelefone, String(q.clienteTelefone || "").replace(/\D/g, ""), q.comentario, q.origem], [pedidoDaPesquisa.get(q.pedidoId)])) return false;
-    if (fCanalSatE !== "todos" && q.origem !== fCanalSatE) return false;
-    if (fComentarioSatE === "com" && !(q.comentario || "").trim()) return false;
-    if (fComentarioSatE === "sem" && (q.comentario || "").trim()) return false;
-    if (fNotaSatE !== "todas") {
-      const notaAlvo = fPerguntaSatE !== "todas" ? q.notas?.[fPerguntaSatE] : null;
-      if (fPerguntaSatE !== "todas") { if (notaAlvo !== Number(fNotaSatE)) return false; }
-      else if (!Object.values(q.notas || {}).some((v) => v === Number(fNotaSatE))) return false;
-    }
-    if (somenteDetratoresSatE && !(q.notas?.recomendacao != null && q.notas.recomendacao <= 2)) return false;
-    return true;
-  });
-
-  const medias = SATISF_PERGUNTAS.map((p) => {
-    const vals = lista.map((q) => q.notas?.[p.key]).filter((v) => v != null && v > 0);
-    return { ...p, media: vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0, n: vals.length, dist: [1, 2, 3, 4, 5].map((n) => vals.filter((v) => v === n).length) };
-  });
-  const perguntasComDados = medias.filter((m) => m.n > 0);
-  const todasNotas = lista.flatMap((q) => Object.values(q.notas || {}).filter((v) => v != null && v > 0));
-  const mediaGeral = todasNotas.length ? todasNotas.reduce((s, v) => s + v, 0) / todasNotas.length : 0;
-  const recVals = lista.map((q) => q.notas?.recomendacao).filter((v) => v != null && v > 0);
-  const promotores = recVals.filter((v) => v >= 4).length;
-  const neutros = recVals.filter((v) => v === 3).length;
-  const detratores = recVals.filter((v) => v <= 2).length;
-  const nps = recVals.length ? Math.round(((promotores - detratores) / recVals.length) * 100) : null;
-  const comentarios = lista.filter((q) => (q.comentario || "").trim());
-  const pedidosPagosPeriodo = pedidos.filter((o) => o.paymentStatus === "paid").length;
-  const taxaResposta = pedidosPagosPeriodo > 0 ? (lista.length / pedidosPagosPeriodo) * 100 : null;
-  const origemTxt = (o) => o === "externo" ? "Delivery" : o === "mesa" ? "Mesa" : (o || "Outro");
-  const telMasc = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 4 ? `****-${d.slice(-4)}` : "—"; };
-  // Escala 1→5. Vermelho/laranja/verde oficiais (#C81E4A/#F38525/#2F9E52) para o
-  // NÚMERO BRANCO ter contraste em todos os segmentos (padrão único de leitura).
-  const CORES_NOTA = ["#C81E4A", "#F38525", "var(--pp-text-muted)", "#012E46", "#2F9E52"];
-
-  // ── Comparativo com o período anterior (mesma técnica das demais abas) ──
-  const comparativoSatE = (() => {
-    if (periodo === "tudo") return null;
-    const [a0, b0] = intervaloPeriodo(periodo, ini, fim);
-    if (!a0 || a0.getTime() <= 0) return null;
-    const dur = b0.getTime() - a0.getTime();
-    const anteriores = todasPesquisas.filter((q) => {
-      if (!q.criadoEmISO) return false;
-      const d = new Date(q.criadoEmISO);
-      return d >= new Date(a0.getTime() - dur - 1) && d <= new Date(a0.getTime() - 1);
-    });
-    if (anteriores.length === 0) return null;
-    const notasAnt = anteriores.flatMap((q) => Object.values(q.notas || {}).filter((v) => v != null && v > 0));
-    const mediaAnt = notasAnt.length ? notasAnt.reduce((s, v) => s + v, 0) / notasAnt.length : 0;
-    const recAnt = anteriores.map((q) => q.notas?.recomendacao).filter((v) => v != null && v > 0);
-    const promAnt = recAnt.filter((v) => v >= 4).length, detAnt = recAnt.filter((v) => v <= 2).length;
-    const npsAnt = recAnt.length ? Math.round(((promAnt - detAnt) / recAnt.length) * 100) : null;
-    const mediasPorPergunta = {};
-    SATISF_PERGUNTAS.forEach((p) => { const vals = anteriores.map((q) => q.notas?.[p.key]).filter((v) => v != null && v > 0); mediasPorPergunta[p.key] = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null; });
-    return {
-      respostas: anteriores.length, mediaGeral: mediaAnt, nps: npsAnt,
-      variacaoMedia: mediaAnt > 0 ? ((mediaGeral - mediaAnt) / mediaAnt) * 100 : null,
-      variacaoNps: npsAnt != null && nps != null ? nps - npsAnt : null,
-      variacaoRespostas: anteriores.length > 0 ? ((lista.length - anteriores.length) / anteriores.length) * 100 : null,
-      mediasPorPergunta,
-    };
-  })();
-
-  // ── Evolução da satisfação por dia ──
-  const porDiaSatE = {};
-  lista.forEach((q) => {
-    if (!q.criadoEmISO) return;
-    const chave = chaveDia(q.criadoEmISO);
-    if (!porDiaSatE[chave]) porDiaSatE[chave] = { label: new Date(q.criadoEmISO).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), notas: [], rec: [], respostas: 0 };
-    Object.values(q.notas || {}).forEach((v) => { if (v != null && v > 0) porDiaSatE[chave].notas.push(v); });
-    if (q.notas?.recomendacao != null) porDiaSatE[chave].rec.push(q.notas.recomendacao);
-    porDiaSatE[chave].respostas += 1;
-  });
-  const evolucaoSatE = Object.entries(porDiaSatE).sort((a, b) => a[0].localeCompare(b[0])).map(([chave, v]) => {
-    const media = v.notas.length ? v.notas.reduce((s, x) => s + x, 0) / v.notas.length : 0;
-    const prom = v.rec.filter((x) => x >= 4).length, det = v.rec.filter((x) => x <= 2).length;
-    return { chave, rotulo: v.label, valor: Number(media.toFixed(2)), qtd: v.respostas, nps: v.rec.length ? Math.round(((prom - det) / v.rec.length) * 100) : null };
-  });
-
-  // ── Temas e causas (categorização por palavra-chave) ──
-  function temaMaisFrequente(coments) {
-    const contagem = {};
-    coments.forEach((q) => categorizarComentario(q.comentario).forEach((t) => { contagem[t] = (contagem[t] || 0) + 1; }));
-    const arr = Object.entries(contagem).sort((a, b) => b[1] - a[1]);
-    return { top: arr.length ? { tema: arr[0][0], n: arr[0][1] } : null, distribuicao: arr };
-  }
-  const temasComentariosSatE = temaMaisFrequente(comentarios);
-  const comentariosAltos = comentarios.filter((q) => { const m = mediaNotasValidas(q.notas); return m != null && m >= 4; });
-  const comentariosBaixos = comentarios.filter((q) => { const m = mediaNotasValidas(q.notas); return m != null && m <= 2.5; });
-  const elogioRecorrenteSatE = temaMaisFrequente(comentariosAltos).top;
-  const reclamacaoRecorrenteSatE = temaMaisFrequente(comentariosBaixos).top;
-  const distribuicaoTemasSatE = temasComentariosSatE.distribuicao.map(([tema, n]) => ({ label: tema, valor: n }));
-
-  // ── Insights — horário/canal com pior avaliação, produto ligado a notas baixas ──
-  const porHoraSatE = {};
-  lista.forEach((q) => { if (!q.criadoEmISO) return; const nv = Object.values(q.notas || {}).filter((v) => v != null && v > 0); if (!nv.length) return; const h = new Date(q.criadoEmISO).getHours(); (porHoraSatE[h] ||= []).push(...nv); });
-  const horariosMediaSatE = Object.entries(porHoraSatE).map(([h, vals]) => ({ hora: Number(h), media: vals.reduce((s, v) => s + v, 0) / vals.length, n: vals.length }));
-  const piorHorarioSatE = horariosMediaSatE.length ? horariosMediaSatE.reduce((b, d) => (d.media < b.media ? d : b)) : null;
-  const porCanalSatE = {};
-  lista.forEach((q) => { const nv = Object.values(q.notas || {}).filter((v) => v != null && v > 0); if (!nv.length) return; const c = q.origem || "outro"; (porCanalSatE[c] ||= []).push(...nv); });
-  const canaisMediaSatE = Object.entries(porCanalSatE).map(([c, vals]) => ({ canal: c, media: vals.reduce((s, v) => s + v, 0) / vals.length, n: vals.length }));
-  const notasBaixasComPedido = lista.filter((q) => { const m = mediaNotasValidas(q.notas); return m != null && m <= 2.5 && q.pedidoId; });
-  const contagemProdutosBaixaSatE = {};
-  notasBaixasComPedido.forEach((q) => { const pedido = orders.find((o) => o.id === q.pedidoId); pedido?.items.forEach((it) => { contagemProdutosBaixaSatE[it.name] = (contagemProdutosBaixaSatE[it.name] || 0) + 1; }); });
-  const produtoMaisLigadoBaixaSatE = Object.entries(contagemProdutosBaixaSatE).sort((a, b) => b[1] - a[1])[0] || null;
-
-  const insightsSatE = [];
-  if (comparativoSatE?.variacaoMedia != null && comparativoSatE.variacaoMedia <= -10) insightsSatE.push({ titulo: "Queda relevante de satisfação", texto: `Média geral caiu ${Math.abs(comparativoSatE.variacaoMedia).toFixed(0)}% frente ao período anterior.`, tom: "danger" });
-  if (elogioRecorrenteSatE) insightsSatE.push({ titulo: "Elogio recorrente", texto: `Tema "${elogioRecorrenteSatE.tema}" aparece em ${elogioRecorrenteSatE.n} comentário(s) com nota alta (4-5).`, tom: "success" });
-  if (reclamacaoRecorrenteSatE) insightsSatE.push({ titulo: "Reclamação recorrente", texto: `Tema "${reclamacaoRecorrenteSatE.tema}" aparece em ${reclamacaoRecorrenteSatE.n} comentário(s) com nota baixa (≤2,5).`, tom: "danger" });
-  if (piorHorarioSatE && horariosMediaSatE.length > 1) insightsSatE.push({ titulo: "Horário com pior avaliação", texto: `${String(piorHorarioSatE.hora).padStart(2, "0")}h tem a menor média (${piorHorarioSatE.media.toFixed(1)}★, ${piorHorarioSatE.n} resposta(s)).`, tom: "warning" });
-  if (produtoMaisLigadoBaixaSatE) insightsSatE.push({ titulo: "Produto ligado a notas baixas", texto: `"${produtoMaisLigadoBaixaSatE[0]}" apareceu em ${produtoMaisLigadoBaixaSatE[1]} pedido(s) com avaliação baixa.`, tom: "danger" });
-
-  // ── Comentários: busca, ordenação, paginação ──
-  const comentariosFiltradosOrdenados = [...comentarios].sort((a, b) => {
-    if (ordenacaoComentariosSatE === "antigos") return new Date(a.criadoEmISO || 0) - new Date(b.criadoEmISO || 0);
-    if (ordenacaoComentariosSatE === "maiorNota") return (mediaNotasValidas(b.notas) ?? 0) - (mediaNotasValidas(a.notas) ?? 0);
-    if (ordenacaoComentariosSatE === "menorNota") return (mediaNotasValidas(a.notas) ?? 0) - (mediaNotasValidas(b.notas) ?? 0);
-    return new Date(b.criadoEmISO || 0) - new Date(a.criadoEmISO || 0);
-  });
-  useEffect(() => { setPaginaSatE(1); }, [periodo, ini, fim, porPaginaSatE, buscaSatE, fCanalSatE, fNotaSatE, fPerguntaSatE, fComentarioSatE, somenteDetratoresSatE, ordenacaoComentariosSatE]);
-  const totalPaginasSatE = Math.max(1, Math.ceil(comentariosFiltradosOrdenados.length / porPaginaSatE));
-  const paginaAtualSatE = Math.min(paginaSatE, totalPaginasSatE);
-  const comentariosVisiveisSatE = comentariosFiltradosOrdenados.slice((paginaAtualSatE - 1) * porPaginaSatE, paginaAtualSatE * porPaginaSatE);
-
-  // ── Chips de filtro ativo ──
-  const chipsAtivosSatE = [];
-  if (buscaSatE.trim()) chipsAtivosSatE.push({ label: `Busca: "${buscaSatE.trim()}"`, limpar: () => setBuscaSatE("") });
-  if (fCanalSatE !== "todos") chipsAtivosSatE.push({ label: `Canal: ${origemTxt(fCanalSatE)}`, limpar: () => setFCanalSatE("todos") });
-  if (fPerguntaSatE !== "todas") chipsAtivosSatE.push({ label: `Pergunta: ${SATISF_PERGUNTAS.find((p) => p.key === fPerguntaSatE)?.label}`, limpar: () => setFPerguntaSatE("todas") });
-  if (fNotaSatE !== "todas") chipsAtivosSatE.push({ label: `Nota: ${fNotaSatE}★`, limpar: () => setFNotaSatE("todas") });
-  if (fComentarioSatE !== "todos") chipsAtivosSatE.push({ label: fComentarioSatE === "com" ? "Com comentário" : "Sem comentário", limpar: () => setFComentarioSatE("todos") });
-  if (somenteDetratoresSatE) chipsAtivosSatE.push({ label: "Somente detratores", limpar: () => setSomenteDetratoresSatE(false) });
-  function limparFiltrosSatE() { setBuscaSatE(""); setFCanalSatE("todos"); setFPerguntaSatE("todas"); setFNotaSatE("todas"); setFComentarioSatE("todos"); setSomenteDetratoresSatE(false); }
-
-  function avisarSatE(msg) { setAvisoSatE(msg); setTimeout(() => setAvisoSatE(null), 2000); }
-  async function copiarComentarioSatE(texto) {
-    try { await navigator.clipboard.writeText(texto); avisarSatE("Comentário copiado"); } catch { avisarSatE("Não foi possível copiar"); }
-  }
-  function abrirPedidoRelacionadoSatE(pedidoId) {
-    const pedido = orders.find((o) => o.id === pedidoId);
-    if (!pedido) { avisarSatE("Pedido não encontrado"); return; }
-    setCupomSelSatE(pedido);
-  }
-
-  function exportarCSV() {
-    const cab = ["Data", "Pedido", "Origem", "Mesa", "Telefone", "Exp. geral", "Facilidade", "Tempo", "Qualidade", "Cardápio", "Atendimento", "Status pedido", "Recomendação", "Comentário"];
-    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const linhas = lista.map((q) => [
-      q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : "", q.pedidoId || "", q.origem || "", q.mesa || "", q.clienteTelefone || "",
-      q.notas?.exp_geral ?? "", q.notas?.facilidade ?? "", q.notas?.tempo ?? "", q.notas?.qualidade ?? "",
-      q.notas?.cardapio ?? "", q.notas?.atendimento ?? "", q.notas?.status_pedido ?? "", q.notas?.recomendacao ?? "",
-      (q.comentario || "").replace(/[\r\n]+/g, " "),
-    ].map(esc).join(";"));
-    const csv = "﻿" + [cab.map(esc).join(";"), ...linhas].join("\r\n"); // BOM p/ acentos no Excel
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `pesquisa-satisfacao-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click(); URL.revokeObjectURL(url);
-  }
-  function exportarPDF() {
-    const empresa = lojaInfo?.nome || "Restaurante";
-    const linhasHtml = comentariosFiltradosOrdenados.map((q) => `<tr><td>${q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : "—"}</td><td>${mediaNotasValidas(q.notas)?.toFixed(1) ?? "—"}</td><td>${origemTxt(q.origem)}</td><td>${(q.comentario || "").replace(/</g, "&lt;")}</td></tr>`).join("");
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Satisfação — ${empresa}</title>
-    <style>
-      @page { size: A4; margin: 14mm; } * { box-sizing: border-box; }
-      body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
-      h1 { font-size: 18px; margin-bottom: 4px; } p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 11px; }
-      th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }
-      td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
-    </style></head><body>
-      <h1>Relatório de Satisfação — ${empresa}</h1>
-      <p class="sub">${lista.length} resposta(s) · Média geral ${mediaGeral.toFixed(1)} · NPS ${nps ?? "—"}</p>
-      <table><thead><tr><th>Data</th><th>Nota</th><th>Canal</th><th>Comentário</th></tr></thead><tbody>${linhasHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}</script>
-    </body></html>`;
-    const j = window.open("", "_blank", "width=900,height=1000");
-    if (!j) return;
-    j.document.write(html); j.document.close();
-  }
-
-  const inputClsSatE = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
-  const labelClsSatE = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-  const notasOrdenadas = [...medias].sort((a, b) => (ordenarNotasSatE === "piores" ? a.media - b.media : b.media - a.media));
-
-  return (
-    <div className="space-y-6">
-      <BarraDeAcoes>
-        <BotaoAcao icone={Download} onClick={exportarCSV} disabled={lista.length === 0}>Exportar CSV</BotaoAcao>
-        <BotaoAcao icone={Printer} onClick={exportarPDF} disabled={lista.length === 0}>PDF / Imprimir</BotaoAcao>
-        <BotaoAcao icone={AlertTriangle} ativo={somenteDetratoresSatE} perigo aria-pressed={somenteDetratoresSatE} onClick={() => setSomenteDetratoresSatE((v) => !v)}>Só detratores</BotaoAcao>
-        <BotaoAcao icone={MessageSquare} onClick={() => comentariosRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })}>Comentários</BotaoAcao>
-      </BarraDeAcoes>
-
-      {/* 1. Filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input value={buscaSatE} onChange={(e) => setBuscaSatE(e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
-            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
-          <button onClick={() => setMostrarFiltrosSatE((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltrosSatE || chipsAtivosSatE.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
-            <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{chipsAtivosSatE.length > 0 ? ` • ${chipsAtivosSatE.length}` : ""}
-          </button>
-        </div>
-        {mostrarFiltrosSatE && (
-          <div className="pp-anim-fade mt-3 grid gap-3 border-t border-[#F1F5F9] pt-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className={labelClsSatE}>Canal</label>
-              <DropdownSelect ariaLabel="Canal" valor={fCanalSatE} onSelecionar={setFCanalSatE} className={`${inputClsSatE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "mesa", rotulo: "Mesa" }, { valor: "externo", rotulo: "Delivery" }]} />
-            </div>
-            <div>
-              <label className={labelClsSatE}>Pergunta</label>
-              <DropdownSelect ariaLabel="Pergunta" valor={fPerguntaSatE} onSelecionar={setFPerguntaSatE} className={`${inputClsSatE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, ...SATISF_PERGUNTAS.map((p) => ({ valor: p.key, rotulo: p.label }))]} />
-            </div>
-            <div>
-              <label className={labelClsSatE}>Nota</label>
-              <DropdownSelect ariaLabel="Nota" valor={fNotaSatE} onSelecionar={setFNotaSatE} className={`${inputClsSatE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, { valor: "1", rotulo: "1 ★" }, { valor: "2", rotulo: "2 ★" }, { valor: "3", rotulo: "3 ★" }, { valor: "4", rotulo: "4 ★" }, { valor: "5", rotulo: "5 ★" }]} />
-            </div>
-            <div>
-              <label className={labelClsSatE}>Comentário</label>
-              <DropdownSelect ariaLabel="Comentário" valor={fComentarioSatE} onSelecionar={setFComentarioSatE} className={`${inputClsSatE} flex items-center justify-between text-left`}
-                opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "com", rotulo: "Com comentário" }, { valor: "sem", rotulo: "Sem comentário" }]} />
-            </div>
-          </div>
-        )}
-        {chipsAtivosSatE.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#F1F5F9] pt-3">
-            {chipsAtivosSatE.map((c, i) => (
-              <span key={i} className="flex items-center gap-1.5 rounded-full border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-3 py-1 text-[11px] font-semibold text-[#012E46]">
-                {c.label}
-                <button onClick={c.limpar} title="Remover filtro" aria-label={`Remover filtro: ${c.label}`} className={REMOVER_FILTRO}>✕</button>
-              </span>
-            ))}
-            <button onClick={limparFiltrosSatE} className="text-[11px] font-semibold text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]">Limpar todos</button>
-          </div>
-        )}
-      </div>
-
-      <GradeIndicadores>
-        <Indicador rotulo="Respostas" valor={lista.length.toLocaleString("pt-BR")} icone={MessageSquare}
-          variacao={comparativoSatE?.variacaoRespostas} comparadoA={rotuloComparacao(periodo)}
-          detalhe={taxaResposta == null ? null : `${taxaResposta.toFixed(0)}% de ${pedidosPagosPeriodo} pedido(s) pagos`} />
-        <Indicador rotulo="Média geral" valor={mediaGeral ? `${mediaGeral.toFixed(1).replace(".", ",")} de 5` : "—"} icone={Star}
-          variacao={comparativoSatE?.variacaoMedia} comparadoA={rotuloComparacao(periodo)} detalhe={classificacaoMediaSatE(mediaGeral || null)?.label} />
-        <Indicador rotulo="NPS" valor={nps ?? "—"} icone={ThumbsUp}
-          detalhe={comparativoSatE?.variacaoNps != null ? `${comparativoSatE.variacaoNps >= 0 ? "+" : ""}${comparativoSatE.variacaoNps} ponto(s) vs. ${rotuloComparacao(periodo)}` : "De −100 a 100"} />
-        <Indicador rotulo="Com comentário" valor={comentarios.length.toLocaleString("pt-BR")} icone={MessageCircle}
-          detalhe={lista.length ? `${((comentarios.length / lista.length) * 100).toFixed(0)}% das respostas` : null} />
-      </GradeIndicadores>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Recomendaria o local" descricao="Notas 4–5 promovem · 3 é neutro · 1–2 detratam">
-          <Composicao formatar={(v) => `${v} resposta(s)`} vazio="Nenhuma resposta a essa pergunta."
-            partes={[
-              { rotulo: "Promotores", valor: promotores, cor: "#2F9E52" },
-              { rotulo: "Neutros", valor: neutros, cor: "#9CA3AF" },
-              { rotulo: "Detratores", valor: detratores, cor: "#C81E4A" },
-            ]} />
-          <p className="mt-3 text-[11px] leading-snug text-[var(--pp-text-muted)]">NPS = (promotores − detratores) ÷ respostas × 100. A pesquisa usa escala de 1 a 5.</p>
-        </Cartao>
-        <Cartao titulo="Média por canal" descricao="Todas as perguntas, de 1 a 5">
-          <Ranking vazio="Nenhuma avaliação no filtro." maximo={5} formatar={(v) => v.toFixed(1).replace(".", ",")}
-            itens={[...canaisMediaSatE].sort((a, b) => b.media - a.media).map((c) => ({ chave: c.canal, rotulo: origemTxt(c.canal), valor: c.media, detalhe: `${c.n} nota(s)` }))} />
-        </Cartao>
-      </div>
-
-      <Cartao titulo="Notas por pergunta" descricao="Média e distribuição das notas"
-        acao={(
-          <div className="flex gap-1.5">
-            <BotaoAcao ativo={ordenarNotasSatE === "piores"} onClick={() => setOrdenarNotasSatE("piores")}>Piores primeiro</BotaoAcao>
-            <BotaoAcao ativo={ordenarNotasSatE === "melhores"} onClick={() => setOrdenarNotasSatE("melhores")}>Melhores</BotaoAcao>
-          </div>
-        )}>
-        {perguntasComDados.length === 0 ? <Vazio titulo="Nenhuma avaliação no filtro selecionado." /> : (
-          <>
-            <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">
-              {["1 Muito ruim", "2 Ruim", "3 Regular", "4 Bom", "5 Excelente"].map((l, i) => (
-                <span key={l} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: CORES_NOTA[i] }} />{l}</span>
-              ))}
-            </div>
-            <ul className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
-              {notasOrdenadas.filter((m) => m.n > 0).map((m) => {
-                const melhor = perguntasComDados.reduce((b, x) => (x.media > b.media ? x : b)).key === m.key;
-                const classe = classificacaoMediaSatE(m.media);
-                const varAnt = comparativoSatE?.mediasPorPergunta?.[m.key];
-                const variacao = variacaoPct(m.media, varAnt);
-                return (
-                  <li key={m.key} className="min-w-0">
-                    <div className="mb-1 flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 text-[13px] font-semibold text-[var(--pp-text)]">{m.label}</span>
-                      <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: melhor ? "#F38525" : "#012E46" }}>{m.media.toFixed(1).replace(".", ",")} · {classe.label}</span>
-                    </div>
-                    <div className="flex h-5 gap-0.5 overflow-hidden rounded-md bg-[#F1F4F6]">
-                      {m.dist.map((c, i) => c > 0 && (
-                        <div key={i} className="flex items-center justify-center text-[10px] font-semibold" style={{ flexGrow: c, flexBasis: 0, minWidth: 6, background: CORES_NOTA[i], color: corTextoContraste(CORES_NOTA[i]) }} title={`Nota ${i + 1}: ${c} (${((c / m.n) * 100).toFixed(0)}%)`}>{c / m.n >= 0.1 ? c : ""}</div>
-                      ))}
-                    </div>
-                    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{m.n} resposta(s){variacao != null ? ` · ${variacao >= 0 ? "+" : ""}${variacao.toFixed(0)}% vs. ${rotuloComparacao(periodo)}` : ""}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </Cartao>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Cartao titulo="Evolução da satisfação" descricao="Média das notas por dia">
-          <GraficoTendencia pontos={evolucaoSatE} formatar={(v) => v.toFixed(1).replace(".", ",")} descricaoQtd="resposta(s)" rotuloColunaQtd="Resp." titulo="Média das notas por dia" />
-        </Cartao>
-        <Cartao titulo="Assuntos dos comentários" descricao="Classificação por palavras-chave, feita no próprio navegador">
-          <Ranking vazio="Nenhum comentário no filtro selecionado." formatar={(v) => `${v}`}
-            itens={distribuicaoTemasSatE.slice(0, 6).map((t) => ({ chave: t.label, rotulo: t.label, valor: t.valor }))} />
-        </Cartao>
-      </div>
-
-      {/* 9. Insights e oportunidades */}
-      <div>
-        <h3 className="page-title mb-3 text-base font-semibold text-[var(--pp-text)]">Insights e oportunidades</h3>
-        {insightsSatE.length === 0 ? (
-          <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum insight disponível para o período.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {insightsSatE.map((ins, i) => (
-              <InsightCardVendas key={i} tom={ins.tom} titulo={ins.titulo} texto={ins.texto}
-                acaoLabel="Ver comentários" onAcao={() => comentariosRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 7. Comentários dos clientes */}
-      <div ref={comentariosRef} className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-5 py-3.5">
-          <div>
-            <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Comentários dos clientes</h3>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{comentarios.length} comentário(s) · status de tratamento não disponível (sem coluna no banco hoje)</p>
-          </div>
-          <DropdownSelect ariaLabel="Ordenar comentários" valor={ordenacaoComentariosSatE} onSelecionar={setOrdenacaoComentariosSatE} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text-body)]"
-            opcoes={[{ valor: "recentes", rotulo: "Mais recentes" }, { valor: "antigos", rotulo: "Mais antigos" }, { valor: "maiorNota", rotulo: "Maior nota" }, { valor: "menorNota", rotulo: "Menor nota" }]} />
-        </div>
-        {comentariosVisiveisSatE.length === 0 && <p className="px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum comentário no filtro selecionado.</p>}
-        {comentariosVisiveisSatE.map((q) => {
-          const media = mediaNotasValidas(q.notas);
-          const pedidoEncontrado = q.pedidoId ? orders.some((o) => o.id === q.pedidoId) : false;
-          return (
-            <div key={q.id} className="border-t border-[#F1F5F9] px-5 py-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
-                <span>{origemTxt(q.origem)}{q.mesa && q.origem === "mesa" ? ` · ${q.mesa}` : ""}{q.clienteTelefone ? ` · ${telMasc(q.clienteTelefone)}` : ""}</span>
-                <span>{q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : ""}{media != null ? ` · ${media.toFixed(1)}★` : ""}</span>
-              </div>
-              {q.comentario && <p className="mt-1 text-sm text-[var(--pp-text-body)]">"{q.comentario}"</p>}
-              {rotulosDasEtiquetas(q.etiquetas).length > 0 && <p className="mt-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">Mais gostou: {rotulosDasEtiquetas(q.etiquetas).join(" · ")}</p>}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button onClick={() => abrirPedidoRelacionadoSatE(q.pedidoId)} disabled={!pedidoEncontrado} title={pedidoEncontrado ? "Ver pedido/cupom relacionado" : "Pedido não encontrado no histórico"}
-                  className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)] disabled:cursor-not-allowed disabled:text-[var(--pp-text-muted)] disabled:opacity-60">Ver pedido</button>
-                {q.comentario && (
-                  <button onClick={() => copiarComentarioSatE(q.comentario)} title="Copiar comentário" className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[#F1F5F9]">Copiar</button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <Paginacao pagina={paginaAtualSatE} totalPaginas={totalPaginasSatE} total={comentariosFiltradosOrdenados.length} porPagina={porPaginaSatE}
-        onMudar={setPaginaSatE} rotulo="comentário(s)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPaginaSatE} mostrarExtremos />
-
-      {cupomSelSatE && <CupomNaoFiscalModal pedido={cupomSelSatE} lojaInfo={lojaInfo} onFechar={() => setCupomSelSatE(null)} />}
-      {avisoSatE && (
-        <div className="fixed inset-x-0 bottom-6 z-[130] flex justify-center px-4" role="status" aria-live="polite">
-          <div className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] shadow-2xl">{avisoSatE}</div>
-        </div>
-      )}
-    </div>
-  );
-}
+// ── Relatórios por cupom: ver src/app/relatorios/ ────
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Formas de pagamento
@@ -15290,249 +10419,3 @@ function SeletorCategoria({ valorId, aoMudar, categorias }) {
 // ════════════════════════════════════════════════════════════
 //  Admin — Cargos / Perfis (cadastro reutilizável)
 // ════════════════════════════════════════════════════════════
-
-
-
-
-
-
-
-
-
-
-// ════════════════════════════════════════════════════════════
-//  Admin — Mesas (cadastro, edição, inativar, excluir)
-// ════════════════════════════════════════════════════════════
-function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, orders = [] }) {
-  const [editando, setEditando] = useState(null);
-  const [criando, setCriando]   = useState(false);
-  const [busca, setBusca]       = useState("");
-  const [pagina, setPagina]     = useState(1);
-
-  const termo = busca.trim().toLowerCase();
-  const filtradas = termo
-    ? mesas.filter((m) => `${String(m.numero).padStart(2,"0")} ${m.nome}`.toLowerCase().includes(termo))
-    : mesas;
-  const mesasOrdenadas = [...filtradas].sort((a, b) => a.numero - b.numero);
-  // Paginação: 10 mesas por página.
-  const POR_PAGINA = 10;
-  const totalPaginas = Math.max(1, Math.ceil(mesasOrdenadas.length / POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const mesasPagina = mesasOrdenadas.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
-
-  const abertosDaMesa = (mesa) => {
-    const label = `Mesa ${String(mesa.numero).padStart(2, "0")}`;
-    return orders.filter((o) => o.table === label && o.paymentStatus !== "paid" && o.status !== "cancelled");
-  };
-  const pedidosAbertos = (mesa) => abertosDaMesa(mesa).length;
-  const valorMesa = (mesa) => abertosDaMesa(mesa).reduce((s, o) => s + orderTotal(o), 0);
-
-  async function salvarNova(form) {
-    const ok = await addMesa(form);
-    if (ok) setCriando(false);
-  }
-
-  return (
-    <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
-      <PageHeader
-        icone={<IconMesas />}
-        titulo="Mesas"
-        descricao="Controle as mesas disponíveis, ocupadas, inativas e vinculadas ao tablet ou QR Code."
-        indicadores={[
-          { valor: mesas.length, rotulo: mesas.length === 1 ? "mesa" : "mesas" },
-          { valor: mesas.filter((m) => m.active !== false && pedidosAbertos(m) === 0).length, rotulo: "disponíveis", tom: "ok" },
-          { valor: mesas.filter((m) => m.active !== false && pedidosAbertos(m) > 0).length, rotulo: "ocupadas", tom: "alerta" },
-          { valor: mesas.filter((m) => m.active === false).length, rotulo: mesas.filter((m) => m.active === false).length === 1 ? "inativa" : "inativas" },
-        ]}
-        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar mesa</PrimeButton>}
-      />
-
-      {/* Cards de resumo — superfícies brancas, acento na paleta (petróleo/verde/laranja) */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { l: "Total de mesas", v: mesas.length, cor: PETROLEO },
-          { l: "Disponíveis", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) === 0).length, cor: "#2F9E52" },
-          { l: "Ocupadas", v: mesas.filter((m) => m.active !== false && pedidosAbertos(m) > 0).length, cor: LARANJA },
-          { l: "Inativas", v: mesas.filter((m) => m.active === false).length, cor: "#8A7D73" },
-        ].map((c) => (
-          <div key={c.l} className={CARTAO_INDICADOR}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c.cor }}>{c.v}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Busca + lista — superfície branca, separação por borda petróleo + sombra leve */}
-      <div className={CARTAO_FILTROS_MESA}>
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
-            className={CAMPO_BUSCA_ARREDONDADO_2XL} />
-        </div>
-        <div className="space-y-2">
-          {mesasErro ? (
-            <div className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-10 text-center">
-              <p className="font-semibold text-[#C81E4A]">Falha ao carregar as mesas.</p>
-              <p className="mx-auto mt-1 max-w-md px-4 text-sm text-[#A0173B]">{mesasErro}</p>
-            </div>
-          ) : mesas.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-[var(--pp-border)] py-10 text-center">
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma mesa cadastrada.</p>
-              <button onClick={() => setCriando(true)} className="btn-laranja mt-3 rounded-xl px-4 py-2 text-xs font-semibold text-[#012E46]">+ Cadastrar mesa</button>
-            </div>
-          )}
-          {!mesasErro && mesas.length > 0 && mesasOrdenadas.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma mesa encontrada.</p>}
-          {mesasPagina.map((m) => {
-            const abertos = pedidosAbertos(m);
-            const ocupada = abertos > 0;
-            // Mesa OCUPADA em destaque: fundo laranja sólido + texto branco.
-            return (
-              <div key={m.id} className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : MESA_LIVRE}`}>
-                <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${ocupada ? "bg-white/20 text-white" : "bg-[rgba(1,46,70,0.06)] text-[#012E46]"}`}>
-                  {String(m.numero).padStart(2, "0")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm font-semibold leading-tight ${ocupada ? "text-white" : "text-[var(--pp-text)]"}`}>{m.nome || `Mesa ${String(m.numero).padStart(2, "0")}`}</p>
-                  <p className={`text-[11px] ${ocupada ? "text-white/85" : "text-[var(--pp-text-muted)]"}`}>
-                    {m.capacidade ? `${m.capacidade} lugares` : "Capacidade não definida"}
-                    {m.localizacao && <span> · 📍 {m.localizacao}</span>}
-                    {ocupada && <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 font-semibold text-white">{abertos} pedido(s) · {formatCurrency(valorMesa(m))}</span>}
-                  </p>
-                </div>
-                {/* Status operacional: ocupada > inativa > disponível */}
-                <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold sm:inline ${ocupada ? "bg-white/25 text-white" : m.active === false ? "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" : "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]"}`}>
-                  {ocupada ? "Ocupada" : m.active === false ? "Inativa" : "Disponível"}
-                </span>
-                <button onClick={() => toggleMesa(m.id)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${m.active !== false ? (ocupada ? "bg-white text-[#2F9E52]" : "bg-[#2F9E52] text-white") : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>
-                  {m.active !== false ? "Ativa" : "Inativa"}
-                </button>
-                <button onClick={() => setEditando(m)} title="Editar mesa" aria-label="Editar mesa"
-                  className={`${MESA_BOTAO_BASE} ${ocupada ? MESA_BOTAO_OCUPADA : MESA_BOTAO_LIVRE}`}>
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                </button>
-                {/* Sem ação "Excluir": exclusão física de mesa é proibida por política no
-                    backend (app_excluir_mesa sempre recusa — migration 122, hardening final).
-                    Ciclo de vida é só Ativar/Desativar (botão acima), que preserva o histórico. */}
-              </div>
-            );
-          })}
-        </div>
-        {/* Paginação — 10 mesas por página */}
-        {totalPaginas > 1 && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3">
-            <p className="text-[11px] text-[var(--pp-text-muted)]">Página {paginaAtual} de {totalPaginas} · {mesasOrdenadas.length} mesas</p>
-            <div className="flex items-center gap-1.5">
-              <button onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={paginaAtual <= 1} aria-label="Página anterior"
-                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹</button>
-              {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
-                <button key={n} onClick={() => setPagina(n)}
-                  className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${n === paginaAtual ? "bg-[#F38525] text-[#012E46]" : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{n}</button>
-              ))}
-              <button onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={paginaAtual >= totalPaginas} aria-label="Próxima página"
-                className="flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">›</button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {criando && <MesaCadastroModal onSalvar={salvarNova} onFechar={() => setCriando(false)} />}
-      {editando && <MesaEditModal mesa={editando} onSalvar={(d) => { editarMesa(editando.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
-    </main>
-  );
-}
-
-// Ícones (linha) reutilizados nos modais de mesa — visual premium, na paleta.
-const IconMesaLinha = (p) => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><ellipse cx="12" cy="7" rx="8" ry="3" /><path d="M6 9v7M18 9v7M12 10v9" /></svg>);
-const MesaFormCampos = ({ form, setForm, onEnter }) => {
-  const inp = CAMPO_INPUT_CLS;
-  const lbl = CAMPO_LABEL_CLS;
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={lbl}>Número *</label>
-          <input autoFocus value={form.numero}
-            onChange={(e) => setForm({ ...form, numero: e.target.value.replace(/[^0-9]/g, "").slice(0, 3) })}
-            onKeyDown={(e) => { if (e.key === "Enter") onEnter?.(); }}
-            type="tel" inputMode="numeric" placeholder="Ex.: 1" className={inp} />
-        </div>
-        <div>
-          <label className={lbl}>Capacidade</label>
-          <input value={form.capacidade}
-            onChange={(e) => setForm({ ...form, capacidade: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) })}
-            type="tel" inputMode="numeric" placeholder="Nº de lugares" className={inp} />
-        </div>
-      </div>
-      <div>
-        <label className={lbl}>Nome / Identificação</label>
-        <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })}
-          placeholder="Ex.: Varanda, VIP, Área externa" className={inp} />
-      </div>
-      <div>
-        <label className={lbl}>Localização</label>
-        <input value={form.localizacao} onChange={(e) => setForm({ ...form, localizacao: e.target.value })}
-          placeholder="Ex.: Salão principal, 2º andar, próximo à janela" className={inp} />
-      </div>
-    </>
-  );
-};
-
-function MesaCadastroModal({ onSalvar, onFechar }) {
-  const [form, setForm] = useState({ numero: "", nome: "", capacidade: "", localizacao: "" });
-  const valido = parseInt(form.numero, 10) > 0;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className={ICONE_MESA_LARANJA}><IconMesaLinha width={17} height={17} /></span>
-            <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Nova mesa</h2>
-          </div>
-          <button onClick={onFechar} aria-label="Fechar" className={BOTAO_FECHAR_JANELA}>✕</button>
-        </div>
-        <div className="space-y-3 px-5 py-4">
-          <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />
-          <p className="text-[11px] text-[var(--pp-text-muted)]">A mesa ficará disponível imediatamente no tablet e no QR Code do cliente.</p>
-        </div>
-        <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] px-5 py-3.5">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button onClick={() => onSalvar(form)} disabled={!valido}
-            className="btn-laranja flex-[2] rounded-xl py-2.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
-            + Cadastrar mesa
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MesaEditModal({ mesa, onSalvar, onFechar }) {
-  const [form, setForm] = useState({ numero: String(mesa.numero), nome: mesa.nome || "", capacidade: mesa.capacidade ? String(mesa.capacidade) : "", localizacao: mesa.localizacao || "" });
-  const valido = parseInt(form.numero, 10) > 0;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className={ICONE_MESA_LARANJA}><IconMesaLinha width={17} height={17} /></span>
-            <h2 className="page-title text-base font-semibold text-[var(--pp-text)]">Editar mesa {String(mesa.numero).padStart(2, "0")}</h2>
-          </div>
-          <button onClick={onFechar} aria-label="Fechar" className={BOTAO_FECHAR_JANELA}>✕</button>
-        </div>
-        <div className="space-y-3 px-5 py-4">
-          <MesaFormCampos form={form} setForm={setForm} onEnter={() => valido && onSalvar(form)} />
-          <p className="text-[11px] text-[var(--pp-text-muted)]">As alterações valem imediatamente no tablet e no QR Code do cliente.</p>
-        </div>
-        <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] px-5 py-3.5">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar(form)} disabled={!valido}
-            className="btn-laranja flex-[2] rounded-xl py-2.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
-            Salvar alterações
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import handler from "../../api/releases.js";
+import rotaReleases from "../../api/releases.js";
 import { buildServiceRoleHeaders, classifyServiceKey, listReleases } from "../../server/release-store.js";
 import {
   CHAVE_SERVICE_ROLE,
@@ -37,6 +37,15 @@ import {
 // /api/releases: control plane de preflight, promoção, agendamento, cancelamento e
 // histórico de releases. Nenhum teste chama GitHub/Supabase reais: fetch é sempre falso.
 
+const URL_EXECUCAO_GITHUB = "https://github.com/marcoantunes171989/restaurante-pedidos/actions/runs/321";
+const execucaoConcluidaDoGithub = (idRelease) => ({
+  conclusion: "success",
+  html_url: URL_EXECUCAO_GITHUB,
+  id: 321,
+  name: `Production release ${idRelease}`,
+  status: "completed",
+});
+const ARQUIVO_WORKFLOW_PRODUCAO = "vercel-production-deploy.yml";
 const TOKEN_LEITURA = "github-read-token-secreto-teste";
 const TOKEN_RELEASE = "github-release-token-secreto-teste";
 const TOKEN_VERCEL = "vercel-token-secreto-teste";
@@ -50,6 +59,9 @@ const SEGREDOS = [
   CHAVE_PROD_CHECK, CHAVE_PROD_MIGRATE, CHAVE_PROD_MANUTENCAO,
 ];
 
+// Nome curto usado em todos os testes abaixo para a função exportada pela rota.
+const handler = rotaReleases;
+
 prepararAmbienteSupabase({
   GITHUB_READ_TOKEN: TOKEN_LEITURA,
   GITHUB_RELEASE_TOKEN: TOKEN_RELEASE,
@@ -60,23 +72,31 @@ prepararAmbienteSupabase({
   RELEASE_PROD_MANUTENCAO_KEY: CHAVE_PROD_MANUTENCAO,
 });
 
+// Verificações curtas que se repetem em quase todos os testes da rota.
+const esperarStatus = (resposta, statusEsperado) => expect(resposta.statusCode).toBe(statusEsperado);
+const esperarCodigoErro = (resposta, codigoEsperado) => expect(resposta.json().error).toBe(codigoEsperado);
+const removerVariavelDeAmbiente = (nome) => {
+  delete process.env[nome];
+};
+
 const semSegredos = (resposta) => exigirSemSegredos(String(resposta.corpo), SEGREDOS);
 
 // ───────────── mundo simulado: operador, registro, GitHub e RPCs do PROD ─────────────
 
-function instalarMundo({
-  sessaoValida = true,
-  linhasUsuario = [LINHA_SUPER_ADMIN],
-  github,
-  registro = criarRegistroRelease(),
-  prodOnline = 0,
-  prodOk = true,
-  aplicaOk = true,
-  erroAplica = "erro de teste",
-  rollbackOk = true,
-  manutencaoOk = true,
-  simulacao = { ok: true, simuladas: 1 },
-} = {}) {
+function instalarMundo(configuracao = {}) {
+  const {
+    sessaoValida = true,
+    linhasUsuario = [LINHA_SUPER_ADMIN],
+    github,
+    registro = criarRegistroRelease(),
+    prodOnline = 0,
+    prodOk = true,
+    aplicaOk = true,
+    erroAplica = "erro de teste",
+    rollbackOk = true,
+    manutencaoOk = true,
+    simulacao = { ok: true, simuladas: 1 },
+  } = configuracao;
   const resultadoRpc = (ok, extra = {}) => respostaHttp(200, { ok, ...extra });
   const falso = instalarFetch([
     ...rotasOperador({ sessaoValida, linhasUsuario }),
@@ -116,7 +136,7 @@ const cabecalhosOperador = cabecalhoBearer(BEARER_OPERADOR);
 const enviar = (corpo) => invocar(handler, requisicao({ cabecalhos: cabecalhosOperador, corpo }));
 const acao = (nome, extra = {}) => enviar({ action: nome, ...extra });
 
-const preflight = (extra) => acao("preflight", extra);
+const executarPreflight = (extra) => acao("preflight", extra);
 const promover = (extra) => acao("promote", { targetSha: SHA.hml, confirmation: "PROMOVER", ...extra });
 const historico = (extra) => acao("history", extra);
 const situacao = (extra) => acao("status", extra);
@@ -145,37 +165,49 @@ const corpoDe = (chamada) => JSON.parse(chamada[1].body);
 const autorizacaoDe = (chamada) => chamada[1].headers.Authorization;
 
 const githubComCompare = (compare, extra = {}) => githubPronto({ compare: () => respostaHttp(200, compare), ...extra });
+const datasDoRegistro = (instante) => ({ created_at: instante, updated_at: instante });
+const DATA_BASE_REGISTRO = "2026-09-01T00:00:00.000Z";
+const MODO_AGENDADO = "scheduled";
+const STATUS_SUCESSO = "SUCCEEDED";
+const RUN_DO_SCHEDULE_SIMULADO = "wrun_mock_schedule";
+const CODIGO_CANCELADO_PELO_OPERADOR = "CANCELED_BY_OPERATOR";
+const INSTANTE_DO_CANCELAMENTO = "2026-09-01T01:00:00.000Z";
+const MENSAGEM_COM_BEARER = "falha Bearer super-secreto-xyz";
+const STATUS_AGENDADA = "SCHEDULED";
+const STATUS_CANCELADA = "CANCELED";
+const BLOQUEIO_BASELINE_PROD = { automation: "blocked", reason: "PROD_MIGRATION_BASELINE_UNTRUSTED" };
+const arquivoDoCompare = (filename, status) => ({ filename, status });
 const linhaRelease = (id, { modo = "immediate", status, ...extras }) => ({
   id,
   mode: modo,
   status,
   base_sha: SHA.main,
   target_sha: SHA.hml,
-  created_at: "2026-09-01T00:00:00.000Z",
-  updated_at: "2026-09-01T00:00:00.000Z",
+  created_at: DATA_BASE_REGISTRO,
+  updated_at: DATA_BASE_REGISTRO,
   ...extras,
 });
 const ID_ATIVA = "33333333-3333-4333-8333-333333333333";
 const registroComRunning = () => criarRegistroRelease({ semente: [linhaRelease(ID_ATIVA, { status: "RUNNING" })] });
 
 describe("releases — endpoint e método", () => {
-  it("handler existe e é uma função", () => {
-    expect(typeof handler).toBe("function");
+  it("exporta o handler como função", () => {
+    expect(handler).toBeTypeOf("function");
   });
 
   it("GET → 405 com Allow adequado, sem nenhuma chamada externa", async () => {
     const falso = instalarMundo();
     const res = await invocar(handler, requisicao({ metodo: "GET" }));
-    expect(res.statusCode).toBe(405);
+    esperarStatus(res, 405);
     expect(res.cabecalhos.Allow).toBe("OPTIONS, POST");
-    expect(res.json().error).toBe("method_not_allowed");
+    esperarCodigoErro(res, "method_not_allowed");
     expect(falso).not.toHaveBeenCalled();
   });
 
-  it("PUT → 405", async () => {
+  it("PUT também é recusado com 405", async () => {
     instalarMundo();
     const res = await invocar(handler, requisicao({ metodo: "PUT" }));
-    expect(res.statusCode).toBe(405);
+    esperarStatus(res, 405);
   });
 });
 
@@ -183,19 +215,19 @@ describe("releases — action e identificadores inválidos", () => {
   it("action desconhecida → 400 action_invalida", async () => {
     instalarMundo();
     const res = await acao("deploy-agora");
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("action_invalida");
+    esperarStatus(res, 400);
+    esperarCodigoErro(res, "action_invalida");
   });
 
   it("status com releaseId que não é UUID → 404 RELEASE_NOT_FOUND", async () => {
     instalarMundo();
     const res = await situacao({ releaseId: "nao-e-um-uuid" });
-    expect(res.statusCode).toBe(404);
-    expect(res.json().error).toBe("RELEASE_NOT_FOUND");
+    esperarStatus(res, 404);
+    esperarCodigoErro(res, "RELEASE_NOT_FOUND");
   });
 });
 
-describe("releases — autenticação", () => {
+describe("releases — quem pode chamar a rota", () => {
   it.each([
     { caso: "POST sem Authorization", mundo: {}, cabecalhos: {}, status: 401 },
     { caso: "Bearer inválido", mundo: { sessaoValida: false }, cabecalhos: cabecalhosOperador, status: 401 },
@@ -219,11 +251,11 @@ describe("releases — autenticação", () => {
   });
 });
 
-describe("releases — preflight GitHub server-side", () => {
+describe("releases — preflight consultado no GitHub pelo servidor", () => {
   it("consulta main, homologacao e compare no servidor, só com GET e token de leitura", async () => {
     const falso = instalarMundo({ github: githubPronto() });
-    const res = await preflight();
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight();
+    esperarStatus(res, 200);
     const consultadas = chamadasGithub(falso);
     for (const trecho of ["/branches/main", "/branches/homologacao", "/compare/main...homologacao"]) {
       expect(chamadasCom(consultadas, trecho)).not.toHaveLength(0);
@@ -235,34 +267,34 @@ describe("releases — preflight GitHub server-side", () => {
   });
 });
 
-describe("releases — regras de candidato", () => {
-  it("main = homologacao → releaseReady false + NO_CHANGES_TO_RELEASE", async () => {
+describe("releases — regras para um candidato a release", () => {
+  it("main igual a homologacao: releaseReady false com NO_CHANGES_TO_RELEASE", async () => {
     instalarMundo({
       github: githubPronto({
         homologacao: () => respostaHttp(200, corpoBranch(SHA.main)),
         compare: () => respostaHttp(200, compareIdentico()),
       }),
     });
-    const res = await preflight();
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight();
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo).toMatchObject({ ok: true, action: "preflight", releaseReady: false, targetSha: SHA.main });
     expect(codigosBloqueio(corpo)).toContain("NO_CHANGES_TO_RELEASE");
   });
 
-  it("homologacao à frente com fast-forward → releaseReady true", async () => {
+  it("homologacao à frente por fast-forward: releaseReady true", async () => {
     instalarMundo({
       github: githubComCompare(corpoCompare({
         adiante: 3,
         commits: [commitFalso(SHA.hml), commitFalso(SHA.outro)],
         arquivos: [
-          { filename: "api/releases.js", status: "added" },
-          { filename: "src/x.js", status: "modified" },
+          arquivoDoCompare("api/releases.js", "added"),
+          arquivoDoCompare("src/x.js", "modified"),
         ],
       })),
     });
-    const res = await preflight();
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight();
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo.releaseReady).toBe(true);
     expect(corpo.source).toEqual({ branch: "homologacao", sha: SHA.hml });
@@ -274,10 +306,10 @@ describe("releases — regras de candidato", () => {
     expect(corpo.blockers).toEqual([]);
   });
 
-  it("branches divergentes → releaseReady false + BRANCH_DIVERGED", async () => {
+  it("branches divergentes: releaseReady false com BRANCH_DIVERGED", async () => {
     instalarMundo({ github: githubComCompare(compareDivergente()) });
-    const res = await preflight();
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight();
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo.releaseReady).toBe(false);
     expect(corpo.compare.fastForward).toBe(false);
@@ -286,8 +318,8 @@ describe("releases — regras de candidato", () => {
 
   it("targetSha do cliente diferente do HEAD real de homologacao → TARGET_SHA_CHANGED", async () => {
     instalarMundo({ github: githubPronto() });
-    const res = await preflight({ targetSha: SHA.outro });
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight({ targetSha: SHA.outro });
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo.releaseReady).toBe(false);
     expect(corpo.targetSha).toBe(SHA.hml);
@@ -304,8 +336,8 @@ describe("releases — fail-closed do GitHub", () => {
         },
       }),
     });
-    const res = await preflight({ targetSha: SHA.hml });
-    expect(res.statusCode).toBe(200);
+    const res = await executarPreflight({ targetSha: SHA.hml });
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo.releaseReady).toBe(false);
     expect(corpo.source.sha).toBeNull();
@@ -316,7 +348,7 @@ describe("releases — fail-closed do GitHub", () => {
 
   it("HTTP 500 do GitHub → fail-closed", async () => {
     instalarMundo({ github: () => respostaHttp(500, { message: "boom" }) });
-    const corpo = (await preflight()).json();
+    const corpo = (await executarPreflight()).json();
     expect(corpo.releaseReady).toBe(false);
     expect(corpo.source.sha).toBeNull();
     expect(codigosBloqueio(corpo)).toContain("GITHUB_UNAVAILABLE");
@@ -327,21 +359,21 @@ describe("releases — cancel, database e segredos", () => {
   it("cancel sem confirmation → CANCEL_CONFIRMATION_REQUIRED, sem GitHub", async () => {
     const falso = instalarMundo();
     const res = await acao("cancel");
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("CANCEL_CONFIRMATION_REQUIRED");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "CANCEL_CONFIRMATION_REQUIRED");
     expect(chamadasGithub(falso)).toHaveLength(0);
   });
 
   it("database.automation bloqueada por PROD_MIGRATION_BASELINE_UNTRUSTED", async () => {
     instalarMundo({ github: githubPronto() });
-    const { database } = (await preflight()).json();
+    const { database } = (await executarPreflight()).json();
     expect(database.automation).toBe("blocked");
     expect(database.reason).toBe("PROD_MIGRATION_BASELINE_UNTRUSTED");
   });
 
   it("nenhum segredo aparece na resposta do preflight", async () => {
     instalarMundo({ github: githubPronto() });
-    semSegredos(await preflight());
+    semSegredos(await executarPreflight());
   });
 });
 
@@ -365,7 +397,7 @@ describe("releases — promote exige confirmação e target", () => {
   ])("$caso → 409 $erro, sem GitHub e sem dispatch", async ({ corpo, erro }) => {
     const falso = instalarMundo({ github: githubPronto() });
     const res = await enviar(corpo);
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json().error).toBe(erro);
     expect(chamadasGithub(falso)).toHaveLength(0);
     expect(disparos(falso)).toHaveLength(0);
@@ -398,7 +430,7 @@ describe("releases — promote revalida o preflight antes de disparar", () => {
   ])("$caso → RELEASE_NOT_READY e nenhum dispatch", async ({ github, extra, bloqueio, alvoNaResposta }) => {
     const falso = instalarMundo({ github });
     const res = await promover(extra);
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     const corpo = res.json();
     expect(corpo.error).toBe("RELEASE_NOT_READY");
     expect(corpo.releaseReady).toBe(false);
@@ -411,11 +443,11 @@ describe("releases — promote revalida o preflight antes de disparar", () => {
 
 describe("releases — promote: guardas e dispatch", () => {
   it("GITHUB_RELEASE_TOKEN ausente → 503 GITHUB_RELEASE_UNAVAILABLE e leituras só com o token de leitura", async () => {
-    delete process.env.GITHUB_RELEASE_TOKEN;
+    removerVariavelDeAmbiente("GITHUB_RELEASE_TOKEN");
     const falso = instalarMundo({ github: githubPronto() });
     const res = await promover();
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("GITHUB_RELEASE_UNAVAILABLE");
+    esperarStatus(res, 503);
+    esperarCodigoErro(res, "GITHUB_RELEASE_UNAVAILABLE");
     expect(disparos(falso)).toHaveLength(0);
     expect(chamadasActions(falso)).toHaveLength(0);
     for (const chamada of chamadasLeitura(falso)) {
@@ -456,7 +488,7 @@ describe("releases — promote: guardas e dispatch", () => {
   it("dispatch com sucesso → 202 com identidade gerada no servidor", async () => {
     const falso = instalarMundo({ github: githubPronto() });
     const res = await promover({ releaseId: "id-enviado-pelo-frontend" });
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     const corpo = res.json();
     expect(corpo).toMatchObject({
       ok: true,
@@ -474,7 +506,7 @@ describe("releases — promote: guardas e dispatch", () => {
     const enviados = disparos(falso);
     expect(enviados).toHaveLength(1);
     const [url, opcoes] = enviados[0];
-    expect(String(url)).toContain("/actions/workflows/vercel-production-deploy.yml/dispatches");
+    expect(String(url)).toContain(`/actions/workflows/${ARQUIVO_WORKFLOW_PRODUCAO}/dispatches`);
     expect(opcoes.method).toBe("POST");
     expect(autorizacaoDe(enviados[0])).toBe(`Bearer ${TOKEN_RELEASE}`);
     expect(corpoDe(enviados[0])).toMatchObject({
@@ -503,10 +535,9 @@ describe("releases — promote: guardas e dispatch", () => {
 });
 
 describe("releases — workflow de produção (conteúdo do arquivo)", () => {
-  const workflow = readFileSync(
-    resolve(process.cwd(), ".github/workflows/vercel-production-deploy.yml"),
-    "utf8",
-  );
+  const caminhoDoWorkflow = path.resolve(process.cwd(), ".github/workflows", ARQUIVO_WORKFLOW_PRODUCAO);
+  const workflow = fs.readFileSync(caminhoDoWorkflow, "utf8");
+  const FORCE_ISOLADO = /(?:^|[\s"])--force(?:\s|$)/m;
 
   it.each([
     "workflow_dispatch", "base_sha", "release_sha", "request_id", "DEPLOY-PROD",
@@ -521,7 +552,7 @@ describe("releases — workflow de produção (conteúdo do arquivo)", () => {
   });
 
   it("não usa --force isolado", () => {
-    expect(workflow).not.toMatch(/(?:^|[\s"])--force(?:\s|$)/m);
+    expect(workflow).not.toMatch(FORCE_ISOLADO);
   });
 });
 
@@ -555,7 +586,7 @@ describe("releases — schedule (scheduler nativo)", () => {
   ])("$caso → 409 $erro, sem registry e sem GitHub", async ({ corpo, erro }) => {
     const falso = instalarMundo({ github: githubPronto() });
     const res = await agendar(corpo);
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json().error).toBe(erro);
     expect(postsRegistro(falso)).toHaveLength(0);
     expect(chamadasGithub(falso)).toHaveLength(0);
@@ -564,8 +595,8 @@ describe("releases — schedule (scheduler nativo)", () => {
   it("preflight bloqueado (branches divergidas) → RELEASE_NOT_READY, sem registry", async () => {
     const falso = instalarMundo({ github: githubComCompare(compareDivergente()) });
     const res = await agendar();
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("RELEASE_NOT_READY");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "RELEASE_NOT_READY");
     expect(codigosBloqueio(res.json())).toContain("BRANCH_DIVERGED");
     expect(postsRegistro(falso)).toHaveLength(0);
   });
@@ -573,8 +604,8 @@ describe("releases — schedule (scheduler nativo)", () => {
   it("release ativa no registry → RELEASE_ALREADY_IN_PROGRESS sem criar segunda linha", async () => {
     const falso = instalarMundo({ github: githubPronto(), registro: registroComRunning() });
     const res = await agendar();
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("RELEASE_ALREADY_IN_PROGRESS");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "RELEASE_ALREADY_IN_PROGRESS");
     expect(falso.registro.linhas.size).toBe(1);
   });
 
@@ -584,8 +615,8 @@ describe("releases — schedule (scheduler nativo)", () => {
       registro: criarRegistroRelease({ falhaEscrita: true }),
     });
     const res = await agendar();
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("RELEASE_REGISTRY_UNAVAILABLE");
+    esperarStatus(res, 503);
+    esperarCodigoErro(res, "RELEASE_REGISTRY_UNAVAILABLE");
     expect(falso.registro.linhas.size).toBe(0);
   });
 
@@ -593,12 +624,12 @@ describe("releases — schedule (scheduler nativo)", () => {
     const agendadaPara = instanteFuturo(600_000);
     const falso = instalarMundo({ github: githubPronto() });
     const res = await agendar({ scheduledAt: agendadaPara });
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     const corpo = res.json();
     expect(corpo).toMatchObject({
       ok: true,
       action: "schedule",
-      status: "SCHEDULED",
+      status: STATUS_AGENDADA,
       baseSha: SHA.main,
       targetSha: SHA.hml,
       scheduledAtUtc: new Date(agendadaPara).toISOString(),
@@ -609,8 +640,8 @@ describe("releases — schedule (scheduler nativo)", () => {
     const gravacoes = postsRegistro(falso);
     expect(gravacoes).toHaveLength(1);
     expect(corpoDe(gravacoes[0])).toMatchObject({
-      mode: "scheduled",
-      status: "SCHEDULED",
+      status: STATUS_AGENDADA,
+      mode: MODO_AGENDADO,
       base_sha: SHA.main,
       target_sha: SHA.hml,
       scheduled_at: new Date(agendadaPara).toISOString(),
@@ -632,7 +663,7 @@ describe("releases — promote grava o registro antes do dispatch", () => {
   it("cria o registro REQUESTED antes do dispatch e o marca DISPATCHED no sucesso", async () => {
     const falso = instalarMundo({ github: githubPronto() });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     const gravacoes = postsRegistro(falso);
     expect(gravacoes).toHaveLength(1);
     expect(corpoDe(gravacoes[0])).toMatchObject({
@@ -660,16 +691,16 @@ describe("releases — promote grava o registro antes do dispatch", () => {
       registro: criarRegistroRelease({ falhaEscrita: true }),
     });
     const res = await promover();
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("RELEASE_REGISTRY_UNAVAILABLE");
+    esperarStatus(res, 503);
+    esperarCodigoErro(res, "RELEASE_REGISTRY_UNAVAILABLE");
     expect(disparos(falso)).toHaveLength(0);
   });
 
   it("release já ativa no registry → RELEASE_ALREADY_IN_PROGRESS sem dispatch", async () => {
     const falso = instalarMundo({ github: githubPronto(), registro: registroComRunning() });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("RELEASE_ALREADY_IN_PROGRESS");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "RELEASE_ALREADY_IN_PROGRESS");
     expect(disparos(falso)).toHaveLength(0);
   });
 
@@ -678,8 +709,8 @@ describe("releases — promote grava o registro antes do dispatch", () => {
       github: githubPronto({ dispatch: () => respostaHttp(500, { message: "dispatch failed" }) }),
     });
     const res = await promover();
-    expect(res.statusCode).toBe(502);
-    expect(res.json().error).toBe("WORKFLOW_DISPATCH_FAILED");
+    esperarStatus(res, 502);
+    esperarCodigoErro(res, "WORKFLOW_DISPATCH_FAILED");
     expect(disparos(falso)).toHaveLength(1);
     const [salva] = falso.registro.linhas.values();
     expect(salva.status).toBe("FAILED");
@@ -694,8 +725,8 @@ describe("releases — cancel seguro (sem orquestrador externo)", () => {
   it("release inexistente → 404 RELEASE_NOT_FOUND", async () => {
     instalarMundo();
     const res = await cancelar({ releaseId: "99999999-9999-4999-8999-999999999999" });
-    expect(res.statusCode).toBe(404);
-    expect(res.json().error).toBe("RELEASE_NOT_FOUND");
+    esperarStatus(res, 404);
+    esperarCodigoErro(res, "RELEASE_NOT_FOUND");
   });
 
   it.each([
@@ -712,8 +743,8 @@ describe("releases — cancel seguro (sem orquestrador externo)", () => {
   ])("$caso → 409 RELEASE_NOT_CANCELABLE", async ({ linha }) => {
     instalarMundo({ registro: criarRegistroRelease({ semente: [linha] }) });
     const res = await cancelar({ releaseId: linha.id });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("RELEASE_NOT_CANCELABLE");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "RELEASE_NOT_CANCELABLE");
   });
 
   it.each([
@@ -722,18 +753,18 @@ describe("releases — cancel seguro (sem orquestrador externo)", () => {
     {
       caso: "já CANCELED (idempotente)",
       extras: {
-        status: "CANCELED",
-        workflow_run_id: "wrun_mock_schedule",
-        result_code: "CANCELED_BY_OPERATOR",
-        canceled_at: "2026-09-01T01:00:00.000Z",
+        canceled_at: INSTANTE_DO_CANCELAMENTO,
+        result_code: CODIGO_CANCELADO_PELO_OPERADOR,
+        status: STATUS_CANCELADA,
+        workflow_run_id: RUN_DO_SCHEDULE_SIMULADO,
       },
     },
   ])("cancel de $caso → CANCELED, sem chamar serviço externo", async ({ extras }) => {
     const linha = linhaRelease(ID_AGENDADA, { modo: "scheduled", status: "SCHEDULED", ...extras });
     const falso = instalarMundo({ registro: criarRegistroRelease({ semente: [linha] }) });
     const res = await cancelar({ releaseId: ID_AGENDADA });
-    expect(res.statusCode).toBe(200);
-    expect(res.json().status).toBe("CANCELED");
+    esperarStatus(res, 200);
+    expect(res.json().status).toBe(STATUS_CANCELADA);
     const salva = falso.registro.linhas.get(ID_AGENDADA);
     expect(salva.status).toBe("CANCELED");
     expect(salva.result_code).toBe("CANCELED_BY_OPERATOR");
@@ -742,21 +773,19 @@ describe("releases — cancel seguro (sem orquestrador externo)", () => {
   });
 });
 
-describe("releases — history", () => {
+describe("releases — histórico (action history)", () => {
   it("limite padrão 20, teto 50 e ordem do mais novo para o mais antigo", async () => {
     const registro = criarRegistroRelease({
       semente: [
         linhaRelease("66666666-6666-4666-8666-666666666666", {
-          status: "SUCCEEDED",
-          created_at: "2026-09-01T10:00:00.000Z",
-          updated_at: "2026-09-01T10:00:00.000Z",
-          error_message: "falha Bearer super-secreto-xyz",
+          status: STATUS_SUCESSO,
+          error_message: MENSAGEM_COM_BEARER,
+          ...datasDoRegistro("2026-09-01T10:00:00.000Z"),
         }),
         linhaRelease("77777777-7777-4777-8777-777777777777", {
           modo: "scheduled",
-          status: "CANCELED",
-          created_at: "2026-09-02T10:00:00.000Z",
-          updated_at: "2026-09-02T10:00:00.000Z",
+          status: STATUS_CANCELADA,
+          ...datasDoRegistro("2026-09-02T10:00:00.000Z"),
         }),
       ],
     });
@@ -874,7 +903,7 @@ describe("releases — registryDiagnostic sanitizado (history)", () => {
     if (chave) process.env.SUPABASE_SERVICE_ROLE_KEY = chave;
     instalarRegistroComFalha(falha);
     const res = await historico();
-    expect(res.statusCode).toBe(503);
+    esperarStatus(res, 503);
     const corpo = res.json();
     expect(corpo.error).toBe("RELEASE_REGISTRY_UNAVAILABLE");
     expect(corpo.registryDiagnostic).toEqual(diagnosticoEsperado(diagnostico));
@@ -922,7 +951,7 @@ describe("releases — registryDiagnostic sanitizado (history)", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = "formato-desconhecido-qualquer";
     instalarRegistroComFalha();
     const res = await historico();
-    expect(res.statusCode).toBe(503);
+    esperarStatus(res, 503);
     expect(res.json().registryDiagnostic).toEqual(diagnosticoEsperado({
       stage: "SERVICE_KEY_INVALID",
       requestAttempted: false,
@@ -936,8 +965,8 @@ describe("releases — status e reconciliação com o GitHub", () => {
   it("release inexistente → 404 RELEASE_NOT_FOUND", async () => {
     instalarMundo();
     const res = await situacao({ releaseId: "99999999-9999-4999-8999-999999999999" });
-    expect(res.statusCode).toBe(404);
-    expect(res.json().error).toBe("RELEASE_NOT_FOUND");
+    esperarStatus(res, 404);
+    esperarCodigoErro(res, "RELEASE_NOT_FOUND");
   });
 
   it("run concluída com sucesso no GitHub → SUCCEEDED e a manutenção do PROD é desligada", async () => {
@@ -945,19 +974,13 @@ describe("releases — status e reconciliação com o GitHub", () => {
     const falso = instalarMundo({
       github: githubPronto({
         runs: () => respostaHttp(200, {
-          workflow_runs: [{
-            id: 321,
-            status: "completed",
-            conclusion: "success",
-            html_url: "https://github.com/marcoantunes171989/restaurante-pedidos/actions/runs/321",
-            name: `Production release ${id}`,
-          }],
+          workflow_runs: [execucaoConcluidaDoGithub(id)],
         }),
       }),
       registro: criarRegistroRelease({ semente: [linhaRelease(id, { status: "DISPATCHED" })] }),
     });
     const res = await situacao({ releaseId: id });
-    expect(res.statusCode).toBe(200);
+    esperarStatus(res, 200);
     const corpo = res.json();
     expect(corpo.status).toBe("SUCCEEDED");
     expect(corpo.release.status).toBe("SUCCEEDED");
@@ -973,12 +996,9 @@ describe("releases — status e reconciliação com o GitHub", () => {
       registro: criarRegistroRelease({ semente: [linhaRelease(id, { modo: "scheduled", status: "SCHEDULED" })] }),
     });
     const res = await situacao();
-    expect(res.statusCode).toBe(200);
+    esperarStatus(res, 200);
     expect(res.json().activeRelease.releaseId).toBe(id);
-    expect(res.json().database).toEqual({
-      automation: "blocked",
-      reason: "PROD_MIGRATION_BASELINE_UNTRUSTED",
-    });
+    expect(res.json().database).toEqual(BLOQUEIO_BASELINE_PROD);
   });
 });
 
@@ -1026,8 +1046,8 @@ describe("release-store — service key contra o Data API", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = JWT_ANON;
     const falso = instalarMundo();
     const res = await historico();
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error).toBe("RELEASE_REGISTRY_UNAVAILABLE");
+    esperarStatus(res, 503);
+    esperarCodigoErro(res, "RELEASE_REGISTRY_UNAVAILABLE");
     expect(chamadasRegistro(falso)).toHaveLength(0);
     semSegredos(res);
   });
@@ -1038,7 +1058,7 @@ describe("release-store — service key contra o Data API", () => {
     });
     const falso = instalarMundo({ registro });
     const res = await historico();
-    expect(res.statusCode).toBe(200);
+    esperarStatus(res, 200);
     expect(res.json().items).toHaveLength(1);
     const [, opcoes] = chamadasRegistro(falso)[0];
     expect(opcoes.headers.apikey).toBe(CHAVE_SERVICE_ROLE);
@@ -1050,7 +1070,7 @@ describe("release-store — service key contra o Data API", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = "formato-desconhecido-qualquer";
     instalarMundo();
     const res = await historico();
-    expect(res.statusCode).toBe(503);
+    esperarStatus(res, 503);
     expect(res.json().registryDiagnostic).toEqual(diagnosticoEsperado({
       stage: "SERVICE_KEY_INVALID",
       requestAttempted: false,
@@ -1072,8 +1092,8 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   const ARQUIVO = "174_release_prod_status.sql";
   const ID_REGISTRO = "44444444-4444-4444-8444-444444444444";
   const arquivosComMigration = [
-    { filename: `supabase/migrations/${ARQUIVO}`, status: "added" },
-    { filename: "src/x.js", status: "modified" },
+    arquivoDoCompare(`supabase/migrations/${ARQUIVO}`, "added"),
+    arquivoDoCompare("src/x.js", "modified"),
   ];
   const SQL_COM_ROLLBACK = "create table public.x (id int);\n-- Rollback: drop table if exists public.x;\n";
   const SQL_SEM_ROLLBACK = "create table public.x (id int);\n";
@@ -1090,7 +1110,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
 
   it("preflight lista as migrations e devolve o status do PROD", async () => {
     instalarMundo({ github: githubComMigration(), prodOnline: 3 });
-    const res = await preflight();
+    const res = await executarPreflight();
     const corpo = res.json();
     expect(corpo.migrations).toEqual([{ file: ARQUIVO, status: "added", escopo: "prod" }]);
     expect(corpo.prodCheck).toMatchObject({ ok: true, online: 3, emManutencao: false });
@@ -1100,7 +1120,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("usuário online no PROD → 409 USERS_ONLINE, sem dispatch, sem registro e sem ligar a manutenção", async () => {
     const falso = instalarMundo({ github: githubPronto(), prodOnline: 2 });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json()).toMatchObject({ error: "USERS_ONLINE", online: 2 });
     expect(disparos(falso)).toHaveLength(0);
     expect(postsRegistro(falso)).toHaveLength(0);
@@ -1110,7 +1130,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("migration sem bloco de rollback → 409 MIGRATION_SEM_ROLLBACK, sem dispatch nem registro", async () => {
     const falso = instalarMundo({ github: githubComMigration(SQL_SEM_ROLLBACK) });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json()).toMatchObject({ error: "MIGRATION_SEM_ROLLBACK", file: ARQUIVO });
     expect(disparos(falso)).toHaveLength(0);
     expect(postsRegistro(falso)).toHaveLength(0);
@@ -1119,7 +1139,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("aplica a migration no PROD automaticamente e dispara", async () => {
     const falso = instalarMundo({ github: githubComMigration() });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     expect(disparos(falso)).toHaveLength(1);
     expect(migrationsAplicadas(falso)).toHaveLength(1);
     expect(nomeDaMigration(migrationsAplicadas(falso)[0])).toBe(ARQUIVO);
@@ -1132,7 +1152,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
       simulacao: { ok: false, arquivo: ARQUIVO, fase: "apply", erro: "EXECUTE of transaction commands is not implemented" },
     });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json()).toMatchObject({
       error: "SIMULACAO_FALHOU",
       file: ARQUIVO,
@@ -1147,7 +1167,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("simulador ausente no PROD (sem a 294 na leva) → SIMULACAO_INDISPONIVEL sem aplicar nada", async () => {
     const falso = instalarMundo({ github: githubComMigration(), simulacao: 404 });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json()).toMatchObject({ error: "SIMULACAO_INDISPONIVEL" });
     expect(migrationsAplicadas(falso)).toHaveLength(0);
   });
@@ -1162,7 +1182,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("migration que falha ao aplicar → 409 MIGRATION_FAILED, sem dispatch e sem rollback", async () => {
     const falso = instalarMundo({ github: githubComMigration(), aplicaOk: false });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(res.json()).toMatchObject({ error: "MIGRATION_FAILED", file: ARQUIVO });
     expect(disparos(falso)).toHaveLength(0);
     expect(migrationsRevertidas(falso)).toHaveLength(0);
@@ -1183,7 +1203,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
       }),
     });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     expect(migrationsAplicadas(falso)).toHaveLength(1);
     expect(nomeDaMigration(migrationsAplicadas(falso)[0])).toBe(ARQUIVO);
     expect(disparos(falso)).toHaveLength(1);
@@ -1192,7 +1212,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("'ja_aplicada' (retomada após interrupção) não trava: segue, dispara e não reverte", async () => {
     const falso = instalarMundo({ github: githubComMigration(), aplicaOk: false, erroAplica: "ja_aplicada" });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     expect(disparos(falso)).toHaveLength(1);
     expect(migrationsRevertidas(falso)).toHaveLength(0);
   });
@@ -1204,7 +1224,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     });
     const falso = instalarMundo({ github: githubPronto(), registro });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     expect(disparos(falso)).toHaveLength(1);
     expect(registro.linhas.get(ID_REGISTRO)).toMatchObject({ status: "BLOCKED", result_code: "INTERRUPTED_RECOVERED" });
   });
@@ -1218,8 +1238,8 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     });
     const falso = instalarMundo({ github: githubPronto(), registro });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("RELEASE_ALREADY_IN_PROGRESS");
+    esperarStatus(res, 409);
+    esperarCodigoErro(res, "RELEASE_ALREADY_IN_PROGRESS");
     expect(disparos(falso)).toHaveLength(0);
     expect(registro.linhas.get("55555555-5555-4555-8555-555555555555").status).toBe("REQUESTED");
   });
@@ -1227,7 +1247,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("liga a manutenção do PROD antes de aplicar migrations e disparar, e não desliga (fica em DISPATCHED)", async () => {
     const falso = instalarMundo({ github: githubComMigration() });
     const res = await promover();
-    expect(res.statusCode).toBe(202);
+    esperarStatus(res, 202);
     expect(manutencaoLigada(falso)).toHaveLength(1);
     expect(manutencaoDesligada(falso)).toHaveLength(0);
   });
@@ -1235,14 +1255,14 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
   it("desliga a manutenção do PROD se a migration falhar (nada foi publicado)", async () => {
     const falso = instalarMundo({ github: githubComMigration(), aplicaOk: false });
     const res = await promover();
-    expect(res.statusCode).toBe(409);
+    esperarStatus(res, 409);
     expect(manutencaoDesligada(falso)).toHaveLength(1);
   });
 
   it("checagem do PROD indisponível → 503 e nenhum dispatch", async () => {
     const falso = instalarMundo({ github: githubPronto(), prodOk: false });
     const res = await promover();
-    expect(res.statusCode).toBe(503);
+    esperarStatus(res, 503);
     expect(disparos(falso)).toHaveLength(0);
   });
 
@@ -1250,7 +1270,7 @@ describe("releases — atualizar produção pela tela (usuários online e migrat
     delete process.env.RELEASE_PROD_CHECK_KEY;
     const falso = instalarMundo({ github: githubPronto() });
     const res = await promover();
-    expect(res.json().error).toBe("PROD_CHECK_NOT_CONFIGURED");
+    esperarCodigoErro(res, "PROD_CHECK_NOT_CONFIGURED");
     expect(disparos(falso)).toHaveLength(0);
   });
 

@@ -88,7 +88,7 @@ function criarAcoesReferencia(ctx) {
     return pousarNaHome(credOk);
   }
 
-  function aplicarLogin(credOk, { silencioso = false, forcarHome = false } = {}) {
+  function aplicarLogin(credOk, { forcarHome = false, silencioso = false } = {}) {
     // O chunk do PDV é pré-carregado já aqui, antes do primeiro render no caixa.
     if (ctx.canAccess(credOk, "cashier")) ctx.precarregarCaixa();
     const lojaDoUser = ctx.lojas.find((l) => l.id === credOk.lojaId);
@@ -96,7 +96,7 @@ function criarAcoesReferencia(ctx) {
       notify("error", MSG_LICENCA);
       return false;
     }
-    if (!credOk.active || (lojaDoUser && lojaDoUser.active === false)) {
+    if (!credOk.active || lojaDoUser?.active === false) {
       notify("error", MSG_INATIVO);
       return false;
     }
@@ -131,7 +131,7 @@ function criarAcoesReferencia(ctx) {
   async function login(credsOverride) {
     const creds = credsOverride && credsOverride.usuario ? credsOverride : ctx.loginForm;
     const usuario = String(creds.usuario || "").trim();
-    const senha = creds.password != null ? String(creds.password) : "";
+    const senha = String(creds.password ?? "");
     if (!usuario || !senha) return notify("error", "Informe usuário e senha.");
 
     try {
@@ -181,7 +181,7 @@ function criarAcoesReferencia(ctx) {
       return notify("error", "Usuário ou senha incorretos.");
     }
     if (credOk.active === false) {
-      sv.registrarLoginNegado({ email, motivo: "Usuário inativo" });
+      sv.registrarLoginNegado({ motivo: "Usuário inativo", email });
       return notify("error", MSG_INATIVO);
     }
     if (!credOk.superAdmin && ctx.loginForm.empresaId && credOk.lojaId !== ctx.loginForm.empresaId) {
@@ -210,7 +210,7 @@ function criarAcoesReferencia(ctx) {
   }
 
   async function loginComSupabaseAuth(email, senha) {
-    const r = await sv.loginSupabaseAuth(email, senha);
+    const r = await sv.loginSupabaseAuth(email, senha); // resposta do login no Supabase Auth
     if (!r.ok) {
       const bruto = String(r.error || "").toLowerCase();
       const infra = /fetch|network|timeout|conex|offline|service_role|não configurada/.test(bruto);
@@ -239,7 +239,7 @@ function criarAcoesReferencia(ctx) {
     incluirNaLista(credOk);
     try { sessionStorage.setItem("pp_restore_once", "1"); } catch { /* ignora */ }
     h.forcarUrlLogin();
-    window.location.replace(`${window.location.origin}/login`);
+    window.location.replace(window.location.origin + "/login");
     return undefined;
   }
 
@@ -290,8 +290,8 @@ function restaurarSessaoReferencia(ctx) {
   };
 
   async function restaurar() {
-    let sessaoAtiva = false;
     let emailSalvo = "";
+    let sessaoAtiva = false;
     let pousoHomePosLogin = false;
     try {
       sessaoAtiva = sessionStorage.getItem("pp_sessao_ativa") === "1";
@@ -335,7 +335,7 @@ function restaurarSessaoReferencia(ctx) {
       return;
     }
 
-    const email = emailJwt || emailSalvo || null;
+    const email = emailJwt || emailSalvo || null; // prefere o e-mail do JWT ao salvo na aba
     if (!email || !ctx.dbReady) {
       h.limparMarcadoresSessaoLocal();
       await sairDoAuth();
