@@ -41,12 +41,12 @@ export function pedidoAguardandoPagamento(pedido) {
 
 // "Sem: …", "Adicionar: …" e "Obs.: …" do item, separados por " • ".
 export function itemDetails(item) {
-  const partes = [
-    item.removedIngredients?.length ? `Sem: ${item.removedIngredients.join(", ")}` : "",
-    item.extraIngredients?.length ? `Adicionar: ${item.extraIngredients.join(", ")}` : "",
-    item.observation ? `Obs.: ${item.observation}` : "",
-  ];
-  return partes.filter(Boolean).join(" • ");
+  const lista = (rotulo, itens) => (itens?.length ? `${rotulo}: ${itens.join(", ")}` : null);
+  return [
+    lista("Sem", item.removedIngredients),
+    lista("Adicionar", item.extraIngredients),
+    item.observation ? `Obs.: ${item.observation}` : null,
+  ].filter(Boolean).join(" • ");
 }
 
 // Pedido do iFood ainda aberto é fechado pela tela iFood (valores do iFood), não pelo caixa.

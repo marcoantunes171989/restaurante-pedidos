@@ -67,6 +67,59 @@ function RespostaDoOperador({ resposta, nomeDocumento }) {
   return null;
 }
 
+/** Resultado final da emissão, na cor do estado (autorizada, contingência, erro…). */
+function ResultadoDaEmissao({ resultado }) {
+  const tom = TOM_RESULTADO[resultado.estado] || TOM_RESULTADO.erro;
+  return (
+    <div role="status" aria-live="polite" className={`mt-4 rounded-2xl border px-3 py-3 text-left text-sm ${tom}`}>
+      <p className="font-semibold">{resultado.titulo}</p>
+      {resultado.detalhe && <p className="mt-0.5 text-[13px]">{resultado.detalhe}</p>}
+    </div>
+  );
+}
+
+function PerguntaVisualizar({ nomeDocumento }) {
+  return (
+    <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
+      <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
+      <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
+    </div>
+  );
+}
+
+function BotoesDaPergunta({ aoVisualizar, aoSalvar }) {
+  return (
+    <div className="flex gap-2">
+      <button
+        type="button"
+        onClick={aoVisualizar}
+        className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]"
+      >
+        <IconImpressora width={16} height={16} /> Sim, visualizar
+      </button>
+      <button
+        type="button"
+        onClick={aoSalvar}
+        className={`${BOTAO_CONTORNO} flex-1`}
+      >
+        Não, só salvar
+      </button>
+    </div>
+  );
+}
+
+function BotaoAbrirDeNovo({ nomeDocumento, aoAbrir }) {
+  return (
+    <button
+      type="button"
+      onClick={aoAbrir}
+      className={`${BOTAO_CONTORNO} w-full`}
+    >
+      <IconImpressora width={16} height={16} /> Abrir {nomeDocumento} de novo
+    </button>
+  );
+}
+
 /**
  * Modal de emissão fiscal (NF-e/NFC-e, passo "Fechar" do PDV). Mostra ao vivo os passos reais da
  * conversa com a SEFAZ (nada é animado por timer: cada linha chega por `onPasso`, em
@@ -94,48 +147,13 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
           <ol aria-label="Passos da emissão, em ordem cronológica">
             {passos.map((p, i) => <LinhaPasso key={p.chave} passo={p} ultimo={i === passos.length - 1} />)}
           </ol>
-          {concluido && (
-            <div role="status" aria-live="polite" className={`mt-4 rounded-2xl border px-3 py-3 text-left text-sm ${TOM_RESULTADO[resultado.estado] || TOM_RESULTADO.erro}`}>
-              <p className="font-semibold">{resultado.titulo}</p>
-              {resultado.detalhe && <p className="mt-0.5 text-[13px]">{resultado.detalhe}</p>}
-            </div>
-          )}
-          {podeVisualizar && !resposta && (
-            <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
-              <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
-              <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
-            </div>
-          )}
+          {concluido && <ResultadoDaEmissao resultado={resultado} />}
+          {podeVisualizar && !resposta && <PerguntaVisualizar nomeDocumento={nomeDocumento} />}
           {podeVisualizar && <RespostaDoOperador resposta={resposta} nomeDocumento={nomeDocumento} />}
         </div>
         <div className="space-y-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
-          {podeVisualizar && !resposta && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={visualizar}
-                className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]"
-              >
-                <IconImpressora width={16} height={16} /> Sim, visualizar
-              </button>
-              <button
-                type="button"
-                onClick={salvar}
-                className={`${BOTAO_CONTORNO} flex-1`}
-              >
-                Não, só salvar
-              </button>
-            </div>
-          )}
-          {podeVisualizar && resposta === "visualizar" && (
-            <button
-              type="button"
-              onClick={visualizar}
-              className={`${BOTAO_CONTORNO} w-full`}
-            >
-              <IconImpressora width={16} height={16} /> Abrir {nomeDocumento} de novo
-            </button>
-          )}
+          {podeVisualizar && !resposta && <BotoesDaPergunta aoVisualizar={visualizar} aoSalvar={salvar} />}
+          {podeVisualizar && resposta === "visualizar" && <BotaoAbrirDeNovo nomeDocumento={nomeDocumento} aoAbrir={visualizar} />}
           <button
             type="button"
             onClick={onFechar}

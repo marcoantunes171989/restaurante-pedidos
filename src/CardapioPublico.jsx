@@ -59,6 +59,7 @@ import {
   montarPedidoMesa,
   montarPedidoConfirmado,
 } from "./lib/montarPedidoPublico";
+import { cadastrarClienteSemBloquear, fecharJanelaReservada, irParaWhatsapp, marcarPesquisaPendente } from "./components/cardapio/envioDoPedido";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import { numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
 import {
@@ -934,33 +935,171 @@ export default function CardapioPublico() {
     finally { chamandoRef.current = false; setChamando(""); }
   }
 
+  // Revalida a ocupação da mesa direto no backend antes de concluir, para
+  // não depender de cache nem de concorrência. Devolve true quando a mesa
+  // ficou ocupada e o cliente ainda precisa confirmar (o envio é interrompido).
+  async function mesaOcupadaSemConfirmacao() {
+    if (modoExterno || !statusMesa?.existe || ocupacaoConfirmada) return false;
+    const fresco = await rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesa), mesaId: mesaIdURL });
+    if (!fresco?.ocupada) return false;
+    setStatusMesa(fresco);
+    return true;
+  }
+
+  // Pedido do link externo (retirada, entrega ou consumo local): valida, reserva
+  // a aba do WhatsApp dentro do clique e cadastra o cliente.
+  async function prepararPedidoExterno({ itens, obsPedido, formaSel, trocoParaNum }) {
+    const validacao = validarPedidoExterno({
+      aceitaExterno,
+      opcoesEntrega,
+      tipoPedido,
+      minimoExterno,
+      totalCart,
+      cliente,
+      telefoneDigitos: telDig,
+      erroEndereco: pedeEnderecoAgora ? problemaDoEndereco(endereco) : null,
+      formatarMoeda: formatCurrency,
+    });
+    if (validacao.erro) return { erro: validacao.erro };
+
+    // A URL final só é aplicada depois que o Pedido Prime confirmar a gravação.
+    const janela = usarPedidoWhatsapp ? window.open("about:blank", "_blank") : null;
+    setEnviando(true);
+    lembrarNome(loja.id, telDig, cliente);
+    await cadastrarClienteSemBloquear({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig });
+    const novo = montarPedidoExterno({
+      opcao: validacao.opcao,
+      telefoneDigitos: telDig,
+      cliente,
+      itens,
+      lojaId: loja.id,
+      formaSel,
+      momentoPagto,
+      trocoParaNum,
+      observacao: obsPedido,
+      enderecoEmLinha: pedeEnderecoAgora ? enderecoEmLinha(endereco) : null,
+    });
+    return { novo, janela, tipoEntregaSel: validacao.opcao.id };
+  }
+
+  // Pedido da mesa (QR): valida mesa e comanda; o telefone é opcional e, quando
+  // válido, cadastra o cliente para acumular pontos (sem ele o pedido é anônimo).
+  async function prepararPedidoMesa({ itens, formaSel, trocoParaNum }) {
+    const validacao = validarPedidoMesa({
+      podeMesa,
+      mesa,
+      mesaValida,
+      comanda,
+      prefixoLoja: loja.prefixo,
+      comandaValida: isValidCommand,
+    });
+    if (validacao.erro) return { erro: validacao.erro };
+    setEnviando(true);
+    const telMesa = telDig.length >= 10 ? telDig : null;
+    if (telMesa) {
+      await cadastrarClienteSemBloquear({ lojaId: loja.id, nome: cliente.trim() || "Cliente", telefone: telMesa });
+    }
+    const novo = montarPedidoMesa({
+      mesaRotulo: currentTable,
+      comanda,
+      cliente,
+      telefoneMesa: telMesa,
+      itens,
+      lojaId: loja.id,
+      formaSel,
+      momentoPagto,
+      trocoParaNum,
+    });
+    return { novo, janela: null, tipoEntregaSel: null };
+  }
+
+  // Único caminho de criação do pedido público (correção P0.1): a segurança da
+  // gravação não depende da flag CARDAPIO_PUBLICO_VIA_RPC e não existe caminho
+  // alternativo de inserção direta em tab_pedidos ou tab_impressoes_cozinha
+  // pelo navegador. Preço, opções e adicionais, setor, impressora, regras de
+  // config_externo e forma e momento de pagamento são validados e calculados no
+  // servidor (migration 119), e a fila de impressão é gravada na mesma
+  // transação. Se a RPC falhar, o chamador mostra um erro controlado, sem voltar
+  // ao RPC legado nem inserir direto pelo navegador. Devolve o id gravado.
+  async function gravarPedidoPublico({ novo, itensV2, tipoEntregaSel, formaSel, trocoParaNum, obsPedido }) {
+    const dadosPedido = {
+      lojaId: loja.id,
+      canal: modoExterno ? "externo" : "interno",
+      itens: itensV2,
+      mesaNumero: modoExterno ? null : Number(mesa) || null,
+      mesaId: modoExterno ? null : mesaIdURL,
+      comanda: novo.command,
+      cliente: novo.customer,
+      telefone: novo.clienteTelefone || "",
+      tipoEntrega: tipoEntregaSel,
+      formaPagamentoId: formaSel?.id ?? null,
+      trocoPara: trocoParaNum,
+      observacaoPedido: obsPedido,
+    };
+    // Entrega com endereço (a loja pede): função própria, que cria o pedido
+    // pelas mesmas regras e grava o endereço junto.
+    const idGravado = pedeEnderecoAgora
+      ? await criarPedidoEntrega(supabase, { ...dadosPedido, endereco })
+      : await rpcCriarPedidoPublicoV2(dadosPedido);
+    return idGravado || novo.id;
+  }
+
+  // Depois de gravado: abre o WhatsApp (se a loja usa), mostra a confirmação e
+  // zera carrinho, troco, observação e endereço.
+  function concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum }) {
+    if (usarPedidoWhatsapp) {
+      irParaWhatsapp(janela, criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
+        pedido: { ...novo, lojaNome: loja.nome },
+        pedidoId,
+        total: totalCart + taxaEntregaCart,
+        taxaEntrega: taxaEntregaCart,
+        formaPagamento: formaSel?.label || "",
+        momentoPagamento: momentoPagto,
+        introducao: cfgExt.whatsappMensagem,
+      }));
+    }
+    setPedidoConfirmado(
+      montarPedidoConfirmado({
+        novo,
+        pedidoId,
+        modoExterno,
+        mesaRotulo: currentTable,
+        enderecoResumido: pedeEnderecoAgora ? enderecoCurto(endereco) : null,
+        tipoEntregaSel,
+        formaSel,
+        momentoPagto,
+        trocoParaNum,
+        total: totalCart + taxaServicoCart + taxaEntregaCart,
+        usarPedidoWhatsapp,
+        avisosWhatsapp: cfgExt.avisosWhatsapp,
+        formatarMoeda: formatCurrency,
+      }),
+    );
+    setCart([]);
+    setTrocoResposta("");
+    setTrocoValor("");
+    setObservacaoPedido("");
+    setAba("confirmado");
+    if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
+    else setEndereco(ENDERECO_VAZIO);
+  }
+
   async function enviar() {
     if (cart.length === 0) return;
     // Trava síncrona contra duplo clique ou toque: "enviando" (estado) só chega
-    // ao botão depois de um re-render, e a revalidação da ocupação da mesa
-    // abaixo é assíncrona; sem a trava, dois toques rápidos poderiam criar dois
-    // pedidos antes de o botão ser desabilitado.
+    // ao botão depois de um re-render, e a revalidação da ocupação da mesa é
+    // assíncrona; sem a trava, dois toques rápidos poderiam criar dois pedidos
+    // antes de o botão ser desabilitado.
     if (enviandoRef.current) return;
     enviandoRef.current = true;
-    let janelaWhatsapp = null;
     try {
       if (bloqueioHorario) return setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) });
-
-      // Revalida a ocupação da mesa direto no backend antes de concluir, para
-      // não depender de cache nem de concorrência. Se a mesa ficou ocupada
-      // durante a navegação e o cliente ainda não confirmou isso, pede a
-      // confirmação agora e NÃO envia (ele confirma e toca em enviar de novo).
-      if (!modoExterno && statusMesa?.existe && !ocupacaoConfirmada) {
-        const fresco = await rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesa), mesaId: mesaIdURL });
-        if (fresco?.ocupada) {
-          setStatusMesa(fresco);
-          return;
-        }
-      }
+      // Mesa ocupada durante a navegação: pede a confirmação agora e NÃO envia
+      // (o cliente confirma e toca em enviar de novo).
+      if (await mesaOcupadaSemConfirmacao()) return;
 
       const obsPedido = limparObservacaoDoPedido(observacaoPedido);
       const { itens, itensV2 } = montarItensDoPedido(cart, obsPedido);
-
       const pagamento = validarPagamentoAgora({
         exigePagamentoAgora,
         formasPagto,
@@ -974,175 +1113,18 @@ export default function CardapioPublico() {
       if (pagamento.erro) return setMsg({ t: "error", m: pagamento.erro });
       const { formaSel, trocoParaNum } = pagamento;
 
-      let novo;
-      // 'local' | 'retirada' | 'entrega', enviado à RPC V2 (rótulo da mesa, sem
-      // valor financeiro).
-      let tipoEntregaSel = null;
-      if (modoExterno) {
-        const validacao = validarPedidoExterno({
-          aceitaExterno,
-          opcoesEntrega,
-          tipoPedido,
-          minimoExterno,
-          totalCart,
-          cliente,
-          telefoneDigitos: telDig,
-          erroEndereco: pedeEnderecoAgora ? problemaDoEndereco(endereco) : null,
-          formatarMoeda: formatCurrency,
-        });
-        if (validacao.erro) return setMsg({ t: "error", m: validacao.erro });
-        tipoEntregaSel = validacao.opcao.id;
-
-        // Reserva a aba dentro do clique do cliente; a URL final só é aplicada
-        // depois que o Pedido Prime confirmar a gravação do pedido.
-        if (usarPedidoWhatsapp) janelaWhatsapp = window.open("about:blank", "_blank");
-        setEnviando(true);
-        lembrarNome(loja.id, telDig, cliente);
-        try {
-          await (cardapioViaRpc()
-            ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig })
-            : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id }));
-        } catch {
-          /* falha aqui não impede o restante */
-        }
-        novo = montarPedidoExterno({
-          opcao: validacao.opcao,
-          telefoneDigitos: telDig,
-          cliente,
-          itens,
-          lojaId: loja.id,
-          formaSel,
-          momentoPagto,
-          trocoParaNum,
-          observacao: obsPedido,
-          enderecoEmLinha: pedeEnderecoAgora ? enderecoEmLinha(endereco) : null,
-        });
-      } else {
-        const validacao = validarPedidoMesa({
-          podeMesa,
-          mesa,
-          mesaValida,
-          comanda,
-          prefixoLoja: loja.prefixo,
-          comandaValida: isValidCommand,
-        });
-        if (validacao.erro) return setMsg({ t: "error", m: validacao.erro });
-        setEnviando(true);
-        // Identificação opcional na mesa: com telefone válido, o cliente é
-        // cadastrado e vinculado e o pedido grava clienteTelefone. É o que
-        // permite acumular pontos e ver o saldo; sem telefone o pedido segue
-        // anônimo (sem pontos).
-        const telMesa = telDig.length >= 10 ? telDig : null;
-        if (telMesa) {
-          try {
-            await (cardapioViaRpc()
-              ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim() || "Cliente", telefone: telMesa })
-              : upsertCliente({ nome: cliente.trim() || "Cliente", telefone: telMesa, lojaId: loja.id }));
-          } catch {
-            /* cadastro tolerante: não bloqueia o envio do pedido */
-          }
-        }
-        novo = montarPedidoMesa({
-          mesaRotulo: currentTable,
-          comanda,
-          cliente,
-          telefoneMesa: telMesa,
-          itens,
-          lojaId: loja.id,
-          formaSel,
-          momentoPagto,
-          trocoParaNum,
-        });
-      }
+      const preparado = modoExterno
+        ? await prepararPedidoExterno({ itens, obsPedido, formaSel, trocoParaNum })
+        : await prepararPedidoMesa({ itens, formaSel, trocoParaNum });
+      if (preparado.erro) return setMsg({ t: "error", m: preparado.erro });
+      const { novo, janela, tipoEntregaSel } = preparado;
 
       try {
-        let pedidoId = novo.id;
-        const mesaNumero = modoExterno ? null : Number(mesa) || null;
-        const mesaId = modoExterno ? null : mesaIdURL;
-        // Único caminho de criação do pedido público (correção P0.1): a
-        // segurança da gravação não depende da flag CARDAPIO_PUBLICO_VIA_RPC e
-        // não existe caminho alternativo de inserção direta em tab_pedidos ou
-        // tab_impressoes_cozinha pelo navegador. Preço, opções e adicionais,
-        // setor, impressora, regras de config_externo (aceita pedido,
-        // modalidade, pedido mínimo) e forma e momento de pagamento são
-        // validados e calculados no servidor (migration 119), e a fila de
-        // impressão é gravada lá dentro, na mesma transação. Se a RPC falhar, o
-        // catch mostra um erro controlado ao cliente, SEM voltar ao RPC legado
-        // (pub_criar_pedido, hoje fechado para anon e authenticated) e SEM
-        // inserção direta pelo navegador.
-        const dadosPedido = {
-          lojaId: loja.id,
-          canal: modoExterno ? "externo" : "interno",
-          itens: itensV2,
-          mesaNumero,
-          mesaId,
-          comanda: novo.command,
-          cliente: novo.customer,
-          telefone: novo.clienteTelefone || "",
-          tipoEntrega: tipoEntregaSel,
-          formaPagamentoId: formaSel?.id ?? null,
-          trocoPara: trocoParaNum,
-          observacaoPedido: obsPedido,
-        };
-        // Entrega com endereço (a loja pede): função própria, que cria o pedido
-        // pelas mesmas regras e grava o endereço junto.
-        const idGravado = pedeEnderecoAgora
-          ? await criarPedidoEntrega(supabase, { ...dadosPedido, endereco })
-          : await rpcCriarPedidoPublicoV2(dadosPedido);
-        if (idGravado) pedidoId = idGravado;
-
-        // A pesquisa de satisfação NÃO aparece agora, só quando o pedido
-        // CONCLUIR (pago e retirado/entregue). O pedido entra como pendente.
-        try {
-          const pendentes = lerSetLS(SURVEY_PEND_KEY);
-          pendentes.add(pedidoId);
-          salvarSetLS(SURVEY_PEND_KEY, pendentes);
-        } catch {
-          /* o pedido já foi criado; falha aqui só adia o convite da pesquisa */
-        }
-
-        if (usarPedidoWhatsapp) {
-          const urlWhatsapp = criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
-            pedido: { ...novo, lojaNome: loja.nome },
-            pedidoId,
-            total: totalCart + taxaEntregaCart,
-            taxaEntrega: taxaEntregaCart,
-            formaPagamento: formaSel?.label || "",
-            momentoPagamento: momentoPagto,
-            introducao: cfgExt.whatsappMensagem,
-          });
-          if (urlWhatsapp) {
-            if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.location.href = urlWhatsapp;
-            else window.location.href = urlWhatsapp;
-          }
-        }
-
-        setPedidoConfirmado(
-          montarPedidoConfirmado({
-            novo,
-            pedidoId,
-            modoExterno,
-            mesaRotulo: currentTable,
-            enderecoResumido: pedeEnderecoAgora ? enderecoCurto(endereco) : null,
-            tipoEntregaSel,
-            formaSel,
-            momentoPagto,
-            trocoParaNum,
-            total: totalCart + taxaServicoCart + taxaEntregaCart,
-            usarPedidoWhatsapp,
-            avisosWhatsapp: cfgExt.avisosWhatsapp,
-            formatarMoeda: formatCurrency,
-          }),
-        );
-        setCart([]);
-        setTrocoResposta("");
-        setTrocoValor("");
-        setObservacaoPedido("");
-        setAba("confirmado");
-        if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
-        else setEndereco(ENDERECO_VAZIO);
+        const pedidoId = await gravarPedidoPublico({ novo, itensV2, tipoEntregaSel, formaSel, trocoParaNum, obsPedido });
+        marcarPesquisaPendente(pedidoId);
+        concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum });
       } catch (e) {
-        if (janelaWhatsapp && !janelaWhatsapp.closed) janelaWhatsapp.close();
+        fecharJanelaReservada(janela);
         console.error("Erro ao criar pedido:", e);
         setMsg({ t: "error", m: traduzirErroDoPedido(e) });
       } finally {

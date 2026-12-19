@@ -1,0 +1,45 @@
+import { useEffect, useRef, useState } from "react";
+import { usePreferenciasMenu } from "../lib/menuLateralPreferencias";
+
+const SECOES_COM_FOCO_FISCAL = ["emissao-fiscal", "dados-fiscais-empresa"];
+
+// Menu lateral no celular (gaveta) mais as preferências de grupos fixos e
+// recolhimento para ícones, salvas neste navegador. A gaveta fecha ao navegar.
+export function useMenuDoAdmin(secaoAtual) {
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+  const botaoMenuRef = useRef(null);
+  const prefMenu = usePreferenciasMenu();
+  useEffect(() => { setMenuMobileAberto(false); }, [secaoAtual]);
+  return { menuMobileAberto, setMenuMobileAberto, botaoMenuRef, prefMenu };
+}
+
+// Destaques que uma tela de destino recebe ao abrir e que somem quando o
+// usuário sai dela: a aba da Configuração Fiscal, a aba "Atalhos do caixa"
+// (que divide a tela com "Geral") e o foco do assistente "Ativar nota fiscal".
+export function useDestaquesDaSecao(secaoAtual) {
+  const [fiscalAba, setFiscalAba] = useState(null);
+  useEffect(() => { if (secaoAtual !== "config-fiscal") setFiscalAba(null); }, [secaoAtual]);
+  const [abaAtalhos, setAbaAtalhos] = useState(false);
+  if (abaAtalhos && secaoAtual !== "config") setAbaAtalhos(false);
+  const [fiscalFoco, setFiscalFoco] = useState(null);
+  useEffect(() => {
+    if (!SECOES_COM_FOCO_FISCAL.includes(secaoAtual)) setFiscalFoco(null);
+  }, [secaoAtual]);
+  return { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco };
+}
+
+// Ctrl/Cmd + K alterna a paleta de comandos.
+export function useAtalhoDaPaleta(alternar) {
+  useEffect(() => {
+    const aoTeclar = (evento) => {
+      const teclaK = evento.key === "k" || evento.key === "K";
+      if ((evento.ctrlKey || evento.metaKey) && teclaK) {
+        evento.preventDefault();
+        alternar();
+      }
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- registra uma vez; `alternar` só usa o setter estável
+  }, []);
+}

@@ -14,6 +14,15 @@ const MSG_SEM_PERMISSAO_PEDIDO = "Usuário sem permissão para realizar pedido n
 // Item "solto" do carrinho: o mesmo produto fora de combo.
 const ehItemAvulso = (item, produtoId) => item.id === produtoId && !item.comboId;
 
+// Código da comanda tem o formato PREFIXO-NUMERO: o prefixo precisa ser o da loja
+// (quando ela tem um). Devolve a mensagem de erro ou null.
+function erroDoPrefixoDaComanda(codigo, lojaInfo) {
+  if (!lojaInfo?.prefixo) return null;
+  const [prefixoComanda] = codigo.split("-");
+  if (prefixoComanda === lojaInfo.prefixo) return null;
+  return `Comanda inválida! Verifique a comanda da loja atual. Esta comanda (${prefixoComanda}) não pertence à ${lojaInfo.nome} (${lojaInfo.prefixo}).`;
+}
+
 export function criarAcoesTablet(ctx) {
   const { servicos } = ctx;
 
@@ -78,14 +87,9 @@ export function criarAcoesTablet(ctx) {
 
   // Mensagem de erro se a comanda não vale para esta loja, ou null quando está tudo certo.
   function erroDaComanda(codigo) {
-    const { lojaInfo } = ctx;
     // Multi-loja: o prefixo da comanda precisa ser o da loja atual.
-    if (lojaInfo && lojaInfo.prefixo) {
-      const prefixoComanda = codigo.split("-")[0];
-      if (prefixoComanda !== lojaInfo.prefixo) {
-        return `Comanda inválida! Verifique a comanda da loja atual. Esta comanda (${prefixoComanda}) não pertence à ${lojaInfo.nome} (${lojaInfo.prefixo}).`;
-      }
-    }
+    const erroDePrefixo = erroDoPrefixoDaComanda(codigo, ctx.lojaInfo);
+    if (erroDePrefixo) return erroDePrefixo;
     // A comanda precisa ter sido GERADA no sistema para esta empresa (só vale
     // quando o registro de comandas está disponível — migration 019).
     if (ctx.comandasCarregadas) {

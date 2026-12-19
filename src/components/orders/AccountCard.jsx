@@ -81,6 +81,48 @@ function BotaoReceber({ onClick }) {
   );
 }
 
+function TotalDaConta({ total }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-2">
+      <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">Total</span>
+      <span className="min-w-0 break-words text-right text-[22px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(total)}</span>
+    </div>
+  );
+}
+
+function BotaoDetalhes({ aberto, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={aberto}
+      className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary)]`}
+    >
+      Detalhes
+    </button>
+  );
+}
+
+// Parte que abre dentro do card: valores, avisos de pontos e o pagamento (só conta ainda não paga).
+function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, percentual, total, pago, pagando, aviso, onFinalizar }) {
+  return (
+    <div className="mt-3 space-y-2 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
+      <DetalhesDosValores itens={itens} sub={pagamento.sub} entrega={entrega} percentual={percentual} taxa={pagamento.taxa} total={total} />
+      {!pago && <AvisosDeFidelidade fidelidade={fidelidade} pediuPontos={/pontos/i.test(o.pagamentoForma || "")} />}
+      {!pago && (
+        <PagamentoNoCard
+          opcoes={fidelidade.maximo > 0 ? [...opcoes, "Pontos"] : opcoes}
+          pagamento={pagamento}
+          total={total}
+          aviso={aviso}
+          pagando={pagando}
+          onFinalizar={onFinalizar}
+        />
+      )}
+    </div>
+  );
+}
+
 /**
  * Card de conta do Caixa (tema claro). O pagamento aceita várias formas e a soma tem de bater
  * exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
@@ -116,38 +158,28 @@ export default function AccountCard({
 
       <PrimeirosItens itens={itens} />
 
-      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-2">
-        <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">Total</span>
-        <span className="min-w-0 break-words text-right text-[22px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(total)}</span>
-      </div>
+      <TotalDaConta total={total} />
 
       <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 pl-2 min-[380px]:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setAberto((v) => !v)}
-          aria-expanded={aberto}
-          className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary)]`}
-        >
-          Detalhes
-        </button>
+        <BotaoDetalhes aberto={aberto} onClick={() => setAberto((v) => !v)} />
         {pago ? <BotaoRetirada retirando={retirando} onClick={() => onRetirar(o)} /> : <BotaoReceber onClick={receber} />}
       </div>
 
       {aberto && (
-        <div className="mt-3 space-y-2 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-          <DetalhesDosValores itens={itens} sub={pagamento.sub} entrega={entrega} percentual={percentual} taxa={pagamento.taxa} total={total} />
-          {!pago && <AvisosDeFidelidade fidelidade={fidelidade} pediuPontos={/pontos/i.test(o.pagamentoForma || "")} />}
-          {!pago && (
-            <PagamentoNoCard
-              opcoes={fidelidade.maximo > 0 ? [...opcoes, "Pontos"] : opcoes}
-              pagamento={pagamento}
-              total={total}
-              aviso={avisoDeConvenio(o, pagamento.linhas, formasConvenioNomes, clientes)}
-              pagando={pagando}
-              onFinalizar={() => onFinalizar(o, pagamento.linhas, total)}
-            />
-          )}
-        </div>
+        <DetalhesDaConta
+          o={o}
+          itens={itens}
+          pagamento={pagamento}
+          fidelidade={fidelidade}
+          opcoes={opcoes}
+          entrega={entrega}
+          percentual={percentual}
+          total={total}
+          pago={pago}
+          pagando={pagando}
+          aviso={pago ? "" : avisoDeConvenio(o, pagamento.linhas, formasConvenioNomes, clientes)}
+          onFinalizar={() => onFinalizar(o, pagamento.linhas, total)}
+        />
       )}
     </article>
   );

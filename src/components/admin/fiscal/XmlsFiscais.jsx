@@ -115,12 +115,78 @@ function FormularioDeEmail({ quantidade, destinatario, onMudar, enviando, onEnvi
   );
 }
 
-export default function XmlsFiscais({ supabase, lojaInfo }) {
-  const lojaId = lojaInfo?.id ?? null;
+// Período da busca: começa no mês atual. "Datas" mantém o que está nos campos;
+// os demais atalhos preenchem De e Até.
+function usePeriodoDaBusca() {
   const periodoInicial = atalhoDePeriodo("mes");
   const [de, setDe] = useState(periodoInicial.de);
   const [ate, setAte] = useState(periodoInicial.ate);
   const [periodo, setPeriodo] = useState("mes");
+
+  function escolherAtalhoDePeriodo(id) {
+    setPeriodo(id);
+    if (id === "periodo") return;
+    const intervalo = atalhoDePeriodo(id);
+    setDe(intervalo.de);
+    setAte(intervalo.ate);
+  }
+
+  return { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo };
+}
+
+// Envio das notas marcadas por e-mail (formulário aberto no próprio painel) e
+// pelo compartilhamento do aparelho (WhatsApp). O resultado vai para `definirAviso`.
+function useEnvioDosXmls({ supabase, selecionadas, definirAviso }) {
+  const [formEmail, setFormEmail] = useState(false);
+  const [destinatario, setDestinatario] = useState("");
+  const [enviandoEmail, setEnviandoEmail] = useState(false);
+  const [enviandoWhats, setEnviandoWhats] = useState(false);
+
+  async function enviarEmail(ev) {
+    ev?.preventDefault();
+    if (!selecionadas.length || enviandoEmail) return;
+    setEnviandoEmail(true);
+    definirAviso(null);
+    try {
+      const resposta = await enviarXmlPorEmail(supabase, { ids: selecionadas.map((n) => n.id), destinatario });
+      if (!resposta?.ok) throw new Error(resposta?.erro || "Não foi possível enviar.");
+      definirAviso({ ok: true, texto: `${resposta.enviados ?? selecionadas.length} XML(s) enviado(s) por e-mail para ${destinatario}.` });
+      setFormEmail(false);
+      setDestinatario("");
+    } catch (err) {
+      definirAviso({ ok: false, texto: err.message || "Não foi possível enviar." });
+    } finally {
+      setEnviandoEmail(false);
+    }
+  }
+
+  async function enviarWhatsApp(notas) {
+    if (!notas.length || enviandoWhats) return;
+    setEnviandoWhats(true);
+    definirAviso(null);
+    try {
+      const xmls = await baixarLote(supabase, notas.map((n) => n.id));
+      const resposta = await compartilharXmlsPorWhatsApp(xmls);
+      if (resposta.ok) definirAviso({ ok: true, texto: "Compartilhamento aberto — escolha o WhatsApp na lista do aparelho." });
+      else if (resposta.code !== "CANCELADO") definirAviso({ ok: false, texto: resposta.erro || "Não foi possível compartilhar." });
+    } catch (err) {
+      definirAviso({ ok: false, texto: err.message || "Não foi possível preparar o envio." });
+    } finally {
+      setEnviandoWhats(false);
+    }
+  }
+
+  function fecharFormularioDeEmail() {
+    setFormEmail(false);
+    setDestinatario("");
+  }
+
+  return { formEmail, setFormEmail, destinatario, setDestinatario, enviandoEmail, enviandoWhats, enviarEmail, enviarWhatsApp, fecharFormularioDeEmail };
+}
+
+export default function XmlsFiscais({ supabase, lojaInfo }) {
+  const lojaId = lojaInfo?.id ?? null;
+  const { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
   const [modelo, setModelo] = useState("");
   const [termo, setTermo] = useState("");
   const [estado, setEstado] = useState({ buscou: false, carregando: false, erro: "", notas: [], total: 0, truncado: false });
@@ -129,10 +195,6 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
   const [exportando, setExportando] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [verId, setVerId] = useState(null);
-  const [formEmail, setFormEmail] = useState(false);
-  const [destinatario, setDestinatario] = useState("");
-  const [enviandoEmail, setEnviandoEmail] = useState(false);
-  const [enviandoWhats, setEnviandoWhats] = useState(false);
 
   async function pesquisar(ev) {
     ev?.preventDefault();
@@ -149,21 +211,17 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
     }
   }
 
-  // "Datas" mantém o que está nos campos; os demais atalhos preenchem De e Até.
-  function escolherAtalhoDePeriodo(id) {
-    setPeriodo(id);
-    if (id === "periodo") return;
-    const intervalo = atalhoDePeriodo(id);
-    setDe(intervalo.de);
-    setAte(intervalo.ate);
-  }
-
   const filtradas = aplicarCanceladas(estado.notas, canceladas);
   const visiveis = useMemo(() => aplicarCanceladas(estado.notas, canceladas).notas, [estado.notas, canceladas]);
   const incluirEventos = filtradas.incluirEventos;
   const ocultas = estado.notas.length - visiveis.length;
   const todasMarcadas = visiveis.length > 0 && visiveis.every((n) => marcadas.has(n.id));
   const selecionadas = useMemo(() => visiveis.filter((n) => marcadas.has(n.id)), [visiveis, marcadas]);
+
+  const {
+    formEmail, setFormEmail, destinatario, setDestinatario, enviandoEmail, enviandoWhats,
+    enviarEmail, enviarWhatsApp, fecharFormularioDeEmail,
+  } = useEnvioDosXmls({ supabase, selecionadas, definirAviso: setAviso });
 
   const alternarNota = (id) => setMarcadas((atual) => {
     const proximas = new Set(atual);
@@ -200,45 +258,6 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
     } catch (err) {
       setAviso({ ok: false, texto: err.message || "Não foi possível baixar." });
     }
-  }
-
-  async function enviarEmail(ev) {
-    ev?.preventDefault();
-    if (!selecionadas.length || enviandoEmail) return;
-    setEnviandoEmail(true);
-    setAviso(null);
-    try {
-      const resposta = await enviarXmlPorEmail(supabase, { ids: selecionadas.map((n) => n.id), destinatario });
-      if (!resposta?.ok) throw new Error(resposta?.erro || "Não foi possível enviar.");
-      setAviso({ ok: true, texto: `${resposta.enviados ?? selecionadas.length} XML(s) enviado(s) por e-mail para ${destinatario}.` });
-      setFormEmail(false);
-      setDestinatario("");
-    } catch (err) {
-      setAviso({ ok: false, texto: err.message || "Não foi possível enviar." });
-    } finally {
-      setEnviandoEmail(false);
-    }
-  }
-
-  async function enviarWhatsApp(notas) {
-    if (!notas.length || enviandoWhats) return;
-    setEnviandoWhats(true);
-    setAviso(null);
-    try {
-      const xmls = await baixarLote(supabase, notas.map((n) => n.id));
-      const resposta = await compartilharXmlsPorWhatsApp(xmls);
-      if (resposta.ok) setAviso({ ok: true, texto: "Compartilhamento aberto — escolha o WhatsApp na lista do aparelho." });
-      else if (resposta.code !== "CANCELADO") setAviso({ ok: false, texto: resposta.erro || "Não foi possível compartilhar." });
-    } catch (err) {
-      setAviso({ ok: false, texto: err.message || "Não foi possível preparar o envio." });
-    } finally {
-      setEnviandoWhats(false);
-    }
-  }
-
-  function fecharFormularioDeEmail() {
-    setFormEmail(false);
-    setDestinatario("");
   }
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;

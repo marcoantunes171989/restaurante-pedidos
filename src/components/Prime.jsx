@@ -130,6 +130,45 @@ const ICONE_MARCADO = (
   </svg>
 );
 
+// Tile de ícone + título + subtítulo, igual em Turno/Canal/Status.
+function CabecalhoDoGrupo({ icone, titulo, descricao }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      {icone && (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[rgba(1, 46, 70,0.08)] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]" aria-hidden="true">{icone}</span>
+      )}
+      <div className="min-w-0">
+        <p className="text-[12px] font-semibold uppercase tracking-wide leading-tight text-[var(--pp-text)]">{titulo}</p>
+        {descricao && <p className="mt-0.5 text-[11px] leading-tight text-[var(--pp-text-muted)]">{descricao}</p>}
+      </div>
+    </div>
+  );
+}
+
+// A opção escolhida troca o ícone próprio pelo "check".
+function OpcoesDoGrupo({ titulo, opcoes, valor, disabled, contadorDa, onChange }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={titulo}>
+      {opcoes.map((opcao) => {
+        const escolhida = valor === opcao.id;
+        return (
+          <FilterChip
+            key={opcao.id}
+            size="sm"
+            selected={escolhida}
+            disabled={disabled || opcao.disabled}
+            label={opcao.label}
+            tone={opcao.tone || null}
+            icon={escolhida ? ICONE_MARCADO : (opcao.icon || null)}
+            badge={contadorDa(opcao)}
+            onClick={() => onChange(opcao.id)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export const FilterGroup = memo(function FilterGroup({
   titulo,
   icone = null,
@@ -145,35 +184,9 @@ export const FilterGroup = memo(function FilterGroup({
 
   return (
     <div className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}>
-      {/* Cabeçalho do card: tile de ícone + título + subtítulo, igual em Turno/Canal/Status. */}
-      <div className="flex items-center gap-2.5">
-        {icone && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[rgba(1, 46, 70,0.08)] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]" aria-hidden="true">{icone}</span>
-        )}
-        <div className="min-w-0">
-          <p className="text-[12px] font-semibold uppercase tracking-wide leading-tight text-[var(--pp-text)]">{titulo}</p>
-          {descricao && <p className="mt-0.5 text-[11px] leading-tight text-[var(--pp-text-muted)]">{descricao}</p>}
-        </div>
-      </div>
+      <CabecalhoDoGrupo icone={icone} titulo={titulo} descricao={descricao} />
       <div className="my-3 h-px bg-[#EEF1F4]" />
-      <div className="flex flex-wrap gap-2" role="group" aria-label={titulo}>
-        {opcoes.map((opcao) => {
-          const escolhida = valor === opcao.id;
-          return (
-            <FilterChip
-              key={opcao.id}
-              size="sm"
-              selected={escolhida}
-              disabled={disabled || opcao.disabled}
-              label={opcao.label}
-              tone={opcao.tone || null}
-              icon={escolhida ? ICONE_MARCADO : (opcao.icon || null)}
-              badge={contadorDa(opcao)}
-              onClick={() => onChange(opcao.id)}
-            />
-          );
-        })}
-      </div>
+      <OpcoesDoGrupo titulo={titulo} opcoes={opcoes} valor={valor} disabled={disabled} contadorDa={contadorDa} onChange={onChange} />
     </div>
   );
 });
@@ -190,13 +203,16 @@ export function FiltersPanel({ children, className = "" }) {
 // Conta os filtros ativos e oferece "Limpar filtros"; some quando tudo está
 // no padrão. `grupos`: [{ valor, opcaoPadrao }]; `onClearAll` restaura cada
 // grupo (quem chama decide como).
+const textoDeFiltrosAtivos = (quantos) => `${quantos} ${quantos === 1 ? "filtro ativo" : "filtros ativos"}`;
+const foraDoPadrao = (grupo) => grupo.valor !== (grupo.opcaoPadrao ?? FilterGroup.PADRAO);
+
 export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
-  const ativos = grupos.filter((g) => g.valor !== (g.opcaoPadrao ?? FilterGroup.PADRAO));
+  const ativos = grupos.filter(foraDoPadrao);
   if (ativos.length === 0) return null;
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <span className="text-xs font-semibold text-[#64748B]">
-        {ativos.length} {ativos.length === 1 ? "filtro ativo" : "filtros ativos"}
+        {textoDeFiltrosAtivos(ativos.length)}
       </span>
       <button
         type="button"
@@ -295,10 +311,18 @@ const COR_VALOR_KPI = {
 };
 const COR_VALOR_KPI_PADRAO = "text-white";
 
+function VariacaoDoIndicador({ variacao }) {
+  const subiu = variacao >= 0;
+  return (
+    <p className={`mt-0.5 text-[11px] font-semibold ${subiu ? "text-emerald-400" : "text-red-400"}`}>
+      {subiu ? "▲" : "▼"} {Math.abs(variacao).toFixed(0)}% em relação ao período anterior
+    </p>
+  );
+}
+
 export function StatCard({ rotulo, valor, sub = null, variacao = null, tom = "neutro", icone = null }) {
   const corValor = COR_VALOR_KPI[tom] || COR_VALOR_KPI_PADRAO;
   const temVariacao = variacao != null;
-  const subiu = variacao >= 0;
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
@@ -306,11 +330,7 @@ export function StatCard({ rotulo, valor, sub = null, variacao = null, tom = "ne
         {icone && <span className="text-slate-500 [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
       </div>
       <p className={`page-title mt-1 text-xl font-semibold ${corValor}`}>{valor}</p>
-      {temVariacao && (
-        <p className={`mt-0.5 text-[11px] font-semibold ${subiu ? "text-emerald-400" : "text-red-400"}`}>
-          {subiu ? "▲" : "▼"} {Math.abs(variacao).toFixed(0)}% em relação ao período anterior
-        </p>
-      )}
+      {temVariacao && <VariacaoDoIndicador variacao={variacao} />}
       {sub && !temVariacao && <p className="mt-0.5 text-[11px] text-slate-500">{sub}</p>}
     </div>
   );
@@ -429,6 +449,15 @@ export function CampoMoeda({ rotulo, value, onChange, placeholder = "R$ 0,00", c
  * (formulário/gerador de relatório que SEMPRE pede um período). Quando a tela
  * se beneficia de "Hoje/Ontem/Semana/Mês", use `FiltroPeriodo.jsx`.
  */
+function CampoData({ rotulo, valor, aoMudar }) {
+  return (
+    <div>
+      <label className={CAMPO_LABEL_CLS}>{rotulo}</label>
+      <input type="date" value={valor} onChange={(e) => aoMudar(e.target.value)} className={CAMPO_INPUT_CLS} />
+    </div>
+  );
+}
+
 export function CampoPeriodo({
   ini,
   fim,
@@ -440,14 +469,8 @@ export function CampoPeriodo({
 }) {
   return (
     <div className={className}>
-      <div>
-        <label className={CAMPO_LABEL_CLS}>{rotuloIni}</label>
-        <input type="date" value={ini} onChange={(e) => onIniChange(e.target.value)} className={CAMPO_INPUT_CLS} />
-      </div>
-      <div>
-        <label className={CAMPO_LABEL_CLS}>{rotuloFim}</label>
-        <input type="date" value={fim} onChange={(e) => onFimChange(e.target.value)} className={CAMPO_INPUT_CLS} />
-      </div>
+      <CampoData rotulo={rotuloIni} valor={ini} aoMudar={onIniChange} />
+      <CampoData rotulo={rotuloFim} valor={fim} aoMudar={onFimChange} />
     </div>
   );
 }
@@ -460,12 +483,35 @@ export function CampoPeriodo({
  * preenchimento e pesquisa). Fecha com ESC, clique fora ou o botão ✕;
  * `footer` recebe os botões de ação (Cancelar/Salvar).
  */
-export function PrimeModal({ titulo, subtitulo = null, onFechar, children, footer = null, maxWidth = "max-w-lg" }) {
+function useFecharComEscape(aoFechar) {
   useEffect(() => {
-    function aoTeclar(e) { if (e.key === "Escape") onFechar?.(); }
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [onFechar]);
+    const ouvir = (evento) => { if (evento.key === "Escape") aoFechar?.(); };
+    document.addEventListener("keydown", ouvir);
+    return () => document.removeEventListener("keydown", ouvir);
+  }, [aoFechar]);
+}
+
+function CabecalhoDoModal({ titulo, subtitulo, onFechar }) {
+  return (
+    <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
+      <div>
+        <h2 className="text-lg font-semibold text-[#012E46]">{titulo}</h2>
+        {subtitulo && <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={onFechar}
+        aria-label="Fechar"
+        className="shrink-0 rounded-full p-1.5 text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
+export function PrimeModal({ titulo, subtitulo = null, onFechar, children, footer = null, maxWidth = "max-w-lg" }) {
+  useFecharComEscape(onFechar);
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/40 p-4 backdrop-blur-sm" onClick={onFechar}>
@@ -473,20 +519,7 @@ export function PrimeModal({ titulo, subtitulo = null, onFechar, children, foote
         className={`flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#012E46]">{titulo}</h2>
-            {subtitulo && <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onFechar}
-            aria-label="Fechar"
-            className="shrink-0 rounded-full p-1.5 text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]"
-          >
-            ✕
-          </button>
-        </div>
+        <CabecalhoDoModal titulo={titulo} subtitulo={subtitulo} onFechar={onFechar} />
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">{footer}</div>}
       </div>

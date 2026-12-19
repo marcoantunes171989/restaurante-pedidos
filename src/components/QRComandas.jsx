@@ -587,22 +587,56 @@ function lerModeloSalvo(lojaId) {
   catch { return {}; }
 }
 
-function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", onSalvarLogo, onIrCardapioExterno, comandasRegistradas = [] }) {
-  const [nomeEmpresa, setNomeEmpresa] = useState(empresa);
-  const [logoUrl, setLogoUrl] = useState(logoSalvo || "");
-  const [modelo] = useState(() => lerModeloSalvo(lojaId)); // lido uma vez
+// Modelo do cartão (texto, colunas, tamanho, layout...) lembrado neste aparelho.
+// As preferências são lidas uma vez, ao abrir o painel.
+function useModeloDoCartao(lojaId) {
+  const [modelo] = useState(() => lerModeloSalvo(lojaId));
   const [chamada, setChamada] = useState(modelo.chamada ?? "Escaneie e faça seu pedido");
-  const [prefixo, setPrefixo] = useState(prefixoLoja);
-  const [inicio, setInicio] = useState(1);
-  const [quantidade, setQuantidade] = useState(10);
-  // O número da comanda vai de 1 a 9999: o lote nunca passa disso.
-  const qtdEfetiva = Math.max(1, Math.min(quantidade, MAX_NUMERO_COMANDA - inicio + 1));
   const [colunas, setColunas] = useState(modelo.colunas ?? 3);
   const [tamanho, setTamanho] = useState(modelo.tamanho ?? "58x80");
   const [instrucaoUso, setInstrucaoUso] = useState(typeof modelo.instrucaoUso === "boolean" ? modelo.instrucaoUso : true);
   const [mostrarLogo, setMostrarLogo] = useState(typeof modelo.mostrarLogo === "boolean" ? modelo.mostrarLogo : true);
   const [densidade, setDensidade] = useState(modelo.densidade ?? "alta");
   const [layout, setLayout] = useState(modelo.layout ?? "padrao");
+
+  // Devolve se conseguiu gravar (o armazenamento pode estar bloqueado).
+  function gravar() {
+    try {
+      localStorage.setItem(chaveModelo(lojaId), JSON.stringify({ chamada, colunas, tamanho, instrucaoUso, mostrarLogo, densidade, layout }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    chamada, setChamada, colunas, setColunas, tamanho, setTamanho, instrucaoUso, setInstrucaoUso,
+    mostrarLogo, setMostrarLogo, densidade, setDensidade, layout, setLayout, gravar,
+  };
+}
+
+// Gera os QR de um lote numerado, um após o outro.
+async function gerarLoteDeQR({ prefixo, inicio, quantidade, densidade }) {
+  const lote = [];
+  for (let i = 0; i < quantidade; i++) {
+    const codigo = gerarCodigo(prefixo, inicio + i);
+    lote.push({ codigo, qrUrl: await gerarQR(codigo, densidade) });
+  }
+  return lote;
+}
+
+function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", onSalvarLogo, onIrCardapioExterno, comandasRegistradas = [] }) {
+  const [nomeEmpresa, setNomeEmpresa] = useState(empresa);
+  const [logoUrl, setLogoUrl] = useState(logoSalvo || "");
+  const {
+    chamada, setChamada, colunas, setColunas, tamanho, setTamanho, instrucaoUso, setInstrucaoUso,
+    mostrarLogo, setMostrarLogo, densidade, setDensidade, layout, setLayout, gravar: gravarModelo,
+  } = useModeloDoCartao(lojaId);
+  const [prefixo, setPrefixo] = useState(prefixoLoja);
+  const [inicio, setInicio] = useState(1);
+  const [quantidade, setQuantidade] = useState(10);
+  // O número da comanda vai de 1 a 9999: o lote nunca passa disso.
+  const qtdEfetiva = Math.max(1, Math.min(quantidade, MAX_NUMERO_COMANDA - inicio + 1));
   const [lote, setLote] = useState([]);
   const [gerando, setGerando] = useState(false);
   const [uploadandoLogo, setUploadandoLogo] = useState(false);
@@ -668,22 +702,12 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   }
 
   function salvarModelo() {
-    try {
-      localStorage.setItem(chaveModelo(lojaId), JSON.stringify({ chamada, colunas, tamanho, instrucaoUso, mostrarLogo, densidade, layout }));
-      mostrarAviso("Modelo salvo neste dispositivo.");
-    } catch {
-      mostrarAviso("Não foi possível salvar o modelo.");
-    }
+    mostrarAviso(gravarModelo() ? "Modelo salvo neste dispositivo." : "Não foi possível salvar o modelo.");
   }
 
   async function gerarLote() {
     setGerando(true);
-    const novoLote = [];
-    for (let i = 0; i < qtdEfetiva; i++) {
-      const codigo = gerarCodigo(prefixo, inicio + i);
-      const qrUrl = await gerarQR(codigo, densidade);
-      novoLote.push({ codigo, qrUrl });
-    }
+    const novoLote = await gerarLoteDeQR({ prefixo, inicio, quantidade: qtdEfetiva, densidade });
     setLote(novoLote);
     setGerando(false);
     if (novoLote[0]) setQrAmostra(novoLote[0].qrUrl);
@@ -889,21 +913,10 @@ function filtrarComandas(comandasRegistradas, busca) {
   return comandasRegistradas.filter((c) => c.codigo.toLowerCase().includes(termo));
 }
 
-function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, onExcluir, onRenomear, onToggle }) {
-  const [busca, setBusca] = useState("");
-  const [selecionadas, setSelecionadas] = useState(new Set());
-  const [editando, setEditando] = useState(null);
-  const [confirmarExclusao, setConfirmarExclusao] = useState(null);
-  const [bloqueioDeExclusao, setBloqueioDeExclusao] = useState(null);
+// QR de miniatura das comandas filtradas: gera os que faltam, no máximo
+// MAX_QR_GERADOS_POR_VEZ por vez, enquanto a tela está aberta.
+function useQrDasComandas(filtradas) {
   const [qrCache, setQrCache] = useState({});
-  const [gerando, setGerando] = useState(false);
-  const [nomeEmpresa] = useState(empresa);
-  const [chamada] = useState("Escaneie e faça seu pedido");
-
-  const pedidosDaComanda = (codigo) => (orders || []).filter((o) => o.command === codigo);
-  const filtradas = useMemo(() => filtrarComandas(comandasRegistradas, busca), [comandasRegistradas, busca]);
-
-  // Gera os QR que faltam, no máximo 50 por vez, enquanto a tela está aberta.
   useEffect(() => {
     let ativo = true;
     const faltam = filtradas.filter((c) => !qrCache[c.codigo]).slice(0, MAX_QR_GERADOS_POR_VEZ);
@@ -918,6 +931,23 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
     })();
     return () => { ativo = false; };
   }, [filtradas]);
+  return qrCache;
+}
+
+function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, onExcluir, onRenomear, onToggle }) {
+  const [busca, setBusca] = useState("");
+  const [selecionadas, setSelecionadas] = useState(new Set());
+  const [editando, setEditando] = useState(null);
+  const [confirmarExclusao, setConfirmarExclusao] = useState(null);
+  const [bloqueioDeExclusao, setBloqueioDeExclusao] = useState(null);
+  const [gerando, setGerando] = useState(false);
+  const [nomeEmpresa] = useState(empresa);
+  const [chamada] = useState("Escaneie e faça seu pedido");
+
+  const pedidosDaComanda = (codigo) => (orders || []).filter((o) => o.command === codigo);
+  const filtradas = useMemo(() => filtrarComandas(comandasRegistradas, busca), [comandasRegistradas, busca]);
+
+  const qrCache = useQrDasComandas(filtradas);
 
   function alternarSelecao(codigo) {
     setSelecionadas((atual) => {

@@ -41,6 +41,43 @@ function dadosDeInicio(sessionId, startedAt) {
   };
 }
 
+// Só a raiz conta, e uma vez por sessão do navegador: a primeira chamada marca
+// a visita como enviada, as seguintes devolvem false.
+function registrarVisitaSeNova() {
+  if (window.location.pathname !== "/") return false;
+  if (sessionStorage.getItem(CHAVE_VISITA_JA_ENVIADA) === "1") return false;
+  sessionStorage.setItem(CHAVE_VISITA_JA_ENVIADA, "1");
+  return true;
+}
+
+// Envios da visita. O início leva os dados completos; os demais só identificam a sessão.
+function criarAvisos(sessionId, startedAt) {
+  const inicio = dadosDeInicio(sessionId, startedAt);
+
+  const avisar = (action) => {
+    const dados = action === "start" ? inicio : { sessionId, startedAt };
+    return fetch(ENDERECO_DA_COLETA, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...dados, action }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
+  // O fim usa sendBeacon, que sobrevive ao fechamento da página; se ele não
+  // existir ou falhar, cai no envio comum.
+  const avisarFim = () => {
+    const corpo = JSON.stringify({ action: "end", sessionId, startedAt });
+    try {
+      navigator.sendBeacon(ENDERECO_DA_COLETA, new Blob([corpo], { type: "application/json" }));
+    } catch {
+      avisar("end");
+    }
+  };
+
+  return { avisar, avisarFim };
+}
+
 /**
  * Mede a visita à página de apresentação: avisa o início, manda um sinal de
  * vida a cada 15 s enquanto a pessoa está na página e avisa o fim ao sair.
@@ -48,38 +85,14 @@ function dadosDeInicio(sessionId, startedAt) {
  */
 export function useLandingAnalytics() {
   useEffect(() => {
-    if (window.location.pathname !== "/") return;
-    if (sessionStorage.getItem(CHAVE_VISITA_JA_ENVIADA) === "1") return;
-    sessionStorage.setItem(CHAVE_VISITA_JA_ENVIADA, "1");
+    if (!registrarVisitaSeNova()) return;
 
     const sessionId = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    const inicio = dadosDeInicio(sessionId, startedAt);
-
-    const avisar = (action) => {
-      const dados = action === "start" ? inicio : { sessionId, startedAt };
-      return fetch(ENDERECO_DA_COLETA, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...dados, action }),
-        keepalive: true,
-      }).catch(() => {});
-    };
+    const { avisar, avisarFim } = criarAvisos(sessionId, startedAt);
 
     avisar("start");
     const sinalDeVida = window.setInterval(() => avisar("heartbeat"), SINAL_DE_VIDA_A_CADA_MS);
-
-    // O fim usa sendBeacon, que sobrevive ao fechamento da página; se ele não
-    // existir ou falhar, cai no envio comum.
-    const avisarFim = () => {
-      const corpo = JSON.stringify({ action: "end", sessionId, startedAt });
-      try {
-        navigator.sendBeacon(ENDERECO_DA_COLETA, new Blob([corpo], { type: "application/json" }));
-      } catch {
-        avisar("end");
-      }
-    };
-
     window.addEventListener("pagehide", avisarFim);
     return () => {
       window.clearInterval(sinalDeVida);

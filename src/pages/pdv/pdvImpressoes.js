@@ -88,6 +88,9 @@ const rastreioDoAtendimento = ({ comanda, pedidoNumero, aberturaISO }) => ({
   realizadoISO: aberturaISO,
 });
 
+/** Nome e telefone do cliente como saem nos cupons (vazios quando a conta não os tem). */
+const identificacaoDoCliente = (dados) => ({ cliente: dados.cliente || "", telefone: dados.telefone || "" });
+
 /**
  * Comprovante da venda concluída: retirada/entrega para pedido externo, o simplificado ou o
  * completo. Devolve o título da janela e o HTML.
@@ -105,8 +108,7 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
     mesa: dados.mesa,
     comanda: (dados.comandas || []).join(", "),
     pedidoNumero: numeroDoPedido,
-    cliente: dados.cliente || "",
-    telefone: dados.telefone || "",
+    ...identificacaoDoCliente(dados),
     aberturaISO: dados.aberturaISO || null,
     fechamentoISO: agora.toISOString(),
     ...valoresDoComprovante(dados),
@@ -177,25 +179,30 @@ export function impressoesDaConta({ conta, pedidos, montarContexto, operador, en
     return ok;
   }
 
+  function cupomDeConferencia(ctx) {
+    return { titulo: `Conferência · ${ctx.mesa || ctx.comanda}`, html: htmlConferenciaMesa(ctx) };
+  }
+
+  /** Conta de delivery/retirada: o comprovante sai como "aguardando pagamento", com endereço e volumes. */
+  function cupomDeRetiradaOuEntrega(ctx) {
+    const html = htmlComprovanteEntregaRetirada({
+      ...ctx,
+      tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
+      endereco: enderecoEmLinha(enderecoDoPedido),
+      ...rastreioDoAtendimento(ctx),
+      formaPagamento: "Aguardando pagamento",
+      statusPagamento: "EM ABERTO",
+      total: ctx.total,
+      conferidoPor: operador,
+      volumes: volumesDe(ctx.itens),
+    });
+    return { titulo: `Retirada/Entrega · #${ctx.pedidoNumero}`, html };
+  }
+
   async function emitirComprovanteMesa() {
     if (!haProdutos("Selecione uma conta com produtos para emitir o comprovante.")) return;
     const ctx = montarContexto();
-    const cupom = conta.externo
-      ? {
-        titulo: `Retirada/Entrega · #${ctx.pedidoNumero}`,
-        html: htmlComprovanteEntregaRetirada({
-          ...ctx,
-          tipo: tipoDaEntrega(/entreg/i.test(conta.mesa || "")),
-          endereco: enderecoEmLinha(enderecoDoPedido),
-          ...rastreioDoAtendimento(ctx),
-          formaPagamento: "Aguardando pagamento",
-          statusPagamento: "EM ABERTO",
-          total: ctx.total,
-          conferidoPor: operador,
-          volumes: volumesDe(ctx.itens),
-        }),
-      }
-      : { titulo: `Conferência · ${ctx.mesa || ctx.comanda}`, html: htmlConferenciaMesa(ctx) };
+    const cupom = conta.externo ? cupomDeRetiradaOuEntrega(ctx) : cupomDeConferencia(ctx);
     if (!(await abrirCupomTermico(cupom.titulo, cupom.html))) {
       notify("error", "Permita pop-ups para imprimir o comprovante na impressora de cupom.");
       return;

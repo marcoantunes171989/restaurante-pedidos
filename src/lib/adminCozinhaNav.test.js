@@ -309,7 +309,7 @@ describe('REL-02D: clique real no menu e seleção na busca (mesmo helper)', () 
 
 describe('REL-02D: invariáveis estruturais (texto de App.jsx; wiring do SPA monolítico)', () => {
   // A paleta de comandos (filtrarBuscaTelas) foi extraída do App para src/app/PaletaComandos.jsx.
-  const app = `${readFileSync('src/App.jsx', 'utf8')}\n${readFileSync('src/app/PaletaComandos.jsx', 'utf8')}`
+  const app = `${readFileSync('src/App.jsx', 'utf8')}\n${readFileSync('src/app/PaletaComandos.jsx', 'utf8')}\n${readFileSync('src/app/useAcessoCozinhaDoAdmin.js', 'utf8')}`
   // A definição do menu (grupos e itens) saiu do App e vive em src/app/menuDoAdmin.jsx.
   const menuDoAdmin = readFileSync('src/app/menuDoAdmin.jsx', 'utf8')
   const login = readFileSync('src/lib/appLogin.js', 'utf8')

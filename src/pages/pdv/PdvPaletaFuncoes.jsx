@@ -158,36 +158,30 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
     if (!achada) return;
     temporizadorRef.current = setTimeout(() => executar(achada), ATRASO_ABERTURA_AUTOMATICA_MS);
   };
-  const aoTeclar = (evento) => {
-    // Em captura, a PRÓXIMA tecla (exceto Esc, que cancela) vira o atalho salvo e não chega
-    // à busca nem à navegação da lista enquanto o modo estiver ligado.
-    if (capturandoAtalho) {
-      evento.preventDefault();
-      if (evento.key === "Escape") {
-        setCapturandoAtalho(false);
-        return;
-      }
-      if (evento.key.length !== 1 || teclaReservada(evento.key)) {
-        onBloqueada?.(`"${evento.key}" não pode ser o atalho — escolha outra tecla.`);
-        return;
-      }
+  // Em captura, a PRÓXIMA tecla (exceto Esc, que cancela) vira o atalho salvo e não chega
+  // à busca nem à navegação da lista enquanto o modo estiver ligado.
+  const capturarTeclaDoAtalho = (evento) => {
+    evento.preventDefault();
+    if (evento.key === "Escape") {
+      setCapturandoAtalho(false);
+    } else if (evento.key.length !== 1 || teclaReservada(evento.key)) {
+      onBloqueada?.(`"${evento.key}" não pode ser o atalho — escolha outra tecla.`);
+    } else {
       setCapturandoAtalho(false);
       onAtalhoChange?.(evento.key);
-      return;
     }
-    if (evento.key === "Escape") {
-      evento.preventDefault();
-      fechar();
-    } else if (evento.key === "ArrowDown") {
-      evento.preventDefault();
-      setIndiceAtivo((atual) => Math.min(visiveis.length - 1, atual + 1));
-    } else if (evento.key === "ArrowUp") {
-      evento.preventDefault();
-      setIndiceAtivo((atual) => Math.max(0, atual - 1));
-    } else if (evento.key === "Enter") {
-      evento.preventDefault();
-      executar(visiveis[indiceAtivo] || funcaoPorCodigo(funcoes, termo));
-    }
+  };
+  const aoTeclar = (evento) => {
+    if (capturandoAtalho) return capturarTeclaDoAtalho(evento);
+    const acoesPorTecla = {
+      Escape: fechar,
+      ArrowDown: () => setIndiceAtivo((atual) => Math.min(visiveis.length - 1, atual + 1)),
+      ArrowUp: () => setIndiceAtivo((atual) => Math.max(0, atual - 1)),
+      Enter: () => executar(visiveis[indiceAtivo] || funcaoPorCodigo(funcoes, termo)),
+    };
+    if (!Object.hasOwn(acoesPorTecla, evento.key)) return undefined;
+    evento.preventDefault();
+    return acoesPorTecla[evento.key]();
   };
   const iniciarTrocaDeAtalho = () => {
     setCapturandoAtalho(true);

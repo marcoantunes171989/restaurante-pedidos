@@ -230,12 +230,9 @@ export const funcaoPorCodigo = (funcoes = [], termo = "") => {
 
 /** Separa por grupo seguindo GRUPOS_FUNCOES; grupo vazio some. */
 export function agruparFuncoes(funcoes = []) {
-  const blocos = [];
-  for (const grupo of GRUPOS_FUNCOES) {
-    const itens = funcoes.filter((funcao) => funcao.grupo === grupo);
-    if (itens.length > 0) blocos.push({ grupo, itens });
-  }
-  return blocos;
+  return GRUPOS_FUNCOES
+    .map((grupo) => ({ grupo, itens: funcoes.filter((funcao) => funcao.grupo === grupo) }))
+    .filter((bloco) => bloco.itens.length > 0);
 }
 
 // ── Tecla de atalho que abre a paleta ──
@@ -266,12 +263,13 @@ const teclaValidaParaAtalho = (tecla) => {
 
 /** Atalho salvo neste aparelho; volta ao padrão se não houver, se for inválido ou se o storage falhar. */
 export function lerAtalhoFuncoes() {
+  let salvo = "";
   try {
-    const salvo = localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "";
-    return teclaValidaParaAtalho(salvo) || ATALHO_FUNCOES_PADRAO;
+    salvo = localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "";
   } catch {
-    return ATALHO_FUNCOES_PADRAO;
+    // Sem acesso ao storage vale o padrão.
   }
+  return teclaValidaParaAtalho(salvo) || ATALHO_FUNCOES_PADRAO;
 }
 
 /** Guarda o novo atalho e devolve true; tecla recusada devolve false. Falha de storage não interrompe. */
@@ -286,6 +284,12 @@ export function salvarAtalhoFuncoes(tecla) {
   return true;
 }
 
+/** O foco está num campo onde o operador digita (busca, observação, valor)? */
+const estaDigitandoEmCampo = (alvo) => {
+  const tag = String(alvo?.tagName || "").toUpperCase();
+  return ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || Boolean(alvo?.isContentEditable);
+};
+
 /**
  * O evento de teclado deve abrir a paleta? Ctrl+K abre sempre. O `*` (teclado
  * numérico) e o atalho configurável (uma tecla, ex.: "f"; null ou vazio
@@ -297,11 +301,7 @@ export function salvarAtalhoFuncoes(tecla) {
 export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
   if (!e) return false;
   if (e.ctrlKey && String(e.key).toLowerCase() === "k") return true;
-  const foraDeCampoDeTexto = () => {
-    const tag = String(e.target?.tagName || "").toUpperCase();
-    const digitando = ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.target?.isContentEditable;
-    return !digitando;
-  };
+  const foraDeCampoDeTexto = () => !estaDigitandoEmCampo(e.target);
   const semModificador = !e.ctrlKey && !e.metaKey && !e.altKey;
   if (e.key === "*" && semModificador) return foraDeCampoDeTexto();
   const teclaDigitada = String(e.key);

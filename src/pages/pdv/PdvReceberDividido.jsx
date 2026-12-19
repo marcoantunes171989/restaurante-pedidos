@@ -24,6 +24,8 @@ const MODOS = [
 ];
 
 const VALORES_RAPIDOS = [60, 70, 100];
+// Nestes modos a parte paga é identificada pelos produtos marcados.
+const MODOS_POR_PRODUTO = ["porItens", "porPessoaLancada", "itemCompartilhado"];
 
 function Stepper({ valor, min = 1, max = 30, onChange }) {
   return (
@@ -48,6 +50,30 @@ function Stepper({ valor, min = 1, max = 30, onChange }) {
         <Plus size={15} />
       </button>
     </div>
+  );
+}
+
+/** Produto na lista de escolha: o já pago fica marcado e travado; o pago em parte mostra quanto falta. */
+function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
+  return (
+    <button
+      type="button"
+      disabled={item.quitado}
+      onClick={aoAlternar}
+      aria-pressed={marcado}
+      data-testid={item.quitado ? "dividir-item-pago" : "dividir-item"}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : item.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}
+    >
+      <span className="min-w-0">
+        <span className={`block truncate text-[12px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
+        {!item.quitado && item.paga > 0 && (
+          <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
+        )}
+      </span>
+      {item.quitado
+        ? <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>
+        : <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>}
+    </button>
   );
 }
 
@@ -142,11 +168,8 @@ export default function PdvReceberDividido({
     const valor = valorAReceber;
     if (!(valor > 0)) return;
     // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
-    const modosPorProduto = ["porItens", "porPessoaLancada", "itemCompartilhado"];
     const divisor = modo === "itemCompartilhado" ? pessoas : 1;
-    const escolhidos = modosPorProduto.includes(modo)
-      ? selecionados.map((it) => ({ key: it.key, divisor }))
-      : [];
+    const escolhidos = MODOS_POR_PRODUTO.includes(modo) ? selecionados.map((it) => ({ key: it.key, divisor })) : [];
     const rotulo = rotuloDoModo({ modo, parteAtual, pessoas, percentual });
     const descricao = [nomePagador.trim(), rotulo].filter(Boolean).join(" · ");
     onLancarPagamento?.({
@@ -173,32 +196,6 @@ export default function PdvReceberDividido({
       else proximo.add(chave);
       return proximo;
     });
-  }
-
-  /** Produto na lista de escolha: o já pago fica marcado e travado; o pago em parte mostra quanto falta. */
-  function linhaProduto(it, soOQueFalta) {
-    const marcado = !it.quitado && itensSelecionados.has(it.key);
-    return (
-      <button
-        key={it.key}
-        type="button"
-        disabled={it.quitado}
-        onClick={() => alternarItem(it.key)}
-        aria-pressed={marcado}
-        data-testid={it.quitado ? "dividir-item-pago" : "dividir-item"}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : it.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}
-      >
-        <span className="min-w-0">
-          <span className={`block truncate text-[12px] font-semibold ${it.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{it.quantity}x {it.name}</span>
-          {!it.quitado && it.paga > 0 && (
-            <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(it.paga)} · falta {rotuloFracao(it.aberta)}</span>
-          )}
-        </span>
-        {it.quitado
-          ? <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>
-          : <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? it.totalAberto : it.total)}</span>}
-      </button>
-    );
   }
 
   return (
@@ -342,14 +339,18 @@ export default function PdvReceberDividido({
                 {itens.length === 0 && (
                   <p className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum item lançado.</p>
                 )}
-                {produtos.map((it) => linhaProduto(it, true))}
+                {produtos.map((it) => (
+                  <LinhaDoProduto key={it.key} item={it} marcado={!it.quitado && itensSelecionados.has(it.key)} soOQueFalta={true} aoAlternar={() => alternarItem(it.key)} />
+                ))}
               </div>
             )}
 
             {modo === "itemCompartilhado" && (
               <div className="mt-4 space-y-1.5">
                 <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Marque os itens que entram nesta divisão (ex.: porção ÷ pessoas).</p>
-                {produtos.map((it) => linhaProduto(it, false))}
+                {produtos.map((it) => (
+                  <LinhaDoProduto key={it.key} item={it} marcado={!it.quitado && itensSelecionados.has(it.key)} soOQueFalta={false} aoAlternar={() => alternarItem(it.key)} />
+                ))}
                 {itensSelecionados.size > 0 && (
                   <Stepper valor={pessoas} min={2} max={30} onChange={setPessoas} />
                 )}

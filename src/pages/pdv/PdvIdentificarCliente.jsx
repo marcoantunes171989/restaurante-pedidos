@@ -93,6 +93,45 @@ function textoConfirmar(salvando, encontrado) {
   return encontrado ? "Usar este cliente" : "Cadastrar cliente";
 }
 
+function NotaDosPontos({ pontosPorReal }) {
+  return (
+    <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">
+      <Gift size={12} className="shrink-0" aria-hidden="true" />
+      {pontosPorReal} pontos equivalem a R$ 1,00 em pagamentos futuros.
+    </p>
+  );
+}
+
+function Rodape({ onFechar, podeConfirmar, onConfirmar, rotuloConfirmar }) {
+  return (
+    <div className={CLASSE.rodape}>
+      <button type="button" onClick={onFechar} className={CLASSE.cancelar}>
+        Cancelar
+      </button>
+      <button type="button" disabled={!podeConfirmar} onClick={onConfirmar} className={CLASSE.confirmar}>
+        {rotuloConfirmar}
+      </button>
+    </div>
+  );
+}
+
+/** Fundo escuro que cobre o PDV e centraliza (no celular, encosta embaixo) a caixa de diálogo. */
+function FundoDaJanela({ children }) {
+  return (
+    <div className="fixed inset-0 z-[118] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Identificar cliente"
+        className={CLASSE.caixa}
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Janela de identificação do cliente na hora de pagar. O telefone funciona como chave:
  * ao digitar, a base da loja é consultada e o caixa é avisado quando o cadastro já existe,
@@ -110,40 +149,22 @@ export default function ModalIdentificarCliente({
   const ident = useIdentificacaoCliente({ clientes, telefoneInicial, nomeInicial, salvando, onConfirmar });
 
   return (
-    <div className="fixed inset-0 z-[118] flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Identificar cliente"
-        className={CLASSE.caixa}
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <Cabecalho onFechar={onFechar} />
+    <FundoDaJanela>
+      <Cabecalho onFechar={onFechar} />
 
-        <div className="space-y-3 px-4 py-3">
-          <CampoTelefone valor={ident.telefone} aoDigitar={ident.digitarTelefone} />
-          <CampoNome valor={ident.nome} aoDigitar={ident.digitarNome} />
-          {ident.buscaAtiva && <AvisoCadastro encontrado={ident.cadastro} />}
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">
-            <Gift size={12} className="shrink-0" aria-hidden="true" />
-            {pontosPorReal} pontos equivalem a R$ 1,00 em pagamentos futuros.
-          </p>
-        </div>
-
-        <div className={CLASSE.rodape}>
-          <button type="button" onClick={onFechar} className={CLASSE.cancelar}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={!ident.podeConfirmar}
-            onClick={ident.confirmar}
-            className={CLASSE.confirmar}
-          >
-            {textoConfirmar(salvando, ident.cadastro)}
-          </button>
-        </div>
+      <div className="space-y-3 px-4 py-3">
+        <CampoTelefone valor={ident.telefone} aoDigitar={ident.digitarTelefone} />
+        <CampoNome valor={ident.nome} aoDigitar={ident.digitarNome} />
+        {ident.buscaAtiva && <AvisoCadastro encontrado={ident.cadastro} />}
+        <NotaDosPontos pontosPorReal={pontosPorReal} />
       </div>
-    </div>
+
+      <Rodape
+        onFechar={onFechar}
+        podeConfirmar={ident.podeConfirmar}
+        onConfirmar={ident.confirmar}
+        rotuloConfirmar={textoConfirmar(salvando, ident.cadastro)}
+      />
+    </FundoDaJanela>
   );
 }

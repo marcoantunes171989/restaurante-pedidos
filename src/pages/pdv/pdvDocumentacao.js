@@ -450,39 +450,23 @@ const secaoBoasPraticas = () => ({
   ],
 });
 
+const SEM_FORMAS_CADASTRADAS = "nenhuma forma cadastrada ainda (cadastre em Administrativo → Formas de Pagamento)";
+
+// A ordem desta lista é a ordem do índice e do PDF.
+const SECOES_NA_ORDEM = [
+  secaoVisaoGeral, secaoCaixa, secaoLocalizar, secaoNovaVenda, secaoComanda, secaoConta, secaoTransferirJuntar,
+  secaoAjustes, secaoPagamento, secaoDividir, secaoClientePontos, secaoEntrega, secaoPesagem, secaoConsultaPreco,
+  secaoImpressao, secaoCancelamentos, secaoFuncoes, secaoAtalhos, secaoSituacoes, secaoBoasPraticas,
+];
+
 /**
  * Reúne as seções da documentação já ajustadas à loja: o texto cita as formas de
  * pagamento cadastradas, o estado da fidelidade, o número de mesas e a taxa de serviço.
  */
 export function secoesDocumentacao(ctx = {}) {
   const { formasPagamento = [], fidelidadeAtiva = false, pontosPorReal = 100, valorPorPonto = 0, totalMesas = 0, taxaServico = 0 } = ctx;
-
   const nomesFormas = formasPagamento.map((forma) => forma.nome).filter(Boolean);
-  const listaFormas = nomesFormas.length > 0
-    ? nomesFormas.join(", ")
-    : "nenhuma forma cadastrada ainda (cadastre em Administrativo → Formas de Pagamento)";
-
+  const listaFormas = nomesFormas.length ? nomesFormas.join(", ") : SEM_FORMAS_CADASTRADAS;
   const dados = { formasPagamento, listaFormas, nomesFormas, fidelidadeAtiva, pontosPorReal, valorPorPonto, totalMesas, taxaServico };
-  return [
-    secaoVisaoGeral(dados),
-    secaoCaixa(dados),
-    secaoLocalizar(dados),
-    secaoNovaVenda(dados),
-    secaoComanda(dados),
-    secaoConta(dados),
-    secaoTransferirJuntar(dados),
-    secaoAjustes(dados),
-    secaoPagamento(dados),
-    secaoDividir(dados),
-    secaoClientePontos(dados),
-    secaoEntrega(dados),
-    secaoPesagem(dados),
-    secaoConsultaPreco(dados),
-    secaoImpressao(dados),
-    secaoCancelamentos(dados),
-    secaoFuncoes(dados),
-    secaoAtalhos(dados),
-    secaoSituacoes(dados),
-    secaoBoasPraticas(dados),
-  ];
+  return SECOES_NA_ORDEM.map((montarSecao) => montarSecao(dados));
 }

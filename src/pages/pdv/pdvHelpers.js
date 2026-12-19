@@ -79,12 +79,15 @@ const CHAVE_TAXA = "pedidoPrime:taxaServico:";
 
 /** Lê a taxa salva neste aparelho para a loja; sem nada salvo (ou com texto ilegível) vale o padrão. */
 export function lerConfigTaxaServico(lojaId) {
-  const chave = `${CHAVE_TAXA}${lojaId || "geral"}`;
+  return { ...TAXA_SERVICO_DEFAULT, ...lerObjetoSalvo(`${CHAVE_TAXA}${lojaId || "geral"}`) };
+}
+
+/** JSON guardado no aparelho sob a chave; sem nada, ilegível ou sem acesso ao armazenamento, devolve {}. */
+function lerObjetoSalvo(chave) {
   try {
-    const salvo = JSON.parse(localStorage.getItem(chave) || "{}");
-    return { ...TAXA_SERVICO_DEFAULT, ...salvo };
+    return JSON.parse(localStorage.getItem(chave) || "{}");
   } catch {
-    return { ...TAXA_SERVICO_DEFAULT };
+    return {};
   }
 }
 
@@ -224,12 +227,9 @@ export function rotuloStatusPedido(status) {
 
 /** Status da conta = a etapa menos avançada entre os pedidos não cancelados (sem pedidos, null). */
 export function statusPedidosConta(pedidos = []) {
-  const statusAtivos = [];
-  for (const pedido of pedidos) {
-    if (pedido?.status !== "cancelled") statusAtivos.push(pedido.status);
-  }
-  if (statusAtivos.length === 0) return null;
-  const id = ANDAMENTO.find((etapa) => statusAtivos.includes(etapa)) || "delivered";
+  const statusAtivos = pedidos.filter((pedido) => pedido?.status !== "cancelled").map((pedido) => pedido.status);
+  if (!statusAtivos.length) return null;
+  const id = ANDAMENTO.find((etapa) => statusAtivos.includes(etapa)) ?? "delivered";
   return { id, ...STATUS_PEDIDO_META[id] };
 }
 
@@ -252,26 +252,20 @@ const valorPesquisavel = (valor) => [numeroParaMoeda(valor), String(Number(valor
 
 /** Texto pesquisável da conta: mesa, cliente, telefone, comandas, pedidos, produtos e valores. */
 export function textoBuscaConta(conta, pedidos = []) {
-  const partes = [
-    conta?.mesa,
-    conta?.cliente,
-    conta?.telefone,
-    soDigitos(conta?.telefone),
-    ...(conta?.comandas || []),
-    ...(conta?.pedidosIds || []),
-    ...valorPesquisavel(conta?.total),
-  ];
-  for (const pedido of pedidos) {
-    partes.push(
-      pedido.id, pedido.command, pedido.customer, pedido.table,
-      rotuloNumeroPedido(pedido), numeroPedido(pedido), numeroComCanal(pedido),
-    );
-    for (const item of pedido.items || []) {
-      partes.push(item.name, numeroParaMoeda(item.price), String(Number(item.price || 0).toFixed(2)), item.observation);
-    }
-  }
+  const partes = [...camposDaContaParaBusca(conta), ...pedidos.flatMap(camposDoPedidoParaBusca)];
   return normalizarBusca(partes.filter(Boolean).join(" "));
 }
+
+const camposDaContaParaBusca = (conta) => [
+  conta?.mesa, conta?.cliente, conta?.telefone, soDigitos(conta?.telefone),
+  ...(conta?.comandas || []), ...(conta?.pedidosIds || []), ...valorPesquisavel(conta?.total),
+];
+
+const camposDoPedidoParaBusca = (pedido) => [
+  pedido.id, pedido.command, pedido.customer, pedido.table,
+  rotuloNumeroPedido(pedido), numeroPedido(pedido), numeroComCanal(pedido),
+  ...(pedido.items || []).flatMap((item) => [item.name, numeroParaMoeda(item.price), String(Number(item.price || 0).toFixed(2)), item.observation]),
+];
 
 // Formas de digitar um número na busca, da mais solta para a mais específica.
 const FORMAS_DE_BUSCA_POR_NUMERO = [
@@ -339,16 +333,15 @@ const COLUNA_DA_COZINHA = { received: "recebido", preparing: "preparando", ready
 /** Quantos pedidos há em cada etapa da cozinha; "retirado" (já entregue ao cliente) conta só os de hoje. */
 export function resumoCozinha(orders = []) {
   const resumo = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
-  const hoje = new Date().toDateString();
-  const ehDeHoje = (pedido) => {
-    const instante = pedido.updatedAtISO || pedido.createdAtISO;
-    return !instante || new Date(instante).toDateString() === hoje;
+  const diaDeHoje = new Date().toDateString();
+  const atualizadoHoje = ({ updatedAtISO, createdAtISO }) => {
+    const instante = updatedAtISO || createdAtISO;
+    return !instante || new Date(instante).toDateString() === diaDeHoje;
   };
-  for (const pedido of orders) {
-    const coluna = Object.hasOwn(COLUNA_DA_COZINHA, pedido.status) ? COLUNA_DA_COZINHA[pedido.status] : null;
-    if (!coluna) continue;
-    if (pedido.status !== "delivered" || ehDeHoje(pedido)) resumo[coluna] += 1;
-  }
+  orders
+    .filter((pedido) => Object.hasOwn(COLUNA_DA_COZINHA, pedido.status))
+    .filter((pedido) => pedido.status !== "delivered" || atualizadoHoje(pedido))
+    .forEach((pedido) => { resumo[COLUNA_DA_COZINHA[pedido.status]] += 1; });
   return resumo;
 }
 
@@ -372,8 +365,8 @@ export function resumoComandas(cards = []) {
 /** Há quanto tempo a conta está aberta, em texto ("1h 05min"); sem horário de abertura, null. */
 export function tempoAbertoISO(iso, agora = new Date()) {
   if (!iso) return null;
-  const decorridoMs = agora.getTime() - new Date(iso).getTime();
-  return formatarDuracaoMin(Math.max(0, Math.round(decorridoMs / 60000)));
+  const minutosAberta = (agora.getTime() - new Date(iso).getTime()) / 60000;
+  return formatarDuracaoMin(Math.max(0, Math.round(minutosAberta)));
 }
 
 export const CRM_CFG_PADRAO = Object.freeze({ vipPedidos: 5, vipValor: 200, inatividadeDias: 30 });
@@ -394,11 +387,13 @@ export function clienteEhVip({ telefone, orders = [], configCrm = {} }) {
 
 /** Nome do cliente do pedido; faltando, procura no cadastro de clientes pelo telefone. */
 export function nomeClienteDe(pedido, clientes = []) {
-  if (pedido?.customer) return pedido.customer;
-  const telefone = soDigitos(pedido?.clienteTelefone);
-  if (!telefone) return "";
-  const cadastrado = clientes.find((cliente) => soDigitos(cliente.telefone) === telefone);
-  return cadastrado?.nome || "";
+  return pedido?.customer || nomeCadastradoPorTelefone(pedido?.clienteTelefone, clientes);
+}
+
+function nomeCadastradoPorTelefone(telefone, clientes) {
+  const digitos = soDigitos(telefone);
+  if (!digitos) return "";
+  return clientes.find((cliente) => soDigitos(cliente.telefone) === digitos)?.nome || "";
 }
 
 // Palavras do nome cadastrado que identificam a forma. A ordem importa: vale a primeira que casar.

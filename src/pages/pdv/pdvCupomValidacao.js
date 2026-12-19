@@ -41,11 +41,8 @@ const MOTIVOS = [
 /** Converte o texto de recusa do banco em status do cupom; "erro" se nada casar. */
 export function classificarMotivoCupom(motivo = "") {
   const texto = String(motivo || "").toLowerCase();
-  if (!texto) return "erro";
-  for (const [status, reconhece] of MOTIVOS) {
-    if (reconhece(texto)) return status;
-  }
-  return "erro";
+  const reconhecido = texto ? MOTIVOS.find(([, reconhece]) => reconhece(texto)) : undefined;
+  return reconhecido ? reconhecido[0] : "erro";
 }
 
 // Status em que o texto que veio junto explica mais que a legenda fixa.
@@ -153,6 +150,15 @@ function descontoDo(cupom, valorConta) {
   return Math.min(Math.max(emReais, 0), totalDaConta);
 }
 
+/** A primeira regra que recusa o cupom (as regras rodam na ordem de REGRAS); sem recusa, null. */
+function primeiraRecusa(contexto) {
+  for (const regra of REGRAS) {
+    const recusa = regra(contexto);
+    if (recusa) return recusa;
+  }
+  return null;
+}
+
 /**
  * Valida o cupom sem consultar o banco, com a mesma semântica do cupom_validar.
  * @param {object} opts
@@ -173,8 +179,7 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
     restantes: restantesDo(cupom),
     minimo: Number(cupom.minimoCompra) || 0,
   };
-  let recusado = null;
-  for (let i = 0; !recusado && i < REGRAS.length; i += 1) recusado = REGRAS[i](contexto);
+  const recusado = primeiraRecusa(contexto);
   if (recusado) return recusado;
 
   const { id, codigo: codigoCadastrado, descricao, tipo, valor } = cupom;

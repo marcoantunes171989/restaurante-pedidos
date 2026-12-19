@@ -5,7 +5,6 @@ import { formatCurrency } from "./lib/formatCurrency.js";
 import { chaveComanda } from "./lib/comandaCadastro.js";
 import { chaveNcmDosProdutos, intervaloPedidos, repetirLeitura } from "./lib/releituras.js";
 import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "./lib/fiscal/fiscalApi.js";
-import { descricaoProdutoFiscal } from "./lib/fiscal/nfeXml.js";
 import { patchVinculosFiscais, percentualCreditoSimples, fiscalComCredito } from "./lib/fiscal/produtoFiscalPatch.js";
 import AbasConfiguracoes from "./components/admin/AbasConfiguracoes.jsx";
 import ListaProdutos from "./components/admin/produtos/ListaProdutos.jsx";
@@ -14,68 +13,68 @@ import { useJanelaNoCelular } from "./lib/useJanelaNoCelular.js";
 import { ABA_ATALHOS, abasDisponiveis, comAbaAtalhos, ehTelaDeConfiguracao } from "./lib/centralConfiguracoes.js";
 import { ehAdministrador } from "./lib/telasExternasFiscais.js";
 import {
-  fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,  escutarProdutos,  atualizarProdutosFiscalLote,
+  fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,   atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
-  inserirFiscalLoteLog, fetchFiscalLoteLog, marcarFiscalLoteLogRevertido, escutarFiscalLoteLog,
+  inserirFiscalLoteLog, marcarFiscalLoteLogRevertido,
   // usuários
-  fetchUsuarios, inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario, escutarUsuarios,
+  inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario,
   // acessos
-  fetchAcessos, inserirAcesso, atualizarAcesso, escutarAcessos,
+  inserirAcesso, atualizarAcesso,
   // pedidos
-  fetchPedidos, inserirPedido, escutarPedidos,
+  fetchPedidos, inserirPedido,
   atualizarStatusPedido, cancelarContaCaixaComPin, marcarSetorProntoPedido, atualizarItensPedido,
   atualizarClientePedido, transferirMesaPedido, solicitarContaMesa, marcarPagoPedido,
   // formas de pagamento
-  fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento,
+  inserirFormaPagamento, atualizarFormaPagamento,
   // categorias
-  fetchCategorias, inserirCategoria, atualizarCategoria, excluirCategoria, escutarCategorias,
-  fetchLojas, atualizarLoja, salvarFuncionamentoLoja, escutarLojas, cadastrarEmpresa, registrarLicencaHistorico,
-  fetchComandas, inserirComandas, escutarComandas, excluirComanda, renomearComanda, toggleComandaAtivo,
+  inserirCategoria, atualizarCategoria, excluirCategoria,
+  fetchLojas, atualizarLoja, salvarFuncionamentoLoja, cadastrarEmpresa, registrarLicencaHistorico,
+  inserirComandas, excluirComanda, renomearComanda, toggleComandaAtivo,
   // cargos e mesas
-  fetchCargos, inserirCargo, atualizarCargo, excluirCargo, escutarCargos,
-  fetchMesas, inserirMesa, atualizarMesa, excluirMesa,
-  fetchClientes, escutarClientes, upsertCliente, buscarClientePorTelefone,
+  inserirCargo, atualizarCargo, excluirCargo,
+  inserirMesa, atualizarMesa, excluirMesa,
+  fetchClientes, upsertCliente, buscarClientePorTelefone,
   baixarEstoque, registrarPagamento,
   excluirProduto, excluirFormaPagamento,
   STATUS_APP_PARA_DB,
   uploadImagemProduto, validarImagemProduto,
-  registrarDispositivo, fetchDispositivos, escutarDispositivos, renomearDispositivo,
-  fetchPlanos, fetchAssinaturas, fetchPlanoModulos, escutarAssinaturas, salvarAssinatura,
-  fetchLiberacoes, escutarLiberacoes, salvarLiberacao, fetchHistoricoLiberacoes,
-  fetchPromocoes, inserirPromocao, atualizarPromocao, excluirPromocao, escutarPromocoes,
+  registrarDispositivo, escutarDispositivos, renomearDispositivo,
+  salvarAssinatura,
+  fetchLiberacoes, salvarLiberacao, fetchHistoricoLiberacoes,
+  inserirPromocao, atualizarPromocao, excluirPromocao,
   fetchCupons, inserirCupom, atualizarCupom, excluirCupom, consumirCupom, validarCupom,
-  fetchGruposOpcoes, fetchOpcoes, inserirGrupoOpcoes, atualizarGrupoOpcoes, excluirGrupoOpcoes, inserirOpcao, atualizarOpcao, excluirOpcao, escutarGruposOpcoes, escutarOpcoes,
-  fetchFiscalIcms, inserirFiscalIcms, atualizarFiscalIcms, excluirFiscalIcms, escutarFiscalIcms,
+  inserirGrupoOpcoes, atualizarGrupoOpcoes, excluirGrupoOpcoes, inserirOpcao, atualizarOpcao, excluirOpcao,
+  inserirFiscalIcms, atualizarFiscalIcms, excluirFiscalIcms,
   fetchFiscalNcm, inserirFiscalNcm, atualizarFiscalNcm, excluirFiscalNcm, escutarFiscalNcm, inserirFiscalNcmLote,
-  fetchFiscalCfop, inserirFiscalCfop, atualizarFiscalCfop, excluirFiscalCfop, escutarFiscalCfop,
-  fetchFiscalPis, inserirFiscalPis, atualizarFiscalPis, excluirFiscalPis, escutarFiscalPis,
-  fetchFiscalCofins, inserirFiscalCofins, atualizarFiscalCofins, excluirFiscalCofins, escutarFiscalCofins,
-  fetchFiscalIpi, inserirFiscalIpi, atualizarFiscalIpi, excluirFiscalIpi, escutarFiscalIpi,
-  fetchFiscalCest, inserirFiscalCest, atualizarFiscalCest, excluirFiscalCest, escutarFiscalCest,
-  fetchCatNcm, inserirCatNcm, atualizarCatNcm, excluirCatNcm, escutarCatNcm,
-  fetchCatCest, inserirCatCest, atualizarCatCest, excluirCatCest, escutarCatCest,
-  fetchCatCfop, inserirCatCfop, atualizarCatCfop, excluirCatCfop, escutarCatCfop,
-  fetchCatCstIcms, inserirCatCstIcms, atualizarCatCstIcms, excluirCatCstIcms, escutarCatCstIcms,
-  fetchCatCsosn, inserirCatCsosn, atualizarCatCsosn, excluirCatCsosn, escutarCatCsosn,
-  fetchCatCstPis, inserirCatCstPis, atualizarCatCstPis, excluirCatCstPis, escutarCatCstPis,
-  fetchCatCstCofins, inserirCatCstCofins, atualizarCatCstCofins, excluirCatCstCofins, escutarCatCstCofins,
+  inserirFiscalCfop, atualizarFiscalCfop, excluirFiscalCfop,
+  inserirFiscalPis, atualizarFiscalPis, excluirFiscalPis,
+  inserirFiscalCofins, atualizarFiscalCofins, excluirFiscalCofins,
+  inserirFiscalIpi, atualizarFiscalIpi, excluirFiscalIpi,
+  inserirFiscalCest, atualizarFiscalCest, excluirFiscalCest,
+  inserirCatNcm, atualizarCatNcm, excluirCatNcm,
+  inserirCatCest, atualizarCatCest, excluirCatCest,
+  inserirCatCfop, atualizarCatCfop, excluirCatCfop,
+  inserirCatCstIcms, atualizarCatCstIcms, excluirCatCstIcms,
+  inserirCatCsosn, atualizarCatCsosn, excluirCatCsosn,
+  inserirCatCstPis, atualizarCatCstPis, excluirCatCstPis,
+  inserirCatCstCofins, atualizarCatCstCofins, excluirCatCstCofins,
   fetchFiscalRegras, fetchFiscalRegraVersoes, inserirFiscalRegra, atualizarFiscalRegra, atualizarFiscalRegraVersao,
-  publicarFiscalRegraVersao, novaVersaoFiscalRegra, inativarFiscalRegra, excluirFiscalRegra, escutarFiscalRegras, escutarFiscalRegraVersoes,
-  fetchLojaFiscalRegras, importarLojaFiscalRegra, atualizarLojaFiscalRegra, aplicarVersaoLojaFiscalRegra, marcarChecadaLojaFiscalRegra, excluirLojaFiscalRegra, escutarLojaFiscalRegras,
-  fetchFiscalTemplates, fetchFiscalTemplateRegras, inserirFiscalTemplate, atualizarFiscalTemplate, excluirFiscalTemplate, adicionarRegraTemplate, removerRegraTemplate, escutarFiscalTemplates, escutarFiscalTemplateRegras,
+  publicarFiscalRegraVersao, novaVersaoFiscalRegra, inativarFiscalRegra, excluirFiscalRegra,
+  fetchLojaFiscalRegras, importarLojaFiscalRegra, atualizarLojaFiscalRegra, aplicarVersaoLojaFiscalRegra, marcarChecadaLojaFiscalRegra, excluirLojaFiscalRegra,
+  fetchFiscalTemplates, fetchFiscalTemplateRegras, inserirFiscalTemplate, atualizarFiscalTemplate, excluirFiscalTemplate, adicionarRegraTemplate, removerRegraTemplate,
   fetchLojaFiscalEmitente, salvarLojaFiscalEmitente,
-  fetchSetoresCozinha, inserirSetorCozinha, atualizarSetorCozinha, excluirSetorCozinha, escutarSetoresCozinha,
-  fetchImpressoras, inserirImpressora, atualizarImpressora,
-  excluirImpressora, escutarImpressoras,
+  inserirSetorCozinha, atualizarSetorCozinha, excluirSetorCozinha,
+  inserirImpressora, atualizarImpressora,
+  excluirImpressora,
   fetchImpressoesCozinha, inserirImpressoesCozinha,
-  atualizarImpressaoCozinha, escutarImpressoesCozinha,
-  fetchCaixas, fetchMovimentosCaixa, abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria, escutarCaixas,
-  fetchOperadoresCaixa, escutarOperadoresCaixa, inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa,
-  fetchFidelidadeRegras, salvarFidelidadeRegra, fetchFidelidadeRecompensas, inserirRecompensa, excluirRecompensa, atualizarRecompensa, fetchFidelidadeTransacoes, lancarFidelidadeTransacao, lancarPontosManual, escutarFidelidadeTransacoes, escutarFidelidadeRegras,
-  fetchPesquisas, escutarPesquisas,
-  fetchChamados, criarChamado, atualizarChamado, escutarChamados,
-  fetchAuditoria, registrarAuditoria, escutarAuditoria, marcarAuditoriaAnalisada,
-  loginSupabaseAuth, resolverEmailDoUsuario, logoutSupabaseAuth, aguardarSessao, getSessionEmail, verificarSessaoAuth,
+  atualizarImpressaoCozinha,
+  fetchMovimentosCaixa, abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria,
+  inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa,
+  fetchFidelidadeRegras, salvarFidelidadeRegra, inserirRecompensa, excluirRecompensa, atualizarRecompensa, lancarFidelidadeTransacao, lancarPontosManual,
+
+  criarChamado, atualizarChamado,
+  fetchAuditoria, registrarAuditoria, marcarAuditoriaAnalisada,
+  loginSupabaseAuth, resolverEmailDoUsuario, logoutSupabaseAuth,
   validarLoginNoBanco,
   fetchUsuarioPorEmail,
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
@@ -104,7 +103,6 @@ import {
 } from "./lib/lojaContextoStorage";
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
-import { usePreferenciasMenu } from "./lib/menuLateralPreferencias";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import {  } from "./pages/pdv/pdvHelpers";
@@ -121,7 +119,7 @@ import SetoresCozinhaAdmin from "./pages/admin/SetoresCozinhaAdmin.jsx";
 import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
 import {  } from "./components/admin/MenuLateral";
-import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, aoAcionarCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
+import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
 import { carregarCuponsDaLoja, criarAcoesCupom, filtrarCuponsDaLoja } from "./lib/appCupons";
@@ -130,9 +128,9 @@ import { criarAcoesPedidosPdv } from "./lib/appPedidosPdv";
 import { criarAcoesFilaImpressao } from "./lib/appFilaImpressao";
 import { criarAcoesCategorias } from "./lib/appCategorias";
 import { criarAcoesUsuarios } from "./lib/appUsuarios";
-import { criarAcoesLogin, restaurarSessaoDaAba } from "./lib/appLogin";
+import { criarAcoesLogin } from "./lib/appLogin";
 import {
-  CHAVE_RESTORE_ONCE, CHAVE_SESSAO_ATIVA, MSG_SEM_MODULO_LIBERADO, abaInicialDoUsuario, acessosOperacionais, forcarUrlLogin,
+  MSG_SEM_MODULO_LIBERADO, abaInicialDoUsuario, acessosOperacionais, forcarUrlLogin,
   limparRedirectPosLogin, marcarSessaoAtiva, motivoBloqueioDaEmpresa, temAcessoOperacional, usuarioSemModuloLiberado,
 } from "./lib/appSessaoLogin";
 import { ehIdRelatorioValido } from "./lib/relatoriosNav";
@@ -152,12 +150,20 @@ import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage";
-import { entrarTelaCheia, sairTelaCheia } from "./app/telaCheia";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";
 import {  } from "./app/relatorios/RelatorioEstoque.jsx";
 import { MesaAdmin } from "./app/MesaAdmin.jsx";
+import { useEstadoBaseDoApp } from "./app/estadoBaseDoApp.js";
+import { useAtalhoDaPaleta, useDestaquesDaSecao, useMenuDoAdmin } from "./app/estadoDoAdmin.js";
+import { useSessaoDoApp } from "./app/useSessaoDoApp.js";
+import { useAcessoCozinhaDoAdmin } from "./app/useAcessoCozinhaDoAdmin.js";
+import { CartoesDeAbas } from "./app/CartoesDeAbas.jsx";
+import { regraDigitadaAoVivo } from "./app/fidelidadeAoVivo.js";
+import { useMesasDaLoja } from "./app/useMesasDaLoja.js";
+import { ModalBaixaFechamento } from "./app/ModalBaixaFechamento.jsx";
+import { NomeNaNotaFiscal } from "./app/NomeNaNotaFiscal.jsx";
 import { AvisoSelecioneEmpresa, CabecalhoMobileAdmin, GavetaMobileDoAdmin, MenuLateralDoAdmin } from "./app/ShellAdmin.jsx";
 import { RELATORIOS_SUBMENU_ITENS } from "./app/relatoriosMenu.js";
 import { CommandPalette } from "./app/PaletaComandos.jsx";
@@ -178,7 +184,7 @@ import { criarAcoesStatusPedido, criarAcoesChamados } from "./app/acoesPedidos.j
 import { criarAcoesOpcoes, criarAcoesIcmsNcm, criarAcoesFiscalLote } from "./app/acoesFiscaisBasicos.js";
 import { criarAcoesProdutos } from "./app/acoesProdutos.js";
 import { criarAcoesCategoriasBasicas, criarAcoesEmpresa, criarAcoesPromocoes, criarAcoesFidelidade, criarAcoesCaixa } from "./app/acoesGestao.js";
-import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, mensagemErroMesa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
+import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
 import { rawParaMoeda, moedaParaNum, handleMoeda } from "./app/moedaDigitada.js";
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
@@ -198,16 +204,16 @@ import {  } from "./app/relatorios/menusFlutuantes.jsx";
 import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto } from "./app/pedidoUtil";
 import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
 import {
-  ACESSOS_PADRAO,
-  CARGOS_INICIAIS,
+  
+  
   CATEGORIAS_PADRAO,
-  PEDIDOS_EXEMPLO,
+  
   PRESETS_OPCOES,
-  PRODUTOS_EXEMPLO,
+  
   STATUS_TABLET_LABEL,
   TEMPOS_PREPARO,
   TIPOS_PRODUTO,
-  USUARIOS_INICIAIS,
+  
   detectarTipoProduto,
 } from "./app/dadosIniciais";
 import { gerarIdLocal, gerarTid } from "./app/idsLocais";
@@ -255,9 +261,9 @@ import { hojeISO as hojeLocal } from "./lib/periodos.js";
 import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
-import { MSG_SESSAO_ENCERRADA, MSG_SESSAO_SEM_CONEXAO } from "./lib/sessaoAuth";
+import { MSG_SESSAO_ENCERRADA } from "./lib/sessaoAuth";
 import { useAccessPageTracking } from "./hooks/useAccessPageTracking.js";
-import { encerrarSessaoAcesso, limparSessionToken, registrarLoginNegado, verificarDispositivoBloqueado } from "./lib/accessControl/api";
+import { encerrarSessaoAcesso, registrarLoginNegado, verificarDispositivoBloqueado } from "./lib/accessControl/api";
 import { ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
 import { resolverTelaAcesso } from "./lib/accessControl/screens.js";
 import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
@@ -267,8 +273,8 @@ import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import { // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_CRIAR_GRUPO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ABA_ATIVO, CARTAO_ABA_BASE, CARTAO_ABA_INATIVO, CARTAO_ABA_MOBILE_INATIVO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_LARANJA, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
-import { marcarCargaInicial } from "./lib/tempoReal.js";
+  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_CRIAR_GRUPO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_LARANJA, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
+import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
@@ -386,72 +392,10 @@ function Metric({ label, value }) {
 }
 
 export default function RestaurantePedidoApp() {
-  // Todos os estados começam VAZIOS: os dados sempre vêm do Supabase.
-  const [accesses, setAccesses] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loginForm, setLoginForm] = useState({ usuario: "", password: "" });
-  const [activeTab, setActiveTab] = useState("tablet");
-  const [cozinhaSetorInicial, setCozinhaSetorInicial] = useState(null); // "Filtrar cozinha" (tela de Setores → painel)
-  const [cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano] = useState(false);
-  const [opmobileTab, setOpmobileTab] = useState("central"); // sub-aba da Operação Mobile (rotas /operacional/*)
-  // `productsAll` e `ordersAll` trazem todas as lojas; `products` e `orders`
-  // (mais abaixo) já são filtrados pela loja atual.
-  const [productsAll, setProducts] = useState([]);
-  const [ordersAll, setOrders] = useState([]);
-  const [formasPagamento, setFormasPagamento] = useState([]);
-  const [categoriasDb, setCategoriasDb] = useState([]);
-  const [lojas, setLojas] = useState([]);
-  const [cargos, setCargos] = useState([]);
-  const [mesas, setMesas] = useState([]);
-  // falha ao carregar (RPC), distinta de "zero mesas" (migration 122)
-  const [mesasErro, setMesasErro] = useState("");
-  const [clientes, setClientes] = useState([]);
-  const [empresasConvenioGlobal, setEmpresasConvenioGlobal] = useState([]); // razão social/CNPJ p/ o comprovante assinado do PDV (258/267)
-  const [dispositivos, setDispositivos] = useState([]);
-  const [comandas, setComandas] = useState([]); // comandas geradas (registro para validação)
-  const [comandasCarregadas, setComandasCarregadas] = useState(false); // a tabela da migration 019 existe?
-  const [planos, setPlanos] = useState([]);                // catálogo de planos (migration 037)
-  const [assinaturas, setAssinaturas] = useState([]);      // assinatura por empresa
-  const [planoModulos, setPlanoModulos] = useState([]);    // vínculo plano × módulo
-  const [liberacoes, setLiberacoes] = useState([]);        // ajustes por empresa (migration 326)
-  const [promocoes, setPromocoes] = useState([]);          // promoções por empresa (migration 039)
-  const [cupons, setCupons] = useState([]); // cupons de desconto por loja (migrations 075/121)
-  const [cuponsErro, setCuponsErro] = useState(""); // falha ao carregar (RPC), distinta de "zero cupons"
-  const [gruposOpcoes, setGruposOpcoes] = useState([]);    // grupos de adicionais/variações (migration 040)
-  const [opcoes, setOpcoes] = useState([]);                // opções dos grupos
-  const [fiscalIcms, setFiscalIcms] = useState([]);        // regras de ICMS (migration 081)
-  const [fiscalNcm, setFiscalNcm] = useState([]);          // NCMs, cada um vincula uma regra de ICMS (migration 081)
-  const [fiscalCfop, setFiscalCfop] = useState([]);        // CFOP (migration 082)
-  const [fiscalPis, setFiscalPis] = useState([]);          // PIS (migration 082)
-  const [fiscalCofins, setFiscalCofins] = useState([]);    // COFINS (migration 082)
-  const [fiscalIpi, setFiscalIpi] = useState([]);          // IPI (migration 082)
-  const [fiscalCest, setFiscalCest] = useState([]);        // CEST (migration 082)
-  const [fiscalLoteLog, setFiscalLoteLog] = useState([]);  // histórico de atualização em lote (migration 084)
-  // Central Fiscal Prime — catálogos GLOBAIS (migration 085, só super admin)
-  const [catNcm, setCatNcm] = useState([]);
-  const [catCest, setCatCest] = useState([]);
-  const [catCfop, setCatCfop] = useState([]);
-  const [catCstIcms, setCatCstIcms] = useState([]);
-  const [catCsosn, setCatCsosn] = useState([]);
-  const [catCstPis, setCatCstPis] = useState([]);
-  const [catCstCofins, setCatCstCofins] = useState([]);
-  const [fiscalRegras, setFiscalRegras] = useState([]);        // regras fiscais (migration 086)
-  const [fiscalRegraVersoes, setFiscalRegraVersoes] = useState([]); // versões das regras
-  const [lojaFiscalRegras, setLojaFiscalRegras] = useState([]); // config fiscal importada por loja (migration 087)
-  const [fiscalTemplates, setFiscalTemplates] = useState([]);   // templates por segmento (migration 104)
-  const [fiscalTemplateRegras, setFiscalTemplateRegras] = useState([]); // vínculos template×regra
-  const [setoresCozinha, setSetoresCozinha] = useState([]); // setores de cozinha (migration 041)
-  const [impressoesCozinha, setImpressoesCozinha] = useState([]); // fila de impressão por setor (migration 077)
-  const [impressoras, setImpressoras] = useState([]); // impressoras cadastradas nos setores (migration 078)
-  const [caixas, setCaixas] = useState([]);                // sessões de caixa (migration 042)
-  const [operadoresCaixa, setOperadoresCaixa] = useState([]); // operadores do caixa (migration 266)
-  const [fidRegras, setFidRegras] = useState([]);          // fidelidade: regras (migration 043)
-  const [fidRecompensas, setFidRecompensas] = useState([]); // fidelidade: recompensas
-  const [fidTransacoes, setFidTransacoes] = useState([]);  // fidelidade: transações de pontos
-  const [pesquisas, setPesquisas] = useState([]);          // pesquisas de satisfação (migration 059)
-  const [chamados, setChamados] = useState([]);            // chamados de mesa (migration 044)
-  const [auditoria, setAuditoria] = useState([]);          // trilha de auditoria (migration 045)
+  // Todos os estados começam VAZIOS: os dados sempre vêm do Supabase (ver estadoBaseDoApp).
+  const {
+    accesses, setAccesses, users, setUsers, currentUser, setCurrentUser, loginForm, setLoginForm, activeTab, setActiveTab, cozinhaSetorInicial, setCozinhaSetorInicial, cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano, opmobileTab, setOpmobileTab, productsAll, setProducts, ordersAll, setOrders, formasPagamento, setFormasPagamento, categoriasDb, setCategoriasDb, lojas, setLojas, cargos, setCargos, mesas, setMesas, mesasErro, setMesasErro, clientes, setClientes, empresasConvenioGlobal, setEmpresasConvenioGlobal, dispositivos, setDispositivos, comandas, setComandas, comandasCarregadas, setComandasCarregadas, planos, setPlanos, assinaturas, setAssinaturas, planoModulos, setPlanoModulos, liberacoes, setLiberacoes, promocoes, setPromocoes, cupons, setCupons, cuponsErro, setCuponsErro, gruposOpcoes, setGruposOpcoes, opcoes, setOpcoes, fiscalIcms, setFiscalIcms, fiscalNcm, setFiscalNcm, fiscalCfop, setFiscalCfop, fiscalPis, setFiscalPis, fiscalCofins, setFiscalCofins, fiscalIpi, setFiscalIpi, fiscalCest, setFiscalCest, fiscalLoteLog, setFiscalLoteLog, catNcm, setCatNcm, catCest, setCatCest, catCfop, setCatCfop, catCstIcms, setCatCstIcms, catCsosn, setCatCsosn, catCstPis, setCatCstPis, catCstCofins, setCatCstCofins, fiscalRegras, setFiscalRegras, fiscalRegraVersoes, setFiscalRegraVersoes, lojaFiscalRegras, setLojaFiscalRegras, fiscalTemplates, setFiscalTemplates, fiscalTemplateRegras, setFiscalTemplateRegras, setoresCozinha, setSetoresCozinha, impressoesCozinha, setImpressoesCozinha, impressoras, setImpressoras, caixas, setCaixas, operadoresCaixa, setOperadoresCaixa, fidRegras, setFidRegras, fidRecompensas, setFidRecompensas, fidTransacoes, setFidTransacoes, pesquisas, setPesquisas, chamados, setChamados, auditoria, setAuditoria,
+  } = useEstadoBaseDoApp();
   // Começa neutro até o bootstrap trazer o usuário autenticado e as lojas
   // autorizadas. O localStorage não autoriza nada: o valor só entra em
   // lojaContexto depois de hidratarLojaContextoPersistido.
@@ -512,217 +456,20 @@ export default function RestaurantePedidoApp() {
   const [scannerAberto, setScannerAberto] = useState(false); // leitor de QR da comanda (tablet)
 
   // ── Carga inicial + Realtime de todas as tabelas ────
-  useEffect(() => {
-    setLoading(true);
-    let unsubs = [];
-    // R21: guard específico do ciclo de acessos — se o unmount ocorrer
-    // enquanto o bootstrap assíncrono ainda está em voo, impede a criação
-    // tardia da assinatura de tab_acessos (que, criada após o cleanup já
-    // ter rodado com `unsubs` vazio, nunca seria removida).
-    let acessosCancelado = false;
-
-    async function iniciar() {
-      try {
-        // Sob Supabase Auth, garante que a sessão (JWT) esteja anexada ANTES de
-        // carregar os dados — assim, com RLS estrita, vêm os dados da empresa.
-        // Sem sessão (usuário ainda não logou), as tabelas administrativas estão
-        // protegidas por RLS: ler como anon devolve 42501 (permission denied),
-        // que NÃO significa "backend indisponível" — é o esperado. Nesse caso o
-        // carregamento protegido é pulado (nenhuma consulta nem Realtime nessas
-        // tabelas como anon) e a tela de login aparece normal, sem aviso de
-        // offline. Os dados reais chegam com o JWT do usuário logo após o login
-        // (reload em /login com `pp_restore_once`, que refaz este bootstrap já
-        // com sessão ativa).
-        //
-        // O supabase-js guarda o JWT no localStorage por conta própria, então
-        // pode sobrar uma sessão lá (aba fechada sem logout, restauração de
-        // ambiente...) sem que o marcador PRÓPRIO do app (`pp_sessao_ativa`, no
-        // sessionStorage da aba) diga que há sessão. Tratar esse JWT órfão como
-        // sessão real faria o lote protegido rodar com um token que pode falhar
-        // (RLS/claims), cair no catch geral e acender `erroBackend`: um falso
-        // "backend offline" na tela de login, mesmo com o backend saudável (o
-        // JWT novo do login funciona logo em seguida). Por isso só confiamos em
-        // `aguardarSessao()` quando o marcador da aba também existe — o mesmo
-        // padrão do efeito de restauração de sessão mais abaixo.
-        let sessaoAuth = null;
-        if (usandoSupabaseAuth()) {
-          let marcadorSessaoAtiva = false;
-          try {
-            marcadorSessaoAtiva =
-              sessionStorage.getItem(CHAVE_SESSAO_ATIVA) === "1" ||
-              sessionStorage.getItem(CHAVE_RESTORE_ONCE) === "1";
-          } catch { /* sem acesso ao sessionStorage */ }
-          if (marcadorSessaoAtiva) {
-            try { sessaoAuth = await aguardarSessao(); } catch { sessaoAuth = null; }
-          }
-          if (!sessaoAuth) {
-            // Sem marcador da aba (ou sem sessão real) isso não é falha de
-            // backend: um `erroBackend` deixado por um ciclo anterior
-            // (ex.: StrictMode) não pode acender o aviso aqui.
-            setLoading(false);
-            setErroBackend(false);
-            return;
-          }
-        }
-        // Carrega tudo em paralelo — com timeout de segurança: se o Supabase
-        // travar (sem responder nem falhar), a corrida rejeita em ~10s e o app
-        // cai no fallback local (catch abaixo), garantindo que a tela de login
-        // SEMPRE apareça (com o aviso de offline) em vez de spinner infinito.
-        const comTimeout = (p, ms) => Promise.race([
-          p,
-          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)),
-        ]);
-        const [prods, usrs, accs, ords] = await comTimeout(Promise.all([
-          fetchProdutos(), fetchUsuarios(), fetchAcessos(), fetchPedidos(),
-        ]), 10000);
-        setProducts(prods);
-        setUsers(usrs);
-        setAccesses(accs);
-        setOrders(ords);
-        // Dados complementares em paralelo (antes eram mais de trinta buscas em fila).
-        // Cada um é tolerante: tabela de uma migration pendente não impede os demais.
-        // Mesas e cupons ficam nos efeitos próprios (dependem da loja em foco).
-        const opcional = (buscar, aplicar) => Promise.resolve().then(buscar).then(aplicar).catch(() => {});
-        const complementares = Promise.all([
-          opcional(fetchFormasPagamento, setFormasPagamento),
-          opcional(fetchCategorias, setCategoriasDb),
-          opcional(fetchLojas, setLojas),
-          opcional(fetchCargos, setCargos),
-          opcional(fetchClientes, setClientes),
-          opcional(fetchEmpresasConvenio, setEmpresasConvenioGlobal),
-          opcional(fetchDispositivos, setDispositivos),
-          opcional(fetchComandas, (lista) => { setComandas(lista); setComandasCarregadas(true); }),
-          opcional(fetchPlanos, setPlanos),
-          opcional(fetchAssinaturas, setAssinaturas),
-          opcional(fetchPlanoModulos, setPlanoModulos),
-          opcional(fetchLiberacoes, setLiberacoes),
-          opcional(fetchPromocoes, setPromocoes),
-          opcional(fetchGruposOpcoes, setGruposOpcoes),
-          opcional(fetchOpcoes, setOpcoes),
-          opcional(fetchSetoresCozinha, setSetoresCozinha),
-          // Carga inicial de Setor Impressoras (ausente até aqui): sem ela, a lista fica vazia
-          // em todo login novo até o admin criar/editar uma impressora NESSA sessão — o
-          // escutarImpressoras (Realtime) assume que essa carga já aconteceu (aoAssinar/tempoReal.js)
-          // e por isso pula a releitura na primeira conexão do canal.
-          opcional(() => fetchImpressoras(lojaAtual), setImpressoras),
-          opcional(() => fetchImpressoesCozinha(lojaAtual), setImpressoesCozinha),
-          opcional(() => fetchCaixas(null), setCaixas),
-          opcional(() => fetchOperadoresCaixa(null), setOperadoresCaixa),
-          opcional(fetchFidelidadeRegras, setFidRegras),
-          opcional(fetchFidelidadeRecompensas, setFidRecompensas),
-          opcional(() => fetchFidelidadeTransacoes(null), setFidTransacoes),
-        ]);
-        // Catálogo fiscal completo (19 tabelas) + chamados/auditoria/pesquisas: só usados
-        // por telas administrativas de baixo tráfego (Fiscal, Central Fiscal, Chamados,
-        // Auditoria — super-admin only, Satisfação). Buscados à parte, SEM entrar na
-        // corrida que seguraria a 1ª tela (abaixo) — a tela principal não precisa esperar
-        // por eles; chegam em segundo plano e populam o estado quando a tela certa for aberta.
-        const adiaveis = Promise.all([
-          opcional(fetchFiscalIcms, setFiscalIcms),
-          opcional(fetchFiscalCfop, setFiscalCfop),
-          opcional(fetchFiscalPis, setFiscalPis),
-          opcional(fetchFiscalCofins, setFiscalCofins),
-          opcional(fetchFiscalIpi, setFiscalIpi),
-          opcional(fetchFiscalCest, setFiscalCest),
-          opcional(fetchFiscalLoteLog, setFiscalLoteLog),
-          opcional(fetchCatNcm, setCatNcm),
-          opcional(fetchCatCest, setCatCest),
-          opcional(fetchCatCfop, setCatCfop),
-          opcional(fetchCatCstIcms, setCatCstIcms),
-          opcional(fetchCatCsosn, setCatCsosn),
-          opcional(fetchCatCstPis, setCatCstPis),
-          opcional(fetchCatCstCofins, setCatCstCofins),
-          opcional(fetchFiscalRegras, setFiscalRegras),
-          opcional(fetchFiscalRegraVersoes, setFiscalRegraVersoes),
-          opcional(fetchLojaFiscalRegras, setLojaFiscalRegras),
-          opcional(fetchFiscalTemplates, setFiscalTemplates),
-          opcional(fetchFiscalTemplateRegras, setFiscalTemplateRegras),
-          opcional(() => fetchChamados(null), setChamados),
-          opcional(() => fetchAuditoria(null), setAuditoria),
-          opcional(fetchPesquisas, setPesquisas),
-        ]);
-        // Uma busca travada não segura a abertura: segue após 8 s e aplica quando chegar.
-        await Promise.race([complementares, new Promise((seguir) => setTimeout(seguir, 8000))]);
-        setLoading(false);
-        setDbReady(true);
-        void adiaveis; // cada item já é tolerante (opcional()); só não entra na corrida acima
-
-        // A partir daqui os dados chegam em tempo real (Realtime), sem recarregar
-        // (o que acabou de ser carregado não é lido de novo só porque o canal conectou).
-        marcarCargaInicial();
-        unsubs = [
-          escutarProdutos(setProducts),
-          escutarUsuarios(setUsers),
-          // R21 (PR #44): não cria a assinatura de acessos se o unmount já ocorreu
-          // durante o bootstrap; a geração remota protege o rollback do toggle.
-          acessosCancelado ? null : escutarAcessos(handleAcessosRemoto),
-          escutarPedidos(setOrders, (status) => setConexaoOk(status !== "TIMED_OUT" && status !== "CHANNEL_ERROR" && status !== "CLOSED")),
-        ];
-        try { unsubs.push(escutarFormasPagamento(setFormasPagamento)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarCategorias(setCategoriasDb)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarLojas(setLojas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarCargos(setCargos)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        // Mesas: tab_mesas foi fechada a clientes na migration 122, então não há
-        // Realtime direto — veja o useEffect dedicado junto de addMesa/editarMesa.
-        try { unsubs.push(escutarClientes(setClientes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarEmpresasConvenio(setEmpresasConvenioGlobal)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        // Aparelhos: releitura periódica no useEffect abaixo (só com usuário logado).
-        try { unsubs.push(escutarComandas(setComandas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarAssinaturas(setAssinaturas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarLiberacoes(setLiberacoes)); } catch { /* sem realtime: fica a carga inicial */ }
-        try { unsubs.push(escutarPromocoes(setPromocoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        // Cupons: tab_cupons foi fechada a clientes na migration 121, então não há
-        // Realtime direto — veja o useEffect dedicado junto de cuponsLoja.
-        try { unsubs.push(escutarGruposOpcoes(setGruposOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarOpcoes(setOpcoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarFiscalIcms(setFiscalIcms)); } catch { /* migration 081 pendente */ }
-        try { unsubs.push(escutarFiscalCfop(setFiscalCfop)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalPis(setFiscalPis)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalCofins(setFiscalCofins)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalIpi(setFiscalIpi)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalCest(setFiscalCest)); } catch { /* migration 082 pendente */ }
-        try { unsubs.push(escutarFiscalLoteLog(setFiscalLoteLog)); } catch { /* migration 084 pendente */ }
-        try { unsubs.push(escutarCatNcm(setCatNcm)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCest(setCatCest)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCfop(setCatCfop)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstIcms(setCatCstIcms)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCsosn(setCatCsosn)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstPis(setCatCstPis)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarCatCstCofins(setCatCstCofins)); } catch { /* migration 085 pendente */ }
-        try { unsubs.push(escutarFiscalRegras(setFiscalRegras)); } catch { /* migration 086 pendente */ }
-        try { unsubs.push(escutarFiscalRegraVersoes(setFiscalRegraVersoes)); } catch { /* migration 086 pendente */ }
-        try { unsubs.push(escutarLojaFiscalRegras(setLojaFiscalRegras)); } catch { /* migration 087 pendente */ }
-        try { unsubs.push(escutarFiscalTemplates(setFiscalTemplates)); } catch { /* migration 104 pendente */ }
-        try { unsubs.push(escutarFiscalTemplateRegras(setFiscalTemplateRegras)); } catch { /* migration 104 pendente */ }
-        try { unsubs.push(escutarSetoresCozinha(setSetoresCozinha)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarImpressoras(setImpressoras, lojaAtual)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarImpressoesCozinha(setImpressoesCozinha, lojaAtual)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarCaixas(setCaixas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarOperadoresCaixa(setOperadoresCaixa)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarFidelidadeTransacoes(setFidTransacoes)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarFidelidadeRegras(setFidRegras)); } catch { /* migration 043 pendente */ }
-        try { unsubs.push(escutarPesquisas(setPesquisas)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarChamados(setChamados)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-        try { unsubs.push(escutarAuditoria(setAuditoria)); } catch { /* sem Realtime: a carga inicial já trouxe os dados */ }
-      } catch (erro) {
-        console.warn("Supabase indisponível — usando fallback local:", erro.message);
-        setProducts(PRODUTOS_EXEMPLO);
-        setUsers(USUARIOS_INICIAIS);
-        setAccesses(ACESSOS_PADRAO);
-        setOrders(PEDIDOS_EXEMPLO);
-        setCargos(CARGOS_INICIAIS);
-        setErroBackend(true);
-        setLoading(false);
-        setDbReady(false);
-      }
-    }
-
-    void iniciar();
-    return () => {
-      acessosCancelado = true;
-      unsubs.forEach((fn) => fn && fn());
-    };
-  }, []);
+  useCargaInicialDoApp(
+    {
+      setLoading, setErroBackend, setDbReady, setProducts, setUsers, setAccesses, setOrders,
+      setFormasPagamento, setCategoriasDb, setLojas, setCargos, setClientes, setEmpresasConvenioGlobal,
+      setDispositivos, setComandas, setComandasCarregadas, setPlanos, setAssinaturas, setPlanoModulos,
+      setLiberacoes, setPromocoes, setGruposOpcoes, setOpcoes, setSetoresCozinha, setImpressoras,
+      setImpressoesCozinha, setCaixas, setOperadoresCaixa, setFidRegras, setFidRecompensas, setFidTransacoes,
+      setFiscalIcms, setFiscalCfop, setFiscalPis, setFiscalCofins, setFiscalIpi, setFiscalCest, setFiscalLoteLog,
+      setCatNcm, setCatCest, setCatCfop, setCatCstIcms, setCatCsosn, setCatCstPis, setCatCstCofins,
+      setFiscalRegras, setFiscalRegraVersoes, setLojaFiscalRegras, setFiscalTemplates, setFiscalTemplateRegras,
+      setChamados, setAuditoria, setPesquisas,
+    },
+    { lojaAtual: () => lojaAtual, aoMudarAcessosRemoto: handleAcessosRemoto, aoMudarConexao: setConexaoOk },
+  );
 
   // ── Retoma a sessão ao atualizar a página (F5) ──────────────────
   // Só retoma se a aba tiver o marcador explícito (`pp_sessao_ativa` ou `pp_restore_once`,
@@ -730,33 +477,12 @@ export default function RestaurantePedidoApp() {
   // era isso que fazia o segundo login carregar os dados da sessão antiga.
   // F5 com sessão ativa mantém a URL; após as credenciais (`restore_once`) vai para a home.
   // `authResolved` impede a tela de login de piscar enquanto a sessão é conferida.
-  const restaurouSessaoRef = useRef(false);
-  const [authResolved, setAuthResolved] = useState(false);
-  useEffect(() => {
-    const jaTentouRestaurar = restaurouSessaoRef.current;
-    if (loading || currentUser || jaTentouRestaurar) return;
-    restaurouSessaoRef.current = true;
-    (async () => {
-      await restaurarSessaoDaAba({
-        // setMessage e aplicarLogin são declarados abaixo; o efeito só os usa depois da renderização.
-        // eslint-disable-next-line react-hooks/immutability
-        dbReady, users, setUsers, setMessage, setAuthResolved, aplicarLogin,
-        servicos: { usandoSupabaseAuth, getSessionEmail, logoutSupabaseAuth, verificarSessaoAuth, limparSessionToken, fetchUsuarioPorEmail, MSG_SESSAO_ENCERRADA, MSG_SESSAO_SEM_CONEXAO },
-      });
-    })();
-  }, [loading, dbReady, users, currentUser]);
-
-  // ── Mantém a URL em /login enquanto não há usuário autenticado ──────
-  // Sem usuário autenticado a URL é sempre `/login`. Também vale para o popstate (botão Voltar
-  // com o login já aberto): sem isso a barra ficava em /admin/... e o reload depois das
-  // credenciais reabria a tela anterior pela URL.
-  useEffect(() => {
-    if (currentUser || !authResolved) return;
-    const voltarParaLogin = () => { limparRedirectPosLogin(); forcarUrlLogin(); };
-    voltarParaLogin();
-    window.addEventListener("popstate", voltarParaLogin);
-    return () => window.removeEventListener("popstate", voltarParaLogin);
-  }, [currentUser, authResolved]);
+  const { authResolved } = useSessaoDoApp({
+    carregando: loading, usuario: currentUser, dbReady, usuarios: users, definirUsuarios: setUsers,
+    // setMessage e aplicarLogin são declarados abaixo; o efeito só os usa depois da renderização.
+    // eslint-disable-next-line react-hooks/immutability
+    dependenciasTardias: () => ({ setMessage, aplicarLogin }),
+  });
 
   // Releituras periódicas param no login: sem sessão elas só gerariam 401.
   useEffect(() => {
@@ -1020,35 +746,11 @@ export default function RestaurantePedidoApp() {
     setActiveTab("caixa-sessao");
   }
 
-  function irParaCozinha(setorId) {
-    const abrirPainel = () => {
-      setCozinhaBloqueadaPlano(false);
-      setActiveTab("kitchen");
-    };
-    return aoAcionarCozinhaAdmin(currentUser, planoCtxCozinha, {
-      setorId: setorId ?? null,
-      setSetor: setCozinhaSetorInicial,
-      abrirPainel,
-      onSemPermissao: () => notify("error", "Sem permissão para acessar o painel da cozinha."),
-      onBloqueadoPlano: () => {
-        setCozinhaBloqueadaPlano(true);
-        if (!canAccess(currentUser, "admin")) setActiveTab("kitchen");
-      },
-    });
-  }
-
-  useEffect(() => {
-    if (!currentUser || activeTab !== "kitchen") return;
-    const decisao = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha);
-    if (decisao.estado === ACESSO_COZINHA.NEGADO_PERMISSAO) {
-      irParaFallbackSeguro(currentUser);
-      return;
-    }
-    if (decisao.estado === ACESSO_COZINHA.BLOQUEADO_PLANO) {
-      setCozinhaBloqueadaPlano(true);
-      if (canAccess(currentUser, "admin")) setActiveTab("admin");
-    }
-  }, [currentUser, activeTab, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoesAtuais]);
+  const { irParaCozinha } = useAcessoCozinhaDoAdmin({
+    usuario: currentUser, planoCtx: planoCtxCozinha, abaAtiva: activeTab, notificar: notify, irParaFallbackSeguro,
+    definirSetorInicial: setCozinhaSetorInicial, definirBloqueadaPorPlano: setCozinhaBloqueadaPlano, definirAbaAtiva: setActiveTab,
+    assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoesAtuais,
+  });
   // Caixa: sessão aberta da empresa em foco (migration 042)
   const caixaAberto = caixas.find((c) => c.status === "aberto" && (lojaAtual == null || c.lojaId === lojaAtual)) || null;
   // Operador de caixa (migration 266) que abriu a sessão atual: sai no cupom da
@@ -1788,30 +1490,7 @@ export default function RestaurantePedidoApp() {
   // de "zero mesas cadastradas" e nunca some num catch silencioso (causa raiz
   // original da migration: permission denied virava "Nenhuma mesa cadastrada" no
   // TabletTableAccess).
-  useEffect(() => {
-    let cancelado = false;
-    if (!dbReady) return undefined;
-    (async () => {
-      if (lojaAtual == null) {
-        if (!cancelado) { setMesas([]); setMesasErro(""); }
-        return;
-      }
-      try {
-        const lista = await fetchMesas(lojaAtual);
-        if (!cancelado) { setMesas(lista); setMesasErro(""); }
-      } catch (falha) {
-        if (!cancelado) {
-          const textoErro = mensagemErroMesa(falha, "Erro ao carregar mesas: ");
-          setMesas([]);
-          setMesasErro(textoErro);
-          notify("error", textoErro);
-        }
-      }
-    })();
-    return () => {
-      cancelado = true;
-    };
-  }, [dbReady, lojaAtual]);
+  useMesasDaLoja({ dbReady, lojaAtual, notify, aplicarMesas: setMesas, aplicarErro: setMesasErro });
   const { addMesa, editarMesa, toggleMesa, removerMesa } = criarAcoesMesas({
     currentUser, canAccess, notify, dbReady, lojaAtual, mesas, setMesas,
     servicos: { inserirMesa, atualizarMesa, excluirMesa },
@@ -2026,30 +1705,7 @@ export default function RestaurantePedidoApp() {
           </div>
         </header>
 
-        <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {allowedTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                // A tela cheia vem ANTES de qualquer setState: precisa ser gesto direto
-                if (tab.id === "panel" || tab.id === "tablet") entrarTelaCheia();
-                else if (document.fullscreenElement) sairTelaCheia();
-                openTab(tab.id);
-              }}
-              className={`${CARTAO_ABA_BASE} ${activeTab === tab.id ? CARTAO_ABA_ATIVO : CARTAO_ABA_INATIVO}`}
-            >
-              <p className="text-sm font-semibold">{tab.label}</p>
-              <p className="mt-1 text-xs opacity-75">{tab.desc}</p>
-            </button>
-          ))}
-          {["pedidos", "cozinha", "bar", "caixa", "entregas"].some((k) => acessosOperacionais(currentUser)[k]) && (
-            <button onClick={() => { setActiveTab("opmobile"); clearMessage(); }} className={`${CARTAO_ABA_BASE} ${activeTab === "opmobile" ? CARTAO_ABA_ATIVO : CARTAO_ABA_MOBILE_INATIVO}`}>
-              <p className="text-sm font-semibold">📱 Operação Mobile</p>
-              <p className="mt-1 text-xs opacity-75">Central de pedidos, cozinha, bar e caixa no celular</p>
-            </button>
-          )}
-          <button onClick={logout} className="rounded-3xl border p-4 text-left transition hover:shadow-md" style={{ background: "#FFFFFF", borderColor: "#FCA5A5", color: "#B91C1C" }}><p className="text-sm font-semibold">Sair</p><p className="mt-1 text-xs opacity-75">Encerrar sessão</p></button>
-        </section>
+        <CartoesDeAbas abas={allowedTabs} abaAtiva={activeTab} aoAbrirAba={openTab} usuario={currentUser} aoAbrirOperacaoMobile={() => { setActiveTab("opmobile"); clearMessage(); }} aoSair={logout} />
 
 
         {message.text && (
@@ -4302,22 +3958,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         </div>
       )}
 
-      {modalBaixa && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4" onClick={() => setModalBaixa(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="tema-claro-area w-full max-w-sm rounded-[1.75rem] border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-[var(--pp-text)]">Dar baixa no fechamento</h3>
-            <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Confirma que a empresa pagou {formatCurrency(modalBaixa.fechamento.valorTotal)} (período {dataBr(modalBaixa.fechamento.periodoInicio)} a {dataBr(modalBaixa.fechamento.periodoFim)}). Todos os títulos vinculados sobem como pagos na conta do cliente, na data abaixo.</p>
-            <label className="mt-4 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data da baixa *</label>
-            <input type="date" value={modalBaixa.data} onChange={(e) => setModalBaixa((c) => ({ ...c, data: e.target.value }))}
-              max={hojeLocal()}
-              className="mt-1 w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60" />
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setModalBaixa(null)} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46]">Cancelar</button>
-              <button onClick={confirmarBaixa} disabled={!modalBaixa.data} className="rounded-xl border border-emerald-600 bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Confirmar baixa</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={confirmarBaixa} formatarData={dataBr} />
       {vendaDetalhe && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -5061,11 +4702,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const itensValidos = menu.flatMap((g) => g.itens).map((i) => i.id).filter((id) => id !== ADMIN_COZINHA_NAV.id);
   const ativo = itensValidos.includes(adminSection) ? adminSection : "dashboard";
   // Drawer de navegação mobile (substitui o menu fixo em telas pequenas)
-  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
-  const botaoMenuRef = useRef(null);
-  // Menu lateral: grupos fixos (abertos) e recolher para ícones no computador — salvos neste navegador.
-  const prefMenu = usePreferenciasMenu();
-  useEffect(() => { setMenuMobileAberto(false); }, [adminSection]); // fecha ao navegar
+  const { menuMobileAberto, setMenuMobileAberto, botaoMenuRef, prefMenu } = useMenuDoAdmin(adminSection);
   // Toda tela do admin começa do topo: o conteúdo (pp-admin-content) é um único
   // container rolável reaproveitado entre as seções (só remonta ao trocar a
   // "Empresa em foco"), então sem isso a tela nova abria com o scroll onde a
@@ -5075,14 +4712,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const vendePorPeso = useMemo(() => lojaVendePorPeso(products), [products]);
   useEffect(() => { conteudoAdminRef.current?.scrollTo(0, 0); }, [ativo, relatorioSub]);
   // Painel Fiscal → abre a Configuração Fiscal já na aba certa; some ao sair da tela (menu volta ao padrão).
-  const [fiscalAba, setFiscalAba] = useState(null);
-  useEffect(() => { if (adminSection !== "config-fiscal") setFiscalAba(null); }, [adminSection]);
-  // Configurações: a aba "Atalhos do caixa" fica na mesma tela de "Geral"; sair dela volta ao padrão.
-  const [abaAtalhos, setAbaAtalhos] = useState(false);
-  if (abaAtalhos && adminSection !== "config") setAbaAtalhos(false);
-  // Atalho do assistente "Ativar nota fiscal": o que a tela de destino deve destacar ao abrir.
-  const [fiscalFoco, setFiscalFoco] = useState(null);
-  useEffect(() => { if (!["emissao-fiscal", "dados-fiscais-empresa"].includes(adminSection)) setFiscalFoco(null); }, [adminSection]);
+  const { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco } = useDestaquesDaSecao(adminSection);
   // Mesmo contexto fiscal que o caixa usa ao emitir (regras da loja + cadastros de NCM, CFOP, ICMS, PIS…). As telas
   // do módulo fiscal precisam dele para enxergar o que foi vinculado ao produto pela "Atualização em lote".
   const ctxFiscalAdmin = useMemo(() => fiscalVendaPdv?.ctx || { lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop, fiscalPis, fiscalCofins, fiscalIpi, fiscalCest },
@@ -5095,11 +4725,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
     user: currentUser,
     planoCtx,
   });
-  useEffect(() => {
-    const h = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); setCmdOpen((o) => !o); } };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, []);
+  useAtalhoDaPaleta(() => setCmdOpen((aberta) => !aberta));
   // Super admin precisa escolher "Empresa em foco" para gerenciar cadastros de uma empresa
   const precisaEmpresa = !lojaInfo;
   // Indicadores gerenciais nunca aceitam o escopo global nem registros sem
@@ -5538,13 +5164,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
   const programaAtivo = fidelidadeHabilitada(regra);
   const vpp = numeroFidelidade(regra?.valorPorPonto ?? valorPorPonto, 1);
-  // Valores DIGITADOS ao vivo (antes de salvar) — alimentam os textos-exemplo e a
-  // descrição de funcionamento, que atualizam a cada tecla para facilitar a leitura.
-  const vppLive = numeroFidelidade(valorPorPonto, 0);   // R$ para ganhar 1 ponto
-  const pprLive = numeroFidelidade(pontosPorReal, 0);   // pts que valem R$ 1,00
-  const regraLiveAtiva = vppLive > 0 && pprLive > 0;
-  const ptsEmCem = regraLiveAtiva ? Math.floor(100 / vppLive) : 0;
-  const creditoCem = regraLiveAtiva ? ptsEmCem / pprLive : 0;
+  const { vppLive, pprLive, regraLiveAtiva, ptsEmCem, creditoCem } = regraDigitadaAoVivo(valorPorPonto, pontosPorReal);
 
   // ── Métricas 100% reais ──
   const saldo = useMemo(() => { const m = {}; transacoes.forEach((t) => { if (t.clienteId != null) m[t.clienteId] = (m[t.clienteId] || 0) + t.pontos; }); return m; }, [transacoes]);
@@ -6810,13 +6430,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             {secao("ℹ️", "O essencial", "Os campos com * são os únicos obrigatórios.", <>
               <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
                 <div><label className={PP_LBL}>Nome do produto *</label><input autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
-                  {(() => {
-                    // A nota fiscal só aceita texto no padrão da SEFAZ (até 120 caracteres, sem emoji/aspas especiais): o sistema ajusta sozinho na emissão.
-                    const nf = descricaoProdutoFiscal(f.name);
-                    const nome = String(f.name || "").trim();
-                    if (!nome || nf === nome) return null;
-                    return <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="nome-na-nota">{nf ? <>Na nota fiscal sairá: <b className="text-[var(--pp-text)]">{nf}</b> (ajustado ao padrão da SEFAZ; o cardápio mantém o nome acima).</> : <span className="font-semibold text-[#C81E4A]">Este nome não tem texto válido para a nota fiscal: use letras ou números.</span>}</p>;
-                  })()}
+                  <NomeNaNotaFiscal nomeProduto={f.name} />
                 </div>
                 <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>

@@ -30,7 +30,6 @@ export default function PdvJanelasDaConta(props) {
     categories,
     clienteIdentificado,
     clientes,
-    clientesComPontos,
     comandaNovaVenda,
     comandasRegistradas,
     confirmarJuntada,
@@ -43,17 +42,11 @@ export default function PdvJanelasDaConta(props) {
     definirAjudaVisivel,
     definirItemParaExcluir,
     definirJanela,
-    demonstrativoAtual,
     despachoConta,
     edicaoBloqueada,
     empresasConvenio,
     fecharModal,
     fidelidadeLigada,
-    formasAtivas,
-    formasDoCaixa,
-    guardarParcelasEmAberto,
-    identificarCliente,
-    imprimirPreContaPorParte,
     incluirProduto,
     itemParaExcluir,
     itensDaConta,
@@ -61,30 +54,18 @@ export default function PdvJanelasDaConta(props) {
     lancarPesagemNaComanda,
     lojaInfo,
     mesas,
-    mesasDoPainel,
     mesasOcupadasNums,
     mesasParaJuntar,
     nomeOperadorTela,
     notify,
     numeroCaixaTela,
-    obsItens,
-    pagamentoParcialDisponivel,
-    pagamentosDaConta,
     pedidosDoHistorico,
     pedirAutorizacaoSupervisor,
-    pedirEstornoPagamento,
     pedirPesagemDoProduto,
-    pontosPorReal,
     prefixoDaLoja,
     products,
     salvarCliente,
-    setPagamentosPorConta,
-    taxaPct,
-    taxaRemovida,
     temProdutoPorPeso,
-    totalRecebido,
-    valorACobrar,
-    valorPorPonto,
     vincularClienteAoConvenio,
   } = props;
   return (
@@ -218,18 +199,7 @@ export default function PdvJanelasDaConta(props) {
       />
     )}
     {ajudaVisivel && (
-      <PdvAjuda
-        contexto={{
-          nomeLoja: lojaInfo?.nome,
-          formasPagamento: formasAtivas,
-          fidelidadeAtiva: fidelidadeLigada,
-          pontosPorReal,
-          valorPorPonto,
-          totalMesas: mesasDoPainel.length,
-          taxaServico: taxaPct,
-        }}
-        onFechar={() => definirAjudaVisivel(false)}
-      />
+      <JanelaAjuda {...props} />
     )}
     {janelaAtual === "convenio" && contaAtual && (
       <PdvVincularConvenio
@@ -243,56 +213,96 @@ export default function PdvJanelasDaConta(props) {
       />
     )}
     {janelaAtual === "identificar" && contaAtual && (
-      <ModalIdentificarCliente
-        clientes={clientesComPontos}
-        nomeInicial={contaAtual.cliente}
-        pontosPorReal={pontosPorReal}
-        salvando={acaoEmAndamento}
-        telefoneInicial={contaAtual.telefone}
-        onConfirmar={identificarCliente}
-        onFechar={fecharModal}
-      />
+      <JanelaIdentificarCliente {...props} />
     )}
     {janelaAtual === "dividir" && contaAtual && (
-      <PdvReceberDividido
-        mesa={contaAtual.mesa || "Balcão"}
-        operadorNome={nomeOperadorTela}
-        caixaNumero={numeroCaixaTela}
-        total={valorACobrar}
-        recebido={totalRecebido}
-        itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}
-        formasPagamento={formasDoCaixa}
-        pagamentos={pagamentosDaConta}
-        onLancarPagamento={(lancamento) => {
-          const { forma, valor } = lancamento;
-          const parcela = parcelaDaDivisao(lancamento, {
-            itens: itensDaConta,
-            abertos: demonstrativoAtual.abertos,
-            id: `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          });
-          setPagamentosPorConta((cur) => ({ ...cur, [contaAtual.key]: [...(cur[contaAtual.key] || []), parcela] }));
-          notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
-        }}
-        onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
-        onImprimirPreContaPorParte={imprimirPreContaPorParte}
-        onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
-        onDeixarParteEmAberto={pagamentoParcialDisponivel ? guardarParcelasEmAberto : () => { definirJanela(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); }}
-        onFechar={fecharModal}
-      />
+      <JanelaDividirConta {...props} />
     )}
     {janelaAtual === "observacoes" && contaAtual && (
-      <ModalObservacoes
-        mesa={contaAtual.mesa}
-        obsItens={obsItens}
-        valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaAtual))}
-        onSalvar={(texto) => {
-          salvarObsInterna(lojaInfo?.id, refObsConta(contaAtual), texto);
-          notify("success", "Observação interna salva.");
-          definirJanela(null);
-        }}
-        onFechar={fecharModal}
-      />
+      <JanelaObservacoes {...props} />
     )}
     </>
+  );
+}
+
+/** Central de Ajuda do PDV, com o contexto da loja que ela cita no texto. */
+function JanelaAjuda({ lojaInfo, formasAtivas, fidelidadeLigada, pontosPorReal, valorPorPonto, mesasDoPainel, taxaPct, definirAjudaVisivel }) {
+  const contexto = {
+    nomeLoja: lojaInfo?.nome,
+    formasPagamento: formasAtivas,
+    fidelidadeAtiva: fidelidadeLigada,
+    pontosPorReal,
+    valorPorPonto,
+    totalMesas: mesasDoPainel.length,
+    taxaServico: taxaPct,
+  };
+  return <PdvAjuda contexto={contexto} onFechar={() => definirAjudaVisivel(false)} />;
+}
+
+function JanelaIdentificarCliente({ clientesComPontos, contaAtual, pontosPorReal, acaoEmAndamento, identificarCliente, fecharModal }) {
+  return (
+    <ModalIdentificarCliente
+      clientes={clientesComPontos}
+      nomeInicial={contaAtual.cliente}
+      pontosPorReal={pontosPorReal}
+      salvando={acaoEmAndamento}
+      telefoneInicial={contaAtual.telefone}
+      onConfirmar={identificarCliente}
+      onFechar={fecharModal}
+    />
+  );
+}
+
+/** Identificador único de uma parcela lançada na tela de divisão (nunca vai ao banco com esse nome). */
+const novoIdDeParcela = () => `pg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+function JanelaDividirConta({
+  contaAtual, nomeOperadorTela, numeroCaixaTela, valorACobrar, totalRecebido, itensDaConta, demonstrativoAtual, taxaPct, taxaRemovida,
+  formasDoCaixa, pagamentosDaConta, setPagamentosPorConta, notify, pedirEstornoPagamento, imprimirPreContaPorParte,
+  pagamentoParcialDisponivel, guardarParcelasEmAberto, definirJanela, fecharModal,
+}) {
+  const lancarPagamento = (lancamento) => {
+    const { forma, valor } = lancamento;
+    const parcela = parcelaDaDivisao(lancamento, { itens: itensDaConta, abertos: demonstrativoAtual.abertos, id: novoIdDeParcela() });
+    setPagamentosPorConta((cur) => ({ ...cur, [contaAtual.key]: [...(cur[contaAtual.key] || []), parcela] }));
+    notify("success", `${forma} · ${formatCurrency(valor)} recebido.`);
+  };
+  const deixarParteEmAberto = pagamentoParcialDisponivel
+    ? guardarParcelasEmAberto
+    : () => { definirJanela(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); };
+  return (
+    <PdvReceberDividido
+      mesa={contaAtual.mesa || "Balcão"}
+      operadorNome={nomeOperadorTela}
+      caixaNumero={numeroCaixaTela}
+      total={valorACobrar}
+      recebido={totalRecebido}
+      itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}
+      formasPagamento={formasDoCaixa}
+      pagamentos={pagamentosDaConta}
+      onLancarPagamento={lancarPagamento}
+      onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
+      onImprimirPreContaPorParte={imprimirPreContaPorParte}
+      onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
+      onDeixarParteEmAberto={deixarParteEmAberto}
+      onFechar={fecharModal}
+    />
+  );
+}
+
+function JanelaObservacoes({ contaAtual, lojaInfo, obsItens, notify, definirJanela, fecharModal }) {
+  const salvarObservacao = (texto) => {
+    salvarObsInterna(lojaInfo?.id, refObsConta(contaAtual), texto);
+    notify("success", "Observação interna salva.");
+    definirJanela(null);
+  };
+  return (
+    <ModalObservacoes
+      mesa={contaAtual.mesa}
+      obsItens={obsItens}
+      valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaAtual))}
+      onSalvar={salvarObservacao}
+      onFechar={fecharModal}
+    />
   );
 }

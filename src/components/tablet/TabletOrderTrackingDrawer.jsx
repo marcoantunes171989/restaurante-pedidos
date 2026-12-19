@@ -150,6 +150,26 @@ function CartaoDaComanda({ grupo, aoCancelar }) {
   );
 }
 
+function PedidoCancelado({ pedido }) {
+  const identificacao = [rotuloNumeroPedido(pedido), rotuloComanda(pedido.command), pedido.createdAt].filter(Boolean).join(" • ");
+  return (
+    <div className="px-4 py-3">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">
+          {identificacao}
+        </span>
+        <SeloDeStatus status="cancelled" />
+      </div>
+      <ItensDoPedido itens={pedido.items} cancelado />
+      {pedido.cancelReason && (
+        <p className="mt-1.5 rounded-lg border border-[var(--client-error-border)] bg-[var(--client-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--client-error)]">
+          Justificativa: <span className="font-semibold">{pedido.cancelReason}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function PedidosCancelados({ pedidos }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)]">
@@ -159,20 +179,7 @@ function PedidosCancelados({ pedidos }) {
       </div>
       <div className="divide-y divide-[var(--client-error-border)]">
         {pedidos.map((pedido) => (
-          <div key={pedido.id} className="px-4 py-3">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">
-                {[rotuloNumeroPedido(pedido), rotuloComanda(pedido.command), pedido.createdAt].filter(Boolean).join(" • ")}
-              </span>
-              <SeloDeStatus status="cancelled" />
-            </div>
-            <ItensDoPedido itens={pedido.items} cancelado />
-            {pedido.cancelReason && (
-              <p className="mt-1.5 rounded-lg border border-[var(--client-error-border)] bg-[var(--client-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--client-error)]">
-                Justificativa: <span className="font-semibold">{pedido.cancelReason}</span>
-              </p>
-            )}
-          </div>
+          <PedidoCancelado key={pedido.id} pedido={pedido} />
         ))}
       </div>
     </div>
@@ -224,6 +231,25 @@ function RodapeDaConta({
   );
 }
 
+function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
+  return (
+    <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
+      <div>
+        <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
+        <p className="mt-0.5 text-xs text-[var(--client-text-muted)]">Acompanhe seus pedidos e o status de cada comanda</p>
+      </div>
+      <button
+        type="button"
+        onClick={aoFechar}
+        aria-label="Fechar"
+        className="shrink-0 rounded-full border border-[var(--client-border)] bg-[var(--client-background-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]"
+      >
+        <X aria-hidden="true" size={16} />
+      </button>
+    </div>
+  );
+}
+
 // Acompanhamento dos pedidos e conta da mesa (substitui o antigo modal
 // "verConta"). Regras mantidas: fechamento só após a entrega, reenvio ao
 // caixa, cancelamento só na fila/preparo.
@@ -250,20 +276,7 @@ export default function TabletOrderTrackingDrawer({
         className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[28px] border border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-floating)] sm:rounded-[28px]"
         style={{ width: "calc(100% - 24px)" }}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
-          <div>
-            <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
-            <p className="mt-0.5 text-xs text-[var(--client-text-muted)]">Acompanhe seus pedidos e o status de cada comanda</p>
-          </div>
-          <button
-            type="button"
-            onClick={onFechar}
-            aria-label="Fechar"
-            className="shrink-0 rounded-full border border-[var(--client-border)] bg-[var(--client-background-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]"
-          >
-            <X aria-hidden="true" size={16} />
-          </button>
-        </div>
+        <CabecalhoDoDrawer tableNumber={tableNumber} aoFechar={onFechar} />
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {semNada && <EstadoSemPedidos />}

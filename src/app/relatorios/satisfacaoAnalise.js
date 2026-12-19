@@ -98,10 +98,12 @@ export function comparativoComAnterior({ todasPesquisas, periodo, ini, fim, medi
   const [inicio, fimDoPeriodo] = intervaloPeriodo(periodo, ini, fim);
   if (!inicio || inicio.getTime() <= 0) return null;
   const duracao = fimDoPeriodo.getTime() - inicio.getTime();
-  const anteriores = todasPesquisas.filter((q) => {
-    if (!q.criadoEmISO) return false;
-    const d = new Date(q.criadoEmISO);
-    return d >= new Date(inicio.getTime() - duracao - 1) && d <= new Date(inicio.getTime() - 1);
+  const inicioAnterior = new Date(inicio.getTime() - duracao - 1);
+  const fimAnterior = new Date(inicio.getTime() - 1);
+  const anteriores = todasPesquisas.filter(({ criadoEmISO }) => {
+    if (!criadoEmISO) return false;
+    const respondidaEm = new Date(criadoEmISO);
+    return respondidaEm >= inicioAnterior && respondidaEm <= fimAnterior;
   });
   if (anteriores.length === 0) return null;
   const mediaAnterior = mediaOuNulo(anteriores.flatMap((q) => notasValidasDe(q.notas))) ?? 0;

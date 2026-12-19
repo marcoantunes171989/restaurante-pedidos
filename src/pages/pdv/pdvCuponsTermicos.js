@@ -365,21 +365,36 @@ function blocoFinanceiro(valores = {}) {
   return [sep(), linhaValor("Subtotal", moeda(subtotal)), ...ajustes, destaqueValor(labelTotal, total)].join("");
 }
 
+const quantidadeDoItemPago = (qtd, porPeso) => `${rotuloFracao(qtd)}${porPeso ? " kg" : "x"}`;
+
+const cabecalhoDoPagamentoHtml = (pagamento) => {
+  const quemEQuando = [pagamento.criadoEm ? horaFmt(pagamento.criadoEm) : "", pagamento.forma, pagamento.pagador].filter(Boolean).join(" · ");
+  return `<div class="row b"><span>${esc(quemEQuando)}</span><span>${moeda(pagamento.valor)}</span></div>`;
+};
+
+const itemPagoHtml = (item) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidadeDoItemPago(item.qtd, item.porPeso))} ${esc(item.nome)}</span><span>${moeda(item.valor)}</span></div>`;
+
+function itensDoPagamentoHtml(pagamento, semItem) {
+  const itens = (pagamento.itens || []).map(itemPagoHtml).join("");
+  if (itens) return itens;
+  return semItem ? `<div class="sm ind" data-ind="2">${esc(semItem)}</div>` : "";
+}
+
 /**
  * Um bloco por pagamento: hora, forma, quem pagou (ou que parte) e os produtos quitados.
  * `semItem` é o texto usado quando o pagamento não identifica produto.
  */
 function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
-  const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
-  return pagamentos.map((p) => `
-      <div class="row b"><span>${esc([p.criadoEm ? horaFmt(p.criadoEm) : "", p.forma, p.pagador].filter(Boolean).join(" · "))}</span><span>${moeda(p.valor)}</span></div>
-      ${(p.itens || []).map((i) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidade(i.qtd, i.porPeso))} ${esc(i.nome)}</span><span>${moeda(i.valor)}</span></div>`).join("") || (semItem ? `<div class="sm ind" data-ind="2">${esc(semItem)}</div>` : "")}
+  return pagamentos.map((pagamento) => `
+      ${cabecalhoDoPagamentoHtml(pagamento)}
+      ${itensDoPagamentoHtml(pagamento, semItem)}
     `).join("");
 }
 
 /** O detalhamento só compensa se algum pagamento informa produtos ou quem pagou. */
 function temDetalhePagamento(pagamentos = []) {
-  return pagamentos.some((p) => p.itens?.length || p.pagador);
+  const informaProdutosOuPagador = (pagamento) => Boolean(pagamento.itens?.length || pagamento.pagador);
+  return pagamentos.some(informaProdutosOuPagador);
 }
 
 /** Aplica os valores padrão só onde o contexto veio `undefined` (como as desestruturações com "= valor"). */
@@ -671,13 +686,12 @@ function blocoCliente(cliente, cpfCliente) {
 function demonstrativoPagoHtml(parcial, totalConta) {
   const { pagamentos = [], abertos = [], pagoSemItem = 0, totalPago = 0 } = parcial;
   const restante = Math.max(0, Math.round((totalConta - totalPago) * 100) / 100);
-  const quantidade = (q, porPeso) => (porPeso ? `${rotuloFracao(q)} kg` : `${rotuloFracao(q)}x`);
   return `
     <div class="row b big"><span>TOTAL DA CONTA</span><span>${moeda(totalConta)}</span></div>
     ${tituloSecao("JÁ PAGO", `-${moeda(totalPago)}`)}
     ${linhasPagamentosDetalhados(pagamentos, "Pagamento por valor")}
     ${tituloSecao("ITENS EM ABERTO")}
-    ${abertos.map((l) => `<div class="row"><span>${esc(quantidade(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
+    ${abertos.map((l) => `<div class="row"><span>${esc(quantidadeDoItemPago(l.qtdAberta, l.porPeso))} ${esc(l.nome)}</span><span>${moeda(l.valorAberto)}</span></div>`).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
     ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
     ${abertos.length ? '<div class="c sm">Itens pelo preço do cardápio.</div><div class="c sm">O valor em aberto inclui taxa e descontos.</div>' : ""}
     ${destaqueValor("VALOR EM ABERTO", restante)}

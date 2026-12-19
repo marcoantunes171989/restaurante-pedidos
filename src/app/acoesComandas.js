@@ -28,6 +28,12 @@ function rotuloDasFormas(detalhes) {
 //                     fetchPedidos, fetchProdutos, marcarPagoPedido, baixarEstoque, registrarPagamento, parcelasNoCaixa,
 //                     registrarMovimentoCaixa, lancarFidelidadeTransacao, formatCurrency, totalDoPedido,
 //                     taxaEntregaDoPedido, taxaEntregaDosPedidos, pontosDaVenda } }
+// Identifica o alvo da baixa: um pedido específico ou o conjunto de comandas (sem depender da ordem).
+function chaveDaBaixa(somenteId, comandas) {
+  if (somenteId != null) return `id:${somenteId}`;
+  return `cmd:${[...comandas].sort().join(",")}`;
+}
+
 export function criarBaixaDeComandas(ctx) {
   const { servicos } = ctx;
 
@@ -113,7 +119,7 @@ export function criarBaixaDeComandas(ctx) {
     // Trava de idempotência pela chave do alvo: uma 2ª chamada concorrente para o
     // MESMO pedido/comanda (clique duplo, re-render) é ignorada enquanto a 1ª não
     // termina, evitando baixa/estoque/financeiro em dobro.
-    const chave = somenteId != null ? `id:${somenteId}` : `cmd:${[...comandas].sort().join(",")}`;
+    const chave = chaveDaBaixa(somenteId, comandas);
     if (ctx.processandoBaixaRef().current.has(chave)) return ctx.notify("error", "Pagamento já está sendo processado.");
     const alvo = ctx.orders.filter((o) => ehAlvo(o) && naoEstaPaga(o));
     if (alvo.length === 0) return ctx.notify("error", "Nenhum pedido em aberto para essas comandas.");

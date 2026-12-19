@@ -19,6 +19,25 @@ import { minutosEntreISO } from "./tempoEContato.js";
 // ser previsível nos testes.
 
 const MS_POR_DIA = 864e5;
+const DIAS_PARA_RISCO = 15;
+const DIAS_PARA_INATIVO = 30;
+
+// Primeira, última e penúltima data de uma lista já ordenada (ou null quando não há).
+function extremosDasDatas(datasOrdenadas) {
+  const total = datasOrdenadas.length;
+  return {
+    primeira: datasOrdenadas[0] || null,
+    ultima: datasOrdenadas[total - 1] || null,
+    penultima: total >= 2 ? datasOrdenadas[total - 2] : null,
+  };
+}
+
+// 25 pontos até 7 dias sem comprar, caindo linearmente até 0 aos 60 dias.
+function pontosDeRecencia(diasSemComprar) {
+  if (diasSemComprar <= 7) return 25;
+  if (diasSemComprar >= 60) return 0;
+  return Math.round(25 * (1 - (diasSemComprar - 7) / 53));
+}
 const POR_PAGINA_CLIENTES = 10;
 
 // Chave de identificação: nome do cliente ou, na falta dele, o telefone.
@@ -71,9 +90,7 @@ function perfilDoCliente(historicoDoCliente, mapaProd, agora) {
     .map((o) => (o.createdAtISO ? new Date(o.createdAtISO) : null))
     .filter(Boolean)
     .sort((a, b) => a - b);
-  const primeira = datas[0] || null;
-  const ultima = datas[datas.length - 1] || null;
-  const penultima = datas.length >= 2 ? datas[datas.length - 2] : null;
+  const { primeira, ultima, penultima } = extremosDasDatas(datas);
   const faturamentoTotal = pagos.reduce((soma, o) => soma + totalComTaxa(o), 0);
 
   const contagem = { produto: {}, categoria: {}, hora: {}, forma: {}, mesa: {}, canal: {}, pares: {} };
@@ -166,8 +183,8 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
     if (estaNoPeriodo(c.primeira)) return "novo";
     if (c.diasSemComprar == null) return "semDados";
     if (c.totalPedidosVida >= 2 && c.penultima && estaNoPeriodo(c.ultima) && (c.ultima - c.penultima) / MS_POR_DIA > 30) return "recuperado";
-    if (c.diasSemComprar > 30) return "inativo";
-    if (c.diasSemComprar > 15) return "risco";
+    if (c.diasSemComprar > DIAS_PARA_INATIVO) return "inativo";
+    if (c.diasSemComprar > DIAS_PARA_RISCO) return "risco";
     return c.totalPedidosVida > 1 ? "recorrente" : "ativo";
   }
 
@@ -186,7 +203,7 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
   // Nota de 0 a 100: recência, frequência, ticket e valor pesam 25 cada.
   function pontuar(c) {
     if (!c.totalPedidosVida || c.diasSemComprar == null) return null;
-    const recencia = c.diasSemComprar <= 7 ? 25 : c.diasSemComprar >= 60 ? 0 : Math.round(25 * (1 - (c.diasSemComprar - 7) / 53));
+    const recencia = pontosDeRecencia(c.diasSemComprar);
     const frequencia = Math.min(25, c.totalPedidosVida * 5);
     const ticket = resumo.ticket > 0 ? Math.min(25, Math.round((c.ticketMedioVida / resumo.ticket) * 12.5)) : 0;
     const valor = maiorHistorico > 0 ? Math.min(25, Math.round((c.faturamentoTotal / maiorHistorico) * 25)) : 0;
