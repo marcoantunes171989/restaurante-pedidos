@@ -20,6 +20,7 @@
 //   node scripts/dev/comparar-css.mjs --filtro petroleo     só fixtures cujo seletor tem o texto
 //   node scripts/dev/comparar-css.mjs --json saida.json     grava o relatório completo
 //   node scripts/dev/comparar-css.mjs --variantes 6         mais combinações de classes sorteadas (padrão 3)
+//   node scripts/dev/comparar-css.mjs --sem-sorteio "^pp-welcome"   não sorteia essas classes (use ao REMOVER classes de propósito)
 //   node scripts/dev/comparar-css.mjs --autoteste           prova que o comparador enxerga diferença
 //
 // Limites (o relatório não os esconde): cobre o que o CSS declara, não a árvore
@@ -164,7 +165,8 @@ export function montarFixture(seletor, proximoIndice, sorteio = null) {
   }
 
   const html = desenhar(passos, 0);
-  return { html: `<div class="fx">${html}</div>`, elementos };
+  // Caixa fixa e isolada: a posição de um elemento não depende do que veio antes dele na página.
+  return { html: `<div class="fx" style="display:block;position:relative;contain:layout paint;width:600px;height:160px;overflow:hidden">${html}</div>`, elementos };
 }
 
 /** Todos os seletores (já separados por vírgula) de uma folha, fora de @keyframes. */
@@ -311,7 +313,7 @@ function diferencasDoElemento(a, b) {
 }
 
 /** Compara duas folhas já compiladas. Devolve o relatório. */
-export async function compararFolhas(cssAntigo, cssNovo, { filtro = "", variantes = 3, aoProgredir = () => {} } = {}) {
+export async function compararFolhas(cssAntigo, cssNovo, { filtro = "", variantes = 3, semSorteio = null, aoProgredir = () => {} } = {}) {
   const seletores = [...new Set([...seletoresDoCss(cssAntigo), ...seletoresDoCss(cssNovo)])]
     .filter((s) => !filtro || s.includes(filtro));
   const variaveis = [...new Set([...variaveisDoCss(cssAntigo), ...variaveisDoCss(cssNovo)])];
@@ -321,7 +323,9 @@ export async function compararFolhas(cssAntigo, cssNovo, { filtro = "", variante
   const todos = [];
   const ignorados = [];
   const partes = [];
-  const vocabulario = [...new Set([...vocabularioDeClasses(cssAntigo), ...vocabularioDeClasses(cssNovo)])].sort();
+  const vocabulario = [...new Set([...vocabularioDeClasses(cssAntigo), ...vocabularioDeClasses(cssNovo)])]
+    .filter((nome) => !semSorteio || !semSorteio.test(nome))
+    .sort();
   for (let variante = 0; variante <= variantes; variante++) {
     seletores.forEach((seletor, n) => {
       // Variante 0: só o que o seletor pede. As demais somam classes sorteadas
@@ -424,17 +428,18 @@ async function principal() {
   const args = process.argv.slice(2);
   const valor = (nome) => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
   const filtro = valor("--filtro") ?? "";
+  const semSorteio = valor("--sem-sorteio") ? new RegExp(valor("--sem-sorteio")) : null;
   const variantes = valor("--variantes") !== null ? Number(valor("--variantes")) : 3;
   const progresso = (nome) => process.stderr.write(`  passada: ${nome}\n`);
 
   if (args.includes("--autoteste")) {
     const base = await compilar(lerFolha("src/index.css"), resolve("src/index.css"));
     console.log("1) folha comparada com ela mesma: deve dar IGUAIS");
-    const igual = await compararFolhas(base, base, { filtro, variantes, aoProgredir: progresso });
+    const igual = await compararFolhas(base, base, { filtro, variantes, semSorteio, aoProgredir: progresso });
     console.log(`   diferenças: ${igual.diferencas.length}`);
     console.log("2) folha com uma regra a mais: deve ACUSAR diferença");
     const mutada = `${base}\n.btn-petroleo:not(:disabled){color:#f00 !important}\n.pp-fill-petroleo::before{content:"x";color:#0f0}\n`;
-    const diferente = await compararFolhas(base, mutada, { filtro, variantes, aoProgredir: progresso });
+    const diferente = await compararFolhas(base, mutada, { filtro, variantes, semSorteio, aoProgredir: progresso });
     console.log(`   diferenças: ${diferente.diferencas.length}`);
     const ok = igual.diferencas.length === 0 && diferente.diferencas.length > 0;
     console.log(ok ? "\nAUTOTESTE OK" : "\nAUTOTESTE FALHOU");
@@ -448,7 +453,7 @@ async function principal() {
     compilar(lerFolha(antigoOrigem), resolve("src/index.css")),
     compilar(lerFolha(novoOrigem), resolve("src/index.css")),
   ]);
-  const relatorio = await compararFolhas(cssAntigo, cssNovo, { filtro, variantes, aoProgredir: progresso });
+  const relatorio = await compararFolhas(cssAntigo, cssNovo, { filtro, variantes, semSorteio, aoProgredir: progresso });
   imprimir(relatorio);
   const saida = valor("--json");
   if (saida) writeFileSync(saida, JSON.stringify(relatorio, null, 2));
