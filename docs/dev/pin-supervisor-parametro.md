@@ -51,8 +51,16 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
    parcial de R$ 3,85 com `estornado_por`). Sangria e encerrar caixa com PIN também já foram vistos na tela.
 2. ~~Ver a ajuda do PDV~~ **FEITO em 20/12** (HML `514789b9`, conferida pelo F1; caminho do parâmetro corrigido para
    Configurações › Geral e Ctrl+E só pede senha se a empresa exigir).
+   **Simulação da térmica (20/12):** o cupom foi passado pelo caminho real (`htmlParaAcbrTexto`, 48 colunas, tags do
+   ACBrMonitor) e interpretado num papel simulado. Em 4 casos (sem supervisor com nome curto, de 35 letras e de 62
+   letras; e com supervisor) nenhuma linha passou de 48 colunas, não sobrou tag sem tratar e o nome saiu inteiro (nome
+   muito longo quebra por palavra, no cabeçalho e na assinatura). Virou teste automático:
+   `src/pages/pdv/pdvCuponsTermicos.fitaTermica48col.test.js`. A simulação **não prova a largura real da impressora**:
+   o código assume 48 colunas em fonte condensada (`LARGURA_PADRAO` em `acbrEscPos.js`); se a térmica sair com 42,
+   as linhas cheias quebram no papel (vale para todos os cupons) e a largura configurada precisa ser ajustada. O
+   ACBrMonitor também nunca foi testado em máquina real (aviso no próprio `acbrEscPos.js`).
    **Resta:** imprimir a **fita em papel 80 mm real** (térmica + QZ Tray, no computador com a impressora) e conferir a
-   linha "Fechado por: nome". Já foi conferida a **prévia em PDF de 80 mm** (20/12, gerada com Edge a partir de
+   linha "Fechado por: nome" e a largura (48 ou 42 colunas). Já foi conferida a **prévia em PDF de 80 mm** (20/12, gerada com Edge a partir de
    `montarHtmlRelatorioFechamento`): "Fechado por: nome" no cabeçalho e na assinatura, sem linha "Supervisor", nome longo
    ("Maria Aparecida dos Santos Oliveira") cabe numa linha; com supervisor sai "Supervisor: nome". A prévia **não prova** a
    quebra de texto da térmica real (fonte e largura em caracteres dependem do modelo e do QZ Tray). Se o nome vier cortado
