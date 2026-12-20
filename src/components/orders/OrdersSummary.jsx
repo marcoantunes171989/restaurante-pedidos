@@ -1,5 +1,5 @@
 import { Bell, Clock, CheckCircle2 } from "lucide-react";
-import OperationalMetricCard from "../OperationalMetricCard";
+import OperationalMetricCard from "../OperationalMetricCard.jsx";
 
 // Os três contadores do fluxo de pedidos, com as variantes semânticas da
 // Central Operacional (info = recebido, warning = em preparo, success =

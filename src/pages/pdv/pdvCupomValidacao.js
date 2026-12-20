@@ -2,7 +2,7 @@
 // (sem banco) e tradução do motivo de recusa devolvido pelo banco (cupom_validar,
 // migrations 075/076) em um status fixo que a tela reconhece. A palavra final é do banco.
 
-import { formatCurrency } from "./pdvHelpers";
+import { formatCurrency } from "./pdvHelpers.js";
 
 const mensagemDeCupom = (tom, texto) => ({ tom, texto });
 

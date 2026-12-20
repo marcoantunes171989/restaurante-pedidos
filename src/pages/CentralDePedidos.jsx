@@ -1,13 +1,13 @@
 import { cloneElement, useState } from "react";
-import OperationalBottomNav from "../components/OperationalBottomNav";
+import OperationalBottomNav from "../components/OperationalBottomNav.jsx";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { usePedidoDestacado } from "../lib/usePedidoDestacado";
 import OrderCard from "../components/orders/OrderCard";
 import OrdersBusca from "../components/orders/OrdersBusca";
-import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersKanban from "../components/orders/OrdersKanban";
-import OrdersList from "../components/orders/OrdersList";
+import OrdersHeader from "../components/orders/OrdersHeader.jsx";
+import OrdersKanban from "../components/orders/OrdersKanban.jsx";
+import OrdersList from "../components/orders/OrdersList.jsx";
 import OrdersSummary from "../components/orders/OrdersSummary";
 import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";

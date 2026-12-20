@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { Botao, Wordmark } from "../ui";
-import { goTo } from "../utils";
-import { NAV, NOME_SISTEMA } from "../content";
-import { linkWhatsappConsultor } from "../../config/contato";
+import { Botao, Wordmark } from "../ui.jsx";
+import { goTo } from "../utils.js";
+import { NAV, NOME_SISTEMA } from "../content.js";
+import { linkWhatsappConsultor } from "../../config/contato.js";
 
 const MENSAGEM_ESPECIALISTA = `Olá! Gostaria de falar com um especialista sobre o ${NOME_SISTEMA}.`;
 

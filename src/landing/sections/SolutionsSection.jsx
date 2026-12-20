@@ -1,5 +1,5 @@
 import { ShoppingCart, ClipboardList, Users, BarChart3, Package, Settings } from "lucide-react";
-import { SOLUCOES } from "../content";
+import { SOLUCOES } from "../content.js";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
 
 const ICONES = {

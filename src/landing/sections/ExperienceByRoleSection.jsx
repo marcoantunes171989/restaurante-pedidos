@@ -1,6 +1,6 @@
 import { BadgeDollarSign, ChartNoAxesCombined, ChefHat, Tablet, UserRound } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
-import { EXPERIENCIA_POR_PERFIL } from "../content";
+import { EXPERIENCIA_POR_PERFIL } from "../content.js";
 
 const ICONES_DOS_PERFIS = {
   userRound: UserRound,

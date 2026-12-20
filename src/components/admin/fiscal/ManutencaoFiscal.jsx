@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { aplicarAlteracoes, celulasDaNota } from "../../../lib/fiscal/manutencaoCampos";
-import { montarXmlNFe } from "../../../lib/fiscal/nfeXml";
+import { aplicarAlteracoes, celulasDaNota } from "../../../lib/fiscal/manutencaoCampos.js";
+import { montarXmlNFe } from "../../../lib/fiscal/nfeXml.js";
 import { buscarHistoricoDocumento } from "../../../lib/fiscal/notasFiscais";
-import { xmlIndentado } from "../../../lib/fiscal/xmlNota";
+import { xmlIndentado } from "../../../lib/fiscal/xmlNota.js";
 import { AbaDeCampos } from "./manutencao/CamposDaNota";
 import { AbaDoLog, AbaDoXml, EscolhaDeAba, RodapeDaManutencao, ResultadoDaGravacao } from "./manutencao/AbasEGravacao";
 import {

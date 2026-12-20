@@ -1,6 +1,6 @@
 import { LayoutDashboard, MonitorSmartphone, QrCode, Tablet } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
-import { VISAO_OPERACAO } from "../content";
+import { VISAO_OPERACAO } from "../content.js";
 
 const ICONES_DOS_CONTEXTOS = {
   layoutDashboard: LayoutDashboard,

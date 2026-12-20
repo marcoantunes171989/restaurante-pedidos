@@ -1,25 +1,25 @@
 import { MessageCircle } from "lucide-react";
-import { NOME_SISTEMA } from "./content";
+import { NOME_SISTEMA } from "./content.js";
 import { useLandingAnalytics } from "./useLandingAnalytics";
-import { linkWhatsappConsultor } from "../config/contato";
+import { linkWhatsappConsultor } from "../config/contato.js";
 import PopupNovidades from "./components/PopupNovidades";
 
-import LandingHeader from "./sections/LandingHeader";
-import HeroSection from "./sections/HeroSection";
-import SolutionsSection from "./sections/SolutionsSection";
+import LandingHeader from "./sections/LandingHeader.jsx";
+import HeroSection from "./sections/HeroSection.jsx";
+import SolutionsSection from "./sections/SolutionsSection.jsx";
 import FiscalSection from "./sections/FiscalSection";
-import OperationOverviewSection from "./sections/OperationOverviewSection";
+import OperationOverviewSection from "./sections/OperationOverviewSection.jsx";
 import ProductFlowSection from "./sections/ProductFlowSection";
 import BenefitsSection from "./sections/BenefitsSection";
-import ExperienceByRoleSection from "./sections/ExperienceByRoleSection";
+import ExperienceByRoleSection from "./sections/ExperienceByRoleSection.jsx";
 import CapabilitiesSection from "./sections/CapabilitiesSection";
-import DevicesSection from "./sections/DevicesSection";
-import SegmentsSection from "./sections/SegmentsSection";
+import DevicesSection from "./sections/DevicesSection.jsx";
+import SegmentsSection from "./sections/SegmentsSection.jsx";
 import GettingStartedSection from "./sections/GettingStartedSection";
-import PlanosSection from "./sections/PlanosSection";
-import FAQSection from "./sections/FAQSection";
-import FinalCTA from "./sections/FinalCTA";
-import LandingFooter from "./sections/LandingFooter";
+import PlanosSection from "./sections/PlanosSection.jsx";
+import FAQSection from "./sections/FAQSection.jsx";
+import FinalCTA from "./sections/FinalCTA.jsx";
+import LandingFooter from "./sections/LandingFooter.jsx";
 
 // Ordem das seções, de cima para baixo (lista fixa, sem propriedades).
 const SECOES = [

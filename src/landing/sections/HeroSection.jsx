@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { HERO, NOME_SISTEMA } from "../content";
 import { Botao, Picture, Reveal } from "../ui";
-import { goTo } from "../utils";
-import { linkWhatsappConsultor } from "../../config/contato";
+import { goTo } from "../utils.js";
+import { linkWhatsappConsultor } from "../../config/contato.js";
 
 const ICONES_DOS_BENEFICIOS = { barChart: BarChart3, wallet: Wallet };
 

@@ -1,5 +1,5 @@
 import { Hourglass, Receipt, Wallet, CalendarCheck } from "lucide-react";
-import OperationalMetricCard from "../OperationalMetricCard";
+import OperationalMetricCard from "../OperationalMetricCard.jsx";
 
 // Os quatro indicadores do Caixa: aguardando = warning (âmbar), contas em
 // aberto = info (azul) e valores = financial (azul petróleo), como na Central

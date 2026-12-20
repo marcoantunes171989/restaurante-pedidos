@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, CreditCard, User, Wine } from "lucide-react";
 import { rotuloComandaOuContato, rotuloMesa } from "../../lib/numeroPedido";
-import OrderActionButton from "./OrderActionButton";
+import OrderActionButton from "./OrderActionButton.jsx";
 import OrderActionsMenu from "./OrderActionsMenu";
 import OrderOriginBadge from "./OrderOriginBadge";
 import OrderStatusBadge from "./OrderStatusBadge";

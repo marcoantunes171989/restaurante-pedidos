@@ -1,7 +1,7 @@
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 import { Printer } from "lucide-react";
 
-import PdvNotaFiscalCampos from "./PdvNotaFiscalCampos";
+import PdvNotaFiscalCampos from "./PdvNotaFiscalCampos.jsx";
 import { formatCurrency } from "./pdvHelpers";
 
 const LINHA = "flex justify-between";

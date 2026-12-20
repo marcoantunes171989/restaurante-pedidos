@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { createPortal } from "react-dom";
-import { useBodyScrollLock } from "../../lib/useBodyScrollLock";
-import { useFocusTrap } from "../../lib/useFocusTrap";
+import { useBodyScrollLock } from "../../lib/useBodyScrollLock.js";
+import { useFocusTrap } from "../../lib/useFocusTrap.js";
 import { POPUP_NOVIDADES } from "../content";
 import { useAberturaUnica, useFocoEEsc } from "./popup/comportamentoAnuncio";
 import { CamadasDoAnuncio, NovidadesEmBreve, RodapeDoAnuncio, TopoDoAnuncio } from "./popup/PartesDoAnuncio";

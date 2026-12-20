@@ -1,7 +1,7 @@
 import { useState } from "react";
-import OrdersEmptyState from "./OrdersEmptyState";
-import OrdersKanbanColumn from "./OrdersKanbanColumn";
-import { STATUS_ACCENT } from "./orderStatusColors";
+import OrdersEmptyState from "./OrdersEmptyState.jsx";
+import OrdersKanbanColumn from "./OrdersKanbanColumn.jsx";
+import { STATUS_ACCENT } from "./orderStatusColors.js";
 
 // Cozinha e Bar passam `colunasConfig` com a própria redação de título e de coluna vazia.
 const definirColuna = (key, dataKey, titulo, vazio) => ({ key, dataKey, titulo, vazio });

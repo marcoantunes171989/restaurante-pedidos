@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { atalhoDePeriodo, baixarBytes, baixarLote, buscarXmls, intervaloDoPeriodo, montarZip, nomeDoZip, OPCOES_CANCELADAS, aplicarCanceladas } from "../../../lib/fiscal/xmlExportacao";
-import { baixarXml, nomeArquivoXml } from "../../../lib/fiscal/xmlNota";
-import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
+import { baixarXml, nomeArquivoXml } from "../../../lib/fiscal/xmlNota.js";
+import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv.js";
 import { enviarXmlPorEmail, compartilharXmlsPorWhatsApp } from "../../../lib/fiscal/xmlEnvio";
-import XmlDaNota from "./XmlDaNota";
+import XmlDaNota from "./XmlDaNota.jsx";
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
 
 /*

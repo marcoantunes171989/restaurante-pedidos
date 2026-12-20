@@ -1,7 +1,7 @@
 import { Bell, CalendarCheck, CheckCircle2, ChevronRight, Clock, Hourglass, Receipt, TrendingUp, Utensils, Wallet } from "lucide-react";
 import OperationalBottomNav from "../components/OperationalBottomNav";
 import OperationalHeader from "../components/OperationalHeader";
-import OperationalMetricCard from "../components/OperationalMetricCard";
+import OperationalMetricCard from "../components/OperationalMetricCard.jsx";
 
 // Formato esperado dos indicadores e valor de reserva caso a tela não receba
 // nada: a tela real recebe `kpis` por props, vindos da API (OperacaoMobileView

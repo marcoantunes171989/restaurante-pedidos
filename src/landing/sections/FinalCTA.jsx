@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { CTA_FINAL, NOME_SISTEMA } from "../content";
 import { Botao, Reveal } from "../ui";
-import { LeadForm } from "../components/LeadForm";
-import { linkWhatsappConsultor } from "../../config/contato";
+import { LeadForm } from "../components/LeadForm.jsx";
+import { linkWhatsappConsultor } from "../../config/contato.js";
 
 // Mancha laranja desfocada no canto, só enfeite.
 function BrilhoDeFundo() {

@@ -1,4 +1,4 @@
-import { CATEGORIA_ACCENT } from "./accountStatusColors";
+import { CATEGORIA_ACCENT } from "./accountStatusColors.js";
 
 // Filtros do Caixa. O selecionado é petróleo com texto branco; o ponto
 // colorido é só uma pista extra, e o rótulo continua obrigatório.

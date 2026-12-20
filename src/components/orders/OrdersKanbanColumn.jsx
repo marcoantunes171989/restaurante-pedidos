@@ -1,5 +1,5 @@
-import OrdersEmptyState from "./OrdersEmptyState";
-import { STATUS_ACCENT } from "./orderStatusColors";
+import OrdersEmptyState from "./OrdersEmptyState.jsx";
+import { STATUS_ACCENT } from "./orderStatusColors.js";
 
 // Coluna do Kanban (tema claro), usada em desktop/tablet (>= 768px; ver
 // OrdersKanban.jsx). O cabeçalho fica fixo na coluna enquanto a lista rola por

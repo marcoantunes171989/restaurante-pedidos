@@ -9,7 +9,7 @@
 // Não usa mais capturas de tela nem ilustrações do PDV antigo.
 
 // Módulos do PDV
-import { formatCurrency } from "./pdvHelpers";
+import { formatCurrency } from "./pdvHelpers.js";
 
 // Blocos da Central de Ajuda, no formato { tipo, ...campos } que o modal e o PDF leem.
 const construtor = (tipo, ...campos) => (...valores) => ({ tipo, ...Object.fromEntries(campos.map((campo, i) => [campo, valores[i]])) });

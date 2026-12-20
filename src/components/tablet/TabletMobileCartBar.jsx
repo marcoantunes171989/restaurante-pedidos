@@ -1,5 +1,5 @@
 import { ShoppingCart, ChevronRight } from "lucide-react";
-import { formatCurrency } from "../../App";
+import { formatCurrency } from "../../App.jsx";
 
 // Barra fixa inferior do carrinho, só em tablet em retrato e celular (desktop e
 // tablet em paisagem já têm o painel permanente: ver TabletCartPanel). Some por

@@ -13,10 +13,10 @@ import {
   removerEsteDispositivo,
   sincronizarLojaDoAparelho,
   swEstaAtivo,
-} from "../lib/notificacoes";
+} from "../lib/notificacoes.js";
 import { dispararPromptInstalacao, ouvirPromptInstalacao, temPromptInstalacao } from "../lib/pwaInstallBridge";
 import { enviarNotificacaoTeste, fetchPushSubscriptionAtual } from "../lib/supabase";
-import { useBodyScrollLock } from "../lib/useBodyScrollLock";
+import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
 import {

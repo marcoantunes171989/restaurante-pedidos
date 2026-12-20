@@ -1,8 +1,8 @@
 import { MessageCircle, Share2, Mail } from "lucide-react";
-import { Wordmark } from "../ui";
-import { goTo } from "../utils";
-import { FOOTER, NOME_SISTEMA } from "../content";
-import { linkWhatsappConsultor } from "../../config/contato";
+import { Wordmark } from "../ui.jsx";
+import { goTo } from "../utils.js";
+import { FOOTER, NOME_SISTEMA } from "../content.js";
+import { linkWhatsappConsultor } from "../../config/contato.js";
 
 const CLASSE_LINK = "text-sm text-white/55 transition hover:text-white";
 

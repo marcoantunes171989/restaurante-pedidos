@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ChevronDown, MessageCircle } from "lucide-react";
-import { Botao, Reveal, SectionHeading } from "../ui";
-import { FAQ, NOME_SISTEMA } from "../content";
-import { linkWhatsappConsultor } from "../../config/contato";
+import { Botao, Reveal, SectionHeading } from "../ui.jsx";
+import { FAQ, NOME_SISTEMA } from "../content.js";
+import { linkWhatsappConsultor } from "../../config/contato.js";
 
 const BOTAO_DA_PERGUNTA =
   "flex w-full items-center justify-between gap-5 py-5 text-left text-base font-bold text-[#012E46]";

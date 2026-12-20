@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { X, Receipt, RefreshCcw, Ban, Check, Star } from "lucide-react";
-import { formatCurrency, statusMap, STATUS_TABLET_LABEL } from "../../App";
-import { useFocusTrap } from "../../lib/useFocusTrap";
+import { formatCurrency, statusMap, STATUS_TABLET_LABEL } from "../../App.jsx";
+import { useFocusTrap } from "../../lib/useFocusTrap.js";
 import { rotuloNumeroPedido, rotuloComanda } from "../../lib/numeroPedido";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
 

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { planosPedidoPrime } from "../../config/pricing";
-import { linkWhatsappConsultor } from "../../config/contato";
-import { IcoPhone, IcoBars, IcoHandshake } from "../../components/upgrade/UpgradeModais";
+import { planosPedidoPrime } from "../../config/pricing.js";
+import { linkWhatsappConsultor } from "../../config/contato.js";
+import { IcoPhone, IcoBars, IcoHandshake } from "../../components/upgrade/UpgradeModais.jsx";
 import { Botao, Reveal, SectionHeading } from "../ui";
 
 const ICONES = { phone: IcoPhone, bars: IcoBars, handshake: IcoHandshake };

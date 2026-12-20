@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
 import ManutencaoFiscal from "./ManutencaoFiscal";
-import XmlDaNota from "./XmlDaNota";
+import XmlDaNota from "./XmlDaNota.jsx";
 import ChaveAcessoNota from "./ChaveAcessoNota";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import {

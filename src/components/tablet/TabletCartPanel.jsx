@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Loader2, QrCode, Star } from "lucide-react";
-import { useFocusTrap } from "../../lib/useFocusTrap";
+import { useFocusTrap } from "../../lib/useFocusTrap.js";
 import { FaixaDoAndamento, LinhaDoTempoDoPreparo } from "./carrinho/AndamentoDoPreparo";
 import { CLASSE_ACAO_PRINCIPAL } from "./carrinho/estiloCarrinho";
 import { IdentificacaoDoPedido, TopoDoCarrinho } from "./carrinho/IdentificacaoDoPedido";

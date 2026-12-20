@@ -86,7 +86,7 @@ import {
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
   fetchVinculosDoCliente, removerVinculoCliente, criarVinculoCliente,
   supabase,
-} from "./lib/supabase";
+} from "./lib/supabase.js";
 import { usandoSupabaseAuth } from "./lib/authMode";
 import { fecharContaNoServidor, mensagemDeRecusaDoCaixa, taxaDaMesa, taxaEntregaDoPedido, taxaEntregaDosPedidos, totalDoPedido, valorDaTaxa } from "./lib/parametrosCaixa";
 import { parcelasNoCaixa } from "./lib/caixaResumo";
@@ -94,13 +94,13 @@ import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/ponto
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
 import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, transacaoDoBanco } from "./lib/fidelidade";
-import { abrirOperacaoMobile } from "./lib/operacaoMobileNav";
+import { abrirOperacaoMobile } from "./lib/operacaoMobileNav.js";
 import { numeroFidelidade, fidelidadeHabilitada } from "./lib/fidelidade";
 import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
 import {
   podeMontarPainelCozinha,
   persistirLojaContextoSePronto,
-} from "./lib/lojaContextoStorage";
+} from "./lib/lojaContextoStorage.js";
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
@@ -149,7 +149,7 @@ import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
-import LoginPage from "./login/LoginPage";
+import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";

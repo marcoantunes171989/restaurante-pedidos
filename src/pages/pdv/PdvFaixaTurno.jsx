@@ -1,5 +1,5 @@
 // Bibliotecas, hooks e componentes compartilhados
-import { forcarAtualizacaoApp } from "../../lib/versaoApp";
+import { forcarAtualizacaoApp } from "../../lib/versaoApp.js";
 
 // Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";

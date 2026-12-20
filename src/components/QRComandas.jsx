@@ -9,7 +9,7 @@ import {
   IconBusca, IconImpressora, IconQr, IconComanda, IconCheck, IconLixeira,
   IconChevronDown, IconMesas, IconRecibo, IconCardapio,
 } from "./PrimeIcons";
-import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "./Prime";
+import { CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "./Prime.jsx";
 
 // ═══════════════════════════════════════════════════════════
 //  Códigos e QR

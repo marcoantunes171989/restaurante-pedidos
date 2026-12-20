@@ -16,8 +16,8 @@ import {
   tocarSomAlerta,
 } from "../lib/notificacoes";
 import { solicitarNavegacaoInterna } from "../lib/historicoNavegacao";
-import { useAnchoredPosition } from "../lib/useAnchoredPosition";
-import { useBodyScrollLock } from "../lib/useBodyScrollLock";
+import { useAnchoredPosition } from "../lib/useAnchoredPosition.js";
+import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
 import { useOutsideClick } from "../lib/useOutsideClick";
 import { ERRO_AO_CARREGAR, TEMPO_DO_AVISO_MS } from "./notificacoes/apresentacaoSino";
 import { AvisoFlutuante, BotaoSino, PainelNotificacoes } from "./notificacoes/PecasSino";

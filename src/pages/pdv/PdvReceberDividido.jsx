@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { rotuloFracao } from "../../lib/contaParcial";
+import { rotuloFracao } from "../../lib/contaParcial.js";
 import {
   cotaParaBaixo,
   partesIguaisDaConta,
