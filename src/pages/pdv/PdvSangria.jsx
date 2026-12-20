@@ -20,6 +20,7 @@ const MOTIVOS = [
 const VALORES_RAPIDOS = [100, 200, 500];
 
 export default function PdvSangria({
+  exigePin = true, // parâmetro "Exigir PIN de supervisor" (migration 357)
   caixaNumero = "",
   operadorNome = "",
   dinheiroNaGaveta = 0,
@@ -176,7 +177,7 @@ export default function PdvSangria({
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5">
           <Lock size={16} className="mt-0.5 shrink-0 text-[#8A5200]" aria-hidden="true" />
           <p className="text-xs font-semibold text-[#8A5200]">
-            Não é possível retirar mais do que há na gaveta. Sangria pede a <b>senha do supervisor</b> e imprime o comprovante em 2 vias para assinatura.
+            Não é possível retirar mais do que há na gaveta. Sangria {exigePin ? <>pede a <b>senha do supervisor</b> e </> : ""}imprime o comprovante em 2 vias para assinatura.
           </p>
         </div>
 

@@ -1974,6 +1974,7 @@ export default function CashierPdv({
           {haContaAberta ? (
             <>
               <PdvVendaCentro
+                exigePin={pinSupervisorExigido}
                 agora={agora}
                 conta={contaAtual}
                 despacho={despachoConta.despachos}
@@ -2276,6 +2277,7 @@ export default function CashierPdv({
       />
       {ajusteAberto === "desconto" && (
         <PdvDesconto
+          exigePin={pinSupervisorExigido}
           acrescimo={acrescimoDaConta}
           cupom={cupomDaConta}
           descontoAtual={descontoDaConta}
@@ -2295,6 +2297,7 @@ export default function CashierPdv({
       )}
       {ajusteAberto === "acrescimo" && (
         <PdvAcrescimo
+          exigePin={pinSupervisorExigido}
           acrescimoAtual={acrescimoDaConta}
           cupom={cupomDaConta}
           descontoManual={descontoDaConta}
@@ -2329,6 +2332,7 @@ export default function CashierPdv({
       )}
       {sangriaModal && (
         <PdvSangria
+          exigePin={pinSupervisorExigido}
           caixaNumero={numeroCaixaTela}
           dinheiroNaGaveta={resumoCaixaSangria.esperadoEmDinheiro}
           fundoCaixa={caixaAberto?.valorAbertura || 0}

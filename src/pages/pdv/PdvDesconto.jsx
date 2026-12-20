@@ -33,6 +33,7 @@ function textoLimiteComAte(limite) {
 const PERCENTUAIS_RAPIDOS = [5, 10, 15, 20];
 
 export default function PdvDesconto({
+  exigePin = true, // parâmetro "Exigir PIN de supervisor" (migration 357)
   mesa = "",
   pedidoRef = "",
   subtotal = 0,
@@ -180,7 +181,7 @@ export default function PdvDesconto({
 
         <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#8A5200]">
           <Lock size={12} className="shrink-0" aria-hidden="true" />
-          <span>Seu limite: <b>{textoLimiteComAte(limite)}</b>. Acima disso, pede a senha do supervisor.</span>
+          <span>Seu limite: <b>{textoLimiteComAte(limite)}</b>. {exigePin ? "Acima disso, pede a senha do supervisor." : "Acima disso, fica registrado no seu nome."}</span>
         </p>
 
         {passouLimite && typeof onPedirAutorizacaoSupervisor === "function" && (

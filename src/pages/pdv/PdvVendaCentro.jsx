@@ -202,6 +202,7 @@ function listaDeDespachos(despacho) {
 }
 
 export default function PdvVendaCentro({
+  exigePin = true, // parâmetro "Exigir PIN de supervisor" (migration 357)
   conta,
   pedidos = [],
   agora,
@@ -401,7 +402,7 @@ export default function PdvVendaCentro({
 
       <div className="hidden shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5 md:block">
         <p className="truncate text-[10px] text-[var(--pp-text-muted)]">
-          ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item (pede senha do supervisor)
+          ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item{exigePin ? " (pede senha do supervisor)" : ""}
         </p>
       </div>
     </section>

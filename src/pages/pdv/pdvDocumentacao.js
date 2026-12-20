@@ -139,7 +139,7 @@ const secaoConta = ({ taxaServico }) => ({
     lista("Na conta", [
       "Adicionar item: o campo no alto procura por código, nome ou leitor de código de barras. Qtd define a quantidade.",
       "Alterar quantidade: os botões − e + de cada item.",
-      "Remover item: a lixeira do item. Del cancela o item selecionado e pede a senha do supervisor.",
+      "Remover item: a lixeira do item. Del cancela o item selecionado (com a senha do supervisor, se a empresa exigir).",
       "Trocar: muda o cliente da conta.",
       "Pesar o prato (Ctrl+B): lança o peso da balança, para comida por quilo.",
     ]),
@@ -329,20 +329,20 @@ const secaoImpressao = () => ({
 const secaoCancelamentos = () => ({
   id: "cancelamentos",
   titulo: "Cancelar conta, item e nota",
-  resumo: "O que pede o PIN do supervisor.",
+  resumo: "Quando pede o PIN do supervisor (só se a empresa exigir).",
   blocos: [
     passos("Cancelar uma conta", [
       "Na conta, toque em Cancelar conta.",
       "Escolha o motivo: Desistência do cliente, Erro no lançamento, Comanda aberta por engano, Teste ou Outro.",
-      "Toque em Continuar — PIN do supervisor e peça para o supervisor digitar o PIN.",
+      "Toque em Continuar. Se a empresa exige o PIN do supervisor, peça para ele digitar o PIN.",
       "Todos os itens saem da venda e o cancelamento fica registrado.",
     ]),
     listaSemTitulo([
-      "Cancelar item (Del): pede a senha do supervisor.",
-      "Cancelar NFC-e (Ctrl+K → 41): só notas dentro do prazo legal (até 30 minutos). Pede o PIN do supervisor.",
+      "Cancelar item (Del): pede a senha do supervisor, se a empresa exigir.",
+      "Cancelar NFC-e (Ctrl+K → 41): só notas dentro do prazo legal (até 30 minutos). Pede o PIN do supervisor, se a empresa exigir.",
       "Notas emitidas, XMLs fiscais e cancelamento de NF-e (40, 42 e 43) são só para o administrador.",
     ]),
-    aviso("O PIN é do supervisor", "Quem opera o caixa não deve conhecer o PIN. O supervisor digita na hora."),
+    aviso("O PIN é do supervisor", "Quando a empresa exige o PIN (Configurações › Financeiro), quem opera o caixa não deve conhecê-lo. O supervisor digita na hora."),
   ],
 });
 
@@ -383,7 +383,7 @@ const secaoAtalhos = () => ({
       ["F11", "Sangria / suprimento (caixa aberto)"],
       ["F12", "Abrir ou fechar o caixa"],
       ["Esc", "Voltar, ou fechar a janela aberta"],
-      ["Del", "Cancelar item (com senha)"],
+      ["Del", "Cancelar item (com senha, se exigida)"],
       ["Ctrl+K ou *", "Lista de funções"],
       ["Ctrl+B", "Pesar o prato"],
       ["Ctrl+T", "Liga ou desliga a taxa de serviço"],

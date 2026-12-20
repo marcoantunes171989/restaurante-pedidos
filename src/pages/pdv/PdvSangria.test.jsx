@@ -25,6 +25,14 @@ const digitarValor = async (valor) => {
 };
 
 describe("PdvSangria (F11)", () => {
+  it("o aviso só fala em senha do supervisor quando a loja exige o PIN (parâmetro 357)", async () => {
+    await montar();
+    expect(el.textContent).toContain("senha do supervisor");
+    act(() => root.unmount()); el.remove();
+    await montar({ exigePin: false });
+    expect(el.textContent).not.toContain("senha do supervisor");
+    expect(el.textContent).toContain("comprovante em 2 vias");
+  });
   it("mostra o dinheiro na gaveta e as sangrias de hoje", async () => {
     await montar();
     expect(el.textContent).toMatch(/R\$\s*1\.045,50/);
