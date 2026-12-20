@@ -119,13 +119,11 @@ function CampoDeBusca({ capturando, termo, campoRef, aoDigitar, aoTeclar }) {
   );
 }
 
-/**
- * Paleta de funções do PDV, com todas as funções e o código de 2 dígitos de cada uma. O operador
- * clica, navega com setas e Enter, ou digita o código (ex.: 11) ou parte do nome; o código
- * completo executa a função sozinho e Esc fecha.
- * `atalho` e `onAtalhoChange` tratam da tecla única que abre a paleta (somada a *, F12 e Ctrl+K,
- * que sempre valem): "Trocar" liga a captura e grava a próxima tecla permitida.
- */
+// Paleta de funções do PDV, com todas as funções e o código de 2 dígitos de cada uma. O operador
+// clica, navega com setas e Enter, ou digita o código (ex.: 11) ou parte do nome; o código
+// completo executa a função sozinho e Esc fecha.
+// `atalho` e `onAtalhoChange` tratam da tecla única que abre a paleta (somada a *, F12 e Ctrl+K,
+// que sempre valem): "Trocar" liga a captura e grava a próxima tecla permitida.
 export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange, onExecutar, onFechar, onBloqueada }) {
   const paleta = usePaletaFuncoes({ aberta, funcoes, onAtalhoChange, onExecutar, onFechar, onBloqueada });
   const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;

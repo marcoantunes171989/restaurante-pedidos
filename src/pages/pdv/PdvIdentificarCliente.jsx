@@ -144,11 +144,9 @@ function CorpoDoFormulario({ ident, pontosPorReal }) {
   );
 }
 
-/**
- * Janela de identificação do cliente na hora de pagar. O telefone funciona como chave:
- * ao digitar, a base da loja é consultada e o caixa é avisado quando o cadastro já existe,
- * evitando recadastrar. Sem identificação não há acúmulo de pontos.
- */
+// Janela de identificação do cliente na hora de pagar. O telefone funciona como chave:
+// ao digitar, a base da loja é consultada e o caixa é avisado quando o cadastro já existe,
+// evitando recadastrar. Sem identificação não há acúmulo de pontos.
 export default function ModalIdentificarCliente(props) {
   const { onConfirmar, onFechar, clientes = [], telefoneInicial = "", nomeInicial = "", pontosPorReal = 100, salvando = false } = props;
   const ident = useIdentificacaoCliente({ clientes, telefoneInicial, nomeInicial, salvando, onConfirmar });

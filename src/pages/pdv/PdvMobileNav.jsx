@@ -35,10 +35,8 @@ function BotaoAba({ aba: [id, rotulo, Icone, dica], ativa, total, aoEscolher }) 
   );
 }
 
-/**
- * Barra de abas do celular (abaixo de md) que alterna entre Conta, Mesa e Pagar.
- * Do tablet (768px) em diante os painéis ficam lado a lado e a barra desaparece.
- */
+// Barra de abas do celular (abaixo de md) que alterna entre Conta, Mesa e Pagar.
+// Do tablet (768px) em diante os painéis ficam lado a lado e a barra desaparece.
 export default function PdvMobileNav({ ativo = "conta", onChange, temConta = false, totalLabel = "" }) {
   // Só a aba Pagar mostra o total, e apenas com uma conta aberta.
   const totalDaAba = (id) => (id === "pagamento" && temConta ? totalLabel : "");

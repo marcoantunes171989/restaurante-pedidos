@@ -7,13 +7,11 @@ import {
 /** Espera antes de repetir o registro quando a sessão ainda estava abrindo. */
 const ESPERA_SESSAO_MS = 900;
 
-/**
- * Registra permanência do usuário logado em cada tela (screen_key).
- * Ao trocar de tela, encerra a permanência anterior e abre uma nova.
- *
- * @param {object|null} currentUser
- * @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
- */
+// Registra permanência do usuário logado em cada tela (screen_key).
+// Ao trocar de tela, encerra a permanência anterior e abre uma nova.
+//
+// @param {object|null} currentUser
+// @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
 export function useAccessPageTracking(currentUser, tela = {}) {
   const permanencia = useRef({ id: null, chave: "" });
   const info = tela || {};

@@ -49,10 +49,8 @@ function ValoresDoFechamento(props) {
   );
 }
 
-/**
- * Etapa 3 (Fechar): valores do fechamento e campos da nota fiscal (CPF/CNPJ, NF-e).
- * O botão que fecha a conta fica na barra de ação, logo abaixo.
- */
+// Etapa 3 (Fechar): valores do fechamento e campos da nota fiscal (CPF/CNPJ, NF-e).
+// O botão que fecha a conta fica na barra de ação, logo abaixo.
 export default function PdvPassoFechar({
   conta,
   // valores

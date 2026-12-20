@@ -1,8 +1,6 @@
-/**
- * Apoio ao cupom de desconto do PDV: legendas mostradas sob o campo, conferência local
- * (sem banco) e tradução do motivo de recusa devolvido pelo banco (cupom_validar,
- * migrations 075/076) em um status fixo que a tela reconhece. A palavra final é do banco.
- */
+// Apoio ao cupom de desconto do PDV: legendas mostradas sob o campo, conferência local
+// (sem banco) e tradução do motivo de recusa devolvido pelo banco (cupom_validar,
+// migrations 075/076) em um status fixo que a tela reconhece. A palavra final é do banco.
 
 import { formatCurrency } from "./pdvHelpers";
 

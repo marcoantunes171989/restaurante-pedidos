@@ -58,11 +58,9 @@ function BotaoVersao({ versao }) {
   );
 }
 
-/**
- * Faixa fina do turno: uma linha com hora, faturamento, ticket médio, mesas livres e a situação das NFC-e.
- * "Ver resumo do turno" abre o painel completo (children) com alertas fiscais, mesas, cozinha e análise
- * financeira; começa fechado.
- */
+// Faixa fina do turno: uma linha com hora, faturamento, ticket médio, mesas livres e a situação das NFC-e.
+// "Ver resumo do turno" abre o painel completo (children) com alertas fiscais, mesas, cozinha e análise
+// financeira; começa fechado.
 export default function PdvFaixaTurno({
   agora, faturamentoDia = 0, ticketMedio = 0, mesasDisponiveis = 0, pagamentoPendente = 0,
   nfceAtiva = false, alertasFiscais = 0, aberta = false, onAlternar, children, versao = "",

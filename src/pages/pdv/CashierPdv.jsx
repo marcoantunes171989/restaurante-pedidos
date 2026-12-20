@@ -307,10 +307,8 @@ function descricaoDaAutorizacao(pendencia) {
 // 3 e 4. A lógica fiscal, de pagamento e de auditoria é a que já roda em
 // produção; aqui ela só recebe comentários dizendo a que seção atende.
 // ════════════════════════════════════════════════════════════════════════
-/**
- * Caixa (PDV) do Pedido Prime. Reúne pedidos, mesas, formas de pagamento e clientes da
- * loja no layout do mockup e fecha cada venda por `baixarComandas`.
- */
+// Caixa (PDV) do Pedido Prime. Reúne pedidos, mesas, formas de pagamento e clientes da
+// loja no layout do mockup e fecha cada venda por `baixarComandas`.
 export default function CashierPdv({
   // ── Navegação ──
   onSair,
@@ -1519,12 +1517,10 @@ export default function CashierPdv({
     if (!(await enviarCupom({ titulo, html, janela, destinos }))) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
   }
 
-  /**
-   * Chamado pelo botão ou pelas teclas P e C da tela "Pagamento concluído". Havendo impressora
-   * marcada em Setor Impressoras → "Comprovante (mesa/comanda)", abre as janelas JÁ no clique (o
-   * QZ Tray só responde depois de um await e o navegador bloquearia o pop-up) e tenta o QZ Tray
-   * primeiro. Sem nenhuma marcada, segue o caminho de sempre: janela com o diálogo do sistema.
-   */
+  // Chamado pelo botão ou pelas teclas P e C da tela "Pagamento concluído". Havendo impressora
+  // marcada em Setor Impressoras → "Comprovante (mesa/comanda)", abre as janelas JÁ no clique (o
+  // QZ Tray só responde depois de um await e o navegador bloquearia o pop-up) e tenta o QZ Tray
+  // primeiro. Sem nenhuma marcada, segue o caminho de sempre: janela com o diálogo do sistema.
   function imprimirComprovanteAuto(dados, variante) {
     const destinos = impressorasComprovante.map((impressora) => impressora.destino);
     const janelasJaAbertas = destinos.length ? destinos.map(() => abrirJanelaDeImpressao()) : null;

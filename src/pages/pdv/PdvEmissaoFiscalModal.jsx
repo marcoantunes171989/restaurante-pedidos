@@ -120,16 +120,14 @@ function BotaoAbrirDeNovo({ nomeDocumento, aoAbrir }) {
   );
 }
 
-/**
- * Modal de emissão fiscal (NF-e/NFC-e, passo "Fechar" do PDV). Mostra ao vivo os passos reais da
- * conversa com a SEFAZ (nada é animado por timer: cada linha chega por `onPasso`, em
- * src/lib/fiscal/emissaoPdv.js) e, no fim, o resultado. Não abre a impressão sozinho: pergunta se
- * o estabelecimento quer ver o DANFE/cupom agora ou deixar salvo (fica em Fiscal › Notas Emitidas).
- * @param {object[]} passos    [{ chave, estado:'andamento'|'ok'|'alerta'|'erro', titulo, detalhe?, hora }]
- * @param {object|null} resultado  resultado final de emitirNotaDaVenda/emitirReservada, ou null enquanto roda
- * @param {(resultado:object)=>void} onVisualizar  abre o DANFE/cupom numa janela, sem imprimir sozinho
- * @param {(resultado:object)=>void} [onSalvar]    o operador escolheu não visualizar agora (nota já está salva)
- */
+// Modal de emissão fiscal (NF-e/NFC-e, passo "Fechar" do PDV). Mostra ao vivo os passos reais da
+// conversa com a SEFAZ (nada é animado por timer: cada linha chega por `onPasso`, em
+// src/lib/fiscal/emissaoPdv.js) e, no fim, o resultado. Não abre a impressão sozinho: pergunta se
+// o estabelecimento quer ver o DANFE/cupom agora ou deixar salvo (fica em Fiscal › Notas Emitidas).
+// @param {object[]} passos    [{ chave, estado:'andamento'|'ok'|'alerta'|'erro', titulo, detalhe?, hora }]
+// @param {object|null} resultado  resultado final de emitirNotaDaVenda/emitirReservada, ou null enquanto roda
+// @param {(resultado:object)=>void} onVisualizar  abre o DANFE/cupom numa janela, sem imprimir sozinho
+// @param {(resultado:object)=>void} [onSalvar]    o operador escolheu não visualizar agora (nota já está salva)
 export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onVisualizar, onSalvar, onFechar }) {
   const [resposta, setResposta] = useState(null); // null | 'visualizar' | 'salvar'
   const concluido = !!resultado;

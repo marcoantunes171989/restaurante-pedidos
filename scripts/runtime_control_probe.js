@@ -1,16 +1,14 @@
-/**
- * Sonda que examina cor e conteúdo dos controles do Pedido Prime. Executa dentro do navegador.
- *
- * Como usar (DevTools ou `page.evaluate` do Playwright):
- *   const { probeControls } = await import('/scripts/runtime_control_probe.js');
- *   // alternativa: colar o arquivo todo no console e usar window.PedidoPrimeControlProbe:
- *   probeControls({ selector: 'button, [role="tab"], .filter-chip' })
- *
- * Precisa do DOM da página; por isso não roda com `node -e`.
- *
- * Só relata achados de alta confiança: rótulo ausente, cor igual ao fundo, branco
- * sobre laranja, petróleo sobre petróleo e controle com apenas ponto ou ícone, sem nome.
- */
+// Sonda que examina cor e conteúdo dos controles do Pedido Prime. Executa dentro do navegador.
+//
+// Como usar (DevTools ou `page.evaluate` do Playwright):
+//   const { probeControls } = await import('/scripts/runtime_control_probe.js');
+//   // alternativa: colar o arquivo todo no console e usar window.PedidoPrimeControlProbe:
+//   probeControls({ selector: 'button, [role="tab"], .filter-chip' })
+//
+// Precisa do DOM da página; por isso não roda com `node -e`.
+//
+// Só relata achados de alta confiança: rótulo ausente, cor igual ao fundo, branco
+// sobre laranja, petróleo sobre petróleo e controle com apenas ponto ou ícone, sem nome.
 (function (escopoGlobal, criarSonda) {
   const comoModuloCommonJs = typeof module === "object" && module.exports;
   if (comoModuloCommonJs) module.exports = criarSonda();

@@ -265,10 +265,8 @@ export function surfaceDaSessaoAtual(opcoes = {}) {
   }
 }
 
-/**
- * Admissão canônica decidida pelo servidor (PDB-I1B). Tem que dar certo
- * ANTES de montar o currentUser.
- */
+// Admissão canônica decidida pelo servidor (PDB-I1B). Tem que dar certo
+// ANTES de montar o currentUser.
 export async function admitirSessaoCanonica(opcoes = {}) {
   const { surface, tab } = opcoes;
   if (!supabase) return { ok: false, code: CODIGO_NEGADO };
@@ -387,11 +385,9 @@ function anunciarMudancaDeContexto() {
   } catch { /* sem window */ }
 }
 
-/**
- * Para o Super Admin: muda a empresa em foco sem misturar o tempo das
- * sessões. O banco fecha o contexto anterior e abre um novo período no
- * momento exato da escolha.
- */
+// Para o Super Admin: muda a empresa em foco sem misturar o tempo das
+// sessões. O banco fecha o contexto anterior e abre um novo período no
+// momento exato da escolha.
 export async function trocarContextoSessaoAcesso(lojaId = null) {
   if (!supabase) return null;
   const tokenAnterior = tokenAtual();
@@ -434,10 +430,8 @@ function desfechoDoHeartbeatCanonico(canonico) {
   return status ? { status, alive: false, code: canonico.code } : null;
 }
 
-/**
- * Batimento de presença da sessão.
- * @returns {Promise<{ status: 'active'|'closed'|'missing'|'error', alive: boolean }>}
- */
+// Batimento de presença da sessão.
+// @returns {Promise<{ status: 'active'|'closed'|'missing'|'error', alive: boolean }>}
 export async function heartbeatSessaoAcesso() {
   const token = tokenSeHouverCliente();
   if (!token) return { status: "missing", alive: false };

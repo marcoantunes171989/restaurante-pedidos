@@ -368,11 +368,9 @@ function ConfirmarInativacao({ impressora, onConfirmar, onCancelar }) {
   );
 }
 
-/**
- * Tela "Setor Impressoras": cadastra as impressoras (driver local, IP na rede ou fila compartilhada).
- * As categorias (obrigatório) e os produtos (opcional) apontam para elas, e é daí que sai o
- * roteamento da impressão automática; os testes de impressão confirmam o apontamento.
- */
+// Tela "Setor Impressoras": cadastra as impressoras (driver local, IP na rede ou fila compartilhada).
+// As categorias (obrigatório) e os produtos (opcional) apontam para elas, e é daí que sai o
+// roteamento da impressão automática; os testes de impressão confirmam o apontamento.
 export default function SetorImpressorasAdmin(props) {
   const { impressoras = [], categorias = [], produtos = [], api = null, lojaInfo = null, notify = () => {} } = props;
   // Um único rascunho pros dois fluxos (cadastrar e editar): "modo" distingue o que o Salvar faz.

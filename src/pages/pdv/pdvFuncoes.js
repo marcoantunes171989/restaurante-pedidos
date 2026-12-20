@@ -211,10 +211,8 @@ const textoDaFuncaoContem = (funcao, busca) => (
   normalizarBusca(funcao.nome).includes(busca) || normalizarBusca(funcao.descricao).includes(busca)
 );
 
-/**
- * Filtra o catálogo pelo que foi digitado: número compara com o início do código e qualquer
- * outro texto procura no nome ou na descrição. Sem busca, devolve tudo na ordem dos grupos.
- */
+// Filtra o catálogo pelo que foi digitado: número compara com o início do código e qualquer
+// outro texto procura no nome ou na descrição. Sem busca, devolve tudo na ordem dos grupos.
 export function filtrarFuncoes(funcoes = [], termo = "") {
   const busca = normalizarBusca(termo);
   if (!busca) return funcoes;
@@ -291,14 +289,12 @@ const estaDigitandoEmCampo = (alvo) => {
   return ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || Boolean(alvo?.isContentEditable);
 };
 
-/**
- * O evento de teclado deve abrir a paleta? Ctrl+K abre sempre. O `*` (teclado
- * numérico) e o atalho configurável (uma tecla, ex.: "f"; null ou vazio
- * desativa) só contam fora de campos de texto, para não atrapalhar quem digita
- * busca, observação ou valor. O F12 não abre mais a paleta desde a V3 (seção 6
- * da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
- * CashierPdv por pdvAtalhos.resolverAtalho.
- */
+// O evento de teclado deve abrir a paleta? Ctrl+K abre sempre. O `*` (teclado
+// numérico) e o atalho configurável (uma tecla, ex.: "f"; null ou vazio
+// desativa) só contam fora de campos de texto, para não atrapalhar quem digita
+// busca, observação ou valor. O F12 não abre mais a paleta desde a V3 (seção 6
+// da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
+// CashierPdv por pdvAtalhos.resolverAtalho.
 export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
   if (!e) return false;
   if (e.ctrlKey && String(e.key).toLowerCase() === "k") return true;

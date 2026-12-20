@@ -115,12 +115,10 @@ export function itensDaSelecao(abertos = [], selecao = {}, valorCobrado = 0) {
   });
 }
 
-/**
- * Itens pagos numa parte de "Dividir a conta". Cada item escolhido (inteiro ou
- * fração) é abatido do que ainda está em aberto, e o resultado sai no mesmo
- * formato que itensDaSelecao grava.
- * `escolhidos` = [{ pedidoId, nome, preco, qtd }].
- */
+// Itens pagos numa parte de "Dividir a conta". Cada item escolhido (inteiro ou
+// fração) é abatido do que ainda está em aberto, e o resultado sai no mesmo
+// formato que itensDaSelecao grava.
+// `escolhidos` = [{ pedidoId, nome, preco, qtd }].
 export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) {
   // key da linha em aberto -> quanto dela já foi separado para esta parte.
   const separadoPorLinha = {};

@@ -173,12 +173,10 @@ export function rotuloMesa(n) {
   return `Mesa ${dois}`;
 }
 
-/**
- * Estado visual da mesa no salão: "livre", "chamando", "pendente", "parcial" ou "ocupada".
- * Mesa sem conta, ou com a conta paga/finalizada, é "livre". Se vários estados valem juntos, o
- * mais urgente ganha: chamando garçom, depois conta pedida, depois pagamento parcial.
- * `chamandoGarcom` e `pagamentoParcial` vêm de fora para a função continuar pura.
- */
+// Estado visual da mesa no salão: "livre", "chamando", "pendente", "parcial" ou "ocupada".
+// Mesa sem conta, ou com a conta paga/finalizada, é "livre". Se vários estados valem juntos, o
+// mais urgente ganha: chamando garçom, depois conta pedida, depois pagamento parcial.
+// `chamandoGarcom` e `pagamentoParcial` vêm de fora para a função continuar pura.
 export function situacaoMesaVisual(conta, { chamandoGarcom = false, pagamentoParcial = false } = {}) {
   if (!conta || conta.paymentStatus === "paid" || conta.situacao === "finalizada") return "livre";
   if (chamandoGarcom) return "chamando";
@@ -378,11 +376,9 @@ export function estiloFormaPagamento(nome) {
   return estiloDoNomeDaForma(nome);
 }
 
-/**
- * Rótulo curto para a forma caber no botão. Só as formas conhecidas ganham nome curto
- * ("Cartão de Crédito" → "Crédito"); nomes livres da loja (vales, convênios, cortesias) mantêm
- * o texto, só sem o "Cartão de" e cortados no limite — senão duas formas virariam o mesmo botão.
- */
+// Rótulo curto para a forma caber no botão. Só as formas conhecidas ganham nome curto
+// ("Cartão de Crédito" → "Crédito"); nomes livres da loja (vales, convênios, cortesias) mantêm
+// o texto, só sem o "Cartão de" e cortados no limite — senão duas formas virariam o mesmo botão.
 export function rotuloFormaCurto(nome) {
   const completo = String(nome || "").trim();
   if (!completo) return "—";

@@ -33,11 +33,9 @@ function AbaDaColuna({ coluna, ativa, quantidade, aoSelecionar }) {
   );
 }
 
-/**
- * Kanban (tema claro): a partir de 768px, colunas lado a lado (quantas
- * couberem); abaixo disso, abas com uma lista por vez.
- * `renderCard(pedido, variante)` monta o card.
- */
+// Kanban (tema claro): a partir de 768px, colunas lado a lado (quantas
+// couberem); abaixo disso, abas com uma lista por vez.
+// `renderCard(pedido, variante)` monta o card.
 export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = COLUNAS_PADRAO }) {
   const [abaAtiva, setAbaAtiva] = useState("novo");
   const pedidosDaColuna = (coluna) => dataColunas[coluna.dataKey] || [];

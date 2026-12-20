@@ -88,10 +88,8 @@ function respostaDeAbertura(doc, dados) {
 
 // ─── Salvar ──────────────────────────────────────────────────
 
-/**
- * O XML com as alterações tem de nascer válido: monta, assina (se houver certificado) e confere no XSD oficial ANTES de gravar.
- * @returns {object|null} resposta de falha, ou null se está tudo certo
- */
+// O XML com as alterações tem de nascer válido: monta, assina (se houver certificado) e confere no XSD oficial ANTES de gravar.
+// @returns {object|null} resposta de falha, ou null se está tudo certo
 async function conferirXmlAntesDeGravar(doc, novosDados, deps) {
   try {
     montarXmlNFe(novosDados);

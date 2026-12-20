@@ -163,12 +163,10 @@ function SetoresDoPedido({ o, setores, itensDoSetor, metaSetor, setorPronto, onM
   );
 }
 
-/**
- * Card de pedido (tema claro) de Pedidos, Cozinha e Bar. `acao` é o objeto
- * { l, fn, disabled } de acaoPrincipal/acaoPara; `mensagemRodape` troca o
- * botão por um texto, sem ação. `onMarcarPronto` só vem da Cozinha e do Bar:
- * sem ele, os setores ficam só para leitura.
- */
+// Card de pedido (tema claro) de Pedidos, Cozinha e Bar. `acao` é o objeto
+// { l, fn, disabled } de acaoPrincipal/acaoPara; `mensagemRodape` troca o
+// botão por um texto, sem ação. `onMarcarPronto` só vem da Cozinha e do Bar:
+// sem ele, os setores ficam só para leitura.
 export default function OrderCard({
   o, variante, setoresNoPedido = [], acao, mensagemRodape, setoresAguardando = [],
   origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor,

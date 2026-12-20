@@ -34,11 +34,9 @@ function BotaoDaEtapa({ id, rotulo, atual, concluida, travada, onEscolher }) {
   );
 }
 
-/**
- * Faixa com as 3 etapas da conta (Produtos, Pagamento, Fechar). Mostra em qual o operador está
- * e permite voltar. `maxPasso` é a etapa mais distante já liberada; Fechar só abre depois
- * que o total está coberto.
- */
+// Faixa com as 3 etapas da conta (Produtos, Pagamento, Fechar). Mostra em qual o operador está
+// e permite voltar. `maxPasso` é a etapa mais distante já liberada; Fechar só abre depois
+// que o total está coberto.
 export default function PdvPassos({ onPasso, passo = 0, maxPasso = 2, desabilitado = false }) {
   return (
     <nav aria-label="Passos da conta" className="flex gap-1.5" data-testid="passos-pdv">

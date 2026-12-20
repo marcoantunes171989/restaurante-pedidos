@@ -207,11 +207,9 @@ function textosDaJanelaIncluir({ exigeComanda, titulo, subtitulo }) {
   return { titulo: titulo || "Incluir produto", subtitulo: subtitulo || subtituloPadrao };
 }
 
-/**
- * Lança produtos numa conta que já existe (ajuste de caixa). Com o comprovante emitido, a
- * comanda do cliente é obrigatória para amarrar a nova venda. Se a fidelidade está ligada e
- * o cliente não foi identificado, a janela pergunta antes se a compra deve pontuar.
- */
+// Lança produtos numa conta que já existe (ajuste de caixa). Com o comprovante emitido, a
+// comanda do cliente é obrigatória para amarrar a nova venda. Se a fidelidade está ligada e
+// o cliente não foi identificado, a janela pergunta antes se a compra deve pontuar.
 export function ModalIncluirProduto({
   onFechar,
   onIncluir,
@@ -637,11 +635,9 @@ function LinhaDeItem({ item, marcado, onAlternar }) {
   );
 }
 
-/**
- * Separa itens da conta: os marcados vão para outra mesa (já aberta ou nova). É preciso marcar
- * pelo menos um item, não se pode separar todos, e a mesa de destino é obrigatória. Antes de
- * enviar há uma tela de confirmação.
- */
+// Separa itens da conta: os marcados vão para outra mesa (já aberta ou nova). É preciso marcar
+// pelo menos um item, não se pode separar todos, e a mesa de destino é obrigatória. Antes de
+// enviar há uma tela de confirmação.
 export function ModalSepararItens({ onFechar, onConfirmar, processando, mesaAtual, itens = [], mesas = [], mesasOcupadas = [] }) {
   const [itensMarcados, definirItensMarcados] = useState([]);
   const [mesaDestino, definirMesaDestino] = useState("");

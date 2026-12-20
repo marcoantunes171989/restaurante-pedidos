@@ -123,10 +123,8 @@ function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, per
   );
 }
 
-/**
- * Card de conta do Caixa (tema claro). O pagamento aceita várias formas e a soma tem de bater
- * exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
- */
+// Card de conta do Caixa (tema claro). O pagamento aceita várias formas e a soma tem de bater
+// exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
 export default function AccountCard({
   o, categoria, totalCom, haTxt, numeroPedido, telMascarado, opcoes,
   pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, destacado = false, cardRef, fidCaixa = null,

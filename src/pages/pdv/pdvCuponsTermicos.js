@@ -1,20 +1,18 @@
-/**
- * Layouts dos cupons de 80mm do Pedido Prime. Nenhum deles é documento fiscal.
- * Cada modelo é uma função htmlXxx que devolve o HTML; quem manda para o papel é abrirCupomTermico.
- *
- * Modelos, na ordem em que aparecem neste arquivo:
- *  1. Cupom simplificado do cliente
- *  2. Comprovante completo de pagamento
- *  3. Pedido para produção, separado por setor
- *  4. Conferência de mesa / comanda
- *  5. Pré-conta (inteira ou por parte da divisão)
- *  6. Comprovante de entrega / retirada
- *  7. Comprovante de convênio (venda a prazo, em 2 vias)
- *  8. Sangria e relatório de fechamento do caixa
- *
- * Este é o único lugar onde esses layouts são definidos; a seção "Cupons térmicos"
- * da Central de Ajuda (pdvDocumentacao.js) apenas os descreve.
- */
+// Layouts dos cupons de 80mm do Pedido Prime. Nenhum deles é documento fiscal.
+// Cada modelo é uma função htmlXxx que devolve o HTML; quem manda para o papel é abrirCupomTermico.
+//
+// Modelos, na ordem em que aparecem neste arquivo:
+//  1. Cupom simplificado do cliente
+//  2. Comprovante completo de pagamento
+//  3. Pedido para produção, separado por setor
+//  4. Conferência de mesa / comanda
+//  5. Pré-conta (inteira ou por parte da divisão)
+//  6. Comprovante de entrega / retirada
+//  7. Comprovante de convênio (venda a prazo, em 2 vias)
+//  8. Sangria e relatório de fechamento do caixa
+//
+// Este é o único lugar onde esses layouts são definidos; a seção "Cupons térmicos"
+// da Central de Ajuda (pdvDocumentacao.js) apenas os descreve.
 
 import { rotuloFracao } from "../../lib/contaParcial";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
@@ -154,11 +152,9 @@ function categoriaDoItem(item, produto, categories) {
   return categories.find((c) => (id != null && String(c.id) === String(id)) || (nome && c.nome === nome));
 }
 
-/**
- * Descobre o setor de produção de um item, tentando nesta sequência: o setor do produto, o setor
- * da categoria (migration 077, só quando `categories` é enviado) e, por fim, um palpite feito
- * com o nome da categoria ou do produto.
- */
+// Descobre o setor de produção de um item, tentando nesta sequência: o setor do produto, o setor
+// da categoria (migration 077, só quando `categories` é enviado) e, por fim, um palpite feito
+// com o nome da categoria ou do produto.
 export function setorDoItemCupom(item, products = [], setores = [], categories = []) {
   const nomes = new Map();
   for (const setor of setores) {
@@ -389,10 +385,8 @@ function itensDoPagamentoHtml(pagamento, semItem) {
   return semItem ? `<div class="sm ind" data-ind="2">${esc(semItem)}</div>` : "";
 }
 
-/**
- * Um bloco por pagamento: hora, forma, quem pagou (ou que parte) e os produtos quitados.
- * `semItem` é o texto usado quando o pagamento não identifica produto.
- */
+// Um bloco por pagamento: hora, forma, quem pagou (ou que parte) e os produtos quitados.
+// `semItem` é o texto usado quando o pagamento não identifica produto.
 function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
   return pagamentos.map((pagamento) => blocoDoPagamento(pagamento, semItem)).join("");
 }

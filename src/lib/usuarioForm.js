@@ -164,12 +164,10 @@ const ACESSOS_POR_CARGO = {
   garcom: ACESSOS_GARCOM,
 };
 
-/**
- * Acessos iniciais coerentes com o cargo escolhido. Uma lista vazia continua
- * significando "ainda não configurado". Já `op_managed` permite ao
- * administrador bloquear explicitamente todos os módulos operacionais sem que
- * este fallback volte a liberá-los. Devolve sempre uma cópia.
- */
+// Acessos iniciais coerentes com o cargo escolhido. Uma lista vazia continua
+// significando "ainda não configurado". Já `op_managed` permite ao
+// administrador bloquear explicitamente todos os módulos operacionais sem que
+// este fallback volte a liberá-los. Devolve sempre uma cópia.
 export function acessosIniciaisDoPerfil(nome) {
   const cargo = String(nome || "").trim().toLowerCase();
   return Array.from(ACESSOS_POR_CARGO[cargo] ?? []);

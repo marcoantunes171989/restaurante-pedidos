@@ -12,11 +12,9 @@
 
 export const LINK_INTERVALO_MIN = 120; // reenviar o link do cardápio só depois de 2 h
 
-/**
- * Junta as mensagens que o cliente mandou em sequência num único texto para a
- * IA. Uma mensagem sozinha segue como veio; mais de uma sai numerada, para
- * que cada pedido ou pergunta tenha a sua resposta.
- */
+// Junta as mensagens que o cliente mandou em sequência num único texto para a
+// IA. Uma mensagem sozinha segue como veio; mais de uma sai numerada, para
+// que cada pedido ou pergunta tenha a sua resposta.
 export function juntarMensagensTurno(mensagens) {
   const textos = (mensagens || []).map((mensagem) => String(mensagem || "").trim()).filter(Boolean);
   if (textos.length > 1) return textos.map((texto, indice) => `(${indice + 1}) ${texto}`).join("\n\n");
@@ -38,12 +36,10 @@ function palavrasDoAssunto(texto) {
   )));
 }
 
-/**
- * Diz se dois motivos de "chamar a equipe" tratam do mesmo assunto, ou seja,
- * se têm palavras relevantes em comum. Serve para não repetir o aviso sobre o
- * que já foi avisado e, ao mesmo tempo, deixar passar um assunto novo (depois
- * de "tem oferta hoje?", um "quero cancelar meu pedido").
- */
+// Diz se dois motivos de "chamar a equipe" tratam do mesmo assunto, ou seja,
+// se têm palavras relevantes em comum. Serve para não repetir o aviso sobre o
+// que já foi avisado e, ao mesmo tempo, deixar passar um assunto novo (depois
+// de "tem oferta hoje?", um "quero cancelar meu pedido").
 export function mesmoAssunto(a, b) {
   const palavrasA = palavrasDoAssunto(a);
   const palavrasB = palavrasDoAssunto(b);
@@ -117,14 +113,12 @@ const PADRAO_LINK_CARDAPIO = /\/cardapio\?e=|\/c\/[A-Za-z0-9_-]+\/[A-Za-z0-9]{6,
 
 export const contemLinkCardapio = (texto) => PADRAO_LINK_CARDAPIO.test(String(texto || ""));
 
-/**
- * Situação do link do cardápio nesta conversa. A IA usa o valor para decidir
- * se oferece o link outra vez:
- *  "nunca"      — o link ainda não foi enviado;
- *  "recente"    — foi enviado há pouco (não repetir);
- *  "aberto"     — o cliente abriu o cardápio pelo link;
- *  "nao_aberto" — foi enviado há um tempo e ele não abriu (dá para oferecer de novo, com contexto).
- */
+// Situação do link do cardápio nesta conversa. A IA usa o valor para decidir
+// se oferece o link outra vez:
+//  "nunca"      — o link ainda não foi enviado;
+//  "recente"    — foi enviado há pouco (não repetir);
+//  "aberto"     — o cliente abriu o cardápio pelo link;
+//  "nao_aberto" — foi enviado há um tempo e ele não abriu (dá para oferecer de novo, com contexto).
 export function situacaoLink(conversa, agora = new Date()) {
   const comoData = (valor) => (valor ? new Date(valor) : null);
   const enviado = comoData(conversa?.link_enviado_em);
@@ -153,12 +147,10 @@ export function formatarWhatsapp(texto) {
     .trim();
 }
 
-/**
- * Ritmos das respostas automáticas, escolhidos por loja (migration 250).
- *   agruparMs: espera para juntar mensagens seguidas do cliente;
- *   digitando*: duração do "digitando…" (mínimo, máximo e ms por caractere).
- * O tempo que a IA leva para pensar (de 4 a 10 s, em média) não entra aqui.
- */
+// Ritmos das respostas automáticas, escolhidos por loja (migration 250).
+//   agruparMs: espera para juntar mensagens seguidas do cliente;
+//   digitando*: duração do "digitando…" (mínimo, máximo e ms por caractere).
+// O tempo que a IA leva para pensar (de 4 a 10 s, em média) não entra aqui.
 export const RITMOS = Object.freeze(Object.fromEntries([
   ["rapido", { rotulo: "Rápido", agruparMs: 1500, digitandoMin: 500, digitandoMax: 2500, porCaractere: 8 }],
   ["natural", { rotulo: "Natural", agruparMs: 2500, digitandoMin: 1200, digitandoMax: 6500, porCaractere: 22 }],

@@ -96,21 +96,19 @@ function iniciarCicloDaSessao({ ciclo, callbacks, trackCompanyContext, lojaId })
   };
 }
 
-/**
- * Mantém a sessão de acesso viva enquanto o usuário está logado.
- * - inicia/reativa a sessão ao montar
- * - realtime na própria sessão → logout IMEDIATO se admin encerrar/bloquear
- * - heartbeat periódico como fallback
- *
- * @param {object|null} currentUser
- * @param {{
- *   onSessionRevoked?: (motivo: string) => void,
- *   onSessionStarted?: () => void,
- *   shouldSuppressRevocation?: () => boolean,
- *   trackCompanyContext?: boolean,
- *   lojaId?: number|null,
- * }} [options]
- */
+// Mantém a sessão de acesso viva enquanto o usuário está logado.
+// - inicia/reativa a sessão ao montar
+// - realtime na própria sessão → logout IMEDIATO se admin encerrar/bloquear
+// - heartbeat periódico como fallback
+//
+// @param {object|null} currentUser
+// @param {{
+//   onSessionRevoked?: (motivo: string) => void,
+//   onSessionStarted?: () => void,
+//   shouldSuppressRevocation?: () => boolean,
+//   trackCompanyContext?: boolean,
+//   lojaId?: number|null,
+// }} [options]
 export function useUserSessionHeartbeat(currentUser, options = {}) {
   // Estado do ciclo. Um boot que termina depois do logout ainda escreve aqui
   // (por isso o objeto é mutado, nunca trocado por outro).

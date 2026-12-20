@@ -38,9 +38,7 @@ const linhaDeProsa = (linhas) => linhas.find((linha) => /[.:]$/.test(linha));
 const motivoComProsa = (linha) =>
   `o rollback contém texto que não é SQL ("${linha.slice(0, 80)}") — deixe uma linha em branco (ou a borda ═══) logo após o bloco "-- Rollback:"`;
 
-/**
- * Devolve { ok: true, escopo, ... } ou { ok: false, motivo } — o motivo vem em português, pronto para exibir.
- */
+// Devolve { ok: true, escopo, ... } ou { ok: false, motivo } — o motivo vem em português, pronto para exibir.
 export function verificarRollbackMigration(sqlTexto, arquivo) {
   const somenteHml = escopoDaMigration(sqlTexto, arquivo) === "hml";
   if (somenteHml) return { ok: true, escopo: "hml" };
