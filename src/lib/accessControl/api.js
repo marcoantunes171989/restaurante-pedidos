@@ -1,7 +1,12 @@
-import { surfaceFromPathname, surfaceFromAppTab } from "./sessionSurfaces.js";
-import { obterDeviceIdEstavel, coletarInfoDispositivo } from "./deviceInfo.js";
-import { ACCESS_EVENT, ACCESS_SECURITY_TYPES, ACCESS_SESSION_KEY, MSG_DISPOSITIVO_BLOQUEADO } from "./constants.js";
 import { supabase } from "../supabase.js";
+import {
+  ACCESS_EVENT,
+  ACCESS_SECURITY_TYPES,
+  ACCESS_SESSION_KEY,
+  MSG_DISPOSITIVO_BLOQUEADO,
+} from "./constants.js";
+import { coletarInfoDispositivo, obterDeviceIdEstavel } from "./deviceInfo.js";
+import { surfaceFromAppTab, surfaceFromPathname } from "./sessionSurfaces.js";
 
 // ── Utilidades ──────────────────────────────────────────────────
 
@@ -37,24 +42,23 @@ function tokenAtual() {
   return lerDoStorage();
 }
 
-/** Token da sessão desta aba; cria e guarda um se ainda não houver (sem storage, devolve um avulso). */
+/**
+ * Token que identifica esta aba. Se ainda não existir, é criado e guardado;
+ * com o storage indisponível, devolve um token solto que não persiste.
+ */
 export function obterSessionToken() {
-  try {
-    const guardado = sessionStorage.getItem(ACCESS_SESSION_KEY);
-    if (guardado) return guardado;
-    const novo = novoToken();
-    sessionStorage.setItem(ACCESS_SESSION_KEY, novo);
-    return novo;
-  } catch {
-    return novoToken();
-  }
+  const existente = lerDoStorage();
+  if (existente) return existente;
+  const criado = novoToken();
+  gravarNoStorage(criado);
+  return criado;
 }
 
-/** Esquece o token da aba; falha do storage é ignorada. */
+/** Apaga o token desta aba; se o storage estiver bloqueado, não há o que apagar. */
 export function limparSessionToken() {
   try {
     sessionStorage.removeItem(ACCESS_SESSION_KEY);
-  } catch { /* storage bloqueado: nada a limpar */ }
+  } catch { /* storage bloqueado */ }
 }
 
 function avisar(contexto, error) {
@@ -136,15 +140,13 @@ function removedorDeCanal(canal) {
   };
 }
 
-/** Dados de rede do cliente (IP/cidade) vindos da API; `{}` se qualquer coisa falhar. */
+/** Pede à API o IP e a cidade do cliente; qualquer falha resulta em objeto vazio. */
 async function buscarMetaIp() {
-  const vazio = {};
   try {
     const resposta = await fetch("/api/access-event", { method: "GET", cache: "no-store" });
-    if (!resposta.ok) return vazio;
-    return await resposta.json();
+    return resposta.ok ? await resposta.json() : {};
   } catch {
-    return vazio;
+    return {};
   }
 }
 
@@ -172,7 +174,7 @@ function interpretarBloqueio(data) {
   };
 }
 
-/** Verifica se o aparelho atual está bloqueado (antes do login). */
+/** Consulta se este aparelho está bloqueado, ainda antes do login. */
 export async function verificarDispositivoBloqueado(deviceId = obterDeviceIdEstavel()) {
   if (!deviceId) return { blocked: false };
   if (!supabase) return checarBloqueioPelaApi(deviceId);
@@ -232,13 +234,13 @@ function resultadoDeErroCanonico(error) {
   return { ok: false, code: CODIGO_NEGADO, error: bruto };
 }
 
-/** Linha da RPC canônica → resultado padronizado; só vale como `ok` com o código de admissão permitida. */
+/** Transforma a linha da RPC canônica no resultado padrão; só é `ok` com o código de admissão permitida. */
 function resultadoDeLinhaCanonica(data) {
   const linha = data && typeof data === "object" ? data : {};
-  const padrao = linha.ok ? CODIGO_ADMISSAO_PERMITIDA : CODIGO_NEGADO;
-  const code = String(linha.code || padrao);
+  const code = String(linha.code || (linha.ok ? CODIGO_ADMISSAO_PERMITIDA : CODIGO_NEGADO));
+  const admitida = linha.ok === true && code === CODIGO_ADMISSAO_PERMITIDA;
   return {
-    ok: linha.ok === true && code === CODIGO_ADMISSAO_PERMITIDA,
+    ok: admitida,
     code,
     sessionId: linha.session_id || null,
     status: linha.status || null,
@@ -251,8 +253,9 @@ function normalizarResultadoAdmissao(data, error) {
   return error ? resultadoDeErroCanonico(error) : resultadoDeLinhaCanonica(data);
 }
 
-/** Superfície da sessão: a aba do app, senão o caminho informado, senão o da janela (ADMIN no pior caso). */
-export function surfaceDaSessaoAtual({ tab, pathname } = {}) {
+/** Superfície da sessão: a da aba do app; na falta dela, a do caminho recebido; por fim a da janela (ADMIN se nada der certo). */
+export function surfaceDaSessaoAtual(opcoes = {}) {
+  const { tab, pathname } = opcoes;
   if (tab) return surfaceFromAppTab(tab);
   if (typeof pathname === "string") return surfaceFromPathname(pathname);
   try {
@@ -263,40 +266,51 @@ export function surfaceDaSessaoAtual({ tab, pathname } = {}) {
 }
 
 /**
- * Admissão canônica server-authoritative (PDB-I1B).
- * Precisa suceder ANTES de materializar currentUser.
+ * Admissão canônica decidida pelo servidor (PDB-I1B). Tem que dar certo
+ * ANTES de montar o currentUser.
  */
-export async function admitirSessaoCanonica({ surface, tab } = {}) {
+export async function admitirSessaoCanonica(opcoes = {}) {
+  const { surface, tab } = opcoes;
   if (!supabase) return { ok: false, code: CODIGO_NEGADO };
   const resposta = await rpcCanonico("app_canonical_session_start", {
     p_client_instance_id: obterSessionToken(),
     p_device_id: obterDeviceIdEstavel(),
     p_surface: surface || surfaceDaSessaoAtual({ tab }),
   });
-  // Banco sem admissão canônica: segue para a sessão legada, que ainda confere aparelho bloqueado.
-  if (resposta.ausente) return { ok: true, code: CODIGO_CANONICA_INDISPONIVEL, sessionId: null, status: null, expiresAt: null, surface: null };
+  if (resposta.ausente) {
+    // O banco não tem admissão canônica: segue para a sessão legada, que também confere aparelho bloqueado.
+    return {
+      ok: true,
+      code: CODIGO_CANONICA_INDISPONIVEL,
+      sessionId: null,
+      status: null,
+      expiresAt: null,
+      surface: null,
+    };
+  }
   return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
-/** Token da aba, mas só quando há cliente Supabase para usá-lo. */
+/** Token desta aba, mas apenas se existir cliente Supabase para usá-lo. */
 const tokenSeHouverCliente = () => (supabase ? tokenAtual() : null);
 
+/** Batimento da sessão canônica; sem decisão canônica, quem chamou parte para o batimento legado. */
 export async function heartbeatSessaoCanonica() {
   const token = tokenSeHouverCliente();
   if (!token) return { ok: false, code: "SESSION_NOT_FOUND" };
   const resposta = await rpcCanonico("app_canonical_session_heartbeat", { p_client_instance_id: token });
-  // Sem decisão canônica: quem chama segue para o heartbeat legado.
   if (resposta.ausente) return { ok: false, code: CODIGO_CANONICA_INDISPONIVEL };
   return normalizarResultadoAdmissao(resposta.data, resposta.error);
 }
 
+/** Fecha a sessão canônica desta aba; repetir a chamada é inofensivo (idempotente). */
 export async function encerrarSessaoCanonica() {
   const token = tokenSeHouverCliente();
   if (!token) return { ok: true, code: "SESSION_CLOSED", idempotent: true };
-  const { data, error, ausente } = await rpcCanonico("app_canonical_session_close", { p_client_instance_id: token });
-  if (ausente) return { ok: true, code: CODIGO_CANONICA_INDISPONIVEL, idempotent: true };
-  if (error) return { ok: false, code: CODIGO_NEGADO };
-  const linha = data && typeof data === "object" ? data : {};
+  const resposta = await rpcCanonico("app_canonical_session_close", { p_client_instance_id: token });
+  if (resposta.ausente) return { ok: true, code: CODIGO_CANONICA_INDISPONIVEL, idempotent: true };
+  if (resposta.error) return { ok: false, code: CODIGO_NEGADO };
+  const linha = resposta.data && typeof resposta.data === "object" ? resposta.data : {};
   return {
     ok: linha.ok !== false,
     code: String(linha.code || "SESSION_CLOSED"),
@@ -307,9 +321,10 @@ export async function encerrarSessaoCanonica() {
 
 const CODIGO_MANUTENCAO = "MAINTENANCE_LOGIN_LOCKED";
 
-export function ehBloqueioManutencao(resultOrCode) {
-  const code = typeof resultOrCode === "string" ? resultOrCode : (resultOrCode?.code || "");
-  return code === CODIGO_MANUTENCAO;
+/** Aceita o resultado inteiro ou só o código e diz se é o bloqueio por manutenção. */
+export function ehBloqueioManutencao(resultadoOuCodigo) {
+  const codigo = typeof resultadoOuCodigo === "string" ? resultadoOuCodigo : (resultadoOuCodigo?.code || "");
+  return codigo === CODIGO_MANUTENCAO;
 }
 
 // ── Sessão de acesso (legada, depois da admissão) ───────────────
@@ -323,13 +338,14 @@ function erroDeAdmissaoRecusada(admissao) {
   return null;
 }
 
-function parametrosSessaoLegada(token, aparelho, meta, loginMethod) {
+/** Monta os argumentos da RPC app_sessao_iniciar com os dados da rede e do aparelho. */
+function parametrosSessaoLegada(token, aparelho, rede, loginMethod) {
   return {
     p_session_token: token,
-    p_ip: meta.ip || null,
-    p_city: meta.city || null,
-    p_state: meta.region || meta.state || null,
-    p_country: meta.country || null,
+    p_ip: rede.ip || null,
+    p_city: rede.city || null,
+    p_state: rede.region || rede.state || null,
+    p_country: rede.country || null,
     p_device_type: aparelho.deviceType,
     p_device_name: aparelho.deviceName,
     p_os: aparelho.os,
@@ -342,8 +358,9 @@ function parametrosSessaoLegada(token, aparelho, meta, loginMethod) {
   };
 }
 
-/** Inicia (ou reativa) a sessão de acesso do usuário autenticado. */
-export async function iniciarSessaoAcesso({ loginMethod = "password", surface, tab } = {}) {
+/** Abre (ou reativa) a sessão de acesso do usuário que acabou de autenticar. */
+export async function iniciarSessaoAcesso(opcoes = {}) {
+  const { loginMethod = "password", surface, tab } = opcoes;
   if (!supabase) return null;
   const admissao = await admitirSessaoCanonica({ surface, tab });
   if (!admissao.ok) {
@@ -357,23 +374,23 @@ export async function iniciarSessaoAcesso({ loginMethod = "password", surface, t
   const parametros = parametrosSessaoLegada(token, aparelho, await buscarMetaIp(), loginMethod);
   const { data, error } = await rpcBruto("app_sessao_iniciar", parametros);
   if (!error) return data;
-  if (/device_blocked/i.test(error.message || "")) {
-    throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
-  }
+  const aparelhoBarrado = /device_blocked/i.test(error.message || "");
+  if (aparelhoBarrado) throw erroComCodigo("DEVICE_BLOCKED", MSG_DISPOSITIVO_BLOQUEADO);
   avisar("iniciar sessão", error);
   return null;
 }
 
-/** Avisa o resto do app que a empresa em foco mudou; falha ao disparar o evento é ignorada. */
+/** Avisa o restante do app que a empresa em foco mudou; se o evento não puder ser disparado, segue sem ele. */
 function anunciarMudancaDeContexto() {
   try {
     window.dispatchEvent(new CustomEvent("pp:access-context-changed"));
-  } catch { /* ignore */ }
+  } catch { /* sem window */ }
 }
 
 /**
- * Super Admin: troca a empresa em foco sem misturar o tempo das sessões.
- * O banco encerra o contexto anterior e abre um novo período no instante da seleção.
+ * Para o Super Admin: muda a empresa em foco sem misturar o tempo das
+ * sessões. O banco fecha o contexto anterior e abre um novo período no
+ * momento exato da escolha.
  */
 export async function trocarContextoSessaoAcesso(lojaId = null) {
   if (!supabase) return null;
@@ -397,7 +414,7 @@ export async function trocarContextoSessaoAcesso(lojaId = null) {
   return data?.session_id || null;
 }
 
-/** Como o heartbeat canônico encerrado/ausente aparece para quem chama. */
+/** Estado que o chamador enxerga quando o heartbeat canônico informa sessão encerrada ou inexistente. */
 const STATUS_CANONICO = new Map([
   ["SESSION_EXPIRED", "expired"],
   ["SESSION_CLOSED", "closed"],
@@ -410,7 +427,7 @@ function statusDoHeartbeatLegado(data) {
   return typeof data === "string" ? data : "error";
 }
 
-/** O heartbeat canônico já encerrou a sessão (manutenção, expirada, fechada, ausente)? Devolve o resultado final ou null. */
+/** Se o heartbeat canônico já deu a sessão por encerrada (manutenção, expirada, fechada ou ausente), devolve o resultado final; senão, null. */
 function desfechoDoHeartbeatCanonico(canonico) {
   if (ehBloqueioManutencao(canonico)) return { status: "maintenance", alive: false, code: canonico.code };
   const status = STATUS_CANONICO.get(canonico.code);
@@ -418,7 +435,7 @@ function desfechoDoHeartbeatCanonico(canonico) {
 }
 
 /**
- * Heartbeat de presença.
+ * Batimento de presença da sessão.
  * @returns {Promise<{ status: 'active'|'closed'|'missing'|'error', alive: boolean }>}
  */
 export async function heartbeatSessaoAcesso() {
@@ -437,13 +454,15 @@ export async function heartbeatSessaoAcesso() {
   return { status, alive: status === "active" };
 }
 
-export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } = {}) {
+/** Encerra a sessão desta aba (canônica e legada); devolve se o banco confirmou o fechamento. */
+export async function encerrarSessaoAcesso(opcoes = {}) {
+  const { eventType = ACCESS_EVENT.LOGOUT } = opcoes;
   const token = tokenSeHouverCliente();
   if (!token) return false;
 
   try {
     await encerrarSessaoCanonica();
-  } catch { /* melhor esforço: o TTL da sessão é o plano B */ }
+  } catch { /* sem garantia: a validade da sessão cobre o que faltar */ }
   const resposta = await rpcBruto("app_sessao_encerrar", { p_session_token: token, p_event_type: eventType });
   limparSessionToken();
   if (!resposta.error) return !!resposta.data;
@@ -453,7 +472,7 @@ export async function encerrarSessaoAcesso({ eventType = ACCESS_EVENT.LOGOUT } =
 
 // ── Ações administrativas ───────────────────────────────────────
 
-/** Admin encerra sessão de outro usuário (ou a própria) remotamente. */
+/** O administrador derruba a sessão de outro usuário (ou a própria) à distância. */
 export async function encerrarSessaoRemota(sessionId) {
   exigirSupabase();
   if (!sessionId) throw new Error("Sessão inválida");
@@ -475,7 +494,7 @@ function argumentosDoBloqueio(params) {
   };
 }
 
-/** Admin bloqueia aparelho (derruba sessões ativas na hora). */
+/** O administrador bloqueia um aparelho; as sessões ativas dele caem na hora. */
 export async function bloquearDispositivoAcesso(params = {}) {
   exigirSupabase();
   if (!params.deviceId && !params.sessionId) throw new Error("Dispositivo inválido");
@@ -506,6 +525,7 @@ const CAMPOS_BLOQUEIO = {
 
 const totalDaLinha = (linha) => Number(linha.total_count) || 0;
 
+/** Aparelhos bloqueados da loja (por padrão só os ativos), já no formato da tela. */
 export async function listarDispositivosBloqueados(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const data = await chamar("app_listar_dispositivos_bloqueados", {
@@ -527,11 +547,11 @@ const CAMPOS_SESSAO = {
   usuarioPerfil: "usuario_perfil", lojaNome: "loja_nome",
 };
 
+/** Sessões de acesso paginadas, filtradas pelo modo (online por padrão), busca, status, loja e período. */
 export async function listarSessoesAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
-  const { modo = "online" } = params;
   const data = await chamar("app_listar_sessoes", {
-    p_modo: modo,
+    p_modo: params.modo === undefined ? "online" : params.modo,
     p_busca: ouNull(params.busca),
     p_status: ouNull(params.status),
     p_loja_id: numeroOuNull(params.lojaId),
@@ -557,12 +577,13 @@ const CAMPOS_METRICAS = [
   ["acessosNegados", "acessos_negados"],
 ];
 
+/** Converte a linha de métricas do banco em números da tela (campo ausente vira 0). */
 function lerMetricas(origem) {
-  return Object.fromEntries(
-    CAMPOS_METRICAS.map(([destino, campo]) => [destino, Number(origem[campo]) || 0]),
-  );
+  const pares = CAMPOS_METRICAS.map(([destino, campo]) => [destino, Number(origem[campo]) || 0]);
+  return Object.fromEntries(pares);
 }
 
+/** Totais do painel de acessos (online, sessões do dia, tempo médio, aparelhos, negados) no período e loja pedidos. */
 export async function metricasSessoesAcesso(params = {}) {
   if (!supabase) return lerMetricas({});
   const data = await chamar("app_sessoes_metricas", {
@@ -614,6 +635,7 @@ function payloadDeEventos(params) {
   };
 }
 
+/** Eventos de acesso paginados; erro do banco sobe como exceção. */
 export async function listarEventosAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const { data, error } = await consultarEventos(payloadDeEventos(params), params);
@@ -627,6 +649,7 @@ const CAMPOS_PAGE_STAY = {
   startedAt: "started_at", endedAt: "ended_at",
 };
 
+/** Telas visitadas numa sessão, da mais recente para trás, até o limite (40 por padrão). */
 export async function listarPageStaysSessao(sessionId, limit = 40) {
   if (!supabase || !sessionId) return [];
   const data = await chamar("app_listar_page_stays_sessao", { p_session_id: sessionId, p_limit: limit });
@@ -636,6 +659,7 @@ export async function listarPageStaysSessao(sessionId, limit = 40) {
 
 const CAMPOS_PERMANENCIA = { chave: "chave", rotulo: "rotulo" };
 
+/** Tempo de permanência somado por grupo (tela por padrão), com visitas e usuários. */
 export async function listarPermanenciaAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const data = await chamar("app_listar_permanencia", {
@@ -657,8 +681,9 @@ export async function listarPermanenciaAcesso(params = {}) {
 
 // ── Permanência por tela ────────────────────────────────────────
 
-/** Inicia registro de permanência na tela atual. */
-export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
+/** Começa a contar o tempo de permanência na tela atual; devolve o id do registro ou null. */
+export async function iniciarPageStay(entrada = {}) {
+  const { route, screenKey, screenLabel } = entrada;
   const token = screenKey ? tokenSeHouverCliente() : null;
   if (!token) return null;
   const resposta = await rpcBruto("app_page_stay_iniciar", {
@@ -672,6 +697,7 @@ export async function iniciarPageStay({ route, screenKey, screenLabel } = {}) {
   return null;
 }
 
+/** Fecha o registro de permanência; devolve se o banco confirmou. */
 export async function encerrarPageStay(stayId) {
   if (!supabase || !stayId) return false;
   const resposta = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
@@ -683,8 +709,9 @@ export async function encerrarPageStay(stayId) {
 // ── Tempo real ──────────────────────────────────────────────────
 
 /**
- * Escuta a própria sessão — logout imediato quando admin encerra/bloqueia.
- * @returns {() => void} cleanup
+ * Acompanha a própria sessão para sair na hora quando um administrador a
+ * encerrar ou bloquear o aparelho.
+ * @returns {() => void} função que cancela a escuta
  */
 export function escutarSessaoPropria(sessionId, onClosed) {
   if (!supabase || !sessionId || typeof onClosed !== "function") return () => {};
@@ -708,8 +735,9 @@ const TABELAS_CONTROLE_ACESSOS = [
   ["tab_dispositivos_bloqueados", "block"],
 ];
 
-/** Inscreve em mudanças de sessões/eventos/bloqueios da loja (tela admin ao vivo). */
-export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
+/** Assina as mudanças de sessões, eventos, permanências e bloqueios (tela do administrador ao vivo), opcionalmente de uma só loja. */
+export function escutarControleAcessos(onChange, opcoes = {}) {
+  const { lojaId = null } = opcoes;
   if (!supabase || typeof onChange !== "function") return () => {};
   const filtroLoja = lojaId == null ? {} : { filter: `loja_id=eq.${Number(lojaId)}` };
   const canal = TABELAS_CONTROLE_ACESSOS.reduce(
@@ -724,8 +752,9 @@ export function escutarControleAcessos(onChange, { lojaId = null } = {}) {
   return removedorDeCanal(canal);
 }
 
-/** Best-effort: registra login negado via API (service role no servidor). */
-export async function registrarLoginNegado({ email, motivo } = {}) {
+/** Registra a tentativa negada pela API (o servidor grava com service role); sem garantia, falhas são engolidas. */
+export async function registrarLoginNegado(entrada = {}) {
+  const { email, motivo } = entrada;
   try {
     const aparelho = coletarInfoDispositivo();
     await postarJson("/api/access-event", {
