@@ -2912,119 +2912,98 @@ textarea:-webkit-autofill {
 
 /* =====================================================================
    16. ÚLTIMA PALAVRA — texto branco em fill petróleo
-   Vence o remapeamento .text-white -> grafite e o text-[#012E46] do tema
-   claro. Regra nova de tema claro deve vir ANTES deste bloco.
+
+   Controle com fundo petróleo (chip selecionado, .btn-petroleo, botão com
+   bg-[#012E46] e, no painel, qualquer fundo que o admin remapeia para
+   petróleo) mostra texto e ícone brancos, em qualquer tema.
+
+   Todas as regras desta seção tinham as MESMAS declarações; por isso viraram
+   uma só, e a ordem dos seletores aqui dentro não muda o resultado. O que
+   importa é este bloco ficar DEPOIS dos remapeamentos de .text-white e do
+   texto petróleo do tema claro: regra nova de tema claro vem ANTES dele.
    ===================================================================== */
-.filter-chip.pp-chip--on-petroleo:not(:disabled),
-.filter-chip[aria-selected="true"]:not(:disabled),
-.filter-chip[aria-pressed="true"]:not(:disabled),
-.filter-chip[data-pp-fill="petroleo"]:not(:disabled),
-.pp-fill-petroleo,
+/* Sem escopo: vale em qualquer tela */
 .btn-petroleo:not(:disabled),
-button[class~="bg-[#012E46]"]:not(:disabled),
-a[class~="bg-[#012E46]"],
-[role="tab"][class~="bg-[#012E46]"],
-[role="button"][class~="bg-[#012E46]"],
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
-[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled),
-[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
-[data-theme="light"] .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
-
-.filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-.filter-chip[aria-selected="true"]:not(:disabled) > *,
-.filter-chip[aria-pressed="true"]:not(:disabled) > *,
-.filter-chip[data-pp-fill="petroleo"]:not(:disabled) > *,
-.pp-fill-petroleo > *,
 .btn-petroleo:not(:disabled) > *,
-button[class~="bg-[#012E46]"]:not(:disabled) > *,
-a[class~="bg-[#012E46]"] > *,
-[role="tab"][class~="bg-[#012E46]"] > *,
+.filter-chip.pp-chip--on-petroleo:not(:disabled),
+.filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+.filter-chip[aria-pressed="true"]:not(:disabled),
+.filter-chip[aria-pressed="true"]:not(:disabled) > *,
+.filter-chip[aria-selected="true"]:not(:disabled),
+.filter-chip[aria-selected="true"]:not(:disabled) > *,
+.filter-chip[data-pp-fill="petroleo"]:not(:disabled),
+.filter-chip[data-pp-fill="petroleo"]:not(:disabled) > *,
+.pp-fill-petroleo,
+.pp-fill-petroleo > *,
+[role="button"][class~="bg-[#012E46]"],
 [role="button"][class~="bg-[#012E46]"] > *,
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > * {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
+[role="tab"][class~="bg-[#012E46]"],
+[role="tab"][class~="bg-[#012E46]"] > *,
+a[class~="bg-[#012E46]"],
+a[class~="bg-[#012E46]"] > *,
+button[class~="bg-[#012E46]"]:not(:disabled),
+button[class~="bg-[#012E46]"]:not(:disabled) > *,
 
-/* O remapeamento .text-white -> grafite não vale dentro de fundos petróleo. */
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo .text-white,
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"] .text-white,
-[data-theme="light"] .tema-claro-area .btn-petroleo.text-white,
+/* Áreas de tema claro */
 [data-theme="light"] .tema-claro-area .btn-petroleo .text-white,
-[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"].text-white,
-[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"] .text-white,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo.text-white,
+[data-theme="light"] .tema-claro-area .btn-petroleo.text-white,
+[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled),
+[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo .text-white,
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"] .text-white,
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo > *,
 [data-theme="light"] .tema-claro-area .pp-fill-petroleo .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja.text-white,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo.text-white,
+[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"] .text-white,
+[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"].text-white,
+[data-theme="light"] .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
+[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
+[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
+
+/* Painel administrativo em tema claro */
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"] {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
-
-/* No admin --pp-primary é petróleo: bg-[var(--pp-primary)] com
-   text-[#012E46] ficava invisível. Força branco no fundo sólido de primary
-   e primary-hover. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"] {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
-
-/* No admin, bg-[#F38525] sólido vira petróleo e os pares com
-   `text-[#012E46]` (corretos no laranja) ficavam invisíveis. Força branco no
-   controle e nos filhos; cobre chips de status, paginação, importar e o
-   PrimeButton blue/gold. */
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja.text-white,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"] {
-  color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-}
-
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"] {
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"] {
   color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
-
 
 /* =====================================================================
    17. JANELAS SOBREPOSTAS, PADRÃO DO PAINEL E MEDIDAS DE CONTROLE
