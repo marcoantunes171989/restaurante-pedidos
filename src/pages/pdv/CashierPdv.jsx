@@ -94,8 +94,8 @@ import { numeroPedido } from "../../lib/numeroPedido";
 // Módulos do PDV
 import PdvTopoCaixa from "./PdvTopoCaixa";
 import PdvListaUnica from "./PdvListaUnica";
-import PdvStatsBar from "./PdvStatsBar";
-import PdvMobileNav from "./PdvMobileNav";
+import PdvStatsBar from "./PdvStatsBar.jsx";
+import PdvMobileNav from "./PdvMobileNav.jsx";
 import PdvVendaConcluida from "./PdvVendaConcluida";
 import {
   itensComObservacao,
@@ -106,7 +106,7 @@ import {
   retiradaAtingeParteJaPaga,
   totalEmKg,
 } from "./pdvCaixaApoio";
-import PdvMesaDetail from "./PdvMesaDetail";
+import PdvMesaDetail from "./PdvMesaDetail.jsx";
 import PdvVendaCentro from "./PdvVendaCentro";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvCancelarConta from "./PdvCancelarConta";
@@ -115,19 +115,19 @@ import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
-import PdvPaletaFuncoes from "./PdvPaletaFuncoes";
+import PdvPaletaFuncoes from "./PdvPaletaFuncoes.jsx";
 import {
   catalogoFuncoes,
   lerAtalhoFuncoes,
   salvarAtalhoFuncoes,
 } from "./pdvFuncoes";
 import PdvJanelasDaConta from "./PdvJanelasDaConta";
-import PdvPassos from "./PdvPassos";
+import PdvPassos from "./PdvPassos.jsx";
 import { clientesComSaldoDePontos, formasComFormaPontos } from "./pdvPontosCaixa";
 import { pagamentoDaBaixaFoiGravado } from "./pdvRetornoDaBaixa";
 import { montarAcoesDoCaixa } from "./pdvAcoesDoCaixa";
 import { cliqueNoAtalhoDoRodape, tratarTeclaDoCaixa } from "./pdvTecladoDoCaixa";
-import PdvPassoFechar from "./PdvPassoFechar";
+import PdvPassoFechar from "./PdvPassoFechar.jsx";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
 import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
@@ -141,20 +141,20 @@ import {
   salvarConfigPdv,
 } from "./pdvConfigEstabelecimento";
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
-import PdvFaixaTurno from "./PdvFaixaTurno";
-import PdvConsultaPreco from "./PdvConsultaPreco";
+import PdvFaixaTurno from "./PdvFaixaTurno.jsx";
+import PdvConsultaPreco from "./PdvConsultaPreco.jsx";
 import {
-  categoriaDaConta,
-  chaveConta,
-  ehPedidoExterno,
-  formaPermiteTroco,
-  formatCurrency,
-  numeroMesaDe,
-  produtoPorPeso,
-  resumoCozinha,
-  rotuloMesa,
   rotuloPedidosDaConta,
-} from "./pdvHelpers";
+  rotuloMesa,
+  resumoCozinha,
+  produtoPorPeso,
+  numeroMesaDe,
+  formatCurrency,
+  formaPermiteTroco,
+  ehPedidoExterno,
+  chaveConta,
+  categoriaDaConta,
+} from "./pdvHelpers.js";
 import {
   escolherConta,
   SEM_CONTA_EM_FOCO,
@@ -236,13 +236,13 @@ import { useChamadosMesaPdv } from "./useChamadosMesaPdv";
 import { useCupomDoCaixa } from "./useCupomDoCaixa";
 import PdvEmissaoFiscalModal from "./PdvEmissaoFiscalModal";
 import {
-  abrirCupomTermico,
-  htmlPreConta,
-  htmlPreContaPorParte,
-  imprimirComprovanteConvenio,
-  imprimirComprovanteSangria,
   imprimirRelatorioFechamento,
-} from "./pdvCuponsTermicos";
+  imprimirComprovanteSangria,
+  imprimirComprovanteConvenio,
+  htmlPreContaPorParte,
+  htmlPreConta,
+  abrirCupomTermico,
+} from "./pdvCuponsTermicos.js";
 
 /** Relógio da tela: uma data nova a cada `intervaloMs`. */
 function useAgora(intervaloMs) {
@@ -355,11 +355,11 @@ export default function CashierPdv({
   configFiscalVenda = SEM_CONFIG_FISCAL,
   // ── Ações vindas do App ──
   baixarComandas = async () => {},
-  criarPedidoCaixa = async () => null,
-  editarItensPedido = async () => {},
-  atualizarClientePedidos = async () => {},
-  transferirMesaPedidos = async () => {},
   separarItensPedidos = async () => {},
+  transferirMesaPedidos = async () => {},
+  atualizarClientePedidos = async () => {},
+  editarItensPedido = async () => {},
+  criarPedidoCaixa = async () => null,
   // Cancela a conta toda (App.jsx → app_pedido_atualizar_status); só roda depois do PIN do supervisor.
   cancelarContaCaixa = async () => ({ ok: false, erro: "Cancelar conta indisponível." }),
   validarCupom = async () => ({ ok: false, motivo: "Cupons indisponíveis." }),
@@ -806,7 +806,7 @@ export default function CashierPdv({
   const pagosHoje = useMemo(() => pedidosPagosNoDia(orders), [orders]);
   const { faturamento: faturamentoDia, ticketMedio } = resumoDoDia(pagosHoje, taxaPct);
   // Contagens do painel de turno: mesas livres/ocupadas e situação dos pagamentos.
-  const statusCozinha = useMemo(() => resumoCozinha(orders), [orders]);
+  const resumoDaCozinha = useMemo(() => resumoCozinha(orders), [orders]);
   const { mesasDisponiveis, mesasOcupadas, pagamentoPendente, pagamentoFinalizado } = indicadoresDoPainel({ contasAbertas, mesasPainel: mesasDoPainel, pagosHoje });
   // Pendências do Fechamento de Caixa (F12, mockup 05/12/2026): o mockup original tinha
   // "mesas abertas / pedidos por link / delivery a receber", mas o projeto não distingue
@@ -1324,7 +1324,7 @@ export default function CashierPdv({
   }
 
   /** Contexto dos cupons de 80mm da conta aberta (montado em pdvImpressoes.js). */
-  function ctxCupomConta(extras = {}) {
+  function contextoCupomDaConta(extras = {}) {
     return contextoDoCupom({
       lojaInfo, conta: contaAtual, pedidos: pedidosDaConta, products, categories, setores, currentUser, caixaAberto, mesas, formasAtivas: formasDoCaixa,
       demonstrativo: demonstrativoAtual, pagamentos: pagamentosDaConta,
@@ -1350,7 +1350,7 @@ export default function CashierPdv({
       notify("error", "Selecione uma conta com produtos para imprimir a pré-conta.");
       return;
     }
-    const ctx = ctxCupomConta();
+    const ctx = contextoCupomDaConta();
     abrirPreviaDaPreConta({ ctx, corpoHtml: htmlPreConta(ctx), mesa: contaAtual.mesa, total: ctx.total, acaoAuditoria: "imprimir_pre_conta" });
   }
 
@@ -1369,7 +1369,7 @@ export default function CashierPdv({
       notify("error", "Escolha a parte ou preencha o valor antes de imprimir a pré-conta.");
       return;
     }
-    const ctx = ctxCupomConta();
+    const ctx = contextoCupomDaConta();
     abrirPreviaDaPreConta({
       ctx, corpoHtml: htmlPreContaPorParte({ ...ctx, parte }), mesa: contaAtual.mesa, total: parte.valor,
       acaoAuditoria: "imprimir_pre_conta_por_parte", porParte: true,
@@ -1392,7 +1392,7 @@ export default function CashierPdv({
       ? `${formatCurrency(dados.valor)} recebido · troco ${formatCurrency(troco)}. A mesa continua aberta.`
       : `${formatCurrency(dados.valor)} recebido. A mesa continua aberta.`);
     // Abre o demonstrativo já atualizado, pronto para entregar a quem pagou.
-    const ctx = ctxCupomConta();
+    const ctx = contextoCupomDaConta();
     const pagamentos = [...pagamentosDaConta, gravado];
     abrirPreviaDaPreConta({
       ctx, corpoHtml: htmlPreConta({ ...ctx, parcial: { ...demonstrativoDaConta(pedidosDaConta, pagamentos), pagamentos } }),
@@ -1461,7 +1461,7 @@ export default function CashierPdv({
 
   // Conferência/retirada e cupons da cozinha (pdvImpressoes.js).
   const { emitirComprovanteMesa, imprimirCuponsCozinha } = impressoesDaConta({
-    conta: contaAtual, pedidos: pedidosDaConta, montarContexto: ctxCupomConta, operador: currentUser?.name || "",
+    conta: contaAtual, pedidos: pedidosDaConta, montarContexto: contextoCupomDaConta, operador: currentUser?.name || "",
     enderecoDoPedido: enderecoInformado, setBloqueioProdutos, notify, auditar,
   });
 
@@ -1501,7 +1501,7 @@ export default function CashierPdv({
   }
 
   /** Modal de emissão, "Não, só salvar": a nota já está gravada, então só registra a escolha, sem abrir janela. */
-  function salvarNotaFiscal(nota) {
+  function gravarNotaFiscalDaConta(nota) {
     const { numero } = nota;
     auditar("salvar_nota_fiscal", "comanda", null, { numero: numero ?? null });
   }
@@ -1776,14 +1776,14 @@ export default function CashierPdv({
   };
   const resumoDoTurnoProps = { agora, faturamentoDia, ticketMedio, mesasDisponiveis, pagamentoPendente };
   // Abre a rota numa aba nova, sem dar acesso à janela de origem.
-  const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
+  const abrirTelaDoAdmin = (rota) => window.open(rota, "_blank", "noopener");
   // Pede ao supervisor o PIN de uma ação que o exige (a janela de PIN mostra o texto conforme o tipo).
   const pedirAutorizacaoSupervisor = (pendencia) => {
     setAutorizacaoErro("");
     if (!pinSupervisorExigido) { confirmarAutorizacaoSupervisor("", pendencia); return; }
     setAutorizacaoPendente(pendencia);
   };
-  const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
+  const abrirTelaExterna = (id) => abrirTelaDoAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
   const souAdmin = ehAdministrador(currentUser);
   // CPF/NF-e só são informados no passo Fechar, que exige o total já recebido.
   function irParaFecharSePago(avisoSePendente) {
@@ -1823,7 +1823,7 @@ export default function CashierPdv({
   });
   const onCliqueAtalhoFixo = (tecla) => cliqueNoAtalhoDoRodape(tecla, contextoDoTeclado);
   // O catálogo só guarda as ações; os refs que elas usam são lidos quando o operador escolhe uma função.
-  const funcoesPdv = catalogoFuncoes({
+  const funcoesDaPaleta = catalogoFuncoes({
     e: {
       temConta: haContaAberta, externo: !!contaAtual?.externo, contaMulti: !!contaAtual?.multiPagamento, temItensParaSeparar: itensDaConta.length > 0,
       semRestante: restanteDaConta <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidelidadeLigada || !formasComPontos.some((f) => f.pontos),
@@ -1851,9 +1851,9 @@ export default function CashierPdv({
   // peso 600, então nada se perde.
   return (
     <div
-      data-theme="light"
       className="pdv-tema pdv-toque fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--pp-surface)]"
       style={ESTILO_RAIZ_PDV}
+      data-theme="light"
     >
       {versaoApp.desatualizada && (
         <AvisoVersaoNovaCaixa rodando={versaoApp.rodando} publicada={versaoApp.publicada} auto={autoAtualizacao} emAndamento={emAndamentoAtualizacao} />
@@ -1910,7 +1910,7 @@ export default function CashierPdv({
             <PdvStatsBar
               {...resumoDoTurnoProps}
               taxaPct={taxaPct}
-              cozinha={statusCozinha}
+              cozinha={resumoDaCozinha}
               contasAbertas={contasAbertas}
               pagosHoje={pagosHoje}
               mesasOcupadas={mesasOcupadas}
@@ -1965,8 +1965,8 @@ export default function CashierPdv({
             "Fechamento" (CPF completo e NFC-e, seção 4.2) é a tela auxiliar aberta pelo Finalizar/F9,
             e não mais uma aba que troca de lugar. */}
         <div
-          aria-label="Conta"
           data-testid="painel-conta"
+          aria-label="Conta"
           className={configPdv.modoBalcao
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--pp-surface)] md:overflow-hidden md:flex-row"
             : `${painelCelular === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-y-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:overflow-hidden md:border-l md:border-t-0 md:flex-row`}
@@ -2270,7 +2270,7 @@ export default function CashierPdv({
       <PdvPaletaFuncoes
         aberta={paletaVisivel}
         atalho={teclaDaPaleta}
-        funcoes={funcoesPdv}
+        funcoes={funcoesDaPaleta}
         onAtalhoChange={(tecla) => { if (salvarAtalhoFuncoes(tecla)) { definirTeclaDaPaleta(tecla); notify("success", `Atalho da paleta: tecla "${tecla.toUpperCase()}".`); } }}
         onBloqueada={(txt) => notify("error", txt)}
         onExecutar={(f) => { definirPaletaVisivel(false); f.executar(); }}
@@ -2418,7 +2418,7 @@ export default function CashierPdv({
           passos={emissaoFiscalModal.passos}
           resultado={emissaoFiscalModal.resultado}
           onFechar={() => setEmissaoFiscalModal(null)}
-          onSalvar={salvarNotaFiscal}
+          onSalvar={gravarNotaFiscalDaConta}
           onVisualizar={visualizarNotaFiscal}
         />
       )}
