@@ -1828,6 +1828,7 @@ export default function CashierPdv({
       temConta: haContaAberta, externo: !!contaAtual?.externo, contaMulti: !!contaAtual?.multiPagamento, temItensParaSeparar: itensDaConta.length > 0,
       semRestante: restanteDaConta <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidelidadeLigada || !formasComPontos.some((f) => f.pontos),
       emiteNota: emiteNotaTela, nfeDisponivel: lojaEmiteNfe, temUltimaNota: !!ultimaNota, souAdmin, temProdutoPorPeso,
+      pinExigido: pinSupervisorExigido,
     },
     a: acoesPdv,
   });

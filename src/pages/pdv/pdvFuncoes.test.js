@@ -108,6 +108,12 @@ describe('catálogo de funções do PDV', () => {
     expect(funcaoDoCatalogo('43', { souAdmin: true, nfeDisponivel: false }).bloqueio).toMatch(/NF-e não habilitada/)
   })
 
+  it('41 Cancelar NFC-e: o texto só fala em PIN quando a loja exige (parâmetro 357)', () => {
+    expect(funcaoDoCatalogo('41', { souAdmin: false }).descricao).toMatch(/pede o PIN/)
+    expect(funcaoDoCatalogo('41', { souAdmin: false, pinExigido: true }).descricao).toMatch(/pede o PIN/)
+    expect(funcaoDoCatalogo('41', { souAdmin: false, pinExigido: false }).descricao).not.toMatch(/PIN/)
+  })
+
   it('41 Cancelar NFC-e também fica disponível para o caixa (janela no PDV com PIN do supervisor, migration 304)', () => {
     expect(funcaoDoCatalogo('41', {}).disponivel).toBe(true)
     const paraCaixa = funcaoDoCatalogo('41', { souAdmin: false })

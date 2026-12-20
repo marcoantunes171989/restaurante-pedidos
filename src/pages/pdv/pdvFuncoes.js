@@ -141,7 +141,8 @@ function funcoesFiscais(a, e) {
     // 41: o caixa também cancela, com o PIN do supervisor / fiscal de caixa (migration 304), numa janela do próprio PDV.
     {
       codigo: "41", grupo: "Fiscal", nome: "Cancelar NFC-e (até 30 min)",
-      descricao: e.souAdmin ? "Só aparecem as notas ainda no prazo legal" : "Notas no prazo legal · pede o PIN do supervisor",
+      // Sem o parâmetro "Exigir PIN de supervisor" (migration 357) o caixa cancela sem PIN; pinExigido ausente = exige (comportamento antigo).
+      descricao: e.souAdmin ? "Só aparecem as notas ainda no prazo legal" : (e.pinExigido === false ? "Só aparecem as notas ainda no prazo legal" : "Notas no prazo legal · pede o PIN do supervisor"),
       novo: true,
       acao: a.cancelarNfce,
     },
