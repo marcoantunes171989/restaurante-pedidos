@@ -13,9 +13,9 @@
 export const LINK_INTERVALO_MIN = 120; // reenviar o link do cardápio só depois de 2 h
 
 /**
- * Reúne o que o cliente mandou em sequência numa só entrada para a IA: uma
- * mensagem passa sem alteração; várias viram blocos numerados, e assim a IA
- * atende cada pedido ou pergunta.
+ * Junta as mensagens que o cliente mandou em sequência num único texto para a
+ * IA. Uma mensagem sozinha segue como veio; mais de uma sai numerada, para
+ * que cada pedido ou pergunta tenha a sua resposta.
  */
 export function juntarMensagensTurno(mensagens) {
   const textos = (mensagens || []).map((mensagem) => String(mensagem || "").trim()).filter(Boolean);
@@ -39,9 +39,10 @@ function palavrasDoAssunto(texto) {
 }
 
 /**
- * Os dois motivos de "verificar com a equipe" falam do mesmo assunto, isto é,
- * dividem palavras relevantes? Evita repetir o alerta e ainda deixa passar um
- * assunto novo (ex.: depois de "tem oferta hoje?", um "quero cancelar meu pedido").
+ * Diz se dois motivos de "chamar a equipe" tratam do mesmo assunto, ou seja,
+ * se têm palavras relevantes em comum. Serve para não repetir o aviso sobre o
+ * que já foi avisado e, ao mesmo tempo, deixar passar um assunto novo (depois
+ * de "tem oferta hoje?", um "quero cancelar meu pedido").
  */
 export function mesmoAssunto(a, b) {
   const palavrasA = palavrasDoAssunto(a);
@@ -117,7 +118,8 @@ const PADRAO_LINK_CARDAPIO = /\/cardapio\?e=|\/c\/[A-Za-z0-9_-]+\/[A-Za-z0-9]{6,
 export const contemLinkCardapio = (texto) => PADRAO_LINK_CARDAPIO.test(String(texto || ""));
 
 /**
- * Estado do link do cardápio nesta conversa; a IA se guia por ele para decidir se oferece de novo:
+ * Situação do link do cardápio nesta conversa. A IA usa o valor para decidir
+ * se oferece o link outra vez:
  *  "nunca"      — o link ainda não foi enviado;
  *  "recente"    — foi enviado há pouco (não repetir);
  *  "aberto"     — o cliente abriu o cardápio pelo link;
@@ -152,10 +154,10 @@ export function formatarWhatsapp(texto) {
 }
 
 /**
- * Ritmos possíveis das respostas automáticas (configurável por loja — migration 250).
- *   agruparMs: quanto esperar para juntar mensagens seguidas do cliente;
- *   digitando: "digitando…" mínimo, máximo e por caractere (ms).
- * O tempo que a IA leva para pensar (4–10 s em média) é independente disto.
+ * Ritmos das respostas automáticas, escolhidos por loja (migration 250).
+ *   agruparMs: espera para juntar mensagens seguidas do cliente;
+ *   digitando*: duração do "digitando…" (mínimo, máximo e ms por caractere).
+ * O tempo que a IA leva para pensar (de 4 a 10 s, em média) não entra aqui.
  */
 export const RITMOS = Object.freeze(Object.fromEntries([
   ["rapido", { rotulo: "Rápido", agruparMs: 1500, digitandoMin: 500, digitandoMax: 2500, porCaractere: 8 }],
@@ -163,13 +165,13 @@ export const RITMOS = Object.freeze(Object.fromEntries([
   ["calmo", { rotulo: "Calmo", agruparMs: 4000, digitandoMin: 2000, digitandoMax: 9000, porCaractere: 32 }],
 ]));
 
-/** Configuração do ritmo pelo nome; nome desconhecido usa o natural. */
+/** Ritmo pelo nome; se o nome não existir, vale o "natural". */
 export function ritmoDe(nome) {
   const configurado = RITMOS[nome];
   return configurado || RITMOS.natural;
 }
 
-/** Milissegundos de "digitando…" antes de enviar (dá a impressão de uma pessoa escrevendo). */
+/** Quantos ms mostrar "digitando…" antes de enviar, para parecer uma pessoa escrevendo. */
 export function tempoDigitando(texto, ritmo = "natural") {
   const { digitandoMin, digitandoMax, porCaractere } = ritmoDe(ritmo);
   const proporcional = digitandoMin + String(texto || "").length * porCaractere;

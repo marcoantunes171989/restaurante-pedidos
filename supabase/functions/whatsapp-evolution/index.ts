@@ -747,7 +747,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
 
   // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
   // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
-  // Só quando o resumo veio SOZINHO; junto com outras mensagens, a IA responde a tudo (com o pedido no contexto).
+  // Só vale se o resumo chegou sozinho; com outras mensagens junto, a IA responde tudo e recebe o pedido no contexto.
   const idDoResumo = anteriores.length === 0 ? pedidoDaMensagem(texto) : null;
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
@@ -828,14 +828,14 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     pixAutomatico,
   });
   // Mensagens seguidas do cliente viram uma só para a IA.
-  // Várias mensagens seguidas: vão numeradas, para a IA atender cada uma.
+  // Mensagens em sequência seguem numeradas, para a IA responder a cada uma.
   const mensagensTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto];
   const totalMensagens = mensagensTurno.length;
   const textoTurno = juntarMensagensTurno(mensagensTurno);
-  // Mensagens seguidas chegam juntas ("Sim" + "O que me sugere?"): o "sim" vale em qualquer uma delas.
+  // O turno pode juntar "Sim" e "O que me sugere?": a confirmação vale em qualquer linha do turno.
   const clienteConfirmouNoTurno = () => textoTurno.split("\n").some((linha) => clienteConfirmou(linha));
-  // O resumo do cardápio ("*PEDIDO PED-…*") veio junto com outras mensagens (não foi a
-  // última): a IA precisa saber que o pedido EXISTE e em que pé está.
+  // Se o resumo do cardápio ("*PEDIDO PED-…*") veio no meio do turno, e não como
+  // última mensagem, a IA ainda precisa saber que o pedido existe e em que etapa está.
   let textoResumoAnterior = "";
   const idResumoAnterior = [...anteriores, texto].map((t: string) => pedidoDaMensagem(t)).find(Boolean);
   if (idResumoAnterior) {
@@ -902,8 +902,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       const pedidoId = String(r.data || "");
       // O próprio robô já confirma o pedido na conversa: não repetir o aviso "recebido".
       await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status: "pendente", loja_id: lojaId });
-      // Origem WhatsApp: gravada na criação pelo trigger (migration 248), a partir da
-      // observação "Pedido via WhatsApp" — tab_pedidos não aceita UPDATE direto.
+      // A origem WhatsApp é gravada pelo trigger de criação (migration 248), lendo a
+      // observação "Pedido via WhatsApp"; um UPDATE direto em tab_pedidos não é aceito.
       const { data: ped } = await admin.from("tab_pedidos").select("*").eq("id", pedidoId).maybeSingle();
       const numero = rotuloPedido(ped || { id: pedidoId });
       if (validarEndereco) await marcarEquipe(`Confirmar o endereço de entrega do pedido ${numero}: ${enderecoEmTexto(inp.endereco)} (CEP não localizado ou bairro fora da lista)`);
@@ -922,7 +922,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     consultarEntrega: async (inp: Record<string, string>) => avaliarEntrega({ cfg: cfgExt, endereco: inp || {} }),
     consultarPedidos: async () => {
       const { data } = await publico.rpc("pub_acompanhar_pedidos", { p_loja_id: lojaId, p_telefone: telPedido, p_comanda: null });
-      // Código (PED-…) E número curto (#N): o cliente pode citar qualquer um dos dois.
+      // Vão o código (PED-…) e o número curto (#N), porque o cliente pode citar qualquer um.
       const lista = (Array.isArray(data) ? data : []).slice(0, 5).map((p: any) => ({ codigo: p.id, numero: rotuloPedido(p), status: p.status, pago: p.status_pagamento === "pago", criado_em: p.criado_em, itens: (p.itens || []).map((i: any) => `${i.quantity}x ${i.name}`) }));
       return { pedidos: lista, observacao: "Do mais recente para o mais antigo. O cliente pode citar o pedido pelo código (PED-…) ou pelo número curto (#N) — são o mesmo pedido." };
     },
@@ -1012,8 +1012,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     },
     encaminharEquipe: async (inp: { motivo?: string }) => {
       const motivo = String(inp?.motivo || "Dúvida do cliente");
-      // Mesmo assunto já avisado há pouco (e ainda não resolvido): não repete o alerta.
-      // Assunto NOVO (ex.: cancelamento depois de uma dúvida): avisa de novo, mantendo o anterior.
+      // Assunto já avisado e ainda em aberto: não repete o alerta.
+      // Assunto novo (ex.: cancelamento depois de uma dúvida): avisa de novo e guarda o anterior.
       if (equipeJaAvisada && mesmoAssunto(conversa.precisa_equipe_motivo, motivo)) {
         return { ok: true, ja_avisada: true, instrucao: "A equipe JÁ tinha sido avisada sobre isso. Não diga que avisou agora nem peça desculpas; só confirme que a equipe está vendo e siga o atendimento." };
       }
@@ -1065,9 +1065,9 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     return json({ ok: true, fallback: true });
   }
 
-  // Chegou mensagem nova do cliente enquanto a IA pensava? Não manda esta resposta
-  // (ficaria desatualizada): o processamento da mensagem nova responde a TODAS de uma vez.
-  // Pedido registrado ou atendente chamado nunca são descartados.
+  // Se o cliente escreveu de novo enquanto a IA pensava, esta resposta ficou velha e
+  // não sai: o processamento da mensagem nova responde a todas de uma vez.
+  // Pedido registrado e chamada de atendente nunca são descartados.
   const respostaPodeSerDescartada = !resultado.pedidoId && !resultado.chamouAtendente;
   if (respostaPodeSerDescartada) {
     const { data: entradaMaisNova } = await admin
