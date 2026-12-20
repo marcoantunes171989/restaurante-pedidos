@@ -285,7 +285,7 @@ import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglas
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
 // exclusivamente de src/lib/relatoriosNav.js (RELATORIOS_IDS) e nunca são
-// duplicados aqui.
+// repetidos neste arquivo.
 // Telas do painel baixadas só quando abertas (o login e a operação carregam mais rápido).
 const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
@@ -526,11 +526,11 @@ export default function RestaurantePedidoApp() {
     return () => { ativo = false; parar(); };
   }, [dbReady, activeTab, currentUser?.id]);
 
-  const [cart, setCart] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState("Todos");
-  const [tableNumber, setTableNumber] = useState("");
-  const [commandCode, setCommandCode] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [commandCode, setCommandCode] = useState("");
+  const [tableNumber, setTableNumber] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Todos");
+  const [cart, setCart] = useState([]);
   const [message, setMessage] = useState(MENSAGEM_VAZIA);
   // Toast "Operação concluída"/"Atenção necessária": some sozinho depois de um tempo, em
   // qualquer tela — o operador não precisa clicar no X. Reinicia o timer a cada notify()
@@ -558,7 +558,7 @@ export default function RestaurantePedidoApp() {
   // adminSection === "relatorios"; é sempre um id permitido (nunca slug ou
   // pathname livre) e a fonte de verdade do RelatoriosAdmin (controlado pelo App).
   const [relatorioSub, setRelatorioSub] = useState("geral");
-  // Migration 068: a categoria é obrigatória e vinculada por ID, por isso não
+  // Migration 068: a categoria passou a ser obrigatória e ligada pelo ID, então não
   // há valor fixo no código (nenhuma categoria é presumida).
   const [adminForm, setAdminForm] = useState({
     name: "",
@@ -867,13 +867,13 @@ export default function RestaurantePedidoApp() {
 
   const currentTable = `Mesa ${tableNumber.padStart(2, "0")}`;
   // O menu segue uma ordem fixa, independente da ordem alfabética do banco
-  const ordemMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
+  const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
   const allowedTabs = useMemo(() =>
     accesses
       .filter((a) => a.active && podeAbrirTela(currentUser, a.id))
       .sort((a, b) => {
-        const posA = ordemMenu.indexOf(a.id);
-        const posB = ordemMenu.indexOf(b.id);
+        const posA = sequenciaDoMenu.indexOf(a.id);
+        const posB = sequenciaDoMenu.indexOf(b.id);
         return (posA === -1 ? 99 : posA) - (posB === -1 ? 99 : posB);
       }),
     [accesses, currentUser]
@@ -1090,8 +1090,8 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirPedido, atualizarItensPedido, atualizarClientePedido, upsertCliente, transferirMesaPedido },
   });
 
-  // ── Formas de pagamento (admin) ──────────────────────────────
-  // ── Categorias (admin) ──────────────────────────────────────
+  // ── Admin: formas de pagamento ───────────────────────────────
+  // ── Admin: categorias ────────────────────────────────────────
   const { addCategoria, toggleCategoria, removerCategoria } = criarAcoesCategoriasBasicas({
     currentUser, canAccess, notify, dbReady, lojaAtual, categoriasDb, setCategoriasDb,
     servicos: { inserirCategoria, atualizarCategoria, excluirCategoria },
@@ -1102,7 +1102,7 @@ export default function RestaurantePedidoApp() {
     servicos: { atualizarCategoria },
   });
 
-  // ── Lojas (multi-empresa) ───────────────────────────────────
+  // ── Lojas (várias empresas) ─────────────────────────────────
   // Empresas, cardápio externo, CRM e plano — app/acoesGestao.js.
   const { toggleLoja, salvarLogoEmpresa, salvarConfigExterno, salvarConfigCrm, definirLiberacao, definirAssinatura } = criarAcoesEmpresa({
     currentUser, canAccess, notify, dbReady, lojaAtual, isSuperAdmin, lojas, users, setLojas, setUsers, setLiberacoes, setAssinaturas, auditar,
@@ -1113,7 +1113,7 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirPromocao, atualizarPromocao, excluirPromocao },
   });
 
-  // ── Cupons de desconto (migration 075/121) ──────────────────
+  // ── Cupons de desconto (migrations 075 e 121) ───────────────
   // Regras, mensagens e ações em lib/appCupons.js (ctx remontado a cada render).
   // Cupons são carregados via RPC escopada por loja: refaz a busca quando a loja
   // em foco muda ou o bootstrap termina (super sem loja em foco: zero linhas).
@@ -1482,7 +1482,7 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirCargo, atualizarCargo, excluirCargo },
   });
 
-  // ── Mesas (migration 122) ───────────────────────────────
+  // ── Mesas (migration 122) ─────────────────────────────────
   // As mesas vêm por uma RPC escopada por loja (app_listar_mesas exige a loja em
   // foco: obrigatória para o super, derivada do JWT para os demais), então não dá
   // para "buscar tudo uma vez" como nos outros módulos. A busca é refeita sempre
@@ -5098,7 +5098,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
 
 
 // ════════════════════════════════════════════════════════════
-//  Admin — Configurações
+//  Tela do admin: Configurações
 // ════════════════════════════════════════════════════════════
 // Tela elegante exibida quando o módulo não está incluso no plano contratado.
 function ModuloBloqueado({ slug, liberacoes = [] }) {
@@ -6748,5 +6748,5 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
 }
 // ════════════════════════════════════════════════════════════
-//  Admin — Cargos / Perfis (cadastro reutilizável)
+//  Tela do admin: Cargos e Perfis (cadastro reaproveitável)
 // ════════════════════════════════════════════════════════════
