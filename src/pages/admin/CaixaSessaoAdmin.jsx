@@ -96,7 +96,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
             </div>
           </div>
           <div className="mt-4 space-y-3">
-            <CampoMoeda rotulo="Fundo de troco" value={abrindo} onChange={setAbrindo} />
+            <CampoMoeda modo="reais" rotulo="Fundo de troco" value={abrindo} onChange={setAbrindo} />
             {mostraSeletorOperador && (
               <CampoSelect rotulo="Quem está abrindo o caixa" value={operadorAbertura} onChange={(e) => setOperadorAbertura(e.target.value)}>
                 <option value="">{rotuloEuMesmo}</option>
@@ -200,7 +200,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
             </>
           )}
         >
-          <CampoMoeda rotulo="Fundo de troco do próximo turno" value={proximoFundoInput} onChange={setProximoFundoInput} autoFocus />
+          <CampoMoeda modo="reais" rotulo="Fundo de troco do próximo turno" value={proximoFundoInput} onChange={setProximoFundoInput} autoFocus />
         </PrimeModal>
       )}
 
@@ -219,7 +219,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
           )}
         >
           <div className="space-y-3">
-            <CampoMoeda rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
+            <CampoMoeda modo="reais" rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
             <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} />
           </div>
         </PrimeModal>
@@ -244,7 +244,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
               <span className="text-base font-semibold tabular-nums text-[#012E46]">{formatCurrency(esperadoDinheiro)}</span>
             </div>
             {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
-            <CampoMoeda rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
+            <CampoMoeda modo="reais" rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
             {diferencaContada != null && (
               <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}

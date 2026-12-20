@@ -411,7 +411,51 @@ export function CampoSelect({ rotulo, className = "", children, ...rest }) {
  * `value`: número em reais (null/"" = vazio, útil para "sem limite").
  * `onChange(numero|null)`.
  */
-export function CampoMoeda({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
+export function CampoMoeda({ modo = "centavos", ...props }) {
+  return modo === "reais" ? <CampoMoedaReais {...props} /> : <CampoMoedaCentavos {...props} />;
+}
+
+/** Texto digitado em reais: só dígitos e uma vírgula (ou ponto), até 2 decimais. "10" = R$ 10,00; "10,5" = R$ 10,50. */
+function textoDeReais(bruto) {
+  const limpo = String(bruto ?? "").replace(/[^\d.,]/g, "").replace(/\./g, ",");
+  const [inteiro, ...resto] = limpo.split(",");
+  const inteiroSem0 = inteiro.replace(/^0+(?=\d)/, "");
+  return resto.length ? `${inteiroSem0},${resto.join("").slice(0, 2)}` : inteiroSem0;
+}
+const numeroDeTexto = (t) => (t === "" || t === "," ? null : Number(t.replace(",", ".")));
+const textoDeNumero = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? "" : String(Number(v)).replace(".", ","));
+
+/**
+ * Variante do caixa: o operador digita o valor em reais como fala ("10" = R$ 10,00, "10,50" = R$ 10,50),
+ * sem a máscara de centavos. Mesmo contrato do CampoMoeda (`value` em reais, `onChange(numero|null)`).
+ */
+function CampoMoedaReais({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
+  const [texto, setTexto] = useState(() => textoDeNumero(value));
+  useEffect(() => { if (value == null || value === "") setTexto(""); }, [value]); // eslint-disable-line react-hooks/set-state-in-effect -- reseta o buffer quando o form externo volta a "vazio"
+
+  function aoDigitar(evento) {
+    const novo = textoDeReais(evento.target.value.replace(/^R\$\s*/, ""));
+    setTexto(novo);
+    onChange(numeroDeTexto(novo));
+  }
+
+  return (
+    <div className={className}>
+      <RotuloDoCampo>{rotulo}</RotuloDoCampo>
+      <input
+        inputMode="decimal"
+        disabled={disabled}
+        value={texto ? `R$ ${texto}` : ""}
+        onChange={aoDigitar}
+        placeholder={placeholder}
+        className={`${CAMPO_INPUT_CLS} ${inputClassName}`}
+        {...rest}
+      />
+    </div>
+  );
+}
+
+function CampoMoedaCentavos({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
   const [digitos, setDigitos] = useState(() => numeroParaCentavos(value));
 
   // Zera o buffer quando o formulário externo volta a "vazio" (ex.: trocar de empresa editada).

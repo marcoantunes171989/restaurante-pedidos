@@ -33,8 +33,8 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar();
     expect(document.body.textContent).toContain("Caixa fechado");
     const campo = document.querySelector('input[placeholder="R$ 0,00"]');
-    await digitar(campo, "10000");
-    expect(campo.value).toMatch(/100,00/);
+    await digitar(campo, "100");
+    expect(campo.value).toBe("R$ 100");
     await clicar(botao("Abrir caixa"));
     expect(api.abrir).toHaveBeenCalledWith(100, null);
   });
@@ -76,7 +76,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("+ Suprimento"));
     expect(document.body.textContent).toContain("Registrar suprimento");
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "2500");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "25");
     await digitar(document.querySelector('input[placeholder="Ex.: reforço de troco"]'), "troco");
     await clicar(botao("Registrar"));
     expect(api.movimentar).toHaveBeenCalledWith("suprimento", 25, "troco");
@@ -87,7 +87,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("Fechar caixa"));
     expect(document.body.textContent).toContain("Esperado em dinheiro");
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "9000");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90");
     expect(document.body.textContent).toMatch(/Diferença:\s*-?−?R\$\s*10,00/);
     await clicar(botao("Confirmar fechamento"));
     // o operador que fecha já vem preenchido com quem abriu o caixa (operadorAberturaId = 1)
@@ -106,7 +106,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(document.body.textContent).toContain("Conferir tesouraria");
     // com o caixa fechado a página também tem o campo "Fundo de troco": o do modal é o último
     const campos = document.querySelectorAll('input[placeholder="R$ 0,00"]');
-    await digitar(campos[campos.length - 1], "15000");
+    await digitar(campos[campos.length - 1], "150");
     await clicar(botao("Confirmar conferência"));
     expect(api.conferir).toHaveBeenCalledWith(1, 150);
   });
@@ -114,5 +114,19 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
   it("botão Operadores de caixa só existe quando a loja tem a API de operadores", async () => {
     await montar({ operadoresApi: { criar: vi.fn(), editar: vi.fn(), remover: vi.fn() } });
     expect(botao("Operadores de caixa")).toBeTruthy();
+  });
+});
+
+describe("CaixaSessaoAdmin — campo em reais (fundo de troco)", () => {
+  it("'10' vale R$ 10,00 e '10,5' vale R$ 10,50 (sem máscara de centavos)", async () => {
+    const api = await montar();
+    const campo = document.querySelector('input[placeholder="R$ 0,00"]');
+    await digitar(campo, "10");
+    await clicar(botao("Abrir caixa"));
+    expect(api.abrir).toHaveBeenLastCalledWith(10, null);
+    await digitar(campo, "10,5");
+    expect(campo.value).toBe("R$ 10,5");
+    await clicar(botao("Abrir caixa"));
+    expect(api.abrir).toHaveBeenLastCalledWith(10.5, null);
   });
 });
