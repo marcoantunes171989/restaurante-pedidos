@@ -23,6 +23,7 @@ import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
 const CEDULAS = [200, 100, 50, 20, 10, 5, 2];
 
 export default function PdvFechamentoCaixa({
+  exigePin = true,
   caixaNumero = "",
   operadorNome = "",
   abertoEmISO = null,
@@ -270,7 +271,7 @@ export default function PdvFechamentoCaixa({
           </button>
           <p className="flex items-start gap-1.5 px-1 text-[12px] text-[var(--pp-text-muted)]">
             <Lock size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>Pede a senha do supervisor. Depois de encerrar, os valores só mudam pela tesouraria.</span>
+            <span>{exigePin ? "Pede a senha do supervisor. " : ""}Depois de encerrar, os valores só mudam pela tesouraria.</span>
           </p>
         </aside>
       </div>

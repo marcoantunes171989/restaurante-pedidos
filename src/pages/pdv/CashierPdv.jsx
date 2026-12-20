@@ -624,7 +624,7 @@ export default function CashierPdv({
     try {
       // Parâmetro "Exigir PIN de supervisor" desmarcado (357): quem está logado responde pela ação.
       const r = pendenciaDireta
-        ? { ok: true, usuario: { id: currentUser?.id ?? null, nome: currentUser?.name || "operador" } }
+        ? { ok: true, usuario: { id: null, nome: currentUser?.name || "operador" } }
         : await verificarPinSupervisor(supabase, { lojaId: lojaInfo?.id ?? null, pin });
       if (!r.ok) {
         setAutorizacaoErro(r.motivo || "PIN incorreto.");
@@ -2339,6 +2339,7 @@ export default function CashierPdv({
       )}
       {fechamentoModal && (
         <PdvFechamentoCaixa
+          exigePin={pinSupervisorExigido}
           abertoEmISO={caixaAberto?.abertoEmISO}
           caixaNumero={numeroCaixaTela}
           formasPagamento={formasAtivas}
