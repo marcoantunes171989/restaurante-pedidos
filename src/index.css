@@ -165,10 +165,6 @@
   50%      { transform: translateY(-8px); }
 }
 
-.pp-float {
-  animation: pp-float 6s ease-in-out infinite;
-}
-
 /* Hero: câmera quase imperceptível no mockup e cartões em perspectiva,
    mantendo a cena viva sem competir com o título. */
 @keyframes pp-hero-camera {
@@ -176,40 +172,9 @@
   50%      { transform: scale(1.055) translate3d(-0.35%, -0.25%, 0); }
 }
 
-@keyframes pp-hero-chip-float {
-  0%, 100% { transform: perspective(900px) rotateY(-7deg) rotateX(2deg) translateY(0); }
-  50%      { transform: perspective(900px) rotateY(-7deg) rotateX(2deg) translateY(-8px); }
-}
-
 .pp-hero-mockup {
   animation: pp-hero-camera 14s ease-in-out infinite;
   transform-origin: 70% 50%;
-}
-
-.pp-hero-chip {
-  animation: pp-hero-chip-float 6s ease-in-out infinite;
-  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, .65);
-}
-
-/* Carrossel infinito (marquee): o trilho tem duas cópias idênticas lado a
-   lado e desliza -50% em loop; pausa quando o mouse está sobre ele. */
-.pp-marquee-track {
-  animation: pp-marquee linear infinite;
-}
-
-@keyframes pp-marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-.pp-marquee:hover .pp-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pp-marquee-track {
-    animation: none;
-  }
 }
 
 /* Entradas simples (fade e deslizes). */
@@ -246,36 +211,16 @@
   to { stroke-dashoffset: -24; }
 }
 
-.pp-line-flow {
-  stroke-dasharray: 3 5;
-  animation: pp-line-flow 1.1s linear infinite;
-}
-
 /* Brilho discreto atrás de mockups e cartões em destaque. */
 @keyframes pp-glow-pulse {
   0%, 100% { opacity: .45; }
   50%      { opacity: .85; }
 }
 
-.pp-glow-pulse {
-  animation: pp-glow-pulse 3.2s ease-in-out infinite;
-}
-
 /* Ponto percorrendo um trilho (fluxo do pedido), via offset-path. */
 @keyframes pp-travel {
   from { offset-distance: 0%; }
   to   { offset-distance: 100%; }
-}
-
-.pp-travel {
-  animation: pp-travel 3.6s linear infinite;
-}
-
-/* Preenchimento da linha do tempo "Operação Integrada": anima a largura uma
-   única vez, quando .pp-in é aplicada por JS (o alvo é width, por isso não
-   reaproveita o .pp-reveal). */
-.pp-timeline-fill {
-  transition: width 1.6s cubic-bezier(.2, .7, .3, 1);
 }
 
 /* Anel de carregamento: spinner leve usado em todo o boot. */
@@ -307,10 +252,6 @@
   .pp-travel,
   .pp-load-ring {
     animation: none;
-  }
-
-  .pp-timeline-fill {
-    transition: none;
   }
 }
 
@@ -361,22 +302,6 @@
   }
 }
 
-/* Raiz de todo gráfico (linha, barra, barra horizontal, donut, área...):
-   hover, clique e foco nunca mudam largura, altura nem posição, nem rolam a
-   página; o reflow fica contido no gráfico. */
-.pp-chart-container {
-  position: relative;
-  contain: layout;
-}
-
-/* Tooltips e painéis de detalhe ficam fora do fluxo, para nunca empurrar
-   os vizinhos. */
-.pp-chart-tooltip-overlay {
-  position: absolute;
-  pointer-events: none;
-  z-index: 20;
-}
-
 
 /* =====================================================================
    5. ROLAGEM
@@ -412,13 +337,8 @@ body.pp-scroll-locked {
   overflow: hidden;
 }
 
-.pp-overscroll-contain {
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
 /* Toda área rolável interna (listas de modal, gavetas, painéis) recebe a
-   mesma contenção do .pp-overscroll-contain, mesmo sem a classe explícita:
+   mesma contenção de rolagem (overscroll-behavior: contain), sem precisar de classe:
    dezenas de telas usam overflow-auto do Tailwind. Evita que o bounce
    elástico de uma lista interna vaze para a tela de trás. É só contenção,
    a rolagem normal não muda. */
@@ -767,31 +687,6 @@ body.pp-scroll-locked {
   opacity: 0.55;
 }
 
-.btn-laranja-claro {
-  background-image: none;
-  background-color: var(--pp-laranja);
-  color: var(--pp-petroleo);
-  text-shadow: none;
-}
-
-.btn-laranja-claro:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
-  background-color: var(--pp-laranja);
-  opacity: 0.92;
-}
-
-.btn-laranja-claro:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
-  background-color: var(--pp-laranja);
-  filter: brightness(0.95);
-}
-
-.btn-laranja-claro:disabled,
-.btn-laranja-claro[disabled] {
-  background-image: none;
-  text-shadow: none;
-}
-
 /* Verde "gourmet": mesma receita do laranja, na cor de sucesso/confirmação,
    para ações positivas (confirmar, marcar pronto, retirada, entregue).
    Degradê do topo claro ao fundo rico; hover mais claro; pressionado mais
@@ -1004,16 +899,6 @@ body.pp-scroll-locked {
 }
 
 .pp-fill-petroleo > * {
-  color: inherit !important;
-}
-
-.pp-fill-laranja {
-  background-color: var(--pp-laranja) !important;
-  background-image: none !important;
-  color: var(--pp-petroleo) !important;
-}
-
-.pp-fill-laranja > * {
   color: inherit !important;
 }
 
@@ -1406,15 +1291,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   background-color: var(--pp-surface) !important;
 }
 
-/* Cartões aninhados (slate-800) viram off-white quente, para se
-   diferenciarem do branco. */
-[data-theme="light"] .tema-claro-area .bg-slate-800,
-[data-theme="light"] .tema-claro-area .bg-slate-800\/60,
-[data-theme="light"] .tema-claro-area .bg-slate-800\/50,
-[data-theme="light"] .tema-claro-area .bg-slate-800\/40 {
-  background-color: #F5F4F0 !important;
-}
-
 /* Superfícies elevadas translúcidas (white/x) viram cinza claro sutil. */
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.02\],
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.03\],
@@ -1599,23 +1475,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: var(--pp-brand-text) !important;
 }
 
-/* Separadores de linhas em listas e tabelas (divide-*): o branco padrão
-   some no fundo claro, então usam o divisor suave da paleta. */
-[data-theme="light"] .tema-claro-area .divide-white\/5 > :not([hidden]) ~ :not([hidden]),
-[data-theme="light"] .tema-claro-area .divide-white\/10 > :not([hidden]) ~ :not([hidden]),
-[data-theme="light"] .tema-claro-area .divide-white\/\[0\.08\] > :not([hidden]) ~ :not([hidden]) {
-  border-color: #ECEFF3 !important;
-}
-
-/* Cabeçalhos de tabela sticky em azul-marinho translúcido viram um
-   cabeçalho claro coeso (bg-white/[0.03] e /[0.04] já viram cinza sutil
-   acima e servem de fundo de cabeçalho). */
-[data-theme="light"] .tema-claro-area .bg-blue-950\/90,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/80,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/70 {
-  background-color: rgba(249, 250, 251, 0.92) !important;
-}
-
 /* Placeholder mais escuro sobre fundo claro. */
 [data-theme="light"] .tema-claro-area .placeholder\:text-slate-600::placeholder {
   color: #94A3B8 !important;
@@ -1746,62 +1605,11 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    janelas muito baixas (notebook 720p, janela maximizada com barra de
    tarefas), onde o painel institucional (aside) ainda precisa de um corte
    para nunca passar de 100dvh e gerar barra de rolagem. */
-@media (max-height: 800px) {
-  .pp-login-shell .pp-login-mockup {
-    padding: 0.625rem;
-    margin-top: 0.625rem;
-  }
-
-  .pp-login-shell .pp-login-benefits {
-    margin-top: 0.625rem;
-    row-gap: 0.375rem;
-  }
-
-  .pp-login-shell .pp-login-title {
-    font-size: 1.5rem;
-  }
-}
-
-@media (max-height: 680px) {
-  .pp-login-shell .pp-login-mockup {
-    padding: 0.5rem;
-    margin-top: 0.5rem;
-  }
-
-  .pp-login-shell .pp-login-mockup-total {
-    padding-top: 0.375rem;
-    margin-top: 0.375rem;
-  }
-
-  .pp-login-shell .pp-login-benefits {
-    margin-top: 0.5rem;
-    row-gap: 0.25rem;
-  }
-
-  .pp-login-shell .pp-login-title {
-    font-size: 1.375rem;
-  }
-}
 
 
 /* =====================================================================
    12. COMPONENTES PREMIUM, TIPOGRAFIA E BASE RESPONSIVA
    ===================================================================== */
-
-/* Classes utilitárias do design system claro, para uso incremental em telas
-   novas ou refatoradas; não substituem o que já existe. */
-.card-premium {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E7EB;
-  border-radius: 20px;
-  box-shadow: var(--shadow-card);
-  transition: box-shadow .2s ease, transform .2s ease;
-}
-
-.card-premium:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card-hover);
-}
 
 .button-primary {
   background-color: var(--pp-laranja);
@@ -1813,84 +1621,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 .button-primary:hover {
   background-color: var(--pp-laranja);
-}
-
-.button-secondary {
-  background-color: #FFFFFF;
-  color: #344054;
-  border: 1px solid #D0D5DD;
-  border-radius: 12px;
-  font-weight: 700;
-  transition: background-color .15s ease;
-}
-
-.button-secondary:hover {
-  background-color: #F9FAFB;
-}
-
-.badge-soft {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 9999px;
-  padding: 2px 10px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.input-premium {
-  width: 100%;
-  background-color: #FFFFFF;
-  border: 1px solid #D0D5DD;
-  border-radius: 16px;
-  padding: 12px 16px;
-  color: #182230;
-  outline: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.input-premium:focus {
-  border-color: var(--pp-petroleo);
-  box-shadow: 0 0 0 3px rgba(1, 46, 70, 0.18);
-}
-
-.table-premium thead {
-  background-color: #F9FAFB;
-  color: #475467;
-}
-
-.table-premium tbody tr {
-  border-bottom: 1px solid #E5E7EB;
-}
-
-.table-premium tbody tr:hover {
-  background-color: #F9FAFB;
-}
-
-.sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-weight: 700;
-  color: #475467;
-  transition: background-color .15s ease, color .15s ease;
-}
-
-.sidebar-item:hover {
-  background-color: #F3F4F6;
-  color: #182230;
-}
-
-.sidebar-item.active {
-  background-color: #FFF7E0;
-  color: #182230;
-}
-
-.chart-container {
-  background-color: #FFFFFF;
-  border-radius: 20px;
 }
 
 /* O fundo escuro evita uma faixa clara quando o overlay não cobre 100% no
@@ -1914,80 +1644,10 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
-/* Números de dado (estatísticas e preços): também Inter, com tabular-nums
-   para manter o alinhamento que a Space Grotesk dava. */
-.font-data {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Escala tipográfica do módulo administrativo: classes para título de
-   página, seção e cartão, texto, rótulo, botão, tabela, KPI e legenda.
-   Pesos permitidos: 400, 500, 600 e 700. */
-.pp-admin-module .pp-title-page {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pp-admin-module .pp-title-section {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.pp-admin-module .pp-title-card {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
 .pp-admin-module .pp-text {
   font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
-}
-
-.pp-admin-module .pp-text-secondary {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.pp-admin-module .pp-label {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.pp-admin-module .pp-btn-text {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pp-admin-module .pp-table-text {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-.pp-admin-module .pp-table-header {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.pp-admin-module .pp-kpi {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pp-admin-module .pp-caption {
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.4;
 }
 
 /* Base única dos módulos administrativos: elimina diferenças residuais
@@ -2167,15 +1827,6 @@ svg,
 video,
 canvas {
   max-width: 100%;
-}
-
-img.pp-img-fill,
-.pp-img-fill > img {
-  max-width: none;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 /* Selects minimalistas: remove a seta nativa e aplica um chevron limpo em
