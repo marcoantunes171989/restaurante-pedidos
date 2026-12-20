@@ -43,11 +43,6 @@
 /* Escopo da landing: tokens próprios e corte do overflow horizontal.
    O título em Anton vale só aqui; o resto do app usa Inter. */
 .pp-landing {
-  --pp-landing-petroleo: var(--pp-petroleo);
-  --pp-landing-laranja: var(--pp-laranja);
-  --pp-landing-preto: #0F0C0A;
-  --pp-landing-suave: #EEEEEE;
-  --pp-landing-branco: #FFFFFF;
   overflow-x: clip;
 }
 
@@ -449,29 +444,10 @@ body.pp-scroll-locked {
    ===================================================================== */
 
 :root {
-  /* ---- 6.1 Aliases "prime" (legado) -------------------------------- */
+  /* ---- 6.1 Alias legado ---------------------------------------------- */
   --prime-bg-dark: var(--pp-petroleo);
-  --prime-sidebar: var(--pp-petroleo);
-  --prime-card-dark: var(--pp-petroleo);
-  --prime-card-soft: var(--pp-petroleo);
-  --prime-border: var(--pp-petroleo);
 
-  --prime-blue: var(--pp-petroleo);
-  --prime-blue-hover: var(--pp-petroleo);
-
-  --prime-gold: var(--pp-laranja);
-  --prime-gold-light: var(--pp-laranja);
-  --prime-gold-dark: var(--pp-laranja);
-
-  --prime-green: #10B981;
-  --prime-red: #EF4444;
-  --prime-yellow: var(--pp-laranja);
-
-  --prime-text: #F9FAFB;
-  --prime-text-muted: #94A3B8;
-  --prime-text-soft: #CBD5E1;
-
-  /* ---- 6.2 FilterChip ----------------------------------------------
+  /* ---- 6.2 Chip de filtro ----------------------------------------------
      Filtros, chips e botões segmentados oficiais (fonte única:
      src/components/Prime.jsx). Selecionado = petróleo com texto branco; o
      par fixo impede que preenchimento e texto se desencontrem quando
@@ -487,19 +463,7 @@ body.pp-scroll-locked {
   --filter-chip-disabled-bg: #F1F5F9;
   --filter-chip-disabled-text: #94A3B8;
 
-  /* ---- 6.3 Tela de pedido do tablet --------------------------------
-     Sempre escura (tema fixo, sem seletor de aparência). Os menus laterais
-     não usam estas variáveis: têm cores próprias e também ficam escuros. */
-  --ord-bg: #000000;                     /* fundo da tela */
-  --ord-card: #121212;                   /* cartões de produto */
-  --ord-elev: rgba(255, 255, 255, 0.04); /* superfícies elevadas (item do pedido) */
-  --ord-header: rgba(0, 0, 0, 0.90);     /* cabeçalho */
-  --ord-text: #FFFFFF;                   /* texto principal */
-  --ord-text-soft: #CBD5E1;              /* texto secundário */
-  --ord-text-muted: #667085;             /* texto discreto */
-  --ord-border: rgba(255, 255, 255, 0.10);
-
-  /* ---- 6.4 Paleta oficial (fonte única de cor) ----------------------
+  /* ---- 6.3 Paleta oficial (fonte única de cor) ----------------------
      Petróleo #012E46 · Laranja #F38525 · Fundo #FFFFFF. */
   --pp-petroleo: #012E46;
   --pp-laranja: #F38525;
@@ -507,45 +471,10 @@ body.pp-scroll-locked {
   --pp-on-petroleo: #FFFFFF;
   --pp-on-laranja: var(--pp-petroleo);
 
-  --color-primary: var(--pp-petroleo);       /* institucional, links, blocos */
-  --color-primary-light: var(--pp-petroleo); /* hover e gráficos */
-  --color-primary-dark: var(--pp-petroleo);  /* pressionado */
-  --color-accent: var(--pp-laranja);         /* ações e detalhes da marca */
-  --color-accent-hover: var(--pp-laranja);   /* hover do laranja */
-  --color-gold: var(--pp-laranja);           /* detalhes e selos */
-  --color-cream: #FFFFFF;                    /* superfície suave */
-
-  --color-bg: var(--pp-fundo);               /* fundo geral */
-  --color-bg-secondary: #F3F4F6;             /* fundo secundário */
-  --color-surface: #FFFFFF;                  /* cartões, blocos, áreas internas */
-  --color-bg-dark: var(--pp-petroleo);       /* telas operacionais escuras por desenho */
-  --color-bg-dark-secondary: var(--pp-petroleo);
-
-  --color-text: #182230;                     /* principal */
-  --color-text-secondary: #475467;
-  --color-text-muted: #667085;               /* auxiliar */
-  --color-text-disabled: #98A2B3;
-  --color-text-light: #FFFFFF;               /* sobre fundo escuro */
-  --color-text-light-muted: #CBD5E1;
-
-  --color-border: #E5E7EB;
-  --color-divider: #ECEFF3;                  /* tabelas e listas */
-  --color-border-dark: rgba(255, 255, 255, 0.08);
-  --color-border-accent: rgba(243, 133, 37, 0.35);
-
-  --color-success: #22A06B;
-  --color-success-bg: #EAFBF2;
-  --color-warning: var(--pp-laranja);
-  --color-warning-bg: #FFF4E5;
-  --color-danger: #E5484D;
-  --color-danger-bg: #FFF1F2;
-  --color-info: var(--pp-petroleo);
-  --color-info-bg: #E8EDF0;
-
   --shadow-card: 0 8px 24px rgba(16, 24, 40, 0.06);
   --shadow-card-hover: 0 12px 32px rgba(16, 24, 40, 0.08);
 
-  /* ---- 6.5 Tokens --pp-* (paleta 2026 v2) ---------------------------
+  /* ---- 6.4 Tokens --pp-* (paleta 2026 v2) ---------------------------
      Fonte de verdade de cor em toda a plataforma (landing, login, telas
      internas). Tabela completa e contraste WCAG AA em docs/design-tokens.md.
      Há duas cores com papéis diferentes, não intercambiáveis:
@@ -588,7 +517,6 @@ body.pp-scroll-locked {
 
   /* Estrutura: neutros de base quente, que valorizam as fotos de comida. */
   --pp-graphite: #2B2320;
-  --pp-graphite-deep: #1C140F;
   --pp-bg: var(--pp-fundo);
   --pp-surface: #FFFFFF;
   --pp-border: #EAE0D6;
@@ -620,33 +548,17 @@ body.pp-scroll-locked {
   --pp-warning-text: var(--pp-petroleo);
   --pp-success-text: #1F7A3D;  /* 5.4:1 */
 
-  /* ---- 6.6 Tela de login (--login-*) ---------------------------------
+  /* ---- 6.5 Tela de login (--login-*) ---------------------------------
      Fonte única em src/login/. Fundo e superfícies brancos, grafite no
      texto, cinza claro nas bordas; a ação usa petróleo e o erro, crimson
      (fora da paleta, por ser semântico). */
-  --login-background: #FFFFFF;
-  --login-surface: #FFFFFF;
-  --login-surface-secondary: #F6F5F2;
-  --login-text-primary: #2D3436;
-  --login-text-secondary: #5F6B6E;
-  --login-border: #E6E6E6;
 
   --login-primary: var(--pp-petroleo);
   --login-primary-hover: var(--pp-petroleo);
-  --login-primary-active: var(--pp-petroleo);
-  --login-primary-soft: rgba(1, 46, 70, 0.08);
-
-  --login-secondary: var(--pp-petroleo);
-  --login-secondary-soft: #E8EDF0;
 
   --login-error: #B4234D;
-  --login-error-soft: #FBE7EE;
-  --login-success: #5E8C31;
 
-  --login-focus: rgba(243, 133, 37, 0.22);
-  --login-shadow: 0 20px 60px rgba(45, 52, 54, 0.10);
-
-  /* ---- 6.7 Cliente (--client-*) --------------------------------------
+  /* ---- 6.6 Cliente (--client-*) --------------------------------------
      Cardápio digital, produto, carrinho, checkout, pagamento e
      acompanhamento (celular e tablet); fonte única, ver
      src/CardapioPublico.jsx e ProdutoModal em src/App.jsx. Papéis (não
@@ -661,7 +573,6 @@ body.pp-scroll-locked {
   --client-text-primary: #211814;
   --client-text-secondary: #6F625B;
   --client-text-muted: #948780;
-  --client-text-inverse: #FFFFFF;
 
   --client-border: #E5DBD3;
   --client-border-strong: #D5C6BB;
@@ -684,38 +595,28 @@ body.pp-scroll-locked {
   /* Informação, recebido e andamento: petróleo oficial (~9:1 com texto
      branco), distinto do verde de sucesso. */
   --client-info: var(--pp-petroleo);
-  --client-info-hover: var(--pp-petroleo);
   --client-info-soft: #E8EDF0;
   --client-info-border: #9BB4C0;
 
   --client-success: #17824B;
-  --client-success-hover: #11663A;
   --client-success-soft: #E7F5EC;
   --client-success-border: #B8DFC7;
 
   /* Em preparo: "algo está acontecendo agora", distinto da promoção e do
      recebido. */
   --client-warning: var(--pp-laranja);
-  --client-warning-hover: #935500;
   --client-warning-soft: #FFF1D9;
   --client-warning-border: #F1C77D;
 
   --client-error: #B4234D;
-  --client-error-hover: #901D3E;
   --client-error-soft: #FBE7EE;
   --client-error-border: #E8AEC1;
-
-  /* Status neutro: arquivado ou concluído sem destaque (ex.: entregue). */
-  --client-status-neutral: #786B64;
-  --client-status-neutral-soft: #F3EFEC;
-  --client-status-neutral-border: #DFD5CE;
 
   --client-disabled-background: #ECEFF3;
   --client-disabled-text: #98A2B3;
   --client-disabled-border: #DDE2E8;
 
   --client-focus-primary: rgba(243, 133, 37, 0.22);
-  --client-focus-info: rgba(1, 46, 70, 0.22);
 
   --client-shadow-sm: 0 4px 14px rgba(57, 40, 31, 0.06);
   --client-shadow-md: 0 12px 32px rgba(57, 40, 31, 0.10);
