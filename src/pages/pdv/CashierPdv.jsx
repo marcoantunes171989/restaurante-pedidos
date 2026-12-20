@@ -1613,6 +1613,8 @@ export default function CashierPdv({
         caixaNumero: numeroDoCaixa(caixaAberto),
         operadorNome: nomeOperadorTela,
         supervisorNome: autorizadoPor?.nome || "",
+        semSupervisor: !pinSupervisorExigido,
+        fechadoPorNome: currentUser?.name || "",
         abertoEmISO: caixaAberto.abertoEmISO,
         fechadoEmISO,
         codigoConferencia: caixaFechado.codigoConferencia || "",

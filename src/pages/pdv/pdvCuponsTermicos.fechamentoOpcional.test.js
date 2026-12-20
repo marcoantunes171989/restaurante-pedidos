@@ -28,3 +28,21 @@ describe("fita do fechamento — finalizadora sem contagem", () => {
     expect(html).not.toContain("Sem contagem");
   });
 });
+
+describe("Fita de fechamento sem supervisor (PIN dispensado)", () => {
+  const r = montarRelatorioFechamento({
+    movimentos: [], valorAbertura: 10, formasPagamento: [{ nome: "Dinheiro", tipo: "dinheiro" }],
+    informados: { Dinheiro: 10 }, cedulasDinheiro: {}, auditoriaSessao: [], orders: [], notasFiscais: [],
+  });
+  it("mostra 'Fechado por' com o nome de quem fechou e não fala em Supervisor", () => {
+    const html = htmlRelatorioFechamentoCaixa(r, { operadorNome: "Ana", semSupervisor: true, fechadoPorNome: "Caixa Maria" });
+    expect(html).toContain("Fechado por");
+    expect(html).toContain("Caixa Maria");
+    expect(html).not.toContain("Supervisor");
+  });
+  it("com supervisor continua igual: linha Supervisor com o nome", () => {
+    const html = htmlRelatorioFechamentoCaixa(r, { operadorNome: "Ana", supervisorNome: "Zé" });
+    expect(html).toContain("Supervisor");
+    expect(html).not.toContain("Fechado por");
+  });
+});

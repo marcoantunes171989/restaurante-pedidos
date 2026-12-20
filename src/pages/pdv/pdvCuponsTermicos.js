@@ -1055,8 +1055,9 @@ function secaoTesouraria(dinheiroInformado, codigoConferencia) {
 }
 
 export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
-  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
-    lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", abertoEmISO: null,
+  // Sem supervisor (parâmetro "Exigir PIN" desmarcado, migration 357) a fita mostra quem fechou o caixa.
+  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, semSupervisor, fechadoPorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
+    lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", semSupervisor: false, fechadoPorNome: "", abertoEmISO: null,
     fechadoEmISO: new Date().toISOString(), codigoConferencia: "",
   });
   const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido,
@@ -1069,7 +1070,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     codigoConferencia ? linhaForte("Fechamento nº", codigoConferencia) : "",
     caixaNumero ? linhaValor("Caixa / Terminal", esc(caixaNumero)) : "",
     linhaValor("Operador", esc(operadorNome || "—")),
-    linhaValor("Supervisor", esc(supervisorNome || "—")),
+    semSupervisor ? linhaValor("Fechado por", esc(fechadoPorNome || operadorNome || "—")) : linhaValor("Supervisor", esc(supervisorNome || "—")),
     linhaValor("Abertura", abertoEmISO ? esc(dataHoraFmt(abertoEmISO)) : "—"),
     linhaValor("Fechamento", esc(dataHoraFmt(fechadoEmISO))),
     linhaValor("Tempo de caixa", esc(tempoDeCaixa)),
@@ -1085,7 +1086,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     ),
     BRANCA,
     linhaAssinatura(`Operador: ${operadorNome || ""}`),
-    linhaAssinatura(`Supervisor: ${supervisorNome || ""}`),
+    semSupervisor ? linhaAssinatura(`Fechado por: ${fechadoPorNome || operadorNome || ""}`) : linhaAssinatura(`Supervisor: ${supervisorNome || ""}`),
     linhaAssinatura("Tesouraria (nome e data)"),
     sep(),
     `<div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>`,
