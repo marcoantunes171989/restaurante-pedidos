@@ -342,7 +342,7 @@ const secaoCancelamentos = () => ({
       "Cancelar NFC-e (Ctrl+K → 41): só notas dentro do prazo legal (até 30 minutos). Pede o PIN do supervisor, se a empresa exigir.",
       "Notas emitidas, XMLs fiscais e cancelamento de NF-e (40, 42 e 43) são só para o administrador.",
     ]),
-    aviso("O PIN é do supervisor", "Quando a empresa exige o PIN (Configurações › Financeiro), quem opera o caixa não deve conhecê-lo. O supervisor digita na hora."),
+    aviso("O PIN é do supervisor", "Quando a empresa exige o PIN (Configurações › Geral), quem opera o caixa não deve conhecê-lo. O supervisor digita na hora."),
   ],
 });
 
@@ -389,7 +389,7 @@ const secaoAtalhos = () => ({
       ["Ctrl+T", "Liga ou desliga a taxa de serviço"],
       ["Ctrl+O", "Observação da conta"],
       ["Ctrl+J", "Juntar mesas"],
-      ["Ctrl+G / Ctrl+E", "Abrir gaveta / estornar pagamento (supervisor)"],
+      ["Ctrl+G / Ctrl+E", "Abrir gaveta / estornar pagamento (com a senha do supervisor, se a empresa exigir)"],
       ["Alt+A / M / C / D", "Filtro: Todos / Mesas / Comandas / Delivery"],
       ["Alt+L", "Localizar cliente (foca a busca)"],
     ]),

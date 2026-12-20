@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { buscarConfigPinSupervisor, definirExigirPinSupervisor, mensagemPinSupervisor } from "../../lib/pinSupervisorParametro";
 
-// Configurações › Financeiro: liga/desliga o PIN de supervisor (migration 357). Grava na hora.
+// Configurações › Geral: liga/desliga o PIN de supervisor (migration 357). Grava na hora.
 export default function ExigirPinSupervisor({ supabase, lojaId }) {
   const [cfg, setCfg] = useState(null); // null = carregando/indisponível
   const [salvando, setSalvando] = useState(false);

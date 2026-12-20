@@ -16,7 +16,7 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 - **Campo de moeda do caixa em reais** ("10" = R$ 10,00): `CampoMoeda modo="reais"` em `Prime.jsx`, usado só nos 4
   campos de `CaixaSessaoAdmin.jsx`. O resto do admin segue no padrão de centavos.
 - **Parâmetro "Exigir PIN de supervisor"** (migration `357_pin_supervisor_parametro.sql`):
-  - Configurações › Parâmetros do caixa; **padrão DESMARCADO**. Só o administrador altera; marcar exige supervisor com PIN.
+  - Configurações › **Geral** (cartão "PIN de supervisor", acima da taxa de serviço); **padrão DESMARCADO**. Só o administrador altera; marcar exige supervisor com PIN.
   - Desmarcado: encerrar caixa, sangria, desconto/acréscimo acima do limite, cancelar conta/item, estorno parcial e
     cancelar NFC-e pelo caixa **não pedem PIN**; quem está logado fica registrado ("autorizado por").
   - Marcado: tudo isso pede PIN, como antes.
@@ -40,7 +40,7 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 
 1. A migration 357 vai junto com o código (idempotente; depende da 272, 276 e 304).
 2. **Depois dela, TODAS as lojas ficam sem PIN por padrão.** Avisar quem conta com o PIN. Quem quiser, marca em
-   Configurações › Parâmetros do caixa.
+   Configurações › Geral (cartão "PIN de supervisor").
 3. A homologação está 20 commits à frente da `main`; incluem limpeza de CSS e comentários do WhatsApp de outras frentes.
 
 ## Pendências
@@ -65,7 +65,7 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 - **Depois de um deploy:** usar o botão "Atualizar agora" do aviso de versão (mantém o login). Se a tela de fechamento
   estiver aberta, ela cobre o botão: fechar o fechamento antes.
 - **Administrador "todas as empresas"** não enxerga os produtos da Burger Station no PDV; para vender, usar o Caixa.
-- Para ligar o parâmetro: entrar como Administrador (Configurações › Parâmetros do caixa). Antes de fechar um caixa de
+- Para ligar o parâmetro: entrar como Administrador (Configurações › Geral). Antes de fechar um caixa de
   teste, **desligar o parâmetro** (ou ter o PIN à mão).
 - NFC-e: dentro de 30 minutos da autorização o caixa cancela pela função 41; o administrador cancela pela tela dele.
 
