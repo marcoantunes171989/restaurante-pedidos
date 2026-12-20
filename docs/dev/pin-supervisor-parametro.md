@@ -49,7 +49,14 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
    **FEITO em 20/12** (HML `577cb620`): PIN falso recusado ("PIN incorreto." / "PIN do supervisor incorreto.") e nada
    executado; PIN certo executou nos três ("autorizado por Gestor Burger Station", NFC-e nº 84 cancelada na SEFAZ,
    parcial de R$ 3,85 com `estornado_por`). Sangria e encerrar caixa com PIN também já foram vistos na tela.
-2. Ver a **ajuda do PDV** e imprimir a **fita em papel 80 mm real** (nome em "Fechado por").
+2. ~~Ver a ajuda do PDV~~ **FEITO em 20/12** (HML `514789b9`, conferida pelo F1; caminho do parâmetro corrigido para
+   Configurações › Geral e Ctrl+E só pede senha se a empresa exigir).
+   **Resta:** imprimir a **fita em papel 80 mm real** (térmica + QZ Tray, no computador com a impressora) e conferir a
+   linha "Fechado por: nome". Já foi conferida a **prévia em PDF de 80 mm** (20/12, gerada com Edge a partir de
+   `montarHtmlRelatorioFechamento`): "Fechado por: nome" no cabeçalho e na assinatura, sem linha "Supervisor", nome longo
+   ("Maria Aparecida dos Santos Oliveira") cabe numa linha; com supervisor sai "Supervisor: nome". A prévia **não prova** a
+   quebra de texto da térmica real (fonte e largura em caracteres dependem do modelo e do QZ Tray). Se o nome vier cortado
+   no papel, ajustar a linha na fita.
 3. Depois do PROD, conferir logado.
 
 ## Como testar em HML (armadilhas já vividas)
@@ -77,6 +84,6 @@ Cozinha em 20/12 com o motivo "Pedido de teste"; o parcial de R$ 3,85 dele já t
 
 ## Brief para a próxima conversa
 
-> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Restam a ajuda do PDV e a
-> fita em papel 80 mm real (pendência 2). Publicar em PROD só pela tela "Atualizar Produção", com autorização
+> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Resta a
+> fita em papel 80 mm real (pendência 2; a prévia em PDF já foi conferida). Publicar em PROD só pela tela "Atualizar Produção", com autorização
 > explícita (a migration 357 vai junto; depois dela todas as lojas ficam sem PIN por padrão).
