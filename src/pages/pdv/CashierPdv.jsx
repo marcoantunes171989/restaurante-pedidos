@@ -156,6 +156,7 @@ import {
 } from "./pdvHelpers";
 import {
   escolherConta,
+  SEM_CONTA_EM_FOCO,
   filtrarMesas,
   formaEmUso,
   formaPadraoDe,
@@ -1030,7 +1031,7 @@ export default function CashierPdv({
 
   /** Sai da conta/lançamento e volta a ver todas as mesas (mapa). O que já foi salvo continua na mesa. */
   function voltarAoMapaDeMesas() {
-    definirChaveSelecionada(null);
+    definirChaveSelecionada(SEM_CONTA_EM_FOCO);
     definirMesaLivreEmFoco(null);
     definirIdsParaPagarJuntos([]);
     definirValorDigitado("");

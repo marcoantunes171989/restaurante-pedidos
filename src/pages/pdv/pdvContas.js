@@ -127,12 +127,16 @@ export function montarContasAbertas({ orders, taxaPct, clientes, configCrm, mesa
     .sort(porAbertura);
 }
 
+/** Marcador de "Sair da conta": o operador voltou ao mapa de mesas e nenhuma conta abre sozinha. Escolher qualquer conta o substitui. */
+export const SEM_CONTA_EM_FOCO = "__sem_conta__";
+
 /**
  * Qual conta fica aberta na tela. A escolha do operador vem primeiro; com uma mesa livre em foco
  * ou em "Pagar vários" nada é escolhido sozinho; senão, quem pediu a conta há mais tempo.
  * `contas` chega ordenada por abertura.
  */
 export function escolherConta({ escolhida, contas, mesaLivreEmFoco, pagandoVarios }) {
+  if (escolhida === SEM_CONTA_EM_FOCO) return null;
   if (escolhida && contas.some((c) => c.key === escolhida)) return escolhida;
   if (mesaLivreEmFoco || pagandoVarios) return null;
   return (contas.find((c) => c.solicitada) || contas[0])?.key || null;

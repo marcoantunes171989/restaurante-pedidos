@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  escolherConta, filtrarMesas, formaEmUso, formaPadraoDe, mesasQuePodemJuntar, montarContaDeVarios, montarContasAbertas,
+  escolherConta, SEM_CONTA_EM_FOCO, filtrarMesas, formaEmUso, formaPadraoDe, mesasQuePodemJuntar, montarContaDeVarios, montarContasAbertas,
   montarMesas, pedidosDaContaEscolhida, pedidosPagosNoDia, pendenciasDoFechamento, somaDosPagamentos, valoresDaConta,
 } from "./pdvContas";
 
@@ -42,6 +42,8 @@ describe("contas abertas", () => {
     expect(escolherConta({ contas, mesaLivreEmFoco: true })).toBeNull();
     expect(escolherConta({ contas, pagandoVarios: true })).toBeNull();
     expect(escolherConta({ contas: [] })).toBeNull();
+    // "Sair": volta ao mapa de mesas sem reabrir a conta mais antiga; escolher outra conta substitui o marcador.
+    expect(escolherConta({ contas, escolhida: SEM_CONTA_EM_FOCO })).toBeNull();
   });
 
   it("Pagar vários junta só entregas em aberto", () => {
