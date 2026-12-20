@@ -26,7 +26,8 @@
     "test:safe-local": "node scripts/assert-safe-local-test-env.mjs",
     "autoria": "node scripts/dev/autoria.mjs",
     "autoria:ativar-aviso": "git config core.hooksPath .githooks",
-    "autoria:desativar-aviso": "git config --unset core.hooksPath"
+    "autoria:desativar-aviso": "git config --unset core.hooksPath",
+    "css:comparar": "node scripts/dev/comparar-css.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.2",
