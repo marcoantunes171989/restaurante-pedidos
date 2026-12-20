@@ -10,7 +10,7 @@ import { formatCurrency } from "./pdvHelpers";
 
 const MOTIVOS = ["Desistência do cliente", "Erro no lançamento", "Comanda aberta por engano", "Teste"];
 
-export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 1, onContinuar, onFechar }) {
+export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 1, exigePin = true, onContinuar, onFechar }) {
   const [motivo, setMotivo] = useState("");
   const [outro, setOutro] = useState("");
   const ref = useRef(null);
@@ -58,7 +58,7 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
           <button type="button" onClick={onFechar} className="min-h-11 flex-1 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text)]">Voltar</button>
           <button type="button" disabled={!final} onClick={() => onContinuar?.(final)} data-testid="continuar-cancelar-conta"
             className="min-h-11 flex-[2] rounded-xl bg-[var(--pp-danger)] text-sm font-semibold text-white disabled:opacity-40">
-            Continuar — PIN do supervisor
+            {exigePin ? "Continuar — PIN do supervisor" : "Cancelar conta"}
           </button>
         </div>
       </div>

@@ -27,13 +27,13 @@ const ORDERS = [
 ];
 const espera = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-async function montar(editarItensPedido, cancelarContaCaixa) {
+async function montar(editarItensPedido, cancelarContaCaixa, supabase = null) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={ORDERS} formasPagamento={[]} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 24, name: "Caixa", role: "cashier", accessIds: ["cashier"] }} caixaAberto={{ id: 1, valorAbertura: 100 }}
-    fetchMovimentosCaixa={async () => []} editarItensPedido={editarItensPedido} cancelarContaCaixa={cancelarContaCaixa} notify={() => {}} auditar={() => {}} />));
+    fetchMovimentosCaixa={async () => []} supabase={supabase} editarItensPedido={editarItensPedido} cancelarContaCaixa={cancelarContaCaixa} notify={() => {}} auditar={() => {}} />));
   await espera(50);
   const mesa = [...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01"));
   await act(async () => { mesa.click(); });
@@ -102,7 +102,23 @@ describe("Cancelar conta com PIN do supervisor (usuário só caixa)", () => {
     await act(async () => { document.querySelector('[data-testid="continuar-cancelar-conta"]').click(); });
     await espera(10);
     await digitarPin("246810");
-    expect(cancelarContaCaixa).toHaveBeenCalledWith(["P1"], "Desistência do cliente", { pin: "246810", autorizadoPor: "Marco" });
+    expect(cancelarContaCaixa).toHaveBeenCalledWith(["P1"], "Desistência do cliente", { pin: "246810", autorizadoPor: "Marco", semPin: false });
+  });
+
+  it("parâmetro 'Exigir PIN' desmarcado: cancela sem janela de PIN e pede ao servidor conferir (semPin)", async () => {
+    const cancelarContaCaixa = vi.fn(async () => ({ ok: true, cancelados: 1 }));
+    const supabase = { rpc: vi.fn(async (nome) => (nome === "app_pin_supervisor_config" ? { data: { exigir: false, temSupervisor: false }, error: null } : { data: null, error: { message: "indisponivel" } })) };
+    await montar(vi.fn(async () => true), cancelarContaCaixa, supabase);
+    const botao = [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Cancelar conta");
+    await act(async () => { botao.click(); });
+    await espera(10);
+    const motivo = [...document.querySelectorAll('[data-testid="modal-cancelar-conta"] button')].find((b) => b.textContent.includes("Desistência do cliente"));
+    await act(async () => { motivo.click(); });
+    expect(document.querySelector('[data-testid="continuar-cancelar-conta"]').textContent).toBe("Cancelar conta");
+    await act(async () => { document.querySelector('[data-testid="continuar-cancelar-conta"]').click(); });
+    await espera(30);
+    expect(document.querySelector('[data-testid="modal-senha-supervisor"]')).toBeNull();
+    expect(cancelarContaCaixa).toHaveBeenCalledWith(["P1"], "Desistência do cliente", { pin: "", autorizadoPor: "Caixa", semPin: true });
   });
 
   it("erro do servidor (ex.: PIN incorreto) fica na janela do PIN", async () => {

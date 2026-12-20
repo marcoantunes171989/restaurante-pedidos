@@ -196,13 +196,14 @@ export function criarAcoesStatusPedido(ctx) {
   // então o usuário só "caixa" também cancela. Banco sem a 304: volta ao caminho
   // antigo, pedido a pedido (função da cozinha, que decide quem pode).
   // Devolve { ok } ou { ok:false, erro } — quem chama mostra a mensagem.
-  async function cancelarContaCaixa(pedidoIds, motivo, { pin = "", autorizadoPor = "" } = {}) {
+  async function cancelarContaCaixa(pedidoIds, motivo, { pin = "", autorizadoPor = "", semPin = false } = {}) {
     const ids = [...new Set((pedidoIds || []).filter(Boolean))];
     if (!ids.length) return { ok: false, erro: "Nenhum pedido em aberto nesta conta." };
     const comAutorizador = (nome) => (nome ? `${motivo} — autorizado por ${nome}` : motivo);
     const cancelarNaTela = (alvos, motivoGravado) => ctx.setOrders((lista) => lista.map((o) => (alvos.includes(o.id) ? { ...o, status: "cancelled", cancelReason: motivoGravado } : o)));
 
-    if (pin && ctx.dbReady) {
+    // Sem PIN (parâmetro "Exigir PIN de supervisor" desmarcado, migration 357) o servidor também confere: é o único caminho que o caixa tem permissão de usar.
+    if ((pin || semPin) && ctx.dbReady) {
       try {
         const resposta = await servicos.cancelarContaCaixaComPin(ids, motivo, pin);
         const motivoFinal = comAutorizador(resposta?.autorizador?.nome || autorizadoPor || "supervisor");

@@ -634,7 +634,7 @@ export default function CashierPdv({
       if (pend.tipo === "cancelarConta") {
         const { pedidoIds, motivo, titulo } = pend;
         // O PIN vai junto: o servidor confere de novo e cancela com a autoridade do supervisor (migration 304).
-        const rc = await cancelarContaCaixa(pedidoIds, motivo, { pin, autorizadoPor: r.usuario?.nome || "supervisor" });
+        const rc = await cancelarContaCaixa(pedidoIds, motivo, { pin, autorizadoPor: r.usuario?.nome || "supervisor", semPin: !pinSupervisorExigido });
         if (!rc?.ok) { erroDaAutorizacao(pendenciaDireta, rc?.erro || "Não foi possível cancelar a conta."); return; }
         auditar("cancelar_conta_caixa", "pedido", pedidoIds[0] || null, {
           conta: titulo, pedidos: pedidoIds, motivo,
@@ -2153,6 +2153,7 @@ export default function CashierPdv({
       )}
       {janelaAtual === "cancelarConta" && contaAtual && (
         <PdvCancelarConta
+          exigePin={pinSupervisorExigido}
           titulo={tituloContaPesagem}
           total={contaAtual.total ?? contaAtual.subtotal}
           qtdPedidos={pedidosDaConta.length}
