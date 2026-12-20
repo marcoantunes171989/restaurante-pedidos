@@ -3,6 +3,7 @@ import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
+import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
 
 /*
  * Tela de cancelamento (NFC-e e NF-e): lista SOMENTE as notas que ainda podem ser canceladas, com a contagem
@@ -102,6 +103,8 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
 export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancelada }) {
   const [pinPendente, setPinPendente] = useState(null); // { nota, xJust, erro } — só quando regras.pedirPinSupervisor
   const lojaId = lojaInfo?.id ?? null;
+  // Parâmetro "Exigir PIN de supervisor" (357, padrão desmarcado): só pede o PIN no caixa quando a loja marcou.
+  const pinExigido = useExigirPinSupervisor(supabase, lojaId);
   const [estado, setEstado] = useState({ carregando: true, erro: "", notas: [], uf: "", parcial: false });
   const [agora, setAgora] = useState(() => new Date());
   const [aberto, setAberto] = useState(null);
@@ -150,7 +153,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
 
   async function cancelar(nota, xJust, pinSupervisor = null) {
     // Caixa (migration 304): antes de enviar, pede o PIN do supervisor / fiscal de caixa (o servidor confere).
-    if (regras.pedirPinSupervisor && !pinSupervisor) {
+    if (regras.pedirPinSupervisor && pinExigido && !pinSupervisor) {
       setPinPendente({ nota, xJust, erro: "" });
       return;
     }

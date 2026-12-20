@@ -38,7 +38,9 @@ async function conferirQuemSolicita(doc, acao, body, deps) {
 
   const pin = String(body.pinSupervisor || "");
   const ehCancelamentoNormalDeNfce = acao === "cancelar" && Number(doc.modelo) === 65 && !doc.contingencia_documento_id && Number(doc.tp_emis || 1) === 1;
-  if (!pin || !ehCancelamentoNormalDeNfce || typeof deps.conferirSupervisorCaixa !== "function") return { erro: falha("FORBIDDEN") };
+  // PIN vazio segue para o banco: com o parâmetro "Exigir PIN de supervisor" desmarcado (migration 357) a conferência dispensa o PIN;
+  // marcado, o banco recusa (INVALID_INPUT) e a resposta é PIN_INVALIDO.
+  if (!ehCancelamentoNormalDeNfce || typeof deps.conferirSupervisorCaixa !== "function") return { erro: falha("FORBIDDEN") };
 
   const conferencia = await deps.conferirSupervisorCaixa(doc.loja_id, pin).catch(() => null);
   if (!conferencia?.ok) {

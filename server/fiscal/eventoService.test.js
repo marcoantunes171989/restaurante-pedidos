@@ -101,9 +101,14 @@ describe("cancelar NFC-e pelo caixa com PIN do supervisor", () => {
     expect(r).toMatchObject({ ok: true, situacao: "registrado", autorizadoPor: { id: 2, nome: "Marco" } });
     expect(d.conferirSupervisorCaixa).toHaveBeenCalledWith(7, "123456");
   });
-  it("sem PIN, ou PIN errado: recusa sem falar com a SEFAZ", async () => {
-    const d1 = deps({}, caixa());
-    expect(await processarEmissao(corpo({ pinSupervisor: "" }), d1)).toMatchObject({ code: "FORBIDDEN" });
+  it("PIN dispensado (parâmetro desmarcado): cancela sem PIN e registra quem autorizou", async () => {
+    const d = deps({}, caixa({ conferirSupervisorCaixa: vi.fn().mockResolvedValue({ ok: true, autorizador: { nome: "Caixa Maria" }, fonte: "sem_pin" }) }));
+    const r = await processarEmissao(corpo({ pinSupervisor: "" }), d);
+    expect(r).toMatchObject({ ok: true, autorizadoPor: { nome: "Caixa Maria" } });
+  });
+  it("sem PIN com o parâmetro marcado, ou PIN errado: recusa sem falar com a SEFAZ", async () => {
+    const d1 = deps({}, caixa({ conferirSupervisorCaixa: vi.fn().mockResolvedValue({ ok: false, code: "INVALID_INPUT" }) }));
+    expect(await processarEmissao(corpo({ pinSupervisor: "" }), d1)).toMatchObject({ code: "PIN_INVALIDO" });
     const d2 = deps({}, caixa({ conferirSupervisorCaixa: vi.fn().mockResolvedValue({ ok: false, code: "INVALID_PIN" }) }));
     expect(await processarEmissao(corpo(), d2)).toMatchObject({ code: "PIN_INVALIDO", erro: "PIN do supervisor incorreto." });
     expect(d1.enviados.length + d2.enviados.length).toBe(0);

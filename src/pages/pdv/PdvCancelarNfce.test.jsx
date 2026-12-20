@@ -20,9 +20,10 @@ const digitar = async (campo, valor) => act(async () => {
 const NOTA = { id: "doc-1", modelo: 65, serie: 1, numero: 71, ambiente: "homologacao", status: "autorizado", chave: "3".repeat(44), protocolo: "135260000000071",
   valor_total: 51.3, dh_autorizacao: new Date(Date.now() - 5 * 60000).toISOString(), tp_emis: 1, pedidos_ids: ["PED-1"], contingencia_numero: null };
 
-function supabaseFalso() {
+function supabaseFalso(pinExigido) {
   return {
     rpc: vi.fn(async (nome) => {
+      if (nome === "app_pin_supervisor_config" && pinExigido === false) return { data: { exigir: false, temSupervisor: false }, error: null };
       if (nome === "app_caixa_listar_nfce_cancelaveis") return { data: { ok: true, documentos: [NOTA] }, error: null };
       return { data: null, error: { message: "forbidden" } }; // emitente (admin) não abre para o caixa: vale o prazo geral
     }),
@@ -30,11 +31,11 @@ function supabaseFalso() {
   };
 }
 
-async function montar({ respostas }) {
+async function montar({ respostas, pinExigido }) {
   const fetchMock = vi.fn(async (_url, init) => ({ status: 200, json: async () => respostas.shift()(JSON.parse(init.body)) }));
   vi.stubGlobal("fetch", fetchMock);
   const onCancelada = vi.fn();
-  const supabase = supabaseFalso();
+  const supabase = supabaseFalso(pinExigido);
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<PdvCancelarNfce supabase={supabase} lojaInfo={{ id: 9 }} onCancelada={onCancelada} onFechar={() => {}} />));
@@ -73,5 +74,22 @@ describe("Cancelar NFC-e pelo caixa (PDV)", () => {
     expect(corpos[1]).toMatchObject({ acao: "cancelar", documentoId: "doc-1", xJust: "Venda desfeita pelo cliente no caixa" });
     expect(q("modal-senha-supervisor")).toBeNull();
     expect(onCancelada).toHaveBeenCalledWith(expect.objectContaining({ protocolo: "135260000000099", autorizadoPor: { id: 2, nome: "Marco" } }));
+  });
+
+  it("parâmetro 'Exigir PIN' desmarcado: cancela direto, sem janela de PIN", async () => {
+    const corpos = [];
+    const { onCancelada } = await montar({ pinExigido: false, respostas: [
+      (b) => { corpos.push(b); return { ok: true, situacao: "registrado", protocolo: "135260000000100", autorizadoPor: { nome: "Caixa Maria" } }; },
+    ] });
+    await act(async () => { q("btn-abrir-cancelamento").click(); });
+    await digitar(q("justificativa"), "Venda desfeita pelo cliente no caixa");
+    await act(async () => { q("mercadoria-nao-saiu").click(); });
+    await act(async () => { q("btn-cancelar-nota").click(); });
+    await act(async () => { q("btn-confirmar-cancelamento").click(); });
+    await espera();
+    expect(q("modal-senha-supervisor")).toBeNull();
+    expect(corpos).toHaveLength(1);
+    expect(corpos[0].pinSupervisor).toBeUndefined();
+    expect(onCancelada).toHaveBeenCalledWith(expect.objectContaining({ protocolo: "135260000000100" }));
   });
 });
