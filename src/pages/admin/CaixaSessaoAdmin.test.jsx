@@ -39,14 +39,30 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(api.abrir).toHaveBeenCalledWith(100, null);
   });
 
-  it("com operadores cadastrados, só abre depois de escolher quem abre", async () => {
-    const api = await montar({ operadores: OPERADORES });
-    expect(botao("Abrir caixa").disabled).toBe(true);
+  it("com operadores cadastrados, abre como \"Eu mesmo\" por padrão e aceita escolher um operador", async () => {
+    const api = await montar({ operadores: OPERADORES, usuarioNome: "Maria" });
     const select = document.querySelector("select");
-    await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(select.options[0].textContent).toBe("Eu mesmo (Maria)");
     expect(botao("Abrir caixa").disabled).toBe(false);
     await clicar(botao("Abrir caixa"));
-    expect(api.abrir).toHaveBeenCalledWith(0, 1);
+    expect(api.abrir).toHaveBeenCalledWith(0, null);
+    await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    await clicar(botao("Abrir caixa"));
+    expect(api.abrir).toHaveBeenLastCalledWith(0, 1);
+  });
+
+  it("usuário de caixa (sem gestão): sem botão de operadores e sem histórico de caixas fechados", async () => {
+    const fechado = { id: 3, status: "fechado", abertoEmISO: "2026-12-10T10:00:00-03:00", valorEsperado: 50, valorFechamento: 50, diferenca: 0 };
+    await montar({ caixas: [fechado], operadores: OPERADORES, operadoresApi: null, mostrarHistorico: false });
+    expect(document.body.textContent).not.toContain("Operadores de caixa");
+    expect(document.body.textContent).not.toContain("Caixas fechados");
+  });
+
+  it("gestão continua vendo o histórico de caixas fechados e o cadastro de operadores", async () => {
+    const fechado = { id: 3, status: "fechado", abertoEmISO: "2026-12-10T10:00:00-03:00", valorEsperado: 50, valorFechamento: 50, diferenca: 0 };
+    await montar({ caixas: [fechado], operadores: OPERADORES, operadoresApi: { criar() {}, editar() {}, remover() {} } });
+    expect(document.body.textContent).toContain("Operadores de caixa");
+    expect(document.body.textContent).toContain("Caixas fechados");
   });
 
   it("caixa aberto: mostra as quatro métricas e o esperado em dinheiro inclui o fundo", async () => {

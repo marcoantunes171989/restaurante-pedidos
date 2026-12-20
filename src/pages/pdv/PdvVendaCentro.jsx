@@ -12,6 +12,7 @@ import {
   Search,
   Trash2,
   UserRound,
+  X,
 } from "lucide-react";
 
 // Bibliotecas, hooks e componentes compartilhados
@@ -218,6 +219,8 @@ export default function PdvVendaCentro({
   onRemoverItem,
   onTransferir,
   onJuntarMesas,
+  // Sai da conta e volta ao mapa de mesas (o que já foi salvo continua na mesa).
+  onVoltarMesas,
   // Cancelar a conta inteira (motivo + PIN de supervisor).
   onCancelarConta,
   // Despacho da entrega (migration 289): { entregadorNome, saiuEm, codigo } e a ação de (re)despachar.
@@ -245,6 +248,16 @@ export default function PdvVendaCentro({
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]">
               <HandCoins size={10} aria-hidden="true" /> Pediu a conta
             </span>
+          )}
+          {typeof onVoltarMesas === "function" && (
+            <button
+              type="button"
+              onClick={onVoltarMesas}
+              data-testid="voltar-mesas"
+              className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-xs font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]"
+            >
+              <X size={14} aria-hidden="true" /> Sair
+            </button>
           )}
         </div>
         <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>

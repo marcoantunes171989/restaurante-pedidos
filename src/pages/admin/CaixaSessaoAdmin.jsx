@@ -13,7 +13,7 @@ import { EMISSAO_FISCAL_PDV_ATIVA } from "../../lib/fiscal/emissaoPdv";
 //  (com a conferência da tesouraria). Saiu do App.jsx para poder ser testada e
 //  vista sozinha; recebe o cliente `supabase` por prop (só o resumo fiscal usa).
 // ════════════════════════════════════════════════════════════
-export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], operadoresApi = null, supabase = null }) {
+export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", mostrarHistorico = true }) {
   const [movs, setMovs] = useState([]);
   const [abrindo, setAbrindo] = useState(null);    // fundo de troco (número ou null)
   const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
@@ -53,7 +53,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
   const movimentos = caixaAberto ? movs : [];
 
   const { suprimentos, sangrias, porForma: vendasPorForma, totalVendido: vendas, quantidadeDeVendas, totalEstornado, esperadoEmDinheiro: esperadoDinheiro } = resumoDoCaixa(movimentos, caixaAberto?.valorAbertura || 0);
-  const fechados = caixas.filter((c) => c.status === "fechado");
+  // Usuário de caixa não vê o histórico de caixas já fechados (só a gestão vê).
+  const fechados = mostrarHistorico ? caixas.filter((c) => c.status === "fechado") : [];
 
   async function recarregar() { if (caixaAberto && api?.fetchMovimentos) setMovs(await api.fetchMovimentos(caixaAberto.id).catch(() => [])); }
   async function confirmarOp() {
@@ -65,7 +66,11 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
     const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
     if (ok) { setFechando(false); setContado(null); }
   }
-  const precisaOperador = operadoresAtivos.length > 0;
+  // "Eu mesmo" (valor vazio) é sempre válido: o próprio usuário logado é o operador/vendedor.
+  // A escolha só aparece quando a loja tem operadores cadastrados; nunca bloqueia a abertura.
+  const precisaOperador = false;
+  const mostraSeletorOperador = operadoresAtivos.length > 0;
+  const rotuloEuMesmo = usuarioNome ? `Eu mesmo (${usuarioNome})` : "Eu mesmo";
   const nomeOperador = (id) => operadores.find((o) => o.id === id)?.nome || null;
   const diferencaContada = contado != null ? contado - esperadoDinheiro : null;
   const abrirOperacao = (tipo) => { setOpTipo(tipo); setOpValor(null); setOpDesc(""); };
@@ -92,9 +97,9 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
           </div>
           <div className="mt-4 space-y-3">
             <CampoMoeda rotulo="Fundo de troco" value={abrindo} onChange={setAbrindo} />
-            {precisaOperador && (
+            {mostraSeletorOperador && (
               <CampoSelect rotulo="Quem está abrindo o caixa" value={operadorAbertura} onChange={(e) => setOperadorAbertura(e.target.value)}>
-                <option value="">Selecione…</option>
+                <option value="">{rotuloEuMesmo}</option>
                 {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}
               </CampoSelect>
             )}
@@ -243,9 +248,9 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
             {diferencaContada != null && (
               <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}
-            {precisaOperador && (
+            {mostraSeletorOperador && (
               <CampoSelect rotulo="Quem está fechando" value={operadorFechamento} onChange={(e) => setOperadorFechamento(e.target.value)}>
-                <option value="">Selecione…</option>
+                <option value="">{rotuloEuMesmo}</option>
                 {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}
               </CampoSelect>
             )}
@@ -253,7 +258,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
         </PrimeModal>
       )}
 
-      {modalOperadores && <OperadoresCaixaModal operadores={operadores} api={operadoresApi} onFechar={() => setModalOperadores(false)} />}
+      {modalOperadores && operadoresApi && <OperadoresCaixaModal operadores={operadores} api={operadoresApi} onFechar={() => setModalOperadores(false)} />}
     </main>
   );
 }

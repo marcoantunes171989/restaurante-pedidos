@@ -1028,6 +1028,17 @@ export default function CashierPdv({
     setVendasSemNotaVersao((x) => x + 1);
   }
 
+  /** Sai da conta/lançamento e volta a ver todas as mesas (mapa). O que já foi salvo continua na mesa. */
+  function voltarAoMapaDeMesas() {
+    definirChaveSelecionada(null);
+    definirMesaLivreEmFoco(null);
+    definirIdsParaPagarJuntos([]);
+    definirValorDigitado("");
+    definirJanela(null);
+    definirPainelCelular("salao");
+    refListaUnica.current?.irParaFiltro?.("mesa");
+  }
+
   /** Venda gravada: a tela esquece tudo o que era desta conta e passa a mostrar a mesa livre. */
   function esquecerContaFechada(contaKey, mesaFechada) {
     zerarCamposDoPagamento();
@@ -1700,9 +1711,15 @@ export default function CashierPdv({
       // OUTRO cliente (achado em HML, 07/12/2026). O passo fica preso à chave da venda nova: se ela ainda
       // não chegou na lista, nada abre para outra conta; quando chega, o Receber abre nela.
       const chave = chaveConta(criado);
-      selecionarConta({ key: chave, externo: ehPedidoExterno(criado) });
-      if (finalizarComo === "receber") setPassoState({ key: chave, passo: 1 });
-      notify("success", finalizarComo === "receber" ? "Venda criada — recebendo pagamento." : "Venda enviada à cozinha.");
+      if (finalizarComo === "receber") {
+        selecionarConta({ key: chave, externo: ehPedidoExterno(criado) });
+        setPassoState({ key: chave, passo: 1 });
+        notify("success", "Venda criada — recebendo pagamento.");
+      } else {
+        // Já está salvo e na cozinha: devolve o operador ao mapa de mesas, pronto para o próximo atendimento.
+        voltarAoMapaDeMesas();
+        notify("success", `Enviado à cozinha${table ? ` — ${table}` : ""}.`);
+      }
     });
   }
 
@@ -1960,6 +1977,7 @@ export default function CashierPdv({
                 onPesar={temProdutoPorPeso && !emPagarVarios ? acoesPdv.pesarPrato : undefined}
                 onRemoverItem={emPagarVarios ? undefined : pedirExclusaoItem}
                 onTransferir={emPagarVarios ? undefined : () => definirJanela("transferir")}
+                onVoltarMesas={voltarAoMapaDeMesas}
                 className="md:min-h-0 md:min-w-0 md:flex-1"
               />
               <PdvVendaResumo

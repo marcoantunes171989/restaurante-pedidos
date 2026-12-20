@@ -1171,6 +1171,7 @@ export default function RestaurantePedidoApp() {
   // Operador de caixa (migration 266) — lib em app/acoesCadastrosBasicos.js.
   const { criarOperadorCaixaFn, editarOperadorCaixaFn, removerOperadorCaixaFn } = criarAcoesOperadoresCaixa({
     notify, lojaAtual, setOperadoresCaixa, confirmar,
+    podeGerirOperadores: () => canAccess(currentUser, "admin"),
     servicos: { inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa },
   });
 
@@ -1876,7 +1877,9 @@ export default function RestaurantePedidoApp() {
                 caixas={filtraLoja(caixas)}
                 api={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa }}
                 operadores={filtraLoja(operadoresCaixa)}
-                operadoresApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }}
+                operadoresApi={canAccess(currentUser, "admin") ? { criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn } : null}
+                usuarioNome={currentUser?.name || ""}
+                mostrarHistorico={canAccess(currentUser, "admin")}
                 supabase={supabase}
               />
             </div>

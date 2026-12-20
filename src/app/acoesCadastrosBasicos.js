@@ -286,7 +286,15 @@ export function criarAcoesMesas(ctx) {
 export function criarAcoesOperadoresCaixa(ctx) {
   const { servicos } = ctx;
 
+  // Só a gestão (acesso admin) cadastra/altera/remove operadores — o usuário de caixa apenas usa.
+  function podeGerir() {
+    if (!ctx.podeGerirOperadores || ctx.podeGerirOperadores()) return true;
+    ctx.notify("error", "Somente a gestão pode criar, alterar ou excluir operadores.");
+    return false;
+  }
+
   async function criarOperadorCaixaFn(dados) {
+    if (!podeGerir()) return;
     try {
       const criado = await servicos.inserirOperadorCaixa({ ...dados, lojaId: ctx.lojaAtual });
       ctx.setOperadoresCaixa((lista) => [...lista, criado]);
@@ -298,6 +306,7 @@ export function criarAcoesOperadoresCaixa(ctx) {
   }
 
   async function editarOperadorCaixaFn(id, dados) {
+    if (!podeGerir()) return;
     try {
       const atualizado = await servicos.atualizarOperadorCaixa(id, dados);
       ctx.setOperadoresCaixa((lista) => lista.map((o) => (o.id === id ? atualizado : o)));
@@ -309,6 +318,7 @@ export function criarAcoesOperadoresCaixa(ctx) {
   }
 
   async function removerOperadorCaixaFn(id) {
+    if (!podeGerir()) return;
     const resposta = await ctx.confirmar({ titulo: "Remover operador de caixa", mensagem: "Remover este operador de caixa?", confirmar: "Remover" });
     if (resposta === null) return;
     try {
