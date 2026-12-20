@@ -1594,7 +1594,7 @@ export default function CashierPdv({
     const dinheiroInformado = informados[nomeDinheiro] ?? 0;
     const dinheiroEsperado = porFormaEsperado[nomeDinheiro] ?? 0;
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
-    const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, autorizadoPor?.id ?? null, informados);
+    const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorCaixaAtual?.id ?? null, informados);
     if (!caixaFechado) return;
     const fechadoEmISO = new Date().toISOString();
     const auditoriaSessao = registrosDaSessaoDoCaixa(auditoria, {
