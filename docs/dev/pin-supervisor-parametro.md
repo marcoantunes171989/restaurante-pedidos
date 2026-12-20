@@ -1,6 +1,6 @@
 # Caixa: usuário simplificado e parâmetro "Exigir PIN de supervisor" — 20/12/2026
 
-Homologação em `577cb620`. Nada foi para PRODUÇÃO. Tudo foi feito em worktrees temporários a partir de
+**PUBLICADO EM PRODUÇÃO em 20/12/2026** (`main` = `3086d60a`, migration 357 aplicada, 8 lojas sem PIN). Tudo foi feito em worktrees temporários a partir de
 `origin/homologacao` (a branch local antiga `feat/cardapio-externo-premium` está 340+ commits atrás: não empurrar dela;
 o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser usado).
 
