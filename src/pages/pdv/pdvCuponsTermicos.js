@@ -190,7 +190,7 @@ export function agruparItensPorSetor(itens = [], products = [], setores = [], ca
 }
 
 /** Junta os itens de todos os pedidos numa lista única; cada item guarda o pedido e a comanda de onde saiu. */
-function achatarItens(pedidos = []) {
+function unirItensDosPedidos(pedidos = []) {
   return pedidos.flatMap((pedido) => {
     // _cliente é quem abriu a comanda (pedido.customer, dado real); sem ele a pré-conta mostra "Sem identificação".
     const origem = {
@@ -387,7 +387,7 @@ function itensDoPagamentoHtml(pagamento, semItem) {
 
 // Um bloco por pagamento: hora, forma, quem pagou (ou que parte) e os produtos quitados.
 // `semItem` é o texto usado quando o pagamento não identifica produto.
-function linhasPagamentosDetalhados(pagamentos = [], semItem = "") {
+function linhasDoPagamentoDetalhado(pagamentos = [], semItem = "") {
   return pagamentos.map((pagamento) => blocoDoPagamento(pagamento, semItem)).join("");
 }
 
@@ -399,7 +399,7 @@ function blocoDoPagamento(pagamento, semItem) {
 }
 
 /** O detalhamento só compensa se algum pagamento informa produtos ou quem pagou. */
-function temDetalhePagamento(pagamentos = []) {
+function pagamentosTemDetalhe(pagamentos = []) {
   const informaProdutosOuPagador = (pagamento) => Boolean(pagamento.itens?.length || pagamento.pagador);
   return pagamentos.some(informaProdutosOuPagador);
 }
@@ -452,8 +452,8 @@ export function htmlCupomClienteSimplificado(ctx = {}) {
 
 // ─── Modelo 2: comprovante completo de pagamento ──────────────────
 function secaoPagamentos(pagamentos) {
-  const linhas = temDetalhePagamento(pagamentos)
-    ? linhasPagamentosDetalhados(pagamentos, seHaProduto(pagamentos))
+  const linhas = pagamentosTemDetalhe(pagamentos)
+    ? linhasDoPagamentoDetalhado(pagamentos, seHaProduto(pagamentos))
     : pagamentos.map((p) => linhaValor(p.forma ?? "", moeda(p.valor))).join("");
   return tituloSecao("PAGAMENTOS") + (linhas || '<div class="c sm">—</div>');
 }
@@ -709,7 +709,7 @@ function demonstrativoPagoHtml(parcial, totalConta) {
   return `
     <div class="row b big"><span>TOTAL DA CONTA</span><span>${moeda(totalConta)}</span></div>
     ${tituloSecao("JÁ PAGO", `-${moeda(totalPago)}`)}
-    ${linhasPagamentosDetalhados(pagamentos, "Pagamento por valor")}
+    ${linhasDoPagamentoDetalhado(pagamentos, "Pagamento por valor")}
     ${tituloSecao("ITENS EM ABERTO")}
     ${abertos.map(linhaDoItemEmAberto).join("") || '<div class="c sm">Todos os itens já pagos</div>'}
     ${pagoSemItem > 0 && abertos.length ? `<div class="row sm"><span>Já abatido por valor (sem item)</span><span>-${moeda(pagoSemItem)}</span></div>` : ""}
@@ -765,7 +765,7 @@ export function htmlPreContaPorParte(ctx = {}) {
 }
 
 // ─── Modelo 6: comprovante de entrega / retirada ──────────────────
-const secaoPagamentosDetalhados = (pagamentos) => tituloSecao("PAGAMENTOS") + linhasPagamentosDetalhados(pagamentos, seHaProduto(pagamentos));
+const secaoPagamentosDetalhados = (pagamentos) => tituloSecao("PAGAMENTOS") + linhasDoPagamentoDetalhado(pagamentos, seHaProduto(pagamentos));
 
 const itemDaEntrega = (item) =>
   `<div class="item"><div class="b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item)}</div>`;
@@ -797,7 +797,7 @@ export function htmlComprovanteEntregaRetirada(ctx = {}) {
     linhaValor("Pagamento", ouTraco(formaPagamento)),
     linhaValor("Status", esc(statusPagamento), "b"),
     total > 0 && destaqueValor("TOTAL", total),
-    temDetalhePagamento(pagamentos) && secaoPagamentosDetalhados(pagamentos),
+    pagamentosTemDetalhe(pagamentos) && secaoPagamentosDetalhados(pagamentos),
     linhaAssinatura("Nome de quem recebeu"),
     linhaAssinatura("Assinatura"),
     linhaAssinatura("Data e hora"),
@@ -1149,7 +1149,7 @@ export function montarCtxConta({
     cpfCliente,
     ...dadosDoCaixa(currentUser, caixaAberto),
     garcom,
-    itens: achatarItens(pedidos),
+    itens: unirItensDosPedidos(pedidos),
     products,
     categories,
     setores,

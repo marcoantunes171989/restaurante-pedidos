@@ -376,7 +376,7 @@ if (typeof window !== "undefined") executarAutoTestes();
 const MENSAGEM_VAZIA = { type: "", text: "" };
 
 
-function Metric({ label, value }) {
+function CartaoIndicador({ label, value }) {
   return (
     <div
       className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -414,7 +414,7 @@ export default function RestaurantePedidoApp() {
   // Falha REAL de backend (timeout ou rede durante a carga autenticada). É
   // diferente de "ainda sem sessão", que não deve acender o aviso de offline na
   // tela de login (ver o bootstrap abaixo e o guard C1 da LoginPage).
-  const [erroBackend, setErroBackend] = useState(false);
+  const [falhaBackend, setErroBackend] = useState(false);
   // Estado do canal realtime de pedidos (indicador do Caixa).
   const [conexaoOk, setConexaoOk] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -862,13 +862,13 @@ export default function RestaurantePedidoApp() {
   const fiscalVendaPdv = useMemo(() => ({ emitente: emitenteFiscalLoja, config: configFiscalVendaLoja, ctx: ctxFiscalPdv }), [emitenteFiscalLoja, configFiscalVendaLoja, ctxFiscalPdv]);
 
   // As categorias vêm do banco (ativas, da loja); se não houver nenhuma, usa as padrão
-  const nomesCategorias = categoriasDbLoja.filter((c) => c.active).map((c) => c.nome);
-  const categories = ["Todos", ...(nomesCategorias.length ? nomesCategorias : CATEGORIAS_PADRAO)];
+  const rotulosCategorias = categoriasDbLoja.filter((c) => c.active).map((c) => c.nome);
+  const categories = ["Todos", ...(rotulosCategorias.length ? rotulosCategorias : CATEGORIAS_PADRAO)];
 
   const currentTable = `Mesa ${tableNumber.padStart(2, "0")}`;
   // O menu segue uma ordem fixa, independente da ordem alfabética do banco
   const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
-  const allowedTabs = useMemo(() =>
+  const abasPermitidas = useMemo(() =>
     accesses
       .filter((a) => a.active && podeAbrirTela(currentUser, a.id))
       .sort((a, b) => {
@@ -1016,7 +1016,7 @@ export default function RestaurantePedidoApp() {
     }
   }
 
-  function openTab(tabId) {
+  function abrirAba(tabId) {
     if (!podeAbrirTela(currentUser, tabId)) return notify("error", "Usuário sem permissão para acessar esta tela.");
     setActiveTab(tabId);
     clearMessage();
@@ -1025,7 +1025,7 @@ export default function RestaurantePedidoApp() {
   function abrirTelaExterna(id) {
     const atalho = atalhoTelaExterna(id);
     if (!atalho || !ehAdministrador(currentUser)) return;
-    if (atalho.aba) { openTab(atalho.aba); return; }
+    if (atalho.aba) { abrirAba(atalho.aba); return; }
     if (atalho.rota) { abrirOperacaoMobile(); return; }
     if (atalho.publico) {
       const prefixo = lojaInfo?.prefixo;
@@ -1559,7 +1559,7 @@ export default function RestaurantePedidoApp() {
     // offline. O aviso de indisponibilidade na tela de login deve refletir só uma
     // falha REAL de conectividade/backend (`erroBackend`), nunca a simples
     // ausência de sessão antes do login.
-    return <LoginPage loginForm={loginForm} setLoginForm={setLoginForm} login={login} message={message} dbReady={!erroBackend} statusSistema={statusSistema} />;
+    return <LoginPage loginForm={loginForm} setLoginForm={setLoginForm} login={login} message={message} dbReady={!falhaBackend} statusSistema={statusSistema} />;
   }
 
   // Sistema em atualização: bloqueia todos, menos o super admin (confere a
@@ -1686,19 +1686,19 @@ export default function RestaurantePedidoApp() {
             <div
               className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[560px]"
             >
-              <Metric
+              <CartaoIndicador
                 label="Mesa"
                 value={currentTable}
               />
-              <Metric
+              <CartaoIndicador
                 label="Itens"
                 value={totalItems}
               />
-              <Metric
+              <CartaoIndicador
                 label="Pedidos"
                 value={currentTableOrders.length}
               />
-              <Metric
+              <CartaoIndicador
                 label="Total atual"
                 value={formatCurrency(currentTableTotal || total)}
               />
@@ -1706,7 +1706,7 @@ export default function RestaurantePedidoApp() {
           </div>
         </header>
 
-        <CartoesDeAbas abas={allowedTabs} abaAtiva={activeTab} aoAbrirAba={openTab} usuario={currentUser} aoAbrirOperacaoMobile={() => { setActiveTab("opmobile"); clearMessage(); }} aoSair={logout} />
+        <CartoesDeAbas abas={abasPermitidas} abaAtiva={activeTab} aoAbrirAba={abrirAba} usuario={currentUser} aoAbrirOperacaoMobile={() => { setActiveTab("opmobile"); clearMessage(); }} aoSair={logout} />
 
 
         {message.text && (
@@ -1888,10 +1888,10 @@ export default function RestaurantePedidoApp() {
         {/* activeTab === "opmobile" agora é tratado pelo branch dedicado no início desta função (sem cabeçalho/grade de módulos) */}
         {activeTab === "admin" && canAccess(currentUser, "admin") && <ContextoDadosVendas.Provider value={{
           carregando: cargaVendas.carregando,
-          erro: erroBackend ? "Sem conexão com o servidor: os números exibidos podem não ser os da loja." : cargaVendas.erro,
+          erro: falhaBackend ? "Sem conexão com o servidor: os números exibidos podem não ser os da loja." : cargaVendas.erro,
           atualizadoEm: vendasMudaramEm,
           // Sem servidor, o app está em dados locais: só recarregar a página resolve.
-          atualizar: erroBackend ? () => window.location.reload() : atualizarDadosVendas,
+          atualizar: falhaBackend ? () => window.location.reload() : atualizarDadosVendas,
         }}><AdminView setAuditoria={setAuditoria} confirmarRetirada={confirmarRetirada} onAbrirTelaExterna={abrirTelaExterna} fiscalVendaPdv={fiscalVendaPdv} currentUser={currentUser} products={products} categories={categories} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} users={users} accesses={accesses} userForm={userForm} setUserForm={setUserForm} addUser={addUser} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} toggleUserStatus={toggleUserStatus} toggleAccessStatus={toggleAccessStatus} usersLoja={filtraLoja(users)} adminSection={adminSection} setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")} formasPagamento={formasPagamentoLoja} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} editarProduto={editarProduto} removerProduto={removerProduto} editarUsuario={editarUsuario} removerUsuario={removerUsuario} categoriasDb={categoriasDbLoja} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} lojaInfo={lojaInfo} orders={orders} onSair={logout} isSuperAdmin={isSuperAdmin} filtraLoja={filtraLoja} pesquisas={pesquisas} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} cancelarPedido={cancelarPedido} criarEmpresa={criarEmpresa} cargos={cargos} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} registrarComandas={registrarComandas} comandasRegistradas={filtraLoja(comandas)} excluirComandaFn={excluirComandaFn} renomearComandaFn={renomearComandaFn} toggleComandaFn={toggleComandaFn} salvarLogoEmpresa={salvarLogoEmpresa} salvarConfigExterno={salvarConfigExterno} salvarConfigCrm={salvarConfigCrm} clientes={filtraLoja(clientes)} mesas={filtraLoja(mesas)} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} definirAssinatura={definirAssinatura} assinaturas={assinaturas} liberacoes={liberacoesAtuais} definirLiberacao={definirLiberacao} promocoes={filtraLoja(promocoes)} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} cupons={cuponsLoja} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupomLoja} toggleCupom={toggleCupom} removerCupom={removerCupom} opcoesApi={{ grupos: filtraLoja(gruposOpcoes), opcoes: filtraLoja(opcoes), addGrupo: addGrupoOpcoes, editarGrupo: editarGrupoOpcoes, removerGrupo: removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao }} fiscalIcms={filtraLoja(fiscalIcms)} fiscalNcm={filtraLoja(fiscalNcm)} carregandoNcm={carregandoNcm} fiscalCfop={filtraLoja(fiscalCfop)} fiscalPis={filtraLoja(fiscalPis)} fiscalCofins={filtraLoja(fiscalCofins)} fiscalIpi={filtraLoja(fiscalIpi)} fiscalCest={filtraLoja(fiscalCest)} fiscalApi={{ addIcms: addFiscalIcms, editarIcms: editarFiscalIcms, removerIcms: removerFiscalIcms, addNcm: addFiscalNcm, editarNcm: editarFiscalNcm, removerNcm: removerFiscalNcm, importarNcm: importarFiscalNcmLote, addCfop: hCfop.add, editarCfop: hCfop.editar, removerCfop: hCfop.remover, addPis: hPis.add, editarPis: hPis.editar, removerPis: hPis.remover, addCofins: hCofins.add, editarCofins: hCofins.editar, removerCofins: hCofins.remover, addIpi: hIpi.add, editarIpi: hIpi.editar, removerIpi: hIpi.remover, addCest: hCest.add, editarCest: hCest.editar, removerCest: hCest.remover, aplicarLote: aplicarFiscalLote, reverterLote: reverterFiscalLote, excluirNcmLote: excluirFiscalNcmEmLote, inativarNcmLote: inativarFiscalNcmEmLote }} fiscalLoteLog={filtraLoja(fiscalLoteLog)} centralFiscal={{ ncm: catNcm, cest: catCest, cfop: catCfop, cstIcms: catCstIcms, csosn: catCsosn, cstPis: catCstPis, cstCofins: catCstCofins }} centralFiscalApi={centralFiscalApi} fiscalRegras={fiscalRegras} fiscalRegraVersoes={fiscalRegraVersoes} regrasFiscalApi={regrasFiscalApi} lojaFiscalRegras={filtraLoja(lojaFiscalRegras)} lojaFiscalApi={lojaFiscalApi} fiscalTemplates={fiscalTemplates} fiscalTemplateRegras={fiscalTemplateRegras} templatesFiscalApi={templatesFiscalApi} impressoras={filtraLoja(impressoras)} impressorasApi={{ add: addImpressoraCadastro, editar: editarImpressoraCadastro, remover: removerImpressoraCadastro }} setores={filtraLoja(setoresCozinha)} setoresApi={{ add: addSetorCozinha, editar: editarSetorCozinha, remover: removerSetorCozinha }} vincularProdutoSetor={vincularProdutoSetor} salvarProdutoQr={salvarProdutoQr} irParaCozinha={irParaCozinha} forcarBloqueioCozinha={cozinhaBloqueadaPlano} caixaAberto={caixaAberto} caixasLoja={filtraLoja(caixas)} caixaApi={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa, conferir: conferirTesourariaFn }} operadoresCaixa={filtraLoja(operadoresCaixa)} operadoresCaixaApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }} operadorCaixaAtual={operadorCaixaAtual} fidRegra={fidRegraAtual} fidRecompensas={filtraLoja(fidRecompensas)} fidTransacoes={filtraLoja(fidTransacoes)} fidApi={{ salvarRegra: salvarRegraFid, addRecompensa: addRecompensaFid, removerRecompensa: removerRecompensaFid, editarRecompensa: editarRecompensaFid, lancarPontos }} fidCaixa={fidCaixa} chamados={filtraLoja(chamados)} atenderChamado={atenderChamadoFn} assumirChamado={assumirChamadoFn} auditoria={filtraLoja(auditoria)} impressoesCozinha={filtraLoja(impressoesCozinha)} onAtualizarImpressao={atualizarStatusImpressao} onRecarregarImpressoes={async () => { try { setImpressoesCozinha(await fetchImpressoesCozinha(lojaAtual)); } catch { /* falha aqui não impede o restante */ } }} editarCategoriaCampos={editarCategoriaCampos} empresasConvenio={filtraLoja(empresasConvenioGlobal)} notify={notify} /></ContextoDadosVendas.Provider>}
 
       </div>
@@ -2870,7 +2870,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // sem número ainda em cache, ou "Venda Balcão" (sem nota própria — entra na NF-e
   // consolidada do fechamento) — identificação pedida pelo usuário pra controle preciso
   // no financeiro, sem precisar abrir "Ver venda" só pra descobrir.
-  const refVenda = (t) => `Venda #${t.pagamentoId ?? "—"}`;
+  const referenciaVenda = (t) => `Venda #${t.pagamentoId ?? "—"}`;
   const refCupom = (t) => t.numeroCupomFiscal ? `NFC-e ${t.numeroCupomFiscal}` : (t.notaIndividualId ? "Nota própria emitida" : "Venda Balcão");
   function toggleFechamentoAberto(id) {
     setFechamentosAbertos((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -3328,10 +3328,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     recarregarTitulosEFechamentos();
     setEmitindoBoleto(null);
   }
-  function darBaixa(fechamento) {
+  function registrarBaixa(fechamento) {
     setModalBaixa({ fechamento, data: hojeLocal() });
   }
-  async function confirmarBaixa() {
+  async function concluirBaixa() {
     if (!modalBaixa) return;
     try {
       await darBaixaFechamentoConvenio(modalBaixa.fechamento.id, modalBaixa.data);
@@ -3831,7 +3831,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                               <div className="divide-y divide-[var(--pp-border)]">
                                 {g.titulos.map((t) => (
                                   <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[12px]">
-                                    <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{refVenda(t)}</span>
+                                    <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{referenciaVenda(t)}</span>
                                     <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{dataBr(t.data)}</span>
                                     <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span>
                                     <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
@@ -3928,7 +3928,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                       {f.boletoUrl && (
                         <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver boleto</a>
                       )}
-                      {f.status === "faturado" && <button onClick={() => darBaixa(f)} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Baixar pgto</button>}
+                      {f.status === "faturado" && <button onClick={() => registrarBaixa(f)} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Baixar pgto</button>}
                     </div>
                   </div>
                   {aberto && (
@@ -3940,7 +3940,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         <div className="space-y-1.5">
                           {[...titulosDoFechamento].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
                             <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
-                              <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{refVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
+                              <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
                               <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
                               <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
                             </div>
@@ -3961,7 +3961,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         </div>
       )}
 
-      <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={confirmarBaixa} formatarData={dataBr} />
+      <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={concluirBaixa} formatarData={dataBr} />
       {vendaDetalhe && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -5165,8 +5165,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const regraRef = useRef(null);
   useEffect(() => { setValorPorPonto(regra?.valorPorPonto ?? 1); setPontosPorReal(regra?.pontosPorReal ?? 100); setValidade(String(regra?.validadeDias ?? "")); }, [regra?.id, regra?.valorPorPonto, regra?.pontosPorReal, regra?.validadeDias]);
 
-  const programaAtivo = fidelidadeHabilitada(regra);
-  const vpp = numeroFidelidade(regra?.valorPorPonto ?? valorPorPonto, 1);
+  const fidelidadeLigada = fidelidadeHabilitada(regra);
+  const valorPorPontoAtual = numeroFidelidade(regra?.valorPorPonto ?? valorPorPonto, 1);
   const { vppLive, pprLive, regraLiveAtiva, ptsEmCem, creditoCem } = regraDigitadaAoVivo(valorPorPonto, pontosPorReal);
 
   // ── Métricas 100% reais ──
@@ -5189,9 +5189,9 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       totalClientes: clientes.length, cadMes, cadAnt,
       emitidos, emitidosMes, emitidosAnt,
       resgatados, resgMes, resgAnt,
-      valorGerado: emitidos * vpp, valorMes: emitidosMes * vpp, valorAnt: emitidosAnt * vpp,
+      valorGerado: emitidos * valorPorPontoAtual, valorMes: emitidosMes * valorPorPontoAtual, valorAnt: emitidosAnt * valorPorPontoAtual,
     };
-  }, [transacoes, clientes, vpp]);
+  }, [transacoes, clientes, valorPorPontoAtual]);
 
   // Gasto/última compra por cliente (casado pelo telefone, mesmo critério do CRM)
   const gastoPorCliente = useMemo(() => {
@@ -5245,7 +5245,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       {/* Cabeçalho */}
       <PageHeader icone={<FidIco.presente />} titulo="Programa de Fidelidade"
         descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
-        indicadores={[{ valor: programaAtivo ? "Ativo" : "Inativo", rotulo: "status", tom: programaAtivo ? "ok" : "alerta" }]}
+        indicadores={[{ valor: fidelidadeLigada ? "Ativo" : "Inativo", rotulo: "status", tom: fidelidadeLigada ? "ok" : "alerta" }]}
         acao={<div className="relative">
           <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
           {configAberto && (
@@ -5255,10 +5255,10 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-dash-navy">{programaAtivo ? "Ativo" : "Inativo"}</span>
-                  <button type="button" role="switch" aria-checked={programaAtivo} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !programaAtivo && regraLiveAtiva }); setConfigAberto(false); }}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${programaAtivo ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}>
-                    <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${programaAtivo ? "translate-x-5" : "translate-x-0.5"}`} />
+                  <span className="text-sm font-semibold text-dash-navy">{fidelidadeLigada ? "Ativo" : "Inativo"}</span>
+                  <button type="button" role="switch" aria-checked={fidelidadeLigada} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !fidelidadeLigada && regraLiveAtiva }); setConfigAberto(false); }}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${fidelidadeLigada ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}>
+                    <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${fidelidadeLigada ? "translate-x-5" : "translate-x-0.5"}`} />
                   </button>
                 </div>
               </div>
@@ -5330,7 +5330,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               </div>
             )}
             <div className="mt-4 flex justify-end">
-              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (programaAtivo || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
+              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
             </div>
           </section>
 
@@ -6030,11 +6030,11 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
   const filtrosDeCategoria = categories.filter((c) => c !== "Todos");
   // Só categorias cadastradas e ativas podem ser escolhidas ao criar/editar produto
   // (migration 068: vínculo obrigatório por ID, nunca por nome).
-  const categoriasAtivas = categoriasDb.filter((c) => c.active !== false);
+  const categoriasHabilitadas = categoriasDb.filter((c) => c.active !== false);
   const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
   // O que as duas janelas (criar e editar) recebem igualmente.
   const propsDaJanela = {
-    categoriasAtivas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras,
+    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras,
   };
 
   // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.

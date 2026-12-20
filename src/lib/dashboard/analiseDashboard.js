@@ -23,29 +23,29 @@ export function clientesNoPeriodo(orders) {
  * `atual` e `anterior` são resultados de resumoVendas().
  */
 export function prioridades({ atual, anterior = null, semEstoque = 0 }) {
-  const lista = [];
+  const listaDePrioridades = [];
   if (atual.aguardando.qtd > 0) {
-    lista.push({ id: "conta", prio: "alta", titulo: "Receber quem já pediu a conta", texto: "Há contas aguardando pagamento no caixa." });
+    listaDePrioridades.push({ id: "conta", prio: "alta", titulo: "Receber quem já pediu a conta", texto: "Há contas aguardando pagamento no caixa." });
   }
   if (atual.emAberto.qtd > 0) {
-    lista.push({ id: "abertos", prio: "media", titulo: "Acompanhar pedidos em aberto", texto: "Confira se algum ficou parado antes do fechamento." });
+    listaDePrioridades.push({ id: "abertos", prio: "media", titulo: "Acompanhar pedidos em aberto", texto: "Confira se algum ficou parado antes do fechamento." });
   }
   if (semEstoque > 0) {
-    lista.push({ id: "estoque", prio: "alta", titulo: "Repor o estoque", texto: "Há produtos zerados ou abaixo do mínimo cadastrado.", destino: "estoque" });
+    listaDePrioridades.push({ id: "estoque", prio: "alta", titulo: "Repor o estoque", texto: "Há produtos zerados ou abaixo do mínimo cadastrado.", destino: "estoque" });
   }
   if (anterior) {
     if (atual.cancelados.qtd > anterior.cancelados.qtd) {
-      lista.push({ id: "cancelados", prio: "media", titulo: "Entender os cancelamentos", texto: "Houve mais cancelamentos que no período anterior.", destino: "cupom" });
+      listaDePrioridades.push({ id: "cancelados", prio: "media", titulo: "Entender os cancelamentos", texto: "Houve mais cancelamentos que no período anterior.", destino: "cupom" });
     }
     const fat = variacaoPct(atual.faturamento, anterior.faturamento);
     if (fat != null && fat < 0) {
-      lista.push({ id: "faturamento", prio: "media", titulo: "Reagir à queda de vendas", texto: "O faturamento está abaixo do período anterior.", destino: "geral" });
+      listaDePrioridades.push({ id: "faturamento", prio: "media", titulo: "Reagir à queda de vendas", texto: "O faturamento está abaixo do período anterior.", destino: "geral" });
     }
     const ticket = variacaoPct(atual.ticket, anterior.ticket);
     if (ticket != null && ticket < 0) {
-      lista.push({ id: "ticket", prio: "baixa", titulo: "Oferecer adicionais e combos", texto: "O ticket médio caiu em relação ao período anterior.", destino: "vendas" });
+      listaDePrioridades.push({ id: "ticket", prio: "baixa", titulo: "Oferecer adicionais e combos", texto: "O ticket médio caiu em relação ao período anterior.", destino: "vendas" });
     }
   }
   const ordem = { alta: 0, media: 1, baixa: 2 };
-  return lista.sort((a, b) => ordem[a.prio] - ordem[b.prio]);
+  return listaDePrioridades.sort((a, b) => ordem[a.prio] - ordem[b.prio]);
 }

@@ -24,9 +24,9 @@ const juntar = (...partes) => partes.join(" ");
 const OPCOES_REVELAR = { threshold: 0.12, rootMargin: "0px 0px -8% 0px" };
 
 // Marca o elemento com pp-in na primeira vez que ele aparece na tela.
-function useRevelarAoAparecer(ref) {
+function useRevelarAoAparecer(alvoRef) {
   useEffect(() => {
-    const alvo = ref.current;
+    const alvo = alvoRef.current;
     if (!alvo) return undefined;
     const observador = new IntersectionObserver((entradas) => {
       for (const { isIntersecting } of entradas) {
@@ -37,16 +37,16 @@ function useRevelarAoAparecer(ref) {
     }, OPCOES_REVELAR);
     observador.observe(alvo);
     return () => observador.disconnect();
-  }, [ref]);
+  }, [alvoRef]);
 }
 
 const estiloDeAtraso = (ms) => (ms ? { transitionDelay: `${ms}ms` } : undefined);
 
 export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }) {
-  const ref = useRef(null);
-  useRevelarAoAparecer(ref);
+  const elementoRef = useRef(null);
+  useRevelarAoAparecer(elementoRef);
   return (
-    <Tag ref={ref} style={estiloDeAtraso(delay)} className={juntar("pp-reveal", className)}>
+    <Tag ref={elementoRef} style={estiloDeAtraso(delay)} className={juntar("pp-reveal", className)}>
       {children}
     </Tag>
   );
@@ -57,7 +57,7 @@ export function Reveal({ children, className = "", delay = 0, as: Tag = "div" })
 const BOTAO_BASE =
   "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold tracking-wide transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F38525] focus-visible:ring-offset-2";
 
-const BOTAO_ESTILOS = {
+const ESTILOS_DE_BOTAO = {
   primary:
     "btn-laranja !rounded-xl !px-6 !py-3.5 !text-base !font-bold !shadow-lg !shadow-[#F38525]/25",
   outline:
@@ -70,7 +70,7 @@ const BOTAO_ESTILOS = {
 
 export function Botao({ children, variant, href, showArrow = false, className = "", ...resto }) {
   const { onClick, type = "button", ...demais } = resto;
-  const classes = juntar(BOTAO_BASE, BOTAO_ESTILOS[variant] || BOTAO_ESTILOS.primary, className);
+  const classes = juntar(BOTAO_BASE, ESTILOS_DE_BOTAO[variant] || ESTILOS_DE_BOTAO.primary, className);
   const conteudo = (
     <>
       {children}

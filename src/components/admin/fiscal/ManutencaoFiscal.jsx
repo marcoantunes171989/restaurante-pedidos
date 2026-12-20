@@ -42,8 +42,8 @@ function resultadoDaGravacao(resposta, mensagemEmissao) {
 }
 
 // XML formatado da nota com as alterações aplicadas; só é montado quando a aba dele está aberta.
-function previaDoXml(aba, dados) {
-  if (aba !== "xml" || !dados) return { texto: "", erro: "" };
+function previaDoXml(abaAtiva, dados) {
+  if (abaAtiva !== "xml" || !dados) return { texto: "", erro: "" };
   try {
     return { texto: xmlIndentado(montarXmlNFe(dados).xml), erro: "" };
   } catch (e) {
@@ -52,11 +52,11 @@ function previaDoXml(aba, dados) {
 }
 
 // Corpo do pedido de gravação: só o que de fato mudou, com o motivo já sem espaços nas pontas.
-function corpoDaGravacao({ notaId, motivo, aplicadas, transmitir }) {
+function corpoDaGravacao({ notaId, motivo: justificativa, aplicadas, transmitir }) {
   return {
     acao: "manutencao_salvar",
     documentoId: notaId,
-    motivo: motivo.trim(),
+    motivo: justificativa.trim(),
     alteracoes: aplicadas.map((a) => ({ caminho: a.caminho, valor: a.para })),
     transmitir,
   };
@@ -69,19 +69,19 @@ function textoDaFalhaNaGravacao(resposta) {
 }
 
 // Histórico da manutenção: só é buscado com a aba "log" aberta; "vivo" evita gravar estado depois de fechar.
-function useLogDaManutencao({ aba, supabase, notaId, chave }) {
+function useLogDaManutencao({ aba: abaAtiva, supabase, notaId, chave }) {
   const [log, setLog] = useState({ chave: "", linhas: [], erro: "" });
 
   useEffect(() => {
-    if (aba !== "log" || !supabase) return undefined;
+    if (abaAtiva !== "log" || !supabase) return undefined;
     let vivo = true;
     buscarHistoricoDocumento(supabase, notaId)
       .then((linhas) => { if (vivo) setLog({ chave, linhas: linhas.filter((l) => l.titulo === TITULO_DO_EVENTO_NO_LOG), erro: "" }); })
       .catch((e) => { if (vivo) setLog({ chave, linhas: [], erro: e.message }); });
     return () => { vivo = false; };
-  }, [aba, supabase, notaId, chave]);
+  }, [abaAtiva, supabase, notaId, chave]);
 
-  return { log, carregando: aba === "log" && log.chave !== chave };
+  return { log, carregando: abaAtiva === "log" && log.chave !== chave };
 }
 
 function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
@@ -97,122 +97,122 @@ function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
 }
 
 export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmissao, onConcluido, onFechar }) {
-  const [estado, setEstado] = useState({ carregando: true, erro: "", base: null, documento: null });
+  const [situacaoManutencao, definirSituacaoManutencao] = useState({ carregando: true, erro: "", base: null, documento: null });
   const [edicoes, setEdicoes] = useState({});
-  const [motivo, setMotivo] = useState("");
-  const [aba, setAba] = useState("campos");
-  const [salvando, setSalvando] = useState("");
-  const [resultado, setResultado] = useState(null);
+  const [justificativa, definirJustificativa] = useState("");
+  const [abaAtiva, trocarAba] = useState("campos");
+  const [gravandoAcao, definirGravandoAcao] = useState("");
+  const [retornoGravacao, definirRetornoGravacao] = useState(null);
   const [concluida, setConcluida] = useState(false); // retransmissão deu certo: não há mais o que editar
-  const chaveDoLog = `${nota.id}|${resultado?.texto || ""}`;
+  const chaveDoLog = `${nota.id}|${retornoGravacao?.texto || ""}`;
 
   // A função de busca vem do pai e pode mudar a cada render: guardamos a mais recente numa ref.
-  const buscarRef = useRef(buscar);
-  useEffect(() => { buscarRef.current = buscar; });
+  const buscaMaisRecenteRef = useRef(buscar);
+  useEffect(() => { buscaMaisRecenteRef.current = buscar; });
 
-  const abrir = useCallback(async () => {
+  const carregarDadosDaNota = useCallback(async () => {
     try {
-      const resposta = await buscarRef.current({ acao: "manutencao_abrir", documentoId: nota.id });
+      const resposta = await buscaMaisRecenteRef.current({ acao: "manutencao_abrir", documentoId: nota.id });
       if (!resposta?.ok) {
-        setEstado({ ...estadoAoFalharAbertura(), erro: resposta?.erro || TEXTO_FALHA_AO_ABRIR });
+        definirSituacaoManutencao({ ...estadoAoFalharAbertura(), erro: resposta?.erro || TEXTO_FALHA_AO_ABRIR });
         return;
       }
-      setEstado({ carregando: false, erro: "", base: resposta.dados, documento: resposta.documento });
+      definirSituacaoManutencao({ carregando: false, erro: "", base: resposta.dados, documento: resposta.documento });
       setEdicoes({});
     } catch {
-      setEstado(estadoAoFalharAbertura());
+      definirSituacaoManutencao(estadoAoFalharAbertura());
     }
   }, [nota.id]);
-  useEffect(() => { abrir(); }, [abrir]);
+  useEffect(() => { carregarDadosDaNota(); }, [carregarDadosDaNota]);
 
   const alteracoes = useMemo(() => Object.entries(edicoes).map(([caminho, valor]) => ({ caminho, valor })), [edicoes]);
   const aplicado = useMemo(
-    () => (estado.base ? aplicarAlteracoes(estado.base, alteracoes) : SEM_ALTERACOES),
-    [estado.base, alteracoes],
+    () => (situacaoManutencao.base ? aplicarAlteracoes(situacaoManutencao.base, alteracoes) : SEM_ALTERACOES),
+    [situacaoManutencao.base, alteracoes],
   );
-  const celulas = useMemo(() => (estado.base ? celulasDaNota(estado.base) : []), [estado.base]);
+  const camposDaNota = useMemo(() => (situacaoManutencao.base ? celulasDaNota(situacaoManutencao.base) : []), [situacaoManutencao.base]);
   const alteradas = useMemo(() => new Set(aplicado.aplicadas.map((a) => a.caminho)), [aplicado.aplicadas]);
 
   // O XML só é montado quando a aba dele está aberta.
-  const xml = useMemo(() => previaDoXml(aba, aplicado.dados), [aba, aplicado.dados]);
-  const { log, carregando: logCarregando } = useLogDaManutencao({ aba, supabase, notaId: nota.id, chave: chaveDoLog });
+  const xml = useMemo(() => previaDoXml(abaAtiva, aplicado.dados), [abaAtiva, aplicado.dados]);
+  const { log, carregando: logCarregando } = useLogDaManutencao({ aba: abaAtiva, supabase, notaId: nota.id, chave: chaveDoLog });
 
   // Voltar ao valor original remove a edição daquele campo.
   const registrarEdicao = (caminho, valor) => setEdicoes((anteriores) => {
-    const original = String(celulas.find((c) => c.caminho === caminho)?.valor ?? "");
+    const original = String(camposDaNota.find((c) => c.caminho === caminho)?.valor ?? "");
     const proximas = { ...anteriores };
     if (valor === original) delete proximas[caminho]; else proximas[caminho] = valor;
     return proximas;
   });
 
-  const temErro = aplicado.erros.length > 0;
-  const motivoValido = motivo.trim().length >= TAMANHO_MINIMO_DO_MOTIVO;
-  const podeGravar = !salvando && aplicado.aplicadas.length > 0 && !temErro && motivoValido;
+  const possuiErros = aplicado.erros.length > 0;
+  const motivoValido = justificativa.trim().length >= TAMANHO_MINIMO_DO_MOTIVO;
+  const podeGravar = !gravandoAcao && aplicado.aplicadas.length > 0 && !possuiErros && motivoValido;
 
-  async function gravar(transmitir) {
-    setSalvando(transmitir ? "transmitir" : "gravar");
-    setResultado(null);
+  async function gravarAlteracoes(transmitir) {
+    definirGravandoAcao(transmitir ? "transmitir" : "gravar");
+    definirRetornoGravacao(null);
     try {
-      const resposta = await buscarRef.current(corpoDaGravacao({ notaId: nota.id, motivo, aplicadas: aplicado.aplicadas, transmitir }));
+      const resposta = await buscaMaisRecenteRef.current(corpoDaGravacao({ notaId: nota.id, motivo: justificativa, aplicadas: aplicado.aplicadas, transmitir }));
       if (!resposta?.ok) {
-        setResultado({ ok: false, texto: textoDaFalhaNaGravacao(resposta) });
+        definirRetornoGravacao({ ok: false, texto: textoDaFalhaNaGravacao(resposta) });
         return;
       }
       const desfecho = resultadoDaGravacao(resposta, mensagemEmissao);
-      setResultado(desfecho);
-      setMotivo("");
+      definirRetornoGravacao(desfecho);
+      definirJustificativa("");
       onConcluido?.(desfecho);
       if (resposta.emissao?.ok) {
         // some o editor: nada de "alterações a gravar" numa nota já transmitida
         setEdicoes({});
         setConcluida(true);
       } else {
-        await abrir(); // continua editável: mostra os dados já gravados
+        await carregarDadosDaNota(); // continua editável: mostra os dados já gravados
       }
     } catch {
-      setResultado({ ok: false, texto: TEXTO_FALHA_DE_REDE });
+      definirRetornoGravacao({ ok: false, texto: TEXTO_FALHA_DE_REDE });
     } finally {
-      setSalvando("");
+      definirGravandoAcao("");
     }
   }
 
-  const sigla = Number(nota.modelo) === 55 ? "NF-e" : "NFC-e";
-  const estadoDosCampos = { celulas, edicoes, erros: aplicado.errosPorCaminho, alteradas, onMudar: registrarEdicao };
+  const siglaDoModelo = Number(nota.modelo) === 55 ? "NF-e" : "NFC-e";
+  const estadoDosCampos = { celulas: camposDaNota, edicoes, erros: aplicado.errosPorCaminho, alteradas, onMudar: registrarEdicao };
   const ajuda = concluida
     ? "Nota retransmitida. Feche para voltar à lista; o log fica em Detalhes e histórico."
     : "Altere os campos permitidos, grave e transmita de novo. Tudo fica registrado no log (usuário, data e motivo). Cinza = travado.";
-  const { documento } = estado;
+  const { documento } = situacaoManutencao;
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="manutencao-fiscal">
-      <CabecalhoDaManutencao titulo={`Manutenção fiscal da ${sigla} nº ${nota.numero}`} ajuda={ajuda} aoFechar={onFechar} />
+      <CabecalhoDaManutencao titulo={`Manutenção fiscal da ${siglaDoModelo} nº ${nota.numero}`} ajuda={ajuda} aoFechar={onFechar} />
 
-      {estado.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
-      {estado.erro && <p className={`mt-2 text-[12px] font-semibold ${CLASSE_COR_ERRO}`} data-testid="manutencao-erro">{estado.erro}</p>}
+      {situacaoManutencao.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
+      {situacaoManutencao.erro && <p className={`mt-2 text-[12px] font-semibold ${CLASSE_COR_ERRO}`} data-testid="manutencao-erro">{situacaoManutencao.erro}</p>}
 
-      {concluida && resultado && <ResultadoDaGravacao resultado={resultado} />}
+      {concluida && retornoGravacao && <ResultadoDaGravacao resultado={retornoGravacao} />}
 
-      {estado.base && !concluida && (
+      {situacaoManutencao.base && !concluida && (
         <>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <EscolhaDeAba aba={aba} onEscolher={setAba} />
+            <EscolhaDeAba aba={abaAtiva} onEscolher={trocarAba} />
             {documento?.xMotivo && <span className="text-[11px] text-[var(--pp-text-muted)]">Último retorno: {documento.cStat ? `${documento.cStat} — ` : ""}{documento.xMotivo}</span>}
           </div>
 
-          {aba === "campos" && <AbaDeCampos {...estadoDosCampos} />}
-          {aba === "xml" && <AbaDoXml xml={xml} />}
-          {aba === "log" && <AbaDoLog log={log} carregando={logCarregando} />}
+          {abaAtiva === "campos" && <AbaDeCampos {...estadoDosCampos} />}
+          {abaAtiva === "xml" && <AbaDoXml xml={xml} />}
+          {abaAtiva === "log" && <AbaDoLog log={log} carregando={logCarregando} />}
 
           <RodapeDaManutencao
             aplicado={aplicado}
-            temErro={temErro}
-            motivo={motivo}
-            onMotivo={setMotivo}
-            salvando={salvando}
+            temErro={possuiErros}
+            motivo={justificativa}
+            onMotivo={definirJustificativa}
+            salvando={gravandoAcao}
             pode={podeGravar}
-            resultado={resultado}
+            resultado={retornoGravacao}
             temEdicoes={Object.keys(edicoes).length > 0}
-            onGravar={gravar}
+            onGravar={gravarAlteracoes}
             onDescartar={() => setEdicoes({})}
           />
         </>

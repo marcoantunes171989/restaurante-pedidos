@@ -71,8 +71,8 @@ function MensagemDoHistorico({ hist, vazio }) {
 }
 
 export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], onFechar }) {
-  const [aba, setAba] = useState("detalhes");
-  const [filtro, setFiltro] = useState("tudo");
+  const [abaSelecionada, selecionarAba] = useState("detalhes");
+  const [filtroDoHistorico, definirFiltroDoHistorico] = useState("tudo");
   const [copiado, setCopiado] = useState("");
   const [versao, setVersao] = useState(0); // sobe depois de uma conferência: recarrega o histórico
   const [conferencia, setConferencia] = useState({ ocupado: false, ok: null, texto: "" });
@@ -80,15 +80,15 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
   const consumidor = useConsumidorDoXml(supabase, nota);
   const explicacao = explicarNota(nota);
 
-  const brutos = useMemo(() => hist.linhas.map((l) => l.bruto).filter(Boolean), [hist.linhas]);
-  const linhasPorId = useMemo(() => new Map(hist.linhas.map((l) => [l.id, l])), [hist.linhas]);
-  const grupo = useMemo(() => agruparTentativas(brutos), [brutos]);
-  const resumo = useMemo(() => resumoDasTentativas(grupo), [grupo]);
-  const manutencoes = useMemo(() => brutos.filter((e) => categoriaDoEvento(e) === "manutencao").sort(ordemDecrescente), [brutos]);
-  const sistema = useMemo(() => brutos.filter((e) => categoriaDoEvento(e) === "sistema" && e.tipo !== "MANUTENCAO_FISCAL").sort(ordemDecrescente), [brutos]);
+  const eventosBrutos = useMemo(() => hist.linhas.map((l) => l.bruto).filter(Boolean), [hist.linhas]);
+  const indiceDeLinhas = useMemo(() => new Map(hist.linhas.map((l) => [l.id, l])), [hist.linhas]);
+  const tentativasAgrupadas = useMemo(() => agruparTentativas(eventosBrutos), [eventosBrutos]);
+  const sumarioDasTentativas = useMemo(() => resumoDasTentativas(tentativasAgrupadas), [tentativasAgrupadas]);
+  const manutencoes = useMemo(() => eventosBrutos.filter((e) => categoriaDoEvento(e) === "manutencao").sort(ordemDecrescente), [eventosBrutos]);
+  const sistema = useMemo(() => eventosBrutos.filter((e) => categoriaDoEvento(e) === "sistema" && e.tipo !== "MANUTENCAO_FISCAL").sort(ordemDecrescente), [eventosBrutos]);
 
   // Controle fiscal: a última conferência na base nacional e, se o número foi inutilizado / não usado, como e quando.
-  const ultimoDoTipo = (tipos) => brutos.filter((e) => tipos.includes(e.tipo)).sort(ordemDecrescente)[0] || null;
+  const ultimoDoTipo = (tipos) => eventosBrutos.filter((e) => tipos.includes(e.tipo)).sort(ordemDecrescente)[0] || null;
   const ultimaConferencia = ultimoDoTipo(["CONFERIDA_SEFAZ"]);
   const baixaDoNumero = ultimoDoTipo(["INUTILIZADO", "NUMERO_NAO_USADO"]);
   const emitida = SITUACOES_EMITIDAS.includes(nota.status) && !!nota.chave;
@@ -113,7 +113,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
     setCopiado(copiou ? "Diagnóstico copiado. Cole na conversa com o suporte." : "Não foi possível copiar: selecione e copie o texto manualmente.");
   }
 
-  const sufixoDeEnvios = resumo.envios ? ` (${resumo.envios} envio${resumo.envios > 1 ? "s" : ""})` : "";
+  const sufixoDeEnvios = sumarioDasTentativas.envios ? ` (${sumarioDasTentativas.envios} envio${sumarioDasTentativas.envios > 1 ? "s" : ""})` : "";
   const historicoPronto = !hist.carregando && !hist.erro;
 
   return (
@@ -128,11 +128,11 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
       {copiado && <p role="status" className={`mt-1 text-[12px] font-semibold ${CLASSE_COR_SUCESSO}`}>{copiado}</p>}
 
       <div className="mt-2 inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]" role="tablist" aria-label="Detalhes e histórico">
-        <AbaDoPainel id="detalhes" rotulo="Detalhes" ativa={aba === "detalhes"} onEscolher={setAba} />
-        <AbaDoPainel id="historico" rotulo={`Histórico${sufixoDeEnvios}`} ativa={aba === "historico"} onEscolher={setAba} />
+        <AbaDoPainel id="detalhes" rotulo="Detalhes" ativa={abaSelecionada === "detalhes"} onEscolher={selecionarAba} />
+        <AbaDoPainel id="historico" rotulo={`Histórico${sufixoDeEnvios}`} ativa={abaSelecionada === "historico"} onEscolher={selecionarAba} />
       </div>
 
-      {aba === "detalhes" && (
+      {abaSelecionada === "detalhes" && (
         <div data-testid="painel-detalhes">
           {explicacao && <ExplicacaoDoStatus explicacao={explicacao} />}
           <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -149,11 +149,11 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
         </div>
       )}
 
-      {aba === "historico" && (
+      {abaSelecionada === "historico" && (
         <div data-testid="painel-historico" className="mt-2">
-          <MensagemDoHistorico hist={hist} vazio={historicoPronto && brutos.length === 0} />
-          {historicoPronto && brutos.length > 0 && (
-            <ConteudoDoHistorico filtro={filtro} onEscolherFiltro={setFiltro} grupo={grupo} resumo={resumo} manutencoes={manutencoes} sistema={sistema} linhasPorId={linhasPorId} />
+          <MensagemDoHistorico hist={hist} vazio={historicoPronto && eventosBrutos.length === 0} />
+          {historicoPronto && eventosBrutos.length > 0 && (
+            <ConteudoDoHistorico filtro={filtroDoHistorico} onEscolherFiltro={definirFiltroDoHistorico} grupo={tentativasAgrupadas} resumo={sumarioDasTentativas} manutencoes={manutencoes} sistema={sistema} linhasPorId={indiceDeLinhas} />
           )}
         </div>
       )}

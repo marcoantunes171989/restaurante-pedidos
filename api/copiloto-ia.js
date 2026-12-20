@@ -47,7 +47,7 @@ const FRASES_DE_MANIPULACAO = [
   /aja\s+como\s+(se\s+)?(não|nao)\s+houvesse\s+restri[çc][õoões]*es?/i,
 ];
 
-function contemTentativaInjecao(texto) {
+function detectaInjecaoDePrompt(texto) {
   return FRASES_DE_MANIPULACAO.some((padrao) => padrao.test(texto));
 }
 
@@ -176,13 +176,13 @@ function tokenBearerDe(req) {
 }
 
 // Valida o token no GoTrue e devolve { id, email }; null se a sessão não vale.
-async function usuarioAutenticado(req) {
+async function buscarUsuarioDaSessao(req) {
   const token = tokenBearerDe(req);
-  const url = supabaseUrl();
+  const enderecoSupabase = supabaseUrl();
   const apikey = anonKey();
-  if (!token || !url || !apikey) return null;
+  if (!token || !enderecoSupabase || !apikey) return null;
   try {
-    const resposta = await fetch(`${url}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
+    const resposta = await fetch(`${enderecoSupabase}/auth/v1/user`, { headers: { apikey, authorization: `Bearer ${token}` } });
     if (!resposta.ok) return null;
     const dados = await resposta.json();
     if (!dados?.id) return null;
@@ -195,11 +195,11 @@ async function usuarioAutenticado(req) {
 // Resolve loja/perfil/usuário SEMPRE a partir da sessão autenticada (nunca de
 // um id enviado pelo cliente) — é esse loja_id que isola cada ferramenta.
 async function resolverUsuarioLoja(email, signal) {
-  const url = supabaseUrl();
+  const enderecoSupabase = supabaseUrl();
   const svc = serviceKey();
-  if (!email || !url || !svc) return null;
+  if (!email || !enderecoSupabase || !svc) return null;
   try {
-    const r = await fetch(`${url}/rest/v1/tab_usuarios?select=id,loja_id,perfil,nome,super_admin,ativo&email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&limit=1`, {
+    const r = await fetch(`${enderecoSupabase}/rest/v1/tab_usuarios?select=id,loja_id,perfil,nome,super_admin,ativo&email=ilike.${encodeURIComponent(email.replace(/[\\%_*]/g, "\\$&"))}&limit=1`, {
       headers: { apikey: svc, authorization: `Bearer ${svc}` },
       signal,
     });
@@ -392,7 +392,7 @@ function respostaVazia(sobre) {
 }
 
 // Resposta de contingência: o front cai no diagnóstico local da tela.
-function respostaLocalIndisponivel(motivo) {
+function respostaSemModeloLocal(motivo) {
   return respostaVazia({
     fallback: true,
     confidence: "baixa",
@@ -436,7 +436,7 @@ function montarResultadoFinal(bruto, contextoParaValidacao) {
 }
 
 // Log em JSON de uma linha; um log com problema nunca derruba a requisição.
-function logSeguro(evento, campos = {}) {
+function registrarLogSeguro(evento, campos = {}) {
   try {
     console.log(JSON.stringify({ evento, ts: new Date().toISOString(), ...campos }));
   } catch { /* nunca falhar por causa do log */ }
@@ -614,30 +614,30 @@ async function atenderPergunta(req, res, usuario, ctrl, inicioMs) {
   const { pergunta, resumoDados, dataPeriod, historico } = lerEntrada(req);
   if (!pergunta) return responderErro(res, 400, "Pergunta vazia.");
 
-  if (contemTentativaInjecao(pergunta)) {
-    logSeguro("copiloto_bloqueio_injecao", { ms: Date.now() - inicioMs });
+  if (detectaInjecaoDePrompt(pergunta)) {
+    registrarLogSeguro("copiloto_bloqueio_injecao", { ms: Date.now() - inicioMs });
     return res.status(200).json({ resultado: respostaDeBloqueioPorInjecao(), dataPeriod, modelo: null, bloqueado: true });
   }
 
   const perfilInfo = await resolverUsuarioLoja(usuario.email, ctrl.signal);
   if (!perfilInfo) {
-    logSeguro("copiloto_perfil_nao_resolvido");
+    registrarLogSeguro("copiloto_perfil_nao_resolvido");
     return responderErro(res, 403, "Não foi possível identificar sua loja/perfil para usar o Copiloto. Fale com o administrador.");
   }
   if (!perfilInfo.ativo) {
-    logSeguro("copiloto_usuario_inativo");
+    registrarLogSeguro("copiloto_usuario_inativo");
     return responderErro(res, 403, "Usuário inativo.");
   }
 
   const nomesPermitidos = ferramentasPermitidas(perfilInfo.perfil, perfilInfo.superAdmin);
   if (nomesPermitidos.length === 0) {
-    logSeguro("copiloto_perfil_sem_acesso", { perfil: perfilInfo.perfil });
+    registrarLogSeguro("copiloto_perfil_sem_acesso", { perfil: perfilInfo.perfil });
     return res.status(200).json({ resultado: respostaDePerfilSemAcesso(perfilInfo.perfil), dataPeriod, modelo: null, restrito: true });
   }
 
   const liberacao = await chamarServico("rpc/app_integracao_liberada", { p_loja_id: perfilInfo.lojaId, p_servico: "copiloto" });
   if (liberacao === false) {
-    return res.status(200).json({ resultado: respostaLocalIndisponivel(MOTIVO_INTEGRACAO_BLOQUEADA), dataPeriod, modelo: null, restrito: true });
+    return res.status(200).json({ resultado: respostaSemModeloLocal(MOTIVO_INTEGRACAO_BLOQUEADA), dataPeriod, modelo: null, restrito: true });
   }
 
   const key = process.env.ANTHROPIC_API_KEY;
@@ -662,37 +662,37 @@ async function atenderPergunta(req, res, usuario, ctrl, inicioMs) {
   await registrarUso(perfilInfo.lojaId, modeloUsado, respFinal.usage);
 
   const responderLocal = (motivo) =>
-    res.status(200).json({ resultado: respostaLocalIndisponivel(motivo), dataPeriod, modelo: modeloUsado });
+    res.status(200).json({ resultado: respostaSemModeloLocal(motivo), dataPeriod, modelo: modeloUsado });
 
   if (respFinal.stop_reason === "refusal") {
-    logSeguro("copiloto_recusa", { ms: Date.now() - inicioMs });
+    registrarLogSeguro("copiloto_recusa", { ms: Date.now() - inicioMs });
     return responderLocal("A IA recusou responder a esta pergunta.");
   }
 
   const { bruto, falha } = validarRespostaFinal(respFinal);
   if (falha) {
-    logSeguro("copiloto_validacao_falhou", { ...falha.log, ms: Date.now() - inicioMs });
+    registrarLogSeguro("copiloto_validacao_falhou", { ...falha.log, ms: Date.now() - inicioMs });
     return responderLocal(falha.tela);
   }
 
   const resultado = montarResultadoFinal(bruto, JSON.stringify(resultados) + "\n" + resumoDados);
   const ferramentasUsadas = resultados.map((r) => r.ferramenta);
-  logSeguro("copiloto_ok", { ms: Date.now() - inicioMs, confianca: resultado.confidence, rodadas, ferramentas: ferramentasUsadas });
+  registrarLogSeguro("copiloto_ok", { ms: Date.now() - inicioMs, confianca: resultado.confidence, rodadas, ferramentas: ferramentasUsadas });
   return res.status(200).json({ resultado, dataPeriod, modelo: modeloUsado, ferramentasUsadas, atualizadoEm: new Date().toISOString() });
 }
 
 // Traduz exceções da conversa em respostas HTTP (timeout, erro da API, interno).
 function responderFalha(res, e, inicioMs) {
   if (e?.name === "AbortError") {
-    logSeguro("copiloto_timeout", { ms: Date.now() - inicioMs });
+    registrarLogSeguro("copiloto_timeout", { ms: Date.now() - inicioMs });
     return res.status(504).json({ error: "IA demorou demais para responder. Tente novamente." });
   }
   if (e?.isApiError) {
-    logSeguro("copiloto_erro_api", { status: e.status, ms: Date.now() - inicioMs });
+    registrarLogSeguro("copiloto_erro_api", { status: e.status, ms: Date.now() - inicioMs });
     return res.status(502).json({ error: e.message });
   }
   const mensagem = String((e && e.message) || e);
-  logSeguro("copiloto_erro_interno", { ms: Date.now() - inicioMs, erro: mensagem });
+  registrarLogSeguro("copiloto_erro_interno", { ms: Date.now() - inicioMs, erro: mensagem });
   return responderErro(res, 500, mensagem);
 }
 
@@ -700,13 +700,13 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido." });
 
   if (!process.env.ANTHROPIC_API_KEY) {
-    logSeguro("copiloto_sem_chave");
+    registrarLogSeguro("copiloto_sem_chave");
     return responderErro(res, 500, "ANTHROPIC_API_KEY não configurada. Defina em Vercel → Settings → Environment Variables e faça um redeploy.");
   }
 
-  const usuario = await usuarioAutenticado(req);
-  if (!usuario) {
-    logSeguro("copiloto_sessao_invalida");
+  const usuarioDaSessao = await buscarUsuarioDaSessao(req);
+  if (!usuarioDaSessao) {
+    registrarLogSeguro("copiloto_sessao_invalida");
     return responderErro(res, 401, "Sessão inválida ou expirada. Faça login novamente.");
   }
 
@@ -714,7 +714,7 @@ export default async function handler(req, res) {
   const inicioMs = Date.now();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    return await atenderPergunta(req, res, usuario, ctrl, inicioMs);
+    return await atenderPergunta(req, res, usuarioDaSessao, ctrl, inicioMs);
   } catch (e) {
     return responderFalha(res, e, inicioMs);
   } finally {

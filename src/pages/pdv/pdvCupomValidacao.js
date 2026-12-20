@@ -78,15 +78,15 @@ export function minutosDoHorario(h) {
 /** O instante cai na janela diária [horaInicio, horaFim]? A janela pode virar a meia-noite, e uma ponta vazia não limita. */
 export function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() } = {}) {
   const inicio = minutosDoHorario(horaInicio);
-  const fim = minutosDoHorario(horaFim);
+  const fimEmMinutos = minutosDoHorario(horaFim);
   const minutoAtual = agora.getHours() * 60 + agora.getMinutes();
   const jaComecou = inicio == null || minutoAtual >= inicio;
-  const naoTerminou = fim == null || minutoAtual <= fim;
-  const atravessaMeiaNoite = inicio != null && fim != null && inicio > fim;
+  const naoTerminou = fimEmMinutos == null || minutoAtual <= fimEmMinutos;
+  const atravessaMeiaNoite = inicio != null && fimEmMinutos != null && inicio > fimEmMinutos;
   return atravessaMeiaNoite ? jaComecou || naoTerminou : jaComecou && naoTerminou;
 }
 
-function rotuloHora(h) {
+function horaFormatada(h) {
   const total = minutosDoHorario(h);
   if (total == null) return "";
   const duasCasas = (n) => String(n).padStart(2, "0");
@@ -94,7 +94,7 @@ function rotuloHora(h) {
 }
 
 function motivoForaDoHorario(horaInicio, horaFim) {
-  const [de, ate] = [rotuloHora(horaInicio), rotuloHora(horaFim)];
+  const [de, ate] = [horaFormatada(horaInicio), horaFormatada(horaFim)];
   if (de && ate) return `Cupom fora do horário permitido (${de} às ${ate}).`;
   if (de) return `Cupom disponível a partir das ${de}.`;
   if (ate) return `Cupom disponível até as ${ate}.`;
@@ -130,8 +130,8 @@ const REGRAS = [
     return inicio && agora < inicio && recusa("ainda_nao", "Fora do prazo — ainda não vigora.");
   },
   ({ cupom, agora }) => {
-    const fim = data(cupom.fimEm);
-    return fim && agora > fim && recusa("expirado", "Fora do prazo — cupom expirado.");
+    const dataFinal = data(cupom.fimEm);
+    return dataFinal && agora > dataFinal && recusa("expirado", "Fora do prazo — cupom expirado.");
   },
   ({ cupom, agora }) => !dentroDoHorarioCupom({ horaInicio: cupom.horaInicio, horaFim: cupom.horaFim, agora })
     && recusa("horario", motivoForaDoHorario(cupom.horaInicio, cupom.horaFim)),

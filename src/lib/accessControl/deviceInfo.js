@@ -179,12 +179,12 @@ export function coletarInfoDispositivo(ua = lerUserAgentDoNavegador()) {
 
 // Rótulo curto para tabela: marca/modelo em destaque + SO • navegador.
 export function rotuloDispositivo(sessao) {
-  const marcaModelo = formatarMarcaModelo(sessao);
+  const marcaEModelo = formatarMarcaModelo(sessao);
   const software = [sessao?.os, sessao?.browser, sessao?.isPwa && "PWA"].filter(Boolean).join(" • ");
-  const semMarcaModelo = !marcaModelo || marcaModelo === "—";
+  const semMarcaModelo = !marcaEModelo || marcaEModelo === "—";
 
   if (semMarcaModelo) return software || sessao?.deviceType || "—";
-  return software ? [marcaModelo, software].join(" · ") : marcaModelo;
+  return software ? [marcaEModelo, software].join(" · ") : marcaEModelo;
 }
 
 const SEM_IP = new Set(["—", "unknown"]);

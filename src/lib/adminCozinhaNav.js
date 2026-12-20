@@ -139,16 +139,16 @@ export function decidirAcessoCozinhaAdmin(user, planoCtx = {}) {
 // Executa a navegação. Nenhum callback de estado da Cozinha (setor ou abertura
 // do painel) dispara se a decisão não for permitida; nesse caso só o aviso
 // correspondente ao motivo é chamado.
-export function executarNavegacaoCozinha(decisao, acoes = {}) {
-  if (decisao?.permitido) {
+export function executarNavegacaoCozinha(veredito, acoes = {}) {
+  if (veredito?.permitido) {
     acoes.setSetor?.(acoes.setorId ?? null);
     acoes.abrirPainel?.();
     return { navegou: true, setorAtualizado: true, estado: ACESSO_COZINHA.PERMITIDO };
   }
 
-  const estado = decisao?.estado;
-  if (estado === ACESSO_COZINHA.NEGADO_PERMISSAO) acoes.onSemPermissao?.(decisao);
-  else if (estado === ACESSO_COZINHA.BLOQUEADO_PLANO) acoes.onBloqueadoPlano?.(decisao);
+  const estado = veredito?.estado;
+  if (estado === ACESSO_COZINHA.NEGADO_PERMISSAO) acoes.onSemPermissao?.(veredito);
+  else if (estado === ACESSO_COZINHA.BLOQUEADO_PLANO) acoes.onBloqueadoPlano?.(veredito);
   return {
     navegou: false,
     setorAtualizado: false,
@@ -158,8 +158,8 @@ export function executarNavegacaoCozinha(decisao, acoes = {}) {
 
 // Mesma decisão do menu e da CommandPalette; só a Cozinha passa por aqui.
 export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
-  const decisao = decidirAcessoCozinhaAdmin(user, planoCtx);
-  return executarNavegacaoCozinha(decisao, acoes);
+  const veredito = decidirAcessoCozinhaAdmin(user, planoCtx);
+  return executarNavegacaoCozinha(veredito, acoes);
 }
 
 /* ------------------------------------------------------------------ */
@@ -181,12 +181,12 @@ export function rotaAdminCozinha(setorId) {
 // aplica setState: quem chama decide o que fazer a partir de `acao`.
 export function resolverRotaAdminCozinha(parametros = {}) {
   const { user, search, planoCtx, temAcessoAdmin = false } = parametros;
-  const decisao = decidirAcessoCozinhaAdmin(user, planoCtx);
-  if (decisao.permitido) return { acao: "abrir", setor: parseSetorIdCozinha(search), decisao };
+  const veredito = decidirAcessoCozinhaAdmin(user, planoCtx);
+  if (veredito.permitido) return { acao: "abrir", setor: parseSetorIdCozinha(search), decisao: veredito };
 
-  const bloqueadoPeloPlano = decisao.estado === ACESSO_COZINHA.BLOQUEADO_PLANO;
+  const bloqueadoPeloPlano = veredito.estado === ACESSO_COZINHA.BLOQUEADO_PLANO;
   const acaoDoBloqueio = temAcessoAdmin ? "admin_bloqueado" : "painel_bloqueado";
-  return { acao: bloqueadoPeloPlano ? acaoDoBloqueio : "fallback", setor: null, decisao };
+  return { acao: bloqueadoPeloPlano ? acaoDoBloqueio : "fallback", setor: null, decisao: veredito };
 }
 
 /* ------------------------------------------------------------------ */

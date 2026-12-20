@@ -45,7 +45,7 @@ function TopoDaFicha({ nomeDaMesa }) {
 }
 
 /** Ficha da mesa livre: confirma à vista qual mesa será aberta. */
-function MesaDisponivel({ mesa }) {
+function MesaLivre({ mesa }) {
   const fichas = linhasDaMesa(mesa).map(([rotulo, valor, Icone]) => (
     <FichaLinha key={rotulo} rotulo={rotulo} valor={valor} Icone={Icone} />
   ));
@@ -78,7 +78,7 @@ function SemSelecao() {
  */
 export default function PdvMesaDetail({ conta, mesaLivre = null, className = "" }) {
   if (conta) return null;
-  const conteudo = mesaLivre ? <MesaDisponivel mesa={mesaLivre} /> : <SemSelecao />;
+  const conteudo = mesaLivre ? <MesaLivre mesa={mesaLivre} /> : <SemSelecao />;
   return (
     <aside className={`flex w-full flex-col overflow-hidden ${SEPARADOR} bg-[var(--pp-surface)] ${className}`}>
       {conteudo}

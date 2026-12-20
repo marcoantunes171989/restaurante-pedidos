@@ -274,47 +274,47 @@ function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionad
 export default function XmlsFiscais({ supabase, lojaInfo }) {
   const lojaId = lojaInfo?.id ?? null;
   const { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
-  const [modelo, setModelo] = useState("");
-  const [termo, setTermo] = useState("");
-  const [estado, setEstado] = useState({ buscou: false, carregando: false, erro: "", notas: [], total: 0, truncado: false });
+  const [modeloFiltro, setModeloFiltro] = useState("");
+  const [termoBusca, setTermoBusca] = useState("");
+  const [resultadoBusca, setResultadoBusca] = useState({ buscou: false, carregando: false, erro: "", notas: [], total: 0, truncado: false });
   const [canceladas, setCanceladas] = useState("com_evento"); // com_evento | sem_evento | nao | so
-  const [aviso, setAviso] = useState(null);
-  const [verId, setVerId] = useState(null);
+  const [mensagemAviso, setMensagemAviso] = useState(null);
+  const [idEmVisualizacao, setIdEmVisualizacao] = useState(null);
 
   async function pesquisar(ev) {
     ev?.preventDefault();
-    setEstado((s) => ({ ...s, carregando: true, erro: "" }));
-    setAviso(null);
+    setResultadoBusca((s) => ({ ...s, carregando: true, erro: "" }));
+    setMensagemAviso(null);
     limpar();
-    setVerId(null);
+    setIdEmVisualizacao(null);
     try {
       const intervalo = intervaloDoPeriodo(de, ate);
-      const resposta = await buscarXmls(supabase, { lojaId, de: intervalo.de, ate: intervalo.ate, modelo, termo });
-      setEstado({ buscou: true, carregando: false, erro: "", ...resposta });
+      const resposta = await buscarXmls(supabase, { lojaId, de: intervalo.de, ate: intervalo.ate, modelo: modeloFiltro, termo: termoBusca });
+      setResultadoBusca({ buscou: true, carregando: false, erro: "", ...resposta });
     } catch (err) {
-      setEstado((s) => ({ ...s, buscou: true, carregando: false, erro: err.message, notas: [] }));
+      setResultadoBusca((s) => ({ ...s, buscou: true, carregando: false, erro: err.message, notas: [] }));
     }
   }
 
-  const filtradas = aplicarCanceladas(estado.notas, canceladas);
-  const visiveis = useMemo(() => aplicarCanceladas(estado.notas, canceladas).notas, [estado.notas, canceladas]);
+  const filtradas = aplicarCanceladas(resultadoBusca.notas, canceladas);
+  const visiveis = useMemo(() => aplicarCanceladas(resultadoBusca.notas, canceladas).notas, [resultadoBusca.notas, canceladas]);
   const incluirEventos = filtradas.incluirEventos;
   const { marcadas, todasMarcadas, selecionadas, limpar, alternarNota, alternarTodas } = useMarcacaoDeNotas(visiveis);
-  const { exportando, exportar, baixarUm } = useDownloadsDosXmls({ supabase, de, ate, incluirEventos, definirAviso: setAviso });
-  const ocultas = estado.notas.length - visiveis.length;
+  const { exportando, exportar, baixarUm } = useDownloadsDosXmls({ supabase, de, ate, incluirEventos, definirAviso: setMensagemAviso });
+  const ocultas = resultadoBusca.notas.length - visiveis.length;
 
   const {
     formEmail, setFormEmail, destinatario, setDestinatario, enviandoEmail, enviandoWhats,
     enviarEmail, enviarWhatsApp, fecharFormularioDeEmail,
-  } = useEnvioDosXmls({ supabase, selecionadas, definirAviso: setAviso });
+  } = useEnvioDosXmls({ supabase, selecionadas, definirAviso: setMensagemAviso });
 
-  const alternarTagsDaNota = (id) => setVerId((aberto) => (aberto === id ? null : id));
+  const alternarTagsDaNota = (id) => setIdEmVisualizacao((aberto) => (aberto === id ? null : id));
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
 
   const quantidadeSelecionada = selecionadas.length;
-  const totalMostrado = estado.truncado && ocultas === 0 ? estado.total : visiveis.length;
-  const mensagemDeVazio = estado.notas.length > 0
+  const totalMostrado = resultadoBusca.truncado && ocultas === 0 ? resultadoBusca.total : visiveis.length;
+  const mensagemDeVazio = resultadoBusca.notas.length > 0
     ? "Nenhuma nota com essa opção de canceladas. Troque o filtro \"Notas canceladas\"."
     : "Nenhum XML encontrado para esse período e essa busca.";
 
@@ -329,7 +329,7 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
             <input type="date" value={ate} onChange={(e) => { setAte(e.target.value); setPeriodo("periodo"); }} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-ate" />
           </CampoComRotulo>
           <CampoComRotulo rotulo="Tipo">
-            <select value={modelo} onChange={(e) => setModelo(e.target.value)} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-modelo">
+            <select value={modeloFiltro} onChange={(e) => setModeloFiltro(e.target.value)} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-modelo">
               <option value="">NFC-e e NF-e</option>
               <option value="65">Só NFC-e</option>
               <option value="55">Só NF-e</option>
@@ -338,20 +338,20 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
           <FiltroPeriodo semDatas valor={periodo} onMudar={escolherAtalhoDePeriodo} className="w-full lg:w-auto" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Pesquisar por chave de acesso ou conteúdo do XML" data-testid="xmls-busca"
+          <input type="search" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} aria-label="Pesquisar por chave de acesso ou conteúdo do XML" data-testid="xmls-busca"
             placeholder="Chave de acesso ou qualquer campo do XML (ex.: 3526…, burger, 21069090, xProd=burger, vNF=36.90)" className={`${CLASSE_CAMPO} min-w-[240px] flex-1`} />
-          <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={estado.carregando} data-testid="xmls-pesquisar">{estado.carregando ? "Pesquisando…" : "Pesquisar"}</button>
+          <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</button>
         </div>
         <p className="text-[11px] text-[var(--pp-text-muted)]">Várias palavras = todas precisam aparecer no XML. <b>tag=valor</b> procura só naquela tag (ex.: <code>NCM=21069090</code>, <code>xNome=maria</code>). Não diferencia maiúscula, mas diferencia acento.</p>
       </form>
 
-      {estado.erro && <p className={`mt-3 text-[13px] font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{estado.erro}</p>}
-      {aviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-[12px] font-semibold ${aviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{aviso.texto}</p>}
+      {resultadoBusca.erro && <p className={`mt-3 text-[13px] font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{resultadoBusca.erro}</p>}
+      {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-[12px] font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
 
-      {estado.buscou && !estado.erro && (
+      {resultadoBusca.buscou && !resultadoBusca.erro && (
         <div className="mt-3">
           <BarraDeAcoes
-            contagem={descreverContagemDeNotas({ total: totalMostrado, ocultas, truncadas: estado.truncado, mostradas: estado.notas.length, selecionadas: quantidadeSelecionada })}
+            contagem={descreverContagemDeNotas({ total: totalMostrado, ocultas, truncadas: resultadoBusca.truncado, mostradas: resultadoBusca.notas.length, selecionadas: quantidadeSelecionada })}
             canceladas={canceladas}
             onCanceladas={setCanceladas}
             quantidadeSelecionada={quantidadeSelecionada}
@@ -373,7 +373,7 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
             <p className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-[13px] text-[var(--pp-text-muted)]" data-testid="xmls-vazio">{mensagemDeVazio}</p>
           ) : (
             <TabelaDeNotas visiveis={visiveis} marcadas={marcadas} todasMarcadas={todasMarcadas} onAlternarTodas={alternarTodas} onAlternar={alternarNota}
-              verId={verId} onVer={alternarTagsDaNota} onBaixar={baixarUm} supabase={supabase} />
+              verId={idEmVisualizacao} onVer={alternarTagsDaNota} onBaixar={baixarUm} supabase={supabase} />
           )}
         </div>
       )}

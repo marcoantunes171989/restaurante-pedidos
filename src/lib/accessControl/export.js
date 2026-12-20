@@ -83,7 +83,7 @@ function escHtml(valor) {
 const dataDoArquivo = () => new Date().toISOString().split("T")[0];
 
 /** Dispara o download de um texto como arquivo. */
-function baixarTexto(conteudo, nomeArquivo, mime) {
+function salvarTextoComoArquivo(conteudo, nomeArquivo, mime) {
   const arquivo = new Blob([conteudo], { type: mime });
   const url = URL.createObjectURL(arquivo);
   const link = document.createElement("a");
@@ -100,7 +100,7 @@ function baixarCsv(colunas, linhas, nomeArquivo) {
     montar(colunas.map(([titulo]) => titulo)),
     ...linhas.map((linha) => montar(colunas.map(([, valor]) => valor(linha)))),
   ];
-  baixarTexto(`${BOM}${corpo.join("\r\n")}`, nomeArquivo, "text/csv;charset=utf-8;");
+  salvarTextoComoArquivo(`${BOM}${corpo.join("\r\n")}`, nomeArquivo, "text/csv;charset=utf-8;");
 }
 
 /** Nome do arquivo: controle-acessos-<tipo>-<AAAA-MM-DD>.csv */

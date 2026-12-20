@@ -51,8 +51,8 @@ function tokenDoBearer(req) {
 const escaparIlike = (texto) => texto.replace(/[\\%_*]/g, "\\$&");
 
 // GET que devolve o JSON, ou null se o Supabase não respondeu 2xx.
-async function lerJson(url, headers) {
-  const resposta = await fetch(url, { headers });
+async function lerJson(enderecoRequisicao, headers) {
+  const resposta = await fetch(enderecoRequisicao, { headers });
   return resposta.ok ? resposta.json() : null;
 }
 
@@ -67,18 +67,18 @@ async function operadorAdmin(req) {
   const token = tokenDoBearer(req);
   // O apikey só precisa ser válido (quem identifica o usuário é o Bearer); a chave de
   // serviço evita depender da chave anônima no ambiente da função.
-  const url = supabaseUrl();
+  const enderecoSupabase = supabaseUrl();
   const apikey = serviceKey() || anonKey();
-  if (!token || !apikey || !url) return false;
+  if (!token || !apikey || !enderecoSupabase) return false;
   try {
-    const sessao = await lerJson(`${url}/auth/v1/user`, { apikey, authorization: `Bearer ${token}` });
+    const sessao = await lerJson(`${enderecoSupabase}/auth/v1/user`, { apikey, authorization: `Bearer ${token}` });
     if (!sessao) return false;
     const email = String(sessao?.email || "").trim().toLowerCase();
     if (!email) return false;
     const filtroEmail = `email=ilike.${encodeURIComponent(escaparIlike(email))}`;
     const chave = serviceKey();
     const cadastro = await lerJson(
-      `${url}/rest/v1/tab_usuarios?${filtroEmail}&select=ativo,super_admin,ids_acesso,perfil&limit=1`,
+      `${enderecoSupabase}/rest/v1/tab_usuarios?${filtroEmail}&select=ativo,super_admin,ids_acesso,perfil&limit=1`,
       { apikey: chave, authorization: `Bearer ${chave}`, accept: "application/json" },
     );
     if (!cadastro) return false;
@@ -98,11 +98,11 @@ async function sondar(sonda) {
 }
 
 function adminApiReachable() {
-  const url = supabaseUrl();
+  const enderecoSupabase = supabaseUrl();
   const chave = serviceKey();
-  if (!chave || !url) return false;
+  if (!chave || !enderecoSupabase) return false;
   return sondar(async () => {
-    const resposta = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1`, {
+    const resposta = await fetch(`${enderecoSupabase}/auth/v1/admin/users?page=1&per_page=1`, {
       headers: { apikey: chave, authorization: `Bearer ${chave}` },
     });
     return resposta.ok; // 401/403 (chave inválida) → false
@@ -113,11 +113,11 @@ function databaseRpcReachable() {
   // Chama app_validar_login com uma credencial que não existe: a RPC está alcançável se
   // o HTTP vier ok (com {ok:false}). Se crypt ou search_path estiverem quebrados, dá 500.
   const chave = serviceKey() || anonKey();
-  const url = supabaseUrl();
-  if (!url || !chave) return false;
+  const enderecoSupabase = supabaseUrl();
+  if (!enderecoSupabase || !chave) return false;
   const credencialInexistente = { p_email: "health-check@invalido.local", p_senha: "x-health-check-x" };
   return sondar(async () => {
-    const resposta = await fetch(`${url}/rest/v1/rpc/app_validar_login`, {
+    const resposta = await fetch(`${enderecoSupabase}/rest/v1/rpc/app_validar_login`, {
       method: "POST",
       headers: {
         ...{ apikey: chave, authorization: `Bearer ${chave}` },

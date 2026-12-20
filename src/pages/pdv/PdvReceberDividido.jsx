@@ -121,11 +121,11 @@ export default function PdvReceberDividido({
   const valorPercentual = Math.round(((total * percentual) / 100) * 100) / 100;
   const valorDigitado = Number(valorDigitadoTxt || 0) / 100;
   const produtos = useMemo(() => produtosComSaldo(itens), [itens]);
-  const selecionados = produtos.filter((it) => itensSelecionados.has(it.key) && !it.quitado);
-  const valorItensSelecionados = selecionados.reduce((soma, it) => soma + it.totalAberto, 0);
+  const produtosMarcados = produtos.filter((it) => itensSelecionados.has(it.key) && !it.quitado);
+  const valorItensSelecionados = produtosMarcados.reduce((soma, it) => soma + it.totalAberto, 0);
   // Item compartilhado: a soma dos itens marcados é repartida entre as pessoas do grupo.
   // Por itens / por pessoa lançada: quem paga leva cada item marcado inteiro.
-  const valorItemCompartilhado = valorDoItemCompartilhado(selecionados, pessoas);
+  const valorItemCompartilhado = valorDoItemCompartilhado(produtosMarcados, pessoas);
 
   // Valor a receber AGORA — depende do modo escolhido (usado pro campo "Valor desta
   // parte", pro troco e pro que é de fato lançado em lancarPagamento).
@@ -154,10 +154,10 @@ export default function PdvReceberDividido({
       case "porPercentual":
         return { ...base, percentual };
       case "itemCompartilhado":
-        return { ...base, itens: selecionados, pessoas };
+        return { ...base, itens: produtosMarcados, pessoas };
       case "porItens":
       case "porPessoaLancada":
-        return { ...base, itens: selecionados.map((it) => ({ ...it, total: it.totalAberto })) };
+        return { ...base, itens: produtosMarcados.map((it) => ({ ...it, total: it.totalAberto })) };
       default:
         return base; // porValor: só o valor digitado
     }
@@ -169,7 +169,7 @@ export default function PdvReceberDividido({
     if (!(valor > 0)) return;
     // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
     const divisor = modo === "itemCompartilhado" ? pessoas : 1;
-    const escolhidos = MODOS_POR_PRODUTO.includes(modo) ? selecionados.map((it) => ({ key: it.key, divisor })) : [];
+    const escolhidos = MODOS_POR_PRODUTO.includes(modo) ? produtosMarcados.map((it) => ({ key: it.key, divisor })) : [];
     const rotulo = rotuloDoModo({ modo, parteAtual, pessoas, percentual });
     const descricao = [nomePagador.trim(), rotulo].filter(Boolean).join(" · ");
     onLancarPagamento?.({

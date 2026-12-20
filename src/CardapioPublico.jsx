@@ -98,11 +98,11 @@ import {
 // ════════════════════════════════════════════════════════════
 // Máscara de WhatsApp: 11987654321 → (11) 98765-4321 (progressiva, até 11 dígitos)
 function mascararTelefone(valor) {
-  const n = String(valor || "").replace(/\D/g, "").slice(0, 11);
-  if (n.length <= 2) return n;
-  if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`;
-  if (n.length <= 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
-  return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+  const digitos = String(valor || "").replace(/\D/g, "").slice(0, 11);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
 }
 // Primeira letra de cada palavra do nome em maiúscula (preserva acentos/espaços)
 function capitalizarNome(valor) {
@@ -113,19 +113,19 @@ function capitalizarNome(valor) {
 // a consulta da comanda por data (mesmo critério do Controle de Comandas).
 function diaKeyConsulta(iso) {
   if (!iso) return "sem-data";
-  const d = new Date(iso); if (isNaN(d.getTime())) return "sem-data";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const data = new Date(iso); if (isNaN(data.getTime())) return "sem-data";
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 }
 function rotuloDiaConsulta(iso) {
   if (!iso) return "Sem data";
-  const d = new Date(iso); if (isNaN(d.getTime())) return "Sem data";
-  const hoje = new Date(); const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
-  const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
-  const longo = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
-  const rotulo = longo.charAt(0).toUpperCase() + longo.slice(1);
-  if (mesmoDia(d, hoje)) return `Hoje · ${rotulo}`;
-  if (mesmoDia(d, ontem)) return `Ontem · ${rotulo}`;
-  return rotulo;
+  const data = new Date(iso); if (isNaN(data.getTime())) return "Sem data";
+  const dataHoje = new Date(); const dataOntem = new Date(); dataOntem.setDate(dataHoje.getDate() - 1);
+  const mesmaData = (a, b) => a.toDateString() === b.toDateString();
+  const diaSemanaCompleto = data.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  const rotuloDia = diaSemanaCompleto.charAt(0).toUpperCase() + diaSemanaCompleto.slice(1);
+  if (mesmaData(data, dataHoje)) return `Hoje · ${rotuloDia}`;
+  if (mesmaData(data, dataOntem)) return `Ontem · ${rotuloDia}`;
+  return rotuloDia;
 }
 
 // Converte o código de motivo (regra central) em mensagem amigável (a UI traduz).
@@ -137,8 +137,8 @@ function mensagemCanalIndisponivel(disp, modoExterno) {
       : "Atendimento interno está desativado para esta empresa.";
   }
   if (disp.motivo === MOTIVO.FORA_HORARIO) {
-    const p = disp.proximaAbertura;
-    return "Fechado para novos pedidos no momento." + (p ? ` Próxima abertura: ${p.emDias === 0 ? "hoje" : p.diaRotulo} às ${p.hora}.` : "");
+    const proximaAbertura = disp.proximaAbertura;
+    return "Fechado para novos pedidos no momento." + (proximaAbertura ? ` Próxima abertura: ${proximaAbertura.emDias === 0 ? "hoje" : proximaAbertura.diaRotulo} às ${proximaAbertura.hora}.` : "");
   }
   return "Pedido indisponível no momento.";
 }
@@ -159,28 +159,28 @@ function useLarguraMinima(px) {
 }
 export default function CardapioPublico() {
   // -- Parâmetros da URL -----------------------------------------------------
-  const params = new URLSearchParams(window.location.search);
-  const prefixo = (params.get("e") || "").toUpperCase();
-  const mesaURL = (params.get("mesa") || "").replace(/\D/g, "").slice(0, 2);
+  const parametrosUrl = new URLSearchParams(window.location.search);
+  const prefixo = (parametrosUrl.get("e") || "").toUpperCase();
+  const mesaURL = (parametrosUrl.get("mesa") || "").replace(/\D/g, "").slice(0, 2);
   // `mid` (mesa id, migration 066): identificador persistente da mesa, imune a
   // renumeração. Os QR Codes novos levam os dois; os antigos (só `mesa=NN`)
   // continuam valendo pelo plano B do número.
-  const midURL = (params.get("mid") || "").replace(/\D/g, "");
-  const comURL = (params.get("c") || "").toUpperCase();
+  const midURL = (parametrosUrl.get("mid") || "").replace(/\D/g, "");
+  const comURL = (parametrosUrl.get("c") || "").toUpperCase();
   // Consulta somente leitura por comanda (QR do relatório da comanda). A flag
   // é exclusiva desse fluxo: nenhum link de mesa ou externo a usa, então ela
   // nunca afeta a criação de pedidos.
-  const consultaComanda = (params.get("consulta") || "") === "1" && !!comURL;
+  const consultaComanda = (parametrosUrl.get("consulta") || "") === "1" && !!comURL;
 
   // -- Carrinho ----------------------------------------------------------------
   // Sobrevive a navegação e F5, separado por empresa e mesa (o link externo
   // cai em "ext"), para não vazar entre mesas ou empresas no mesmo navegador.
   // Usa sessionStorage, e não localStorage: some quando a aba fecha, o que
   // serve a um QR físico escaneado por muitos clientes diferentes.
-  const cartKey = `pp_cart_${prefixo}_${mesaURL || "ext"}`;
-  const [cart, setCart] = useState(() => {
+  const chaveCarrinho = `pp_cart_${prefixo}_${mesaURL || "ext"}`;
+  const [carrinho, setCarrinho] = useState(() => {
     try {
-      const salvo = JSON.parse(sessionStorage.getItem(cartKey) || "[]");
+      const salvo = JSON.parse(sessionStorage.getItem(chaveCarrinho) || "[]");
       return Array.isArray(salvo) ? salvo : [];
     } catch {
       return [];
@@ -188,11 +188,11 @@ export default function CardapioPublico() {
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem(cartKey, JSON.stringify(cart));
+      sessionStorage.setItem(chaveCarrinho, JSON.stringify(carrinho));
     } catch {
       /* Persistência entre recargas é best-effort; o carrinho segue em memória. */
     }
-  }, [cart, cartKey]);
+  }, [carrinho, chaveCarrinho]);
 
   // -- Identificação e escolhas básicas ------------------------------------
   const [detalhe, setDetalhe] = useState(null);
@@ -200,7 +200,7 @@ export default function CardapioPublico() {
   const [comanda, setComanda] = useState(comURL);
   const [cliente, setCliente] = useState("");
   const [telefone, setTelefone] = useState("");
-  const [observacaoPedido, setObservacaoPedido] = useState("");
+  const [textoObservacao, setTextoObservacao] = useState("");
   // Link geral (divulgação) = pedido externo (delivery ou retirada).
   const modoExterno = !mesaURL;
 
@@ -269,7 +269,7 @@ export default function CardapioPublico() {
   const [fidRegraPub, setFidRegraPub] = useState(null);
 
   // -- Solicitação de conta e chamados de mesa ------------------------------
-  const [solicitando, setSolicitando] = useState(false);
+  const [enviandoSolicitacao, setEnviandoSolicitacao] = useState(false);
   const solicitandoRef = useRef(false); // trava síncrona, como enviandoRef
   // Tipo do chamado em andamento (garcom | ajuda | limpeza); "" se nenhum.
   const [chamando, setChamando] = useState("");
@@ -294,7 +294,7 @@ export default function CardapioPublico() {
   // O status vem do backend (pub_status_mesa, migration 067), nunca de cache
   // ou estado local. statusMesa: null = checando; { ocupada, numero, nome } =
   // resolvido.
-  const [statusMesa, setStatusMesa] = useState(null);
+  const [situacaoMesa, setSituacaoMesa] = useState(null);
   const [ocupacaoConfirmada, setOcupacaoConfirmada] = useState(false); // respondeu "Sim"
   const [ocupacaoRecusada, setOcupacaoRecusada] = useState(false); // respondeu "Não": bloqueia
 
@@ -339,9 +339,9 @@ export default function CardapioPublico() {
   // o cardápio externo estar habilitado. A regra é centralizada em App.jsx e
   // usada também pelo admin (CardapioExternoAdmin) e pelo backend
   // (pub_validar_pedido_mesa, migration 065).
-  const podeMesa = loja && qrMesaEnabled(loja.modoUso);
-  const podeExterno = loja && externalOrderingEnabled(loja.modoUso);
-  const canalPermitido = loja && (mesaURL ? podeMesa : podeExterno);
+  const mesaHabilitada = loja && qrMesaEnabled(loja.modoUso);
+  const pedidoExternoHabilitado = loja && externalOrderingEnabled(loja.modoUso);
+  const canalLiberado = loja && (mesaURL ? mesaHabilitada : pedidoExternoHabilitado);
 
   // "Mesa existente e ativa" (tab_mesas): protege contra QR obsoleto, mesa
   // removida ou um `?mesa=NN` digitado sem mesa cadastrada. Não se aplica ao
@@ -354,25 +354,25 @@ export default function CardapioPublico() {
   // renumeração); por isso `mesa` (estado) é ressincronizado com o número
   // canônico devolvido por pub_status_mesa, em vez de ficar preso ao número da
   // URL.
-  const mesaIdURL = midURL ? Number(midURL) : null;
+  const idMesaUrl = midURL ? Number(midURL) : null;
   // statusMesa === null = ainda checando (isso nunca bloqueia); depois de
   // resolvido, existência e atividade vêm de pub_status_mesa.
-  const mesaValida = !mesaURL || statusMesa === null || (!!statusMesa.existe && !!statusMesa.ativa);
+  const mesaUtilizavel = !mesaURL || situacaoMesa === null || (!!situacaoMesa.existe && !!situacaoMesa.ativa);
 
   // Status ao vivo da mesa (ocupada = tem pedido aberto, não pago nem
   // cancelado, migration 067). Vem direto do backend: pub_status_mesa resolve
   // a mesa por id ou número e loja, sem ler tab_mesas no cliente. Só vale para
   // o canal mesa, com o modo permitido.
   useEffect(() => {
-    let vivo = true;
-    if (!mesaURL || !loja || !podeMesa) return;
-    rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesaURL), mesaId: mesaIdURL }).then((status) => {
-      if (vivo) setStatusMesa(status);
+    let montado = true;
+    if (!mesaURL || !loja || !mesaHabilitada) return;
+    rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesaURL), mesaId: idMesaUrl }).then((status) => {
+      if (montado) setSituacaoMesa(status);
     });
     return () => {
-      vivo = false;
+      montado = false;
     };
-  }, [mesaURL, loja, podeMesa, mesaIdURL]);
+  }, [mesaURL, loja, mesaHabilitada, idMesaUrl]);
 
   // QR com `mid` e mesa renumerada depois de impresso: pub_status_mesa resolve
   // por id e devolve o número canônico ATUAL (`numero`). Sem este efeito,
@@ -384,31 +384,31 @@ export default function CardapioPublico() {
   // (todos derivados dela) usam o número atual, sem reimprimir o QR. Só se
   // aplica com `mid`: sem ele não existe "número canônico" separado.
   useEffect(() => {
-    if (!mesaIdURL || !statusMesa?.existe || statusMesa.numero == null) return;
-    setMesa((atual) => (String(atual) === String(statusMesa.numero) ? atual : String(statusMesa.numero)));
+    if (!idMesaUrl || !situacaoMesa?.existe || situacaoMesa.numero == null) return;
+    setMesa((atual) => (String(atual) === String(situacaoMesa.numero) ? atual : String(situacaoMesa.numero)));
     /* eslint-disable-next-line */
-  }, [mesaIdURL, statusMesa]);
+  }, [idMesaUrl, situacaoMesa]);
 
   // Regras do pedido externo (aba "Pedido externo", config_externo).
-  const cfgExt = loja?.configExterno || {};
-  const aceitaExterno = cfgExt.aceitaPedidoExterno !== false; // por padrão aceita
-  const opcoesEntrega = [
-    cfgExt.consumoLocal !== false && { id: "local", label: "Consumir no local" },
-    cfgExt.retirada !== false && { id: "retirada", label: "Retirada no balcão" },
-    cfgExt.entrega === true && { id: "entrega", label: "Entrega (delivery)" },
+  const configExterna = loja?.configExterno || {};
+  const aceitaExterno = configExterna.aceitaPedidoExterno !== false; // por padrão aceita
+  const opcoesRecebimento = [
+    configExterna.consumoLocal !== false && { id: "local", label: "Consumir no local" },
+    configExterna.retirada !== false && { id: "retirada", label: "Retirada no balcão" },
+    configExterna.entrega === true && { id: "entrega", label: "Entrega (delivery)" },
   ].filter(Boolean);
   // Pedido mínimo em reais (0 = sem mínimo).
-  const minimoExterno = parseMoedaBR(cfgExt.pedidoMinimo);
+  const minimoExterno = parseMoedaBR(configExterna.pedidoMinimo);
   const usarPedidoWhatsapp =
-    modoExterno && cfgExt.pedidoViaWhatsapp === true && numeroWhatsAppValido(cfgExt.whatsappNumero);
+    modoExterno && configExterna.pedidoViaWhatsapp === true && numeroWhatsAppValido(configExterna.whatsappNumero);
   const pedeEnderecoAgora =
     modoExterno && tipoPedido === "entrega" && loja?.id != null && lojaComEndereco === loja.id;
-  const lojaIdEndereco = modoExterno && cfgExt.entrega === true ? loja?.id : null;
+  const lojaIdEndereco = modoExterno && configExterna.entrega === true ? loja?.id : null;
   useEffect(() => {
     if (lojaIdEndereco == null) return undefined;
-    let vivo = true;
+    let ativo = true;
     lojaPedeEndereco(supabase, lojaIdEndereco).then((pede) => {
-      if (!vivo) return;
+      if (!ativo) return;
       setLojaComEndereco(pede ? lojaIdEndereco : null);
       // Endereço que o cliente pediu para guardar neste aparelho já vem preenchido.
       const salvo = pede ? lerEnderecoSalvo(lojaIdEndereco) : null;
@@ -418,7 +418,7 @@ export default function CardapioPublico() {
       }
     });
     return () => {
-      vivo = false;
+      ativo = false;
     };
   }, [lojaIdEndereco]);
 
@@ -427,8 +427,8 @@ export default function CardapioPublico() {
   // O serviço de domínio avalia no fuso da loja; a tela não recalcula. O QR de
   // mesa é o canal INTERNO; o link de divulgação é o EXTERNO.
   const funcLoja = useMemo(
-    () => normalizarFuncionamento(loja?.funcionamento, cfgExt.horarios),
-    [loja?.funcionamento, cfgExt.horarios],
+    () => normalizarFuncionamento(loja?.funcionamento, configExterna.horarios),
+    [loja?.funcionamento, configExterna.horarios],
   );
   const canalAtual = modoExterno ? "externo" : "interno";
   // REGRA CENTRAL: modo de uso, horário e bloqueio numa única decisão de domínio.
@@ -443,7 +443,7 @@ export default function CardapioPublico() {
 
   // Promoções vigentes AGORA, reavaliadas pelo relógio (happy hour liga e
   // desliga sozinha).
-  const promosVigentes = useMemo(() => promocoes.filter((p) => promocaoVigente(p, agora)), [promocoes, agora]);
+  const promocoesVigentes = useMemo(() => promocoes.filter((promocao) => promocaoVigente(promocao, agora)), [promocoes, agora]);
   const catNomePorId = useMemo(() => {
     const mapa = {};
     categorias.forEach((c) => {
@@ -452,34 +452,34 @@ export default function CardapioPublico() {
     return mapa;
   }, [categorias]);
   // Melhor desconto aplicável a um produto: { preco, original, label, nome } ou null.
-  const promoDoProduto = (item) => melhorPromocaoDoProduto(item, promosVigentes, catNomePorId, formatCurrency);
+  const promoDoProduto = (item) => melhorPromocaoDoProduto(item, promocoesVigentes, catNomePorId, formatCurrency);
   // Combos vigentes: preço fechado, produtos definidos e preço distribuído
   // proporcionalmente entre eles.
   const combosVigentes = useMemo(
-    () => montarCombosVigentes(promosVigentes, produtos),
-    [promosVigentes, produtos],
+    () => montarCombosVigentes(promocoesVigentes, produtos),
+    [promocoesVigentes, produtos],
   );
 
-  function adicionarCombo(combo) {
+  function incluirCombo(combo) {
     if (bloqueioHorario) {
       setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) });
       return;
     }
-    setCart((c) => [...c, ...montarItensDoCombo(combo)]);
+    setCarrinho((c) => [...c, ...montarItensDoCombo(combo)]);
     setMsg({ t: "success", m: `Combo "${combo.promo.nome}" adicionado!` });
   }
   // Toda remoção pede confirmação antes de tirar o item do carrinho. Item de
   // combo leva ao aviso de "desfazer o combo" (os demais itens voltam ao preço
   // normal); item avulso, a uma confirmação simples.
-  function pedirRemover(item) {
+  function pedirConfirmacaoRemocao(item) {
     if (item.comboId) {
       setComboRemover(item);
       return;
     }
     setItemRemover(item);
   }
-  function desfazerCombo(item) {
-    setCart((c) =>
+  function desmontarCombo(item) {
+    setCarrinho((c) =>
       c
         .filter((i) => i._uid !== item._uid) // sai o item escolhido
         .map((i) =>
@@ -492,10 +492,10 @@ export default function CardapioPublico() {
     setMsg({ t: "success", m: "Combo desfeito — itens restantes voltaram ao preço normal." });
   }
   // Formas de pagamento permitidas (aba "Pagamento", config_externo).
-  const formasPagto = [
-    cfgExt.pagPix !== false && { id: "pix", label: "PIX", icon: "📱" },
-    cfgExt.pagCartao !== false && { id: "cartao", label: "Cartão", icon: "💳" },
-    cfgExt.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
+  const formasPagamento = [
+    configExterna.pagPix !== false && { id: "pix", label: "PIX", icon: "📱" },
+    configExterna.pagCartao !== false && { id: "cartao", label: "Cartão", icon: "💳" },
+    configExterna.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
   ].filter(Boolean);
   // Momento do pagamento, conforme o tipo de pedido e os toggles da empresa.
   const momentoPagto = !modoExterno
@@ -506,34 +506,34 @@ export default function CardapioPublico() {
         ? "Na retirada"
         : tipoPedido === "local"
           ? "Após o consumo, no fechamento da conta"
-          : cfgExt.pagOnline
+          : configExterna.pagOnline
             ? "Online"
             : "No atendimento";
   // Pedido externo: garante que haja sempre uma opção de recebimento válida.
   useEffect(() => {
     if (!modoExterno) return;
-    if (opcoesEntrega.length === 0) {
+    if (opcoesRecebimento.length === 0) {
       if (tipoPedido) setTipoPedido("");
       return;
     }
-    if (!opcoesEntrega.some((o) => o.id === tipoPedido)) setTipoPedido(opcoesEntrega[0].id);
+    if (!opcoesRecebimento.some((opcao) => opcao.id === tipoPedido)) setTipoPedido(opcoesRecebimento[0].id);
     /* eslint-disable-next-line */
-  }, [loja?.id, modoExterno, cfgExt.consumoLocal, cfgExt.retirada, cfgExt.entrega]);
+  }, [loja?.id, modoExterno, configExterna.consumoLocal, configExterna.retirada, configExterna.entrega]);
   // Garante também uma forma de pagamento válida selecionada.
   useEffect(() => {
-    if (formasPagto.length === 0) {
+    if (formasPagamento.length === 0) {
       if (formaPagto) setFormaPagto("");
       return;
     }
-    if (!formasPagto.some((f) => f.id === formaPagto)) setFormaPagto(formasPagto[0].id);
+    if (!formasPagamento.some((f) => f.id === formaPagto)) setFormaPagto(formasPagamento[0].id);
     /* eslint-disable-next-line */
-  }, [loja?.id, cfgExt.pagPix, cfgExt.pagCartao, cfgExt.pagDinheiro]);
+  }, [loja?.id, configExterna.pagPix, configExterna.pagCartao, configExterna.pagDinheiro]);
   // Troca de "como deseja receber" (ex.: local ↔ retirada), chamada direto
   // pelo clique do radiogroup e não por efeito. Consumo no local não pede
   // pagamento agora: a forma escolhida (e o troco, que depende dela) é limpa na
   // hora, para não sobrar uma seleção "fantasma" se o cliente voltar para
   // retirada ou entrega. A troca fica imediata e previsível.
-  function escolherTipoPedido(id) {
+  function selecionarTipoPedido(id) {
     setTipoPedido(id);
     if (modoExterno && id === "local") {
       setFormaPagto("");
@@ -543,7 +543,7 @@ export default function CardapioPublico() {
   }
   // Troca de forma de pagamento: troco só faz sentido em dinheiro, então
   // pergunta e valor são limpos no clique, e não por efeito.
-  function escolherFormaPagto(id) {
+  function selecionarFormaPagamento(id) {
     setFormaPagto(id);
     if (id !== "dinheiro") {
       setTrocoResposta("");
@@ -554,22 +554,22 @@ export default function CardapioPublico() {
   // Agrupamento e lista de categorias: lógica pura em
   // src/lib/cardapioCategorias.js (testável sem DOM nem rolagem; ver
   // cardapioCategorias.test.js).
-  const grupos = useMemo(() => agruparProdutosPorCategoria(produtos, categorias), [produtos, categorias]);
+  const gruposPorCategoria = useMemo(() => agruparProdutosPorCategoria(produtos, categorias), [produtos, categorias]);
   // Busca (só no front): filtra por nome e descrição mantendo o agrupamento.
   const [busca, setBusca] = useState("");
   const termoBusca = semAcento(busca.trim());
   const gruposVisiveis = useMemo(() => {
-    if (!termoBusca) return grupos;
-    const casaComBusca = (p) =>
-      semAcento(p.name).includes(termoBusca) || semAcento(p.description).includes(termoBusca);
-    return grupos
-      .map((g) => ({ ...g, produtos: g.produtos.filter(casaComBusca) }))
-      .filter((g) => g.produtos.length > 0);
-  }, [grupos, termoBusca]);
+    if (!termoBusca) return gruposPorCategoria;
+    const casaComBusca = (produto) =>
+      semAcento(produto.name).includes(termoBusca) || semAcento(produto.description).includes(termoBusca);
+    return gruposPorCategoria
+      .map((grupo) => ({ ...grupo, produtos: grupo.produtos.filter(casaComBusca) }))
+      .filter((grupo) => grupo.produtos.length > 0);
+  }, [gruposPorCategoria, termoBusca]);
   const destaquesCasa = useMemo(
     () =>
       produtos
-        .filter((p) => p.isFeatured && p.disponivel !== false)
+        .filter((produto) => produto.isFeatured && produto.disponivel !== false)
         .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0)),
     [produtos],
   );
@@ -596,15 +596,15 @@ export default function CardapioPublico() {
     headerH, catBarH, catAtivaId, selecionarCategoria,
   } = useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop });
   // Ofertas: o clique leva ao combo ou à categoria da promoção.
-  const combosRef = useRef(null);
+  const secaoCombosRef = useRef(null);
   const validadeOferta = descreverValidadeOferta;
-  const clicarOferta = (promo) => {
-    if (promo.tipo === "combo") {
-      combosRef.current?.scrollIntoView({ behavior: motionOk() ? "smooth" : "auto", block: "center" });
+  const clicarOferta = (promocao) => {
+    if (promocao.tipo === "combo") {
+      secaoCombosRef.current?.scrollIntoView({ behavior: motionOk() ? "smooth" : "auto", block: "center" });
       return;
     }
-    const nomeCategoria = promo.categoriaId != null ? catNomePorId[promo.categoriaId] : null;
-    const grupoAlvo = nomeCategoria ? gruposNav.find((g) => g.nome === nomeCategoria) : null;
+    const nomeCategoria = promocao.categoriaId != null ? catNomePorId[promocao.categoriaId] : null;
+    const grupoAlvo = nomeCategoria ? gruposNav.find((grupo) => grupo.nome === nomeCategoria) : null;
     // Sempre passa por selecionarCategoria, inclusive no plano B do topo: é a
     // única fonte de verdade da categoria ativa, sem caminho paralelo que role
     // a tela sem atualizar catAtivaId.
@@ -615,7 +615,7 @@ export default function CardapioPublico() {
   // quando o modal (detalhe) abre ou fecha, para o coração marcado lá refletir
   // no card sem recarregar: o produto fica sinalizado na lista em vez de o
   // coração ser um beco sem saída.
-  const favSet = useMemo(() => {
+  const idsFavoritos = useMemo(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem(`pedidoPrime:favoritos:${loja?.id || "geral"}`) || "[]"));
     } catch {
@@ -626,28 +626,28 @@ export default function CardapioPublico() {
   // Abre o modal do produto; com promoção, já no preço promocional (carrinho e
   // total refletem o desconto). O lojaId faz a chave de favoritos do
   // ProdutoModal casar com a lida acima (mesma loja).
-  const abrirProduto = (item, promo) =>
+  const abrirProduto = (item, promocao) =>
     setDetalhe(
-      promo
+      promocao
         ? {
             ...item,
             lojaId: item.lojaId ?? loja?.id,
-            price: promo.preco,
-            precoOriginal: promo.original,
-            economiaUnit: promo.original - promo.preco,
+            price: promocao.preco,
+            precoOriginal: promocao.original,
+            economiaUnit: promocao.original - promocao.preco,
           }
         : { ...item, lojaId: item.lojaId ?? loja?.id },
     );
-  const renderProduto = (item) => {
-    const promo = promoDoProduto(item);
+  const renderizarProduto = (item) => {
+    const promocao = promoDoProduto(item);
     return (
       <CardapioProdutoCard
         key={item.id}
         item={item}
-        promo={promo}
-        favorito={favSet.has(item.id)}
+        promo={promocao}
+        favorito={idsFavoritos.has(item.id)}
         semAdicionar={bloqueioHorario}
-        onAbrir={() => abrirProduto(item, promo)}
+        onAbrir={() => abrirProduto(item, promocao)}
       />
     );
   };
@@ -668,7 +668,7 @@ export default function CardapioPublico() {
     }
   };
   // "Ver QR": gera o QR do link deste cardápio para o cliente compartilhar a mesa.
-  const abrirQr = async () => {
+  const abrirQrCode = async () => {
     try {
       const QRCode = (await import("qrcode")).default;
       const imagem = await QRCode.toDataURL(window.location.href, {
@@ -687,11 +687,11 @@ export default function CardapioPublico() {
   // devolve nome a partir de telefone para quem não tem login (migration 216).
   useEffect(() => {
     if (!modoExterno || !loja || telDig.length < 10) return;
-    const t = setTimeout(() => {
-      const nome = nomeLembrado(loja.id, telDig);
-      if (nome) setCliente(capitalizarNome(nome));
+    const temporizador = setTimeout(() => {
+      const nomeSalvo = nomeLembrado(loja.id, telDig);
+      if (nomeSalvo) setCliente(capitalizarNome(nomeSalvo));
     }, 500);
-    return () => clearTimeout(t);
+    return () => clearTimeout(temporizador);
   }, [telDig, modoExterno, loja?.id]);
 
   // Fidelidade: saldo de pontos do cliente identificado (leitura pública). Só
@@ -699,13 +699,13 @@ export default function CardapioPublico() {
   // efetivado pelo caixa no fechamento (segurança — identidade é só o telefone).
   useEffect(() => {
     if (!loja) return;
-    let vivo = true;
-    const t = setTimeout(async () => {
-      if (telDig.length < 10) { if (vivo) { setSaldoPontos(null); setUsarPontos(false); } return; }
-      const s = await rpcSaldoFidelidade({ lojaId: loja.id, telefone: telDig });
-      if (vivo) setSaldoPontos(s);
+    let ativo = true;
+    const temporizador = setTimeout(async () => {
+      if (telDig.length < 10) { if (ativo) { setSaldoPontos(null); setUsarPontos(false); } return; }
+      const saldo = await rpcSaldoFidelidade({ lojaId: loja.id, telefone: telDig });
+      if (ativo) setSaldoPontos(saldo);
     }, 600);
-    return () => { vivo = false; clearTimeout(t); };
+    return () => { ativo = false; clearTimeout(temporizador); };
   }, [telDig, loja?.id]);
 
   // Fidelidade: regra de pontos vigente (ganho + resgate), leitura pública. Serve
@@ -713,9 +713,9 @@ export default function CardapioPublico() {
   // RPC (migration 074) não existir, fica null e a UI de pontos-a-ganhar some.
   useEffect(() => {
     if (!loja) return;
-    let vivo = true;
-    rpcFidelidadeRegra({ lojaId: loja.id }).then((r) => { if (vivo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
-    return () => { vivo = false; };
+    let ativo = true;
+    rpcFidelidadeRegra({ lojaId: loja.id }).then((r) => { if (ativo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
+    return () => { ativo = false; };
   }, [loja?.id]);
 
   // Mantém a regra de pontos FRESCA enquanto o cliente decide (carrinho/conta):
@@ -724,11 +724,11 @@ export default function CardapioPublico() {
   // alterações feitas no painel de Fidelidade — afetando os pedidos ainda abertos.
   useEffect(() => {
     if (!loja || (aba !== "carrinho" && aba !== "conta")) return;
-    let vivo = true;
-    const carregar = () => rpcFidelidadeRegra({ lojaId: loja.id }).then((r) => { if (vivo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
-    carregar();
-    const iv = setInterval(carregar, 60000);
-    return () => { vivo = false; clearInterval(iv); };
+    let ativo = true;
+    const carregarRegra = () => rpcFidelidadeRegra({ lojaId: loja.id }).then((r) => { if (ativo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
+    carregarRegra();
+    const intervalo = setInterval(carregarRegra, 60000);
+    return () => { ativo = false; clearInterval(intervalo); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, loja?.id]);
 
@@ -736,75 +736,75 @@ export default function CardapioPublico() {
   // forem informados (sem esperar o pedido) — alimenta o CRM da empresa.
   useEffect(() => {
     if (!modoExterno || !loja || telDig.length < 10 || cliente.trim().length < 2) return;
-    const t = setTimeout(async () => {
+    const temporizador = setTimeout(async () => {
       lembrarNome(loja.id, telDig, cliente);
       try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); }
       catch { /* falha aqui não impede o restante */ }
     }, 900);
-    return () => clearTimeout(t);
+    return () => clearTimeout(temporizador);
   }, [telDig, cliente, modoExterno, loja?.id]);
 
   // Acessibilidade: aplica a escala de texto à raiz do documento (font-size em %),
   // fazendo os textos em rem crescerem junto. Restaura ao desmontar para não
   // "vazar" a escala para outras telas do app. Persiste a escolha do cliente.
   useEffect(() => {
-    const html = document.documentElement;
-    html.style.fontSize = escalaA11y > 1 ? `${Math.round(escalaA11y * 100)}%` : "";
+    const elementoHtml = document.documentElement;
+    elementoHtml.style.fontSize = escalaA11y > 1 ? `${Math.round(escalaA11y * 100)}%` : "";
     try { localStorage.setItem("pedidoPrime:a11yEscala", String(escalaA11y)); } catch { /* storage indisponível */ }
-    return () => { html.style.fontSize = ""; };
+    return () => { elementoHtml.style.fontSize = ""; };
   }, [escalaA11y]);
 
-  const cicloAcessibilidade = () => {
+  const alternarEscalaTexto = () => {
     setEscalaA11y((v) => {
-      const prox = v >= 1.2 ? 1 : Math.round((v + 0.1) * 10) / 10;
-      setMsg({ t: "success", m: prox > 1 ? `Texto ampliado (${Math.round(prox * 100)}%) para facilitar a leitura.` : "Tamanho do texto normal." });
-      return prox;
+      const novaEscala = v >= 1.2 ? 1 : Math.round((v + 0.1) * 10) / 10;
+      setMsg({ t: "success", m: novaEscala > 1 ? `Texto ampliado (${Math.round(novaEscala * 100)}%) para facilitar a leitura.` : "Tamanho do texto normal." });
+      return novaEscala;
     });
   };
 
-  const alternarNotificacoes = async () => {
+  const alternarAvisosNotificacao = async () => {
     if (typeof Notification === "undefined") { setMsg({ t: "error", m: "Seu navegador não suporta notificações." }); return; }
     if (Notification.permission === "granted") { setNotifOn((v) => { setMsg({ t: "success", m: v ? "Notificações pausadas." : "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); return !v; }); return; }
     if (Notification.permission === "denied") { setMsg({ t: "error", m: "Notificações bloqueadas nas configurações do navegador." }); return; }
     try {
-      const p = await Notification.requestPermission();
-      if (p === "granted") { setNotifOn(true); setMsg({ t: "success", m: "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); }
+      const permissao = await Notification.requestPermission();
+      if (permissao === "granted") { setNotifOn(true); setMsg({ t: "success", m: "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); }
       else setMsg({ t: "error", m: "Sem permissão para notificar. Você pode ativar nas configurações." });
     } catch { setMsg({ t: "error", m: "Não foi possível ativar as notificações agora." }); }
   };
 
-  const currentTable = mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "";
+  const nomeMesaAtual = mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "";
   // O pedido só deixa de ser acompanhado quando estiver CONCLUÍDO: pago E entregue/retirado.
   // Enquanto faltar uma das duas, continua aparecendo com o status do estágio atual.
-  const concluido = (o) => o.paymentStatus === "paid" && o.status === "delivered";
-  const meusPedidos = modoExterno
-    ? orders.filter((o) => telDig && o.clienteTelefone === telDig && o.status !== "cancelled" && !concluido(o))
-    : orders.filter((o) => o.table === currentTable && o.command === comanda && o.status !== "cancelled" && !concluido(o));
+  const pedidoConcluido = (pedido) => pedido.paymentStatus === "paid" && pedido.status === "delivered";
+  const pedidosDoCliente = modoExterno
+    ? orders.filter((pedido) => telDig && pedido.clienteTelefone === telDig && pedido.status !== "cancelled" && !pedidoConcluido(pedido))
+    : orders.filter((pedido) => pedido.table === nomeMesaAtual && pedido.command === comanda && pedido.status !== "cancelled" && !pedidoConcluido(pedido));
   // Pedidos já encerrados (cancelados ou concluídos) do mesmo cliente/comanda — só leitura, na lista "Anteriores".
   const pedidosAnteriores = (modoExterno
-    ? orders.filter((o) => telDig && o.clienteTelefone === telDig)
-    : orders.filter((o) => o.table === currentTable && o.command === comanda)
-  ).filter((o) => o.status === "cancelled" || concluido(o));
+    ? orders.filter((pedido) => telDig && pedido.clienteTelefone === telDig)
+    : orders.filter((pedido) => pedido.table === nomeMesaAtual && pedido.command === comanda)
+  ).filter((pedido) => pedido.status === "cancelled" || pedidoConcluido(pedido));
   // Conversa com a loja pelo WhatsApp, quando ela cadastrou um número válido.
-  const urlFalarComLoja = numeroWhatsAppValido(cfgExt.whatsappNumero) ? `https://wa.me/${normalizarNumeroWhatsApp(cfgExt.whatsappNumero)}` : "";
+  const urlFalarComLoja = numeroWhatsAppValido(configExterna.whatsappNumero) ? `https://wa.me/${normalizarNumeroWhatsApp(configExterna.whatsappNumero)}` : "";
   // Notificação do navegador quando um pedido acompanhado fica PRONTO (só se o
   // cliente ativou em "Notificações e novidades"). Dispara uma vez por pedido.
-  const prontoNotifRef = useRef(new Set());
+  const prontoNotificadoRef = useRef(new Set());
   useEffect(() => {
     if (!notifOn || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    for (const o of meusPedidos) {
-      if (o.status === "ready" && !prontoNotifRef.current.has(o.id)) {
-        prontoNotifRef.current.add(o.id);
-        try { new Notification("Seu pedido está pronto!", { body: `${loja?.nome || "Pedido"}${currentTable ? " · " + currentTable : ""}`, tag: `pp-pronto-${o.id}` }); } catch { /* notificação indisponível */ }
+    for (const pedido of pedidosDoCliente) {
+      if (pedido.status === "ready" && !prontoNotificadoRef.current.has(pedido.id)) {
+        prontoNotificadoRef.current.add(pedido.id);
+        try { new Notification("Seu pedido está pronto!", { body: `${loja?.nome || "Pedido"}${nomeMesaAtual ? " · " + nomeMesaAtual : ""}`, tag: `pp-pronto-${pedido.id}` }); } catch { /* notificação indisponível */ }
       }
     }
-  }, [meusPedidos, notifOn, loja?.nome, currentTable]);
+  }, [pedidosDoCliente, notifOn, loja?.nome, nomeMesaAtual]);
   // Pesquisa de Satisfação SÓ no fim: quando um pedido feito por este aparelho CONCLUIR
   // (pago + retirado/entregue). Mostra uma vez por pedido.
   // Guarda os pedidos pendentes vistos AINDA ATIVOS nesta sessão — só eles podem
   // abrir a pesquisa ao concluir (evita disparar por um pedido antigo já concluído
   // carregado do banco ao digitar a comanda). É um ref (não reinicia por re-render).
-  const pendVistosAtivosRef = useRef(new Set());
+  const pesquisasPendentesVistasRef = useRef(new Set());
   useEffect(() => {
     // A pesquisa NÃO deve abrir para um pedido que já chegou concluído (ex.: ao
     // DIGITAR A COMANDA, `orders` recarrega e pode trazer um pedido antigo, de
@@ -813,41 +813,41 @@ export default function CardapioPublico() {
     // só disparamos quando um deles TRANSICIONA para concluído sob nossos olhos.
     // (+ não interromper: adia enquanto gaveta/modal aberto — aba/detalhe.)
     if (survey || aba || detalhe) return;
-    const pend = lerSetLS(SURVEY_PEND_KEY);
-    if (pend.size === 0) return;
-    const done = lerSetLS(SURVEY_DONE_KEY);
-    const concl = (o) => o.paymentStatus === "paid" && o.status === "delivered";
-    for (const o of orders) {
-      if (pend.has(o.id) && !done.has(o.id) && !concl(o)) pendVistosAtivosRef.current.add(o.id);
+    const pesquisasPendentes = lerSetLS(SURVEY_PEND_KEY);
+    if (pesquisasPendentes.size === 0) return;
+    const pesquisasConcluidas = lerSetLS(SURVEY_DONE_KEY);
+    const estaConcluido = (pedido) => pedido.paymentStatus === "paid" && pedido.status === "delivered";
+    for (const pedido of orders) {
+      if (pesquisasPendentes.has(pedido.id) && !pesquisasConcluidas.has(pedido.id) && !estaConcluido(pedido)) pesquisasPendentesVistasRef.current.add(pedido.id);
     }
-    const alvo = orders.find((o) => pend.has(o.id) && !done.has(o.id) && concl(o) && pendVistosAtivosRef.current.has(o.id));
-    if (alvo) setSurvey({ pedidoId: alvo.id, mesa: alvo.table, origem: (alvo.table === "Externo" || /^EXT-/.test(alvo.command || "")) ? "externo" : "mesa" });
+    const pedidoAlvo = orders.find((pedido) => pesquisasPendentes.has(pedido.id) && !pesquisasConcluidas.has(pedido.id) && estaConcluido(pedido) && pesquisasPendentesVistasRef.current.has(pedido.id));
+    if (pedidoAlvo) setSurvey({ pedidoId: pedidoAlvo.id, mesa: pedidoAlvo.table, origem: (pedidoAlvo.table === "Externo" || /^EXT-/.test(pedidoAlvo.command || "")) ? "externo" : "mesa" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, survey, aba, detalhe]);
-  const resumoMesa = resumoDosPedidos(meusPedidos, taxaPct); // mesma conta do caixa
+  const resumoMesa = resumoDosPedidos(pedidosDoCliente, taxaPct); // mesma conta do caixa
   const subtotal = resumoMesa.subtotal;
   const totalMesa = resumoMesa.total;
-  const totalCart = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const totalCarrinho = carrinho.reduce((soma, i) => soma + i.price * i.quantity, 0);
   // Taxa de entrega (Cardápio externo › Entrega e retirada): cobrada no total do pedido de entrega — o servidor
   // guarda o mesmo valor no pedido (migration 291). Não conta para o pedido mínimo nem gera pontos.
-  const taxaEntregaCfg = parseMoedaBR(cfgExt.taxaEntrega);
+  const taxaEntregaCfg = parseMoedaBR(configExterna.taxaEntrega);
   const taxaEntregaCart = modoExterno && tipoPedido === "entrega" && taxaEntregaCfg > 0 ? taxaEntregaCfg : 0;
-  const economiaCart = cart.reduce((s, i) => s + (Number(i.economiaUnit) || 0) * i.quantity, 0);
-  const qtdCart = cart.reduce((s, i) => s + i.quantity, 0);
+  const economiaCarrinho = carrinho.reduce((soma, i) => soma + (Number(i.economiaUnit) || 0) * i.quantity, 0);
+  const quantidadeCarrinho = carrinho.reduce((soma, i) => soma + i.quantity, 0);
   // Fidelidade (incentivo): pontos que o cliente ganha nesta compra e o saldo
   // atual em R$. Só quando há regra ativa (leitura pública, migration 074).
-  const valorPorPontoPub = Number(fidRegraPub?.valorPorPonto) || 0;
-  const pontosPorRealPub = Number(fidRegraPub?.pontosPorReal) || 100;
+  const valorPorPontoPublico = Number(fidRegraPub?.valorPorPonto) || 0;
+  const pontosPorRealPublico = Number(fidRegraPub?.pontosPorReal) || 100;
   // Pontos sobre o total a pagar: o consumo no local (mesa ou pedido externo "local") soma a taxa de serviço.
   const carrinhoComTaxa = !modoExterno || tipoPedido === "local";
-  const pontosGanharCart = pontosPor(totalCart + (carrinhoComTaxa ? valorDaTaxa(totalCart, taxaPct) : 0), valorPorPontoPub);
+  const pontosGanharCart = pontosPor(totalCarrinho + (carrinhoComTaxa ? valorDaTaxa(totalCarrinho, taxaPct) : 0), valorPorPontoPublico);
   // Pontos da CONTA — considera SOMENTE os pedidos ainda NÃO quitados (os já
   // pagos já creditaram). Recalcula a cada item adicionado/cancelado/pago e a
   // cada mudança da regra (fidRegraPub atualiza em tempo real).
-  const totalAberto = resumoDosPedidos(meusPedidos.filter((o) => o.paymentStatus !== "paid"), taxaPct).total;
-  const pontosGanharConta = pontosPor(totalAberto, valorPorPontoPub);
-  const clienteIdentificado = telDig.length >= 10;
-  const reaisEmPontosSaldo = reaisDosPontos(saldoPontos, pontosPorRealPub);
+  const totalAberto = resumoDosPedidos(pedidosDoCliente.filter((pedido) => pedido.paymentStatus !== "paid"), taxaPct).total;
+  const pontosGanharConta = pontosPor(totalAberto, valorPorPontoPublico);
+  const clienteComTelefone = telDig.length >= 10;
+  const reaisEmPontosSaldo = reaisDosPontos(saldoPontos, pontosPorRealPublico);
   // Visão geral da conta: texto e tom do selo derivam dos status oficiais
   // (operacional e de pagamento), nunca de um valor inventado.
   const {
@@ -856,68 +856,68 @@ export default function CardapioPublico() {
     podeFechar,
     texto: statusGeralConta,
     tom: tomStatusGeral,
-  } = resumoStatusDaConta(meusPedidos);
+  } = resumoStatusDaConta(pedidosDoCliente);
   // Conta "paga só depois do consumo": nenhum pedido dela declarou forma de
   // pagamento no ato (consumo no local e mesa/QR sempre ficam assim;
   // retirada ou entrega com forma escolhida, não). É dado real por pedido
   // (pagamentoForma), não um palpite pelo tipoPedido atual.
-  const pagamentoPosteriorConta = meusPedidos.length > 0 && meusPedidos.every((o) => !o.pagamentoForma);
+  const contaPagaDepois = pedidosDoCliente.length > 0 && pedidosDoCliente.every((pedido) => !pedido.pagamentoForma);
   // meusPedidos vem do mais recente para o mais antigo (mesma ordem de
   // `orders`, já ordenado pelo backend); o último da lista é o mais antigo, ou
   // seja, o horário de abertura da conta.
-  const contaAbertaEm = meusPedidos.length > 0 ? meusPedidos[meusPedidos.length - 1].createdAt : null;
+  const dataAberturaConta = pedidosDoCliente.length > 0 ? pedidosDoCliente[pedidosDoCliente.length - 1].createdAt : null;
 
   // Roteamento por setor (cozinha/bar) — para o acompanhamento por setor
-  const setorPorNomeProd = useMemo(() => { const m = {}; produtos.forEach((p) => { if (p.setorId != null) m[p.name] = p.setorId; }); return m; }, [produtos]);
-  const setorNomePorId = useMemo(() => { const m = {}; setores.forEach((s) => { if (s.id != null) m[s.id] = s.nome; }); return m; }, [setores]);
+  const setorIdPorNomeProduto = useMemo(() => { const mapa = {}; produtos.forEach((produto) => { if (produto.setorId != null) mapa[produto.name] = produto.setorId; }); return mapa; }, [produtos]);
+  const nomeSetorPorId = useMemo(() => { const mapa = {}; setores.forEach((setor) => { if (setor.id != null) mapa[setor.id] = setor.nome; }); return mapa; }, [setores]);
   // Setor REAL do item: o setor CADASTRADO vinculado ao produto (mesma regra da operação).
   // Sem vínculo, cai na heurística por categoria.
-  const setorDoItemCli = (it) => {
-    const sid = setorPorNomeProd[it.name];
-    const nome = sid != null ? (setorNomePorId[sid] || "") : "";
-    if (nome) return nome;
-    const cat = produtos.find((p) => p.name === it.name)?.category || "";
-    if (/bebida|drink|suco|refri/i.test(cat)) return "Bar";
-    if (/sobremesa|doce|bolo|sweet/i.test(cat)) return "Sobremesa";
+  const nomeSetorDoItem = (it) => {
+    const idSetor = setorIdPorNomeProduto[it.name];
+    const nomeSetor = idSetor != null ? (nomeSetorPorId[idSetor] || "") : "";
+    if (nomeSetor) return nomeSetor;
+    const categoria = produtos.find((produto) => produto.name === it.name)?.category || "";
+    if (/bebida|drink|suco|refri/i.test(categoria)) return "Bar";
+    if (/sobremesa|doce|bolo|sweet/i.test(categoria)) return "Sobremesa";
     return "Cozinha";
   };
-  const ordemSetoresCli = useMemo(() => setores.filter((s) => s.ativo !== false).map((s) => s.nome), [setores]);
-  const setoresDoPedido = (o) => {
-    const pres = [...new Set((o.items || []).map(setorDoItemCli))];
-    return [...ordemSetoresCli.filter((n) => pres.includes(n)), ...pres.filter((n) => !ordemSetoresCli.includes(n))];
+  const ordemSetores = useMemo(() => setores.filter((setor) => setor.ativo !== false).map((setor) => setor.nome), [setores]);
+  const setoresPresentesNoPedido = (pedido) => {
+    const setoresPresentes = [...new Set((pedido.items || []).map(nomeSetorDoItem))];
+    return [...ordemSetores.filter((nome) => setoresPresentes.includes(nome)), ...setoresPresentes.filter((nome) => !ordemSetores.includes(nome))];
   };
-  function addConfigurado(item) {
+  function adicionarItemConfigurado(item) {
     if (bloqueioHorario) { setDetalhe(null); setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
-    setCart((c) => [...c, { ...item, _uid: Date.now() + Math.random() }]);
+    setCarrinho((c) => [...c, { ...item, _uid: Date.now() + Math.random() }]);
     setDetalhe(null);
   }
-  function removerItem(uid) { setCart((c) => c.filter((i) => i._uid !== uid)); }
-  function limparCarrinho() { setCart([]); setConfirmarLimpar(false); }
+  function removerItemDoCarrinho(uid) { setCarrinho((c) => c.filter((i) => i._uid !== uid)); }
+  function esvaziarCarrinho() { setCarrinho([]); setConfirmarLimpar(false); }
   // Quantidade no carrinho: diminuir até zero cai na confirmação de remoção já
   // existente; item de combo não aumenta (o combo é um pacote fechado).
   function alterarQtd(item, delta) {
-    if (delta < 0 && item.quantity <= 1) { pedirRemover(item); return; }
+    if (delta < 0 && item.quantity <= 1) { pedirConfirmacaoRemocao(item); return; }
     if (delta > 0 && item.comboId) return;
-    setCart((c) => c.map((i) => (i._uid === item._uid ? { ...i, quantity: i.quantity + delta } : i)));
+    setCarrinho((c) => c.map((i) => (i._uid === item._uid ? { ...i, quantity: i.quantity + delta } : i)));
   }
 
   // "Peça também": destaques da casa que ainda não estão no carrinho (no máximo 2).
   const sugestoesCarrinho = bloqueioHorario ? [] : destaquesCasa
-    .filter((p) => !cart.some((i) => i.id === p.id))
+    .filter((produto) => !carrinho.some((i) => i.id === produto.id))
     .slice(0, 2)
-    .map((p) => { const promo = promoDoProduto(p); return { id: p.id, name: p.name, price: promo ? promo.preco : p.price, produto: p, promo }; });
+    .map((produto) => { const promocao = promoDoProduto(produto); return { id: produto.id, name: produto.name, price: promocao ? promocao.preco : produto.price, produto: produto, promo: promocao }; });
   // Produto sem escolhas entra direto; o que pede escolha (ponto, adicionais…) abre a tela do produto.
-  function adicionarSugestao(s) {
-    if (produtoEhSimples(s.produto, gruposOpcoes)) { addConfigurado(itemDeCarrinho({ ...s.produto, lojaId: s.produto.lojaId ?? loja?.id }, s.promo)); return; }
+  function adicionarSugestao(sugestao) {
+    if (produtoEhSimples(sugestao.produto, gruposOpcoes)) { adicionarItemConfigurado(itemDeCarrinho({ ...sugestao.produto, lojaId: sugestao.produto.lojaId ?? loja?.id }, sugestao.promo)); return; }
     setAba(null);
-    abrirProduto(s.produto, s.promo);
+    abrirProduto(sugestao.produto, sugestao.promo);
   }
   // "Pedir de novo": refaz o pedido com o cadastro de hoje e leva ao carrinho.
   function pedirDeNovo(pedido) {
     if (bloqueioHorario) { setMsg({ t: "error", m: mensagemCanalIndisponivel(disp, modoExterno) }); return; }
     const { itens, faltando } = montarItensParaRepetir(pedido, { produtos, grupos: gruposOpcoes, opcoes, promoDoProduto });
     if (itens.length === 0) { setMsg({ t: "error", m: "Os itens deste pedido não estão disponíveis agora." }); return; }
-    setCart((c) => [...c, ...itens.map((i, n) => ({ ...i, lojaId: i.lojaId ?? loja?.id, _uid: Date.now() + Math.random() + n }))]);
+    setCarrinho((c) => [...c, ...itens.map((i, indice) => ({ ...i, lojaId: i.lojaId ?? loja?.id, _uid: Date.now() + Math.random() + indice }))]);
     setAba("carrinho");
     setMsg(faltando.length > 0
       ? { t: "error", m: `Não disponível agora: ${faltando.join(", ")}. Os outros itens estão no carrinho.` }
@@ -925,12 +925,12 @@ export default function CardapioPublico() {
   }
 
   // Chamados de mesa (garçom/ajuda/limpeza) — só no modo mesa (QR na mesa)
-  async function chamar(tipo, rotulo) {
+  async function chamarAtendimento(tipo, rotuloChamado) {
     if (!loja || chamandoRef.current) return;
     chamandoRef.current = true;
     setChamando(tipo);
-    const args = { lojaId: loja.id, mesa: mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "", comanda: comanda || "", tipo };
-    try { await (cardapioViaRpc() ? rpcCriarChamadoPublico(args) : criarChamado(args)); setMsg({ t: "success", m: `${rotulo} — a equipe foi avisada.` }); }
+    const argumentosChamado = { lojaId: loja.id, mesa: mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "", comanda: comanda || "", tipo };
+    try { await (cardapioViaRpc() ? rpcCriarChamadoPublico(argumentosChamado) : criarChamado(argumentosChamado)); setMsg({ t: "success", m: `${rotuloChamado} — a equipe foi avisada.` }); }
     catch { setMsg({ t: "error", m: "Não foi possível enviar o chamado agora." }); }
     finally { chamandoRef.current = false; setChamando(""); }
   }
@@ -939,10 +939,10 @@ export default function CardapioPublico() {
   // não depender de cache nem de concorrência. Devolve true quando a mesa
   // ficou ocupada e o cliente ainda precisa confirmar (o envio é interrompido).
   async function mesaOcupadaSemConfirmacao() {
-    if (modoExterno || !statusMesa?.existe || ocupacaoConfirmada) return false;
-    const fresco = await rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesa), mesaId: mesaIdURL });
+    if (modoExterno || !situacaoMesa?.existe || ocupacaoConfirmada) return false;
+    const fresco = await rpcStatusMesa({ lojaId: loja.id, mesaNumero: Number(mesa), mesaId: idMesaUrl });
     if (!fresco?.ocupada) return false;
-    setStatusMesa(fresco);
+    setSituacaoMesa(fresco);
     return true;
   }
 
@@ -951,10 +951,10 @@ export default function CardapioPublico() {
   async function prepararPedidoExterno({ itens, obsPedido, formaSel, trocoParaNum }) {
     const validacao = validarPedidoExterno({
       aceitaExterno,
-      opcoesEntrega,
+      opcoesEntrega: opcoesRecebimento,
       tipoPedido,
       minimoExterno,
-      totalCart,
+      totalCart: totalCarrinho,
       cliente,
       telefoneDigitos: telDig,
       erroEndereco: pedeEnderecoAgora ? problemaDoEndereco(endereco) : null,
@@ -986,9 +986,9 @@ export default function CardapioPublico() {
   // válido, cadastra o cliente para acumular pontos (sem ele o pedido é anônimo).
   async function prepararPedidoMesa({ itens, formaSel, trocoParaNum }) {
     const validacao = validarPedidoMesa({
-      podeMesa,
+      podeMesa: mesaHabilitada,
       mesa,
-      mesaValida,
+      mesaValida: mesaUtilizavel,
       comanda,
       prefixoLoja: loja.prefixo,
       comandaValida: isValidCommand,
@@ -1000,7 +1000,7 @@ export default function CardapioPublico() {
       await cadastrarClienteSemBloquear({ lojaId: loja.id, nome: cliente.trim() || "Cliente", telefone: telMesa });
     }
     const novo = montarPedidoMesa({
-      mesaRotulo: currentTable,
+      mesaRotulo: nomeMesaAtual,
       comanda,
       cliente,
       telefoneMesa: telMesa,
@@ -1027,7 +1027,7 @@ export default function CardapioPublico() {
       canal: modoExterno ? "externo" : "interno",
       itens: itensV2,
       mesaNumero: modoExterno ? null : Number(mesa) || null,
-      mesaId: modoExterno ? null : mesaIdURL,
+      mesaId: modoExterno ? null : idMesaUrl,
       comanda: novo.command,
       cliente: novo.customer,
       telefone: novo.clienteTelefone || "",
@@ -1048,14 +1048,14 @@ export default function CardapioPublico() {
   // zera carrinho, troco, observação e endereço.
   function concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum }) {
     if (usarPedidoWhatsapp) {
-      irParaWhatsapp(janela, criarUrlPedidoWhatsApp(cfgExt.whatsappNumero, {
+      irParaWhatsapp(janela, criarUrlPedidoWhatsApp(configExterna.whatsappNumero, {
         pedido: { ...novo, lojaNome: loja.nome },
         pedidoId,
-        total: totalCart + taxaEntregaCart,
+        total: totalCarrinho + taxaEntregaCart,
         taxaEntrega: taxaEntregaCart,
         formaPagamento: formaSel?.label || "",
         momentoPagamento: momentoPagto,
-        introducao: cfgExt.whatsappMensagem,
+        introducao: configExterna.whatsappMensagem,
       }));
     }
     setPedidoConfirmado(
@@ -1063,29 +1063,29 @@ export default function CardapioPublico() {
         novo,
         pedidoId,
         modoExterno,
-        mesaRotulo: currentTable,
+        mesaRotulo: nomeMesaAtual,
         enderecoResumido: pedeEnderecoAgora ? enderecoCurto(endereco) : null,
         tipoEntregaSel,
         formaSel,
         momentoPagto,
         trocoParaNum,
-        total: totalCart + taxaServicoCart + taxaEntregaCart,
+        total: totalCarrinho + taxaServicoCart + taxaEntregaCart,
         usarPedidoWhatsapp,
-        avisosWhatsapp: cfgExt.avisosWhatsapp,
+        avisosWhatsapp: configExterna.avisosWhatsapp,
         formatarMoeda: formatCurrency,
       }),
     );
-    setCart([]);
+    setCarrinho([]);
     setTrocoResposta("");
     setTrocoValor("");
-    setObservacaoPedido("");
+    setTextoObservacao("");
     setAba("confirmado");
     if (pedeEnderecoAgora && salvarEndereco) guardarEnderecoSalvo(loja.id, endereco);
     else setEndereco(ENDERECO_VAZIO);
   }
 
-  async function enviar() {
-    if (cart.length === 0) return;
+  async function enviarPedido() {
+    if (carrinho.length === 0) return;
     // Trava síncrona contra duplo clique ou toque: "enviando" (estado) só chega
     // ao botão depois de um re-render, e a revalidação da ocupação da mesa é
     // assíncrona; sem a trava, dois toques rápidos poderiam criar dois pedidos
@@ -1098,15 +1098,15 @@ export default function CardapioPublico() {
       // (o cliente confirma e toca em enviar de novo).
       if (await mesaOcupadaSemConfirmacao()) return;
 
-      const obsPedido = limparObservacaoDoPedido(observacaoPedido);
-      const { itens, itensV2 } = montarItensDoPedido(cart, obsPedido);
+      const obsPedido = limparObservacaoDoPedido(textoObservacao);
+      const { itens, itensV2 } = montarItensDoPedido(carrinho, obsPedido);
       const pagamento = validarPagamentoAgora({
-        exigePagamentoAgora,
-        formasPagto,
+        exigePagamentoAgora: pagamentoObrigatorioAgora,
+        formasPagto: formasPagamento,
         formaPagto,
         trocoResposta,
         trocoValor,
-        totalComEntrega: totalCart + taxaEntregaCart,
+        totalComEntrega: totalCarrinho + taxaEntregaCart,
         parseMoeda: parseMoedaBR,
         formatarMoeda: formatCurrency,
       });
@@ -1123,10 +1123,10 @@ export default function CardapioPublico() {
         const pedidoId = await gravarPedidoPublico({ novo, itensV2, tipoEntregaSel, formaSel, trocoParaNum, obsPedido });
         marcarPesquisaPendente(pedidoId);
         concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum });
-      } catch (e) {
+      } catch (erro) {
         fecharJanelaReservada(janela);
-        console.error("Erro ao criar pedido:", e);
-        setMsg({ t: "error", m: traduzirErroDoPedido(e) });
+        console.error("Erro ao criar pedido:", erro);
+        setMsg({ t: "error", m: traduzirErroDoPedido(erro) });
       } finally {
         setEnviando(false);
       }
@@ -1136,25 +1136,25 @@ export default function CardapioPublico() {
   }
 
   // Grava a pesquisa de satisfação (tolerante: falha NÃO impede a finalização).
-  async function salvarPesquisa({ notas, comentario }) {
+  async function gravarPesquisa({ notas, comentario }) {
     if (!survey) return;
-    const dados = { pedidoId: survey.pedidoId, lojaId: loja.id, telefone: telDig || "", mesa: survey.mesa, origem: survey.origem, notas, comentario: (comentario || "").trim() };
-    try { await (cardapioViaRpc() ? rpcPesquisaSatisfacao(dados) : inserirPesquisaSatisfacao(dados)); }
-    catch (e) { console.error("Falha ao salvar a pesquisa de satisfação (pedido finalizado mesmo assim):", e); }
+    const dadosPesquisa = { pedidoId: survey.pedidoId, lojaId: loja.id, telefone: telDig || "", mesa: survey.mesa, origem: survey.origem, notas, comentario: (comentario || "").trim() };
+    try { await (cardapioViaRpc() ? rpcPesquisaSatisfacao(dadosPesquisa) : inserirPesquisaSatisfacao(dadosPesquisa)); }
+    catch (erro) { console.error("Falha ao salvar a pesquisa de satisfação (pedido finalizado mesmo assim):", erro); }
   }
-  function marcarPesquisaConcluida(id) {
+  function registrarPesquisaConcluida(id) {
     if (!id) return;
-    const pend = lerSetLS(SURVEY_PEND_KEY); pend.delete(id); salvarSetLS(SURVEY_PEND_KEY, pend);
-    const done = lerSetLS(SURVEY_DONE_KEY); done.add(id); salvarSetLS(SURVEY_DONE_KEY, done);
+    const pesquisasPendentes = lerSetLS(SURVEY_PEND_KEY); pesquisasPendentes.delete(id); salvarSetLS(SURVEY_PEND_KEY, pesquisasPendentes);
+    const pesquisasConcluidas = lerSetLS(SURVEY_DONE_KEY); pesquisasConcluidas.add(id); salvarSetLS(SURVEY_DONE_KEY, pesquisasConcluidas);
   }
   // "Enviar avaliação": grava se houver nota/comentário; senão trata como sem avaliação.
-  async function finalizarComPesquisa({ notas, comentario }) {
+  async function encerrarComPesquisa({ notas, comentario }) {
     const temNota = Object.values(notas || {}).some((v) => Number(v) > 0) || (Array.isArray(notas?.etiquetas) && notas.etiquetas.length > 0);
-    const temComentario = (comentario || "").trim().length > 0;
-    if (temNota || temComentario) await salvarPesquisa({ notas, comentario });
-    marcarPesquisaConcluida(survey?.pedidoId);
+    const comentarioPreenchido = (comentario || "").trim().length > 0;
+    if (temNota || comentarioPreenchido) await gravarPesquisa({ notas, comentario });
+    registrarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
-    setMsg({ t: "success", m: (temNota || temComentario) ? "Obrigado pela sua avaliação!" : "Tudo certo, obrigado!" });
+    setMsg({ t: "success", m: (temNota || comentarioPreenchido) ? "Obrigado pela sua avaliação!" : "Tudo certo, obrigado!" });
   }
   // Cancelamento pelo cliente (migration 286): só pedido do link, deste
   // telefone, ainda "Recebido" e não pago. A regra de verdade é a do banco;
@@ -1168,15 +1168,15 @@ export default function CardapioPublico() {
     /^\s*Externo/i.test(pedido.table || "") &&
     telDig.length >= 10;
   async function confirmarCancelamento() {
-    const alvo = pedidoCancelar;
-    if (!alvo || cancelando) return;
+    const pedidoAlvo = pedidoCancelar;
+    if (!pedidoAlvo || cancelando) return;
     setCancelando(true);
     try {
-      const resposta = await rpcCancelarPedidoPublico({ lojaId: loja.id, pedidoId: alvo.id, telefone: telDig });
+      const resposta = await rpcCancelarPedidoPublico({ lojaId: loja.id, pedidoId: pedidoAlvo.id, telefone: telDig });
       if (resposta.ok) {
         setOrders((lista) =>
-          lista.map((o) =>
-            o.id === alvo.id ? { ...o, status: "cancelled", cancelReason: "Cancelado pelo cliente" } : o,
+          lista.map((pedido) =>
+            pedido.id === pedidoAlvo.id ? { ...pedido, status: "cancelled", cancelReason: "Cancelado pelo cliente" } : pedido,
           ),
         );
         setMsg({ t: "success", m: "Pedido cancelado." });
@@ -1186,9 +1186,9 @@ export default function CardapioPublico() {
       } else {
         setMsg({ t: "error", m: mensagemCancelamento(resposta.codigo) });
       }
-    } catch (e) {
-      console.error("Erro ao cancelar o pedido:", e);
-      const excedeuTentativas = /Muitas tentativas/i.test(String(e?.message || ""));
+    } catch (erro) {
+      console.error("Erro ao cancelar o pedido:", erro);
+      const excedeuTentativas = /Muitas tentativas/i.test(String(erro?.message || ""));
       setMsg({
         t: "error",
         m: excedeuTentativas
@@ -1201,8 +1201,8 @@ export default function CardapioPublico() {
     }
   }
   // "Finalizar sem avaliar".
-  function finalizarSemPesquisa() {
-    marcarPesquisaConcluida(survey?.pedidoId);
+  function encerrarSemPesquisa() {
+    registrarPesquisaConcluida(survey?.pedidoId);
     setSurvey(null);
     setMsg({ t: "success", m: "Tudo certo, obrigado!" });
   }
@@ -1215,32 +1215,32 @@ export default function CardapioPublico() {
     setConfirmarFechamento(false);
     if (!podeFechar || solicitandoRef.current) return;
     solicitandoRef.current = true;
-    setSolicitando(true);
-    const reenvio = contaSolicitada;
+    setEnviandoSolicitacao(true);
+    const ehReenvio = contaSolicitada;
     try {
-      const comPontos = usarPontos && saldoPontos > 0;
+      const usaPontos = usarPontos && saldoPontos > 0;
       // O cardápio público (chamador anônimo) usa só a RPC pública
       // pub_solicitar_conta, nunca uma RPC interna app_*: essas exigem
       // authenticated e anon nunca recebe EXECUTE nelas (migration 132). O
       // ramo alternativo foi removido porque cardapioViaRpc() é sempre true
       // (CARDAPIO_PUBLICO_VIA_RPC é literal `true` em src/lib/authMode.js, sem
       // depender de env ou banco).
-      const comandas = [...new Set(meusPedidos.map((o) => o.command).filter(Boolean))];
+      const comandasDoCliente = [...new Set(pedidosDoCliente.map((pedido) => pedido.command).filter(Boolean))];
       await Promise.all(
-        comandas.map((comandaConta) =>
-          rpcSolicitarContaPublico({ lojaId: loja.id, comanda: comandaConta, usarPontos: comPontos }),
+        comandasDoCliente.map((comandaConta) =>
+          rpcSolicitarContaPublico({ lojaId: loja.id, comanda: comandaConta, usarPontos: usaPontos }),
         ),
       );
-      const aviso = comPontos
+      const aviso = usaPontos
         ? "Fechamento solicitado — o caixa vai aplicar seus pontos."
-        : reenvio
+        : ehReenvio
           ? "Solicitação reenviada ao caixa."
           : "Fechamento solicitado ao caixa.";
       setMsg({ t: "success", m: aviso });
     } catch {
       setMsg({ t: "error", m: "Erro ao solicitar a conta. Tente novamente." });
     } finally {
-      setSolicitando(false);
+      setEnviandoSolicitacao(false);
       solicitandoRef.current = false;
     }
   }
@@ -1253,28 +1253,28 @@ export default function CardapioPublico() {
   // Mostra os pedidos/itens vinculados à comanda escaneada. Independe do canal
   // externo estar habilitado (é consulta, não pedido) — por isso vem antes.
   if (consultaComanda) {
-    const pedidosC = orders
-      .filter((o) => o.command === comanda && o.status !== "cancelled")
+    const pedidosDaComanda = orders
+      .filter((pedido) => pedido.command === comanda && pedido.status !== "cancelled")
       .sort((a, b) => new Date(a.createdAtISO || 0) - new Date(b.createdAtISO || 0));
-    const subtotalPedido = (o) => o.items.reduce((a, i) => a + i.price * i.quantity, 0);
-    const subtotalC = pedidosC.reduce((s, o) => s + subtotalPedido(o), 0);
-    const { taxa: taxaC, total: totalC } = resumoDosPedidos(pedidosC, taxaPct);
+    const subtotalDoPedido = (pedido) => pedido.items.reduce((a, i) => a + i.price * i.quantity, 0);
+    const subtotalDaComanda = pedidosDaComanda.reduce((soma, pedido) => soma + subtotalDoPedido(pedido), 0);
+    const { taxa: taxaC, total: totalC } = resumoDosPedidos(pedidosDaComanda, taxaPct);
     // Base dos pontos: o total a pagar; com a conta em aberto, só os pedidos ainda NÃO quitados (os pagos já creditaram).
-    const totalAbertoC = resumoDosPedidos(pedidosC.filter((o) => o.paymentStatus !== "paid"), taxaPct).total;
-    const itensC = pedidosC.reduce((s, o) => s + o.items.reduce((a, i) => a + (i.quantity || 0), 0), 0);
+    const totalAbertoC = resumoDosPedidos(pedidosDaComanda.filter((pedido) => pedido.paymentStatus !== "paid"), taxaPct).total;
+    const totalItensDaComanda = pedidosDaComanda.reduce((soma, pedido) => soma + pedido.items.reduce((a, i) => a + (i.quantity || 0), 0), 0);
     // Agrupa os pedidos por DIA (sem agrupar por comanda) — cada dia vira uma
     // seção com seu próprio subtotal + taxa, na mesma ordem cronológica.
-    const diasC = [];
-    for (const o of pedidosC) {
-      const k = diaKeyConsulta(o.createdAtISO);
-      let g = diasC.length && diasC[diasC.length - 1].key === k ? diasC[diasC.length - 1] : null;
-      if (!g) { g = { key: k, iso: o.createdAtISO, pedidos: [], subtotal: 0 }; diasC.push(g); }
-      g.pedidos.push(o); g.subtotal += subtotalPedido(o);
+    const diasDaComanda = [];
+    for (const pedido of pedidosDaComanda) {
+      const chaveDia = diaKeyConsulta(pedido.createdAtISO);
+      let grupoDia = diasDaComanda.length && diasDaComanda[diasDaComanda.length - 1].key === chaveDia ? diasDaComanda[diasDaComanda.length - 1] : null;
+      if (!grupoDia) { grupoDia = { key: chaveDia, iso: pedido.createdAtISO, pedidos: [], subtotal: 0 }; diasDaComanda.push(grupoDia); }
+      grupoDia.pedidos.push(pedido); grupoDia.subtotal += subtotalDoPedido(pedido);
     }
-    const pagaC = pedidosC.length > 0 && pedidosC.every((o) => o.paymentStatus === "paid");
-    const solicC = pedidosC.some((o) => o.paymentStatus === "requested");
-    const tituloConta = pagaC ? "Pagamento confirmado" : solicC ? "Fechamento solicitado" : "Conta em aberto";
-    const pontosC = valorPorPontoPub > 0 ? pontosPor(pagaC ? totalC : totalAbertoC, valorPorPontoPub) : 0;
+    const comandaPaga = pedidosDaComanda.length > 0 && pedidosDaComanda.every((pedido) => pedido.paymentStatus === "paid");
+    const contaSolicitadaNaComanda = pedidosDaComanda.some((pedido) => pedido.paymentStatus === "requested");
+    const tituloConta = comandaPaga ? "Pagamento confirmado" : contaSolicitadaNaComanda ? "Fechamento solicitado" : "Conta em aberto";
+    const pontosC = valorPorPontoPublico > 0 ? pontosPor(comandaPaga ? totalC : totalAbertoC, valorPorPontoPublico) : 0;
 
     return (
       <div data-theme="light" className="tema-claro-area w-full max-w-full overflow-x-clip" style={{ minHeight: "100dvh" }}>
@@ -1283,10 +1283,10 @@ export default function CardapioPublico() {
           <div className="cx-corpo">
             <div className="cx-card cx-row cx-cc-codigo">
               <span className="cx-cc-comanda">{rotuloComanda(comanda) || "Seus pedidos"}</span>
-              {pedidosC.length > 0 && <span className="cx-ck-ajuda">{pedidosC.length} pedido{pedidosC.length > 1 ? "s" : ""} · {itensC} {itensC === 1 ? "item" : "itens"}</span>}
+              {pedidosDaComanda.length > 0 && <span className="cx-ck-ajuda">{pedidosDaComanda.length} pedido{pedidosDaComanda.length > 1 ? "s" : ""} · {totalItensDaComanda} {totalItensDaComanda === 1 ? "item" : "itens"}</span>}
             </div>
 
-            {pedidosC.length === 0 ? (
+            {pedidosDaComanda.length === 0 ? (
               <div className="cx-card cx-cart-vazio">
                 {pedidosSync ? (
                   <div>
@@ -1299,19 +1299,19 @@ export default function CardapioPublico() {
               </div>
             ) : (
               <>
-                {diasC.map((dia) => (
+                {diasDaComanda.map((dia) => (
                   <section key={dia.key} className="cx-cc-dia">
                     <div className="cx-row cx-cc-dia-cab">
                       <h2 className="cx-display cx-h2 cx-h2--menor">{rotuloDiaConsulta(dia.iso)}</h2>
                       <span className="cx-ck-ajuda">{dia.pedidos.length} pedido{dia.pedidos.length > 1 ? "s" : ""} · {formatCurrency(resumoDosPedidos(dia.pedidos, taxaPct).total)}</span>
                     </div>
-                    {dia.pedidos.map((o) => (
-                      <article key={o.id} className="cx-card cx-ck-bloco">
+                    {dia.pedidos.map((pedido) => (
+                      <article key={pedido.id} className="cx-card cx-ck-bloco">
                         <div className="cx-row">
-                          <div><p className="cx-mp-num">{rotuloNumeroPedido(o)}</p>{o.createdAt && <p className="cx-ck-ajuda">Realizado às {o.createdAt}</p>}</div>
-                          <span className={`cx-mp-selo cx-mp-selo--${o.status}`}>{statusClienteLabel(o, modoEntregaPedido(o, true))}</span>
+                          <div><p className="cx-mp-num">{rotuloNumeroPedido(pedido)}</p>{pedido.createdAt && <p className="cx-ck-ajuda">Realizado às {pedido.createdAt}</p>}</div>
+                          <span className={`cx-mp-selo cx-mp-selo--${pedido.status}`}>{statusClienteLabel(pedido, modoEntregaPedido(pedido, true))}</span>
                         </div>
-                        {o.items.map((it, idx) => (
+                        {pedido.items.map((it, idx) => (
                           <div key={idx} className="cx-ck-item">
                             <span className="cx-ck-item-qtd">{it.quantity}x</span>
                             <div className="cx-ck-item-info"><p>{it.name}</p>{it.observation && <p className="cx-ck-item-det">{it.observation}</p>}</div>
@@ -1319,7 +1319,7 @@ export default function CardapioPublico() {
                           </div>
                         ))}
                         <div className="cx-ck-fio" />
-                        <div className="cx-row cx-ck-ajuda"><span>Subtotal do pedido</span><span>{formatCurrency(subtotalPedido(o))}</span></div>
+                        <div className="cx-row cx-ck-ajuda"><span>Subtotal do pedido</span><span>{formatCurrency(subtotalDoPedido(pedido))}</span></div>
                       </article>
                     ))}
                   </section>
@@ -1328,11 +1328,11 @@ export default function CardapioPublico() {
                 <section className="cx-card cx-ck-bloco" aria-label="Conta">
                   <div className="cx-mp-conta-info"><CkIconCarteira width={20} height={20} style={{ flexShrink: 0 }} /><p><b>{tituloConta}</b></p></div>
                   <div className="cx-totais">
-                    <div><span>Subtotal</span><span>{formatCurrency(subtotalC)}</span></div>
+                    <div><span>Subtotal</span><span>{formatCurrency(subtotalDaComanda)}</span></div>
                     {taxaC > 0 && <div><span>Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span>{formatCurrency(taxaC)}</span></div>}
-                    <div className="cx-total"><span>{pagaC ? "Total pago" : "Total"}</span><span>{formatCurrency(totalC)}</span></div>
+                    <div className="cx-total"><span>{comandaPaga ? "Total pago" : "Total"}</span><span>{formatCurrency(totalC)}</span></div>
                   </div>
-                  {pontosC > 0 && <p className="cx-pontos-nota">{pagaC ? "Pontos creditados" : "Pontos desta conta"}: +{pontosC.toLocaleString("pt-BR")}</p>}
+                  {pontosC > 0 && <p className="cx-pontos-nota">{comandaPaga ? "Pontos creditados" : "Pontos desta conta"}: +{pontosC.toLocaleString("pt-BR")}</p>}
                 </section>
                 <p className="cx-nota">Atualiza automaticamente · Consulta somente leitura</p>
               </>
@@ -1343,7 +1343,7 @@ export default function CardapioPublico() {
       </div>
     );
   }
-  if (!canalPermitido) {
+  if (!canalLiberado) {
     return mesaURL ? (
       <CxAvisoTela titulo="QR por mesa indisponível">
         O QR Code por mesa está disponível nos modos Interno ou Ambos.
@@ -1354,10 +1354,10 @@ export default function CardapioPublico() {
       </CxAvisoTela>
     );
   }
-  if (mesaURL && !mesaValida) return <CxAvisoTela titulo="QR Code inválido">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</CxAvisoTela>;
+  if (mesaURL && !mesaUtilizavel) return <CxAvisoTela titulo="QR Code inválido">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</CxAvisoTela>;
   // Nunca libera o cardápio antes de saber se a mesa está ocupada — evita
   // qualquer flash do cardápio antes do modal de confirmação aparecer.
-  if (mesaURL && podeMesa && statusMesa === null) return <CxAvisoTela carregando titulo="Verificando a mesa…" />;
+  if (mesaURL && mesaHabilitada && situacaoMesa === null) return <CxAvisoTela carregando titulo="Verificando a mesa…" />;
   // Cliente recusou a confirmação de mesa ocupada — bloqueia e orienta a
   // escanear o QR certo (não deixa seguir para o cardápio).
   if (mesaURL && ocupacaoRecusada) return <CxAvisoTela titulo="Confira o QR Code">Escaneie o QR Code afixado na sua mesa para continuar.</CxAvisoTela>;
@@ -1365,14 +1365,14 @@ export default function CardapioPublico() {
   // (pub_status_mesa, migration 067), nunca de cache. Só aparece quando
   // realmente ocupada (nunca para mesa disponível) e bloqueia o cardápio até
   // o cliente responder.
-  if (mesaURL && statusMesa?.ocupada && !ocupacaoConfirmada) {
-    const numeroFmt = String(statusMesa.numero ?? mesaURL).padStart(2, "0");
+  if (mesaURL && situacaoMesa?.ocupada && !ocupacaoConfirmada) {
+    const numeroMesaFormatado = String(situacaoMesa.numero ?? mesaURL).padStart(2, "0");
     return (
       <div data-theme="light" className="tema-claro-area" style={{ minHeight: "100dvh" }}>
         <CxDialogo titulo="Esta mesa já está ocupada." empilhado fecharNoFundo={false}
-          rotuloConfirmar={`Sim, estou na Mesa Nº ${numeroFmt}`} rotuloCancelar="Não, cancelar"
+          rotuloConfirmar={`Sim, estou na Mesa Nº ${numeroMesaFormatado}`} rotuloCancelar="Não, cancelar"
           onConfirmar={() => setOcupacaoConfirmada(true)} onCancelar={() => setOcupacaoRecusada(true)}>
-          Você está realmente na <b>Mesa Nº {numeroFmt}{statusMesa.nome ? ` — ${statusMesa.nome}` : ""}</b>? Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.
+          Você está realmente na <b>Mesa Nº {numeroMesaFormatado}{situacaoMesa.nome ? ` — ${situacaoMesa.nome}` : ""}</b>? Ao continuar, seu pedido será adicionado aos pedidos já existentes desta mesa.
         </CxDialogo>
       </div>
     );
@@ -1385,10 +1385,10 @@ export default function CardapioPublico() {
   // cardápio público; sem dado, a célula não aparece.
   // Endereço e telefone são dados que a loja escolhe divulgar (migration
   // 285); sem cadastro, nada aparece.
-  const enderecoDaLoja = String(cfgExt.enderecoLoja || "").trim();
-  const telefoneDaLoja = mascararTelefone(String(cfgExt.telefoneLoja || ""));
+  const enderecoDaLoja = String(configExterna.enderecoLoja || "").trim();
+  const telefoneDaLoja = mascararTelefone(String(configExterna.telefoneLoja || ""));
   const condicoes = !modoExterno ? [] : [
-    tipoPedido === "entrega" && cfgExt.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min` },
+    tipoPedido === "entrega" && configExterna.tempoEntregaMin && { curto: "Tempo", longo: "Tempo", valor: `${String(configExterna.tempoEntregaMin).replace("-", "–")} min` },
     tipoPedido === "entrega" && taxaEntregaCfg > 0 && { curto: "Taxa", longo: "Taxa", valor: formatCurrency(taxaEntregaCfg) },
     minimoExterno > 0 && { curto: "Mínimo", longo: "Pedido mínimo", valor: formatCurrency(minimoExterno) },
   ].filter(Boolean);
@@ -1404,21 +1404,21 @@ export default function CardapioPublico() {
     const fechaHoje = abertoAgora ? (disp.intervaloAtual?.fecha || null) : null;
     return (
       <CardapioBoasVindas
-        loja={loja} modoExterno={modoExterno} currentTable={currentTable}
+        loja={loja} modoExterno={modoExterno} currentTable={nomeMesaAtual}
         lojaStatus={lojaStatus} fechaHoje={fechaHoje}
         produtos={produtos} catNomePorId={catNomePorId}
-        mesa={mesa} meusPedidos={meusPedidos} chamando={chamando} chamar={chamar} msg={msg}
-        detalhe={detalhe} gruposOpcoes={gruposOpcoes} opcoes={opcoes} addConfigurado={addConfigurado}
+        mesa={mesa} meusPedidos={pedidosDoCliente} chamando={chamando} chamar={chamarAtendimento} msg={msg}
+        detalhe={detalhe} gruposOpcoes={gruposOpcoes} opcoes={opcoes} addConfigurado={adicionarItemConfigurado}
         onFecharDetalhe={() => setDetalhe(null)}
         condicoes={condicoes} rodape={modoExterno ? [enderecoDaLoja, telefoneDaLoja].filter(Boolean).join(" · ") : ""}
         onAbrirCardapio={() => setEtapa(lojaFechada ? "fechada" : "cardapio")}
-        onAbrirProduto={(p) => { setEtapa("cardapio"); setDetalhe(p); }}
+        onAbrirProduto={(produto) => { setEtapa("cardapio"); setDetalhe(produto); }}
         onAcompanharPedido={() => { setEtapa("cardapio"); setAba("conta"); }}
       />
     );
   }
 
-  const minimoFalta = modoExterno && minimoExterno > 0 ? Math.max(0, minimoExterno - totalCart) : 0;
+  const valorFaltanteMinimo = modoExterno && minimoExterno > 0 ? Math.max(0, minimoExterno - totalCarrinho) : 0;
   // Quando a forma de pagamento é exigida já no pedido:
   //  - mesa (QR) paga no caixa e não escolhe forma no app;
   //  - consumo no local (pedido externo com tipoPedido "local") paga só no
@@ -1426,19 +1426,19 @@ export default function CardapioPublico() {
   //    sentido (o pedido nem está "pago", só fica em aberto até o caixa
   //    fechar);
   //  - só o canal externo de retirada ou entrega pede a forma agora.
-  const exigePagamentoAgora = modoExterno && tipoPedido !== "local" && formasPagto.length > 0;
+  const pagamentoObrigatorioAgora = modoExterno && tipoPedido !== "local" && formasPagamento.length > 0;
   const pagtoOk =
-    !exigePagamentoAgora || (formasPagto.length > 0 && formasPagto.some((f) => f.id === formaPagto));
-  const podeEnviar = cart.length > 0 && pagtoOk && !bloqueioHorario && (!modoExterno || (
-    aceitaExterno && opcoesEntrega.length > 0 && opcoesEntrega.some((o) => o.id === tipoPedido) && minimoFalta <= 0
+    !pagamentoObrigatorioAgora || (formasPagamento.length > 0 && formasPagamento.some((f) => f.id === formaPagto));
+  const podeEnviarPedido = carrinho.length > 0 && pagtoOk && !bloqueioHorario && (!modoExterno || (
+    aceitaExterno && opcoesRecebimento.length > 0 && opcoesRecebimento.some((opcao) => opcao.id === tipoPedido) && valorFaltanteMinimo <= 0
   ));
   // Fechamento em passos: cada "Continuar" confere só o que é daquele passo
   // (as mesmas exigências do envio, que continua conferindo tudo no fim).
   function validarPasso(passo) {
     if (passo === "entrega") {
       if (!aceitaExterno) return "Esta empresa não está aceitando pedidos pelo cardápio no momento.";
-      if (opcoesEntrega.length === 0) return "Nenhuma forma de pedido (consumo, retirada ou entrega) está disponível no momento.";
-      if (!opcoesEntrega.some((o) => o.id === tipoPedido)) return "Escolha como deseja receber o pedido.";
+      if (opcoesRecebimento.length === 0) return "Nenhuma forma de pedido (consumo, retirada ou entrega) está disponível no momento.";
+      if (!opcoesRecebimento.some((opcao) => opcao.id === tipoPedido)) return "Escolha como deseja receber o pedido.";
       return pedeEnderecoAgora ? problemaDoEndereco(endereco) : null;
     }
     if (passo === "dados") {
@@ -1447,68 +1447,68 @@ export default function CardapioPublico() {
       return null;
     }
     if (passo === "mesa") {
-      if (!podeMesa) return "O QR Code por mesa está disponível nos modos Interno ou Ambos.";
+      if (!mesaHabilitada) return "O QR Code por mesa está disponível nos modos Interno ou Ambos.";
       if (!mesa || Number(mesa) <= 0) return "Informe o número da mesa.";
-      if (!mesaValida) return "Mesa não encontrada ou inativa. Verifique o QR Code.";
+      if (!mesaUtilizavel) return "Mesa não encontrada ou inativa. Verifique o QR Code.";
       if (!isValidCommand(comanda)) return "Escaneie o QR Code da mesa (comanda) para pedir.";
       if (comanda.split("-")[0] !== loja.prefixo) return `Comanda de outra empresa (${comanda.split("-")[0]}).`;
       return null;
     }
     return null;
   }
-  const enderecoCurto = (e) => [[e.xLgr, e.nro].map((v) => String(v || "").trim()).filter(Boolean).join(", "), String(e.xBairro || "").trim()].filter(Boolean).join(" — ");
-  const opcoesEntregaTela = opcoesEntrega.map((o) => ({
-    ...o,
-    label: o.id === "entrega" ? "Entrega" : o.label,
-    desc: o.id === "entrega"
-      ? ([cfgExt.tempoEntregaMin && `${String(cfgExt.tempoEntregaMin).replace("-", "–")} min`, taxaEntregaCfg > 0 && `taxa ${formatCurrency(taxaEntregaCfg)}`].filter(Boolean).join(" · ") || "Receba no endereço informado")
-      : o.id === "retirada" ? "Retire no balcão do estabelecimento"
+  const enderecoCurto = (enderecoCadastrado) => [[enderecoCadastrado.xLgr, enderecoCadastrado.nro].map((v) => String(v || "").trim()).filter(Boolean).join(", "), String(enderecoCadastrado.xBairro || "").trim()].filter(Boolean).join(" — ");
+  const opcoesEntregaTela = opcoesRecebimento.map((opcao) => ({
+    ...opcao,
+    label: opcao.id === "entrega" ? "Entrega" : opcao.label,
+    desc: opcao.id === "entrega"
+      ? ([configExterna.tempoEntregaMin && `${String(configExterna.tempoEntregaMin).replace("-", "–")} min`, taxaEntregaCfg > 0 && `taxa ${formatCurrency(taxaEntregaCfg)}`].filter(Boolean).join(" · ") || "Receba no endereço informado")
+      : opcao.id === "retirada" ? "Retire no balcão do estabelecimento"
       : "Pagamento no fechamento da conta",
   }));
   // ── Tela do cardápio ("Premium") ─────────────────────────────
   const ROTULO_TIPO = { entrega: "Entrega", retirada: "Retirada", local: "No local" };
-  const mostrarTabs = modoExterno && aceitaExterno && opcoesEntrega.length > 1;
+  const mostrarTabs = modoExterno && aceitaExterno && opcoesRecebimento.length > 1;
   const textoStatus = !modoExterno
-    ? (currentTable ? `${currentTable}${comanda ? " · " + comanda : ""}` : "Cardápio digital")
+    ? (nomeMesaAtual ? `${nomeMesaAtual}${comanda ? " · " + comanda : ""}` : "Cardápio digital")
     : abertoAgora
     ? `Aberto agora${disp.intervaloAtual?.fecha ? ` · fecha às ${disp.intervaloAtual.fecha}` : ""}`
     : disp.motivo === MOTIVO.FORA_HORARIO
     ? `Fechado no momento${disp.proximaAbertura ? ` · abre ${disp.proximaAbertura.emDias === 0 ? "hoje" : disp.proximaAbertura.diaRotulo} às ${disp.proximaAbertura.hora}` : ""}`
     : "Cardápio digital";
-  const qtdPorCategoria = Object.fromEntries(gruposNav.map((g) => [g.id, g.produtos.length]));
+  const qtdPorCategoria = Object.fromEntries(gruposNav.map((grupo) => [grupo.id, grupo.produtos.length]));
   // Ofertas sem preço fechado de combo viram cartão simples (levam à categoria).
-  const promosCartao = promosVigentes.filter((p) => !combosVigentes.some((c) => c.promo.id === p.id));
+  const promosCartao = promocoesVigentes.filter((promocao) => !combosVigentes.some((c) => c.promo.id === promocao.id));
   const mostrarOfertas = !termoBusca && (combosVigentes.length > 0 || promosCartao.length > 0);
   const margemRolagem = headerH + catBarH + 8;
-  const taxaServicoCart = carrinhoComTaxa ? valorDaTaxa(totalCart, taxaPct) : 0;
+  const taxaServicoCart = carrinhoComTaxa ? valorDaTaxa(totalCarrinho, taxaPct) : 0;
   const detalheDoItem = (i) => [
-    ...(i.selectedOptions || []).map((o) => o.nome),
-    ...(i.removedIngredients || []).map((n) => `Sem ${n}`),
-    ...(i.extraIngredients || []).map((n) => `+ ${n}`),
+    ...(i.selectedOptions || []).map((opcao) => opcao.nome),
+    ...(i.removedIngredients || []).map((ingrediente) => `Sem ${ingrediente}`),
+    ...(i.extraIngredients || []).map((ingrediente) => `+ ${ingrediente}`),
     formatCurrency(i.price),
   ].filter(Boolean).join(" · ");
   // Pedido em andamento mais recente (meusPedidos vem do mais novo para o mais antigo).
-  const pedidoRecente = meusPedidos[0] || null;
+  const pedidoRecente = pedidosDoCliente[0] || null;
   const rotuloPedido = pedidoRecente ? statusClienteLabel(pedidoRecente, modoEntregaPedido(pedidoRecente, modoExterno)) : "";
   const textoPedido = !pedidoRecente ? ""
-    : meusPedidos.length > 1 ? `${meusPedidos.length} pedidos · ${rotuloPedido}`
+    : pedidosDoCliente.length > 1 ? `${pedidosDoCliente.length} pedidos · ${rotuloPedido}`
     : `${rotuloNumeroPedido(pedidoRecente)} · ${rotuloPedido}`;
   const overlayAberto = !!(aba || detalhe || survey);
   const alturaAviso = aba ? "132px"
     : ehDesktop ? "24px"
-    : `calc(env(safe-area-inset-bottom) + ${28 + (cart.length > 0 ? 68 : 0) + (pedidoRecente ? 52 : 0)}px)`;
+    : `calc(env(safe-area-inset-bottom) + ${28 + (carrinho.length > 0 ? 68 : 0) + (pedidoRecente ? 52 : 0)}px)`;
 
   const campoBusca = (
     <label className="cx-busca">
       <CkIconBusca width={18} height={18} />
-      <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
+      <input type="search" value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
     </label>
   );
   const tabsTipo = mostrarTabs ? (
     <div role="tablist" aria-label="Tipo de pedido" className="cx-tabs">
-      {["entrega", "retirada", "local"].map((id) => opcoesEntrega.find((o) => o.id === id)).filter(Boolean).map((o) => (
-        <button key={o.id} type="button" role="tab" aria-selected={tipoPedido === o.id} onClick={() => escolherTipoPedido(o.id)}
-          className={`cx-tab ${tipoPedido === o.id ? "cx-on" : ""}`}>{ROTULO_TIPO[o.id] || o.label}</button>
+      {["entrega", "retirada", "local"].map((id) => opcoesRecebimento.find((opcao) => opcao.id === id)).filter(Boolean).map((opcao) => (
+        <button key={opcao.id} type="button" role="tab" aria-selected={tipoPedido === opcao.id} onClick={() => selecionarTipoPedido(opcao.id)}
+          className={`cx-tab ${tipoPedido === opcao.id ? "cx-on" : ""}`}>{ROTULO_TIPO[opcao.id] || opcao.label}</button>
       ))}
     </div>
   ) : null;
@@ -1522,15 +1522,15 @@ export default function CardapioPublico() {
   // Funções de mesa (QR): mesmas ações de antes, agora como ícones brancos no topo azul.
   const acoesMesa = !modoExterno && mesa ? (
     <div className="cx-topo-acoes">
-      {[["garcom", CkIconSino, "Garçom", "Chamar garçom"], ["ajuda", CkIconAjuda, "Ajuda", "Pedir ajuda"], ["limpeza", CkIconLimpeza, "Limpeza", "Solicitar limpeza"]].map(([t, Icone, rotulo, aria]) => {
-        const emAndamento = chamando === t;
+      {[["garcom", CkIconSino, "Garçom", "Chamar garçom"], ["ajuda", CkIconAjuda, "Ajuda", "Pedir ajuda"], ["limpeza", CkIconLimpeza, "Limpeza", "Solicitar limpeza"]].map(([tipoChamado, Icone, rotuloBotao, aria]) => {
+        const emAndamento = chamando === tipoChamado;
         return (
-          <button key={t} type="button" onClick={() => chamar(t, rotulo)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria} className="cx-topo-btn cx-topo-btn--mesa">
+          <button key={tipoChamado} type="button" onClick={() => chamarAtendimento(tipoChamado, rotuloBotao)} disabled={!!chamando} aria-busy={emAndamento} aria-label={aria} title={aria} className="cx-topo-btn cx-topo-btn--mesa">
             {emAndamento ? <CkIconSpinner /> : <Icone width={20} height={20} />}
           </button>
         );
       })}
-      <button type="button" onClick={abrirQr} aria-label="Ver QR Code da mesa" title="Ver QR Code" className="cx-topo-btn cx-topo-btn--mesa"><CkIconQr width={20} height={20} /></button>
+      <button type="button" onClick={abrirQrCode} aria-label="Ver QR Code da mesa" title="Ver QR Code" className="cx-topo-btn cx-topo-btn--mesa"><CkIconQr width={20} height={20} /></button>
     </div>
   ) : null;
 
@@ -1642,7 +1642,7 @@ export default function CardapioPublico() {
           <main className="cx-main">
             {/* Ofertas + combos num só carrossel */}
             {mostrarOfertas && (
-              <section ref={combosRef} aria-labelledby="cx-t-ofertas">
+              <section ref={secaoCombosRef} aria-labelledby="cx-t-ofertas">
                 <h2 id="cx-t-ofertas" className="cx-display cx-titulo-sec"><CkIconTag width={18} height={18} /> Ofertas e combos de hoje</h2>
                 <div className="cx-ofertas cx-noscroll">
                   {combosVigentes.map((c) => (
@@ -1657,18 +1657,18 @@ export default function CardapioPublico() {
                           {c.precoCombo < c.somaOriginal && <><span className="cx-preco-de">{formatCurrency(c.somaOriginal)}</span>{" "}</>}
                           <span className="cx-preco-por">{formatCurrency(c.precoCombo)}</span>
                         </p>
-                        <button type="button" className="cx-btn-add" disabled={bloqueioHorario} onClick={() => adicionarCombo(c)} aria-label={`Adicionar ${c.promo.nome}`}>Adicionar</button>
+                        <button type="button" className="cx-btn-add" disabled={bloqueioHorario} onClick={() => incluirCombo(c)} aria-label={`Adicionar ${c.promo.nome}`}>Adicionar</button>
                       </div>
                     </article>
                   ))}
-                  {promosCartao.map((p) => {
-                    const validade = validadeOferta(p);
-                    const resumo = promoResumoDesconto(p);
-                    const texto = [p.descricao, validade && `Válido: ${validade}`].filter(Boolean).join(" · ");
+                  {promosCartao.map((promocao) => {
+                    const validade = validadeOferta(promocao);
+                    const resumo = promoResumoDesconto(promocao);
+                    const texto = [promocao.descricao, validade && `Válido: ${validade}`].filter(Boolean).join(" · ");
                     return (
-                      <button key={p.id} type="button" className="cx-oferta" onClick={() => clicarOferta(p)}>
+                      <button key={promocao.id} type="button" className="cx-oferta" onClick={() => clicarOferta(promocao)}>
                         {resumo && <span className="cx-selo">{resumo}</span>}
-                        <span className="cx-oferta-nome">{p.nome}</span>
+                        <span className="cx-oferta-nome">{promocao.nome}</span>
                         {texto && <span className="cx-oferta-desc">{texto}</span>}
                       </button>
                     );
@@ -1683,20 +1683,20 @@ export default function CardapioPublico() {
                 <h2 id="cx-t-destaques" className="cx-display cx-titulo-sec">Destaques da casa</h2>
                 <div className="cx-destaques cx-noscroll">
                   {destaquesCasa.map((item) => {
-                    const promo = promoDoProduto(item);
-                    const abrir = () => abrirProduto(item, promo);
+                    const promocao = promoDoProduto(item);
+                    const abrir = () => abrirProduto(item, promocao);
                     return (
                       <article key={item.id} className="cx-destaque">
                         <div className="cx-destaque-media">
                           <button type="button" className="cx-destaque-foto" onClick={abrir} aria-label={`Ver ${item.name}`}>
                             <img src={item.imageUrl || fallbackImage} alt="" loading="lazy" decoding="async"
-                              onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
+                              onError={(evento) => { if (evento.currentTarget.src !== fallbackImage) evento.currentTarget.src = fallbackImage; }} />
                           </button>
                           <span className="cx-selo">{item.featuredLabel || "Destaque"}</span>
                           {!bloqueioHorario && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
                         </div>
                         <p className="cx-destaque-nome">{item.name}</p>
-                        <p className="cx-destaque-preco">{formatCurrency(promo ? promo.preco : item.price)}</p>
+                        <p className="cx-destaque-preco">{formatCurrency(promocao ? promocao.preco : item.price)}</p>
                       </article>
                     );
                   })}
@@ -1709,13 +1709,13 @@ export default function CardapioPublico() {
             {gruposVisiveis.length === 0 && (
               <p className="cx-vazio">{termoBusca ? `Nenhum item encontrado para “${busca.trim()}”.` : "Nenhum produto disponível."}</p>
             )}
-            {gruposVisiveis.map((g) => (
-              <section key={g.id} ref={refDaSecao(g.id)} id={`cat-${g.id}`} data-cat-id={g.id} className="cx-cat-sec" style={{ scrollMarginTop: margemRolagem }}>
+            {gruposVisiveis.map((grupo) => (
+              <section key={grupo.id} ref={refDaSecao(grupo.id)} id={`cat-${grupo.id}`} data-cat-id={grupo.id} className="cx-cat-sec" style={{ scrollMarginTop: margemRolagem }}>
                 <div className="cx-cat-cab">
-                  <h2 className="cx-display cx-cat-nome">{g.nome}</h2>
-                  <span className="cx-cat-qtd">{g.produtos.length} {g.produtos.length === 1 ? "item" : "itens"}</span>
+                  <h2 className="cx-display cx-cat-nome">{grupo.nome}</h2>
+                  <span className="cx-cat-qtd">{grupo.produtos.length} {grupo.produtos.length === 1 ? "item" : "itens"}</span>
                 </div>
-                <div className="cx-lista">{g.produtos.map(renderProduto)}</div>
+                <div className="cx-lista">{grupo.produtos.map(renderizarProduto)}</div>
               </section>
             ))}
           </main>
@@ -1726,9 +1726,9 @@ export default function CardapioPublico() {
               {pillPedido}
               <div className="cx-seu-pedido">
                 <h2 className="cx-display cx-seu-pedido-titulo">Seu pedido</h2>
-                {cart.length === 0 ? (
+                {carrinho.length === 0 ? (
                   <p className="cx-aside-vazio">Seu carrinho está vazio. Escolha um produto para começar.</p>
-                ) : cart.map((i) => (
+                ) : carrinho.map((i) => (
                   <div key={i._uid} className="cx-item">
                     <div className="cx-item-info">
                       <p className="cx-item-nome">{i.name}</p>
@@ -1741,21 +1741,21 @@ export default function CardapioPublico() {
                     </div>
                   </div>
                 ))}
-                {cart.length > 0 && (
+                {carrinho.length > 0 && (
                   <div className="cx-totais">
-                    <div><span>Subtotal</span><span>{formatCurrency(totalCart)}</span></div>
+                    <div><span>Subtotal</span><span>{formatCurrency(totalCarrinho)}</span></div>
                     {taxaServicoCart > 0 && <div><span>Taxa de serviço ({textoDoPercentual(taxaPct)}%)</span><span>{formatCurrency(taxaServicoCart)}</span></div>}
                     {taxaEntregaCart > 0 && <div><span>Taxa de entrega</span><span>{formatCurrency(taxaEntregaCart)}</span></div>}
-                    <div className="cx-total"><span>Total</span><span>{formatCurrency(totalCart + taxaServicoCart + taxaEntregaCart)}</span></div>
+                    <div className="cx-total"><span>Total</span><span>{formatCurrency(totalCarrinho + taxaServicoCart + taxaEntregaCart)}</span></div>
                   </div>
                 )}
-                {cart.length > 0 && pontosGanharCart > 0 && (
+                {carrinho.length > 0 && pontosGanharCart > 0 && (
                   <p className="cx-pontos">Você ganha {pontosGanharCart.toLocaleString("pt-BR")} pontos de fidelidade com este pedido</p>
                 )}
                 {saldoPontos > 0 && (
                   <p className="cx-pontos">Seu saldo: {saldoPontos.toLocaleString("pt-BR")} pontos{reaisEmPontosSaldo > 0 ? ` (≈ ${formatCurrency(reaisEmPontosSaldo)})` : ""}</p>
                 )}
-                <button type="button" className="cx-cta" disabled={cart.length === 0} onClick={() => setAba("checkout")}>Finalizar pedido</button>
+                <button type="button" className="cx-cta" disabled={carrinho.length === 0} onClick={() => setAba("checkout")}>Finalizar pedido</button>
               </div>
             </aside>
           )}
@@ -1764,14 +1764,14 @@ export default function CardapioPublico() {
         {/* Barra flutuante (celular e tablet) — OCULTA quando qualquer overlay
             está aberto: no iOS, um position:fixed na base flutua acima do
             teclado e reapareceria sobre a gaveta ao focar um campo. */}
-        {!ehDesktop && !overlayAberto && (pedidoRecente || cart.length > 0) && (
+        {!ehDesktop && !overlayAberto && (pedidoRecente || carrinho.length > 0) && (
           <div className="cx-barra">
             {pillPedido}
-            {cart.length > 0 && (
-              <button type="button" className="cx-carrinho" onClick={() => setAba("carrinho")} aria-label={`Ver carrinho — ${qtdCart} ${qtdCart === 1 ? "item" : "itens"}, ${formatCurrency(totalCart)}`}>
-                <span className="cx-carrinho-ico"><CkIconCarrinho width={24} height={24} /><span className="cx-carrinho-qtd">{qtdCart}</span></span>
-                <span className="cx-carrinho-txt">Ver carrinho<span className="cx-carrinho-itens"> · {qtdCart} {qtdCart === 1 ? "item" : "itens"}</span></span>
-                <span className="cx-carrinho-total">{formatCurrency(totalCart)}</span>
+            {carrinho.length > 0 && (
+              <button type="button" className="cx-carrinho" onClick={() => setAba("carrinho")} aria-label={`Ver carrinho — ${quantidadeCarrinho} ${quantidadeCarrinho === 1 ? "item" : "itens"}, ${formatCurrency(totalCarrinho)}`}>
+                <span className="cx-carrinho-ico"><CkIconCarrinho width={24} height={24} /><span className="cx-carrinho-qtd">{quantidadeCarrinho}</span></span>
+                <span className="cx-carrinho-txt">Ver carrinho<span className="cx-carrinho-itens"> · {quantidadeCarrinho} {quantidadeCarrinho === 1 ? "item" : "itens"}</span></span>
+                <span className="cx-carrinho-total">{formatCurrency(totalCarrinho)}</span>
               </button>
             )}
           </div>
@@ -1786,10 +1786,10 @@ export default function CardapioPublico() {
       )}
 
       {/* Pesquisa de Satisfação (na finalização do pedido) */}
-      {survey && <SatisfactionSurvey loja={loja.nome} onEnviar={finalizarComPesquisa} onPular={finalizarSemPesquisa} />}
+      {survey && <SatisfactionSurvey loja={loja.nome} onEnviar={encerrarComPesquisa} onPular={encerrarSemPesquisa} />}
 
       {/* Modal de produto (reutilizado) */}
-      {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={addConfigurado} />}
+      {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={adicionarItemConfigurado} />}
 
       {/* Confirmações do carrinho: remover item, desfazer combo e limpar tudo */}
       {itemRemover && (
@@ -1800,7 +1800,7 @@ export default function CardapioPublico() {
           rotuloConfirmar="Remover"
           onCancelar={() => setItemRemover(null)}
           onConfirmar={() => {
-            removerItem(itemRemover._uid);
+            removerItemDoCarrinho(itemRemover._uid);
             setItemRemover(null);
           }}
         >
@@ -1809,14 +1809,14 @@ export default function CardapioPublico() {
       )}
       {comboRemover && (
         <CxDialogo titulo="Sair do combo?" perigo rotuloCancelar="Manter combo" rotuloConfirmar="Remover"
-          onCancelar={() => setComboRemover(null)} onConfirmar={() => desfazerCombo(comboRemover)}>
+          onCancelar={() => setComboRemover(null)} onConfirmar={() => desmontarCombo(comboRemover)}>
           Ao remover <b>{comboRemover.name}</b>, o combo <b>{comboRemover.comboNome}</b> será desfeito. Os demais itens <b>voltam ao preço normal</b>.
         </CxDialogo>
       )}
       {confirmarLimpar && (
         <CxDialogo titulo="Limpar o carrinho?" perigo rotuloCancelar="Manter itens" rotuloConfirmar="Limpar tudo"
-          onCancelar={() => setConfirmarLimpar(false)} onConfirmar={limparCarrinho}>
-          Todos os {qtdCart} {qtdCart === 1 ? "item" : "itens"} do seu pedido serão removidos.
+          onCancelar={() => setConfirmarLimpar(false)} onConfirmar={esvaziarCarrinho}>
+          Todos os {quantidadeCarrinho} {quantidadeCarrinho === 1 ? "item" : "itens"} do seu pedido serão removidos.
         </CxDialogo>
       )}
 
@@ -1836,8 +1836,8 @@ export default function CardapioPublico() {
       {/* Modal "Ver QR" — QR do link deste cardápio */}
       {qrModal && (
         <div className="cx cx-dlg-fundo" onClick={() => setQrModal(null)}>
-          <div className="cx-dlg cx-dlg--qr" role="dialog" aria-modal="true" aria-label="QR Code do cardápio" onClick={(e) => e.stopPropagation()}>
-            <h2 className="cx-display cx-h2">{rotuloMesa(currentTable) || loja.nome}</h2>
+          <div className="cx-dlg cx-dlg--qr" role="dialog" aria-modal="true" aria-label="QR Code do cardápio" onClick={(evento) => evento.stopPropagation()}>
+            <h2 className="cx-display cx-h2">{rotuloMesa(nomeMesaAtual) || loja.nome}</h2>
             <img src={qrModal} alt="QR Code do cardápio" />
             <p className="cx-dlg-txt">Aponte a câmera para abrir este cardápio.</p>
             <button type="button" className="cx-sec" onClick={() => setQrModal(null)}>Fechar</button>
@@ -1848,14 +1848,14 @@ export default function CardapioPublico() {
       {/* Carrinho (visual Premium) */}
       {aba === "carrinho" && (
         <CardapioCarrinho
-          loja={loja} cart={cart} onVoltar={() => setAba(null)} onAlterarQtd={alterarQtd}
+          loja={loja} cart={carrinho} onVoltar={() => setAba(null)} onAlterarQtd={alterarQtd}
           onLimpar={() => setConfirmarLimpar(true)} onContinuar={() => setAba("checkout")}
-          subtotal={totalCart} economia={economiaCart}
+          subtotal={totalCarrinho} economia={economiaCarrinho}
           taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
-          notaTaxaServico={modoExterno && taxaServicoCart > 0 && opcoesEntrega.length > 1 ? "A taxa de serviço vale só para consumo no local. Em retirada ou entrega ela não é cobrada." : ""}
+          notaTaxaServico={modoExterno && taxaServicoCart > 0 && opcoesRecebimento.length > 1 ? "A taxa de serviço vale só para consumo no local. Em retirada ou entrega ela não é cobrada." : ""}
           taxaEntrega={taxaEntregaCart}
-          total={totalCart + taxaServicoCart + taxaEntregaCart} pontos={pontosGanharCart}
-          minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
+          total={totalCarrinho + taxaServicoCart + taxaEntregaCart} pontos={pontosGanharCart}
+          minimo={modoExterno ? minimoExterno : 0} minimoFalta={valorFaltanteMinimo} bloqueado={bloqueioHorario}
           sugestoes={sugestoesCarrinho} onAdicionarSugestao={adicionarSugestao}
         />
       )}
@@ -1863,31 +1863,31 @@ export default function CardapioPublico() {
       {/* Fechamento do pedido em passos (visual Premium) */}
       {aba === "checkout" && (
         <CardapioCheckout
-          loja={loja} modoExterno={modoExterno} validarPasso={validarPasso} onErro={(m) => setMsg({ t: "error", m })}
-          onSair={() => setAba(cart.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
-          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={escolherTipoPedido}
+          loja={loja} modoExterno={modoExterno} validarPasso={validarPasso} onErro={(mensagem) => setMsg({ t: "error", m: mensagem })}
+          onSair={() => setAba(carrinho.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
+          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={selecionarTipoPedido}
           pedeEndereco={pedeEnderecoAgora} endereco={endereco} onEndereco={setEndereco} enderecoResumo={enderecoCurto(endereco)}
           salvarEndereco={salvarEndereco} onSalvarEndereco={(v) => { setSalvarEndereco(v); if (!v) apagarEnderecoSalvo(loja.id); }}
           mesaConfirmada={!!mesaURL} mesa={mesa} onMesa={(v) => setMesa(v.replace(/\D/g, "").slice(0, 2))}
           comandaFixa={!!comURL} comanda={comanda} onComanda={(v) => setComanda(v.toUpperCase())}
           telefone={mascararTelefone(telefone)} onTelefone={(v) => setTelefone(v.replace(/\D/g, "").slice(0, 11))}
           cliente={cliente} onCliente={(v) => setCliente(capitalizarNome(v))}
-          observacao={observacaoPedido} onObservacao={setObservacaoPedido}
+          observacao={textoObservacao} onObservacao={setTextoObservacao}
           saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo} pontosGanhar={fidRegraPub ? pontosGanharCart : 0}
-          formasPagto={formasPagto} formaPagto={formaPagto} onFormaPagto={escolherFormaPagto} exigePagamento={exigePagamentoAgora} momentoPagto={momentoPagto}
+          formasPagto={formasPagamento} formaPagto={formaPagto} onFormaPagto={selecionarFormaPagamento} exigePagamento={pagamentoObrigatorioAgora} momentoPagto={momentoPagto}
           trocoResposta={trocoResposta} onTrocoResposta={(id) => { setTrocoResposta(id); if (id === "nao") setTrocoValor(""); }}
           trocoValor={trocoValor} onTrocoValor={(v) => setTrocoValor(v.replace(/[^\d.,]/g, ""))} trocoParaNum={parseMoedaBR(trocoValor)}
-          cart={cart} subtotal={totalCart} economia={economiaCart}
+          cart={carrinho} subtotal={totalCarrinho} economia={economiaCarrinho}
           taxaServico={taxaServicoCart} rotuloTaxaServico={`Taxa de serviço (${textoDoPercentual(taxaPct)}%)`}
-          taxaEntrega={taxaEntregaCart} total={totalCart + taxaServicoCart + taxaEntregaCart}
-          minimo={modoExterno ? minimoExterno : 0} minimoFalta={minimoFalta} bloqueado={bloqueioHorario}
-          podeEnviar={podeEnviar} enviando={enviando} onEnviar={enviar} viaWhatsapp={usarPedidoWhatsapp}
+          taxaEntrega={taxaEntregaCart} total={totalCarrinho + taxaServicoCart + taxaEntregaCart}
+          minimo={modoExterno ? minimoExterno : 0} minimoFalta={valorFaltanteMinimo} bloqueado={bloqueioHorario}
+          podeEnviar={podeEnviarPedido} enviando={enviando} onEnviar={enviarPedido} viaWhatsapp={usarPedidoWhatsapp}
         />
       )}
 
       {/* Pedido confirmado */}
       {aba === "confirmado" && pedidoConfirmado && (
-        <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, numero: (() => { const o = orders.find((x) => x.id === pedidoConfirmado.id); return o ? numeroPedidoDigitos(o) : pedidoConfirmado.numero; })(), hora: orders.find((o) => o.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
+        <CardapioPedidoConfirmado pedido={{ ...pedidoConfirmado, numero: (() => { const pedidoEncontrado = orders.find((x) => x.id === pedidoConfirmado.id); return pedidoEncontrado ? numeroPedidoDigitos(pedidoEncontrado) : pedidoConfirmado.numero; })(), hora: orders.find((pedido) => pedido.id === pedidoConfirmado.id)?.createdAt || "" }} onAcompanhar={() => setAba("conta")} onVoltar={() => setAba(null)} />
       )}
 
       {/* Confirmação do cancelamento pelo cliente */}
@@ -1901,16 +1901,16 @@ export default function CardapioPublico() {
       {/* Meus pedidos, acompanhamento e conta */}
       {aba === "conta" && (
         <CardapioMeusPedidos
-          loja={loja} meusPedidos={meusPedidos} anteriores={pedidosAnteriores} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
+          loja={loja} meusPedidos={pedidosDoCliente} anteriores={pedidosAnteriores} pedidosOffline={pedidosOffline} onFechar={() => setAba(null)}
           urlFalarComLoja={urlFalarComLoja} onPedirDeNovo={pedirDeNovo}
           podeCancelar={podeCancelarPedido} onCancelarPedido={setPedidoCancelar}
-          modoExterno={modoExterno} currentTable={currentTable} comanda={comanda}
-          statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={contaAbertaEm} totalMesa={totalMesa} pagamentoPosteriorConta={pagamentoPosteriorConta}
-          fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteIdentificado} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}
-          setoresDoPedido={setoresDoPedido} modoEntregaPedido={modoEntregaPedido} statusClienteLabel={statusClienteLabel} pedidoEmRota={pedidoEmRota}
+          modoExterno={modoExterno} currentTable={nomeMesaAtual} comanda={comanda}
+          statusGeralConta={statusGeralConta} tomStatusGeral={tomStatusGeral} contaAbertaEm={dataAberturaConta} totalMesa={totalMesa} pagamentoPosteriorConta={contaPagaDepois}
+          fidRegraPub={fidRegraPub} pontosGanharConta={pontosGanharConta} clienteIdentificado={clienteComTelefone} saldoPontos={saldoPontos} saldoReais={reaisEmPontosSaldo}
+          setoresDoPedido={setoresPresentesNoPedido} modoEntregaPedido={modoEntregaPedido} statusClienteLabel={statusClienteLabel} pedidoEmRota={pedidoEmRota}
           resumoMesa={resumoMesa} taxaPct={taxaPct} subtotal={subtotal}
           contaSolicitada={contaSolicitada} contaPaga={contaPaga} podeFechar={podeFechar}
-          usarPontos={usarPontos} onUsarPontosChange={setUsarPontos} solicitando={solicitando} onSolicitarFechamento={() => setConfirmarFechamento(true)}
+          usarPontos={usarPontos} onUsarPontosChange={setUsarPontos} solicitando={enviandoSolicitacao} onSolicitarFechamento={() => setConfirmarFechamento(true)}
         />
       )}
     </div>

@@ -47,7 +47,7 @@ function Campo({ id, label, erro, tocado, children }) {
 // hex pra aplicar a opacidade (o ring saía sem cor nenhuma). Outline direto,
 // mesmo padrão já usado em PwaExperienceDialog.jsx, evita o problema.
 const INPUT_CLS = "min-h-[44px] w-full rounded-xl border border-[#012E46]/15 bg-white px-3.5 text-sm text-[#012E46] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] focus-visible:border-[var(--pp-primary-hover)]";
-const INPUT_ERR_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-danger)] focus-visible:outline-[var(--pp-danger)]";
+const INPUT_ERRO_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-danger)] focus-visible:outline-[var(--pp-danger)]";
 
 function BotaoEnviar({ enviando }) {
   return (
@@ -156,28 +156,28 @@ export function LeadForm({ aberto, onFechar }) {
                   <input id="lead-nome" type="text" autoComplete="name" value={campos.nome}
                     onChange={(e) => set("nome", e.target.value)} onBlur={() => marcarTocado("nome")}
                     placeholder={LEAD_FORM.campos.nome.placeholder}
-                    className={`${INPUT_CLS} ${tocados.nome && erros.nome ? INPUT_ERR_CLS : ""}`} />
+                    className={`${INPUT_CLS} ${tocados.nome && erros.nome ? INPUT_ERRO_CLS : ""}`} />
                 </Campo>
 
                 <Campo id="lead-estabelecimento" label={LEAD_FORM.campos.estabelecimento.label} erro={erros.estabelecimento} tocado={tocados.estabelecimento}>
                   <input id="lead-estabelecimento" type="text" autoComplete="organization" value={campos.estabelecimento}
                     onChange={(e) => set("estabelecimento", e.target.value)} onBlur={() => marcarTocado("estabelecimento")}
                     placeholder={LEAD_FORM.campos.estabelecimento.placeholder}
-                    className={`${INPUT_CLS} ${tocados.estabelecimento && erros.estabelecimento ? INPUT_ERR_CLS : ""}`} />
+                    className={`${INPUT_CLS} ${tocados.estabelecimento && erros.estabelecimento ? INPUT_ERRO_CLS : ""}`} />
                 </Campo>
 
                 <Campo id="lead-whatsapp" label={LEAD_FORM.campos.whatsapp.label} erro={erros.whatsapp} tocado={tocados.whatsapp}>
                   <input id="lead-whatsapp" type="tel" inputMode="numeric" autoComplete="tel" value={mascararWhatsapp(campos.whatsapp)}
                     onChange={(e) => set("whatsapp", e.target.value)} onBlur={() => marcarTocado("whatsapp")}
                     placeholder={LEAD_FORM.campos.whatsapp.placeholder}
-                    className={`${INPUT_CLS} ${tocados.whatsapp && erros.whatsapp ? INPUT_ERR_CLS : ""}`} />
+                    className={`${INPUT_CLS} ${tocados.whatsapp && erros.whatsapp ? INPUT_ERRO_CLS : ""}`} />
                 </Campo>
 
                 <Campo id="lead-email" label={LEAD_FORM.campos.email.label} erro={erros.email} tocado={tocados.email}>
                   <input id="lead-email" type="email" autoComplete="email" value={campos.email}
                     onChange={(e) => set("email", e.target.value)} onBlur={() => marcarTocado("email")}
                     placeholder={LEAD_FORM.campos.email.placeholder}
-                    className={`${INPUT_CLS} ${tocados.email && erros.email ? INPUT_ERR_CLS : ""}`} />
+                    className={`${INPUT_CLS} ${tocados.email && erros.email ? INPUT_ERRO_CLS : ""}`} />
                 </Campo>
 
                 <Campo id="lead-mesas" label={LEAD_FORM.campos.mesas.label}>

@@ -67,7 +67,7 @@ function header(req, nome) {
 
 // IP do cliente, na ordem: x-forwarded-for, x-real-ip, x-vercel-forwarded-for e, por
 // fim, o endereço do próprio socket.
-function ipFromReq(req) {
+function obterIpDaRequisicao(req) {
   const encaminhado = req.headers["x-forwarded-for"];
   if (typeof encaminhado === "string" && encaminhado.trim()) return primeiroDaLista(encaminhado);
   if (Array.isArray(encaminhado) && encaminhado[0]) return primeiroDaLista(encaminhado[0]);
@@ -156,7 +156,7 @@ async function geoFromIp(ip) {
 
 async function handleSessionMeta(req, res) {
   const edge = geoFromEdgeHeaders(req);
-  const ip = ipFromReq(req);
+  const ip = obterIpDaRequisicao(req);
   const consultado = !edge.city && !edge.region ? await geoFromIp(ip) : {};
   const region = edge.region || consultado.region || null;
   const city = edge.city || consultado.city || null;
@@ -212,7 +212,7 @@ async function handleAccessEvent(req, res) {
   if (eventType === "") return responder(res, 400, { error: "event_type_required" });
   if (!EVENTOS_PERMITIDOS.has(eventType)) return responder(res, 403, { error: "event_not_allowed" });
 
-  const evento = montarEvento(body, eventType, ipFromReq(req));
+  const evento = montarEvento(body, eventType, obterIpDaRequisicao(req));
   const { ok, error } = await restInsert("tab_access_events", evento);
   // Tabela pode ainda não existir no ambiente — não quebra o login
   return ok
@@ -224,7 +224,7 @@ async function handleAccessEvent(req, res) {
 
 // Chave privada do QZ em PEM, ou "" se a variável não parece uma chave. Se vier com
 // "\n" escapado (CLI ou valor de linha única na Vercel), as quebras reais são refeitas.
-function qzPrivateKeyPem() {
+function chavePrivadaQzPem() {
   const bruto = process.env.QZ_PRIVATE_KEY_PEM || "";
   return bruto.includes("-----BEGIN") ? bruto.replace(/\\n/g, "\n") : "";
 }
@@ -259,7 +259,7 @@ async function usuarioAtivo(req) {
 
 const SHA256_HEXADECIMAL = /^[0-9a-f]{64}$/i;
 
-async function handleQzSign(req, res) {
+async function assinarRequisicaoQz(req, res) {
   const logado = await usuarioAtivo(req).catch(() => false);
   if (!logado) return responder(res, 401, { error: "login_required" });
 
@@ -269,11 +269,11 @@ async function handleQzSign(req, res) {
   // O QZ Tray sempre manda o SHA-256 do pedido em hexadecimal; nada além disso é assinado.
   if (!SHA256_HEXADECIMAL.test(toSign)) return responder(res, 400, { error: "to_sign_invalid" });
 
-  const pem = qzPrivateKeyPem();
-  if (pem === "") return responder(res, 503, { error: "qz_private_key_not_configured" });
+  const conteudoPem = chavePrivadaQzPem();
+  if (conteudoPem === "") return responder(res, 503, { error: "qz_private_key_not_configured" });
 
   try {
-    const chavePrivada = forge.pki.privateKeyFromPem(pem);
+    const chavePrivada = forge.pki.privateKeyFromPem(conteudoPem);
     const resumo = forge.md.sha512.create();
     resumo.update(toSign, "utf8");
     const signature = forge.util.encode64(chavePrivada.sign(resumo));
@@ -290,5 +290,5 @@ export default async function handler(req, res) {
   if (req.method === "GET") return handleSessionMeta(req, res);
   if (req.method !== "POST") return responder(res, 405, { error: "method_not_allowed" });
   const assinatura = req.query?.scope === "qz-sign";
-  return assinatura ? handleQzSign(req, res) : handleAccessEvent(req, res);
+  return assinatura ? assinarRequisicaoQz(req, res) : handleAccessEvent(req, res);
 }

@@ -52,36 +52,36 @@ function detalheCurto(mensagem) {
 
 /** Busca a nota e confere permissão, contingência e situação. Devolve { doc, dados } ou { erro }. */
 async function carregarNota(body, deps) {
-  const doc = await deps.documento(String(body.documentoId || ""));
+  const documentoFiscal = await deps.documento(String(body.documentoId || ""));
   const recusar = (code, extras) => ({ erro: falha(code, extras) });
-  if (!doc) return recusar("NAO_ENCONTRADO");
-  const autorizado = await deps.podeConfigurar(doc.loja_id);
+  if (!documentoFiscal) return recusar("NAO_ENCONTRADO");
+  const autorizado = await deps.podeConfigurar(documentoFiscal.loja_id);
   if (!autorizado) return recusar("FORBIDDEN");
-  if (doc.contingencia_documento_id) return recusar("EM_CONTINGENCIA");
-  const editavel = podeManutencao({ status: doc.status, tpEmis: doc.tp_emis });
-  if (!editavel) return recusar("STATUS_NAO_PERMITE", { status: doc.status });
+  if (documentoFiscal.contingencia_documento_id) return recusar("EM_CONTINGENCIA");
+  const editavel = podeManutencao({ status: documentoFiscal.status, tpEmis: documentoFiscal.tp_emis });
+  if (!editavel) return recusar("STATUS_NAO_PERMITE", { status: documentoFiscal.status });
 
   // permissivo: nota ainda sem dados montados e barrada por pendência de cadastro (ex.: CSOSN vazio) precisa abrir para ser corrigida aqui.
   const agora = deps.agora ? deps.agora() : new Date();
-  const preparo = await dadosDaNota(doc, deps, agora, { permissivo: true });
+  const preparo = await dadosDaNota(documentoFiscal, deps, agora, { permissivo: true });
   if (preparo.code) return { erro: falha(preparo.code, preparo.detalhe ? { detalhe: preparo.detalhe } : {}) };
-  return { doc, dados: preparo.dados };
+  return { doc: documentoFiscal, dados: preparo.dados };
 }
 
 // ─── Abrir ───────────────────────────────────────────────────
 
-function respostaDeAbertura(doc, dados) {
-  const { id, serie, numero, ambiente, status } = doc;
+function respostaDeAbertura(documentoFiscal, dados) {
+  const { id, serie, numero, ambiente, status } = documentoFiscal;
   const documento = {
     id,
-    modelo: Number(doc.modelo),
+    modelo: Number(documentoFiscal.modelo),
     serie,
     numero,
     ambiente,
     status,
     chave: dados.chave,
-    cStat: doc.cstat ?? null,
-    xMotivo: doc.xmotivo ?? null,
+    cStat: documentoFiscal.cstat ?? null,
+    xMotivo: documentoFiscal.xmotivo ?? null,
   };
   return { ok: true, dados, celulas: celulasDaNota(dados), documento };
 }
@@ -90,17 +90,17 @@ function respostaDeAbertura(doc, dados) {
 
 // O XML com as alterações tem de nascer válido: monta, assina (se houver certificado) e confere no XSD oficial ANTES de gravar.
 // @returns {object|null} resposta de falha, ou null se está tudo certo
-async function conferirXmlAntesDeGravar(doc, novosDados, deps) {
+async function conferirXmlAntesDeGravar(documentoFiscal, novosDados, deps) {
   try {
     montarXmlNFe(novosDados);
   } catch (erro) {
     return falha("XML_INVALIDO", { detalhe: detalheCurto(erro?.message) });
   }
   try {
-    const uf = await deps.ufDaLoja(doc.loja_id);
-    const credencial = await credencialDoCofre(deps, doc.loja_id);
+    const uf = await deps.ufDaLoja(documentoFiscal.loja_id);
+    const credencial = await credencialDoCofre(deps, documentoFiscal.loja_id);
     if (!credencial.erro) {
-      const nfeAssinada = montarAssinadaNormal({ dados: novosDados, modelo: doc.modelo, ambiente: doc.ambiente, uf, cred: credencial });
+      const nfeAssinada = montarAssinadaNormal({ dados: novosDados, modelo: documentoFiscal.modelo, ambiente: documentoFiscal.ambiente, uf, cred: credencial });
       const resultado = await validarMensagemXsd(montarEnviNFeSincrono({ idLote: "1", nfeAssinada }), "enviNFe");
       if (!resultado.valido) return falha("XML_INVALIDO", { detalhe: detalheCurto(`Fora do leiaute oficial: ${resultado.erros?.[0]}`) });
     }
@@ -110,27 +110,27 @@ async function conferirXmlAntesDeGravar(doc, novosDados, deps) {
   return null;
 }
 
-async function salvarCorrecoes({ body, doc, dados, deps, emitir }) {
-  const motivo = String(body.motivo || "").trim();
-  if (motivo.length < TAMANHO_MINIMO_MOTIVO) return falha("MOTIVO_OBRIGATORIO");
+async function salvarCorrecoes({ body, doc: documentoFiscal, dados, deps, emitir }) {
+  const motivoCorrecao = String(body.motivo || "").trim();
+  if (motivoCorrecao.length < TAMANHO_MINIMO_MOTIVO) return falha("MOTIVO_OBRIGATORIO");
 
   const { dados: novosDados, aplicadas, erros } = aplicarAlteracoes(dados, body.alteracoes);
   if (erros.length > 0) return falha("ALTERACAO_INVALIDA", { erros });
   if (aplicadas.length === 0) return falha("SEM_ALTERACAO");
 
-  const falhaDoXml = await conferirXmlAntesDeGravar(doc, novosDados, deps);
+  const falhaDoXml = await conferirXmlAntesDeGravar(documentoFiscal, novosDados, deps);
   if (falhaDoXml) return falhaDoXml;
 
-  const usuario = await deps.usuarioAtual().catch(() => null);
-  const semIdentidade = !usuario || (!usuario.id && !usuario.email);
+  const usuarioLogado = await deps.usuarioAtual().catch(() => null);
+  const semIdentidade = !usuarioLogado || (!usuarioLogado.id && !usuarioLogado.email);
   if (semIdentidade) return falha("SEM_USUARIO");
 
   const registroDasAlteracoes = aplicadas.map(({ rotulo, caminho, de, para }) => ({ campo: rotulo, caminho, de, para }));
   const gravacao = await deps.salvarManutencao({
-    documentoId: doc.id,
+    documentoId: documentoFiscal.id,
     dados: novosDados,
-    usuario,
-    motivo,
+    usuario: usuarioLogado,
+    motivo: motivoCorrecao,
     alteracoes: registroDasAlteracoes,
   });
   if (!gravacao?.ok) return falha(MENSAGENS[gravacao?.code] ? gravacao.code : "DADOS_DIVERGENTES", gravacao?.status ? { status: gravacao.status } : {});
@@ -139,11 +139,11 @@ async function salvarCorrecoes({ body, doc, dados, deps, emitir }) {
     ok: true,
     salva: true,
     aplicadas,
-    usuario: { nome: usuario.nome || usuario.email, email: usuario.email || null },
+    usuario: { nome: usuarioLogado.nome || usuarioLogado.email, email: usuarioLogado.email || null },
     em: gravacao.em || null,
   };
   const retransmitir = body.transmitir === true && typeof emitir === "function";
-  if (retransmitir) resposta.emissao = await emitir({ acao: "emitir", documentoId: doc.id });
+  if (retransmitir) resposta.emissao = await emitir({ acao: "emitir", documentoId: documentoFiscal.id });
   return resposta;
 }
 
@@ -154,10 +154,10 @@ async function salvarCorrecoes({ body, doc, dados, deps, emitir }) {
  */
 export async function processarManutencao(body = {}, deps, emitir) {
   const acao = String(body.acao || "");
-  const { erro, doc, dados } = await carregarNota(body, deps);
+  const { erro, doc: documentoFiscal, dados } = await carregarNota(body, deps);
   if (erro) return erro;
 
   return acao === "manutencao_abrir"
-    ? respostaDeAbertura(doc, dados)
-    : salvarCorrecoes({ body, doc, dados, deps, emitir });
+    ? respostaDeAbertura(documentoFiscal, dados)
+    : salvarCorrecoes({ body, doc: documentoFiscal, dados, deps, emitir });
 }

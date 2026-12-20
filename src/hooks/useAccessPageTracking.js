@@ -14,19 +14,19 @@ const ESPERA_SESSAO_MS = 900;
 // @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
 export function useAccessPageTracking(currentUser, tela = {}) {
   const permanencia = useRef({ id: null, chave: "" });
-  const info = tela || {};
+  const dadosDaTela = tela || {};
 
   useEffect(() => {
-    if (!currentUser?.id || !info.screenKey) return undefined;
+    if (!currentUser?.id || !dadosDaTela.screenKey) return undefined;
 
     let cancelado = false;
     const estado = permanencia.current;
-    const chave = `${info.screenKey}::${info.contextKey ?? "geral"}`;
+    const chave = `${dadosDaTela.screenKey}::${dadosDaTela.contextKey ?? "geral"}`;
 
     const registrar = () => iniciarPageStay({
-      route: info.route,
-      screenKey: info.screenKey,
-      screenLabel: info.screenLabel,
+      route: dadosDaTela.route,
+      screenKey: dadosDaTela.screenKey,
+      screenLabel: dadosDaTela.screenLabel,
     });
 
     // Fecha a permanência aberta sem esperar a resposta (aba oculta ou saída da tela).
@@ -37,7 +37,7 @@ export function useAccessPageTracking(currentUser, tela = {}) {
       encerrarPageStay(id).catch(() => {});
     }
 
-    async function abrir() {
+    async function abrirPermanencia() {
       // Mesma tela já aberta (ex.: re-render): nada a fazer.
       if (estado.chave === chave && estado.id) return;
       if (estado.id) {
@@ -56,16 +56,16 @@ export function useAccessPageTracking(currentUser, tela = {}) {
 
     const aoMudarVisibilidade = () => {
       if (document.visibilityState === "hidden" && estado.id) fecharEmSegundoPlano();
-      else if (document.visibilityState === "visible" && !estado.id && !cancelado) abrir();
+      else if (document.visibilityState === "visible" && !estado.id && !cancelado) abrirPermanencia();
     };
     // Troca de empresa: o banco já fechou a permanência anterior, então só recomeça.
     const aoTrocarEmpresa = () => {
       estado.id = null;
       estado.chave = "";
-      if (!cancelado) abrir();
+      if (!cancelado) abrirPermanencia();
     };
 
-    abrir();
+    abrirPermanencia();
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     window.addEventListener("pp:access-context-changed", aoTrocarEmpresa);
 
@@ -75,5 +75,5 @@ export function useAccessPageTracking(currentUser, tela = {}) {
       window.removeEventListener("pp:access-context-changed", aoTrocarEmpresa);
       fecharEmSegundoPlano();
     };
-  }, [currentUser?.id, info.screenKey, info.screenLabel, info.route, info.contextKey]);
+  }, [currentUser?.id, dadosDaTela.screenKey, dadosDaTela.screenLabel, dadosDaTela.route, dadosDaTela.contextKey]);
 }

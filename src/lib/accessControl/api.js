@@ -141,7 +141,7 @@ function removedorDeCanal(canal) {
 }
 
 /** Pede à API o IP e a cidade do cliente; qualquer falha resulta em objeto vazio. */
-async function buscarMetaIp() {
+async function consultarMetadadosDoIp() {
   try {
     const resposta = await fetch("/api/access-event", { method: "GET", cache: "no-store" });
     return resposta.ok ? await resposta.json() : {};
@@ -369,7 +369,7 @@ export async function iniciarSessaoAcesso(opcoes = {}) {
 
   const token = obterSessionToken();
   const aparelho = coletarInfoDispositivo();
-  const parametros = parametrosSessaoLegada(token, aparelho, await buscarMetaIp(), loginMethod);
+  const parametros = parametrosSessaoLegada(token, aparelho, await consultarMetadadosDoIp(), loginMethod);
   const { data, error } = await rpcBruto("app_sessao_iniciar", parametros);
   if (!error) return data;
   const aparelhoBarrado = /device_blocked/i.test(error.message || "");

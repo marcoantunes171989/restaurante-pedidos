@@ -23,13 +23,13 @@ import { BlocoDeAjuda, textoCorrido } from "./PdvAjudaBlocos.jsx";
 
 /** Estado da central: tópico aberto, texto da busca e a lista que sobra depois do filtro. */
 function useNavegacaoDaAjuda(contexto) {
-  const secoes = useMemo(() => secoesDocumentacao(contexto), [contexto]);
-  const [idAberto, setIdAberto] = useState(secoes[0]?.id);
-  const [busca, setBusca] = useState("");
+  const topicosDaAjuda = useMemo(() => secoesDocumentacao(contexto), [contexto]);
+  const [idAberto, setIdAberto] = useState(topicosDaAjuda[0]?.id);
+  const [textoBusca, setTextoBusca] = useState("");
   const topoRef = useRef(null);
 
-  const palavra = busca.trim().toLowerCase();
-  const visiveis = palavra ? secoes.filter((secao) => textoDaSecao(secao).includes(palavra)) : secoes;
+  const palavra = textoBusca.trim().toLowerCase();
+  const visiveis = palavra ? topicosDaAjuda.filter((secao) => textoDaSecao(secao).includes(palavra)) : topicosDaAjuda;
   // Quando a busca esconde o tópico aberto, vale o primeiro que restou.
   const atual = visiveis.find((secao) => secao.id === idAberto) || visiveis[0];
 
@@ -37,7 +37,7 @@ function useNavegacaoDaAjuda(contexto) {
     setIdAberto(id);
     topoRef.current?.scrollIntoView?.({ block: "start" });
   };
-  return { secoes, busca, setBusca, topoRef, visiveis, atual, abrirTopico };
+  return { secoes: topicosDaAjuda, busca: textoBusca, setBusca: setTextoBusca, topoRef, visiveis, atual, abrirTopico };
 }
 
 export default function PdvAjuda({ contexto = {}, onFechar }) {

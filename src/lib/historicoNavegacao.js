@@ -86,8 +86,8 @@ export const ehRotaRaiz = (pathname) => pathname === "/" || pathname === "";
 export const ehRotaProtegida = (pathname) => /^\/(admin|app|operacional)(\/|$)/.test(pathname || "");
 
 /** Separa "caminho?busca" em { pathname, search }, mantendo o "?" na busca. */
-export function parseRota(rota) {
-  const texto = String(rota || "");
+export function parseRota(rotaInformada) {
+  const texto = String(rotaInformada || "");
   const corte = texto.indexOf("?");
   const caminho = corte === -1 ? texto : texto.slice(0, corte);
   return { pathname: caminho || "/", search: corte === -1 ? "" : texto.slice(corte) };
@@ -205,9 +205,9 @@ function lerEnderecoRelativo(texto) {
 // aponte para uma tela autenticada conhecida; endereço absoluto, "//host",
 // javascript:, data:, telas públicas e caminhos desconhecidos caem fora. Da
 // busca sobram somente destacar e setorId, e só no formato esperado.
-export function validarRotaNavegacaoInterna(rota) {
-  if (typeof rota !== "string") return null;
-  const texto = rota.trim();
+export function validarRotaNavegacaoInterna(rotaInformada) {
+  if (typeof rotaInformada !== "string") return null;
+  const texto = rotaInformada.trim();
   // Uma barra inicial única já barra protocolo explícito e "//host".
   if (!texto.startsWith("/") || texto.startsWith("//")) return null;
   if (/[\s\\#]/.test(texto)) return null;
@@ -321,10 +321,10 @@ export function decidirPopstate(entrada = {}) {
 }
 
 /** Grava a decisão na History API; sem API, sem decisão ou sem caminho, não faz nada. */
-export function aplicarEscritaHistorico(historyApi, decisao, state = ESTADO_HISTORICO) {
-  if (!historyApi || !decisao || !decisao.path) return;
-  if (decisao.metodo === "replace") historyApi.replaceState(state, "", decisao.path);
-  else if (decisao.metodo === "push") historyApi.pushState(state, "", decisao.path);
+export function aplicarEscritaHistorico(historyApi, veredito, state = ESTADO_HISTORICO) {
+  if (!historyApi || !veredito || !veredito.path) return;
+  if (veredito.metodo === "replace") historyApi.replaceState(state, "", veredito.path);
+  else if (veredito.metodo === "push") historyApi.pushState(state, "", veredito.path);
 }
 
 /** Ajusta a URL, sempre via replace, para a tela que de fato permaneceu. */
@@ -351,12 +351,12 @@ function abrirTelaSegura(aplicarRotaSegura, caminhoReserva) {
  * segura por replace e a pede ao App. Se não houver aplicarRota, considera-se
  * que ela foi aceita.
  */
-function restaurarRotaSegura({ historyApi, decisao, aplicarRota }) {
-  aplicarEscritaHistorico(historyApi, decisao);
-  const destino = parseRota(decisao.path);
+function restaurarRotaSegura({ historyApi, decisao: veredito, aplicarRota }) {
+  aplicarEscritaHistorico(historyApi, veredito);
+  const destino = parseRota(veredito.path);
   const resultado = typeof aplicarRota === "function"
     ? pedirTelaAoApp(aplicarRota, destino.pathname, destino.search)
-    : { aceita: true, path: decisao.path };
+    : { aceita: true, path: veredito.path };
   return { destino, resultado };
 }
 
@@ -377,15 +377,15 @@ export function executarPopstate(entrada = {}) {
     pathAtualEfetivo,
     aplicarRotaSegura,
   } = entrada;
-  const decisao = decidirPopstate({ pathname, search, autenticado, rotaSegura });
-  if (decisao.acao === "ignorar") return { ...decisao, aplicado: false };
-  if (decisao.acao === "forcar_login") {
-    aplicarEscritaHistorico(historyApi, decisao);
-    return { ...decisao, aplicado: true };
+  const veredito = decidirPopstate({ pathname, search, autenticado, rotaSegura });
+  if (veredito.acao === "ignorar") return { ...veredito, aplicado: false };
+  if (veredito.acao === "forcar_login") {
+    aplicarEscritaHistorico(historyApi, veredito);
+    return { ...veredito, aplicado: true };
   }
 
-  const { destino, resultado } = decisao.acao === "restaurar_rota_segura"
-    ? restaurarRotaSegura({ historyApi, decisao, aplicarRota })
+  const { destino, resultado } = veredito.acao === "restaurar_rota_segura"
+    ? restaurarRotaSegura({ historyApi, decisao: veredito, aplicarRota })
     : { destino: { pathname, search }, resultado: pedirTelaAoApp(aplicarRota, pathname, search) };
 
   const pathSolicitado = juntarPath(destino.pathname, destino.search);
@@ -394,7 +394,7 @@ export function executarPopstate(entrada = {}) {
     ? abrirTelaSegura(aplicarRotaSegura, resolvido.path)
     : resolvido.path;
   const correcao = ajustarUrl(historyApi, pathSolicitado, path);
-  return { ...decisao, resultado, resolvido, correcao, path, aplicado: true };
+  return { ...veredito, resultado, resolvido, correcao, path, aplicado: true };
 }
 
 // Clique no sino de notificações: se o destino é aceito, faz um push normal.
@@ -431,9 +431,9 @@ function desfechoRotaSegura({ base, resolvido, historyApi, pathAtual, aplicarRot
 
 /** Desfecho 3 da navegação interna: a URL passa a refletir o caminho devolvido pelo App. */
 function desfechoCaminhoDoApp({ base, resolvido, historyApi, pathAtual }) {
-  const decisao = decidirEscritaHistorico({ pathAtual, pathNovo: resolvido.path });
-  aplicarEscritaHistorico(historyApi, decisao);
-  return { ...base, path: resolvido.path, metodo: decisao.metodo, decisao, resolvido };
+  const veredito = decidirEscritaHistorico({ pathAtual, pathNovo: resolvido.path });
+  aplicarEscritaHistorico(historyApi, veredito);
+  return { ...base, path: resolvido.path, metodo: veredito.metodo, decisao: veredito, resolvido };
 }
 
 // Trata o evento pp-navegar-interna. Como qualquer script da página consegue
@@ -449,12 +449,12 @@ export function processarNavegacaoInterna(entrada = {}) {
     aplicarRota,
     aplicarRotaSegura,
   } = entrada;
-  const rota = validarRotaNavegacaoInterna(rotaBruta);
-  if (!rota) return { ...NAVEGACAO_INTERNA_RECUSADA };
+  const rotaInformada = validarRotaNavegacaoInterna(rotaBruta);
+  if (!rotaInformada) return { ...NAVEGACAO_INTERNA_RECUSADA };
 
-  const pedida = parseRota(rota);
+  const pedida = parseRota(rotaInformada);
   const resultado = pedirTelaAoApp(aplicarRota, pedida.pathname, pedida.search);
-  const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado: rota, pathAtualEfetivo, rotaSegura });
+  const resolvido = resolverResultadoAplicarRota({ resultado, pathSolicitado: rotaInformada, pathAtualEfetivo, rotaSegura });
   const base = { aceito: true, aplicarRotaChamada: true, manterTela: resolvido.manterTela, encerrarSessao: false };
   const contexto = { base, resolvido, historyApi, pathAtual, aplicarRotaSegura };
 
@@ -464,14 +464,14 @@ export function processarNavegacaoInterna(entrada = {}) {
 }
 
 /** Valida a rota e, se ela passa, avisa o App pelo evento; devolve a rota canônica ou null. */
-export function solicitarNavegacaoInterna(rota) {
-  const canonica = validarRotaNavegacaoInterna(rota);
-  const podeDisparar = canonica && typeof window !== "undefined";
+export function solicitarNavegacaoInterna(rotaInformada) {
+  const rotaValidada = validarRotaNavegacaoInterna(rotaInformada);
+  const podeDisparar = rotaValidada && typeof window !== "undefined";
   if (podeDisparar) {
-    const aviso = new CustomEvent(EVENTO_NAVEGAR_INTERNA, { detail: { rota: canonica } });
+    const aviso = new CustomEvent(EVENTO_NAVEGAR_INTERNA, { detail: { rota: rotaValidada } });
     window.dispatchEvent(aviso);
   }
-  return canonica;
+  return rotaValidada;
 }
 
 /** No logout a URL vai para /login, a menos que já esteja nela. */

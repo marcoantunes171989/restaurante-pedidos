@@ -417,17 +417,17 @@ const LISTA_DE_COMMITS = "mt-3 divide-y divide-[var(--pp-border)] text-sm";
 const CLASSE_BOTAO_PAGINA = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 
 function ListaDeNovidades({ commits = [] }) {
-  const [pagina, setPagina] = useState(1);
-  const total = commits.length;
-  if (!total) return null;
-  const totalPaginas = Math.ceil(total / COMMITS_POR_PAGINA);
+  const [paginaEscolhida, definirPaginaEscolhida] = useState(1);
+  const qtdCommits = commits.length;
+  if (!qtdCommits) return null;
+  const totalPaginas = Math.ceil(qtdCommits / COMMITS_POR_PAGINA);
   // Um preflight novo (ex.: após publicar) pode encolher a lista. O clamp aqui,
   // sem efeito, impede a página de ficar num número que não existe mais e evita
   // voltar à página 1 a cada atualização silenciosa de 20 s enquanto se lê.
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const primeiro = (paginaAtual - 1) * COMMITS_POR_PAGINA;
-  const ultimo = Math.min(paginaAtual * COMMITS_POR_PAGINA, total);
-  const visiveis = commits.slice(primeiro, paginaAtual * COMMITS_POR_PAGINA);
+  const paginaValida = Math.min(paginaEscolhida, totalPaginas);
+  const primeiro = (paginaValida - 1) * COMMITS_POR_PAGINA;
+  const ultimo = Math.min(paginaValida * COMMITS_POR_PAGINA, qtdCommits);
+  const visiveis = commits.slice(primeiro, paginaValida * COMMITS_POR_PAGINA);
   return (
     <>
       <ul className={LISTA_DE_COMMITS}>
@@ -439,12 +439,12 @@ function ListaDeNovidades({ commits = [] }) {
       </ul>
       {totalPaginas > 1 && (
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-          <span>Mostrando {primeiro + 1}–{ultimo} de {total} · página {paginaAtual}/{totalPaginas}</span>
+          <span>Mostrando {primeiro + 1}–{ultimo} de {qtdCommits} · página {paginaValida}/{totalPaginas}</span>
           <div className="flex shrink-0 gap-1.5">
-            <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((atual) => atual - 1)} className={CLASSE_BOTAO_PAGINA}>
+            <button type="button" disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((atual) => atual - 1)} className={CLASSE_BOTAO_PAGINA}>
               ‹ Anterior
             </button>
-            <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((atual) => atual + 1)} className={CLASSE_BOTAO_PAGINA}>
+            <button type="button" disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((atual) => atual + 1)} className={CLASSE_BOTAO_PAGINA}>
               Próxima ›
             </button>
           </div>
@@ -459,7 +459,7 @@ const HISTORICO_POR_PAGINA = 10;
 
 function HistoricoReleasesSecao() {
   const [itens, setItens] = useState(null);
-  const [pagina, setPagina] = useState(1);
+  const [paginaEscolhida, definirPaginaEscolhida] = useState(1);
 
   const carregar = useCallback(async () => {
     const { httpStatus, body } = await buscarHistorico(50);
@@ -471,10 +471,10 @@ function HistoricoReleasesSecao() {
     return () => clearTimeout(t0);
   }, [carregar]);
 
-  const total = itens?.length || 0;
-  const totalPaginas = Math.max(1, Math.ceil(total / HISTORICO_POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const visiveis = (itens || []).slice((paginaAtual - 1) * HISTORICO_POR_PAGINA, paginaAtual * HISTORICO_POR_PAGINA);
+  const qtdRegistros = itens?.length || 0;
+  const totalPaginas = Math.max(1, Math.ceil(qtdRegistros / HISTORICO_POR_PAGINA));
+  const paginaValida = Math.min(paginaEscolhida, totalPaginas);
+  const visiveis = (itens || []).slice((paginaValida - 1) * HISTORICO_POR_PAGINA, paginaValida * HISTORICO_POR_PAGINA);
 
   return (
     <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}>
@@ -495,11 +495,11 @@ function HistoricoReleasesSecao() {
             </ul>
             {totalPaginas > 1 && (
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-                <span>Mostrando {(paginaAtual - 1) * HISTORICO_POR_PAGINA + 1}–{Math.min(paginaAtual * HISTORICO_POR_PAGINA, total)} de {total} · página {paginaAtual}/{totalPaginas}</span>
+                <span>Mostrando {(paginaValida - 1) * HISTORICO_POR_PAGINA + 1}–{Math.min(paginaValida * HISTORICO_POR_PAGINA, qtdRegistros)} de {qtdRegistros} · página {paginaValida}/{totalPaginas}</span>
                 <div className="flex shrink-0 gap-1.5">
-                  <button type="button" disabled={paginaAtual <= 1} onClick={() => setPagina((p) => p - 1)}
+                  <button type="button" disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((p) => p - 1)}
                     className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹ Anterior</button>
-                  <button type="button" disabled={paginaAtual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}
+                  <button type="button" disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((p) => p + 1)}
                     className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">Próxima ›</button>
                 </div>
               </div>

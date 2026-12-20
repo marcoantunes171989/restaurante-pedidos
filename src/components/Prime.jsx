@@ -85,7 +85,7 @@ export const FilterChip = memo(function FilterChip({
   tooltip,
   ...rest
 }) {
-  const bloqueado = disabled || loading;
+  const semInteracao = disabled || loading;
   const destacado = selected && !disabled;
   const classe = classeDoChip({ size, fullWidth, disabled, selected, className });
 
@@ -99,7 +99,7 @@ export const FilterChip = memo(function FilterChip({
     <button
       {...rest}
       type="button"
-      onClick={bloqueado ? undefined : onClick}
+      onClick={semInteracao ? undefined : onClick}
       disabled={disabled}
       aria-pressed={selected}
       aria-selected={selected}

@@ -40,7 +40,7 @@ const mensagemDoErro = (e) => e?.message || String(e);
 // `obterDeviceId`), com chave própria no localStorage para não colidir.
 const gerarIdDeAparelho = () => crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2);
 
-function obterDeviceId() {
+function lerIdDoAparelho() {
   try {
     const existente = localStorage.getItem(CHAVE_DEVICE_ID);
     if (existente) return existente;
@@ -127,7 +127,7 @@ function assinaturaParaLinha(assinatura, plataforma, lojaId = null) {
     p256dh: p256dh || "",
     authChave: auth || "",
     plataforma,
-    deviceId: obterDeviceId(),
+    deviceId: lerIdDoAparelho(),
   };
 }
 
@@ -137,15 +137,15 @@ function assinaturaParaLinha(assinatura, plataforma, lojaId = null) {
  * Retorna { ok, motivo?, erro? }.
  */
 export async function ativarNotificacoes(lojaId = null) {
-  const cap = capacidadesPush();
-  const impedimento = (cap.instalacaoObrigatoria && !cap.instalado && "nao_instalado")
-    || (!cap.suportado && "sem_suporte")
-    || (!cap.vapidConfigurada && "vapid_ausente");
+  const capacidades = capacidadesPush();
+  const impedimento = (capacidades.instalacaoObrigatoria && !capacidades.instalado && "nao_instalado")
+    || (!capacidades.suportado && "sem_suporte")
+    || (!capacidades.vapidConfigurada && "vapid_ausente");
   if (impedimento) return { ok: false, motivo: impedimento };
 
-  const permissao = await Notification.requestPermission();
-  if (permissao !== "granted") {
-    return { ok: false, motivo: permissao === "denied" ? "negada" : "cancelada" };
+  const permissaoNotificacao = await Notification.requestPermission();
+  if (permissaoNotificacao !== "granted") {
+    return { ok: false, motivo: permissaoNotificacao === "denied" ? "negada" : "cancelada" };
   }
 
   const assinarEGravar = async () => {
@@ -340,24 +340,24 @@ const AVISOS = {
 };
 
 // Escolhe o aviso mais relevante, na ordem de prioridade dos bloqueios.
-function escolherAviso({ c, permissao, inscrito, iosSemInstalar }) {
+function escolherAviso({ c, permissao: permissaoNotificacao, inscrito, iosSemInstalar }) {
   if (iosSemInstalar) return AVISOS.iosSemInstalar;
   if (!c.https) return AVISOS.semHttps;
   if (!c.suportado) return AVISOS.naoSuportado;
   if (!c.vapidConfigurada) return AVISOS.semVapid;
-  if (permissao === "denied") return AVISOS.bloqueada;
+  if (permissaoNotificacao === "denied") return AVISOS.bloqueada;
   if (inscrito) return AVISOS.tudoPronto;
   if (!c.instalado) return AVISOS.podeAtivarSemInstalar;
   return AVISOS.podeAtivar;
 }
 
-function montarPassos({ c, permissao, inscrito }) {
+function montarPassos({ c, permissao: permissaoNotificacao, inscrito }) {
   const ios = c.so === "ios";
-  const estadoPermissao = { granted: "ok", denied: "bloqueado" }[permissao] || "pendente";
+  const estadoPermissao = { granted: "ok", denied: "bloqueado" }[permissaoNotificacao] || "pendente";
   const detalhePermissao = {
     granted: "Permitido",
     denied: "Bloqueado no navegador",
-  }[permissao] || "Será pedido ao ativar";
+  }[permissaoNotificacao] || "Será pedido ao ativar";
 
   return [
     {
@@ -387,14 +387,14 @@ function montarPassos({ c, permissao, inscrito }) {
  * @returns {{ passos: {id:string, titulo:string, estado:'ok'|'pendente'|'opcional'|'bloqueado', detalhe?:string}[],
  *   aviso: {tipo:'info'|'warn'|'erro'|'ok', texto:string}|null, podeAtivar: boolean, mostrarInstalar: boolean }}
  */
-export function avaliarAtivacao({ cap, permissao, inscrito }) {
-  const c = cap || {};
+export function avaliarAtivacao({ cap: capacidades, permissao: permissaoNotificacao, inscrito }) {
+  const c = capacidades || {};
   const semInstalar = !c.instalado;
   const iosSemInstalar = c.so === "ios" && semInstalar;
 
-  const podeAtivar = !!c.suportado && !!c.vapidConfigurada && permissao !== "denied" && !iosSemInstalar;
-  const aviso = escolherAviso({ c, permissao, inscrito, iosSemInstalar });
-  const passos = montarPassos({ c, permissao, inscrito });
+  const podeAtivar = !!c.suportado && !!c.vapidConfigurada && permissaoNotificacao !== "denied" && !iosSemInstalar;
+  const aviso = escolherAviso({ c, permissao: permissaoNotificacao, inscrito, iosSemInstalar });
+  const passos = montarPassos({ c, permissao: permissaoNotificacao, inscrito });
 
   return { passos, aviso, podeAtivar, mostrarInstalar: semInstalar };
 }
@@ -405,7 +405,7 @@ export function avaliarAtivacao({ cap, permissao, inscrito }) {
 // BroadcastChannel cobre várias janelas do mesmo aparelho, sem rede.
 let canalAbas = null;
 
-function obterCanal() {
+function canalEntreAbas() {
   if (typeof BroadcastChannel === "undefined") return null;
   canalAbas ??= new BroadcastChannel(NOME_CANAL_ABAS);
   return canalAbas;
@@ -413,11 +413,11 @@ function obterCanal() {
 
 export function avisarOutrasAbas(tipo) {
   const mensagem = () => ({ tipo, ts: Date.now() });
-  try { obterCanal()?.postMessage(mensagem()); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
+  try { canalEntreAbas()?.postMessage(mensagem()); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
 }
 
 export function ouvirOutrasAbas(callback) {
-  const canal = obterCanal();
+  const canal = canalEntreAbas();
   if (canal === null) return () => {};
   const ouvinte = ({ data }) => callback(data);
   canal.addEventListener("message", ouvinte);

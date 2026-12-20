@@ -47,7 +47,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
   const [status, setStatus] = useState("iniciando");
   const [mensagem, setMensagem] = useState(TEXTOS.iniciando);
   const [codigo, setCodigo] = useState("");
-  const [tentativa, setTentativa] = useState(0);
+  const [numeroTentativa, setNumeroTentativa] = useState(0);
   const [manual, setManual] = useState("");
   const [erroManual, setErroManual] = useState("");
 
@@ -151,7 +151,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
   // Abre a câmera (de novo a cada "Tentar novamente").
   useEffect(() => {
-    let cancelado = false;
+    let interrompido = false;
 
     async function abrir() {
       setStatus("iniciando");
@@ -159,7 +159,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
       const { stream, erro } = await abrirCameraFrontal();
 
-      if (cancelado) {
+      if (interrompido) {
         liberarCamera(stream);
         return;
       }
@@ -177,9 +177,9 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
       videoRef.current.srcObject = stream;
       videoRef.current.onloadedmetadata = () => {
-        if (cancelado) return;
+        if (interrompido) return;
         videoRef.current.play().then(() => {
-          if (cancelado) return;
+          if (interrompido) return;
           setStatus("lendo");
           setMensagem(ehLogin ? TEXTOS.apontarLogin : TEXTOS.apontarComanda);
           comecarALer(videoRef.current, canvasRef.current);
@@ -191,14 +191,14 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
     abrir();
     return () => {
-      cancelado = true;
+      interrompido = true;
       encerrar();
     };
-  }, [tentativa]);
+  }, [numeroTentativa]);
 
   return {
     status, mensagem, codigo, manual, setManual, erroManual,
-    fechar, confirmarManual, tentarDeNovo: () => setTentativa((n) => n + 1),
+    fechar, confirmarManual, tentarDeNovo: () => setNumeroTentativa((n) => n + 1),
   };
 }
 

@@ -260,15 +260,15 @@ export default function TabletOrderTrackingDrawer({
   orderStage = -1, statusConta = null, tomConta = "info", pontosConta = 0,
   onCancelarPedido, onFechar,
 }) {
-  const containerRef = useRef(null);
-  useFocusTrap(containerRef, true);
+  const recipienteRef = useRef(null);
+  useFocusTrap(recipienteRef, true);
   const comandas = Object.values(porComanda);
   const semNada = comandas.length === 0 && currentTableCancelled.length === 0;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
       <div
-        ref={containerRef}
+        ref={recipienteRef}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

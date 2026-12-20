@@ -50,60 +50,60 @@ async function aparelhoEstaInscrito() {
 // trava `processando`; `acaoEmAndamento` só decide qual botão mostra
 // "Enviando teste…" ou "Removendo…".
 function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
-  const [aberto, setAberto] = useState(false);
-  const [cap, setCap] = useState(null);
-  const [permissao, setPermissao] = useState("default");
-  const [swAtivo, setSwAtivo] = useState(false);
-  const [inscrito, setInscrito] = useState(false);
-  const [prefs, setPrefs] = useState(null);
-  const [carregando, setCarregando] = useState(true);
-  const [processando, setProcessando] = useState(false);
+  const [painelAberto, setPainelAberto] = useState(false);
+  const [capacidades, setCapacidades] = useState(null);
+  const [permissaoNavegador, setPermissaoNavegador] = useState("default");
+  const [workerAtivo, setWorkerAtivo] = useState(false);
+  const [inscricaoAtiva, setInscricaoAtiva] = useState(false);
+  const [preferencias, setPreferencias] = useState(null);
+  const [carregandoDados, setCarregandoDados] = useState(true);
+  const [operacaoEmCurso, setOperacaoEmCurso] = useState(false);
   const [mensagem, setMensagem] = useState(null);
-  const [confirmarRemocao, setConfirmarRemocao] = useState(false);
+  const [aguardandoConfirmacaoRemocao, setAguardandoConfirmacaoRemocao] = useState(false);
   const [acaoEmAndamento, setAcaoEmAndamento] = useState(null);
   const [temPrompt, setTemPrompt] = useState(() => temPromptInstalacao());
 
-  useFocusTrap(painelRef, aberto);
-  useBodyScrollLock(aberto);
+  useFocusTrap(painelRef, painelAberto);
+  useBodyScrollLock(painelAberto);
   useEffect(() => ouvirPromptInstalacao(setTemPrompt), []);
 
   // Mantém a loja em foco do aparelho em dia: o administrador geral troca de
   // empresa e os pedidos passam a chegar na empresa em que ele está logado.
   useEffect(() => { sincronizarLojaDoAparelho(lojaId); }, [lojaId]);
 
-  const guia = avaliarAtivacao({ cap, permissao, inscrito });
+  const guia = avaliarAtivacao({ cap: capacidades, permissao: permissaoNavegador, inscrito: inscricaoAtiva });
 
   async function recarregarStatus(manterMensagem = false) {
-    setCarregando(true);
+    setCarregandoDados(true);
     if (manterMensagem !== true) setMensagem(null);
     try {
-      setCap(capacidadesPush());
-      setPermissao(permissaoAtual());
-      setSwAtivo(await swEstaAtivo());
-      setInscrito(await aparelhoEstaInscrito());
-      setPrefs(await carregarPreferencias());
+      setCapacidades(capacidadesPush());
+      setPermissaoNavegador(permissaoAtual());
+      setWorkerAtivo(await swEstaAtivo());
+      setInscricaoAtiva(await aparelhoEstaInscrito());
+      setPreferencias(await carregarPreferencias());
     } finally {
-      setCarregando(false);
+      setCarregandoDados(false);
     }
   }
 
   // queueMicrotask: o primeiro setState de recarregarStatus não pode contar
   // como "síncrono dentro do efeito".
   useEffect(() => {
-    if (aberto) queueMicrotask(() => { recarregarStatus(); });
-  }, [aberto]);
+    if (painelAberto) queueMicrotask(() => { recarregarStatus(); });
+  }, [painelAberto]);
 
   // Escape fecha; ao abrir o foco vai para o painel, ao fechar volta ao botão.
-  useEscapeEFoco({ ativo: aberto, aoFechar: () => setAberto(false), gatilhoRef: botaoRef, painelRef });
+  useEscapeEFoco({ ativo: painelAberto, aoFechar: () => setPainelAberto(false), gatilhoRef: botaoRef, painelRef });
 
   // Trava os botões enquanto a ação roda; `acao` só nomeia o botão que mostra "Enviando teste…" ou "Removendo…".
   // Remover o dispositivo mantém na tela a mensagem anterior até ter a sua (`limparMensagem = false`).
   async function comTrava(acao, executar, limparMensagem = true) {
-    setProcessando(true);
+    setOperacaoEmCurso(true);
     if (acao) setAcaoEmAndamento(acao);
     if (limparMensagem) setMensagem(null);
     await executar();
-    setProcessando(false);
+    setOperacaoEmCurso(false);
     if (acao) setAcaoEmAndamento(null);
   }
 
@@ -127,13 +127,13 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
   }
 
   const alternarPush = () => comTrava(null, async () => {
-    setMensagem(inscrito ? await tentarDesativar() : await tentarAtivar());
+    setMensagem(inscricaoAtiva ? await tentarDesativar() : await tentarAtivar());
     await recarregarStatus(true);
   });
 
-  async function salvarPref(campo, valor) {
-    const novasPrefs = { ...prefs, [campo]: valor };
-    setPrefs(novasPrefs);
+  async function gravarPreferencia(campo, valor) {
+    const novasPrefs = { ...preferencias, [campo]: valor };
+    setPreferencias(novasPrefs);
     try {
       await atualizarPreferencias(novasPrefs);
     } catch {
@@ -155,16 +155,16 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
 
   const remover = () => comTrava("remover", async () => {
     await removerEsteDispositivo();
-    setConfirmarRemocao(false);
+    setAguardandoConfirmacaoRemocao(false);
     setMensagem(resultado("ok", TEXTO_RESULTADO.removido));
     await recarregarStatus(true);
   }, false);
 
   return {
-    aberto, abrir: () => setAberto(true), fechar: () => setAberto(false),
-    cap, permissao, swAtivo, inscrito, prefs, carregando, processando, mensagem,
-    confirmarRemocao, setConfirmarRemocao, acaoEmAndamento, temPrompt, guia,
-    recarregarStatus, instalarApp, alternarPush, salvarPref, testar, remover,
+    aberto: painelAberto, abrir: () => setPainelAberto(true), fechar: () => setPainelAberto(false),
+    cap: capacidades, permissao: permissaoNavegador, swAtivo: workerAtivo, inscrito: inscricaoAtiva, prefs: preferencias, carregando: carregandoDados, processando: operacaoEmCurso, mensagem,
+    confirmarRemocao: aguardandoConfirmacaoRemocao, setConfirmarRemocao: setAguardandoConfirmacaoRemocao, acaoEmAndamento, temPrompt, guia,
+    recarregarStatus, instalarApp, alternarPush, salvarPref: gravarPreferencia, testar, remover,
   };
 }
 

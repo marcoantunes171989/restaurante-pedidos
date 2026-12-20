@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 
 // Abas na ordem em que aparecem; `dica` vira o title do botão.
-const ABAS = [
+const ABAS_DA_NAVEGACAO = [
   ["conta", "Conta", Receipt, "Produtos e cliente"],
   ["salao", "Mesa", LayoutGrid, "Mesas e delivery"],
   ["pagamento", "Pagar", Wallet, "Formas e valor"],
@@ -46,7 +46,7 @@ export default function PdvMobileNav({ ativo = "conta", onChange, temConta = fal
       className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1 md:hidden"
     >
       <div className="grid grid-cols-3 gap-1">
-        {ABAS.map((aba) => (
+        {ABAS_DA_NAVEGACAO.map((aba) => (
           <BotaoAba key={aba[0]} aba={aba} ativa={ativo === aba[0]} total={totalDaAba(aba[0])} aoEscolher={onChange} />
         ))}
       </div>

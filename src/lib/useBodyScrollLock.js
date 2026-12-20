@@ -12,15 +12,15 @@ export function useBodyScrollLock(ativo) {
   useEffect(() => {
     if (!ativo) return undefined;
     const rolagemAtual = window.scrollY;
-    const { style } = document.body;
+    const { style: estiloDoBody } = document.body;
 
     // Valores que o body já tinha, para restaurar tudo no fim.
-    const originais = PROPRIEDADES_TRAVADAS.map((nome) => [nome, style[nome]]);
+    const originais = PROPRIEDADES_TRAVADAS.map((nome) => [nome, estiloDoBody[nome]]);
 
-    Object.assign(style, { position: "fixed", top: `-${rolagemAtual}px`, left: "0", right: "0", width: "100%" });
+    Object.assign(estiloDoBody, { position: "fixed", top: `-${rolagemAtual}px`, left: "0", right: "0", width: "100%" });
 
     return () => {
-      for (const [nome, valor] of originais) style[nome] = valor;
+      for (const [nome, valor] of originais) estiloDoBody[nome] = valor;
       window.scrollTo(0, rolagemAtual);
     };
   }, [ativo]);

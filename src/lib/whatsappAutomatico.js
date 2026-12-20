@@ -17,10 +17,10 @@ import { contarConversasForaDaMeta } from "./alertaEspera";
 //    invalida o cache na hora: depois de mexer na conexão, o próximo status() tem de
 //    ser de verdade, nunca um valor de antes da mudança.
 const CACHE_STATUS_TTL_MS = 15 * 1000;
-const cacheStatus = new Map(); // lojaId → { em, promessa }
+const cacheStatusPorLoja = new Map(); // lojaId → { em, promessa }
 
 async function chamar(acao, lojaId, extra = {}) {
-  if (acao !== "status") cacheStatus.delete(lojaId);
+  if (acao !== "status") cacheStatusPorLoja.delete(lojaId);
   const { data, error } = await supabase.functions.invoke("whatsapp-evolution", { body: { acao, loja_id: lojaId, ...extra } });
   if (error) {
     let msg = error.message || "Falha ao falar com o servidor do WhatsApp.";
@@ -31,23 +31,23 @@ async function chamar(acao, lojaId, extra = {}) {
   return data;
 }
 
-function statusComCache(lojaId) {
-  const guardado = cacheStatus.get(lojaId);
+function obterStatusEmCache(lojaId) {
+  const guardado = cacheStatusPorLoja.get(lojaId);
   const aindaValido = guardado !== undefined && Date.now() - guardado.em < CACHE_STATUS_TTL_MS;
   if (aindaValido) return guardado.promessa;
 
   const registro = { em: Infinity, promessa: chamar("status", lojaId) };
-  const continuaSendoOAtual = () => cacheStatus.get(lojaId) === registro;
-  cacheStatus.set(lojaId, registro);
+  const continuaSendoOAtual = () => cacheStatusPorLoja.get(lojaId) === registro;
+  cacheStatusPorLoja.set(lojaId, registro);
   registro.promessa
     .then(() => { if (continuaSendoOAtual()) registro.em = Date.now(); })
     // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
-    .catch(() => { if (continuaSendoOAtual()) cacheStatus.delete(lojaId); });
+    .catch(() => { if (continuaSendoOAtual()) cacheStatusPorLoja.delete(lojaId); });
   return registro.promessa;
 }
 
 export const whatsappAutomaticoApi = {
-  status: (lojaId) => statusComCache(lojaId),
+  status: (lojaId) => obterStatusEmCache(lojaId),
   conectar: (lojaId) => chamar("conectar", lojaId),
   reiniciar: (lojaId) => chamar("reiniciar", lojaId),
   desconectar: (lojaId) => chamar("desconectar", lojaId),
@@ -67,21 +67,21 @@ export const whatsappAutomaticoApi = {
   pixAsaasDesativar: (lojaId) => chamar("pix_asaas_desativar", lojaId),
   cobrancas: (lojaId) => chamar("cobrancas", lojaId),
   conversas: async (lojaId, limite = 200) => {
-    const base = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
-    const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
+    const colunasBase = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
+    const consultarConversas = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
       .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
     // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312.
     // Faltando alguma, tenta de novo sem a coluna que o banco não conhece, uma de cada vez.
     const tentativas = [
-      [`${base}, link_aberto_em, localizacao, status_atendimento`, null],
-      [`${base}, link_aberto_em, localizacao`, /status_atendimento|42703/],
-      [`${base}, link_aberto_em`, /localizacao|42703/],
-      [base, /link_aberto_em|42703/],
+      [`${colunasBase}, link_aberto_em, localizacao, status_atendimento`, null],
+      [`${colunasBase}, link_aberto_em, localizacao`, /status_atendimento|42703/],
+      [`${colunasBase}, link_aberto_em`, /localizacao|42703/],
+      [colunasBase, /link_aberto_em|42703/],
     ];
-    let resultado = await consultar(tentativas[0][0]);
+    let resultado = await consultarConversas(tentativas[0][0]);
     for (const [campos, colunaAusente] of tentativas.slice(1)) {
       const falha = resultado.error;
-      if (falha && colunaAusente.test(`${falha.code} ${falha.message}`)) resultado = await consultar(campos);
+      if (falha && colunaAusente.test(`${falha.code} ${falha.message}`)) resultado = await consultarConversas(campos);
     }
     if (resultado.error) throw resultado.error;
     return resultado.data || [];
@@ -120,14 +120,14 @@ export const whatsappAutomaticoApi = {
   // Cada bloco extra é lido à parte: sem a migration correspondente o bloco vem null e a tela esconde o recurso.
   crmPassivoSla: async (lojaId) => {
     const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
-    const [base, hor, pes] = await Promise.all([
+    const [configBase, hor, pes] = await Promise.all([
       ler("sla_resposta_min, numero_conectado"),
       ler("horario_ativo, horario_semana, mensagem_fora_horario"),
       ler("pesquisa_ativa, pesquisa_atraso_min, pesquisa_mensagem, pesquisa_link_avaliacao"),
     ]);
-    if (base.error) return { sla: 10, numero: "", horario: null, pesquisa: null };
+    if (configBase.error) return { sla: 10, numero: "", horario: null, pesquisa: null };
     return {
-      sla: Number(base.data?.sla_resposta_min) || 10, numero: base.data?.numero_conectado || "",
+      sla: Number(configBase.data?.sla_resposta_min) || 10, numero: configBase.data?.numero_conectado || "",
       horario: hor.error ? null : { ativo: hor.data?.horario_ativo === true, semana: hor.data?.horario_semana || {}, mensagem: hor.data?.mensagem_fora_horario || "" },
       pesquisa: pes.error ? null : { ativa: pes.data?.pesquisa_ativa === true, atraso_min: Number(pes.data?.pesquisa_atraso_min) || 30, mensagem: pes.data?.pesquisa_mensagem || "", link: pes.data?.pesquisa_link_avaliacao || "" },
     };
@@ -157,15 +157,15 @@ export const whatsappAutomaticoApi = {
   // ── Alerta ao vivo: conversas esperando resposta além da meta (312 + 313) ──
   contarForaDaMeta: async (lojaId) => {
     const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
-    const [base, hor] = await Promise.all([ler("sla_resposta_min, numero_conectado"), ler("horario_ativo, horario_semana")]);
-    const sla = Number(base.data?.sla_resposta_min) || 10;
+    const [configBase, hor] = await Promise.all([ler("sla_resposta_min, numero_conectado"), ler("horario_ativo, horario_semana")]);
+    const sla = Number(configBase.data?.sla_resposta_min) || 10;
     // Fora do expediente ninguém está atrasado: sem alerta.
     if (!hor.error && hor.data?.horario_ativo === true && !estaAberto(hor.data.horario_semana, new Date())) return { qtd: 0, maisAntigaMin: 0, sla };
-    const consultar = (campos) => supabase.from("tab_whatsapp_conversa").select(campos).eq("loja_id", lojaId).eq("ultima_direcao", "entrada").limit(300);
-    let { data, error } = await consultar("id, telefone, ultima_msg_em, status_atendimento");
-    if (error) ({ data, error } = await consultar("id, telefone, ultima_msg_em"));
+    const consultarConversas = (campos) => supabase.from("tab_whatsapp_conversa").select(campos).eq("loja_id", lojaId).eq("ultima_direcao", "entrada").limit(300);
+    let { data, error } = await consultarConversas("id, telefone, ultima_msg_em, status_atendimento");
+    if (error) ({ data, error } = await consultarConversas("id, telefone, ultima_msg_em"));
     if (error) return { qtd: 0, maisAntigaMin: 0, sla };
-    const proprio = String(base.data?.numero_conectado || "");
+    const proprio = String(configBase.data?.numero_conectado || "");
     return contarConversasForaDaMeta(data || [], sla, new Date(), proprio);
   },
   passivoSalvar: (lojaId, dados) => chamar("passivo_salvar", lojaId, dados),

@@ -44,7 +44,7 @@ const telaDeDesktop = () => typeof window !== "undefined" && window.matchMedia(C
 export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
   const { gap = 8, margin = 16, width = 384 } = opcoes;
   const [ehDesktop, setEhDesktop] = useState(telaDeDesktop);
-  const [pos, setPos] = useState(null);
+  const [posicaoPopover, definirPosicaoPopover] = useState(null);
 
   // Acompanha o breakpoint desktop/celular.
   useEffect(() => {
@@ -55,9 +55,9 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
     return () => consulta.removeEventListener("change", sincronizar);
   }, []);
 
-  const calcular = useCallback(() => {
+  const recalcularPosicao = useCallback(() => {
     if (!anchorRef.current) return;
-    setPos(posicionarPopover(anchorRef.current.getBoundingClientRect(), { gap, margin, width }));
+    definirPosicaoPopover(posicionarPopover(anchorRef.current.getBoundingClientRect(), { gap, margin, width }));
   }, [anchorRef, gap, margin, width]);
 
   // Enquanto aberto no desktop, recalcula a cada evento que possa mover o gatilho.
@@ -66,17 +66,17 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
     // dentro do efeito" (mesmo idioma de NotificationSettings.jsx, em
     // recarregarStatus).
     if (!ativo || !ehDesktop) {
-      queueMicrotask(() => setPos(null));
+      queueMicrotask(() => definirPosicaoPopover(null));
       return;
     }
-    calcular();
+    recalcularPosicao();
 
     let quadro = 0;
     const recalcular = () => {
       if (quadro) return;
       quadro = requestAnimationFrame(() => {
         quadro = 0;
-        calcular();
+        recalcularPosicao();
       });
     };
     const eventos = ["resize", "orientationchange"];
@@ -87,7 +87,7 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
       window.removeEventListener("scroll", recalcular, { capture: true });
       if (quadro) cancelAnimationFrame(quadro);
     };
-  }, [ativo, ehDesktop, calcular]);
+  }, [ativo, ehDesktop, recalcularPosicao]);
 
-  return { pos, ehDesktop };
+  return { pos: posicaoPopover, ehDesktop };
 }

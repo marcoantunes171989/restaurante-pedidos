@@ -73,21 +73,21 @@ export default function OperationalMetricCard({
   onClick,
 }) {
   const estilo = ESTILO_DA_VARIANTE[variant] || ESTILO_DA_VARIANTE.neutral;
-  const clicavel = typeof onClick === "function";
-  const Tag = clicavel ? "button" : "div";
-  const classes = `${CLASSE_BASE_DO_CARD} ${estilo.borda} ${clicavel ? CLASSE_DO_CARD_CLICAVEL : ""}`;
+  const temAcaoDeClique = typeof onClick === "function";
+  const Tag = temAcaoDeClique ? "button" : "div";
+  const classes = `${CLASSE_BASE_DO_CARD} ${estilo.borda} ${temAcaoDeClique ? CLASSE_DO_CARD_CLICAVEL : ""}`;
 
   return (
     <Tag
-      type={clicavel ? "button" : undefined}
-      onClick={clicavel ? onClick : undefined}
-      aria-label={clicavel ? title : undefined}
+      type={temAcaoDeClique ? "button" : undefined}
+      onClick={temAcaoDeClique ? onClick : undefined}
+      aria-label={temAcaoDeClique ? title : undefined}
       className={classes}
       style={variant === "financial" ? { backgroundColor: estilo.fundoCard } : undefined}
     >
       <div className="flex items-center justify-between gap-2">
         <ChipDoIcone estilo={estilo} carregando={loading} Icone={Icone} />
-        {clicavel && <IndicadorDeClique />}
+        {temAcaoDeClique && <IndicadorDeClique />}
       </div>
 
       <ValorDaMetrica carregando={loading} valor={value} />

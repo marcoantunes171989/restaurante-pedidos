@@ -28,7 +28,7 @@ const ICONES_DOS_RECURSOS = {
   wallet: Wallet,
   bot: Bot,
 };
-const ICONES_EM_BREVE = { bike: Bike, messageCircle: MessageCircle };
+const ICONES_PROXIMOS_RECURSOS = { bike: Bike, messageCircle: MessageCircle };
 
 const CARTAO_DO_RECURSO =
   "group rounded-2xl border border-[#012E46]/10 bg-white p-5 shadow-[0_12px_32px_-26px_rgba(1,46,70,0.45)] transition hover:-translate-y-1 hover:border-[#F38525]/45";
@@ -71,7 +71,7 @@ function PontosDoLancamento({ pontos }) {
 }
 
 function CartaoEmBreve({ novidade, posicao }) {
-  const Icone = ICONES_EM_BREVE[novidade.icon] || Bike;
+  const Icone = ICONES_PROXIMOS_RECURSOS[novidade.icon] || Bike;
   return (
     <Reveal delay={posicao * 60} className={CARTAO_EM_BREVE}>
       <span className={ICONE_EM_BREVE}>

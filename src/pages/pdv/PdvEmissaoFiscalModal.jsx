@@ -60,9 +60,9 @@ function TopoDoModal({ titulo, concluido, aoFechar }) {
 }
 
 /** Mensagem que explica, depois da escolha, o que aconteceu com o documento. */
-function RespostaDoOperador({ resposta, nomeDocumento }) {
+function RespostaDoOperador({ resposta, nomeDocumento: rotuloDocumento }) {
   const classe = "mt-3 text-[12px] text-[var(--pp-text-muted)]";
-  if (resposta === "visualizar") return <p role="status" className={classe}>{nomeDocumento} aberto para visualização.</p>;
+  if (resposta === "visualizar") return <p role="status" className={classe}>{rotuloDocumento} aberto para visualização.</p>;
   if (resposta === "salvar") return <p role="status" className={classe}>Nota salva. Veja em Fiscal › Notas Emitidas quando quiser imprimir.</p>;
   return null;
 }
@@ -78,10 +78,10 @@ function ResultadoDaEmissao({ resultado }) {
   );
 }
 
-function PerguntaVisualizar({ nomeDocumento }) {
+function PerguntaVisualizar({ nomeDocumento: rotuloDocumento }) {
   return (
     <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
-      <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {nomeDocumento}?</p>
+      <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {rotuloDocumento}?</p>
       <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
     </div>
   );
@@ -108,14 +108,14 @@ function BotoesDaPergunta({ aoVisualizar, aoSalvar }) {
   );
 }
 
-function BotaoAbrirDeNovo({ nomeDocumento, aoAbrir }) {
+function BotaoAbrirDeNovo({ nomeDocumento: rotuloDocumento, aoAbrir }) {
   return (
     <button
       type="button"
       onClick={aoAbrir}
       className={`${BOTAO_CONTORNO} w-full`}
     >
-      <IconImpressora width={16} height={16} /> Abrir {nomeDocumento} de novo
+      <IconImpressora width={16} height={16} /> Abrir {rotuloDocumento} de novo
     </button>
   );
 }
@@ -134,7 +134,7 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
   const titulo = `Emissão da ${nfe ? "NF-e" : "NFC-e"}${numero ? ` nº ${numero}` : ""}`;
   const estadoAceito = concluido && ["autorizada", "contingencia"].includes(resultado.estado);
   const podeVisualizar = estadoAceito && !!resultado.documentoId;
-  const nomeDocumento = nfe ? "DANFE" : "cupom";
+  const rotuloDocumento = nfe ? "DANFE" : "cupom";
   const visualizar = () => { onVisualizar(resultado); setResposta("visualizar"); };
   const salvar = () => { onSalvar?.(resultado); setResposta("salvar"); };
   return (
@@ -146,12 +146,12 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
             {passos.map((p, i) => <LinhaPasso key={p.chave} passo={p} ultimo={i === passos.length - 1} />)}
           </ol>
           {concluido && <ResultadoDaEmissao resultado={resultado} />}
-          {podeVisualizar && !resposta && <PerguntaVisualizar nomeDocumento={nomeDocumento} />}
-          {podeVisualizar && <RespostaDoOperador resposta={resposta} nomeDocumento={nomeDocumento} />}
+          {podeVisualizar && !resposta && <PerguntaVisualizar nomeDocumento={rotuloDocumento} />}
+          {podeVisualizar && <RespostaDoOperador resposta={resposta} nomeDocumento={rotuloDocumento} />}
         </div>
         <div className="space-y-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
           {podeVisualizar && !resposta && <BotoesDaPergunta aoVisualizar={visualizar} aoSalvar={salvar} />}
-          {podeVisualizar && resposta === "visualizar" && <BotaoAbrirDeNovo nomeDocumento={nomeDocumento} aoAbrir={visualizar} />}
+          {podeVisualizar && resposta === "visualizar" && <BotaoAbrirDeNovo nomeDocumento={rotuloDocumento} aoAbrir={visualizar} />}
           <button
             type="button"
             onClick={onFechar}

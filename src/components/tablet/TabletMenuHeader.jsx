@@ -20,23 +20,23 @@ const ETAPA_POR_STATUS = {
 };
 const ETAPAS_DO_STEPPER = [0, 1, 2, 3];
 
-function IdentidadeDaLoja({ lojaInfo, nomeLoja }) {
+function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
       {lojaInfo?.logoUrl ? (
         <img
           src={lojaInfo.logoUrl}
-          alt={`Logo ${nomeLoja}`}
+          alt={`Logo ${nomeExibido}`}
           className="h-9 w-9 shrink-0 rounded-xl border border-[var(--client-border)] object-cover"
           onError={(e) => { e.currentTarget.style.display = "none"; }}
         />
       ) : (
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-sm font-semibold text-[var(--client-primary-active)]">
-          {nomeLoja.trim().charAt(0).toUpperCase() || "P"}
+          {nomeExibido.trim().charAt(0).toUpperCase() || "P"}
         </span>
       )}
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold leading-none text-[var(--client-text-primary)]">{nomeLoja}</p>
+        <p className="truncate text-sm font-semibold leading-none text-[var(--client-text-primary)]">{nomeExibido}</p>
         <p className="mt-1 truncate text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--client-text-muted)]">Pedido Prime</p>
       </div>
     </div>
@@ -107,11 +107,11 @@ export default function TabletMenuHeader({
   temConta, statusConta = null, tomConta = null, onAbrirConta,
   totalCartItems, onAbrirCarrinhoMobile,
 }) {
-  const nomeLoja = lojaInfo?.nome || "Pedido Prime";
+  const nomeExibido = lojaInfo?.nome || "Pedido Prime";
   return (
     <header className="shrink-0 border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 sm:px-5">
       <div className="flex items-center gap-2.5 sm:gap-3">
-        <IdentidadeDaLoja lojaInfo={lojaInfo} nomeLoja={nomeLoja} />
+        <IdentidadeDaLoja lojaInfo={lojaInfo} nomeLoja={nomeExibido} />
         <MesaEmDestaque mesaAtual={mesaAtual} tableNumber={tableNumber} dadosCompletos={dadosCompletos} />
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <BotaoPedidos temConta={temConta} statusConta={statusConta} tomConta={tomConta} onAbrirConta={onAbrirConta} />

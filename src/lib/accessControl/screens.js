@@ -105,9 +105,9 @@ function telaOperacional(aba) {
 // Chave, rota e rótulo da tela atual, para o registro de permanência.
 // `estado` aceita { activeTab, adminSection, opmobileTab }.
 export function resolverTelaAcesso(estado = {}) {
-  const tab = estado.activeTab || "login";
-  if (tab === "admin") return telaAdmin(estado.adminSection || "dashboard");
-  if (tab === "opmobile") return telaOperacional(estado.opmobileTab || "central");
-  if (Object.hasOwn(ROTAS_TAB, tab)) return { screenKey: tab, screenLabel: LABELS_TAB[tab], route: ROTAS_TAB[tab] };
-  return { screenKey: tab, screenLabel: LABELS_TAB[tab] || tab, route: "/" };
+  const telaAtual = estado.activeTab || "login";
+  if (telaAtual === "admin") return telaAdmin(estado.adminSection || "dashboard");
+  if (telaAtual === "opmobile") return telaOperacional(estado.opmobileTab || "central");
+  if (Object.hasOwn(ROTAS_TAB, telaAtual)) return { screenKey: telaAtual, screenLabel: LABELS_TAB[telaAtual], route: ROTAS_TAB[telaAtual] };
+  return { screenKey: telaAtual, screenLabel: LABELS_TAB[telaAtual] || telaAtual, route: "/" };
 }

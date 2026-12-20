@@ -19,22 +19,22 @@ const ERRO_AO_OBTER = "Não foi possível obter o XML desta nota.";
 
 // Busca o XML da nota; a função de busca vem recriada a cada tela e não pode disparar nova busca.
 function useXmlDaNota(notaId, buscar) {
-  const [estado, setEstado] = useState({ carregando: true, erro: "", dados: null });
+  const [leitura, setLeitura] = useState({ carregando: true, erro: "", dados: null });
   const buscarRef = useRef(buscar);
   useEffect(() => { buscarRef.current = buscar; });
 
   useEffect(() => {
-    let vivo = true;
+    let montado = true;
     buscarXmlDaNota({ documentoId: notaId, buscar: (corpo) => buscarRef.current(corpo) })
       .then((r) => {
-        if (!vivo) return;
-        setEstado(r.ok ? { carregando: false, erro: "", dados: r } : { carregando: false, erro: r.erro, dados: null });
+        if (!montado) return;
+        setLeitura(r.ok ? { carregando: false, erro: "", dados: r } : { carregando: false, erro: r.erro, dados: null });
       })
-      .catch(() => { if (vivo) setEstado({ carregando: false, erro: ERRO_AO_OBTER, dados: null }); });
-    return () => { vivo = false; };
+      .catch(() => { if (montado) setLeitura({ carregando: false, erro: ERRO_AO_OBTER, dados: null }); });
+    return () => { montado = false; };
   }, [notaId]);
 
-  return estado;
+  return leitura;
 }
 
 // Se o XML não puder ser lido como árvore, devolve o erro e deixa só o download.
@@ -53,8 +53,8 @@ function filtrarLinhasDoTexto(linhas, termo) {
 }
 
 // Texto de contagem sob a busca: tags no modo "Tags", linhas no modo "XML".
-function descreverContagem({ modo, pesquisando, achadas, totalDeTags, textoFiltrado, totalDeLinhas }) {
-  if (modo === "tags") return pesquisando ? `${achadas} de ${totalDeTags} tags` : `${totalDeTags} tags`;
+function descreverContagem({ modo, pesquisando, achadas: linhasEncontradas, totalDeTags, textoFiltrado, totalDeLinhas }) {
+  if (modo === "tags") return pesquisando ? `${linhasEncontradas} de ${totalDeTags} tags` : `${totalDeTags} tags`;
   return textoFiltrado ? `${textoFiltrado.length} linhas encontradas` : `${totalDeLinhas} linhas`;
 }
 
@@ -79,47 +79,47 @@ function CampoDePesquisa({ valor, aoMudar }) {
 }
 
 export default function XmlDaNota({ nota, buscar, onFechar }) {
-  const estado = useXmlDaNota(nota.id, buscar);
+  const leituraDoXml = useXmlDaNota(nota.id, buscar);
   const [termo, setTermo] = useState("");
   const [modo, setModo] = useState("tags");
   const [aviso, setAviso] = useState("");
 
-  const analise = useMemo(() => interpretarXml(estado.dados), [estado.dados]);
-  const achadas = useMemo(() => filtrarLinhas(analise.linhas, termo), [analise.linhas, termo]);
-  const resumo = useMemo(() => resumoDoXml(analise.linhas), [analise.linhas]);
-  const nomeDoArquivo = estado.dados ? nomeArquivoXml(estado.dados) : "";
+  const analise = useMemo(() => interpretarXml(leituraDoXml.dados), [leituraDoXml.dados]);
+  const linhasEncontradas = useMemo(() => filtrarLinhas(analise.linhas, termo), [analise.linhas, termo]);
+  const sumarioDasTags = useMemo(() => resumoDoXml(analise.linhas), [analise.linhas]);
+  const nomeDoArquivo = leituraDoXml.dados ? nomeArquivoXml(leituraDoXml.dados) : "";
 
   function baixar() {
-    baixarXml(estado.dados.xml, nomeDoArquivo);
+    baixarXml(leituraDoXml.dados.xml, nomeDoArquivo);
     setAviso(`Arquivo ${nomeDoArquivo} baixado.`);
   }
   async function copiarXml() {
-    const copiou = await copiarTexto(estado.dados.xml);
+    const copiou = await copiarTexto(leituraDoXml.dados.xml);
     setAviso(copiou ? "XML copiado." : "Não foi possível copiar: baixe o arquivo.");
   }
 
-  const sigla = Number(nota.modelo) === 55 ? "NF-e" : "NFC-e";
+  const siglaDoModelo = Number(nota.modelo) === 55 ? "NF-e" : "NFC-e";
   const linhasDoTexto = analise.texto.split("\n");
   const pesquisando = !!termo.trim();
   // No modo "XML", a pesquisa filtra as linhas do texto indentado.
   const textoFiltrado = pesquisando ? filtrarLinhasDoTexto(linhasDoTexto, termo) : null;
   const contagem = descreverContagem({
-    modo, pesquisando, achadas: achadas.length, totalDeTags: analise.linhas.length, textoFiltrado, totalDeLinhas: linhasDoTexto.length,
+    modo, pesquisando, achadas: linhasEncontradas.length, totalDeTags: analise.linhas.length, textoFiltrado, totalDeLinhas: linhasDoTexto.length,
   });
-  const avisoDeLimite = modo === "tags" && achadas.length > LIMITE_DE_TAGS_NA_TELA ? ` (mostrando as ${LIMITE_DE_TAGS_NA_TELA} primeiras: refine a pesquisa)` : "";
+  const avisoDeLimite = modo === "tags" && linhasEncontradas.length > LIMITE_DE_TAGS_NA_TELA ? ` (mostrando as ${LIMITE_DE_TAGS_NA_TELA} primeiras: refine a pesquisa)` : "";
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="xml-nota">
-      <CabecalhoDoXml titulo={`XML da ${sigla} nº ${nota.numero}`} podeAgir={!!estado.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
+      <CabecalhoDoXml titulo={`XML da ${siglaDoModelo} nº ${nota.numero}`} podeAgir={!!leituraDoXml.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
       {aviso && <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>}
-      {estado.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Carregando o XML…</p>}
-      {estado.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{estado.erro}</p>}
+      {leituraDoXml.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Carregando o XML…</p>}
+      {leituraDoXml.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
       {analise.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>}
 
-      {estado.dados && !analise.erro && (
+      {leituraDoXml.dados && !analise.erro && (
         <>
           <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2" data-testid="xml-resumo">
-            {linhasDoResumo(resumo, estado.dados).map(([nome, valor]) => (
+            {linhasDoResumo(sumarioDasTags, leituraDoXml.dados).map(([nome, valor]) => (
               <div key={nome} className="min-w-0">
                 <dt className={CLASSE_TITULO_DE_CAMPO}>{nome}</dt>
                 <dd className="break-all text-[12px] text-[var(--pp-text)]">{valor}</dd>
@@ -137,7 +137,7 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
           </p>
 
           {modo === "tags"
-            ? <TagsEncontradas linhas={achadas.slice(0, LIMITE_DE_TAGS_NA_TELA)} termo={termo} />
+            ? <TagsEncontradas linhas={linhasEncontradas.slice(0, LIMITE_DE_TAGS_NA_TELA)} termo={termo} />
             : <XmlIndentado linhas={textoFiltrado || linhasDoTexto} termo={termo} />}
         </>
       )}

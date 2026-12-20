@@ -44,8 +44,8 @@ function ChamadaParaConsultor() {
 }
 
 export default function FAQSection() {
-  const [aberta, setAberta] = useState(0);
-  const alternar = (posicao) => setAberta(aberta === posicao ? -1 : posicao);
+  const [perguntaAberta, setPerguntaAberta] = useState(0);
+  const alternar = (posicao) => setPerguntaAberta(perguntaAberta === posicao ? -1 : posicao);
 
   return (
     <section id="faq" className="section scroll-mt-24 bg-white">
@@ -60,7 +60,7 @@ export default function FAQSection() {
               key={item.pergunta}
               item={item}
               posicao={posicao}
-              aberta={aberta === posicao}
+              aberta={perguntaAberta === posicao}
               onAlternar={() => alternar(posicao)}
             />
           ))}

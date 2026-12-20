@@ -38,12 +38,12 @@ function SetaDeRolagem({ lado, onClick }) {
 
 export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada = () => false }) {
   const abaAtivaRef = useRef(null);
-  const trilhaRef = useRef(null);
+  const trilhaDeAbasRef = useRef(null);
   const [podeRolarParaEsquerda, setPodeRolarParaEsquerda] = useState(false);
   const [podeRolarParaDireita, setPodeRolarParaDireita] = useState(false);
 
   const medirTrilha = useCallback(() => {
-    const trilha = trilhaRef.current;
+    const trilha = trilhaDeAbasRef.current;
     if (!trilha) return;
     setPodeRolarParaEsquerda(trilha.scrollLeft > FOLGA_DAS_BORDAS_PX);
     setPodeRolarParaDireita(trilha.scrollLeft + trilha.clientWidth < trilha.scrollWidth - FOLGA_DAS_BORDAS_PX);
@@ -59,7 +59,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
   // Reavalia as setas quando a trilha rola, a janela muda de tamanho ou o número de abas muda.
   useEffect(() => {
     medirTrilha();
-    const trilha = trilhaRef.current;
+    const trilha = trilhaDeAbasRef.current;
     if (!trilha) return undefined;
     trilha.addEventListener("scroll", medirTrilha, { passive: true });
     window.addEventListener("resize", medirTrilha);
@@ -69,7 +69,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
     };
   }, [medirTrilha, abas.length]);
 
-  const rolar = (direcao) => trilhaRef.current?.scrollBy({ left: direcao * PASSO_DA_SETA_PX, behavior: "smooth" });
+  const rolar = (direcao) => trilhaDeAbasRef.current?.scrollBy({ left: direcao * PASSO_DA_SETA_PX, behavior: "smooth" });
 
   const abaAtual = abas.find((aba) => aba.id === ativa);
   if (abas.length < 2 || !abaAtual) return null;
@@ -79,7 +79,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
       <div className="relative">
         {podeRolarParaEsquerda && <DegradeDaBorda lado="esquerda" />}
         {podeRolarParaDireita && <DegradeDaBorda lado="direita" />}
-        <div ref={trilhaRef} className="scrollbar-none flex gap-1 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+        <div ref={trilhaDeAbasRef} className="scrollbar-none flex gap-1 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
           {abas.map((aba) => {
             const selecionada = aba.id === ativa;
             const travada = bloqueada(aba.id);

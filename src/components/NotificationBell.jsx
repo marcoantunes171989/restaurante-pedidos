@@ -25,16 +25,16 @@ import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
 
 // Lista, assinaturas (realtime, outras abas, preferências) e avisos do sino.
 function useNotificacoesDoSino() {
-  const [itens, setItens] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState(null);
+  const [itensDoSino, definirItensDoSino] = useState([]);
+  const [carregandoLista, definirCarregandoLista] = useState(true);
+  const [falhaNaLista, definirFalhaNaLista] = useState(null);
   const [prefs, setPrefs] = useState(() => prefsLocais());
   const [aviso, setAviso] = useState(null); // notificação nova exibida como aviso na tela
   const vistosRef = useRef(null); // ids já conhecidos (null = 1ª lista ainda não chegou)
   const prefsRef = useRef(prefs);
   useEffect(() => { prefsRef.current = prefs; }, [prefs]);
 
-  const naoLidas = useMemo(() => itens.filter((n) => !n.lida).length, [itens]);
+  const qtdNaoLidas = useMemo(() => itensDoSino.filter((n) => !n.lida).length, [itensDoSino]);
 
   // Carga inicial + assinaturas.
   useEffect(() => {
@@ -45,8 +45,8 @@ function useNotificacoesDoSino() {
     const receberLista = (lista) => {
       const { vistos, novas } = avaliarNovas(vistosRef.current, lista);
       vistosRef.current = vistos;
-      setItens(lista);
-      setErro(null);
+      definirItensDoSino(lista);
+      definirFalhaNaLista(null);
       if (!novas.length) return;
       const { som, alertasVisuais } = prefsRef.current;
       if (som && document.visibilityState === "visible") tocarSomAlerta();
@@ -55,8 +55,8 @@ function useNotificacoesDoSino() {
 
     fetchNotificacoes()
       .then((lista) => { if (!encerrado) receberLista(lista); })
-      .catch((e) => { if (!encerrado) setErro(e?.message || ERRO_AO_CARREGAR); })
-      .finally(() => { if (!encerrado) setCarregando(false); });
+      .catch((e) => { if (!encerrado) definirFalhaNaLista(e?.message || ERRO_AO_CARREGAR); })
+      .finally(() => { if (!encerrado) definirCarregandoLista(false); });
 
     const cancelarRealtime = escutarNotificacoes((lista) => { if (!encerrado) receberLista(lista); });
 
@@ -65,7 +65,7 @@ function useNotificacoesDoSino() {
       fetchNotificacoes()
         .then((lista) => {
           vistosRef.current = avaliarNovas(vistosRef.current, lista).vistos;
-          setItens(lista);
+          definirItensDoSino(lista);
         })
         .catch(() => {});
     });
@@ -92,13 +92,13 @@ function useNotificacoesDoSino() {
   // Contador no título da aba ("(2) Pedido Prime") ajuda quem está em outra
   // aba/janela a perceber que chegou pedido.
   useEffect(() => {
-    if (!prefs.alertasVisuais || naoLidas === 0) return;
+    if (!prefs.alertasVisuais || qtdNaoLidas === 0) return;
     const original = document.title;
-    document.title = `(${naoLidas}) ${original}`;
+    document.title = `(${qtdNaoLidas}) ${original}`;
     return () => { document.title = original; };
-  }, [naoLidas, prefs.alertasVisuais]);
+  }, [qtdNaoLidas, prefs.alertasVisuais]);
 
-  return { itens, setItens, carregando, erro, prefs, aviso, setAviso, naoLidas };
+  return { itens: itensDoSino, setItens: definirItensDoSino, carregando: carregandoLista, erro: falhaNaLista, prefs, aviso, setAviso, naoLidas: qtdNaoLidas };
 }
 
 // Grava a leitura no servidor e avisa as outras abas; se falhar, a marcação local continua valendo.
@@ -113,7 +113,7 @@ export default function NotificationBell({ escuro = false }) {
   const [aberto, setAberto] = useState(false);
   const botaoRef = useRef(null);
   const painelRef = useRef(null);
-  const { itens, setItens, carregando, erro, prefs, aviso, setAviso, naoLidas } = useNotificacoesDoSino();
+  const { itens: itensDoSino, setItens: definirItensDoSino, carregando: carregandoLista, erro: falhaNaLista, prefs, aviso, setAviso, naoLidas: qtdNaoLidas } = useNotificacoesDoSino();
   const { pos, ehDesktop } = useAnchoredPosition(botaoRef, aberto);
 
   const fechar = () => setAberto(false);
@@ -133,7 +133,7 @@ export default function NotificationBell({ escuro = false }) {
 
   async function abrirNotificacao(notificacao) {
     if (!notificacao.lida) {
-      setItens((atuais) => atuais.map((x) => (x.id === notificacao.id ? { ...x, lida: true } : x)));
+      definirItensDoSino((atuais) => atuais.map((x) => (x.id === notificacao.id ? { ...x, lida: true } : x)));
       await gravarLeitura(() => marcarNotificacaoLida(notificacao.id));
     }
     setAberto(false);
@@ -142,8 +142,8 @@ export default function NotificationBell({ escuro = false }) {
     if (notificacao?.rota) solicitarNavegacaoInterna(notificacao.rota);
   }
 
-  async function marcarTodas() {
-    setItens((atuais) => atuais.map((x) => ({ ...x, lida: true })));
+  async function marcarTodasComoLidas() {
+    definirItensDoSino((atuais) => atuais.map((x) => ({ ...x, lida: true })));
     await gravarLeitura(marcarTodasNotificacoesLidas);
   }
 
@@ -159,7 +159,7 @@ export default function NotificationBell({ escuro = false }) {
         botaoRef={botaoRef}
         escuro={escuro}
         aberto={aberto}
-        naoLidas={naoLidas}
+        naoLidas={qtdNaoLidas}
         pulsar={prefs.alertasVisuais}
         aoAlternar={() => setAberto((v) => !v)}
       />
@@ -169,12 +169,12 @@ export default function NotificationBell({ escuro = false }) {
           painelRef={painelRef}
           ehDesktop={ehDesktop}
           pos={pos}
-          naoLidas={naoLidas}
-          carregando={carregando}
-          erro={erro}
-          itens={itens}
+          naoLidas={qtdNaoLidas}
+          carregando={carregandoLista}
+          erro={falhaNaLista}
+          itens={itensDoSino}
           aoAbrir={abrirNotificacao}
-          aoMarcarTodas={marcarTodas}
+          aoMarcarTodas={marcarTodasComoLidas}
           aoFechar={fechar}
         />,
         document.body

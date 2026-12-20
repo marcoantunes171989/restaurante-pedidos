@@ -305,14 +305,14 @@ export async function aplicarMigrationsDaRelease(migrationsResolvidas) {
     const resultado = await aplicarMigrationProd({ file: migration.file, sql: migration.sql });
     if (!resultado.ok) return falhaAoAplicar(migration, resultado, aplicadas);
 
-    const jaAplicada = resultado.jaAplicada === true;
-    if (jaAplicada) console.warn(`[release] migration ${migration.file}: ${AVISO_JA_APLICADA}`);
+    const migrationJaExistia = resultado.jaAplicada === true;
+    if (migrationJaExistia) console.warn(`[release] migration ${migration.file}: ${AVISO_JA_APLICADA}`);
     aplicadas.push({
       file: migration.file,
       sql: migration.sql,
       rollbackSql: migration.rollbackSql,
       appliedAt: new Date().toISOString(),
-      jaAplicada,
+      jaAplicada: migrationJaExistia,
     });
   }
   return { ok: true, migrationsApplied: aplicadas };
@@ -721,15 +721,15 @@ export async function destravarReleaseInterrompida() {
 // Confere o preflight e dispara a publicação. Em qualquer resultado devolve o
 // preflight junto, para quem chamou montar a resposta.
 export async function executeReleaseCandidate({ requestedTargetSha, releaseId, idempotent = false } = {}) {
-  const preflight = await runPreflight(requestedTargetSha);
-  const liberado = isReleaseReady(preflight, requestedTargetSha);
-  if (!liberado) return { ok: false, error: "RELEASE_NOT_READY", preflight };
+  const diagnosticoPrevio = await runPreflight(requestedTargetSha);
+  const liberado = isReleaseReady(diagnosticoPrevio, requestedTargetSha);
+  if (!liberado) return { ok: false, error: "RELEASE_NOT_READY", preflight: diagnosticoPrevio };
 
   const disparo = await dispararNovaPublicacao({
-    targetSha: preflight.source.sha,
-    baseSha: preflight.destination.sha,
+    targetSha: diagnosticoPrevio.source.sha,
+    baseSha: diagnosticoPrevio.destination.sha,
     releaseId: releaseId || randomUUID(),
     idempotent,
   });
-  return { ...disparo, preflight };
+  return { ...disparo, preflight: diagnosticoPrevio };
 }

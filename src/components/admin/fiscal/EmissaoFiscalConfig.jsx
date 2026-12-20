@@ -295,7 +295,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   }
 
   // ---- CSC ----
-  async function enviarCsc(ev, ambiente) {
+  async function gravarCscNoCofre(ev, ambiente) {
     ev.preventDefault();
     const atual = doAmbiente(ambiente, cscProd, cscHom);
     await executarEnvio(`csc-${ambiente}`, "csc", async () => {
@@ -307,11 +307,11 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   }
 
   // ---- Séries ----
-  async function salvarSerie(ev, ambiente) {
+  async function gravarSerieFiscal(ev, ambiente) {
     ev.preventDefault();
     const atual = doAmbiente(ambiente, serieFormProd, serieFormHom);
-    const erros = validarSerieForm({ ...atual, ambiente });
-    if (erros.length) return aviso("serie", "erro", erros.join(" "));
+    const problemasDaSerie = validarSerieForm({ ...atual, ambiente });
+    if (problemasDaSerie.length) return aviso("serie", "erro", problemasDaSerie.join(" "));
     await executarEnvio(`serie-${ambiente}`, "serie", async () => {
       await salvarSerieFiscal(supabase, lojaId, { modelo: Number(atual.modelo), serie: Number(atual.serie), ambiente, proximoNumero: Number(atual.proximoNumero) });
       aviso("serie", "ok", "Série salva.");
@@ -470,8 +470,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
           <TituloDaSecao id="emissao-csc" Icone={KeyRound}>CSC da NFC-e (código de segurança da SEFAZ)</TituloDaSecao>
           <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <BlocoCsc ambiente="homologacao" cadastrado={cscDoAmbiente("homologacao")} valor={cscHom} onMudar={setCscHom} onEnviar={enviarCsc} enviando={enviando} />
-            <BlocoCsc ambiente="producao" cadastrado={cscDoAmbiente("producao")} valor={cscProd} onMudar={setCscProd} onEnviar={enviarCsc} enviando={enviando} />
+            <BlocoCsc ambiente="homologacao" cadastrado={cscDoAmbiente("homologacao")} valor={cscHom} onMudar={setCscHom} onEnviar={gravarCscNoCofre} enviando={enviando} />
+            <BlocoCsc ambiente="producao" cadastrado={cscDoAmbiente("producao")} valor={cscProd} onMudar={setCscProd} onEnviar={gravarCscNoCofre} enviando={enviando} />
           </div>
           <Aviso msg={msg.csc} />
         </section>
@@ -483,8 +483,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
           <TituloDaSecao id="emissao-series" Icone={ListOrdered}>Séries e numeração</TituloDaSecao>
           <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <BlocoSerie ambiente="homologacao" series={seriesDoAmbiente("homologacao")} formulario={serieFormHom} onMudar={setSerieFormHom} onSalvar={salvarSerie} enviando={enviando} />
-            <BlocoSerie ambiente="producao" series={seriesDoAmbiente("producao")} formulario={serieFormProd} onMudar={setSerieFormProd} onSalvar={salvarSerie} enviando={enviando} />
+            <BlocoSerie ambiente="homologacao" series={seriesDoAmbiente("homologacao")} formulario={serieFormHom} onMudar={setSerieFormHom} onSalvar={gravarSerieFiscal} enviando={enviando} />
+            <BlocoSerie ambiente="producao" series={seriesDoAmbiente("producao")} formulario={serieFormProd} onMudar={setSerieFormProd} onSalvar={gravarSerieFiscal} enviando={enviando} />
           </div>
           <Aviso msg={msg.serie} />
         </section>

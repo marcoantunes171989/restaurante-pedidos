@@ -160,8 +160,8 @@ const ORIGENS_MARCADAS = new Map([
 ]);
 
 // Ex.: "WhatsApp · Delivery · Pedido Nº 12".
-function descreverAtendimento(pedido, mesa) {
-  const canal = /externo|entreg|retir/i.test(mesa) ? "Delivery" : "Salão";
+function descreverAtendimento(pedido, localDoPedido) {
+  const canal = /externo|entreg|retir/i.test(localDoPedido) ? "Delivery" : "Salão";
   return [ORIGENS_MARCADAS.get(pedido?.origem), canal, rotuloNumeroPedido(pedido)]
     .filter(Boolean)
     .join(" · ");
@@ -183,13 +183,13 @@ function itemDaFila(item, grupo) {
 // Payload das filas de impressão (uma por comanda) de um pedido.
 export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema") {
   const { grupos, semSetor } = agruparItensPorSetorCadastro(Array.isArray(pedido?.items) ? pedido.items : [], ctx);
-  const mesa = pedido?.table || "";
+  const localDoPedido = pedido?.table || "";
 
   // O que é igual em todas as comandas do pedido.
   const identificacao = {
-    mesa,
+    mesa: localDoPedido,
     comanda: pedido?.command || "",
-    atendimento: descreverAtendimento(pedido, mesa),
+    atendimento: descreverAtendimento(pedido, localDoPedido),
     garcom: pedido?.garcom || ctx.garcom || "",
   };
   const estadoInicial = { status: "pendente", origem, tentativas: 0 };

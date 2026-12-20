@@ -72,7 +72,7 @@ function ConfirmacaoMesaOcupada({ mesa, onVoltar, onContinuar }) {
         aria-labelledby="confirm-mesa-ocupada-titulo"
         aria-describedby="confirm-mesa-ocupada-desc"
         className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(evento) => evento.stopPropagation()}
       >
         <p id="confirm-mesa-ocupada-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Esta mesa já está em atendimento</p>
         <p id="confirm-mesa-ocupada-desc" className="mt-2 text-sm leading-relaxed text-[var(--client-text-secondary)]">A Mesa Nº {numeroFmt} possui pedidos ou uma conta em andamento. Deseja utilizar este tablet nesta mesma mesa?</p>
@@ -109,8 +109,8 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
         inputMode="numeric"
         value={mesaManual}
         disabled={enviando || sucesso}
-        onChange={(e) => setMesaManual(e.target.value.replace(/\D/g, "").slice(0, 3))}
-        onKeyDown={(e) => { if (e.key === "Enter") aoConfirmar(); }}
+        onChange={(evento) => setMesaManual(evento.target.value.replace(/\D/g, "").slice(0, 3))}
+        onKeyDown={(eventovento) => { if (eventovento.key === "Enter") aoConfirmar(); }}
         placeholder="Nº da mesa"
         className={`w-full rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3 text-center text-lg font-semibold text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:font-normal placeholder:text-[var(--client-text-muted)] disabled:opacity-60`}
       />
@@ -147,7 +147,7 @@ function BuscaEFiltros({ busca, setBusca, filtro, setFiltro }) {
         <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--client-text-muted)]" />
         <input
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
+          onChange={(evento) => setBusca(evento.target.value)}
           placeholder="Buscar mesa ou área..."
           className={`w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] py-2.5 pl-10 pr-3 text-sm text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:text-[var(--client-text-muted)]`}
         />
@@ -306,9 +306,9 @@ export default function TabletTableAccess({
       await onConfirmar(mesaAlvo.numero);
       setSucesso(true);
       await esperar(ATRASO_SUCESSO_MS);
-    } catch (e) {
+    } catch (evento) {
       setSelecionada(null);
-      setErro(mensagemErroMesa(e));
+      setErro(mensagemErroMesa(evento));
     } finally {
       enviandoRef.current = false;
       setEnviando(false);
@@ -324,8 +324,8 @@ export default function TabletTableAccess({
       await onConfirmar(mesaManual);
       setSucesso(true);
       await esperar(ATRASO_SUCESSO_MS);
-    } catch (e) {
-      setErro(mensagemErroMesa(e));
+    } catch (evento) {
+      setErro(mensagemErroMesa(evento));
     } finally {
       enviandoRef.current = false;
       setEnviando(false);

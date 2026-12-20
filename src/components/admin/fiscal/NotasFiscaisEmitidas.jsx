@@ -323,7 +323,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
     if (!r.ok) setAvisos((v) => ({ ...v, [nota.id]: { ok: false, texto: r.erro } }));
   }
   // Download direto, sem abrir o painel: busca o XML guardado e salva o arquivo.
-  async function baixarDireto(nota) {
+  async function baixarArquivoImediato(nota) {
     const guardarAviso = (aviso) => setAvisos((atuais) => ({ ...atuais, [nota.id]: aviso }));
     const resposta = await buscarXmlDaNota({ documentoId: nota.id, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
     if (!resposta.ok) {
@@ -450,7 +450,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                             {a.descartar && <button type="button" className={botaoLeve} disabled={ocupado === n.id} onClick={() => setAberto({ id: n.id, acao: "descartar" })}><Ban size={13} aria-hidden="true" />Inutilizar número</button>}
                             {a.imprimir && <button type="button" className={botaoLeve} onClick={() => imprimir(n)}><Printer size={13} aria-hidden="true" />{n.modelo === 55 ? "Imprimir DANFE" : "Imprimir NFC-e"}</button>}
                             {podeManutencao(n) && <button type="button" className={botaoLeve} aria-expanded={manutId === n.id} onClick={() => setManutId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-manutencao"><Wrench size={13} aria-hidden="true" />{manutId === n.id ? "Fechar manutenção" : "Manutenção fiscal"}</button>}
-                            {a.imprimir && <button type="button" className={botaoLeve} onClick={() => baixarDireto(n)} data-testid="btn-baixar-xml"><Download size={13} aria-hidden="true" />Baixar XML</button>}
+                            {a.imprimir && <button type="button" className={botaoLeve} onClick={() => baixarArquivoImediato(n)} data-testid="btn-baixar-xml"><Download size={13} aria-hidden="true" />Baixar XML</button>}
                             {a.imprimir && <button type="button" className={botaoLeve} aria-expanded={xmlId === n.id} onClick={() => setXmlId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-ver-xml"><FileCode2 size={13} aria-hidden="true" />{xmlId === n.id ? "Ocultar XML" : "Ver / pesquisar XML"}</button>}
                             {a.enviar && <button type="button" className={botao} disabled={ocupado === n.id} onClick={() => acaoRapida(n, "enviar")}><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Enviar agora"}</button>}
                             {a.consultar && <button type="button" className={botaoLeve} disabled={ocupado === n.id} onClick={() => acaoRapida(n, "consultar")}><Search size={13} aria-hidden="true" />{ocupado === n.id ? "Consultando…" : "Consultar na SEFAZ"}</button>}

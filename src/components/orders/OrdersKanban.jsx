@@ -5,7 +5,7 @@ import { STATUS_ACCENT } from "./orderStatusColors.js";
 
 // Cozinha e Bar passam `colunasConfig` com a própria redação de título e de coluna vazia.
 const definirColuna = (key, dataKey, titulo, vazio) => ({ key, dataKey, titulo, vazio });
-const COLUNAS_PADRAO = [
+const COLUNAS_INICIAIS = [
   definirColuna("novo", "novos", "Novos", "Nenhum pedido novo."),
   definirColuna("preparo", "preparo", "Em preparo", "Nenhum pedido em preparo."),
   definirColuna("pronto", "prontos", "Pronto", "Nenhum pedido pronto no momento."),
@@ -36,7 +36,7 @@ function AbaDaColuna({ coluna, ativa, quantidade, aoSelecionar }) {
 // Kanban (tema claro): a partir de 768px, colunas lado a lado (quantas
 // couberem); abaixo disso, abas com uma lista por vez.
 // `renderCard(pedido, variante)` monta o card.
-export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = COLUNAS_PADRAO }) {
+export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = COLUNAS_INICIAIS }) {
   const [abaAtiva, setAbaAtiva] = useState("novo");
   const pedidosDaColuna = (coluna) => dataColunas[coluna.dataKey] || [];
   const colunaDaAba = colunasConfig.find((coluna) => coluna.key === abaAtiva);
