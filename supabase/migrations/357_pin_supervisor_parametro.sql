@@ -1,16 +1,18 @@
 -- ════════════════════════════════════════════════════════════
 --  357 — Parâmetro "Exigir PIN de supervisor" (Financeiro › Fiscal de Caixa)
 --
---  Escopo-release: hml
+--  Escopo-release: prod
 --
 --  Por loja, DESMARCADO por padrão: sem o parâmetro, encerrar caixa, sangria,
 --  desconto/acréscimo acima do limite, cancelamentos e estornos seguem sem PIN
 --  (quem está logado responde pela ação). Marcado, tudo isso exige PIN de
 --  supervisor — e a loja precisa ter ao menos um supervisor com PIN cadastrado
 --  (usuário admin com PIN, ou autorizador ativo da tela Fiscal de Caixa).
+--  Vai para o PRODUÇÃO junto com o código (a primeira versão estava marcada como só-HML por engano).
 --  O servidor aplica a regra: app_caixa_conferir_supervisor (cancelar conta e
 --  estorno parcial) só dispensa o PIN quando o parâmetro está desmarcado.
---  Idempotente. Rollback: drop das 3 funções, recriar a 304 e dropar a coluna.
+--  Idempotente. Para desfazer, use o bloco de rollback no fim do arquivo (restaura a função da 304,
+--  remove as 3 funções novas e a coluna).
 -- ════════════════════════════════════════════════════════════
 alter table public.tab_lojas
   add column if not exists exigir_pin_supervisor boolean not null default false;
@@ -139,3 +141,37 @@ begin
   return jsonb_build_object('ok', false, 'code', 'INVALID_PIN');
 end;
 $$;
+
+-- ════════════════════════════════════════════════════════════
+-- Rollback:
+-- create or replace function public.app_caixa_conferir_supervisor(p_loja_id bigint, p_pin text)
+-- returns jsonb
+-- language plpgsql
+-- security definer
+-- set search_path = public, extensions
+-- as $$
+-- declare
+--   r jsonb;
+-- begin
+--   if p_loja_id is null or p_pin is null or p_pin !~ '^[0-9]{4,8}$' then
+--     return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT');
+--   end if;
+--   if not coalesce(public.app_pode_receber_pagamento(p_loja_id), false) then
+--     return jsonb_build_object('ok', false, 'code', 'FORBIDDEN');
+--   end if;
+--   r := public.app_pdv_verificar_pin_supervisor(p_loja_id, p_pin);
+--   if coalesce((r ->> 'ok')::boolean, false) then
+--     return jsonb_build_object('ok', true, 'autorizador', r -> 'usuario', 'fonte', 'supervisor');
+--   end if;
+--   r := public.app_pdv_verificar_autorizador_caixa(p_loja_id, p_pin, 'pin');
+--   if coalesce((r ->> 'ok')::boolean, false) then
+--     return jsonb_build_object('ok', true, 'autorizador', r -> 'autorizador', 'fonte', 'fiscal_caixa');
+--   end if;
+--   return jsonb_build_object('ok', false, 'code', 'INVALID_PIN');
+-- end;
+-- $$;
+-- drop function if exists public.app_pin_supervisor_definir(bigint, boolean);
+-- drop function if exists public.app_pin_supervisor_config(bigint);
+-- drop function if exists public.fn_loja_tem_supervisor_pin(bigint);
+-- alter table public.tab_lojas drop column if exists exigir_pin_supervisor;
+-- ════════════════════════════════════════════════════════════
