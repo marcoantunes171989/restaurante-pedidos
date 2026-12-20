@@ -47,17 +47,17 @@
 }
 
 /* Bege/creme fora da paleta (ex.: #F7F5F2) vira o cinza suave oficial. */
-.pp-landing .bg-\[\#F7F5F2\],
+.pp-landing .bg-\[\#F3EDE4\],
 .pp-landing .bg-\[\#F5F4F0\],
-.pp-landing .bg-\[\#F3EDE4\] {
+.pp-landing .bg-\[\#F7F5F2\] {
   background-color: #EEEEEE !important;
 }
 
-.pp-landing-display,
-.pp-landing .pp-landing-display {
+.pp-landing .pp-landing-display,
+.pp-landing-display {
   font-family: "Anton", "Oswald", "Bebas Neue", Impact, sans-serif;
-  font-weight: 400;
   font-style: normal;
+  font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -89,20 +89,20 @@
 }
 
 /* Sem flash cinza ao tocar em links e botões da landing. */
-.pp-landing a,
-.pp-landing button {
+.pp-landing button,
+.pp-landing a {
   -webkit-tap-highlight-color: transparent;
 }
 
 /* Cartões de plano são interativos e mudam de estado depois de exibidos;
    por isso ignoram opacity/transform do reveal e nunca somem ao selecionar. */
 .pp-plan-card {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
   background-color: #FFFFFF;
   border-color: rgba(1, 46, 70, 0.12);
   box-shadow: none;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
 }
 
 .pp-plan-card:hover {
@@ -111,12 +111,12 @@
 }
 
 .pp-plan-card[data-selected="true"] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
   background-color: #F7FAFC;
   border-color: #012E46;
   box-shadow: 0 28px 60px -28px rgba(1, 46, 70, 0.45);
+  opacity: 1;
+  transform: none;
+  visibility: visible;
 }
 
 
@@ -271,8 +271,8 @@
 }
 
 .pp-chart-focus:focus-visible {
-  transform: scale(1.01);
   box-shadow: 0 0 0 4px rgba(1, 46, 70, 0.22);
+  transform: scale(1.01);
   transition:
     transform 150ms ease,
     box-shadow 150ms ease,
@@ -661,30 +661,30 @@ body.pp-scroll-locked {
 /* Laranja oficial: fundo sólido #F38525 com texto e ícone #012E46. Hover e
    foco mudam só a opacidade; sem degradê. */
 .btn-laranja {
-  background-image: none;
   background-color: var(--pp-laranja);
+  background-image: none;
   color: var(--pp-petroleo);
   text-shadow: none;
 }
 
 .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
   background-color: var(--pp-laranja);
+  background-image: none;
   opacity: 0.92;
 }
 
 .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
   background-color: var(--pp-laranja);
-  opacity: 1;
+  background-image: none;
   filter: brightness(0.95);
+  opacity: 1;
 }
 
-.btn-laranja:disabled,
-.btn-laranja[disabled] {
+.btn-laranja[disabled],
+.btn-laranja:disabled {
   background-image: none;
-  text-shadow: none;
   opacity: 0.55;
+  text-shadow: none;
 }
 
 /* Verde "gourmet": mesma receita do laranja, na cor de sucesso/confirmação,
@@ -722,27 +722,27 @@ body.pp-scroll-locked {
    texto é sempre branco (~10:1) e os estados seguem a receita do laranja e
    do verde, para o acabamento das ações ficar uniforme. */
 .btn-petroleo {
-  background-image: none;
   background-color: var(--pp-petroleo);
+  background-image: none;
   color: var(--pp-on-petroleo);
 }
 
 .btn-petroleo:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
   background-color: var(--pp-petroleo);
+  background-image: none;
   opacity: 0.92;
 }
 
 .btn-petroleo:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
   background-color: var(--pp-petroleo);
+  background-image: none;
   filter: brightness(0.95);
 }
 
-.btn-petroleo:disabled,
-.btn-petroleo[disabled] {
-  background-image: none;
+.btn-petroleo[disabled],
+.btn-petroleo:disabled {
   background-color: var(--pp-petroleo);
+  background-image: none;
   opacity: 0.55;
 }
 
@@ -762,13 +762,13 @@ body.pp-scroll-locked {
       sólido (.btn-laranja e botões de ação) vira petróleo.
    Texto sobre fundo claro continua em --pp-primary-text (AA). */
 .pdv-tema {
+  --pp-bg: #FFFFFF;
+  --pp-border: #E3E8EF;
   --pp-primary: #012E46;
   --pp-primary-hover: #012E46;
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
   --pp-primary-text: var(--pp-petroleo);
-  --pp-bg: #FFFFFF;
   --pp-surface: #FFFFFF;
-  --pp-border: #E3E8EF;
   --pp-text: #1F2933;
   --pp-text-body: #52606D;
   --pp-text-muted: #7B8794;
@@ -776,10 +776,10 @@ body.pp-scroll-locked {
 
 /* Fundo sólido de ação (.btn-laranja ou bg-[#F38525] inline) vira petróleo
    com texto branco. Bordas, fundos suaves e texto laranja não são tocados. */
-.pdv-tema .btn-laranja,
-.pdv-tema [class~="bg-[#F38525]"] {
-  background-image: none !important;
+.pdv-tema [class~="bg-[#F38525]"],
+.pdv-tema .btn-laranja {
   background-color: #012E46 !important;
+  background-image: none !important;
   color: #FFFFFF !important;
   text-shadow: none;
 }
@@ -788,17 +788,17 @@ body.pp-scroll-locked {
   color: #FFFFFF !important;
 }
 
-.pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]),
-.pdv-tema [class~="bg-[#F38525]"]:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none !important;
+.pdv-tema [class~="bg-[#F38525]"]:hover:not(:disabled):not([aria-disabled="true"]),
+.pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: #012E46 !important;
+  background-image: none !important;
   opacity: 0.92;
 }
 
-.pdv-tema .btn-laranja:active:not(:disabled):not([aria-disabled="true"]),
-.pdv-tema [class~="bg-[#F38525]"]:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none !important;
+.pdv-tema [class~="bg-[#F38525]"]:active:not(:disabled):not([aria-disabled="true"]),
+.pdv-tema .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: #012E46 !important;
+  background-image: none !important;
   filter: brightness(0.95);
 }
 
@@ -825,8 +825,8 @@ body.pp-scroll-locked {
    atributos ficam no mesmo nó (raiz do CashierPdv), então ela nunca casava
    e as 270+ ocorrências de font-black/font-bold ficavam em 900/700. O teto
    é repetido aqui, escopado direto a .pdv-tema. */
-.pdv-tema .font-black,
-.pdv-tema .font-bold {
+.pdv-tema .font-bold,
+.pdv-tema .font-black {
   font-weight: 600;
 }
 
@@ -859,13 +859,13 @@ body.pp-scroll-locked {
    ficam iguais e o rótulo desaparece. */
 .pp-filter-panel {
   --filter-chip-bg: var(--pp-surface);
+  --filter-chip-border: var(--pp-border);
+  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-selected: var(--pp-petroleo);
   --filter-chip-selected-hover: var(--pp-petroleo);
-  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
-  --filter-chip-border: var(--pp-border);
+  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
   --filter-chip-text: var(--pp-text-body);
   --filter-chip-text-selected: var(--pp-on-petroleo);
-  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
 }
 
 .pp-filter-panel .filter-chip:focus-visible {
@@ -885,8 +885,8 @@ body.pp-scroll-locked {
 }
 
 /* Reforço no painel de filtro: chip ativo sempre branco sobre petróleo. */
-.pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled),
-.pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled) > * {
+.pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled) > *,
+.pp-filter-panel .filter-chip[aria-selected="true"]:not(:disabled) {
   color: var(--pp-on-petroleo) !important;
 }
 
@@ -904,19 +904,19 @@ body.pp-scroll-locked {
 
 /* Fundo petróleo vindo de utilitário Tailwind recebe texto branco. Vale para
    button, a, tab e role=button, sem pintar cartões decorativos inteiros. */
-button[class~="bg-[#012E46]"]:not(:disabled),
-a[class~="bg-[#012E46]"],
-[role="tab"][class~="bg-[#012E46]"],
+.btn-petroleo:not(:disabled),
 [role="button"][class~="bg-[#012E46]"],
-.btn-petroleo:not(:disabled) {
+[role="tab"][class~="bg-[#012E46]"],
+a[class~="bg-[#012E46]"],
+button[class~="bg-[#012E46]"]:not(:disabled) {
   color: var(--pp-on-petroleo) !important;
 }
 
-button[class~="bg-[#012E46]"]:not(:disabled) > *,
-a[class~="bg-[#012E46]"] > *,
-[role="tab"][class~="bg-[#012E46]"] > *,
+.btn-petroleo:not(:disabled) > *,
 [role="button"][class~="bg-[#012E46]"] > *,
-.btn-petroleo:not(:disabled) > * {
+[role="tab"][class~="bg-[#012E46]"] > *,
+a[class~="bg-[#012E46]"] > *,
+button[class~="bg-[#012E46]"]:not(:disabled) > * {
   color: inherit !important;
 }
 
@@ -1085,15 +1085,15 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Tokens de ação viram petróleo: FilterChip, .btn-laranja (via var) e todo
    uso de var(--pp-primary*) herdam a cor dentro do admin. */
 [data-theme="light"].pp-admin-module .tema-claro-area {
+  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
+  --filter-chip-selected: var(--pp-petroleo);
+  --filter-chip-selected-hover: var(--pp-petroleo);
+  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
+  --filter-chip-text-selected: var(--pp-on-petroleo);
   --pp-primary: var(--pp-petroleo);
   --pp-primary-hover: var(--pp-petroleo);
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
   --pp-primary-text: var(--pp-petroleo);
-  --filter-chip-selected: var(--pp-petroleo);
-  --filter-chip-selected-hover: var(--pp-petroleo);
-  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
-  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
-  --filter-chip-text-selected: var(--pp-on-petroleo);
 }
 
 /* Fundo sólido laranja (botões de ação) vira petróleo sólido. O `~=` casa a
@@ -1102,15 +1102,15 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    fora do admin); aqui o fundo vira petróleo, então o texto também vira
    branco, senão o rótulo some. */
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] {
+  -webkit-text-fill-color: #FFFFFF !important;
   background-color: var(--pp-petroleo) !important;
   background-image: none !important;
   color: var(--pp-on-petroleo) !important;
-  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > * {
-  color: var(--pp-on-petroleo) !important;
   -webkit-text-fill-color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="hover:bg-[#F38525]"]:hover {
@@ -1120,16 +1120,16 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 /* Fundo suave laranja (tiles de ícone, chips, cartões de atenção) vira
    petróleo suave; cobre as formas com opacidade (…]/NN) e rgba(243,133,37,·). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[#F38525]/"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[rgba(243, 133, 37"] {
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[rgba(243, 133, 37"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[#F38525]/"] {
   background-color: rgba(1, 46, 70, 0.10) !important;
 }
 
 /* Texto e ícone laranja viram petróleo. O remapeamento de text-[#012E46]
    não vale para fundos sólidos que viram ou já são petróleo (bg laranja
    remapeado, bg petróleo, primary). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="text-[#F38525]/"] {
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="text-[#F38525]/"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"] {
   color: var(--pp-petroleo) !important;
 }
 
@@ -1138,36 +1138,36 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 
 /* Bordas laranja viram petróleo (contorno de botões, tiles e chips). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="border-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="border-[rgba(243, 133, 37"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="border-[#F38525]/"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="border-[rgba(243, 133, 37"] {
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="border-[#F38525]"] {
   border-color: rgba(1, 46, 70, 0.30) !important;
 }
 
 /* .btn-laranja dentro do admin (degradê fixo) vira petróleo sólido. */
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
-  background-image: none !important;
   background-color: var(--pp-petroleo) !important;
+  background-image: none !important;
   color: var(--pp-on-petroleo) !important;
 }
 
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none !important;
   background-color: var(--pp-petroleo) !important;
+  background-image: none !important;
   opacity: 0.92;
 }
 
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none !important;
   background-color: var(--pp-petroleo) !important;
+  background-image: none !important;
   filter: brightness(0.95);
 }
 
 /* Laranjas de texto adicionais (rótulos, chips e status, como "Aguard.
    pagamento" e "Aberta") viram petróleo em repouso; os selos semânticos
    verde, vermelho e âmbar seguem. Exclui os fundos sólidos remapeados. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]),
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"] {
   color: var(--pp-petroleo) !important;
 }
 
@@ -1175,42 +1175,42 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    (.btn-laranja do admin, .btn-petroleo, .pp-fill-petroleo, bg petróleo
    sólido, bg laranja remapeado, FilterChip selecionado): o branco é
    reafirmado. */
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo,
-[data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo,
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) {
-  color: var(--pp-on-petroleo) !important;
+[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
   -webkit-text-fill-color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo > *,
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > * {
-  color: var(--pp-on-petroleo) !important;
+[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja > * {
   -webkit-text-fill-color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 
 /* Hover laranja no admin vira petróleo: o hover nunca acende laranja
    (fundo, borda ou texto). Fundo branco leva texto petróleo; fundo petróleo
    leva texto branco, pelas regras de preenchimento acima. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#F38525]/"]:hover,
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#FCEFE1"]:hover,
 [data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[rgba(243, 133, 37"]:hover,
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#FCEFE1"]:hover {
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#F38525]/"]:hover {
   background-color: rgba(1, 46, 70, 0.08) !important;
   background-image: none !important;
 }
 
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[#F38525"]:hover,
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[rgba(243, 133, 37"]:hover {
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[rgba(243, 133, 37"]:hover,
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[#F38525"]:hover {
   border-color: rgba(1, 46, 70, 0.35) !important;
 }
 
@@ -1229,9 +1229,9 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    aqui tudo volta para petróleo. Vence por ser mais específico e casar o
    próprio elemento do painel, onde a variável é resolvida. */
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-filter-panel {
+  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-selected: var(--pp-petroleo);
   --filter-chip-selected-hover: var(--pp-petroleo);
-  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
   --filter-chip-text-selected: var(--pp-on-petroleo);
 }
@@ -1274,20 +1274,20 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 
 /* Campos e selects com fundo escuro translúcido viram branco. */
-[data-theme="light"] .tema-claro-area .bg-slate-950\/70,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/60,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/50,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/40,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/30,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/95,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/90,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/80,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/70,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/60,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/50,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/60,
+[data-theme="light"] .tema-claro-area .bg-blue-950\/20,
 [data-theme="light"] .tema-claro-area .bg-blue-950\/40,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/20 {
+[data-theme="light"] .tema-claro-area .bg-blue-950\/60,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/50,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/60,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/70,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/80,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/90,
+[data-theme="light"] .tema-claro-area .bg-slate-900\/95,
+[data-theme="light"] .tema-claro-area .bg-slate-950\/30,
+[data-theme="light"] .tema-claro-area .bg-slate-950\/40,
+[data-theme="light"] .tema-claro-area .bg-slate-950\/50,
+[data-theme="light"] .tema-claro-area .bg-slate-950\/60,
+[data-theme="light"] .tema-claro-area .bg-slate-950\/70 {
   background-color: var(--pp-surface) !important;
 }
 
@@ -1360,8 +1360,8 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 
 /* Sombra leve em cartões e painéis principais (superfícies brancas). */
-[data-theme="light"] .tema-claro-area .rounded-\[2rem\],
-[data-theme="light"] .tema-claro-area .rounded-3xl {
+[data-theme="light"] .tema-claro-area .rounded-3xl,
+[data-theme="light"] .tema-claro-area .rounded-\[2rem\] {
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
 }
 
@@ -1522,14 +1522,14 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* text-white dentro de .btn-laranja (selo, spinner, ícone) herdava o
    remapeamento para grafite ou ficava branco sobre laranja: força petróleo.
    No admin o fundo vira petróleo e o texto, branco. */
-[data-theme="light"] .tema-claro-area .btn-laranja .text-white,
-[data-theme="light"] .tema-claro-area .btn-laranja-claro .text-white {
+[data-theme="light"] .tema-claro-area .btn-laranja-claro .text-white,
+[data-theme="light"] .tema-claro-area .btn-laranja .text-white {
   color: var(--pp-petroleo) !important;
 }
 
 /* Fundo laranja sólido (#F38525) leva texto petróleo (paleta oficial). */
-[data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"].text-white,
-[data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"] .text-white {
+[data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"] .text-white,
+[data-theme="light"] .tema-claro-area [class~="bg-[#F38525]"].text-white {
   color: var(--pp-petroleo) !important;
 }
 
@@ -1546,18 +1546,18 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: #FFFFFF !important;
 }
 
-[data-theme="light"] .tema-claro-area .btn-petroleo .text-white,
-[data-theme="light"] .tema-claro-area .btn-verde .text-white {
+[data-theme="light"] .tema-claro-area .btn-verde .text-white,
+[data-theme="light"] .tema-claro-area .btn-petroleo .text-white {
   color: var(--pp-on-petroleo) !important;
 }
 
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro {
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
   color: var(--pp-on-petroleo) !important;
 }
 
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro .text-white {
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro .text-white,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white {
   color: var(--pp-on-petroleo) !important;
 }
 
@@ -1571,17 +1571,17 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Cardápio do cliente: fundo laranja (--client-primary*) leva texto
    petróleo, nunca branco; fundos escuros de status (info, success, error,
    offer) levam texto branco. */
-[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-white,
-[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-\[\#012E46\],
+[data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary\)\],
 [data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary-hover\)\],
-[data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary\)\] {
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-\[\#012E46\],
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-white {
   color: var(--pp-petroleo) !important;
 }
 
-[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-info"].text-white,
-[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-success"].text-white,
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-offer"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-error"].text-white,
-[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-offer"].text-white {
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-success"].text-white,
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--client-info"].text-white {
   color: var(--pp-on-petroleo) !important;
 }
 
@@ -1589,14 +1589,14 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    seletor composto separado; sem os quatro, o navegador pode voltar ao
    autofill escuro genérico ao focar um campo já preenchido. A transição
    longa evita o pisca amarelo/cinza. */
-[data-theme="light"] .tema-claro-area input:-webkit-autofill,
-[data-theme="light"] .tema-claro-area input:-webkit-autofill:hover,
+[data-theme="light"] .tema-claro-area input:-webkit-autofill:active,
 [data-theme="light"] .tema-claro-area input:-webkit-autofill:focus,
-[data-theme="light"] .tema-claro-area input:-webkit-autofill:active {
-  -webkit-text-fill-color: var(--pp-graphite) !important;
-  caret-color: var(--pp-primary-text);
+[data-theme="light"] .tema-claro-area input:-webkit-autofill:hover,
+[data-theme="light"] .tema-claro-area input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: var(--pp-graphite) !important;
   box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  caret-color: var(--pp-primary-text);
   transition: background-color 9999s ease-out 0s;
 }
 
@@ -1613,8 +1613,8 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 .button-primary {
   background-color: var(--pp-laranja);
-  color: var(--pp-on-petroleo);
   border-radius: 12px;
+  color: var(--pp-on-petroleo);
   font-weight: 700;
   transition: background-color .15s ease;
 }
@@ -1626,9 +1626,9 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* O fundo escuro evita uma faixa clara quando o overlay não cobre 100% no
    celular. Inter em textos, menus, tabelas e formulários. */
 body {
-  margin: 0;
   background-color: var(--prime-bg-dark);
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  margin: 0;
 }
 
 /* Tipografia única: Inter em todas as telas (títulos, marca, KPIs,
@@ -1636,11 +1636,23 @@ body {
    aposentadas; qualquer referência restante cai em Inter pelo fallback.
    .pp-brand-manrope e .pp-admin-module seguem como alvos por
    compatibilidade, também apontando para Inter. */
-h1, h2, h3, .brand-title, .page-title, .font-display,
-.pp-brand-manrope h1, .pp-brand-manrope h2, .pp-brand-manrope h3,
-.pp-brand-manrope .font-display, .pp-brand-manrope .page-title,
-.pp-admin-module h1, .pp-admin-module h2, .pp-admin-module h3,
-.pp-admin-module .brand-title, .pp-admin-module .page-title, .pp-admin-module .font-display {
+.pp-admin-module .font-display,
+.pp-admin-module .page-title,
+.pp-admin-module .brand-title,
+.pp-admin-module h3,
+.pp-admin-module h2,
+.pp-admin-module h1,
+.pp-brand-manrope .page-title,
+.pp-brand-manrope .font-display,
+.pp-brand-manrope h3,
+.pp-brand-manrope h2,
+.pp-brand-manrope h1,
+.font-display,
+.page-title,
+.brand-title,
+h3,
+h2,
+h1 {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
@@ -1659,8 +1671,8 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 }
 
 .pp-admin-module .pp-admin-content :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
-  border-color: rgba(1, 46, 70, 0.14) !important;
   background-color: #FFFFFF !important;
+  border-color: rgba(1, 46, 70, 0.14) !important;
   color: #012E46 !important;
   font-family: inherit;
   font-size: 14px;
@@ -1715,9 +1727,9 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
 }
 
 @media (max-width: 639px) {
-  .pp-admin-module .pp-admin-content .pp-page-header-action,
+  .pp-admin-module .pp-admin-content .pp-page-header-action > a,
   .pp-admin-module .pp-admin-content .pp-page-header-action > button,
-  .pp-admin-module .pp-admin-content .pp-page-header-action > a {
+  .pp-admin-module .pp-admin-content .pp-page-header-action {
     width: 100%;
   }
 }
@@ -1796,27 +1808,27 @@ h1, h2, h3, .brand-title, .page-title, .font-display,
    status bar (topo) no PWA Android/iOS, sem faixa branca acima do app. */
 html {
   -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
   background-color: var(--pp-petroleo);
+  text-size-adjust: 100%;
 }
 
 /* overflow-x: clip, e não hidden: no iOS, hidden com overflow-y: auto ainda
    deixava passar gestos e barra lateral; clip corta o eixo X de verdade. */
-html,
+#root,
 body,
-#root {
+html {
+  background-color: var(--pp-petroleo);
+  box-sizing: border-box;
   height: 100%;
+  margin: 0;
+  max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--pp-petroleo);
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
   overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior-x: none;
-  box-sizing: border-box;
+  padding: 0;
+  width: 100%;
 }
 
 /* Mídia, QR e imagens nunca estouram a largura do contêiner. Fotos "fill"
@@ -1884,14 +1896,14 @@ select::-ms-expand {
 }
 
 .pp-notif-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(33, 24, 20, 0.32);
-  backdrop-filter: blur(2px);
-  display: flex;
   align-items: flex-end;
+  backdrop-filter: blur(2px);
+  background: rgba(33, 24, 20, 0.32);
+  display: flex;
+  inset: 0;
   justify-content: center;
+  position: fixed;
+  z-index: 100;
 }
 
 @media (min-width: 640px) {
@@ -1904,11 +1916,11 @@ select::-ms-expand {
 .pp-notif-modal {
   background: var(--pp-surface);
   border: 1px solid var(--pp-border);
-  box-shadow: 0 22px 60px rgba(57, 40, 31, 0.18);
   border-radius: 24px 24px 0 0;
-  width: 100%;
+  box-shadow: 0 22px 60px rgba(57, 40, 31, 0.18);
   max-height: 88vh;
   overflow-y: auto;
+  width: 100%;
 }
 
 @media (min-width: 640px) {
@@ -1995,8 +2007,8 @@ select::-ms-expand {
 
 /* Barra de rolagem minimalista em todo o app. */
 * {
-  scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  scrollbar-width: thin;
 }
 
 *::-webkit-scrollbar {
@@ -2023,8 +2035,8 @@ select::-ms-expand {
 
 /* Esconde a barra mantendo a rolagem (usado no menu lateral). */
 .scrollbar-none {
-  scrollbar-width: none;
   -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .scrollbar-none::-webkit-scrollbar {
@@ -2059,16 +2071,16 @@ body::-webkit-scrollbar {
 
 /* Campo preenchido pelo navegador (autofill) mantém o fundo escuro: o
    box-shadow interno cobre o amarelo ou branco que o navegador aplicaria. */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active,
+textarea:-webkit-autofill,
 select:-webkit-autofill,
-textarea:-webkit-autofill {
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #ffffff;
+input:-webkit-autofill:active,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:hover,
+input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px rgba(2, 6, 23, 0.7) inset !important;
+  -webkit-text-fill-color: #ffffff !important;
   box-shadow: 0 0 0 1000px rgba(2, 6, 23, 0.7) inset !important;
+  caret-color: #ffffff;
   transition: background-color 9999s ease-in-out 0s;
 }
 
@@ -2086,86 +2098,82 @@ textarea:-webkit-autofill {
    texto petróleo do tema claro: regra nova de tema claro vem ANTES dele.
    ===================================================================== */
 /* Sem escopo: vale em qualquer tela */
-.btn-petroleo:not(:disabled),
-.btn-petroleo:not(:disabled) > *,
-.filter-chip.pp-chip--on-petroleo:not(:disabled),
-.filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-.filter-chip[aria-pressed="true"]:not(:disabled),
-.filter-chip[aria-pressed="true"]:not(:disabled) > *,
-.filter-chip[aria-selected="true"]:not(:disabled),
-.filter-chip[aria-selected="true"]:not(:disabled) > *,
-.filter-chip[data-pp-fill="petroleo"]:not(:disabled),
-.filter-chip[data-pp-fill="petroleo"]:not(:disabled) > *,
-.pp-fill-petroleo,
-.pp-fill-petroleo > *,
-[role="button"][class~="bg-[#012E46]"],
-[role="button"][class~="bg-[#012E46]"] > *,
-[role="tab"][class~="bg-[#012E46]"],
-[role="tab"][class~="bg-[#012E46]"] > *,
-a[class~="bg-[#012E46]"],
-a[class~="bg-[#012E46]"] > *,
-button[class~="bg-[#012E46]"]:not(:disabled),
-button[class~="bg-[#012E46]"]:not(:disabled) > *,
-
-/* Áreas de tema claro */
-[data-theme="light"] .tema-claro-area .btn-petroleo .text-white,
-[data-theme="light"] .tema-claro-area .btn-petroleo.text-white,
-[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled),
-[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo .text-white,
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
-[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"] .text-white,
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
-[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo > *,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo .text-white,
-[data-theme="light"] .tema-claro-area .pp-fill-petroleo.text-white,
-[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"] .text-white,
-[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"].text-white,
-[data-theme="light"] .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
-[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
-[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
-
-/* Painel administrativo em tema claro */
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja.text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"] {
-  color: var(--pp-on-petroleo) !important;
+[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] .text-white,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja.text-white,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja [class~="text-[#012E46]"],
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
+[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
+[data-theme="light"] .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
+[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"].text-white,
+[data-theme="light"] .tema-claro-area [class~="bg-[#012E46]"] .text-white,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo.text-white,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo .text-white,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo > *,
+[data-theme="light"] .tema-claro-area .pp-fill-petroleo,
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
+[data-theme="light"] .tema-claro-area .filter-chip[aria-selected="true"] .text-white,
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
+[data-theme="light"] .tema-claro-area .filter-chip.pp-chip--on-petroleo .text-white,
+[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled) > *,
+[data-theme="light"] .tema-claro-area .btn-petroleo:not(:disabled),
+[data-theme="light"] .tema-claro-area .btn-petroleo.text-white,
+[data-theme="light"] .tema-claro-area .btn-petroleo .text-white,
+button[class~="bg-[#012E46]"]:not(:disabled) > *,
+button[class~="bg-[#012E46]"]:not(:disabled),
+a[class~="bg-[#012E46]"] > *,
+a[class~="bg-[#012E46]"],
+[role="tab"][class~="bg-[#012E46]"] > *,
+[role="tab"][class~="bg-[#012E46]"],
+[role="button"][class~="bg-[#012E46]"] > *,
+[role="button"][class~="bg-[#012E46]"],
+.pp-fill-petroleo > *,
+.pp-fill-petroleo,
+.filter-chip[data-pp-fill="petroleo"]:not(:disabled) > *,
+.filter-chip[data-pp-fill="petroleo"]:not(:disabled),
+.filter-chip[aria-selected="true"]:not(:disabled) > *,
+.filter-chip[aria-selected="true"]:not(:disabled),
+.filter-chip[aria-pressed="true"]:not(:disabled) > *,
+.filter-chip[aria-pressed="true"]:not(:disabled),
+.filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
+.filter-chip.pp-chip--on-petroleo:not(:disabled),
+.btn-petroleo:not(:disabled) > *,
+.btn-petroleo:not(:disabled) {
   -webkit-text-fill-color: #FFFFFF !important;
+  color: var(--pp-on-petroleo) !important;
 }
 
 /* =====================================================================
