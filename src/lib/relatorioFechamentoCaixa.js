@@ -97,22 +97,30 @@ export function montarRelatorioFechamento(ctx) {
 
   // ── 4/5. Conferência por finalizadora + resultado — informado × esperado só se encontram
   // aqui, nunca na tela de conferência cega (PdvFechamentoCaixa.jsx).
-  const conferencia = porFinalizadora.map((f) => ({
-    forma: f.forma,
-    esperado: f.esperado,
-    informado: informados[f.forma] ?? 0,
-    diferenca: arred((informados[f.forma] ?? 0) - f.esperado),
-  }));
-  const totalEsperado = soma(conferencia, (c) => c.esperado);
-  const totalInformado = soma(conferencia, (c) => c.informado);
+  // Finalizadora que o operador não contou (só o Dinheiro é obrigatório) fica "não informada":
+  // não entra no total nem na quebra — senão apareceria como falta de dinheiro que não existe.
+  const conferencia = porFinalizadora.map((f) => {
+    const informada = informados[f.forma] != null;
+    return {
+      forma: f.forma,
+      esperado: f.esperado,
+      informada,
+      informado: informada ? informados[f.forma] : null,
+      diferenca: informada ? arred(informados[f.forma] - f.esperado) : null,
+    };
+  });
+  const conferidas = conferencia.filter((c) => c.informada);
+  const esperadoNaoConferido = arred(soma(conferencia.filter((c) => !c.informada), (c) => c.esperado));
+  const totalEsperado = soma(conferidas, (c) => c.esperado);
+  const totalInformado = soma(conferidas, (c) => c.informado);
   const quebraCaixa = arred(totalInformado - totalEsperado);
 
   // Aviso de possível troca de finalizadora: duas diferenças de mesmo valor absoluto e sinal
   // oposto costumam ser o mesmo pagamento lançado na forma errada — heurística, não acusação.
   const avisosCompensacao = [];
-  for (let i = 0; i < conferencia.length; i++) {
-    for (let j = i + 1; j < conferencia.length; j++) {
-      const a = conferencia[i], b = conferencia[j];
+  for (let i = 0; i < conferidas.length; i++) {
+    for (let j = i + 1; j < conferidas.length; j++) {
+      const a = conferidas[i], b = conferidas[j];
       if (Math.abs(a.diferenca) > 0.004 && arred(a.diferenca + b.diferenca) === 0) {
         avisosCompensacao.push(`${a.forma} ${a.diferenca < 0 ? "-" : "+"}${Math.abs(a.diferenca).toFixed(2).replace(".", ",")} e ${b.forma} ${b.diferenca < 0 ? "-" : "+"}${Math.abs(b.diferenca).toFixed(2).replace(".", ",")} se compensam: provável pagamento lançado na finalizadora errada.`);
       }
@@ -149,7 +157,7 @@ export function montarRelatorioFechamento(ctx) {
   };
 
   return {
-    resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa,
+    resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido,
     avisosCompensacao, contagemDinheiro, repasses: { taxaServico: taxaServicoTotal, porSupervisor, reimpressoesPreConta, cancelamentosComSupervisor: itensCancelados.length },
     notasFiscaisResumo,
   };

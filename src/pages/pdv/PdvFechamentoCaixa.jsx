@@ -86,7 +86,12 @@ export default function PdvFechamentoCaixa({
   }
 
   const totalInformado = Object.values(informados).reduce((s, v) => s + (Number(v) || 0), 0);
-  const faltam = formas.filter((f) => !(f in informados));
+  // Só o Dinheiro é obrigatório (é o que está na gaveta). As demais finalizadoras são opcionais:
+  // o operador informa apenas o que tem em mãos. Loja sem Dinheiro cadastrado: todas continuam obrigatórias.
+  const obrigatorias = formas.some(ehDinheiro) ? formas.filter(ehDinheiro) : formas;
+  const ehObrigatoria = (f) => obrigatorias.includes(f);
+  const faltam = obrigatorias.filter((f) => !(f in informados));
+  const qtdInformadas = formas.filter((f) => f in informados).length;
   const pendenciasTotal = (pendencias.mesasAbertas || 0) + (pendencias.comandasAbertas || 0) + (pendencias.balcaoAberto || 0) + (pendencias.externoAberto || 0);
   const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando;
   const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
@@ -127,7 +132,7 @@ export default function PdvFechamentoCaixa({
           {/* Andamento: três passos numa linha só */}
           <ol className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5" aria-label="Andamento do fechamento">
             <Passo ok={pendenciasTotal === 0} atual={pendenciasTotal > 0} numero={1} titulo="Pendências" detalhe={pendenciasTotal === 0 ? "nenhuma" : `${pendenciasTotal} em aberto`} />
-            <Passo ok={faltam.length === 0} atual={pendenciasTotal === 0 && faltam.length > 0} numero={2} titulo="Valores" detalhe={`${formas.length - faltam.length} de ${formas.length}`} />
+            <Passo ok={faltam.length === 0} atual={pendenciasTotal === 0 && faltam.length > 0} numero={2} titulo="Valores" detalhe={`${qtdInformadas} de ${formas.length}${faltam.length === 0 && qtdInformadas < formas.length ? " · demais opcionais" : ""}`} />
             <Passo ok={false} atual={pendenciasTotal === 0 && faltam.length === 0} numero={3} titulo="Encerrar e imprimir fita" />
           </ol>
 
@@ -142,7 +147,7 @@ export default function PdvFechamentoCaixa({
           )}
 
           <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-            <h2 className="mb-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Finalizadora</h2>
+            <h2 className="mb-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Finalizadora <span className="font-normal">· só o Dinheiro é obrigatório; informe as outras se tiver em mãos</span></h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {formas.map((forma, i) => {
                 const ativa = finalizadoraSel === forma;
@@ -159,6 +164,9 @@ export default function PdvFechamentoCaixa({
                   >
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] ${ativa ? "bg-white/20" : "bg-[var(--pp-bg)]"}`}>{i + 1}</span>
                     <span className="min-w-0 truncate">{forma}</span>
+                    {!jaInformada && (
+                      <span className={`ml-auto shrink-0 text-[10px] font-semibold ${ativa ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ehObrigatoria(forma) ? "obrigatório" : "opcional"}</span>
+                    )}
                     {jaInformada && !ativa && <CheckCircle2 size={14} className="ml-auto shrink-0 text-[var(--pp-success)]" aria-hidden="true" />}
                   </button>
                 );
@@ -240,7 +248,7 @@ export default function PdvFechamentoCaixa({
                       <button type="button" onClick={() => corrigir(forma)} className="text-[12px] font-semibold text-[var(--pp-primary-text)] underline">corrigir</button>
                     </span>
                   ) : (
-                    <span className="text-[12px] text-[var(--pp-text-muted)]">não informado</span>
+                    <span className="text-[12px] text-[var(--pp-text-muted)]">não informado · {ehObrigatoria(forma) ? "obrigatório" : "opcional"}</span>
                   )}
                 </div>
               ))}

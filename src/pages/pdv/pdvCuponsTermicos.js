@@ -978,8 +978,11 @@ function secaoMovimentoDinheiro(md) {
   ];
 }
 
-function secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa }) {
-  const linhas = conferencia.map((c) => `<tr>${celulas(esc(c.forma), moeda(c.esperado), moeda(c.informado), comSinal(c.diferenca))}</tr>`);
+function secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido = 0 }) {
+  const linhas = conferencia.map((c) => (c.informada === false
+    ? `<tr>${celulas(esc(c.forma), moeda(c.esperado), "não inf.", "—")}</tr>`
+    : `<tr>${celulas(esc(c.forma), moeda(c.esperado), moeda(c.informado), comSinal(c.diferenca))}</tr>`));
+  const semContagem = conferencia.filter((c) => c.informada === false);
   return [
     linhaSec(4, "Conferência por finalizadora"),
     tabela(4, {
@@ -988,6 +991,9 @@ function secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCa
       rodape: `<tr>${celulas("TOTAL", moeda(totalEsperado), moeda(totalInformado), comSinal(quebraCaixa))}</tr>`,
     }),
     '<div class="sm ">Sistema = esperado pelo PDV (dinheiro já com fundo, suprimentos e sangrias). Informado = contado pelo operador às cegas.</div>',
+    ...(semContagem.length
+      ? [`<div class="sm ">Sem contagem (opcional): ${semContagem.map((c) => esc(c.forma)).join(", ")}. Esperado ${moeda(esperadoNaoConferido)} fora do total e da quebra.</div>`]
+      : []),
   ];
 }
 
@@ -1053,7 +1059,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", abertoEmISO: null,
     fechadoEmISO: new Date().toISOString(), codigoConferencia: "",
   });
-  const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa,
+  const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido,
     avisosCompensacao, contagemDinheiro, repasses, notasFiscaisResumo } = relatorio;
   const tempoDeCaixa = abertoEmISO && fechadoEmISO ? tempoEntre(abertoEmISO, fechadoEmISO) : "—";
   const dinheiroInformado = conferencia.find((c) => /dinheiro/i.test(c.forma))?.informado ?? 0;
@@ -1071,7 +1077,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
       secaoResumoVendas(resumoVendas, notasFiscaisResumo),
       secaoVendasPorTipo(porTipo),
       secaoMovimentoDinheiro(movimentoDinheiro),
-      secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa }),
+      secaoConferencia({ conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido }),
       secaoResultado({ conferencia, totalEsperado, totalInformado, quebraCaixa, avisosCompensacao }),
       secaoContagem(contagemDinheiro),
       secaoRepasses(repasses),

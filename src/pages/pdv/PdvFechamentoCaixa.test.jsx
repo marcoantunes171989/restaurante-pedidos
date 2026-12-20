@@ -76,15 +76,42 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     expect(q("fechamento-total-informado").textContent).toMatch(/540,00/);
   });
 
-  it("bloqueia Encerrar até informar todas as finalizadoras, mesmo sem pendências", async () => {
+  it("só o Dinheiro é obrigatório: Encerrar libera com ele informado, sem exigir Pix e Crédito", async () => {
     montar();
     expect(q("fechamento-encerrar").disabled).toBe(true);
+    expect(q("fechamento-finalizadora-Dinheiro").textContent).toContain("obrigatório");
+    expect(q("fechamento-finalizadora-Pix").textContent).toContain("opcional");
+    expect(q("fechamento-finalizadora-Crédito").textContent).toContain("opcional");
 
-    for (const forma of ["Dinheiro", "Pix", "Crédito"]) {
-      act(() => { q(`fechamento-finalizadora-${forma}`).click(); });
-      await digitar("fechamento-valor", "1000");
-      await act(async () => { q("fechamento-informar").click(); });
-    }
+    await digitar("fechamento-valor", "1000");
+    await act(async () => { q("fechamento-informar").click(); });
+    expect(q("fechamento-encerrar").disabled).toBe(false);
+  });
+
+  it("informar só opcionais (sem o Dinheiro) continua bloqueando o Encerrar", async () => {
+    montar();
+    act(() => { q("fechamento-finalizadora-Pix").click(); });
+    await digitar("fechamento-valor", "1000");
+    await act(async () => { q("fechamento-informar").click(); });
+    expect(q("fechamento-encerrar").disabled).toBe(true);
+  });
+
+  it("encerrar só com o Dinheiro leva apenas o que foi informado (as opcionais não viram zero)", async () => {
+    const onEncerrar = vi.fn();
+    montar({ onEncerrar });
+    await digitar("fechamento-valor", "25000");
+    await act(async () => { q("fechamento-informar").click(); });
+    act(() => { q("fechamento-encerrar").click(); });
+    expect(onEncerrar).toHaveBeenCalledWith({ Dinheiro: 250 }, null);
+  });
+
+  it("loja sem Dinheiro cadastrado mantém todas as finalizadoras obrigatórias", async () => {
+    montar({ formasPagamento: [{ nome: "Pix" }, { nome: "Crédito" }] });
+    await digitar("fechamento-valor", "1000");
+    await act(async () => { q("fechamento-informar").click(); });
+    expect(q("fechamento-encerrar").disabled).toBe(true);
+    await digitar("fechamento-valor", "1000");
+    await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
   });
 

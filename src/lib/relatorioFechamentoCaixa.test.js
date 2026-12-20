@@ -57,6 +57,38 @@ describe("montarRelatorioFechamento", () => {
     expect(r.quebraCaixa).toBe(-5);
   });
 
+  it("finalizadora não informada (opcional) fica de fora do total e da quebra, sem virar falta", () => {
+    const movimentos = [
+      { tipo: "venda", valor: 100, descricao: "Venda Dinheiro · Mesa 1" },
+      { tipo: "venda", valor: 50, descricao: "Venda Pix · Mesa 2" },
+    ];
+    const r = montarRelatorioFechamento({
+      movimentos, valorAbertura: 0, formasPagamento: FORMAS,
+      informados: { Dinheiro: 100 },
+    });
+    const pix = r.conferencia.find((c) => c.forma === "Pix");
+    expect(pix.informada).toBe(false);
+    expect(pix.informado).toBeNull();
+    expect(pix.diferenca).toBeNull();
+    expect(r.totalEsperado).toBe(100);
+    expect(r.totalInformado).toBe(100);
+    expect(r.quebraCaixa).toBe(0);
+    expect(r.esperadoNaoConferido).toBe(50);
+    expect(r.avisosCompensacao).toHaveLength(0);
+  });
+
+  it("informar zero é diferente de não informar: zero informado ainda gera diferença", () => {
+    const movimentos = [{ tipo: "venda", valor: 50, descricao: "Venda Pix · Mesa 2" }];
+    const r = montarRelatorioFechamento({
+      movimentos, valorAbertura: 0, formasPagamento: FORMAS,
+      informados: { Dinheiro: 0, Pix: 0 },
+    });
+    const pix = r.conferencia.find((c) => c.forma === "Pix");
+    expect(pix.informada).toBe(true);
+    expect(pix.diferenca).toBe(-50);
+    expect(r.quebraCaixa).toBe(-50);
+  });
+
   it("avisa quando duas diferenças se compensam (provável finalizadora errada)", () => {
     const movimentos = [
       { tipo: "venda", valor: 100, descricao: "Venda Dinheiro · Mesa 1" },
