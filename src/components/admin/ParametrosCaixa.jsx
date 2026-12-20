@@ -4,6 +4,7 @@ import {
   TETO_PERCENTUAL, buscarParametrosCaixa, configDoFormulario, formularioDosParametros, mensagemDeRecusaDoCaixa, salvarParametrosCaixa,
 } from "../../lib/parametrosCaixa";
 import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
+import ExigirPinSupervisor from "./ExigirPinSupervisor";
 
 // ════════════════════════════════════════════════════════════
 //  Configurações › Parâmetros do caixa — por empresa, gravados no banco (migration 218).
@@ -101,6 +102,8 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null }) {
   if (estado.fase === "sem-banco") return semBanco;
 
   return (
+    <div className="space-y-4">
+    <ExigirPinSupervisor supabase={supabase} lojaId={lojaId} />
     <form onSubmit={salvar} className="space-y-4" data-testid="parametros-caixa">
       {!estado.definido && (
         <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[var(--pp-laranja)]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
@@ -128,5 +131,6 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null }) {
         <PrimeButton type="submit" disabled={salvando}>{salvando ? "Salvando…" : "Salvar parâmetros"}</PrimeButton>
       </div>
     </form>
+    </div>
   );
 }

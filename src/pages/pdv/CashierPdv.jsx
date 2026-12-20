@@ -87,6 +87,7 @@ import {
   limiteEmReais,
 } from "../../lib/parametrosCaixa";
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
+import { useExigirPinSupervisor } from "../../hooks/useExigirPinSupervisor";
 import { despachoDaConta } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 
@@ -372,6 +373,7 @@ export default function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
   // Taxa de serviço e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
   const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
+  const pinSupervisorExigido = useExigirPinSupervisor(supabase, lojaInfo?.id ?? null);
   const SERVICE_FEE = parametrosCaixa.taxaServico;
   const cobraTaxaDeServico = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar";
   const taxaPct = cobraTaxaDeServico ? SERVICE_FEE.percent : 0;
@@ -610,23 +612,30 @@ export default function CashierPdv({
     setSangriaModal(false);
   }
 
+  // Sem a janela de PIN (parâmetro desmarcado) o erro precisa aparecer como aviso.
+  function erroDaAutorizacao(semJanela, texto) { if (semJanela) notify("error", texto); else setAutorizacaoErro(texto); }
+
   /** Verifica o PIN digitado e, se válido, segue com a ação que estava pendente (desconto/acréscimo acima do limite, ou cancelar item). */
-  async function confirmarAutorizacaoSupervisor(pin) {
-    if (!autorizacaoPendente) return;
+  async function confirmarAutorizacaoSupervisor(pin, pendenciaDireta = null) {
+    const pend = pendenciaDireta || autorizacaoPendente;
+    if (!pend) return;
     setAutorizacaoProcessando(true);
     setAutorizacaoErro("");
     try {
-      const r = await verificarPinSupervisor(supabase, { lojaId: lojaInfo?.id ?? null, pin });
+      // Parâmetro "Exigir PIN de supervisor" desmarcado (357): quem está logado responde pela ação.
+      const r = pendenciaDireta
+        ? { ok: true, usuario: { id: currentUser?.id ?? null, nome: currentUser?.name || "operador" } }
+        : await verificarPinSupervisor(supabase, { lojaId: lojaInfo?.id ?? null, pin });
       if (!r.ok) {
         setAutorizacaoErro(r.motivo || "PIN incorreto.");
         return;
       }
       // Cancelar conta (todos os pedidos da comanda/mesa), com o supervisor que autorizou no motivo.
-      if (autorizacaoPendente.tipo === "cancelarConta") {
-        const { pedidoIds, motivo, titulo } = autorizacaoPendente;
+      if (pend.tipo === "cancelarConta") {
+        const { pedidoIds, motivo, titulo } = pend;
         // O PIN vai junto: o servidor confere de novo e cancela com a autoridade do supervisor (migration 304).
         const rc = await cancelarContaCaixa(pedidoIds, motivo, { pin, autorizadoPor: r.usuario?.nome || "supervisor" });
-        if (!rc?.ok) { setAutorizacaoErro(rc?.erro || "Não foi possível cancelar a conta."); return; }
+        if (!rc?.ok) { erroDaAutorizacao(pendenciaDireta, rc?.erro || "Não foi possível cancelar a conta."); return; }
         auditar("cancelar_conta_caixa", "pedido", pedidoIds[0] || null, {
           conta: titulo, pedidos: pedidoIds, motivo,
           autorizadoPor: r.usuario?.nome || null, autorizadoPorId: r.usuario?.id ?? null,
@@ -637,18 +646,18 @@ export default function CashierPdv({
         definirChaveSelecionada(null);
         return;
       }
-      if (autorizacaoPendente.tipo === "ajuste") {
-        aplicarAjusteConfirmado(ajusteAberto, autorizacaoPendente.valor, autorizacaoPendente.motivo, r.usuario);
+      if (pend.tipo === "ajuste") {
+        aplicarAjusteConfirmado(ajusteAberto, pend.valor, pend.motivo, r.usuario);
         definirAjusteAberto(null);
-      } else if (autorizacaoPendente.tipo === "excluirItem") {
+      } else if (pend.tipo === "excluirItem") {
         await confirmarExclusaoItem(r.usuario);
-      } else if (autorizacaoPendente.tipo === "estornoPagamento") {
-        const re = await removerPagamentoParcial(autorizacaoPendente.pagamentoId, r.usuario, pin);
-        if (!re.ok) { setAutorizacaoErro(re.erro); return; }
-      } else if (autorizacaoPendente.tipo === "sangria") {
-        await confirmarSangria(autorizacaoPendente.valor, autorizacaoPendente.motivo, autorizacaoPendente.observacao, r.usuario);
-      } else if (autorizacaoPendente.tipo === "fecharCaixa") {
-        await confirmarFechamentoCego(autorizacaoPendente.informados, autorizacaoPendente.cedulasDinheiro, r.usuario);
+      } else if (pend.tipo === "estornoPagamento") {
+        const re = await removerPagamentoParcial(pend.pagamentoId, r.usuario, pin);
+        if (!re.ok) { erroDaAutorizacao(pendenciaDireta, re.erro); return; }
+      } else if (pend.tipo === "sangria") {
+        await confirmarSangria(pend.valor, pend.motivo, pend.observacao, r.usuario);
+      } else if (pend.tipo === "fecharCaixa") {
+        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -1767,7 +1776,11 @@ export default function CashierPdv({
   // Abre a rota numa aba nova, sem dar acesso à janela de origem.
   const abrirAdmin = (rota) => window.open(rota, "_blank", "noopener");
   // Pede ao supervisor o PIN de uma ação que o exige (a janela de PIN mostra o texto conforme o tipo).
-  const pedirAutorizacaoSupervisor = (pendencia) => { setAutorizacaoErro(""); setAutorizacaoPendente(pendencia); };
+  const pedirAutorizacaoSupervisor = (pendencia) => {
+    setAutorizacaoErro("");
+    if (!pinSupervisorExigido) { confirmarAutorizacaoSupervisor("", pendencia); return; }
+    setAutorizacaoPendente(pendencia);
+  };
   const abrirTelaExterna = (id) => abrirAdmin(TELAS_EXTERNAS_FISCAIS.find((t) => t.id === id)?.rota);
   const souAdmin = ehAdministrador(currentUser);
   // CPF/NF-e só são informados no passo Fechar, que exige o total já recebido.
