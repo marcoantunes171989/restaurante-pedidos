@@ -45,9 +45,10 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 
 ## Pendências
 
-1. **Testar na tela, como usuário Caixa e com o parâmetro MARCADO:** cancelar conta com PIN, cancelar NFC-e com PIN
-   (Ctrl+K → 41) e estornar pagamento parcial com PIN. Só há teste automático. (Sangria e encerrar caixa com PIN já
-   foram vistos na tela.)
+1. ~~Testar na tela, como Caixa e com o parâmetro marcado, cancelar conta, cancelar NFC-e e estornar pagamento parcial~~
+   **FEITO em 20/12** (HML `577cb620`): PIN falso recusado ("PIN incorreto." / "PIN do supervisor incorreto.") e nada
+   executado; PIN certo executou nos três ("autorizado por Gestor Burger Station", NFC-e nº 84 cancelada na SEFAZ,
+   parcial de R$ 3,85 com `estornado_por`). Sangria e encerrar caixa com PIN também já foram vistos na tela.
 2. Ver a **ajuda do PDV** e imprimir a **fita em papel 80 mm real** (nome em "Fechado por").
 3. Depois do PROD, conferir logado.
 
@@ -55,8 +56,10 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 
 - **Credenciais e PIN são do usuário:** o assistente não digita senha nem PIN. Exceção: um PIN deliberadamente falso
   (ex.: `0000`) para ver a recusa.
-- **Login no Browser pane:** em 20/12 o login do Caixa voltou sempre como Administrador (causa não achada). Conferir
-  `sessionStorage.pp_sessao_email`; se persistir, o usuário testa na janela dele e o assistente confere no banco.
+- **Login no Browser pane:** o login do Caixa voltava sempre como Administrador porque a aba guarda um **login
+  lembrado** ("Manter conectado neste aparelho") em `localStorage['pedido-prime:lembrar-login']`, que reentra sozinho
+  depois do "Sair". Antes de o usuário trocar de usuário, remover **só essa chave** (nunca ler a senha). Conferir depois
+  `sessionStorage.pp_sessao_email`.
 - **Token vencido na aba** derruba o login ("Sistema offline", 401): remover `sb-pp-auth-*` do `sessionStorage` e
   recarregar o login.
 - **Depois de um deploy:** usar o botão "Atualizar agora" do aviso de versão (mantém o login). Se a tela de fechamento
@@ -68,11 +71,12 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 
 ## Estado do HML ao fim (20/12)
 
-Parâmetro **desmarcado**, nenhum caixa aberto. Dados de teste mantidos de propósito: caixas 22 a 29, NFC-e nº 83
-(cancelada) e as vendas de balcão e de mesas.
+Parâmetro **desmarcado**, nenhum caixa aberto. Dados de teste mantidos de propósito: caixas 22 a 30, NFC-e nº 83 e nº 84
+(canceladas), as vendas de balcão e de mesas e o pedido nº 6 (conta de balcão aberta, sem pagamento, com o parcial de
+R$ 3,85 estornado).
 
 ## Brief para a próxima conversa
 
-> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Fazer as pendências 1 e 2
-> em HML, como Caixa e com o parâmetro marcado (o usuário entra e digita o PIN; o assistente confere no banco), e
-> depois desligar o parâmetro. Publicar em PROD só pela tela "Atualizar Produção", com autorização explícita.
+> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Restam a ajuda do PDV e a
+> fita em papel 80 mm real (pendência 2). Publicar em PROD só pela tela "Atualizar Produção", com autorização
+> explícita (a migration 357 vai junto; depois dela todas as lojas ficam sem PIN por padrão).
