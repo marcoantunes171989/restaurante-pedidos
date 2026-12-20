@@ -71,9 +71,9 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 
 ## Estado do HML ao fim (20/12)
 
-Parâmetro **desmarcado**, nenhum caixa aberto. Dados de teste mantidos de propósito: caixas 22 a 30, NFC-e nº 83 e nº 84
-(canceladas), as vendas de balcão e de mesas e o pedido nº 6 (conta de balcão aberta, sem pagamento, com o parcial de
-R$ 3,85 estornado).
+Parâmetro **desmarcado**, nenhum caixa aberto e nenhum pedido de teste em aberto. Dados de teste mantidos de propósito:
+caixas 22 a 30, NFC-e nº 83 e nº 84 (canceladas), as vendas de balcão e de mesas, e o pedido nº 6 (cancelado pela
+Cozinha em 20/12 com o motivo "Pedido de teste"; o parcial de R$ 3,85 dele já tinha sido estornado).
 
 ## Brief para a próxima conversa
 
