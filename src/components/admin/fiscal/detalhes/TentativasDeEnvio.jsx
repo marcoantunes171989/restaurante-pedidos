@@ -2,16 +2,19 @@
 import { camposTecnicos } from "../../../../lib/fiscal/historicoTentativas";
 import { CLASSE_TITULO_MINUSCULO, CORES_POR_RESULTADO, RESPONSAVEL_PELA_ACAO, dataHoraCurta, duracaoLegivel } from "./apoioDetalhes";
 
-/** Linha de um evento de preparo (antes de uma tentativa): manutenção com usuário/motivo/alterações, data renovada, refeito… */
+/** Uma linha da lista de preparo, que vem antes da tentativa: mostra a manutenção (quem, motivo e alterações), a data renovada ou o refeito. */
 export function LinhaDePreparo({ linha }) {
   const evento = linha.bruto;
   const payload = evento?.payload || {};
 
   if (evento?.tipo === "MANUTENCAO_FISCAL") {
-    const alteracoes = Array.isArray(payload.alteracoes) ? payload.alteracoes : [];
     const autor = payload.usuario?.nome || payload.usuario?.email || "usuário não identificado";
+    const alteracoes = Array.isArray(payload.alteracoes) ? payload.alteracoes : [];
     return (
-      <li className="rounded-lg border border-[#F8D9A8] bg-[#FEF3E2] px-2 py-1.5 text-[12px]" data-testid="evento-manutencao">
+      <li
+        className="rounded-lg border border-[#F8D9A8] bg-[#FEF3E2] px-2 py-1.5 text-[12px]"
+        data-testid="evento-manutencao"
+      >
         <span className="font-semibold text-[#8A5200]">Manutenção fiscal</span> · {dataHoraCurta(evento.criado_em)} · por <b>{autor}</b>
         <span className="block text-[var(--pp-text-body)]">Motivo: {payload.motivo || "—"}</span>
         {alteracoes.length > 0 && (
@@ -39,7 +42,10 @@ export function EventosPorId({ eventos, linhasPorId }) {
 export function CausaEProximoPasso({ analise }) {
   const caixa = "rounded-lg bg-[var(--pp-bg)] px-2 py-1.5";
   return (
-    <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="analise-tentativa">
+    <div
+      className="mt-2 grid gap-2 sm:grid-cols-2"
+      data-testid="analise-tentativa"
+    >
       <div className={caixa}>
         <p className={CLASSE_TITULO_MINUSCULO}>Causa provável</p>
         <p className="text-[12px] text-[var(--pp-text-body)]">{analise.causa}</p>
@@ -54,13 +60,25 @@ export function CausaEProximoPasso({ analise }) {
 
 export function CamposTecnicosDaTentativa({ eventos }) {
   return (
-    <details className="mt-2" data-testid="detalhes-tecnicos">
-      <summary className="cursor-pointer text-[12px] font-semibold text-[#012E46]">Detalhes técnicos</summary>
-      <div className="mt-1 space-y-2">
+    <details
+      className="mt-2"
+      data-testid="detalhes-tecnicos"
+    >
+      <summary
+        className="cursor-pointer text-[12px] font-semibold text-[#012E46]"
+      >Detalhes técnicos</summary>
+      <div
+        className="mt-1 space-y-2"
+      >
         {eventos.map((e) => (
-          <div key={e.id} className="rounded-lg border border-[var(--pp-border)] px-2 py-1">
+          <div
+            key={e.id}
+            className="rounded-lg border border-[var(--pp-border)] px-2 py-1"
+          >
             <p className="text-[11px] font-semibold text-[var(--pp-text)]">{dataHoraCurta(e.criado_em)} · {e.tipo}</p>
-            <dl className="grid gap-x-3 sm:grid-cols-[auto_1fr]">
+            <dl
+              className="grid gap-x-3 sm:grid-cols-[auto_1fr]"
+            >
               {camposTecnicos(e).filter(([nome]) => nome !== "Evento").map(([nome, valor]) => (
                 <div key={nome} className="contents">
                   <dt className="text-[11px] text-[var(--pp-text-muted)]">{nome}</dt>
@@ -77,8 +95,8 @@ export function CamposTecnicosDaTentativa({ eventos }) {
 
 export function CartaoDaTentativa({ t, linhasPorId, maisRecente, mostrarPreparo }) {
   const [corDoSelo, corDaBorda] = CORES_POR_RESULTADO[t.resultado.tipo] || CORES_POR_RESULTADO.sem_confirmacao;
-  const duracao = duracaoLegivel(t.duracaoMs);
   const preparo = t.preparo.map((e) => linhasPorId.get(e.id)).filter(Boolean);
+  const duracao = duracaoLegivel(t.duracaoMs);
   const { resultado } = t;
 
   return (
@@ -97,8 +115,11 @@ export function CartaoDaTentativa({ t, linhasPorId, maisRecente, mostrarPreparo 
 
       {resultado.tipo !== "autorizada" && <CausaEProximoPasso analise={t.analise} />}
 
-      {mostrarPreparo && preparo.length > 0 && (
-        <div className="mt-2" data-testid="preparo-tentativa">
+      {!!mostrarPreparo && preparo.length > 0 && (
+        <div
+          className="mt-2"
+          data-testid="preparo-tentativa"
+        >
           <p className={CLASSE_TITULO_MINUSCULO}>Antes desta tentativa</p>
           <ul className="mt-1 space-y-1">{preparo.map((linha) => <LinhaDePreparo key={linha.id} linha={linha} />)}</ul>
         </div>

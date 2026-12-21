@@ -51,7 +51,7 @@ function rotuloDocumento(documento) {
 }
 
 /** Campos que o cabeçalho de todo cupom usa: dados da loja e a marca Pedido Prime. */
-export function dadosLojaCupom(lojaInfo = {}) {
+function dadosLojaCupom(lojaInfo = {}) {
   return {
     marca: NOME_DA_MARCA,
     nome: (lojaInfo.nome || "Estabelecimento").toUpperCase(),
@@ -116,7 +116,7 @@ function linhaAssinatura(rotulo) {
 }
 
 /** Texto dos modificadores de um item: "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
-export function linhasModificadores(item = {}) {
+function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
   // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
   const repetido = (x) => !x || String(x).startsWith("Sem ") || extras.includes(x);
@@ -129,7 +129,8 @@ export function linhasModificadores(item = {}) {
   return linhas;
 }
 
-function modsHtml(item, { grande = false } = {}) {
+function modsHtml(item, opcoes = {}) {
+  const { grande = false } = opcoes;
   const classe = grande ? "mod big-mod b" : "mod";
   return linhasModificadores(item)
     .map((linha) => `<div class="${classe}" data-ind="3">${esc(linha)}</div>`)
@@ -155,7 +156,7 @@ function categoriaDoItem(item, produto, categories) {
 // Descobre o setor de produção de um item, tentando nesta sequência: o setor do produto, o setor
 // da categoria (migration 077, só quando `categories` é enviado) e, por fim, um palpite feito
 // com o nome da categoria ou do produto.
-export function setorDoItemCupom(item, products = [], setores = [], categories = []) {
+function setorDoItemCupom(item, products = [], setores = [], categories = []) {
   const nomes = new Map();
   for (const setor of setores) {
     if (setor?.id != null) nomes.set(String(setor.id), setor.nome || setor.name || `Setor ${setor.id}`);
@@ -171,7 +172,7 @@ export function setorDoItemCupom(item, products = [], setores = [], categories =
 }
 
 /** Separa os itens por nome de setor: os setores cadastrados vêm primeiro, na ordem do cadastro, e os demais depois. */
-export function agruparItensPorSetor(itens = [], products = [], setores = [], categories = []) {
+function agruparItensPorSetor(itens = [], products = [], setores = [], categories = []) {
   const itensPorSetor = new Map();
   for (const item of itens) {
     const nomeDoSetor = setorDoItemCupom(item, products, setores, categories);
@@ -305,8 +306,8 @@ export function escreverCupomTermico(janela, tituloDoc, corpoHtml) {
     const script = "<script>window.onload=function(){window.print();setTimeout(function(){window.close()},400);}</scr" + "ipt>";
     janela.document.write(montarHtmlCupomTermico(tituloDoc, corpoHtml).replace("</body></html>", () => `${script}</body></html>`));
     janela.document.close();
-    return true;
   } catch { return false; } // janela fechada pelo usuário antes de a venda terminar
+  return true;
 }
 
 /**
@@ -430,11 +431,9 @@ const contarItens = (itens) => somar(itens, (it) => (itemPorPeso(it) ? 1 : it.qu
 const seHaProduto = (pagamentos) => (pagamentos.some((p) => p.itens?.length) ? "Pagamento por valor" : "");
 
 // ─── Modelo 1: cupom simplificado do cliente ─────────────────────
-export function htmlCupomClienteSimplificado(ctx = {}) {
-  const {
-    lojaInfo, itens = [], pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "",
-    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date(),
-  } = ctx;
+function htmlCupomClienteSimplificado(contexto = {}) {
+  const { lojaInfo, itens = [], pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "",
+    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date() } = contexto;
   return montar(
     cabecalhoCupom(lojaInfo, "CUPOM DO CLIENTE", "Comprovante não fiscal"),
     linhaTitulo("Pedido", `Nº ${ouTraco(pedidoNumero)}`),
@@ -458,13 +457,11 @@ function secaoPagamentos(pagamentos) {
   return tituloSecao("PAGAMENTOS") + (linhas || '<div class="c sm">—</div>');
 }
 
-export function htmlComprovanteCompletoPagamento(ctx = {}) {
-  const {
-    lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", telefone = "", garcom = "", operador = "",
-    aberturaISO = null, fechamentoISO = null, troco = 0, pendente = 0,
-    pagamentoId = "", pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1,
-  } = ctx;
-  const pagamentos = ctx.pagamentos || [];
+function htmlComprovanteCompletoPagamento(contexto = {}) {
+  const { lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", telefone = "", garcom = "",
+    operador = "", aberturaISO = null, fechamentoISO = null, troco = 0, pendente = 0, pagamentoId = "",
+    pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1 } = contexto;
+  const pagamentos = contexto.pagamentos || [];
   const controle = (rotulo, valor) => linhaValor(rotulo, esc(valor), "sm");
   return montar(
     cabecalhoCupom(lojaInfo, "COMPROVANTE COMPLETO DE PAGAMENTO", "Documento não fiscal"),
@@ -477,7 +474,7 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
     linhaValor("Operador", ouTraco(operador)),
     sep(),
     listaItens(itens),
-    blocoFinanceiro({ ...ctx, labelTotal: "TOTAL DA CONTA" }),
+    blocoFinanceiro({ ...contexto, labelTotal: "TOTAL DA CONTA" }),
     secaoPagamentos(pagamentos),
     linhaValor("Total recebido", moeda(somar(pagamentos, (p) => p.valor)), "b"),
     troco > 0 && linhaValor("Troco", moeda(troco), "b"),
@@ -497,11 +494,10 @@ export function htmlComprovanteCompletoPagamento(ctx = {}) {
 const itemDeProducao = (item) =>
   `<div class="item"><div class="big b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item, { grande: true })}</div>`;
 
-export function htmlPedidoProducao(ctx = {}) {
-  const {
-    lojaInfo, itens = [], setor = "Cozinha", impressoraNome = "", pedidoNumero = "", mesa = "", comanda = "",
-    atendimento = "Salão", garcom = "", entradaISO = null, prioridade = false, observacaoGeral = "",
-  } = ctx;
+function htmlPedidoProducao(contexto = {}) {
+  const { lojaInfo, itens = [], setor = "Cozinha", impressoraNome = "", pedidoNumero = "", mesa = "",
+    comanda = "", atendimento = "Salão", garcom = "", entradaISO = null, prioridade = false,
+    observacaoGeral = "" } = contexto;
   const local = /externo|entreg|retir|delivery/i.test(`${mesa} ${atendimento}`) ? "Entrega / Retirada" : "Mesa";
   const comandaNumero = comandaVisivel(comanda);
   return montar(
@@ -530,11 +526,9 @@ export function htmlPedidoProducao(ctx = {}) {
 }
 
 // ─── Modelo 4: conferência de mesa / comanda ─────────────────────
-export function htmlConferenciaMesa(ctx = {}) {
-  const {
-    lojaInfo, itens = [], mesa = "", comanda = "", cliente = "",
-    subtotal = 0, descontoProvisorio = 0, taxaEstimada = 0, totalEstimado = 0,
-  } = ctx;
+function htmlConferenciaMesa(contexto = {}) {
+  const { lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", subtotal = 0,
+    descontoProvisorio = 0, taxaEstimada = 0, totalEstimado = 0 } = contexto;
   return montar(
     cabecalhoCupom(lojaInfo, "CONFERÊNCIA DE MESA / COMANDA", "Conta ainda em aberto"),
     linhaTitulo(ouTraco(rotuloMesa(mesa)), rotuloDaComanda(comanda)),
@@ -567,11 +561,10 @@ function mascararCpfPreConta(cpf) {
 // fração proporcional dos itens compartilhados, além da divisão igual por pessoa.
 // Pedido, garçom, operador, via e nome de cada comanda vêm de dados reais
 // (pedidosSel, o.customer, o.garcom); faltando o dado, sai "—" ou "Sem identificação".
-export function htmlPreConta(ctx = {}) {
-  const {
-    lojaInfo, mesa, pedidoNumero, cliente, cpfCliente, pessoas, garcom, operador, via, aberturaISO, itens,
-    subtotal, desconto, cupomCodigo, acrescimo, taxaServicoPct, taxaServico, taxaEntrega, total, formasAceitas, parcial,
-  } = comPadroes(ctx, {
+function htmlPreConta(contexto = {}) {
+  const { lojaInfo, mesa, pedidoNumero, cliente, cpfCliente, pessoas, garcom, operador, via, aberturaISO,
+    itens, subtotal, desconto, cupomCodigo, acrescimo, taxaServicoPct, taxaServico, taxaEntrega, total,
+    formasAceitas, parcial } = comPadroes(contexto, {
     lojaInfo: undefined, mesa: "", pedidoNumero: "", cliente: "", cpfCliente: "", pessoas: 0, garcom: "", operador: "",
     via: 1, aberturaISO: null, itens: [], subtotal: 0, desconto: 0, cupomCodigo: "", acrescimo: 0, taxaServicoPct: 0,
     taxaServico: 0, taxaEntrega: 0, total: 0, formasAceitas: "PIX · Dinheiro · Débito · Crédito", parcial: null,
@@ -770,13 +763,11 @@ const secaoPagamentosDetalhados = (pagamentos) => tituloSecao("PAGAMENTOS") + li
 const itemDaEntrega = (item) =>
   `<div class="item"><div class="b">${esc(rotuloQuantidade(item))} ${esc(item.name)}</div>${modsHtml(item)}</div>`;
 
-export function htmlComprovanteEntregaRetirada(ctx = {}) {
-  const {
-    lojaInfo, itens = [], tipo = "retirada" /* retirada | entrega */, pedidoNumero = "", codigoRastreio = "",
-    cliente = "", telefone = "", endereco = "", realizadoISO = null, previstoISO = null, retiradoISO = null,
-    volumes = 1, conferidoPor = "", entreguePor = "", formaPagamento = "", statusPagamento = "PAGO",
-    total = 0, pagamentos = [],
-  } = ctx;
+function htmlComprovanteEntregaRetirada(contexto = {}) {
+  const { lojaInfo, itens = [], tipo = "retirada" /* retirada | entrega */, pedidoNumero = "",
+    codigoRastreio = "", cliente = "", telefone = "", endereco = "", realizadoISO = null,
+    previstoISO = null, retiradoISO = null, volumes = 1, conferidoPor = "", entreguePor = "",
+    formaPagamento = "", statusPagamento = "PAGO", total = 0, pagamentos = [] } = contexto;
   const entrega = tipo === "entrega";
   return montar(
     cabecalhoCupom(lojaInfo, entrega ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA", "Documento não fiscal"),
@@ -1118,44 +1109,36 @@ function dadosDoAtendimento(conta, pedidos) {
   const [primeiro] = pedidos;
   const comanda = (conta?.comandas || []).filter(Boolean).join(", ") || primeiro?.command || "";
   const pedidoNumero = primeiro?.id ? numeroPedidoDigitos(primeiro) : (comanda || "").replace(/\D/g, "").slice(-6);
-  return {
-    mesa: conta?.mesa || "",
-    comanda,
-    pedidoNumero,
-    atendimento: atendimentoDa(conta),
-    cliente: conta?.cliente || "",
-    telefone: conta?.telefone || "",
-    aberturaISO: conta?.aberturaISO || primeiro?.createdAtISO || null,
-  };
+  const mesa = conta?.mesa || "";
+  const cliente = conta?.cliente || "";
+  const telefone = conta?.telefone || "";
+  const aberturaISO = conta?.aberturaISO || primeiro?.createdAtISO || null;
+  return { mesa, comanda, pedidoNumero, atendimento: atendimentoDa(conta), cliente, telefone, aberturaISO };
 }
 
 /** Quem opera o caixa e qual caixa está aberto (só os 6 últimos caracteres do id). */
 function dadosDoCaixa(currentUser, caixaAberto) {
-  return {
-    operador: currentUser?.name || "",
-    caixaId: caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "",
-    pdvId: "PDV-CAIXA",
-  };
+  const operador = currentUser?.name || "";
+  const caixaId = caixaAberto?.id ? String(caixaAberto.id).slice(-6) : "";
+  return { operador, caixaId, pdvId: "PDV-CAIXA" };
 }
 
 /** Transforma a conta aberta do PDV no contexto dos cupons (dados do atendimento, do caixa e os valores). */
-export function montarCtxConta({
-  lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
-  financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
-} = {}) {
+function montarCtxConta(entrada = {}) {
+  const {
+    lojaInfo, conta, pedidos = [], products = [], categories = [], setores = [], currentUser, caixaAberto,
+    financeiros = {}, pessoas = 0, observacaoGeral = "", garcom = "", cpfCliente = "", parcial = null,
+  } = entrada;
+  const itens = unirItensDosPedidos(pedidos);
+  // `parcial` = o que já foi pago: sem ele a pré-conta não mostra o "JÁ PAGO".
   return {
     lojaInfo,
     ...dadosDoAtendimento(conta, pedidos),
     cpfCliente,
     ...dadosDoCaixa(currentUser, caixaAberto),
     garcom,
-    itens: unirItensDosPedidos(pedidos),
-    products,
-    categories,
-    setores,
-    pessoas,
-    observacaoGeral,
-    parcial, // o que já foi pago: sem ele a pré-conta não mostra o "JÁ PAGO"
+    itens,
+    products, categories, setores, pessoas, observacaoGeral, parcial,
     ...financeiros,
   };
 }
@@ -1188,24 +1171,43 @@ function imprimirCupomDoSetor(ctx, grupo, setores) {
 }
 
 /** Manda para a impressora o cupom de uma fila de produção já pronta (monitor de impressão e auto-impressão). */
-export function imprimirFilaProducao(fila, ctx = {}) {
+function imprimirFilaProducao(fila, ctx = {}) {
   const dados = contextoDaFilaDeProducao(fila, ctx);
   return abrirCupomTermico(`${dados.setor} · Pedido Nº ${dados.pedidoNumero}`, htmlPedidoProducao(dados));
 }
 
 /** Dados do cupom de produção a partir de um item da fila; o que a fila não traz recebe o padrão do cupom. */
 function contextoDaFilaDeProducao(fila, ctx) {
+  const setor = fila.setorNome || "Cozinha";
+  const pedidoNumero = fila.pedidoNumero || fila.pedidoId || "";
+  const entradaISO = fila.criadoEmISO || null;
+  const observacaoGeral = ctx.observacaoGeral || "";
   return {
     lojaInfo: ctx.lojaInfo,
-    setor: fila.setorNome || "Cozinha",
-    pedidoNumero: fila.pedidoNumero || fila.pedidoId || "",
+    setor,
+    pedidoNumero,
     itens: fila.itens || [],
     atendimento: fila.atendimento || "Salão",
     mesa: fila.mesa || "",
     comanda: fila.comanda || "",
     garcom: fila.garcom || "",
     impressoraNome: fila.impressoraNome || "",
-    entradaISO: fila.criadoEmISO || null,
-    observacaoGeral: ctx.observacaoGeral || "",
+    entradaISO,
+    observacaoGeral,
   };
 }
+
+export {
+  dadosLojaCupom,
+  linhasModificadores,
+  setorDoItemCupom,
+  agruparItensPorSetor,
+  montarCtxConta,
+  imprimirFilaProducao,
+  htmlCupomClienteSimplificado,
+  htmlComprovanteCompletoPagamento,
+  htmlPedidoProducao,
+  htmlConferenciaMesa,
+  htmlPreConta,
+  htmlComprovanteEntregaRetirada,
+};

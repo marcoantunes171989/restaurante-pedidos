@@ -22,13 +22,18 @@ function AcaoDeEnvio({ comandaValida, podeEscanear, onAbrirScanner, onEnviar, se
   if (!comandaValida) {
     return (
       <button type="button" onClick={onAbrirScanner} disabled={!podeEscanear} className={CLASSE_ACAO_PRINCIPAL}>
-        <QrCode aria-hidden="true" size={17} /> Escanear comanda e enviar pedido
+        <QrCode
+          aria-hidden="true"
+          size={17}
+        /> Escanear comanda e enviar pedido
       </button>
     );
   }
   return (
     <button type="button" onClick={onEnviar} disabled={semItens || enviando} aria-busy={enviando} className={CLASSE_ACAO_PRINCIPAL}>
-      {enviando ? (<><Loader2 aria-hidden="true" size={17} className="animate-spin" /> Enviando pedido...</>) : "Enviar pedido para a cozinha"}
+      {enviando
+        ? <><Loader2 aria-hidden="true" size={17} className="animate-spin" /> Enviando pedido...</>
+        : "Enviar pedido para a cozinha"}
     </button>
   );
 }
@@ -42,12 +47,12 @@ export default function TabletCartPanel({
   tableNumber, mesaSelecionada, dadosCompletos, onTrocarMesa,
   setCustomerName, customerName,
   commandCode, comandaValida, podeEscanear, onAbrirScanner,
-  addToCart, removeFromCart, onRemoverComboItem,
-  enviando, onEnviar,
+  removeFromCart, addToCart, onRemoverComboItem,
+  onEnviar, enviando,
   contaSolicitada, podeFecharConta, onFecharConta, temPedidoNaMesa,
   lojaInfo,
   pontosGanhar = 0, orderStage = -1, hasActiveOrder = false, statusConta = null, tomConta = "info", onAbrirAcompanhamento = () => {},
-  onFechar, // presente só na variante "sheet" (mobile/retrato)
+  onFechar, // só existe na variante "sheet" (mobile ou retrato)
 }) {
   const raizRef = useRef(null);
   useFocusTrap(raizRef, Boolean(onFechar));
@@ -73,7 +78,9 @@ export default function TabletCartPanel({
         lojaInfo={lojaInfo}
       />
 
-      <div className="scrollbar-none flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5">
+      <div
+        className="scrollbar-none flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5"
+      >
         {temItens && pedidoEmAndamento && (
           <FaixaDoAndamento orderStage={orderStage} statusConta={statusConta} tomConta={tomConta} aoAbrir={onAbrirAcompanhamento} />
         )}
@@ -90,7 +97,9 @@ export default function TabletCartPanel({
           : <ConteudoSemItens pedidoEmAndamento={pedidoEmAndamento} orderStage={orderStage} aoAbrirAcompanhamento={onAbrirAcompanhamento} />}
       </div>
 
-      <div className="shrink-0 space-y-3 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-4 py-3.5">
+      <div
+        className="shrink-0 space-y-3 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-4 py-3.5"
+      >
         <ResumoDeValores subtotal={subtotal} taxaPercentual={taxaPercentual} serviceFee={serviceFee} economiaCart={economiaCart} total={total} />
 
         {/* Fidelidade: pontos que esta compra rende (mesma regra do caixa/celular). */}
@@ -103,7 +112,10 @@ export default function TabletCartPanel({
         {message.text && <AvisoDoCarrinho message={message} />}
 
         {temItens && !dadosCompletos && (
-          <div role="alert" className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-xs font-semibold text-[var(--client-warning)]">
+          <div
+            role="alert"
+            className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-xs font-semibold text-[var(--client-warning)]"
+          >
             Informe a mesa e leia o QR Code da comanda para enviar o pedido.
           </div>
         )}

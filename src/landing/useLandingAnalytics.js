@@ -1,103 +1,114 @@
-import { useEffect } from "react";
-import { coletarInfoDispositivo } from "../lib/accessControl/deviceInfo.js";
+import { useEffect as useEfeito } from "react";
+import { coletarInfoDispositivo as lerDadosDoDispositivo } from "../lib/accessControl/deviceInfo.js";
 
-const ENDERECO_DA_COLETA = "/api/landing-analytics";
-const CHAVE_VISITA_JA_ENVIADA = "pp_landing_view_sent";
+const URL_DA_COLETA = "/api/landing-analytics";
+const CHAVE_DA_VISITA_ENVIADA = "pp_landing_view_sent";
 const CHAVE_DO_VISITANTE = "pp_landing_visitor";
-const SINAL_DE_VIDA_A_CADA_MS = 15000;
+const INTERVALO_DO_SINAL_MS = 15000;
+const ACAO_DE_INICIO = "start";
 
-// Lê o identificador guardado ou cria e guarda um novo. Com o armazenamento
-// bloqueado pelo navegador, devolve null em vez de quebrar a página.
+const ignorarFalha = () => {};
+const caminhoAtual = () => window.location.pathname + window.location.search;
+const origemDaVisita = () => document.referrer || null;
+const idiomaDoNavegador = () => navigator.language;
+
+// Tenta a ação principal; se ela lançar erro, devolve o resultado da alternativa.
+const comAlternativa = (principal, alternativa) => {
+  try { return principal(); } catch { return alternativa(); }
+};
+
+// Devolve o identificador já guardado ou cria e guarda um novo. Se o navegador
+// bloquear o armazenamento, devolve null em vez de derrubar a página.
 function identificadorGuardado(armazenamento, chave) {
-  try {
-    const existente = armazenamento.getItem(chave);
-    if (existente) return existente;
-    const novo = crypto.randomUUID();
-    armazenamento.setItem(chave, novo);
-    return novo;
-  } catch {
-    return null;
-  }
+  const lerOuCriar = () => {
+    const guardado = armazenamento.getItem(chave);
+    if (guardado) return guardado;
+    const criado = crypto.randomUUID();
+    armazenamento.setItem(chave, criado);
+    return criado;
+  };
+  return comAlternativa(lerOuCriar, () => null);
 }
 
-// Dados completos enviados só no aviso de início da visita.
+// Conjunto completo de dados, enviado apenas no aviso de início da visita.
 function dadosDeInicio(sessionId, startedAt) {
-  const aparelho = coletarInfoDispositivo();
+  const dispositivo = lerDadosDoDispositivo();
   return {
-    action: "start",
+    action: ACAO_DE_INICIO,
     visitorId: identificadorGuardado(localStorage, CHAVE_DO_VISITANTE),
-    sessionId,
-    startedAt,
-    path: window.location.pathname + window.location.search,
-    referrer: document.referrer || null,
-    deviceType: aparelho.deviceType,
-    deviceName: aparelho.deviceName,
-    os: aparelho.os,
-    browser: aparelho.browser,
-    browserVersion: aparelho.browserVersion,
+    ...{ sessionId, startedAt },
+    path: caminhoAtual(),
+    referrer: origemDaVisita(),
+    deviceType: dispositivo.deviceType,
+    deviceName: dispositivo.deviceName,
+    os: dispositivo.os,
+    browser: dispositivo.browser,
+    browserVersion: dispositivo.browserVersion,
     screenWidth: window.screen?.width,
     screenHeight: window.screen?.height,
-    language: navigator.language,
+    language: idiomaDoNavegador(),
   };
 }
 
-// Só a raiz conta, e uma vez por sessão do navegador: a primeira chamada marca
-// a visita como enviada, as seguintes devolvem false.
+// Conta só a raiz e só uma vez por sessão do navegador: a primeira chamada
+// marca a visita como enviada e as seguintes devolvem false.
 function registrarVisitaSeNova() {
   if (window.location.pathname !== "/") return false;
-  if (sessionStorage.getItem(CHAVE_VISITA_JA_ENVIADA) === "1") return false;
-  sessionStorage.setItem(CHAVE_VISITA_JA_ENVIADA, "1");
+  if (sessionStorage.getItem(CHAVE_DA_VISITA_ENVIADA) === "1") return false;
+  sessionStorage.setItem(CHAVE_DA_VISITA_ENVIADA, "1");
   return true;
 }
 
-// Envios da visita. O início leva os dados completos; os demais só identificam a sessão.
+// Funções de envio da visita. O início leva os dados completos; os outros
+// avisos carregam só a identificação da sessão.
 function criarAvisos(sessionId, startedAt) {
-  const inicio = dadosDeInicio(sessionId, startedAt);
+  const dadosDoInicio = dadosDeInicio(sessionId, startedAt);
 
   const avisar = (action) => {
-    const dados = action === "start" ? inicio : { sessionId, startedAt };
-    return fetch(ENDERECO_DA_COLETA, {
-      method: "POST",
+    const conteudo = action === ACAO_DE_INICIO ? dadosDoInicio : { sessionId, startedAt };
+    const opcoesDoEnvio = {
+      method: "POST", keepalive: true,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...dados, action }),
-      keepalive: true,
-    }).catch(() => {});
+      body: JSON.stringify({ ...conteudo, action }),
+    };
+    return fetch(URL_DA_COLETA, opcoesDoEnvio).catch(ignorarFalha);
   };
 
-  // O fim usa sendBeacon, que sobrevive ao fechamento da página; se ele não
-  // existir ou falhar, cai no envio comum.
+  // O aviso de fim usa sendBeacon, que resiste ao fechamento da página; sem
+  // ele, ou se falhar, vale o envio comum.
   const avisarFim = () => {
-    const corpo = JSON.stringify({ action: "end", sessionId, startedAt });
-    try {
-      navigator.sendBeacon(ENDERECO_DA_COLETA, new Blob([corpo], { type: "application/json" }));
-    } catch {
-      avisar("end");
-    }
+    const texto = JSON.stringify({ action: "end", sessionId, startedAt });
+    const viaBeacon = () => navigator.sendBeacon(URL_DA_COLETA, new Blob([texto], { type: "application/json" }));
+    comAlternativa(viaBeacon, () => avisar("end"));
   };
 
   return { avisar, avisarFim };
 }
 
-/**
- * Mede a visita à página de apresentação: avisa o início, manda um sinal de
- * vida a cada 15 s enquanto a pessoa está na página e avisa o fim ao sair.
- * Só conta na raiz ("/") e uma vez por sessão do navegador.
- */
-export function useLandingAnalytics() {
-  useEffect(() => {
-    if (!registrarVisitaSeNova()) return;
+// Abre a medição da visita e devolve a função que a encerra.
+function iniciarMedicao() {
+  if (!registrarVisitaSeNova()) return;
 
-    const sessionId = crypto.randomUUID();
-    const startedAt = new Date().toISOString();
-    const { avisar, avisarFim } = criarAvisos(sessionId, startedAt);
+  const idDaSessao = crypto.randomUUID();
+  const instanteDeInicio = new Date().toISOString();
+  const { avisar, avisarFim } = criarAvisos(idDaSessao, instanteDeInicio);
 
-    avisar("start");
-    const sinalDeVida = window.setInterval(() => avisar("heartbeat"), SINAL_DE_VIDA_A_CADA_MS);
-    window.addEventListener("pagehide", avisarFim);
-    return () => {
-      window.clearInterval(sinalDeVida);
-      window.removeEventListener("pagehide", avisarFim);
-      avisarFim();
-    };
-  }, []);
+  avisar(ACAO_DE_INICIO);
+  const temporizador = window.setInterval(() => avisar("heartbeat"), INTERVALO_DO_SINAL_MS);
+  window.addEventListener("pagehide", avisarFim);
+  const encerrar = () => {
+    window.clearInterval(temporizador);
+    window.removeEventListener("pagehide", avisarFim);
+    avisarFim();
+  };
+  return encerrar;
 }
+
+/**
+ * Mede a visita à página de apresentação: avisa quando começa, envia um sinal
+ * de vida a cada 15 s enquanto a pessoa permanece e avisa quando ela sai. Conta
+ * apenas na raiz ("/") e uma vez por sessão do navegador.
+ */
+export const useLandingAnalytics = () => {
+  useEfeito(iniciarMedicao, []);
+};

@@ -24,6 +24,17 @@ const MODOS = [
 ];
 
 const VALORES_RAPIDOS = [60, 70, 100];
+
+const CAMPO_NOME_BLOCO = "mb-2.5 block";
+const CAMPO_NOME_TITULO = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const CAMPO_NOME_ENTRADA = "h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
+
+/** Sufixo do pagamento na lista: quem pagou, ou a parte quando não há nome. */
+function complementoDoPagamento(pagamento) {
+  if (pagamento.pagador) return ` · ${pagamento.pagador}`;
+  if (pagamento.parte) return ` · Parte ${pagamento.parte}`;
+  return "";
+}
 // Nestes modos a parte paga é identificada pelos produtos marcados.
 const MODOS_POR_PRODUTO = ["porItens", "porPessoaLancada", "itemCompartilhado"];
 
@@ -53,7 +64,7 @@ function Stepper({ valor, min = 1, max = 30, onChange }) {
   );
 }
 
-/** Produto na lista de escolha: o já pago fica marcado e travado; o pago em parte mostra quanto falta. */
+/** Item da lista de escolha: o que já foi pago aparece marcado e travado; o pago em parte exibe o valor restante. */
 function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
   return (
     <button
@@ -70,9 +81,9 @@ function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
           <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
         )}
       </span>
-      {item.quitado
-        ? <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>
-        : <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>}
+      {!item.quitado
+        ? <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>
+        : <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>}
     </button>
   );
 }
@@ -180,8 +191,8 @@ export default function PdvReceberDividido({
       escolhidos,
       rotulo: descricao || null,
     });
-    setNomePagador("");
     setValorRecebidoTxt("");
+    setNomePagador("");
     if (modo === "porItens" || modo === "porPessoaLancada") { setItensSelecionados(new Set()); }
     if (modo === "partesIguais") {
       const proxima = partes.findIndex((p, i) => i > parteSelecionada && !p.quitada);
@@ -388,16 +399,10 @@ export default function PdvReceberDividido({
             </div>
 
             <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-              <label className="mb-2.5 block">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Nome de quem paga (opcional)</span>
-                <input
-                  value={nomePagador}
-                  onChange={(evento) => setNomePagador(evento.target.value.slice(0, 30))}
-                  placeholder="Ex.: Marco"
-                  autoComplete="off"
-                  data-testid="dividir-nome-pagador"
-                  className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]"
-                />
+              <label className={CAMPO_NOME_BLOCO}>
+                <span className={CAMPO_NOME_TITULO}>Nome de quem paga (opcional)</span>
+                <input value={nomePagador} onChange={(evento) => setNomePagador(evento.target.value.slice(0, 30))}
+                  placeholder="Ex.: Marco" autoComplete="off" data-testid="dividir-nome-pagador" className={CAMPO_NOME_ENTRADA} />
               </label>
               <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma de pagamento</h3>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -472,7 +477,7 @@ export default function PdvReceberDividido({
                     {pagamentos.map((p) => (
                       <li key={p.id} className="flex items-center justify-between text-[12px]">
                         <span className="font-semibold text-[var(--pp-text-body)]">
-                          {p.forma}{p.pagador ? ` · ${p.pagador}` : p.parte ? ` · Parte ${p.parte}` : ""}
+                          {p.forma}{complementoDoPagamento(p)}
                         </span>
                         <span className="flex items-center gap-2">
                           <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>

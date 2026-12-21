@@ -59,17 +59,11 @@ function antigo(ctx) {
     if (usandoSupabaseAuth()) {
       const res = await gerenciarUsuarioAuth({
         acao: 'atualizar',
-        email: emailNovo,
         usuario: usuarioNovo || undefined,
-        emailAnterior: atual.email,
         senha: senhaNova || undefined, // undefined = mantém a senha atual
-        nome,
-        lojaId,
-        perfil: role,
-        cargoId,
-        ativo,
-        idsAcesso: accessIds,
-        permissoesAcoes: atual.permissoesAcoes || {},
+        nome, lojaId, perfil: role, ativo,
+        email: emailNovo, emailAnterior: atual.email, cargoId,
+        permissoesAcoes: atual.permissoesAcoes || {}, idsAcesso: accessIds,
         persistirPerfil: true,
       })
       saved = res?.usuario ? mapUsuarioDb(res.usuario) : { ...atual, name: nome, email: emailNovo, usuario: usuarioNovo || atual.usuario, role, cargoId, active: ativo, accessIds }
@@ -79,7 +73,7 @@ function antigo(ctx) {
       saved = await persistirUsuarioCampos(uid, {
         name: nome, email: emailNovo, emailAnterior: atual.email,
         password: senhaNova || undefined, role, cargoId, lojaId, active: ativo,
-        accessIds, permissoesAcoes: atual.permissoesAcoes || {},
+        permissoesAcoes: atual.permissoesAcoes || {}, accessIds,
       }, adminCreds)
     }
 
@@ -95,13 +89,11 @@ function antigo(ctx) {
   async function removerUsuario(uid) {
     if (!canAccess(currentUser, 'admin')) return notify('error', 'Usuário sem permissão administrativa.');
     const alvo = users.find((u) => u.id === uid)
-    if (dbReady && usandoSupabaseAuth() && alvo?.email) {
-      try {
-        await gerenciarUsuarioAuth({
-          acao: 'excluir',
-          email: alvo.email,
-          lojaId: alvo.lojaId ?? lojaAtual,
-          persistirPerfil: true,
+    const removivelNoAuth = dbReady && usandoSupabaseAuth() && alvo?.email
+    if (removivelNoAuth) {
+      try { await gerenciarUsuarioAuth({
+          acao: 'excluir', persistirPerfil: true,
+          lojaId: alvo.lojaId ?? lojaAtual, email: alvo.email,
         })
         setUsers((cur) => cur.filter((u) => u.id !== uid))
         notify('success', 'Usuário excluído do login e do banco.')
@@ -125,8 +117,7 @@ function antigo(ctx) {
     const usuarioNorm = String(src.usuario || '').trim()
     const nu = {
       name: String(src.name || '').trim(),
-      email: emailNorm,
-      usuario: usuarioNorm,
+      usuario: usuarioNorm, email: emailNorm,
       password: src.password, // sem trim (§47)
       role: src.role || 'Operador',
       cargoId: src.cargoId ?? null,
@@ -166,7 +157,7 @@ function antigo(ctx) {
         acao: 'criar',
         email: nu.email, usuario: nu.usuario, senha: nu.password, nome: nu.name,
         lojaId: nu.lojaId, perfil: nu.role, cargoId: nu.cargoId,
-        ativo: true, idsAcesso: nu.accessIds, persistirPerfil: true,
+        persistirPerfil: true, idsAcesso: nu.accessIds, ativo: true,
       })
       saved = res?.usuario
         ? mapUsuarioDb(res.usuario)
@@ -196,11 +187,10 @@ function antigo(ctx) {
     try {
       const senhaAdmin = await obterSenhaAdminAtual()
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        accessIds,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds)
+      const camposAlterados = {
+        email: user.email, lojaId: user.lojaId ?? lojaAtual, accessIds,
+      }
+      const saved = await persistirUsuarioCampos(uid, camposAlterados, adminCreds)
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u))
     } catch (e) {
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, accessIds: prev } : u))
@@ -219,11 +209,10 @@ function antigo(ctx) {
     try {
       const senhaAdmin = await obterSenhaAdminAtual()
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        accessIds: next,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds)
+      const camposAlterados = {
+        email: user.email, lojaId: user.lojaId ?? lojaAtual, accessIds: next,
+      }
+      const saved = await persistirUsuarioCampos(uid, camposAlterados, adminCreds)
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u))
       notify('success', 'Acessos atualizados no banco.')
     } catch (e) {
@@ -243,11 +232,10 @@ function antigo(ctx) {
     try {
       const senhaAdmin = await obterSenhaAdminAtual()
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        permissoesAcoes: next,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds)
+      const camposAlterados = {
+        email: user.email, lojaId: user.lojaId ?? lojaAtual, permissoesAcoes: next,
+      }
+      const saved = await persistirUsuarioCampos(uid, camposAlterados, adminCreds)
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u))
     } catch (e) {
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, permissoesAcoes: prev } : u))
@@ -265,11 +253,10 @@ function antigo(ctx) {
     try {
       const senhaAdmin = await obterSenhaAdminAtual()
       const adminCreds = currentUser?.email ? { email: currentUser.email, password: senhaAdmin } : null
-      const saved = await persistirUsuarioCampos(uid, {
-        email: user.email,
-        active,
-        lojaId: user.lojaId ?? lojaAtual,
-      }, adminCreds)
+      const camposAlterados = {
+        email: user.email, lojaId: user.lojaId ?? lojaAtual, active,
+      }
+      const saved = await persistirUsuarioCampos(uid, camposAlterados, adminCreds)
       setUsers((cur) => cur.map((u) => u.id === uid ? { ...u, ...saved } : u))
       notify('success', active ? 'Usuário ativado no banco.' : 'Usuário inativado no banco.')
     } catch (e) {

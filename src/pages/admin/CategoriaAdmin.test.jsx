@@ -310,10 +310,10 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
           onFechar={() => setEditando(null)}
         />
       )}
-      {/* Migration 068: exclusão bloqueada de verdade quando há produto vinculado
-          (o banco também recusa via FK "on delete restrict" — isto é só a
-          mensagem amigável antes de sequer tentar). Sem produtos: confirmação normal. */}
-      {excluir && contagem(excluir) > 0 && (
+      {/* Exclusão bloqueada quando existe produto vinculado (migration 068).
+          O banco recusa de qualquer jeito, pela FK "on delete restrict";
+          aqui só vem o aviso amigável. Sem produtos, pede a confirmação normal. */}
+      {excluir && (contagem(excluir) > 0) && (
         <div className='fixed inset-0 z-[180] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4' onClick={() => setExcluir(null)}>
           <div onClick={(e) => e.stopPropagation()} className='w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white p-6 text-center shadow-2xl'>
             <span className='flex h-12 w-12 items-center justify-center mx-auto rounded-2xl bg-[rgba(200,30,74,0.1)] text-2xl text-[#C81E4A]'>🚫</span>
@@ -338,7 +338,7 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
 }
 
 // Modal de edição de categoria + lista de produtos vinculados
-function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [], onSalvar, onToggle, onFechar }) {
+function CategoriaEditModal({ categoria, produtos, impressoras = [], setores = [], onSalvar, onFechar, onToggle }) {
   const [nome, setNome] = useState(categoria.nome)
   const [setorId, setSetorId] = useState(categoria.setorId ?? '')
   const [impressoraId, setImpressoraId] = useState(categoria.impressoraId ?? '')
@@ -365,7 +365,10 @@ function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [
         <div className='flex-1 overflow-y-auto px-6 py-5 space-y-5'>
           <div>
             <label className={PP_LBL}>Nome da categoria *</label>
-            <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)}
+            <input
+              autoFocus
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && valido) onSalvar({ nome, setorId, impressoraId }); }}
               placeholder='Ex.: Entradas, Bebidas...' className={PP_INP} />
           </div>
@@ -391,8 +394,11 @@ function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [
             <label className={PP_LBL}>Setor de produção (cozinha)</label>
             <select value={setorId} onChange={(e) => setSetorId(e.target.value ? Number(e.target.value) : '')} className={PP_INP}>
               <option value=''>Sem setor (usa o do produto)</option>
-              {setoresAtivos.map((s) => (
-                <option key={s.id} value={s.id}>{s.nome}</option>
+              {setoresAtivos.map((setor) => (
+                <option
+                  key={setor.id}
+                  value={setor.id}
+                >{setor.nome}</option>
               ))}
             </select>
             <p className='mt-1 text-[11px] text-[var(--pp-text-muted)]'>Separa a comanda no painel da cozinha. Produto tem prioridade sobre a categoria.</p>
@@ -448,8 +454,8 @@ function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [
   )
 }
 
-// Modal de cadastro de nova categoria (mesmo padrão do produto)
-function CategoriaCadastroModal({ setores = [], impressoras = [], onSalvar, onFechar }) {
+// Modal para cadastrar categoria nova, no mesmo padrão do cadastro de produto
+function CategoriaCadastroModal({ impressoras = [], setores = [], onSalvar, onFechar }) {
   const [nome, setNome] = useState('')
   const [setorId, setSetorId] = useState('')
   const [impressoraId, setImpressoraId] = useState('')
@@ -469,7 +475,10 @@ function CategoriaCadastroModal({ setores = [], impressoras = [], onSalvar, onFe
         <div className='flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6'>
           <div>
             <label className={PP_LBL}>Nome da categoria *</label>
-            <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)}
+            <input
+              autoFocus
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && valido) onSalvar({ nome, setorId, impressoraId }); }}
               placeholder='Ex.: Massas, Porções, Vinhos...' className={PP_INP} />
           </div>

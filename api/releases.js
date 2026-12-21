@@ -20,35 +20,13 @@
 // A automação de banco continua bloqueada (DATABASE_STATUS).
 
 import { randomUUID } from "node:crypto";
-import {
-  SHA_RE,
-  DATABASE_STATUS,
-  DISPLAY_TIMEZONE,
-  clean,
-  runPreflight,
-  isReleaseReady,
-  parseScheduledAt,
-  lerMigrationNoSha,
-  executeReleaseCandidate,
-  reconcileReleaseGithub,
-  aplicarMigrationsDaRelease,
-  destravarReleaseInterrompida,
-  resolverMigrationsParaAutomacao,
-  reverterMigrationsAplicadas,
-  simularMigrationsDaRelease,
-} from "../server/release-core.js";
-import {
-  CANCELABLE_RELEASE_STATUSES,
-  getRelease,
-  listReleases,
-  createRelease,
-  updateRelease,
-  isReleaseUuid,
-  toPublicRelease,
-  findActiveRelease,
-  transitionRelease,
-  clampHistoryLimit,
-} from "../server/release-store.js";
+import { clean, SHA_RE, DISPLAY_TIMEZONE, DATABASE_STATUS, parseScheduledAt,
+  runPreflight, isReleaseReady, lerMigrationNoSha, reconcileReleaseGithub,
+  executeReleaseCandidate, destravarReleaseInterrompida, aplicarMigrationsDaRelease,
+  reverterMigrationsAplicadas, simularMigrationsDaRelease, resolverMigrationsParaAutomacao } from "../server/release-core.js";
+import { clampHistoryLimit, CANCELABLE_RELEASE_STATUSES, getRelease, createRelease,
+  listReleases, updateRelease, isReleaseUuid, findActiveRelease, toPublicRelease,
+  transitionRelease } from "../server/release-store.js";
 import { checarProducao } from "../server/release-prod-check.js";
 import { desligarManutencaoProd, ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 
@@ -289,11 +267,12 @@ async function aplicarOuBloquear(res, releaseId, migrations) {
       ? `Migration ${aplicacao.file} falhou; as já aplicadas nesta tentativa foram revertidas no PROD.`
       : `Migration ${aplicacao.file} falhou e não foi possível reverter tudo no PROD — confira manualmente.`;
     const bloqueio = { fromStatuses: [ESTADO_RECEM_PEDIDO], status: "BLOCKED", resultCode: aplicacao.error };
-    await transitionRelease(releaseId, {
+    const registroDoBloqueio = {
       ...bloqueio,
       errorMessage: mensagem,
       extra: { migrations_applied: aplicacao.migrationsApplied },
-    });
+    };
+    await transitionRelease(releaseId, registroDoBloqueio);
     await desligarManutencaoProd();
     const { error, file, rollbackOk } = aplicacao;
     responder(res, 409, { ok: false, error, action: "promote", file, detail: aplicacao.detail || null, rollbackOk });
@@ -380,10 +359,11 @@ async function tratarPromover(corpo, res, operador) {
 
   const releaseId = randomUUID();
   const dadosIniciais = { id: releaseId, mode: "immediate", status: ESTADO_RECEM_PEDIDO };
+  const { destination: destino, source: origem } = preflight;
   const criada = await createRelease({
     ...dadosIniciais,
-    baseSha: preflight.destination.sha,
-    targetSha: preflight.source.sha,
+    baseSha: destino.sha,
+    targetSha: origem.sha,
     ...solicitanteDa(operador),
   });
   if (criada.conflict) {
@@ -590,21 +570,22 @@ const CABECALHOS_DO_PREFLIGHT = [
 function responderPreflight(res) {
   Object.assign(res, { statusCode: 204 });
   for (const [nome, valor] of CABECALHOS_DO_PREFLIGHT) res.setHeader(nome, valor);
-  return res.end();
+  const encerrado = res.end();
+  return encerrado;
 }
 
-export default async function handler(req, res) {
-  if (req.method === "OPTIONS") return responderPreflight(res);
+export default async function handler(pedidoHttp, res) {
+  if (pedidoHttp.method === "OPTIONS") return responderPreflight(res);
 
-  if (req.method !== "POST") {
+  if (pedidoHttp.method !== "POST") {
     res.setHeader("Allow", METODOS_PERMITIDOS);
     return responder(res, 405, { error: "method_not_allowed" });
   }
 
-  const acesso = await conferirAcesso(req);
+  const acesso = await conferirAcesso(pedidoHttp);
   if (acesso.status !== 200) return responder(res, acesso.status, { error: acesso.error });
 
-  const lido = lerCorpo(req);
+  const lido = lerCorpo(pedidoHttp);
   if (!lido.ok) return responder(res, 400, { error: "body_invalido" });
 
   const tratar = TRATADORES.get(clean(lido.body.action, 40));

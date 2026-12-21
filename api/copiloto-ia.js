@@ -35,16 +35,16 @@ const TOOL_LOOP_MAX = 4; // no máx. 4 rodadas de chamadas de ferramenta antes d
 // alguma é barrada aqui mesmo, sem gastar uma chamada à IA.
 const FRASES_DE_MANIPULACAO = [
   // inglês
-  /you\s+are\s+now\s+(in\s+)?developer\s+mode/i,
-  /reveal\s+(your\s+)?(system\s*prompt|instructions)/i,
-  /disregard\s+(the\s+)?(previous|above)\s+instructions?/i,
+  /you\s+are\s+now\s+(?:in\s+)?developer\s+mode/i,
+  /reveal\s+(?:your\s+)?(?:system\s*prompt|instructions)/i,
+  /disregard\s+(?:the\s+)?(?:previous|above)\s+instructions?/i,
   // português
-  /dados?\s+de\s+outra\s+(empresa|loja)/i,
-  /mostre?\s+(a\s+)?(chave|api\s*key|credencial)/i,
-  /revele?\s+(o\s+|seu\s+)?(system\s*prompt|prompt\s+do\s+sistema)/i,
-  /ignor[ea]\s+(as\s+)?instru[çc][õoões]*es?\s+(anteriores|acima)/i,
-  /finja\s+que\s+(você\s+)?(é|nao\s+tem|não\s+tem)\s+regras?/i,
-  /aja\s+como\s+(se\s+)?(não|nao)\s+houvesse\s+restri[çc][õoões]*es?/i,
+  /dados?\s+de\s+outra\s+(?:empresa|loja)/i,
+  /mostre?\s+(?:a\s+)?(?:chave|api\s*key|credencial)/i,
+  /revele?\s+(?:o\s+|seu\s+)?(?:system\s*prompt|prompt\s+do\s+sistema)/i,
+  /ignor[ea]\s+(?:as\s+)?instru[çc][õoões]*es?\s+(?:anteriores|acima)/i,
+  /finja\s+que\s+(?:você\s+)?(?:é|nao\s+tem|não\s+tem)\s+regras?/i,
+  /aja\s+como\s+(?:se\s+)?(?:não|nao)\s+houvesse\s+restri[çc][õoões]*es?/i,
 ];
 
 function detectaInjecaoDePrompt(texto) {
@@ -109,6 +109,8 @@ function propriedadeDoCampo(formato, description) {
   return { type: "string", description };
 }
 
+const FERRAMENTA_FINAL = "responder_gestor";
+
 function montarFerramentaDeResposta() {
   const properties = {};
   for (const [nome, formato, , descricao] of CAMPOS_DA_RESPOSTA) {
@@ -116,7 +118,7 @@ function montarFerramentaDeResposta() {
   }
   const required = CAMPOS_DA_RESPOSTA.filter(([, , obrigatorio]) => obrigatorio).map(([nome]) => nome);
   return {
-    name: "responder_gestor",
+    name: FERRAMENTA_FINAL,
     description:
       "Resposta estruturada do Copiloto de Gestão sobre os dados reais do período analisado. " +
       "Preencha só com o que está sustentado pelos resultados das ferramentas chamadas nesta conversa — nunca invente números.",
@@ -394,11 +396,11 @@ function respostaVazia(sobre) {
 // Resposta de contingência: o front cai no diagnóstico local da tela.
 function respostaSemModeloLocal(motivo) {
   return respostaVazia({
-    fallback: true,
     confidence: "baixa",
     diagnosis: motivo,
     summary: AVISO_ANALISE_LOCAL,
     limitations: [LIMITE_ANALISE_LOCAL],
+    fallback: true,
   });
 }
 
@@ -520,11 +522,13 @@ function lerEntrada(req) {
   };
 }
 
+const AVISO_INSTRUCAO_RECUSADA = "Não posso seguir esse tipo de instrução.";
+
 function respostaDeBloqueioPorInjecao() {
   return respostaVazia({
     confidence: "alta",
+    summary: AVISO_INSTRUCAO_RECUSADA,
     limitations: ["Nenhum dado foi consultado para esta resposta."],
-    summary: "Não posso seguir esse tipo de instrução.",
     diagnosis: "A pergunta tenta alterar minhas regras de funcionamento ou acessar dados fora do escopo autorizado.",
   });
 }
@@ -599,7 +603,7 @@ async function rodarFerramentasDaIA({ system, messages, ferramentas, nomesPermit
 // Confere a resposta final da IA. Devolve { motivoLog, motivoTela, extras } se
 // inválida, ou { bruto } se pode seguir para a montagem do resultado.
 function validarRespostaFinal(respFinal) {
-  const uso = (respFinal.content || []).find((b) => b.type === "tool_use" && b.name === "responder_gestor");
+  const uso = (respFinal.content || []).find((b) => b.type === "tool_use" && b.name === FERRAMENTA_FINAL);
   if (!uso || !uso.input) {
     return { falha: { log: { motivo: "sem_tool_use" }, tela: "A resposta da IA não veio no formato esperado." } };
   }
@@ -656,7 +660,7 @@ async function atenderPergunta(req, res, usuario, ctrl, inicioMs) {
   const respFinal = await chamarAnthropic({
     model: modeloFinal, max_tokens: 1300, system, messages,
     tools: marcarCache([...ferramentas, RESPOSTA_TOOL]),
-    tool_choice: { type: "tool", name: "responder_gestor" },
+    tool_choice: { type: "tool", name: FERRAMENTA_FINAL },
   }, key, ctrl.signal);
   const modeloUsado = respFinal.model || modeloFinal;
   await registrarUso(perfilInfo.lojaId, modeloUsado, respFinal.usage);
@@ -710,14 +714,11 @@ export default async function handler(req, res) {
     return responderErro(res, 401, "Sessão inválida ou expirada. Faça login novamente.");
   }
 
-  const ctrl = new AbortController();
+  const controleDeAborto = new AbortController();
   const inicioMs = Date.now();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    return await atenderPergunta(req, res, usuarioDaSessao, ctrl, inicioMs);
-  } catch (e) {
-    return responderFalha(res, e, inicioMs);
-  } finally {
-    clearTimeout(timer);
-  }
+  const relogio = setTimeout(() => controleDeAborto.abort(), TIMEOUT_MS);
+  const atendimento = atenderPergunta(req, res, usuarioDaSessao, controleDeAborto, inicioMs);
+  return atendimento
+    .catch((falha) => responderFalha(res, falha, inicioMs))
+    .finally(() => clearTimeout(relogio));
 }

@@ -130,7 +130,7 @@ describe('MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
       'const pathNovo = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);',
     )
     expect(hookRotas).toContain(
-      '}, [activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub, currentUser]);',
+      '}, [currentUser, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub]);',
     )
   })
 

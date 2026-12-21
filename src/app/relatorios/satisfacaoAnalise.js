@@ -18,15 +18,35 @@ export const PERGUNTAS_DA_PESQUISA = [
 
 // Categorização por palavra-chave, feita no navegador (nenhum dado pessoal
 // sai dele). Um comentário pode ter mais de um tema; sem acerto vira "Outros".
+const temaComPalavras = (tema, palavras) => ({ tema, palavras });
+
 const TEMAS_DOS_COMENTARIOS = [
-  { tema: "Atendimento", palavras: ["atendimento", "atenciosa", "atencioso", "educad", "grosseir", "simpátic", "simpatic", "garçom", "garçonete", "equipe", "funcionári"] },
-  { tema: "Tempo de espera", palavras: ["demora", "demorou", "lento", "devagar", "espera", "atraso", "atrasou", "rápido", "rapido", "agilidade", "demorad"] },
-  { tema: "Produto", palavras: ["produto", "prato", "porção", "porcao", "sabor", "gosto", "temperatura", "fria", "frio", "quente", "lanche"] },
-  { tema: "Qualidade", palavras: ["qualidade", "excelente", "ótimo", "otimo", "péssimo", "pessimo", "horrível", "horrivel", "maravilhos"] },
-  { tema: "Cardápio", palavras: ["cardápio", "cardapio", "opções", "opcoes", "variedade", "menu"] },
-  { tema: "Preço", palavras: ["preço", "preco", "caro", "barato", "valor", "custo"] },
-  { tema: "Ambiente", palavras: ["ambiente", "limpeza", "limpo", "suj", "barulho", "música", "musica", "decoração", "decoracao"] },
-  { tema: "Comunicação", palavras: ["comunicação", "comunicacao", "informou", "avisou", "acompanhamento", "status do pedido"] },
+  temaComPalavras("Atendimento", [
+    "atendimento", "atenciosa", "atencioso", "educad", "grosseir", "simpátic",
+    "simpatic", "garçom", "garçonete", "equipe", "funcionári",
+  ]),
+  temaComPalavras("Tempo de espera", [
+    "demora", "demorou", "lento", "devagar", "espera", "atraso",
+    "atrasou", "rápido", "rapido", "agilidade", "demorad",
+  ]),
+  temaComPalavras("Produto", [
+    "produto", "prato", "porção", "porcao", "sabor", "gosto",
+    "temperatura", "fria", "frio", "quente", "lanche",
+  ]),
+  temaComPalavras("Qualidade", [
+    "qualidade", "excelente", "ótimo", "otimo", "péssimo",
+    "pessimo", "horrível", "horrivel", "maravilhos",
+  ]),
+  temaComPalavras("Cardápio", ["cardápio", "cardapio", "opções", "opcoes", "variedade", "menu"]),
+  temaComPalavras("Preço", ["preço", "preco", "caro", "barato", "valor", "custo"]),
+  temaComPalavras("Ambiente", [
+    "ambiente", "limpeza", "limpo", "suj", "barulho",
+    "música", "musica", "decoração", "decoracao",
+  ]),
+  temaComPalavras("Comunicação", [
+    "comunicação", "comunicacao", "informou", "avisou",
+    "acompanhamento", "status do pedido",
+  ]),
 ];
 
 export function temasDoComentario(texto) {
@@ -42,7 +62,7 @@ export const notasValidasDe = (notas) => Object.values(notas || {}).filter(notaV
 export const mediaNotasValidas = (notas) => mediaOuNulo(notasValidasDe(notas));
 
 export function classificacaoDaMedia(media) {
-  if (media == null) return null;
+  if (media === null || media === undefined) return null;
   if (media >= 4.5) return { label: "Excelente", cor: "#2F9E52" };
   if (media >= 3.5) return { label: "Bom", cor: PETROLEO };
   if (media >= 2.5) return { label: "Atenção", cor: LARANJA };
@@ -122,14 +142,16 @@ export function comparativoComAnterior({ todasPesquisas, periodo, ini, fim, medi
 // Média das notas e NPS de cada dia com respostas, em ordem cronológica.
 export function evolucaoPorDia(lista) {
   const dias = {};
-  lista.forEach((q) => {
-    if (!q.criadoEmISO) return;
-    const chave = chaveDia(q.criadoEmISO);
-    dias[chave] ||= { label: new Date(q.criadoEmISO).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), notas: [], rec: [], respostas: 0 };
-    dias[chave].notas.push(...notasValidasDe(q.notas));
-    if (q.notas?.recomendacao != null) dias[chave].rec.push(q.notas.recomendacao);
-    dias[chave].respostas += 1;
-  });
+  for (const resposta of lista) {
+    if (!resposta.criadoEmISO) continue;
+    const chave = chaveDia(resposta.criadoEmISO);
+    const rotulo = new Date(resposta.criadoEmISO).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    dias[chave] ||= { label: rotulo, notas: [], rec: [], respostas: 0 };
+    const doDia = dias[chave];
+    doDia.notas.push(...notasValidasDe(resposta.notas));
+    if (resposta.notas?.recomendacao != null) doDia.rec.push(resposta.notas.recomendacao);
+    doDia.respostas += 1;
+  }
   return Object.entries(dias).sort((a, b) => a[0].localeCompare(b[0])).map(([chave, v]) => {
     const promotores = v.rec.filter((x) => x >= 4).length;
     const detratores = v.rec.filter((x) => x <= 2).length;

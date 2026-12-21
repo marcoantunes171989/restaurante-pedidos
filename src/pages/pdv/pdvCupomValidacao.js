@@ -7,7 +7,7 @@ import { formatCurrency } from "./pdvHelpers.js";
 const mensagemDeCupom = (tom, texto) => ({ tom, texto });
 
 /** Tom e texto que cada status do cupom exibe quando não há detalhe melhor. */
-export const CUPOM_LEGENDA = {
+const CUPOM_LEGENDA = {
   vazio: mensagemDeCupom("neutro", "Digite o código em maiúsculas e toque em Aplicar."),
   digitando: mensagemDeCupom("neutro", "Informe o código completo para validar."),
   validando: mensagemDeCupom("neutro", "Validando cupom…"),
@@ -37,7 +37,7 @@ const MOTIVOS = [
 ];
 
 /** Converte o texto de recusa do banco em status do cupom; "erro" se nada casar. */
-export function classificarMotivoCupom(motivo = "") {
+function classificarMotivoCupom(motivo = "") {
   const texto = String(motivo || "").toLowerCase();
   const reconhecido = texto ? MOTIVOS.find(([, reconhece]) => reconhece(texto)) : undefined;
   return reconhecido ? reconhecido[0] : "erro";
@@ -60,14 +60,14 @@ function textoDaLegenda(status, { desconto, restantes, minimoCompra, motivo }) {
 }
 
 /** Legenda do status; havendo detalhe (desconto, mínimo ou motivo), ele toma o lugar do texto padrão. */
-export function legendaCupom(status, extras = {}) {
+function legendaCupom(status, extras = {}) {
   const padrao = CUPOM_LEGENDA[status] ?? CUPOM_LEGENDA.erro;
   const detalhado = textoDaLegenda(status, extras);
   return detalhado === null ? padrao : { ...padrao, texto: detalhado };
 }
 
 /** Transforma "HH:MM" ou "HH:MM:SS" em minutos contados da meia-noite; horário inválido vira null. */
-export function minutosDoHorario(h) {
+function minutosDoHorario(h) {
   const partes = /^(\d{1,2}):(\d{2})(?::\d{2})?/.exec(String(h ?? "").trim());
   if (!partes) return null;
   const [hora, minuto] = [Number(partes[1]), Number(partes[2])];
@@ -76,7 +76,7 @@ export function minutosDoHorario(h) {
 }
 
 /** O instante cai na janela diária [horaInicio, horaFim]? A janela pode virar a meia-noite, e uma ponta vazia não limita. */
-export function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() } = {}) {
+function dentroDoHorarioCupom({ horaInicio, horaFim, agora = new Date() } = {}) {
   const inicio = minutosDoHorario(horaInicio);
   const fimEmMinutos = minutosDoHorario(horaFim);
   const minutoAtual = agora.getHours() * 60 + agora.getMinutes();
@@ -158,11 +158,11 @@ function primeiraRecusa(contexto) {
 }
 
 /**
- * Valida o cupom sem consultar o banco, com a mesma semântica do cupom_validar.
- * @param {object} opts
- * @param {'interno'|'externo'} [opts.canalConta='interno'] canal da conta no PDV
+ * Confere o cupom sem ir ao banco, seguindo a mesma regra do cupom_validar.
+ * @param {object} opts  { cupons, codigo, valorConta, agora, canalConta }
+ * @param {'interno'|'externo'} [opts.canalConta='interno']  de que canal é a conta no PDV
  */
-export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora = new Date(), canalConta = "interno" } = {}) {
+function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora = new Date(), canalConta = "interno" } = {}) {
   const digitado = String(codigo || "").trim().toUpperCase();
   if (!digitado) return recusa("vazio", "Informe o código do cupom.");
   const cupom = cupons.find((candidato) => String(candidato.codigo || "").toUpperCase() === digitado);
@@ -181,9 +181,8 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
   if (recusado) return recusado;
 
   const { id, codigo: codigoCadastrado, descricao, tipo, valor } = cupom;
-  return {
-    ok: true,
-    status: "valido",
+  const aprovado = {
+    ok: true, status: "valido",
     id,
     codigo: codigoCadastrado,
     descricao,
@@ -195,6 +194,7 @@ export function validarCupomLocal({ cupons = [], codigo, valorConta = 0, agora =
     minimoCompra: contexto.minimo,
     ...opcionais(cupom, ["quantidadeTotal", "inicioEm", "fimEm", "horaInicio", "horaFim"]),
   };
+  return aprovado;
 }
 
 // Copia os campos pedidos, trocando ausente por null (a tela não distingue de undefined).
@@ -203,18 +203,29 @@ const opcionais = (origem, campos) => Object.fromEntries(campos.map((campo) => [
 const numeroOuNulo = (valor) => (valor == null ? null : Number(valor));
 
 /** Campos exibidos na tela de Cupom (F7), venham do banco ou da conferência local. */
-export function detalhesCupomUi(r = {}) {
+function detalhesCupomUi(r = {}) {
   return {
     ...opcionais(r, ["restantes", "codigo", "descricao", "tipo", "canal", "quantidadeTotal", "inicioEm", "fimEm", "horaInicio", "horaFim"]),
-    desconto: Number(r.desconto) || 0,
     valor: numeroOuNulo(r.valor),
     minimoCompra: numeroOuNulo(r.minimoCompra),
+    desconto: Number(r.desconto) || 0,
   };
 }
 
 /** Ajusta a resposta do banco ao formato que o PDV usa. */
-export function normalizarRespostaCupom(r) {
+function normalizarRespostaCupom(r) {
   if (!r) return recusa("erro", "Não foi possível validar o cupom.");
   if (!r.ok) return { ...r, ok: false, status: r.status || classificarMotivoCupom(r.motivo) };
   return { ...r, status: "valido", desconto: Number(r.desconto) || 0 };
 }
+
+export {
+  CUPOM_LEGENDA,
+  classificarMotivoCupom,
+  dentroDoHorarioCupom,
+  detalhesCupomUi,
+  legendaCupom,
+  minutosDoHorario,
+  normalizarRespostaCupom,
+  validarCupomLocal,
+};

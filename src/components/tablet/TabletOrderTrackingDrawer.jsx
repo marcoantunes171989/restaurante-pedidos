@@ -28,10 +28,18 @@ function SeloDeStatus({ status }) {
 
 function EstadoSemPedidos() {
   return (
-    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center opacity-70">
-      <Receipt aria-hidden="true" size={36} className="text-[var(--client-text-muted)]" />
+    <div
+      className="flex h-48 flex-col items-center justify-center gap-2 text-center opacity-70"
+    >
+      <Receipt
+        aria-hidden="true"
+        size={36}
+        className="text-[var(--client-text-muted)]"
+      />
       <p className="font-semibold text-[var(--client-text-primary)]">Nenhum pedido na mesa ainda</p>
-      <p className="text-xs text-[var(--client-text-muted)]">Envie um pedido para que a conta seja exibida aqui.</p>
+      <p
+        className="text-xs text-[var(--client-text-muted)]"
+      >Envie um pedido para que a conta seja exibida aqui.</p>
     </div>
   );
 }
@@ -92,7 +100,10 @@ function AndamentoDoPedido({ orderStage, statusConta, tomConta, pontosConta }) {
 // Linhas de itens de um pedido; `cancelado` aplica o estilo riscado.
 function ItensDoPedido({ itens, cancelado = false }) {
   return itens.map((item, idx) => (
-    <div key={idx} className="flex justify-between gap-3 py-0.5 text-sm">
+    <div
+      key={idx}
+      className="flex justify-between gap-3 py-0.5 text-sm"
+    >
       {cancelado ? (
         <>
           <span className="break-words text-[var(--client-text-muted)] line-through"><span className="font-semibold">{item.quantity}×</span> {item.name}</span>
@@ -112,7 +123,9 @@ function PedidoDaComanda({ pedido, aoCancelar }) {
   const podeCancelar = pedido.status === "received" || pedido.status === "preparing";
   return (
     <div className="px-4 py-3">
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div
+        className="mb-1.5 flex flex-wrap items-center justify-between gap-2"
+      >
         <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{rotuloNumeroPedido(pedido)} • {pedido.createdAt}</span>
         <SeloDeStatus status={pedido.status} />
       </div>
@@ -123,7 +136,10 @@ function PedidoDaComanda({ pedido, aoCancelar }) {
           onClick={() => aoCancelar(pedido)}
           className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] py-2 text-xs font-semibold text-[var(--client-error)] transition hover:brightness-95"
         >
-          <Ban aria-hidden="true" size={13} /> Cancelar este pedido
+          <Ban
+            aria-hidden="true"
+            size={13}
+          /> Cancelar este pedido
         </button>
       )}
     </div>
@@ -134,14 +150,22 @@ function CartaoDaComanda({ grupo, aoCancelar }) {
   const { comanda, pedidos, subtotal } = grupo;
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--client-border)] bg-[var(--client-background-soft)] shadow-[var(--client-shadow-sm)]">
-      <div className="flex items-center justify-between border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3">
-        <div className="flex items-center gap-2">
+      <div
+        className="flex items-center justify-between border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3"
+      >
+        <div
+          className="flex items-center gap-2"
+        >
           <span className="rounded-lg border border-[var(--client-info-border)] bg-[var(--client-info-soft)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--client-info)]">{comanda}</span>
-          <span className="text-xs text-[var(--client-text-muted)]">{pedidos.length} pedido(s)</span>
+          <span
+            className="text-xs text-[var(--client-text-muted)]"
+          >{pedidos.length} pedido(s)</span>
         </div>
         <span className="text-sm font-semibold text-[var(--client-text-primary)]">{formatCurrency(subtotal)}</span>
       </div>
-      <div className="divide-y divide-[var(--client-border)]">
+      <div
+        className="divide-y divide-[var(--client-border)]"
+      >
         {pedidos.map((pedido) => (
           <PedidoDaComanda key={pedido.id} pedido={pedido} aoCancelar={aoCancelar} />
         ))}
@@ -154,7 +178,9 @@ function PedidoCancelado({ pedido }) {
   const identificacao = [rotuloNumeroPedido(pedido), rotuloComanda(pedido.command), pedido.createdAt].filter(Boolean).join(" • ");
   return (
     <div className="px-4 py-3">
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div
+        className="mb-1.5 flex flex-wrap items-center justify-between gap-2"
+      >
         <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">
           {identificacao}
         </span>
@@ -172,12 +198,18 @@ function PedidoCancelado({ pedido }) {
 
 function PedidosCancelados({ pedidos }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)]">
-      <div className="flex items-center justify-between border-b border-[var(--client-error-border)] px-4 py-3">
+    <div
+      className="overflow-hidden rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)]"
+    >
+      <div
+        className="flex items-center justify-between border-b border-[var(--client-error-border)] px-4 py-3"
+      >
         <span className="text-sm font-semibold text-[var(--client-error)]">Pedidos cancelados</span>
         <span className="text-xs font-semibold text-[var(--client-error)]">{pedidos.length} pedido(s)</span>
       </div>
-      <div className="divide-y divide-[var(--client-error-border)]">
+      <div
+        className="divide-y divide-[var(--client-error-border)]"
+      >
         {pedidos.map((pedido) => (
           <PedidoCancelado key={pedido.id} pedido={pedido} />
         ))}
@@ -193,7 +225,9 @@ function RodapeDaConta({
     ? "bg-[var(--client-warning-soft)] text-[var(--client-warning)] hover:brightness-95"
     : "bg-[var(--client-primary-hover)] text-[var(--client-info)] hover:bg-[var(--client-primary)]";
   return (
-    <div className="shrink-0 space-y-2 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-5 py-4">
+    <div
+      className="shrink-0 space-y-2 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-5 py-4"
+    >
       <div className={CLASSE_LINHA_RESUMO}>
         <span>Subtotal</span>
         <span className="font-semibold text-[var(--client-text-primary)]">{formatCurrency(subtotal)}</span>
@@ -204,7 +238,9 @@ function RodapeDaConta({
           <span className="font-semibold text-[var(--client-text-primary)]">{formatCurrency(total - subtotal)}</span>
         </div>
       )}
-      <div className="h-px bg-[var(--client-border)]" />
+      <div
+        className="h-px bg-[var(--client-border)]"
+      />
       <div className="flex justify-between text-lg font-semibold text-[var(--client-text-primary)]">
         <span>Total da mesa</span>
         <span className="text-[var(--client-success)]">{formatCurrency(total)}</span>
@@ -233,10 +269,14 @@ function RodapeDaConta({
 
 function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
   return (
-    <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
+    <div
+      className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4"
+    >
       <div>
         <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
-        <p className="mt-0.5 text-xs text-[var(--client-text-muted)]">Acompanhe seus pedidos e o status de cada comanda</p>
+        <p
+          className="mt-0.5 text-xs text-[var(--client-text-muted)]"
+        >Acompanhe seus pedidos e o status de cada comanda</p>
       </div>
       <button
         type="button"
@@ -244,7 +284,10 @@ function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
         aria-label="Fechar"
         className="shrink-0 rounded-full border border-[var(--client-border)] bg-[var(--client-background-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]"
       >
-        <X aria-hidden="true" size={16} />
+        <X
+          aria-hidden="true"
+          size={16}
+        />
       </button>
     </div>
   );
@@ -279,7 +322,9 @@ export default function TabletOrderTrackingDrawer({
       >
         <CabecalhoDoDrawer tableNumber={tableNumber} aoFechar={onFechar} />
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div
+          className="flex-1 space-y-4 overflow-y-auto px-5 py-4"
+        >
           {semNada && <EstadoSemPedidos />}
           {comandas.length > 0 && orderStage >= 0 && (
             <AndamentoDoPedido orderStage={orderStage} statusConta={statusConta} tomConta={tomConta} pontosConta={pontosConta} />

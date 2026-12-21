@@ -10,9 +10,9 @@ const FILTROS_DO_CAIXA = [
 ];
 
 function BotaoDeFiltro({ rotulo, cor, ativo, quantidade, aoClicar }) {
-  const estilo = ativo
-    ? "border-transparent btn-petroleo text-white"
-    : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]";
+  const estilo = !ativo
+    ? "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
+    : "border-transparent btn-petroleo text-white";
   const estiloContador = ativo ? "bg-white/20 text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
   return (
     <button
@@ -29,9 +29,13 @@ function BotaoDeFiltro({ rotulo, cor, ativo, quantidade, aoClicar }) {
   );
 }
 
-export default function CashierStatusFilters({ filtro, onFiltro, counts }) {
+export default function CashierStatusFilters({ counts, filtro, onFiltro }) {
   return (
-    <div role="tablist" aria-label="Filtro de contas" className="flex flex-wrap items-center gap-2">
+    <div
+      role="tablist"
+      aria-label="Filtro de contas"
+      className="flex flex-wrap items-center gap-2"
+    >
       {FILTROS_DO_CAIXA.map(([chave, rotulo]) => (
         <BotaoDeFiltro
           key={chave}

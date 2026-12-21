@@ -7,17 +7,10 @@
 // (currentUserRef, primeiraSyncRef, rotaInicialRef) e as devolve.
 import { useEffect, useRef } from "react";
 import {
-  aplicarEscritaHistorico,
-  decidirCorrecaoUrlAposRota,
-  decidirEscritaHistorico,
-  EVENTO_NAVEGAR_INTERNA,
-  executarPopstate,
-  parseRota,
-  pathRotaSegura,
-  processarNavegacaoInterna,
-  resolverResultadoAplicarRota,
-  rotaDoEstado,
-  validarRotaNavegacaoInterna,
+  rotaDoEstado, pathRotaSegura, parseRota, validarRotaNavegacaoInterna,
+  EVENTO_NAVEGAR_INTERNA, resolverResultadoAplicarRota,
+  decidirEscritaHistorico, decidirCorrecaoUrlAposRota,
+  aplicarEscritaHistorico, executarPopstate, processarNavegacaoInterna,
 } from "../lib/historicoNavegacao";
 
 const ROTA_AUTENTICADA = /^\/(admin|app|operacional)(\/|$)/;
@@ -75,13 +68,19 @@ export function useRotasDoApp({
 
   const rotaSeguraDe = (usuario) => pathRotaSegura(abaInicialDoUsuario(usuario));
 
+  // Funções do App repassadas ao histórico, sempre as do render mais recente.
+  const ouvintesDeRota = (usuario) => ({
+    aplicarRota: (p, s) => funcoesRef.current.aplicarRota(p, s, usuario),
+    aplicarRotaSegura: () => funcoesRef.current.irParaFallbackSeguro(usuario),
+  });
+
   // Link direto / F5: aplica a rota da URL UMA vez depois de autenticar, já com
   // a empresa hidratada (senão /admin/cozinha pisca com a empresa errada). Em
   // "/login" (logo após as credenciais) mantém o pouso do login.
   useEffect(() => {
-    if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return;
+    if (rotaInicialRef.current || !lojaContextoHydrated || !currentUser) return;
     rotaInicialRef.current = true;
-    limparRedirectPosLogin();
+    limparRedirectPosLogin(); // evita reaproveitar um redirect antigo do login
 
     const { pathname, search } = window.location;
     if (pathname === "/login") return;
@@ -104,7 +103,8 @@ export function useRotasDoApp({
     if (ROTA_AUTENTICADA.test(pathname)) {
       veioDaRotaRef.current = true;
       const pedido = pathname + search;
-      const resultado = aplicarRota(pathname, search, currentUser) || {};
+      const retornoDaRota = aplicarRota(pathname, search, currentUser);
+      const resultado = retornoDaRota || {};
       const decisao = resolverResultadoAplicarRota({
         resultado,
         pathSolicitado: pedido,
@@ -130,16 +130,16 @@ export function useRotasDoApp({
     if (!currentUser) return;
     const veioDePopstate = veioDaRotaRef.current;
     if (veioDePopstate) veioDaRotaRef.current = false;
-    const primeiraSync = primeiraSyncRef.current;
-    if (primeiraSync) primeiraSyncRef.current = false;
+    const ehPrimeiraSync = primeiraSyncRef.current;
+    if (ehPrimeiraSync) primeiraSyncRef.current = false;
 
     const pathNovo = rotaDoEstado(activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub);
     const pathAtual = window.location.pathname + window.location.search;
     aplicarEscritaHistorico(
       window.history,
-      decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync, veioDePopstate }),
+      decidirEscritaHistorico({ pathAtual, pathNovo, primeiraSync: ehPrimeiraSync, veioDePopstate }),
     );
-  }, [activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub, currentUser]);
+  }, [currentUser, activeTab, adminSection, cozinhaSetorInicial, opmobileTab, relatorioSub]);
 
   // Guarda os valores mais recentes para os ouvintes de popstate e de
   // navegação interna. Roda a cada render.
@@ -164,15 +164,14 @@ export function useRotasDoApp({
 
       veioDaRotaRef.current = true;
       try {
+        // Monta a entrada DENTRO do try: se algo lançar, a marca ainda é solta.
+        const { aplicarRota, aplicarRotaSegura } = ouvintesDeRota(usuario);
         executarPopstate({
+          pathname, search, rotaSegura, autenticado: true,
           historyApi: window.history,
-          pathname,
-          search,
-          autenticado: true,
-          rotaSegura,
           pathAtualEfetivo: caminhoDaTelaAtual(),
-          aplicarRota: (p, s) => funcoesRef.current.aplicarRota(p, s, usuario),
-          aplicarRotaSegura: () => funcoesRef.current.irParaFallbackSeguro(usuario),
+          aplicarRota,
+          aplicarRotaSegura,
         });
       } finally {
         soltarMarcaNoProximoCiclo(veioDaRotaRef);
@@ -196,14 +195,14 @@ export function useRotasDoApp({
 
       veioDaRotaRef.current = true;
       try {
+        // Monta a entrada DENTRO do try: se algo lançar, a marca ainda é solta.
+        const { aplicarRota, aplicarRotaSegura } = ouvintesDeRota(usuario);
         processarNavegacaoInterna({
-          rotaBruta: rota,
-          historyApi: window.history,
-          pathAtual: window.location.pathname + window.location.search,
-          pathAtualEfetivo: caminhoDaTelaAtual(),
+          historyApi: window.history, rotaBruta: rota, pathAtual: window.location.pathname + window.location.search,
           rotaSegura: rotaSeguraDe(usuario),
-          aplicarRota: (p, s) => funcoesRef.current.aplicarRota(p, s, usuario),
-          aplicarRotaSegura: () => funcoesRef.current.irParaFallbackSeguro(usuario),
+          pathAtualEfetivo: caminhoDaTelaAtual(),
+          aplicarRota,
+          aplicarRotaSegura,
         });
       } finally {
         soltarMarcaNoProximoCiclo(veioDaRotaRef);

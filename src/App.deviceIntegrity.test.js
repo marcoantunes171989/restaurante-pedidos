@@ -51,9 +51,9 @@ const janelaApos = (fonte, marcador, tamanho) => {
   return { pos, texto: fonte.slice(pos, pos + tamanho) }
 }
 
-const HEARTBEAT_GUARD = 'if (!dbReady || !currentUser?.id || !sessaoDispositivoPronta) return;'
-const REPORTAR = 'const reportar = () => {'
-const HOOK_DE_SESSAO = 'useUserSessionHeartbeat(currentUser, {'
+const HEARTBEAT_GUARD = 'if (!sessaoDispositivoPronta || !dbReady || !currentUser?.id) return;'
+const REPORTAR = 'const reportar = function reportarDispositivo() {'
+const HOOK_DE_SESSAO = 'const opcoesDoHeartbeat = {'
 
 describe('erroExigeNovaSelecaoMesa: heartbeat após takeover (migration 125)', () => {
   it.each([
@@ -126,7 +126,7 @@ describe('logout(): ordem segura e trava do heartbeat (estrutural, Gate 8.29)', 
     const { pos, texto } = janelaApos(appSource, REPORTAR, 500)
     expect(pos).toBeGreaterThan(-1)
     expect(texto).toMatch(
-      /if\s*\(\s*logoutEmAndamentoRef\.current\s*\|\|\s*!currentUserRef\.current\s*\|\|\s*!sessaoDispositivoProntaRef\.current\s*\)\s*return;/,
+      /if\s*\(\s*!sessaoDispositivoProntaRef\.current\s*\|\|\s*!currentUserRef\.current\s*\|\|\s*logoutEmAndamentoRef\.current\s*\)\s*return;/,
     )
   })
 
@@ -148,15 +148,15 @@ describe('logout(): ordem segura e trava do heartbeat (estrutural, Gate 8.29)', 
 
 describe('useUserSessionHeartbeat: sessaoDispositivoPronta habilitada após novo login (Gate 8.36.1)', () => {
   const posHook = appSource.indexOf(HOOK_DE_SESSAO)
-  const trechoDoHook = appSource.slice(posHook, appSource.indexOf('});', posHook))
+  const trechoDoHook = appSource.slice(posHook, appSource.indexOf('useUserSessionHeartbeat(currentUser, opcoesDoHeartbeat);', posHook))
 
   it('App.jsx passa shouldSuppressRevocation e onSessionStarted ao hook', () => {
     // Suprime a revogação remota nas DUAS condições: logout local em andamento OU sessão ainda não pronta.
     expect(trechoDoHook).toMatch(
-      /shouldSuppressRevocation:\s*\(\)\s*=>\s*logoutEmAndamentoRef\.current\s*\|\|\s*!sessaoDispositivoPronta/,
+      /shouldSuppressRevocation:\s*\(\)\s*=>\s*!sessaoDispositivoPronta\s*\|\|\s*logoutEmAndamentoRef\.current/,
     )
     // onSessionStarted só habilita sessaoDispositivoPronta; não mexe mais em logoutEmAndamentoRef.
-    expect(trechoDoHook).toMatch(/onSessionStarted:\s*\(\)\s*=>\s*\{\s*setSessaoDispositivoPronta\(true\);?\s*\}/)
+    expect(trechoDoHook).toMatch(/onSessionStarted:\s*\(\)\s*=>\s*setSessaoDispositivoPronta\(true\)/)
     expect(trechoDoHook).not.toMatch(/onSessionStarted:[\s\S]*?logoutEmAndamentoRef\.current\s*=\s*false/)
   })
 

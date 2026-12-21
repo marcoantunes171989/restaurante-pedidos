@@ -13,7 +13,7 @@
   const comoModuloCommonJs = typeof module === "object" && module.exports;
   if (comoModuloCommonJs) module.exports = criarSonda();
   else escopoGlobal.PedidoPrimeControlProbe = criarSonda();
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis === "undefined" ? this : globalThis, function () {
   // Cores da marca usadas nas regras (RGB).
   const rgb = (r, g, b) => ({ r, g, b });
   const PETROLEO = rgb(1, 46, 70);
@@ -52,18 +52,18 @@
     return { r: Number(r), g: Number(g), b: Number(b), a: alfa == null ? 1 : Number(alfa) };
   }
 
-  function parseColor(input) {
-    if (!input || TRANSPARENTES.includes(input)) return null;
-    const normalizada = normalizarComCanvas(input);
+  function parseColor(valorCss) {
+    if (!valorCss || TRANSPARENTES.includes(valorCss)) return null;
+    const normalizada = normalizarComCanvas(valorCss);
     return normalizada.startsWith("#") ? corDeHexadecimal(normalizada) : corDeRgba(normalizada);
   }
 
   // As duas cores existem e cada canal difere no máximo `tol`.
   const CANAIS_RGB = ["r", "g", "b"];
 
-  function near(a, b, tol = 18) {
-    const existem = Boolean(a && b);
-    return existem && CANAIS_RGB.every((canal) => Math.abs(a[canal] - b[canal]) <= tol);
+  function near(corA, corB, tolerancia = 18) {
+    const existem = Boolean(corA && corB);
+    return existem && CANAIS_RGB.every((canal) => Math.abs(corA[canal] - corB[canal]) <= tolerancia);
   }
 
   // Fórmula de luminância relativa do WCAG: cada canal é linearizado antes da soma ponderada.
@@ -94,9 +94,9 @@
   // Primeiro atributo preenchido entre aria-label, title e aria-labelledby; senão o texto visível.
   const ATRIBUTOS_DE_NOME = ["aria-label", "title", "aria-labelledby"];
 
-  function accessibleName(el) {
-    const doAtributo = ATRIBUTOS_DE_NOME.map((atributo) => el.getAttribute(atributo)).find(Boolean);
-    return (doAtributo || visibleText(el) || "").trim();
+  function accessibleName(elemento) {
+    const doAtributo = ATRIBUTOS_DE_NOME.map((atributo) => elemento.getAttribute(atributo)).find(Boolean);
+    return (doAtributo || visibleText(elemento) || "").trim();
   }
 
   function pseudoStyle(el, qual) {
@@ -162,16 +162,16 @@
   // Filhos com algum achado, ou com texto curtíssimo (≤ 2 caracteres, típico de ícone/ponto).
   const filhoRelevante = (c) => c.issues.length || (c.text && c.text.length <= 2);
 
-  function identificacaoDo(el, text, name) {
+  function identificacaoDo(elemento, texto, nome) {
     return {
-      tag: el.tagName.toLowerCase(),
-      className: String(el.className || "").slice(0, 220),
-      id: el.id || null,
-      role: el.getAttribute("role"),
-      ariaPressed: el.getAttribute("aria-pressed"),
-      ariaSelected: el.getAttribute("aria-selected"),
-      text: text.slice(0, 120),
-      accessibleName: name.slice(0, 120),
+      tag: elemento.tagName.toLowerCase(),
+      className: String(elemento.className || "").slice(0, 220),
+      id: elemento.id || null,
+      role: elemento.getAttribute("role"),
+      ariaPressed: elemento.getAttribute("aria-pressed"),
+      ariaSelected: elemento.getAttribute("aria-selected"),
+      text: texto.slice(0, 120),
+      accessibleName: nome.slice(0, 120),
     };
   }
 
@@ -195,30 +195,30 @@
       .filter(filhoRelevante);
   }
 
-  function describe(el) {
-    const text = visibleText(el);
-    const name = accessibleName(el);
-    const cs = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    const [color, bg] = [cs.color, cs.backgroundColor].map(parseColor);
+  function describe(controle) {
+    const texto = visibleText(controle);
+    const nome = accessibleName(controle);
+    const estilo = getComputedStyle(controle);
+    const caixa = controle.getBoundingClientRect();
+    const [color, bg] = [estilo.color, estilo.backgroundColor].map(parseColor);
 
-    const issues = [
-      ...achadosDeVisibilidade(cs, rect),
-      ...achadosDeRotulo(el, text, name),
+    const achados = [
+      ...achadosDeVisibilidade(estilo, caixa),
+      ...achadosDeRotulo(controle, texto, nome),
       ...aplicarRegras(REGRAS_COR_CONTROLE, color, bg),
     ];
-    const ratio = contrasteDoControle(color, bg);
-    if (ratio != null && ratio < CONTRASTE_MINIMO) issues.push(`contraste-baixo:${ratio.toFixed(2)}`);
+    const razao = contrasteDoControle(color, bg);
+    if (razao != null && razao < CONTRASTE_MINIMO) achados.push(`contraste-baixo:${razao.toFixed(2)}`);
 
     return {
-      ...identificacaoDo(el, text, name),
-      ...aparenciaDe(cs),
-      ...tamanhoDe(rect),
-      contrastRatio: ratio,
-      before: pseudoStyle(el, "::before"),
-      after: pseudoStyle(el, "::after"),
-      issues,
-      childrenWithSignals: filhosComSinais(el, bg),
+      ...identificacaoDo(controle, texto, nome),
+      ...aparenciaDe(estilo),
+      ...tamanhoDe(caixa),
+      contrastRatio: razao,
+      before: pseudoStyle(controle, "::before"),
+      after: pseudoStyle(controle, "::after"),
+      issues: achados,
+      childrenWithSignals: filhosComSinais(controle, bg),
     };
   }
 
@@ -237,8 +237,8 @@
     return contagem;
   }
 
-  function probeControls(options = {}) {
-    const { selector = SELETOR_PADRAO, root = document, onlyIssues = true, limit = LIMITE_PADRAO_DE_CONTROLES } = options;
+  function probeControls(opcoes = {}) {
+    const { selector = SELETOR_PADRAO, root = document, onlyIssues = true, limit = LIMITE_PADRAO_DE_CONTROLES } = opcoes;
     const controles = [...root.querySelectorAll(selector)].slice(0, limit);
     const descritos = controles.map(describe);
     const itens = onlyIssues ? descritos.filter(temAchado) : descritos;
@@ -247,5 +247,5 @@
 
   const probeOne = (el) => (el ? describe(el) : null);
 
-  return { probeControls, probeOne, parseColor, contrastRatio };
+  return { parseColor, contrastRatio, probeOne, probeControls };
 });

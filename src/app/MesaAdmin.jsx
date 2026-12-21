@@ -69,7 +69,9 @@ function LinhaDaMesa({ m, abertos, valorAberto, aoAlternar, aoEditar }) {
       <div className="min-w-0 flex-1">
         <p className={`truncate text-sm font-semibold leading-tight ${ocupada ? "text-white" : "text-[var(--pp-text)]"}`}>{m.nome || rotuloDaMesa(m)}</p>
         <p className={`text-[11px] ${ocupada ? "text-white/85" : "text-[var(--pp-text-muted)]"}`}>
-          {m.capacidade ? `${m.capacidade} lugares` : "Capacidade não definida"}
+          {m.capacidade
+            ? `${m.capacidade} lugares`
+            : "Capacidade não definida"}
           {m.localizacao && <span> · 📍 {m.localizacao}</span>}
           {ocupada && <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 font-semibold text-white">{abertos} pedido(s) · {formatCurrency(valorAberto)}</span>}
         </p>
@@ -107,10 +109,10 @@ function PaginacaoDasMesas({ paginaAtual, totalPaginas, total, irPara }) {
 }
 
 export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, orders = [] }) {
-  const [editando, setEditando] = useState(null);
-  const [criando, setCriando] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useState(""); // texto da busca por número ou nome
   const [pagina, setPagina] = useState(1);
+  const [criando, setCriando] = useState(false);
+  const [editando, setEditando] = useState(null);
 
   const termo = busca.trim().toLowerCase();
   const filtradas = termo ? mesas.filter((m) => `${doisDigitos(m.numero)} ${m.nome}`.toLowerCase().includes(termo)) : mesas;
@@ -128,10 +130,15 @@ export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, tog
   const ocupadas = mesas.filter((m) => m.active !== false && qtdAbertos(m) > 0).length;
   const inativas = mesas.filter((m) => m.active === false).length;
 
-  async function salvarNova(form) {
-    const ok = await addMesa(form);
-    if (ok) setCriando(false);
+  async function salvarNova(dadosMesa) {
+    if (await addMesa(dadosMesa)) setCriando(false);
   }
+  const fecharCadastro = () => setCriando(false);
+  const fecharEdicao = () => setEditando(null);
+  const salvarEdicao = (dados) => {
+    editarMesa(editando.id, dados);
+    setEditando(null);
+  };
   const abrirCadastro = () => setCriando(true);
 
   return (
@@ -157,12 +164,16 @@ export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, tog
       </div>
 
       <div className={CARTAO_FILTROS_MESA}>
-        <div className="relative mb-4">
+        <div
+          className="relative mb-4"
+        >
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
             className={CAMPO_BUSCA_ARREDONDADO_2XL} />
         </div>
-        <div className="space-y-2">
+        <div
+          className="space-y-2"
+        >
           <SituacaoVazia erro={mesasErro} semMesas={mesas.length === 0} aoCadastrar={abrirCadastro} />
           {!mesasErro && mesas.length > 0 && ordenadas.length === 0 && <p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma mesa encontrada.</p>}
           {daPagina.map((m) => (
@@ -173,8 +184,8 @@ export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, tog
         {totalPaginas > 1 && <PaginacaoDasMesas paginaAtual={paginaAtual} totalPaginas={totalPaginas} total={ordenadas.length} irPara={setPagina} />}
       </div>
 
-      {criando && <MesaCadastroModal onSalvar={salvarNova} onFechar={() => setCriando(false)} />}
-      {editando && <MesaEditModal mesa={editando} onSalvar={(d) => { editarMesa(editando.id, d); setEditando(null); }} onFechar={() => setEditando(null)} />}
+      {criando && <MesaCadastroModal onSalvar={salvarNova} onFechar={fecharCadastro} />}
+      {editando && <MesaEditModal mesa={editando} onSalvar={salvarEdicao} onFechar={fecharEdicao} />}
     </main>
   );
 }

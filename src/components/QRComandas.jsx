@@ -3,8 +3,8 @@ import { ListPlus } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
 import { MAX_NUMERO_COMANDA, chaveComanda, extrairCodigoComanda, numeroDaComanda } from "../lib/comandaCadastro";
-import QRCode from "qrcode";
 import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
+import QRCode from "qrcode";
 import {
   IconBusca, IconImpressora, IconQr, IconComanda, IconCheck, IconLixeira,
   IconChevronDown, IconMesas, IconRecibo, IconCardapio,
@@ -35,12 +35,13 @@ function numeroDoCodigo(codigo = "") {
 // "alta" usa correção de erro H (QR maior); "media" usa M. Cor: petróleo da paleta.
 async function gerarQR(texto, densidade = "alta") {
   const alta = densidade === "alta";
-  return QRCode.toDataURL(texto, {
+  const opcoesDoQr = {
     width: alta ? 420 : 300,
     margin: 1,
     color: { light: "#ffffff", dark: "#012E46" },
     errorCorrectionLevel: alta ? "H" : "M",
-  });
+  };
+  return QRCode.toDataURL(texto, opcoesDoQr);
 }
 
 const TAMANHOS_DE_IMPRESSAO = [
@@ -79,7 +80,7 @@ function montarHtmlDeImpressao(comandas, opcoes) {
   const colunasDaGrade = termica ? 1 : colunas;
   const compacto = layout === "compacto";
   const padding = compacto ? 8 : 14;
-  const logoTag = logoUrl ? `<img class="logo" src="${logoUrl}" alt="logo" />` : "";
+  const logoTag = !logoUrl ? "" : `<img class="logo" src="${logoUrl}" alt="logo" />`;
   const instrucaoTag = instrucao ? `<div class="instr">1. Aponte a câmera no QR · 2. Peça pelo cardápio · 3. Envie</div>` : "";
   const cartoes = comandas.map((c) => htmlDoCartao(c, { nomeEmpresa, chamada, logoTag, instrucaoTag })).join("");
   const regraDePagina = termica ? `@page{size:${larguraMm}mm auto;margin:4mm}` : `@page{size:A4;margin:8mm}`;
@@ -88,10 +89,10 @@ function montarHtmlDeImpressao(comandas, opcoes) {
   <title>Comandas — ${escaparHtml(nomeEmpresa)}</title>
   <style>
     ${regraDePagina}*{box-sizing:border-box;margin:0;padding:0}
-    body{background:#fff;font-family:'Segoe UI',Arial,sans-serif;color:#012E46}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#012E46;background:#fff}
     .grade{display:grid;grid-template-columns:repeat(${colunasDaGrade},1fr);gap:${compacto ? 6 : 8}px}
     .card{position:relative;border:1.5px dashed #cbd5e1;border-radius:14px;padding:${padding}px 10px ${padding - 2}px;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
-    .card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:#012E46}
+    .card::before{content:"";position:absolute;top:0;left:0;right:0;background:#012E46;height:6px}
     .top{display:flex;flex-direction:column;align-items:center;margin-top:4px}
     .logo{width:44px;height:44px;object-fit:contain;border-radius:10px;margin-bottom:4px}
     .emp{font-size:15px;font-weight:800;letter-spacing:.3px;line-height:1.1;color:#2D3436}
@@ -107,7 +108,7 @@ function montarHtmlDeImpressao(comandas, opcoes) {
 }
 
 function imprimirComandas(comandas, opcoes = {}) {
-  if (comandas.length === 0) return;
+  if (!comandas.length) return;
   const html = montarHtmlDeImpressao(comandas, opcoes);
   const janela = window.open("", "_blank");
   if (!janela) return;
@@ -142,7 +143,9 @@ function InterruptorLigaDesliga({ ligado, onChange, label }) {
       onClick={() => onChange(!ligado)}
       className="flex items-center gap-2.5 text-sm font-semibold text-dash-navy"
     >
-      <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${ligado ? "bg-[#F38525]" : "bg-[var(--pp-border)]"}`}>
+      <span
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${ligado ? "bg-[#F38525]" : "bg-[var(--pp-border)]"}`}
+      >
         <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${ligado ? "translate-x-5" : "translate-x-0.5"}`} />
       </span>
       {label}
@@ -236,7 +239,9 @@ export function GeradorComandas({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconQr /></span>
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"
+            ><IconQr /></span>
             Comandas QR — uso local nas mesas
           </h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Gere e imprima as comandas físicas das mesas. No atendimento, o tablet escaneia o QR da comanda para abrir o pedido.</p>
@@ -268,20 +273,27 @@ const PASSOS_DE_USO = [
   { n: "3", Icone: IconQr, t: "Escaneie no tablet", d: "O tablet lê o QR e vincula o pedido à comanda da mesa." },
 ];
 
+function PassoDeUso({ passo, comSeta }) {
+  return (
+    <div key={passo.n} className="relative flex items-start gap-3 rounded-xl px-3 py-2.5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-bg)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><passo.Icone /></span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-dash-navy">{passo.n}. {passo.t}</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-[var(--pp-text-muted)]">{passo.d}</p>
+      </div>
+      {comSeta && (
+        <span className="absolute -right-1 top-1/2 hidden -translate-y-1/2 text-[var(--pp-border)] sm:block [&>svg]:-rotate-90"><IconChevronDown /></span>
+      )}
+    </div>
+  );
+}
+
 function PassosDeUso() {
+  const ultimo = PASSOS_DE_USO.length - 1;
   return (
     <div className="grid gap-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:grid-cols-3 sm:items-stretch">
       {PASSOS_DE_USO.map((passo, i) => (
-        <div key={passo.n} className="relative flex items-start gap-3 rounded-xl px-3 py-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-bg)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><passo.Icone /></span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-dash-navy">{passo.n}. {passo.t}</p>
-            <p className="mt-0.5 text-[12px] leading-snug text-[var(--pp-text-muted)]">{passo.d}</p>
-          </div>
-          {i < PASSOS_DE_USO.length - 1 && (
-            <span className="absolute -right-1 top-1/2 hidden -translate-y-1/2 text-[var(--pp-border)] sm:block [&>svg]:-rotate-90"><IconChevronDown /></span>
-          )}
-        </div>
+        <PassoDeUso key={passo.n} passo={passo} comSeta={i < ultimo} />
       ))}
     </div>
   );
@@ -289,9 +301,13 @@ function PassosDeUso() {
 
 function AvisoCardapioExterno({ aoIrCardapioExterno }) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-[#012E46]/20 bg-[#012E46]/[0.04] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      className="flex flex-col gap-2 rounded-2xl border border-[#012E46]/20 bg-[#012E46]/[0.04] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 shrink-0 text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"><IconCardapio /></span>
+        <span
+          className="mt-0.5 shrink-0 text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"
+        ><IconCardapio /></span>
         <p className="text-sm text-dash-navy">Procurando o link do <b>cardápio digital do cliente</b> (externo)? Ele fica na tela <b>Cardápio externo</b>.</p>
       </div>
       {aoIrCardapioExterno && (
@@ -421,15 +437,23 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
         </div>
         <div>
           <span className={CLASSE_ROTULO}>Colunas por linha</span>
-          <select value={colunas} onChange={(e) => setColunas(Number(e.target.value))} className={CAMPO_SELECT_CLS}>
+          <select
+            value={colunas}
+            onChange={(e) => setColunas(Number(e.target.value))}
+            className={CAMPO_SELECT_CLS}
+          >
             <option value={2}>2 por linha</option>
             <option value={3}>3 por linha (padrão)</option>
             <option value={4}>4 por linha</option>
           </select>
         </div>
       </div>
-      <div className="flex items-center gap-2.5 rounded-xl border border-[#F38525]/25 bg-[#F38525]/[0.06] px-4 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/15 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><IconRecibo /></span>
+      <div
+        className="flex items-center gap-2.5 rounded-xl border border-[#F38525]/25 bg-[#F38525]/[0.06] px-4 py-2.5"
+      >
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/15 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"
+        ><IconRecibo /></span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
           <p className="truncate font-mono text-sm font-semibold text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || PREFIXO_PADRAO, inicio + qtdEfetiva - 1)}</p>
@@ -449,20 +473,32 @@ function SecaoConfiguracoes({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <span className={CLASSE_ROTULO}>Tamanho de impressão</span>
-          <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} className={CAMPO_SELECT_CLS}>
+          <select
+            value={tamanho}
+            onChange={(e) => setTamanho(e.target.value)}
+            className={CAMPO_SELECT_CLS}
+          >
             {TAMANHOS_DE_IMPRESSAO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </div>
         <div>
           <span className={CLASSE_ROTULO}>Densidade do QR</span>
-          <select value={densidade} onChange={(e) => setDensidade(e.target.value)} className={CAMPO_SELECT_CLS}>
+          <select
+            value={densidade}
+            onChange={(e) => setDensidade(e.target.value)}
+            className={CAMPO_SELECT_CLS}
+          >
             <option value="alta">Alta (mais robusto)</option>
             <option value="media">Média (mais leve)</option>
           </select>
         </div>
         <div>
           <span className={CLASSE_ROTULO}>Layout</span>
-          <select value={layout} onChange={(e) => setLayout(e.target.value)} className={CAMPO_SELECT_CLS}>
+          <select
+            value={layout}
+            onChange={(e) => setLayout(e.target.value)}
+            className={CAMPO_SELECT_CLS}
+          >
             <option value="padrao">Padrão</option>
             <option value="compacto">Compacto</option>
           </select>
@@ -494,7 +530,9 @@ function SecaoAcoes({ lote, gerando, prefixo, aviso, aoSalvarModelo, aoGerarPdf,
 
 function FrenteDaPrevia({ mostrarLogo, logoUrl, nomeEmpresa, qrAmostra, codigoExemplo, chamada }) {
   return (
-    <div className="flex flex-col items-center px-4 pb-4 pt-3 text-center">
+    <div
+      className="flex flex-col items-center px-4 pb-4 pt-3 text-center"
+    >
       {mostrarLogo && logoUrl ? <img src={logoUrl} alt="logo" className="mb-1 h-11 w-11 rounded-lg object-contain" /> : null}
       <p className="text-[15px] font-semibold leading-tight text-dash-navy">{nomeEmpresa || "Restaurante"}</p>
       <p className="text-[8px] font-semibold uppercase tracking-[2px] text-[var(--pp-text-muted)]">Comanda do cliente</p>
@@ -542,8 +580,12 @@ function PreviaEmTempoReal({
         </select>
       </div>
 
-      <div className="mx-auto w-full max-w-[240px] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_8px_24px_rgba(1, 46, 70,0.12)]">
-        <div className="h-1.5 w-full bg-[#012E46]" />
+      <div
+        className="mx-auto w-full max-w-[240px] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_8px_24px_rgba(1, 46, 70,0.12)]"
+      >
+        <div
+          className="h-1.5 w-full bg-[#012E46]"
+        />
         {verPreview === "frente"
           ? <FrenteDaPrevia mostrarLogo={mostrarLogo} logoUrl={logoUrl} nomeEmpresa={nomeEmpresa} qrAmostra={qrAmostra} codigoExemplo={codigoExemplo} chamada={chamada} />
           : <VersoDaPrevia codigoExemplo={codigoExemplo} />}
@@ -619,31 +661,32 @@ function useModeloDoCartao(lojaId) {
 async function gerarLoteDeQR({ prefixo, inicio, quantidade, densidade }) {
   const lote = [];
   for (let i = 0; i < quantidade; i++) {
-    const codigo = gerarCodigo(prefixo, inicio + i);
+    const numero = inicio + i;
+    const codigo = gerarCodigo(prefixo, numero);
     lote.push({ codigo, qrUrl: await gerarQR(codigo, densidade) });
   }
   return lote;
 }
 
 function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", onSalvarLogo, onIrCardapioExterno, comandasRegistradas = [] }) {
-  const [nomeEmpresa, setNomeEmpresa] = useState(empresa);
+  const [nomeEmpresa, setNomeEmpresa] = useState(() => empresa);
   const [logoUrl, setLogoUrl] = useState(logoSalvo || "");
   const {
     chamada, setChamada, colunas, setColunas, tamanho, setTamanho, instrucaoUso, setInstrucaoUso,
     mostrarLogo, setMostrarLogo, densidade, setDensidade, layout, setLayout, gravar: gravarModelo,
   } = useModeloDoCartao(lojaId);
-  const [prefixo, setPrefixo] = useState(prefixoLoja);
-  const [inicio, setInicio] = useState(1);
-  const [quantidade, setQuantidade] = useState(10);
+  const [prefixo, setPrefixo] = useState(() => prefixoLoja);
+  const [inicio, setInicio] = useState(() => 1);
+  const [quantidade, setQuantidade] = useState(() => 10);
   // O número da comanda vai de 1 a 9999: o lote nunca passa disso.
   const qtdEfetiva = Math.max(1, Math.min(quantidade, MAX_NUMERO_COMANDA - inicio + 1));
   const [lote, setLote] = useState([]);
-  const [gerando, setGerando] = useState(false);
+  const [gerando, setGerando] = useState(() => false);
   const [uploadandoLogo, setUploadandoLogo] = useState(false);
   const [erroLogo, setErroLogo] = useState("");
   const [aviso, setAviso] = useState("");
   const [verPreview, setVerPreview] = useState("frente"); // frente | verso
-  const [qrAmostra, setQrAmostra] = useState("");
+  const [qrAmostra, setQrAmostra] = useState(() => "");
   const fileLogoRef = useRef(null);
 
   // A identidade acompanha a empresa, a logo e o prefixo que vêm do banco.
@@ -663,9 +706,9 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
 
   // Prévia do QR: amostra do primeiro código do lote.
   useEffect(() => {
-    let ativo = true;
-    gerarQR(gerarCodigo(prefixo || PREFIXO_PADRAO, inicio), densidade).then((url) => { if (ativo) setQrAmostra(url); });
-    return () => { ativo = false; };
+    let descartado = false;
+    gerarQR(gerarCodigo(prefixo || PREFIXO_PADRAO, inicio), densidade).then((url) => { if (!descartado) setQrAmostra(url); });
+    return () => { descartado = true; };
   }, [prefixo, inicio, densidade]);
 
   function mostrarAviso(mensagem) {
@@ -856,12 +899,21 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
   const inativa = comanda.ativo === false;
   return (
     <div className={CLASSE_FUNDO_MODAL} onClick={aoCancelar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-[#F38525]/30 bg-white shadow-xl">
-        <div className="flex items-center gap-3 border-b border-[#F38525]/20 bg-[#F38525]/[0.06] px-6 py-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F38525]/15 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IconComanda /></span>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#F38525]/30 bg-white shadow-xl"
+      >
+        <div
+          className="flex items-center gap-3 border-b border-[#F38525]/20 bg-[#F38525]/[0.06] px-6 py-4"
+        >
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F38525]/15 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"
+          ><IconComanda /></span>
           <div>
             <h2 className="text-base font-semibold text-dash-navy">Comanda com histórico de pedidos</h2>
-            <p className="text-xs text-[#012E46]">Exclusão bloqueada para preservar as referências</p>
+            <p
+              className="text-xs text-[#012E46]"
+            >Exclusão bloqueada para preservar as referências</p>
           </div>
         </div>
         <div className="space-y-4 px-6 py-5">
@@ -882,7 +934,9 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
               <p className="text-center text-xs text-[var(--pp-text-muted)]">+ {pedidos.length - MAX_PEDIDOS_NA_LISTA_DO_BLOQUEIO} pedido(s)</p>
             )}
           </div>
-          <div className="rounded-xl border border-[#012E46]/20 bg-[#012E46]/[0.05] px-4 py-3">
+          <div
+            className="rounded-xl border border-[#012E46]/20 bg-[#012E46]/[0.05] px-4 py-3"
+          >
             <p className="text-xs font-semibold text-[#012E46]">Recomendação</p>
             <p className="mt-0.5 text-xs text-dash-navy">Inative a comanda para que ela não aceite novos pedidos, mantendo o histórico intacto. Você pode reativá-la a qualquer momento.</p>
           </div>
@@ -918,18 +972,18 @@ function filtrarComandas(comandasRegistradas, busca) {
 function useQrDasComandas(filtradas) {
   const [qrCache, setQrCache] = useState({});
   useEffect(() => {
-    let ativo = true;
+    let descartado = false;
     const faltam = filtradas.filter((c) => !qrCache[c.codigo]).slice(0, MAX_QR_GERADOS_POR_VEZ);
-    if (faltam.length === 0) return;
+    if (!faltam.length) return;
     (async () => {
       const novos = {};
       for (const c of faltam) {
-        if (!ativo) break;
+        if (descartado) break;
         novos[c.codigo] = await gerarQR(c.codigo);
       }
-      if (ativo) setQrCache((anterior) => ({ ...anterior, ...novos }));
+      if (!descartado) setQrCache((anterior) => ({ ...anterior, ...novos }));
     })();
-    return () => { ativo = false; };
+    return () => { descartado = true; };
   }, [filtradas]);
   return qrCache;
 }
@@ -940,7 +994,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
   const [editando, setEditando] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [bloqueioDeExclusao, setBloqueioDeExclusao] = useState(null);
-  const [gerando, setGerando] = useState(false);
+  const [gerando, setGerando] = useState(() => false);
   const [nomeEmpresa] = useState(empresa);
   const [chamada] = useState("Escaneie e faça seu pedido");
 
@@ -967,8 +1021,8 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
   async function reimprimirSelecionadas() {
     const alvo = selecionadas.size > 0 ? filtradas.filter((c) => selecionadas.has(c.codigo)) : filtradas;
     if (alvo.length === 0) return;
-    setGerando(true);
     const lista = [];
+    setGerando(true);
     for (const c of alvo) {
       const qrUrl = qrCache[c.codigo] || await gerarQR(c.codigo);
       lista.push({ codigo: c.codigo, qrUrl });

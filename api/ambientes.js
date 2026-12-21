@@ -12,9 +12,9 @@
 // Os tokens ficam no servidor e nunca vão ao navegador. As URLs sondadas são
 // fixas: nada vindo da consulta vira endereço, para esta rota não virar proxy.
 
-import https from "node:https";
 import { randomBytes } from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
+import https from "node:https";
 
 // Toda resposta desta rota é JSON e nunca fica em cache.
 const CABECALHOS_DA_RESPOSTA = [
@@ -48,12 +48,11 @@ const recusaDeAcesso = (status, error) => ({ status, error });
 // GET autenticado no Supabase: { recusada: true } se o servidor respondeu fora
 // de 2xx, { erro: true } se a chamada ou a leitura do JSON falhou, ou { dados }.
 async function consultarSupabase(endereco, cabecalhos) {
-  try {
+  const tentativa = async () => {
     const resposta = await fetch(endereco, { headers: cabecalhos });
     return resposta.ok ? { dados: await resposta.json() } : { recusada: true };
-  } catch {
-    return { erro: true };
-  }
+  };
+  return tentativa().catch(() => ({ erro: true }));
 }
 
 async function buscarUsuarioDoToken(token) {
@@ -125,11 +124,9 @@ function criarMemoriaCurta(validadeMs) {
       if (!ligada()) return null;
       const item = itens.get(chave);
       if (!item) return null;
-      if (Date.now() > item.venceEm) {
-        itens.delete(chave);
-        return null;
-      }
-      return item.valor;
+      const vencido = Date.now() > item.venceEm;
+      if (vencido) itens.delete(chave);
+      return vencido ? null : item.valor;
     },
     guardar(chave, valor) {
       if (!ligada()) return;
@@ -177,11 +174,8 @@ const limiteRestanteDoGithub = (resposta) => (
 async function comPrazo(prazoMs, acao) {
   const controle = new AbortController();
   const relogio = setTimeout(() => { controle.abort(); }, prazoMs);
-  try {
-    return await acao(controle.signal);
-  } finally {
-    clearTimeout(relogio);
-  }
+  const execucao = (async () => acao(controle.signal))();
+  return execucao.finally(() => clearTimeout(relogio));
 }
 
 const falhaDeChamada = (erro) => (erro?.name === "AbortError" ? { ...FALHA_POR_TIMEOUT } : { ...FALHA_DE_REDE });
@@ -196,10 +190,14 @@ async function pegarJsonComPrazo(url, { prazoMs, cabecalhos, comLimite = false }
   return comPrazo(prazoMs, chamar).catch(falhaDeChamada);
 }
 
+const TIPO_ACEITO_PELO_GITHUB = "application/vnd.github+json";
+const AGENTE_DESTA_ROTA = "PedidoPrime-Ambientes/1.0";
+const VERSAO_DA_API_GITHUB = "2022-11-28";
+
 const CABECALHOS_FIXOS_DO_GITHUB = {
-  Accept: "application/vnd.github+json",
-  "User-Agent": "PedidoPrime-Ambientes/1.0",
-  "X-GitHub-Api-Version": "2022-11-28",
+  "X-GitHub-Api-Version": VERSAO_DA_API_GITHUB,
+  Accept: TIPO_ACEITO_PELO_GITHUB,
+  "User-Agent": AGENTE_DESTA_ROTA,
 };
 
 const lerDoGithub = (caminho, token) => pegarJsonComPrazo(`${URL_API_GITHUB}${caminho}`, {
@@ -247,11 +245,14 @@ const buscarBranch = (branch, token) => lerDoGithubComMemoria(
   token,
 );
 
-const buscarComparacao = (token) => lerDoGithubComMemoria(
-  `compare:${BRANCH_DE_PRODUCAO}...${BRANCH_DE_HOMOLOGACAO}`,
-  `/repos/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}/compare/${BRANCH_DE_PRODUCAO}...${BRANCH_DE_HOMOLOGACAO}`,
-  token,
-);
+const buscarComparacao = (token) => {
+  const intervalo = `${BRANCH_DE_PRODUCAO}...${BRANCH_DE_HOMOLOGACAO}`;
+  return lerDoGithubComMemoria(
+    `compare:${intervalo}`,
+    `/repos/${DONO_DO_REPOSITORIO}/${NOME_DO_REPOSITORIO}/compare/${intervalo}`,
+    token
+  );
+};
 
 // Commit do GitHub (mesmo formato em branches.commit e compare.commits[i]) sem
 // o e-mail do autor e com a mensagem cortada na primeira linha (até 200).
@@ -333,8 +334,11 @@ async function dadosDosAmbientes() {
 
 // ───────────── recurso: compare ─────────────
 
+const SITUACAO_INDEFINIDA = "UNKNOWN";
+const ORIGEM_GITHUB = "github";
+
 const comparacaoVazia = (source, errorCode) => ({
-  status: "UNKNOWN",
+  status: SITUACAO_INDEFINIDA,
   source,
   errorCode,
   ...{ ahead: null, behind: null, mergeBase: null },
@@ -376,7 +380,7 @@ const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
 
 function montarComparacao(corpo, commits, files, truncated) {
   const comparacao = {
-    source: "github",
+    source: ORIGEM_GITHUB,
     status: situacaoDaComparacao(corpo.status),
     ahead: numeroOuNulo(corpo.ahead_by),
     behind: numeroOuNulo(corpo.behind_by),
@@ -456,18 +460,19 @@ function paraDataIso(valor) {
 // token, cabeçalhos, variáveis de ambiente, ajustes do projeto, credenciais do
 // git, logs nem o meta completo.
 function resumirPublicacao(bruta, ambiente) {
-  const id = clean(bruta?.uid ?? bruta?.id, 100);
-  if (!id) return null;
+  const idPublicacao = clean(bruta?.uid ?? bruta?.id, 100);
+  if (!idPublicacao) return null;
 
-  return {
+  const resumo = {
     environment: ambiente.environment,
-    id,
+    id: idPublicacao,
     status: situacaoDaPublicacao(bruta?.state ?? bruta?.readyState),
     url: enderecoDaPublicacao(bruta?.url),
     ...temposDaPublicacao(bruta),
     commitSha: clean(bruta?.meta?.githubCommitSha ?? bruta?.meta?.gitCommitSha, 64),
     branch: ambiente.branch,
   };
+  return resumo;
 }
 
 // Datas de criação e de "pronta" e a duração entre elas (só se não for negativa).
@@ -714,14 +719,16 @@ const sondarLogin = (chave, url, apikey) => sondarPorHttp({
 
 // Opções do GET de handshake WebSocket. A apikey vai APENAS na query string
 // (contrato do protocolo Realtime), nunca em cabeçalho, log ou erro.
+const VERSAO_DO_WEBSOCKET = "13";
+
 function opcoesDoHandshake(host, apikey) {
   const caminho = `/realtime/v1/websocket?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`;
   const cabecalhos = {
-    Host: host,
-    Upgrade: "websocket",
-    Connection: "Upgrade",
+    "Sec-WebSocket-Version": VERSAO_DO_WEBSOCKET,
     "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
-    "Sec-WebSocket-Version": "13",
+    Connection: "Upgrade",
+    Upgrade: "websocket",
+    Host: host,
   };
   return { host, path: caminho, method: "GET", timeout: PRAZO_DAS_SONDAS_MS, headers: cabecalhos };
 }
@@ -888,16 +895,16 @@ function coletorDoRecurso(req) {
   return { recurso, coletor };
 }
 
-export default async function handler(req, res) {
-  if (req.method !== "GET") {
+export default async function handler(pedido, res) {
+  if (pedido.method !== "GET") {
     res.setHeader("Allow", "GET");
     return responder(res, 405, { error: "method_not_allowed" });
   }
 
-  const acesso = await conferirAcesso(req);
+  const acesso = await conferirAcesso(pedido);
   if (acesso.status !== 200) return responder(res, acesso.status, { error: acesso.error });
 
-  const { recurso, coletor } = coletorDoRecurso(req);
+  const { recurso, coletor } = coletorDoRecurso(pedido);
   if (!coletor) return responder(res, 400, { error: "resource_invalido" });
 
   const dados = await coletor();

@@ -73,11 +73,8 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
 
   const comLinhaTravada = async (fila, executar) => {
     setFilaOcupada(fila.id);
-    try {
-      await executar();
-    } finally {
-      setFilaOcupada(null);
-    }
+    try { await executar(); }
+    finally { setFilaOcupada(null); }
   };
 
   const reimprimir = (fila) => comLinhaTravada(fila, async () => {
@@ -114,7 +111,9 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
 function FiltrosDeStatus({ selecionado, onEscolher }) {
   const classeDoChip = (id) => (id === selecionado ? CHIP_SELECIONADO : CHIP_COMUM);
   return (
-    <div className="flex flex-wrap gap-2">
+    <div
+      className="flex flex-wrap gap-2"
+    >
       {FILTROS_DA_FILA.map((filtro) => (
         <button
           key={filtro.id}
@@ -133,9 +132,16 @@ const TEXTO_CABECALHO = "Acompanhe se as comandas saíram automaticamente por se
 
 function TituloDaTela() {
   return (
-    <div className="flex items-start gap-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]">
-        <Printer size={22} aria-hidden="true" />
+    <div
+      className="flex items-start gap-4"
+    >
+      <span
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"
+      >
+        <Printer
+          size={22}
+          aria-hidden="true"
+        />
       </span>
       <div>
         <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Impressões Setores</h3>
@@ -149,10 +155,15 @@ function Cabecalho({ onRecarregar }) {
   const classeDoBotao = `inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA_LEVE} transition hover:bg-[rgba(1,46,70,0.04)]`;
   return (
     <div className={`relative overflow-hidden rounded-[2rem] ${BORDA_PADRAO} bg-white p-6 ${SOMBRA_LEVE}`}>
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
+      <div
+        className="relative flex flex-wrap items-start justify-between gap-4"
+      >
         <TituloDaTela />
         <button type="button" onClick={() => onRecarregar?.()} className={classeDoBotao}>
-          <RefreshCw size={14} aria-hidden="true" /> Atualizar
+          <RefreshCw
+            size={14}
+            aria-hidden="true"
+          /> Atualizar
         </button>
       </div>
     </div>
@@ -168,9 +179,16 @@ function AvisoManutencao({ emAtencao, impressoras, categorias }) {
   const naoListadas = categoriasSemDestino.length - MAX_CATEGORIAS_LISTADAS;
 
   return (
-    <div className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]">
-      <p className="flex items-center gap-2 font-semibold text-[#F38525]">
-        <AlertTriangle size={16} aria-hidden="true" />
+    <div
+      className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]"
+    >
+      <p
+        className="flex items-center gap-2 font-semibold text-[#F38525]"
+      >
+        <AlertTriangle
+          size={16}
+          aria-hidden="true"
+        />
         {"Manutenção necessária"}
       </p>
       <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-[var(--pp-text-body)]">
@@ -178,7 +196,9 @@ function AvisoManutencao({ emAtencao, impressoras, categorias }) {
           <li>{emAtencao} impressão(ões) pendente(s) ou com erro — reimprima ou marque como impresso.</li>
         )}
         {nenhumaImpressoraAtiva && (
-          <li>Nenhuma impressora ativa — cadastre em Operação → Setor Impressoras e faça o teste de impressão.</li>
+          <li>
+            Nenhuma impressora ativa — cadastre em Operação → Setor Impressoras e faça o teste de impressão.
+          </li>
         )}
         {categoriasSemDestino.slice(0, MAX_CATEGORIAS_LISTADAS).map((categoria) => (
           <li key={categoria.id}>
@@ -231,13 +251,16 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
   return (
     <li className={`${CARTAO_BRANCO} p-4 shadow-[0_1px_2px_rgba(1,46,70,0.04)]`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+        <div
+          className="min-w-0"
+        >
+          <div
+            className="flex flex-wrap items-center gap-2"
+          >
             <span className={`${ROTULO_SELO} ${situacao.chip}`}>{situacao.label}</span>
             {fila.precisaIntervencao && (
               <span className="rounded-full bg-[rgba(200,30,74,0.12)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C81E4A]">
-                Intervenção
-              </span>
+                Intervenção</span>
             )}
             <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
               {fila.setorNome} · #{fila.pedidoId}
@@ -251,12 +274,18 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
           <p className={`mt-1 truncate ${TEXTO_APOIO_PEQUENO}`}>{resumoDosItens || "Sem itens"}</p>
           {fila.erroMsg && (
             <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#C81E4A]">
-              <XCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <XCircle
+                size={12}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
               {fila.erroMsg}
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-1.5">
+        <div
+          className="flex shrink-0 flex-wrap gap-1.5"
+        >
           <BotaoDaFila estilo={ESTILO_BOTAO_REIMPRIMIR} travado={travado} onClick={() => onReimprimir(fila)}>
             {travado ? "…" : "Reimprimir"}
           </BotaoDaFila>
@@ -316,7 +345,9 @@ function Paginacao({ atual, total, registros, onIr }) {
 
 function ListaVazia() {
   return (
-    <div className="py-10 text-center">
+    <div
+      className="py-10 text-center"
+    >
       <CheckCircle2 className="mx-auto text-[#2F9E52]" size={28} aria-hidden="true" />
       <p className="mt-2 font-semibold text-[var(--pp-text)]">Nada pendente neste filtro</p>
       <p className="mt-1 text-sm text-[var(--pp-text-muted)]">As impressões automáticas por setor estão em dia.</p>
@@ -366,12 +397,12 @@ function QuadroDasFilas({ filas, pagina, acoes, processandoId, onIrParaPagina })
  * Mostra o que está pendente ou com erro, e permite reimprimir, marcar como impresso ou cancelar.
  */
 export default function ImpressoesCozinhaAdmin({
-  impressoes = [],
-  impressoras = [],
-  categorias = [],
   lojaInfo = null,
-  onAtualizarStatus = async () => {},
+  impressoras = [],
+  impressoes = [],
+  categorias = [],
   onRecarregar = async () => {},
+  onAtualizarStatus = async () => {},
 }) {
   const [filtroAtivo, setFiltroAtivo] = useState("atencao");
   const [paginaPedida, setPaginaPedida] = useState(1);
@@ -387,7 +418,9 @@ export default function ImpressoesCozinhaAdmin({
   };
 
   return (
-    <main className="space-y-5">
+    <main
+      className="space-y-5"
+    >
       <Cabecalho onRecarregar={onRecarregar} />
       <AvisoManutencao emAtencao={emAtencao} impressoras={impressoras} categorias={categorias} />
       <Resumo impressoes={impressoes} emAtencao={emAtencao} />

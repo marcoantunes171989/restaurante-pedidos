@@ -3,12 +3,12 @@ import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb } from './emitenteF
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { criarLeitorPedidos } from './pedidosIncremental'
-import { pedidosRealtimeGuard } from './pedidosRealtimeGuard'
+import { pedidosRealtimeGuard } from "./pedidosRealtimeGuard"
 import { repetirLeitura } from './releituras'
 import { estadoSessaoAuth } from './sessaoAuth'
 import { aoAssinar, emLote } from './tempoReal'
-import { ACCESS_SESSION_KEY } from './accessControl/constants.js'
-import { acessosIniciaisDoPerfil } from './usuarioForm'
+import { ACCESS_SESSION_KEY } from "./accessControl/constants.js"
+import { acessosIniciaisDoPerfil } from "./usuarioForm"
 
 // Configuração fail-closed: URL e chave do Supabase vêm exclusivamente das
 // variáveis de ambiente, sem valor embutido. Se faltarem ou forem inválidas o
@@ -530,8 +530,7 @@ const parametrosDaPromocao = (linha) => ({
   p_hora_fim: linha.hora_fim,
   p_dias_semana: linha.dias_semana,
   p_mostrar_cardapio: linha.mostrar_cardapio,
-  p_mostrar_tablet: linha.mostrar_tablet,
-  p_ativo: linha.ativo,
+  p_mostrar_tablet: linha.mostrar_tablet, p_ativo: linha.ativo,
 })
 export async function inserirPromocao(p) {
   const linha = promocaoParaDb(p)
@@ -2051,7 +2050,7 @@ async function fetchPromocoesPublicas(lojaId) {
 //  AUTH_MODE = 'supabase' (src/lib/authMode.js). Inerte no modo legacy.
 // ════════════════════════════════════════════════════════════
 /** Tamanho mínimo de senha aceito pelo Supabase Auth e pelas RPCs de cadastro e de troca. */
-export const SENHA_MIN_AUTH = 6
+export const SENHA_MIN_AUTH = 6 // caracteres
 
 // Fase 7.2: colunas do usuário que o app lê, SEM `senha`. Os SELECT diretos de
 // contingência usam esta lista para a senha nunca chegar ao cliente.
@@ -3168,7 +3167,9 @@ async function excluirCategoria(id) {
   // rara de outro aparelho vincular um produto entre a abertura da confirmação
   // e o clique em excluir.
   if (/categoria_possui_produtos/.test(falha.message || '')) {
-    throw new Error('Esta categoria tem produtos vinculados. Remova ou mude a categoria desses produtos antes de excluir — ou apenas inative a categoria.')
+    throw new Error(
+      'Esta categoria tem produtos vinculados. Remova ou mude a categoria desses produtos antes de excluir — ou apenas inative a categoria.',
+    )
   }
   throw falha
 }
@@ -3443,12 +3444,12 @@ async function fetchPedidos() {
 // autenticado (nunca se confia em p.lojaId do browser, exceto quando quem
 // chama é super admin). O id e o status/status_pagamento iniciais também são
 // decididos no servidor e por isso não são enviados.
-export async function inserirPedido(p) {
+export async function inserirPedido(pedido) {
   const resposta = await supabase.rpc('app_criar_pedido', {
-    p_mesa: p.table, p_comanda: p.command, p_itens: p.items ?? [],
-    p_cliente: p.customer ?? null, p_cliente_telefone: p.clienteTelefone ?? null,
-    p_pagamento_forma: p.pagamentoForma ?? null, p_pagamento_momento: p.pagamentoMomento ?? null,
-    p_pagamento_troco_para: p.pagamentoTrocoPara ?? null, p_loja_id: p.lojaId ?? null,
+    p_mesa: pedido.table, p_comanda: pedido.command, p_itens: pedido.items ?? [],
+    p_cliente: pedido.customer ?? null, p_cliente_telefone: pedido.clienteTelefone ?? null,
+    p_pagamento_forma: pedido.pagamentoForma ?? null, p_pagamento_momento: pedido.pagamentoMomento ?? null,
+    p_pagamento_troco_para: pedido.pagamentoTrocoPara ?? null, p_loja_id: pedido.lojaId ?? null,
   })
   if (resposta.error) throw resposta.error
   return dbParaPedido(resposta.data)
@@ -3808,9 +3809,8 @@ const produtoParaDb = (p) => {
   const colunas = {
     nome: p.name, categoria: p.category, preco: p.price, custo: p.cost ?? 0, ativo: p.active ?? true,
     tempo_preparo: p.time, descricao: p.description, destaque: p.badge, url_imagem: p.imageUrl,
-    ingredientes: p.ingredients ?? [],
-    adicionais: Array.isArray(p.adicionais) ? p.adicionais : [],
-    estoque: p.estoque ?? 100,
+    ingredientes: p.ingredients ?? [], adicionais: Array.isArray(p.adicionais) ? p.adicionais : [],
+    estoque: p.estoque ?? 100, // sem informação, assume 100 unidades
     ...colunaSeVerdadeira('loja_id', p.lojaId),
     // Migration 068: grava a FK real junto com o texto (categoria) acima, sempre
     // que o formulário já informou um categoriaId. Se o banco ainda não tem a
@@ -4182,7 +4182,11 @@ export const STATUS_APP_PARA_DB = {
 export const STATUS_DB_PARA_APP = {
   recebido: 'received', preparando: 'preparing', finalizado: 'ready', entregue: 'delivered', cancelado: 'cancelled',
 }
-export const PAGT_APP_PARA_DB = { open: 'aberto', requested: 'solicitado', paid: 'pago' }
+export const PAGT_APP_PARA_DB = {
+  open: 'aberto',
+  requested: 'solicitado',
+  paid: 'pago',
+}
 export const PAGT_DB_PARA_APP = Object.fromEntries(Object.entries(PAGT_APP_PARA_DB).map(([app, db]) => [db, app]))
 
 // ─── Notificações push operacionais (migration 064) ───

@@ -46,7 +46,10 @@ function funcoesDeConta(a, e) {
       ...dependeDeConta({ bloqueio: e.contaMulti ? "Conta com vários pedidos: inclua pelo pedido" : null }),
       acao: a.incluirProduto,
     },
-    { codigo: "02", grupo: "Conta", nome: "Buscar conta", descricao: "Mesa, comanda, cliente ou pedido", atalho: "F2", acao: a.buscar },
+    {
+      codigo: "02", grupo: "Conta", nome: "Buscar conta",
+      descricao: "Mesa, comanda, cliente ou pedido", atalho: "F2", acao: a.buscar,
+    },
     {
       codigo: "03", grupo: "Conta", nome: "Transferir mesa", descricao: "Passar a conta para outra mesa",
       ...dependeDeConta({ bloqueio: motivoSoMesa }),
@@ -159,15 +162,24 @@ function funcoesFiscais(a, e) {
 function funcoesDeCaixa(a) {
   return [
     { codigo: "50", grupo: "Caixa", nome: "Fechar conta", descricao: "Confirmar, emitir a NFC-e e imprimir", atalho: "F12", ...dependeDeConta(), acao: a.fecharConta },
-    { codigo: "51", grupo: "Caixa", nome: "Resumo do turno", descricao: "Faturamento, formas, aberto × pago", acao: a.resumoTurno },
+    {
+      codigo: "51", grupo: "Caixa", nome: "Resumo do turno",
+      descricao: "Faturamento, formas, aberto × pago", acao: a.resumoTurno,
+    },
     { codigo: "52", grupo: "Caixa", nome: "Voltar às mesas", descricao: "Canal Mesa, de qualquer lugar da tela", atalho: "Alt+M", acao: a.mesas },
   ];
 }
 
 function funcoesDeAjuda(a) {
   return [
-    { codigo: "90", grupo: "Ajuda", nome: "Central de ajuda", descricao: "Manual do PDV e PDF para imprimir", atalho: "F1", acao: a.ajuda },
-    { codigo: "91", grupo: "Ajuda", nome: "Lista de atalhos", descricao: "Todas as teclas e códigos numa folha", acao: a.atalhos },
+    {
+      codigo: "90", grupo: "Ajuda", nome: "Central de ajuda",
+      descricao: "Manual do PDV e PDF para imprimir", atalho: "F1", acao: a.ajuda,
+    },
+    {
+      codigo: "91", grupo: "Ajuda", nome: "Lista de atalhos",
+      descricao: "Todas as teclas e códigos numa folha", acao: a.atalhos,
+    },
   ];
 }
 
@@ -213,7 +225,7 @@ const textoDaFuncaoContem = (funcao, busca) => (
 
 // Filtra o catálogo pelo que foi digitado: número compara com o início do código e qualquer
 // outro texto procura no nome ou na descrição. Sem busca, devolve tudo na ordem dos grupos.
-export function filtrarFuncoes(funcoes = [], termo = "") {
+function filtrarFuncoes(funcoes = [], termo = "") {
   const busca = normalizarBusca(termo);
   if (!busca) return funcoes;
   if (/^\d+$/.test(busca)) return funcoes.filter((funcao) => funcao.codigo.startsWith(busca));
@@ -221,14 +233,14 @@ export function filtrarFuncoes(funcoes = [], termo = "") {
 }
 
 /** Localiza a função cujo código é exatamente o par de dígitos digitado (assim ela abre sem Enter). */
-export const funcaoPorCodigo = (funcoes = [], termo = "") => {
+const funcaoPorCodigo = (funcoes = [], termo = "") => {
   const codigoDigitado = String(termo ?? "").trim();
   if (!/^\d{2}$/.test(codigoDigitado)) return null;
   return funcoes.find((funcao) => funcao.codigo === codigoDigitado) || null;
 };
 
 /** Separa por grupo seguindo GRUPOS_FUNCOES; grupo vazio some. */
-export function agruparFuncoes(funcoes = []) {
+function agruparFuncoes(funcoes = []) {
   return GRUPOS_FUNCOES
     .map((grupo) => ({ grupo, itens: funcoes.filter((funcao) => funcao.grupo === grupo) }))
     .filter((bloco) => bloco.itens.length > 0);
@@ -238,8 +250,8 @@ export function agruparFuncoes(funcoes = []) {
 // Uma tecla só (ex.: "f"). É preferência do aparelho e do operador, não faz
 // parte da venda, então vive no localStorage (como pp.vendasSemNota.v1 e
 // pedidoPrime:taxaServico:*).
-export const CHAVE_ATALHO_FUNCOES = "pp.pdv.atalhoFuncoes.v1";
-export const ATALHO_FUNCOES_PADRAO = "f";
+const CHAVE_ATALHO_FUNCOES = "pp.pdv.atalhoFuncoes.v1";
+const ATALHO_FUNCOES_PADRAO = "f";
 
 // Teclas proibidas como atalho: já têm uso na tela (F1 a F6, Esc, Enter, setas e
 // Tab) ou são reservadas (F12 e Ctrl+K, sempre ativas).
@@ -248,7 +260,7 @@ const TECLAS_DE_NAVEGACAO_RESERVADAS = ["escape", "enter", "tab", "arrowup", "ar
 const TECLAS_RESERVADAS = new Set([...TECLAS_DE_FUNCAO_RESERVADAS, ...TECLAS_DE_NAVEGACAO_RESERVADAS]);
 
 /** A tecla (sem acento e em minúsculas) já tem outro papel na tela? */
-export function teclaReservada(tecla) {
+function teclaReservada(tecla) {
   const chave = normalizarBusca(tecla);
   return TECLAS_RESERVADAS.has(chave);
 }
@@ -261,24 +273,26 @@ const teclaValidaParaAtalho = (tecla) => {
 };
 
 /** Atalho salvo neste aparelho; volta ao padrão se não houver, se for inválido ou se o storage falhar. */
-export function lerAtalhoFuncoes() {
-  let salvo = "";
-  try {
-    salvo = localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "";
-  } catch {
-    // Sem acesso ao storage vale o padrão.
-  }
+function lerAtalhoFuncoes() {
+  const salvo = (() => {
+    try {
+      return localStorage.getItem(CHAVE_ATALHO_FUNCOES) || "";
+    } catch {
+      // Storage inacessível: segue o padrão.
+      return "";
+    }
+  })();
   return teclaValidaParaAtalho(salvo) || ATALHO_FUNCOES_PADRAO;
 }
 
 /** Guarda o novo atalho e devolve true; tecla recusada devolve false. Falha de storage não interrompe. */
-export function salvarAtalhoFuncoes(tecla) {
+function salvarAtalhoFuncoes(tecla) {
   const aceita = teclaValidaParaAtalho(tecla);
   if (aceita === null) return false;
   try {
     localStorage.setItem(CHAVE_ATALHO_FUNCOES, aceita);
   } catch {
-    // Sem storage o atalho só vale até a página recarregar.
+    // Sem storage, o atalho dura só até recarregar a página.
   }
   return true;
 }
@@ -295,8 +309,8 @@ const estaDigitandoEmCampo = (alvo) => {
 // busca, observação ou valor. O F12 não abre mais a paleta desde a V3 (seção 6
 // da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
 // CashierPdv por pdvAtalhos.resolverAtalho.
-export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
-  if (!e) { return false; }
+function teclaAbrePaleta(e, atalhoConfiguravel = null) {
+  if (!e) return false;
   if (e.ctrlKey && String(e.key).toLowerCase() === "k") { return true; }
   const foraDeCampoDeTexto = () => !estaDigitandoEmCampo(e.target);
   const semModificador = !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -308,3 +322,15 @@ export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
     && teclaDigitada.toLowerCase() === normalizarBusca(atalhoConfiguravel);
   return eOAtalhoConfigurado ? foraDeCampoDeTexto() : false;
 }
+
+export {
+  ATALHO_FUNCOES_PADRAO,
+  CHAVE_ATALHO_FUNCOES,
+  agruparFuncoes,
+  filtrarFuncoes,
+  funcaoPorCodigo,
+  lerAtalhoFuncoes,
+  salvarAtalhoFuncoes,
+  teclaAbrePaleta,
+  teclaReservada,
+};

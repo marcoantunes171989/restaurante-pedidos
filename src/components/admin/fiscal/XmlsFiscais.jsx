@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
 import { atalhoDePeriodo, baixarBytes, baixarLote, buscarXmls, intervaloDoPeriodo, montarZip, nomeDoZip, OPCOES_CANCELADAS, aplicarCanceladas } from "../../../lib/fiscal/xmlExportacao";
 import { baixarXml, nomeArquivoXml } from "../../../lib/fiscal/xmlNota.js";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv.js";
 import { enviarXmlPorEmail, compartilharXmlsPorWhatsApp } from "../../../lib/fiscal/xmlEnvio";
 import XmlDaNota from "./XmlDaNota.jsx";
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
+import { useMemo, useState } from "react";
 
 /*
  * Tela "XMLs fiscais": pesquisa os XMLs guardados (NFC-e e NF-e) por período, chave de acesso e qualquer
@@ -60,7 +60,9 @@ function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabas
         <td className="break-all px-2 py-1.5 font-mono text-[11px]">{nota.chave}</td>
         <td className="whitespace-nowrap px-2 py-1.5">{formatarMoeda(nota.valorTotal)}</td>
         <td className="px-2 py-1.5"><SeloDaSituacao nota={nota} /></td>
-        <td className="whitespace-nowrap px-2 py-1.5 text-right">
+        <td
+          className="whitespace-nowrap px-2 py-1.5 text-right"
+        >
           <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onBaixar}>Baixar</button>{" "}
           <button type="button" className={CLASSE_BOTAO_LEVE} aria-expanded={aberta} onClick={onVer}>{aberta ? "Ocultar tags" : "Ver tags"}</button>
         </td>
@@ -78,8 +80,13 @@ function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabas
 
 function TabelaDeNotas({ visiveis, marcadas, todasMarcadas, onAlternarTodas, onAlternar, verId, onVer, onBaixar, supabase }) {
   return (
-    <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--pp-border)]">
-      <table className="w-full text-left text-[12px]" data-testid="xmls-tabela">
+    <div
+      className="mt-2 overflow-x-auto rounded-lg border border-[var(--pp-border)]"
+    >
+      <table
+        className="w-full text-left text-[12px]"
+        data-testid="xmls-tabela"
+      >
         <thead>
           <tr className="bg-[var(--pp-bg)] text-[var(--pp-text-muted)]">
             <th className="px-2 py-1.5"><input type="checkbox" checked={todasMarcadas} onChange={onAlternarTodas} aria-label="Selecionar todas" data-testid="xmls-todas" /></th>
@@ -186,7 +193,7 @@ function useEnvioDosXmls({ supabase, selecionadas, definirAviso }) {
 
 // Notas marcadas na tabela: alternar uma, alternar todas as visíveis e a lista das selecionadas.
 function useMarcacaoDeNotas(visiveis) {
-  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [marcadas, setMarcadas] = useState(() => new Set([]));
   const todasMarcadas = visiveis.length > 0 && visiveis.every((n) => marcadas.has(n.id));
   const selecionadas = useMemo(() => visiveis.filter((n) => marcadas.has(n.id)), [visiveis, marcadas]);
 
@@ -203,14 +210,16 @@ function useMarcacaoDeNotas(visiveis) {
 
 // Downloads: ZIP com várias notas (com progresso) e o XML avulso de uma nota.
 function useDownloadsDosXmls({ supabase, de, ate, incluirEventos, definirAviso }) {
-  const [exportando, setExportando] = useState(null);
+  const [exportando, setExportando] = useState(() => null);
 
   async function exportar(notas) {
-    if (!notas.length) return;
+    if (notas.length === 0) return;
     setExportando({ feito: 0, total: notas.length });
     definirAviso(null);
     try {
-      const xmls = await baixarLote(supabase, notas.map((n) => n.id), { onProgresso: (feito, total) => setExportando({ feito, total }) });
+      const ids = notas.map((n) => n.id);
+      const aoProgredir = (feito, total) => setExportando({ feito, total });
+      const xmls = await baixarLote(supabase, ids, { onProgresso: aoProgredir });
       const nomeDoArquivo = nomeDoZip({ de, ate, quantidade: xmls.length });
       baixarBytes(montarZip(xmls, { incluirEventos }), nomeDoArquivo);
       definirAviso({ ok: true, texto: `${xmls.length} XML(s) exportado(s): ${nomeDoArquivo}` });
@@ -249,10 +258,15 @@ function descreverContagemDeNotas({ total, ocultas, truncadas, mostradas, seleci
 function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionada, exportando, totalVisivel, enviandoWhats, onExportarSelecionadas, onExportarTodas, onAlternarEmail, onWhatsApp }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-[12px] font-semibold text-[var(--pp-text)]" data-testid="xmls-contagem">
+      <p
+        className="text-[12px] font-semibold text-[var(--pp-text)]"
+        data-testid="xmls-contagem"
+      >
         {contagem}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="flex flex-wrap items-center gap-2"
+      >
         <label className="flex items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
           <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 py-0 text-[12px]`}>
             {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
@@ -271,8 +285,8 @@ function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionad
   );
 }
 
-export default function XmlsFiscais({ supabase, lojaInfo }) {
-  const lojaId = lojaInfo?.id ?? null;
+export default function XmlsFiscais({ lojaInfo, supabase }) {
+  const lojaId = lojaInfo ? (lojaInfo.id ?? null) : null;
   const { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
   const [modeloFiltro, setModeloFiltro] = useState("");
   const [termoBusca, setTermoBusca] = useState("");
@@ -323,7 +337,9 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
   return (
     <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <form onSubmit={pesquisar} className="space-y-2" data-testid="xmls-form">
-        <div className="flex flex-wrap items-end gap-2">
+        <div
+          className="flex flex-wrap items-end gap-2"
+        >
           <CampoComRotulo rotulo="De">
             <input type="date" value={de} onChange={(e) => { setDe(e.target.value); setPeriodo("periodo"); }} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-de" />
           </CampoComRotulo>
@@ -339,19 +355,25 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
           </CampoComRotulo>
           <FiltroPeriodo semDatas valor={periodo} onMudar={escolherAtalhoDePeriodo} className="w-full lg:w-auto" />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2"
+        >
           <input type="search" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} aria-label="Pesquisar por chave de acesso ou conteúdo do XML" data-testid="xmls-busca"
             placeholder="Chave de acesso ou qualquer campo do XML (ex.: 3526…, burger, 21069090, xProd=burger, vNF=36.90)" className={`${CLASSE_CAMPO} min-w-[240px] flex-1`} />
           <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</button>
         </div>
-        <p className="text-[11px] text-[var(--pp-text-muted)]">Várias palavras = todas precisam aparecer no XML. <b>tag=valor</b> procura só naquela tag (ex.: <code>NCM=21069090</code>, <code>xNome=maria</code>). Não diferencia maiúscula, mas diferencia acento.</p>
+        <p
+          className="text-[11px] text-[var(--pp-text-muted)]"
+        >Várias palavras = todas precisam aparecer no XML. <b>tag=valor</b> procura só naquela tag (ex.: <code>NCM=21069090</code>, <code>xNome=maria</code>). Não diferencia maiúscula, mas diferencia acento.</p>
       </form>
 
       {resultadoBusca.erro && <p className={`mt-3 text-[13px] font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{resultadoBusca.erro}</p>}
       {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-[12px] font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
 
       {resultadoBusca.buscou && !resultadoBusca.erro && (
-        <div className="mt-3">
+        <div
+          className="mt-3"
+        >
           <BarraDeAcoes
             contagem={descreverContagemDeNotas({ total: totalMostrado, ocultas, truncadas: resultadoBusca.truncado, mostradas: resultadoBusca.notas.length, selecionadas: quantidadeSelecionada })}
             canceladas={canceladas}

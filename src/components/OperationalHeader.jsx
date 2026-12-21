@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion, motion } from "framer-motion";
 import { LogOut } from "lucide-react";
 import { OperationalBrandLogo } from "./BrandLogo";
 import NotificationBell from "./NotificationBell";
@@ -15,9 +15,14 @@ function ChipDeConexao({ online, rotuloOnline, reduzMovimento }) {
   return (
     <div role="status" className={`${CLASSE_CHIP_BASE} ${online ? CLASSE_CHIP_ONLINE : CLASSE_CHIP_OFFLINE}`}>
       {online && (
-        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+        <span
+          className="relative flex h-1.5 w-1.5"
+          aria-hidden="true"
+        >
           {!reduzMovimento && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pp-success)] opacity-75" />}
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--pp-success)]" />
+          <span
+            className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--pp-success)]"
+          />
         </span>
       )}
       {online ? rotuloOnline : "Sem conexão"}
@@ -65,8 +70,8 @@ export default function OperationalHeader({
   meta = null,
   comNotificacoes = false,
 }) {
-  const online = useOnline();
   const reduzMovimento = useReducedMotion();
+  const online = useOnline();
 
   return (
     <motion.header
@@ -77,8 +82,12 @@ export default function OperationalHeader({
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--op-nav-accent)]" />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
+      <div
+        className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+      >
+        <div
+          className="flex min-w-0 items-center gap-3"
+        >
           {comLogo && <OperationalBrandLogo />}
           <div className="min-w-0">
             <ChipDeConexao online={online} rotuloOnline={statusLabelOnline} reduzMovimento={reduzMovimento} />

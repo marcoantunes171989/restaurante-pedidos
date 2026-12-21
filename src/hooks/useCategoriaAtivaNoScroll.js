@@ -55,8 +55,8 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
   // overflow-x hidden global (index.css), o que converte o eixo Y para "auto"
   // e faz de #root o contêiner de rolagem (altura travada em 100%/100dvh).
   // O pai da raiz resolve esse elemento em runtime, sem fixar o id.
-  const raizRef = useRef(null);
-  const scrollEl = () => raizRef.current?.parentElement || null;
+  const raizRef = useRef(null); // raiz da tela, filha do contêiner que rola
+  const scrollEl = () => raizRef.current?.parentElement ?? null;
 
   // Alturas medidas de verdade, não um px fixo: o cabeçalho varia por aparelho
   // (safe-area do notch/Dynamic Island) e por modo (a linha Garçom/Ajuda/
@@ -101,16 +101,18 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
     };
   }, [loja, etapa, ehDesktop]);
 
-  const [catAtivaId, setCatAtivaId] = useState(CATEGORIA_TODOS);
+  const [catAtivaId, setCatAtivaId] = useState(CATEGORIA_TODOS); // começa em "Todos"
 
-  // Enquanto true, um clique (categoria ou "Todos") disparou uma rolagem suave
-  // programática, e a sincronização ignora as seções que cruzam a linha até ela
-  // assentar. Sem isso a categoria piscaria pelas intermediárias do caminho
-  // (laço rolagem automática ⇄ clique ⇄ estado). Libera sozinha depois de um
-  // tempo generoso; um novo clique reinicia o timeout.
-  const rolandoPorCliqueRef = useRef(false);
-  const cliqueTimeoutRef = useRef(null);
-  useEffect(() => () => clearTimeout(cliqueTimeoutRef.current), []);
+  // Trava ligada: um clique (categoria ou "Todos") iniciou uma rolagem suave
+  // programática e a sincronização por rolagem deve ignorar as seções que
+  // cruzam a linha até ela assentar. Sem a trava a categoria piscaria pelas
+  // intermediárias do caminho (laço rolagem automática ⇄ clique ⇄ estado).
+  // Solta sozinha após um prazo generoso; novo clique reinicia o timeout.
+  const travaDeCliqueRef = useRef(false);
+  const timeoutDaTravaRef = useRef(null);
+  useEffect(function limparTimeoutDaTrava() {
+    return () => clearTimeout(timeoutDaTravaRef.current);
+  }, []);
 
   // Categoria ativa em função da rolagem. Um único IntersectionObserver olha
   // todas as seções contra uma FAIXA logo abaixo do cabeçalho e da barra fixos
@@ -121,7 +123,7 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
   // observer usaria a viewport, que aqui não é quem rola.
   useEffect(() => {
     if (!gruposNav.length) return;
-    const el = scrollEl();
+    const el = scrollEl(); // contêiner que rola de verdade
     // Raiz ainda não montada: o efeito roda de novo quando gruposNav mudar.
     if (!el) return;
 
@@ -137,7 +139,7 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
       let quadro = 0;
       let espera = 0;
       const calcular = () => {
-        if (rolandoPorCliqueRef.current) return;
+        if (travaDeCliqueRef.current) return;
         if (el.scrollTop <= 0) {
           ativar(primeira);
           return;
@@ -171,8 +173,8 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
     // Debounce curto: evita a categoria piscar entre vizinhas durante uma
     // rolagem rápida; só assenta quando as interseções param de mudar.
     let esperaEscolha = 0;
-    const escolher = () => {
-      if (rolandoPorCliqueRef.current) return;
+    const escolherPorInterseccao = () => {
+      if (travaDeCliqueRef.current) return;
       clearTimeout(esperaEscolha);
       esperaEscolha = setTimeout(() => {
         let alvo;
@@ -201,12 +203,12 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
             if (entrada.isIntersecting) visiveisAbaixoDaLinha.add(id);
             else visiveisAbaixoDaLinha.delete(id);
           });
-          escolher();
+          escolherPorInterseccao();
         },
         { root: el, rootMargin: `-${linha}px 0px 0px 0px`, threshold: 0 },
       );
       Object.values(secRefs.current).forEach((secao) => secao && observadorSecoes.observe(secao));
-      escolher();
+      escolherPorInterseccao();
     };
     criarObservers();
 
@@ -230,7 +232,7 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
     // barato e determinístico, e só re-renderiza quando o valor muda.
     let quadroGeometria = 0;
     const calcularGeometria = () => {
-      if (rolandoPorCliqueRef.current) return;
+      if (travaDeCliqueRef.current) return;
       let atual;
       if (el.scrollTop <= 0) {
         atual = primeira;
@@ -276,8 +278,8 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
     // externa (catBarRef) só mede altura, e rolá-la não fazia nada, por isso o
     // chip ativo (ex.: a última categoria) nunca aparecia na barra.
     const barra = catScrollRef.current;
-    const chip = chipRefs.current[catAtivaId];
-    if (!barra || !chip) return;
+    const { [catAtivaId]: chip } = chipRefs.current;
+    if (!chip || !barra) return;
     const retanguloBarra = barra.getBoundingClientRect();
     const retanguloChip = chip.getBoundingClientRect();
     const deslocamento =
@@ -286,24 +288,25 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
     barra.scrollTo({ left: esquerda, behavior: motionOk() ? "smooth" : "auto" });
   }, [catAtivaId]);
 
-  const selecionarCategoria = (id) => {
-    setCatAtivaId(id);
-    const el = scrollEl();
+  const selecionarCategoria = (idDaCategoria) => {
+    const el = scrollEl(); // contêiner que rola, lido na hora do clique
+    setCatAtivaId(idDaCategoria);
 
     // Trava a sincronização durante a rolagem programática; sem isso, o clique
     // em "Sobremesas" piscaria pelas categorias do caminho. Destrava quando a
     // rolagem ACABA (evento nativo "scrollend", quando existe). O timeout é só
     // rede de segurança para navegadores sem o evento.
-    clearTimeout(cliqueTimeoutRef.current);
-    rolandoPorCliqueRef.current = true;
-    const destravar = () => {
-      rolandoPorCliqueRef.current = false;
+    travaDeCliqueRef.current = true;
+    const liberarTrava = () => {
+      travaDeCliqueRef.current = false;
     };
-    if (el && "onscrollend" in el) {
-      el.addEventListener("scrollend", destravar, { once: true });
-      cliqueTimeoutRef.current = setTimeout(destravar, LIMITE_TRAVA_COM_SCROLLEND_MS);
+    const temScrollend = Boolean(el) && "onscrollend" in el;
+    clearTimeout(timeoutDaTravaRef.current);
+    if (temScrollend) {
+      el.addEventListener("scrollend", liberarTrava, { once: true });
+      timeoutDaTravaRef.current = setTimeout(liberarTrava, LIMITE_TRAVA_COM_SCROLLEND_MS);
     } else {
-      cliqueTimeoutRef.current = setTimeout(destravar, LIMITE_TRAVA_SEM_SCROLLEND_MS);
+      timeoutDaTravaRef.current = setTimeout(liberarTrava, LIMITE_TRAVA_SEM_SCROLLEND_MS);
     }
 
     // Destino calculado explicitamente (topo do alvo + rolagem atual - offset
@@ -321,11 +324,11 @@ export function useCategoriaAtivaNoScroll({ gruposNav, loja, etapa, ehDesktop })
       });
       el.scrollTo({ top: destino, behavior: comportamento });
     };
-    if (id === CATEGORIA_TODOS) {
+    if (idDaCategoria === CATEGORIA_TODOS) {
       rolarAte(topoRef.current, 0);
       return;
     }
-    rolarAte(secRefs.current[id], headerH + catBarH + RESPIRO_APOS_BARRA_PX);
+    rolarAte(secRefs.current[idDaCategoria], headerH + catBarH + RESPIRO_APOS_BARRA_PX);
   };
 
   // Ref callbacks prontos: registram a seção e o chip pelo id da categoria.

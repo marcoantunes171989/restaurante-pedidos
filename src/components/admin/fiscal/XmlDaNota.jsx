@@ -1,5 +1,5 @@
+import { xmlIndentado, xmlParaLinhas, resumoDoXml, nomeArquivoXml, filtrarLinhas, buscarXmlDaNota, baixarXml } from "../../../lib/fiscal/xmlNota";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { baixarXml, buscarXmlDaNota, filtrarLinhas, nomeArquivoXml, resumoDoXml, xmlIndentado, xmlParaLinhas } from "../../../lib/fiscal/xmlNota";
 import { copiarTexto } from "./detalhes/apoioDetalhes";
 import {
   CLASSE_ACAO_CLARA,
@@ -21,7 +21,9 @@ const ERRO_AO_OBTER = "Não foi possível obter o XML desta nota.";
 function useXmlDaNota(notaId, buscar) {
   const [leitura, setLeitura] = useState({ carregando: true, erro: "", dados: null });
   const buscarRef = useRef(buscar);
-  useEffect(() => { buscarRef.current = buscar; });
+  useEffect(() => {
+    buscarRef.current = buscar;
+  });
 
   useEffect(() => {
     let montado = true;
@@ -62,7 +64,9 @@ function CabecalhoDoXml({ titulo, podeAgir, aoBaixar, aoCopiar, aoFechar }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
-      <div className="flex flex-wrap gap-2">
+      <div
+        className="flex flex-wrap gap-2"
+      >
         <button type="button" className={CLASSE_ACAO_ESCURA} disabled={!podeAgir} onClick={aoBaixar} data-testid="xml-baixar">Baixar XML</button>
         <button type="button" className={CLASSE_ACAO_CLARA} disabled={!podeAgir} onClick={aoCopiar}>Copiar XML</button>
         <button type="button" className={CLASSE_ACAO_CLARA} onClick={aoFechar}>Fechar</button>
@@ -74,15 +78,18 @@ function CabecalhoDoXml({ titulo, podeAgir, aoBaixar, aoCopiar, aoFechar }) {
 function CampoDePesquisa({ valor, aoMudar }) {
   return (
     <input type="search" value={valor} onChange={(e) => aoMudar(e.target.value)} placeholder="Pesquisar nas tags: nome, valor ou caminho (ex.: xProd, vNF, 21069090, xProd=burger)"
-      aria-label="Pesquisar dentro do XML" data-testid="xml-busca" className="min-h-9 min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+      aria-label="Pesquisar dentro do XML"
+      data-testid="xml-busca"
+      className="min-h-9 min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]"
+    />
   );
 }
 
-export default function XmlDaNota({ nota, buscar, onFechar }) {
+export default function XmlDaNota({ buscar, nota, onFechar }) {
   const leituraDoXml = useXmlDaNota(nota.id, buscar);
-  const [termo, setTermo] = useState("");
-  const [modo, setModo] = useState("tags");
-  const [aviso, setAviso] = useState("");
+  const [termo, setTermo] = useState(() => "");
+  const [modo, setModo] = useState(() => "tags");
+  const [aviso, setAviso] = useState(() => "");
 
   const analise = useMemo(() => interpretarXml(leituraDoXml.dados), [leituraDoXml.dados]);
   const linhasEncontradas = useMemo(() => filtrarLinhas(analise.linhas, termo), [analise.linhas, termo]);
@@ -109,16 +116,26 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
   const avisoDeLimite = modo === "tags" && linhasEncontradas.length > LIMITE_DE_TAGS_NA_TELA ? ` (mostrando as ${LIMITE_DE_TAGS_NA_TELA} primeiras: refine a pesquisa)` : "";
 
   return (
-    <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="xml-nota">
+    <div
+      className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3"
+      data-testid="xml-nota"
+    >
       <CabecalhoDoXml titulo={`XML da ${siglaDoModelo} nº ${nota.numero}`} podeAgir={!!leituraDoXml.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
-      {aviso && <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>}
+      {aviso && (
+        <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>
+      )}
       {leituraDoXml.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Carregando o XML…</p>}
       {leituraDoXml.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
-      {analise.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>}
+      {analise.erro && (
+        <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>
+      )}
 
       {leituraDoXml.dados && !analise.erro && (
         <>
-          <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2" data-testid="xml-resumo">
+          <dl
+            className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2"
+            data-testid="xml-resumo"
+          >
             {linhasDoResumo(sumarioDasTags, leituraDoXml.dados).map(([nome, valor]) => (
               <div key={nome} className="min-w-0">
                 <dt className={CLASSE_TITULO_DE_CAMPO}>{nome}</dt>
@@ -127,11 +144,16 @@ export default function XmlDaNota({ nota, buscar, onFechar }) {
             ))}
           </dl>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div
+            className="mt-3 flex flex-wrap items-center gap-2"
+          >
             <CampoDePesquisa valor={termo} aoMudar={setTermo} />
             <EscolhaDeExibicao modo={modo} onEscolher={setModo} />
           </div>
-          <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="xml-contagem">
+          <p
+            className="mt-1 text-[11px] text-[var(--pp-text-muted)]"
+            data-testid="xml-contagem"
+          >
             {contagem}
             {avisoDeLimite}
           </p>

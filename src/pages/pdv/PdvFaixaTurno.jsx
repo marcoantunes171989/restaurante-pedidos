@@ -2,8 +2,11 @@
 import { forcarAtualizacaoApp } from "../../lib/versaoApp.js";
 
 // Módulos do PDV
-import { formatCurrency } from "./pdvHelpers";
+import { formatCurrency as formatarMoeda } from "./pdvHelpers";
 
+const LINHA_DO_TURNO = "flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-[12px] text-[var(--pp-text-muted)]";
+const BOLINHA = "h-2 w-2 rounded-full bg-current";
+const LINK_VERSAO = "shrink-0 text-[10px] text-[var(--pp-text-muted)] opacity-60 hover:opacity-100 hover:underline";
 const MARGENS_SEGURAS = {
   paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
   paddingRight: "max(0.75rem, env(safe-area-inset-right))",
@@ -26,64 +29,77 @@ function Indicador({ rotulo, children, numerico = true }) {
 
 /** Pílula que resume a situação das NFC-e e abre/fecha o resumo do turno. */
 function ChipFiscal({ alertas, aoClicar }) {
-  const comProblema = alertas > 0;
-  return (
-    <button
-      type="button"
-      onClick={aoClicar}
-      data-testid="chip-fiscal"
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${comProblema ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]"}`}
-    >
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
-      {comProblema ? `NFC-e: ${alertas} com problema` : "NFC-e pronta"}
+  const temAlerta = alertas > 0;
+  const corDaPilula = temAlerta ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]";
+  const legenda = temAlerta ? `NFC-e: ${alertas} com problema` : "NFC-e pronta";
+  const bolinha = <span aria-hidden="true" className={BOLINHA} />;
+  const pilula = (
+    <button type="button" onClick={aoClicar} data-testid="chip-fiscal"
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${corDaPilula}`}>
+      {bolinha}
+      {legenda}
     </button>
   );
+  return pilula;
 }
 
 /**
- * Versão discreta que esta aba está rodando, para conferir com o que foi publicado sem abrir o menu.
- * O clique força a atualização na hora (SKIP_WAITING, limpa o cache e recarrega).
+ * Mostra, sem abrir o menu, qual versão esta aba executa — útil para comparar com a publicada.
+ * Tocar no botão aplica a atualização imediatamente (SKIP_WAITING, cache limpo e recarga).
  */
 function BotaoVersao({ versao }) {
-  return (
-    <button
-      type="button"
-      onClick={forcarAtualizacaoApp}
-      data-testid="versao-pdv"
-      className="shrink-0 text-[10px] text-[var(--pp-text-muted)] opacity-60 hover:opacity-100 hover:underline"
-      title="Versão do sistema rodando nesta aba — toque para forçar atualizar"
-    >
+  const dica = "Versão do sistema rodando nesta aba — toque para forçar atualizar";
+  const botao = (
+    <button type="button" onClick={forcarAtualizacaoApp} data-testid="versao-pdv" className={LINK_VERSAO} title={dica}>
       v{versao}
     </button>
   );
+  return botao;
 }
 
-// Faixa estreita do turno, numa única linha: hora, faturamento, ticket médio, mesas livres e
-// situação das NFC-e. O link "ver resumo do turno" expande o painel completo (children), com
-// alertas fiscais, mesas, cozinha e análise financeira. Inicia recolhido.
-export default function PdvFaixaTurno({
-  agora, faturamentoDia = 0, ticketMedio = 0, mesasDisponiveis = 0, pagamentoPendente = 0,
-  nfceAtiva = false, alertasFiscais = 0, aberta = false, onAlternar, children, versao = "",
+// Barra compacta do turno em uma linha só: data/hora, faturamento, ticket médio, mesas livres
+// e estado das NFC-e. O botão "ver resumo do turno" abre o painel completo (children) com
+// avisos fiscais, mesas, cozinha e análise financeira; começa fechado.
+function PdvFaixaTurno({
+  agora,
+  faturamentoDia = 0,
+  ticketMedio = 0,
+  mesasDisponiveis = 0,
+  pagamentoPendente = 0,
+  nfceAtiva = false,
+  alertasFiscais = 0,
+  aberta = false,
+  onAlternar,
+  children,
+  versao = "",
 }) {
+  const textoDoLink = aberta ? "ocultar resumo do turno" : "ver resumo do turno";
   return (
     <section className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)]" data-testid="faixa-turno">
-      <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-[12px] text-[var(--pp-text-muted)]"
-        style={MARGENS_SEGURAS}
-      >
+      <div className={LINHA_DO_TURNO} style={MARGENS_SEGURAS}>
         <b aria-hidden="true" className="text-[var(--pp-text)] lg:hidden">Venda PDV</b>
         <Indicador rotulo="Turno" numerico={false}>{diaEHora(agora)}</Indicador>
-        <Indicador rotulo="Faturamento">{formatCurrency(faturamentoDia)}</Indicador>
-        <Indicador rotulo="Ticket médio">{formatCurrency(ticketMedio)}</Indicador>
+        <Indicador rotulo="Faturamento">{formatarMoeda(faturamentoDia)}</Indicador>
+        <Indicador rotulo="Ticket médio">{formatarMoeda(ticketMedio)}</Indicador>
         <Indicador rotulo="Mesas livres">{mesasDisponiveis}</Indicador>
         {pagamentoPendente > 0 && <Indicador rotulo="Aguardando pagamento">{pagamentoPendente}</Indicador>}
         {nfceAtiva && <ChipFiscal alertas={alertasFiscais} aoClicar={onAlternar} />}
-        <button type="button" aria-expanded={aberta} onClick={onAlternar} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-semibold text-[var(--pp-text-muted)] underline">
-          {aberta ? "ocultar resumo do turno" : "ver resumo do turno"}
+        <button
+          type="button"
+          aria-expanded={aberta}
+          data-testid="btn-resumo-turno"
+          className="ml-auto text-[12px] font-semibold text-[var(--pp-text-muted)] underline"
+          onClick={onAlternar}
+        >
+          {textoDoLink}
         </button>
         {versao && <BotaoVersao versao={versao} />}
       </div>
-      {aberta && <div data-testid="resumo-turno-completo">{children}</div>}
+      {aberta && (
+        <div data-testid="resumo-turno-completo">{children}</div>
+      )}
     </section>
   );
 }
+
+export default PdvFaixaTurno;

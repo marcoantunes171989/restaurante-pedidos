@@ -30,9 +30,16 @@ const CLASSE_CARTAO_MODULO =
 // Linha "Administrador · Acesso total" abaixo do título.
 function UsuarioEPerfil({ user, role }) {
   return (
-    <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--pp-text-body)]">
-      <span className="font-semibold text-[var(--pp-text)]">{user}</span>
-      <span aria-hidden="true" className="text-[var(--pp-border)]">·</span>
+    <p
+      className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--pp-text-body)]"
+    >
+      <span
+        className="font-semibold text-[var(--pp-text)]"
+      >{user}</span>
+      <span
+        aria-hidden="true"
+        className="text-[var(--pp-border)]"
+      >·</span>
       <span className="font-semibold text-[var(--op-nav-accent)]">{role}</span>
     </p>
   );
@@ -68,8 +75,12 @@ function CartaoDeModulo({ modulo, aoAbrir }) {
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--op-nav-accent-soft)]">
         {Icone && <Icone aria-hidden="true" size={20} className="text-[var(--op-nav-accent)]" strokeWidth={2} />}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
+      <span
+        className="min-w-0 flex-1"
+      >
+        <span
+          className="flex items-center gap-1.5"
+        >
           <span className="font-semibold text-[var(--pp-text)]">{modulo.label}</span>
           {temContador && (
             <span className="rounded-full bg-[var(--op-nav-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">{modulo.count}</span>
@@ -77,7 +88,11 @@ function CartaoDeModulo({ modulo, aoAbrir }) {
         </span>
         {modulo.desc && <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">{modulo.desc}</span>}
       </span>
-      <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--pp-text-muted)] transition-transform duration-200 group-hover:translate-x-0.5" />
+      <ChevronRight
+        aria-hidden="true"
+        size={18}
+        className="shrink-0 text-[var(--pp-text-muted)] transition-transform duration-200 group-hover:translate-x-0.5"
+      />
     </button>
   );
 }
@@ -87,9 +102,14 @@ function CartaoDeModulo({ modulo, aoAbrir }) {
 function AcessoRapido({ modules, onOpen }) {
   if (modules.length === 0) return null;
   return (
-    <section aria-label="Acesso rápido aos módulos" className="mt-6">
+    <section
+      aria-label="Acesso rápido aos módulos"
+      className="mt-6"
+    >
       <h2 className={CLASSE_TITULO_SECAO}>Acesso rápido</h2>
-      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4">
+      <div
+        className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 lg:grid-cols-4"
+      >
         {modules.map((modulo) => (
           <CartaoDeModulo key={modulo.id} modulo={modulo} aoAbrir={onOpen} />
         ))}
@@ -114,8 +134,13 @@ export default function OperationalCentral(props) {
     // paddingTop reserva a área do notch/barra de status (env(safe-area-inset-top));
     // sem isso, em celulares reais, o topo do cartão fica coberto e corta o
     // título. pb-28 reserva espaço para a barra de navegação fixa.
-    <div className="min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto max-w-[1400px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10">
+    <div
+      className="min-h-[100dvh] w-full pb-28"
+      style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <div
+        className="mx-auto max-w-[1400px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10"
+      >
         <OperationalHeader
           titulo="Central Operacional"
           statusLabelOnline="Operação em tempo real"

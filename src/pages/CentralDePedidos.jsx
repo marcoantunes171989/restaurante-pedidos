@@ -3,19 +3,21 @@ import OperationalBottomNav from "../components/OperationalBottomNav.jsx";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
 import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { usePedidoDestacado } from "../lib/usePedidoDestacado";
-import OrderCard from "../components/orders/OrderCard";
 import OrdersBusca from "../components/orders/OrdersBusca";
 import OrdersHeader from "../components/orders/OrdersHeader.jsx";
 import OrdersKanban from "../components/orders/OrdersKanban.jsx";
 import OrdersList from "../components/orders/OrdersList.jsx";
-import OrdersSummary from "../components/orders/OrdersSummary";
 import OrdersViewToggle from "../components/orders/OrdersViewToggle";
+import OrdersSummary from "../components/orders/OrdersSummary";
+import OrderCard from "../components/orders/OrderCard";
 import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
 // Cabeçalho do fluxo: título, contagem de pedidos e o seletor de visão (kanban/lista).
 function CabecalhoDoFluxo({ contagem, children }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div
+      className="mb-4 flex flex-wrap items-center justify-between gap-3"
+    >
       <div>
         <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">Fluxo de pedidos</h2>
         <p className="text-xs text-[var(--pp-text-muted)]">{contagem}</p>
@@ -79,17 +81,27 @@ export default function CentralDePedidos(props) {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto max-w-[1600px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10">
+    <div
+      className="min-h-[100dvh] w-full pb-28"
+      style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <div
+        className="mx-auto max-w-[1600px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10"
+      >
         <OrdersHeader titulo="Pedidos" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
-        <div className="mt-6">
+        <div
+          className="mt-6"
+        >
           <OrdersSummary novos={colunas.novos?.length || 0} preparo={colunas.preparo?.length || 0} prontos={colunas.prontos?.length || 0} />
         </div>
 
         <section aria-label="Fluxo de pedidos" className={CLASSE_SECAO_OPERACIONAL}>
           <CabecalhoDoFluxo contagem={textoContagemDePedidos({ termo, filtrados: listaFiltrada.length, total: listaTodos.length })}>
-            <OrdersViewToggle view={view} onChange={setView} />
+            <OrdersViewToggle
+              view={view}
+              onChange={setView}
+            />
           </CabecalhoDoFluxo>
           <OrdersBusca valor={busca} onChange={setBusca} />
           {blocoIfood && cloneElement(blocoIfood, { busca })}

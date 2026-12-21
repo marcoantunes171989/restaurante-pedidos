@@ -16,26 +16,40 @@
 
 import { aplicarAlteracoes, celulasDaNota, podeManutencao } from "../../src/lib/fiscal/manutencaoCampos.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
-import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
 import { credencialDoCofre } from "./credencialCofre.js";
-import { dadosDaNota } from "./dadosDaVenda.js";
+import {
+  dadosDaNota,
+} from "./dadosDaVenda.js";
+import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
+import {
+  validarMensagemXsd,
+} from "./validarXsd.js";
 import { montarAssinadaNormal } from "./nfeAssinada.js";
-import { validarMensagemXsd } from "./validarXsd.js";
 
 const TAMANHO_MAXIMO_DETALHE = 220;
 const TAMANHO_MINIMO_MOTIVO = 5;
 
 const MENSAGENS = {
-  FORBIDDEN: "Você não tem permissão para a manutenção fiscal desta loja (só administrador da loja ou super admin).",
-  NAO_ENCONTRADO: "Nota não encontrada.",
-  STATUS_NAO_PERMITE: "Esta nota não pode receber manutenção: só notas reservadas, rejeitadas ou com erro (a SEFAZ ainda não autorizou). Nota enviada: consulte a SEFAZ antes.",
-  EM_CONTINGENCIA: "Esta venda já saiu em contingência: a nota de contingência é a que vale.",
-  MOTIVO_OBRIGATORIO: "Informe o motivo da manutenção (mínimo de 5 letras): ele fica registrado no log.",
-  SEM_ALTERACAO: "Nenhum campo foi alterado.",
-  ALTERACAO_INVALIDA: "Há campo com valor inválido. Corrija os destacados e tente de novo.",
-  XML_INVALIDO: "Com essas alterações a nota fica fora do padrão oficial. Nada foi gravado.",
-  SEM_USUARIO: "Não foi possível identificar o usuário logado para registrar no log. Faça login de novo.",
-  DADOS_DIVERGENTES: "Os dados alterados não batem com a nota reservada (chave, número, série, CNPJ). Nada foi gravado.",
+  XML_INVALIDO:
+    "Com essas alterações a nota fica fora do padrão oficial. Nada foi gravado.",
+  STATUS_NAO_PERMITE:
+    "Esta nota não pode receber manutenção: só notas reservadas, rejeitadas ou com erro (a SEFAZ ainda não autorizou). Nota enviada: consulte a SEFAZ antes.",
+  SEM_USUARIO:
+    "Não foi possível identificar o usuário logado para registrar no log. Faça login de novo.",
+  SEM_ALTERACAO:
+    "Nenhum campo foi alterado.",
+  NAO_ENCONTRADO:
+    "Nota não encontrada.",
+  MOTIVO_OBRIGATORIO:
+    "Informe o motivo da manutenção (mínimo de 5 letras): ele fica registrado no log.",
+  FORBIDDEN:
+    "Você não tem permissão para a manutenção fiscal desta loja (só administrador da loja ou super admin).",
+  EM_CONTINGENCIA:
+    "Esta venda já saiu em contingência: a nota de contingência é a que vale.",
+  DADOS_DIVERGENTES:
+    "Os dados alterados não batem com a nota reservada (chave, número, série, CNPJ). Nada foi gravado.",
+  ALTERACAO_INVALIDA:
+    "Há campo com valor inválido. Corrija os destacados e tente de novo.",
 };
 
 /** Resposta de recusa: { ok:false, code, erro, ...extras }. */
@@ -96,18 +110,23 @@ async function conferirXmlAntesDeGravar(documentoFiscal, novosDados, deps) {
   } catch (erro) {
     return falha("XML_INVALIDO", { detalhe: detalheCurto(erro?.message) });
   }
-  try {
-    const uf = await deps.ufDaLoja(documentoFiscal.loja_id);
-    const credencial = await credencialDoCofre(deps, documentoFiscal.loja_id);
-    if (!credencial.erro) {
-      const nfeAssinada = montarAssinadaNormal({ dados: novosDados, modelo: documentoFiscal.modelo, ambiente: documentoFiscal.ambiente, uf, cred: credencial });
-      const resultado = await validarMensagemXsd(montarEnviNFeSincrono({ idLote: "1", nfeAssinada }), "enviNFe");
-      if (!resultado.valido) return falha("XML_INVALIDO", { detalhe: detalheCurto(`Fora do leiaute oficial: ${resultado.erros?.[0]}`) });
-    }
-  } catch (erro) {
-    return falha("XML_INVALIDO", { detalhe: detalheCurto(erro?.message) });
-  }
-  return null;
+  return conferirNoXsd(documentoFiscal, novosDados, deps);
+}
+
+// Segunda etapa: com certificado no cofre, assina o lote e valida no XSD oficial (sem certificado, só a montagem acima vale).
+function conferirNoXsd(documentoFiscal, novosDados, deps) {
+  return assinarEValidarLote(documentoFiscal, novosDados, deps).catch((erro) =>
+    falha("XML_INVALIDO", { detalhe: detalheCurto(erro?.message) }));
+}
+
+async function assinarEValidarLote(documentoFiscal, novosDados, deps) {
+  const uf = await deps.ufDaLoja(documentoFiscal.loja_id);
+  const credencial = await credencialDoCofre(deps, documentoFiscal.loja_id);
+  if (credencial.erro) return null;
+  const nfeAssinada = montarAssinadaNormal({ dados: novosDados, modelo: documentoFiscal.modelo, ambiente: documentoFiscal.ambiente, uf, cred: credencial });
+  const resultado = await validarMensagemXsd(montarEnviNFeSincrono({ idLote: "1", nfeAssinada }), "enviNFe");
+  if (resultado.valido) return null;
+  return falha("XML_INVALIDO", { detalhe: detalheCurto(`Fora do leiaute oficial: ${resultado.erros?.[0]}`) });
 }
 
 async function salvarCorrecoes({ body, doc: documentoFiscal, dados, deps, emitir }) {
@@ -148,16 +167,15 @@ async function salvarCorrecoes({ body, doc: documentoFiscal, dados, deps, emitir
 }
 
 /**
- * Ponto de entrada: "manutencao_abrir" devolve os dados para edição; qualquer outra ação grava as correções.
- * @param {object} body  { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo?, alteracoes?, transmitir? }
- * @param {Function} emitir  (body) => resultado do emissaoService (usado só para retransmitir depois de gravar)
- */
-export async function processarManutencao(body = {}, deps, emitir) {
-  const acao = String(body.acao || "");
-  const { erro, doc: documentoFiscal, dados } = await carregarNota(body, deps);
+ * Entrada pública: "manutencao_abrir" devolve os dados para o formulário de edição; qualquer outra ação grava as correções.
+ * @param {object} corpo  { acao: "manutencao_abrir"|"manutencao_salvar", documentoId, motivo?, alteracoes?, transmitir? }
+ * @param {Function} emitir  (corpo) => resultado do emissaoService (só é chamado para retransmitir após gravar) */
+export async function processarManutencao(corpo = {}, deps, emitir) {
+  const acao = `${corpo.acao || ""}`;
+  const { erro, doc: documentoFiscal, dados } = await carregarNota(corpo, deps);
   if (erro) return erro;
 
   return acao === "manutencao_abrir"
     ? respostaDeAbertura(documentoFiscal, dados)
-    : salvarCorrecoes({ body, doc: documentoFiscal, dados, deps, emitir });
+    : salvarCorrecoes({ body: corpo, doc: documentoFiscal, dados, deps, emitir });
 }

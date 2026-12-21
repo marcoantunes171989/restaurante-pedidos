@@ -355,7 +355,7 @@ describe('REL-02D-AUTH-HISTORY-A: wiring estrutural do App (não é prova isolad
   })
 
   it('sem currentUser o App monta LoginPage — KitchenView exige usuário', () => {
-    expect(appSource).toContain('if (!currentUser)')
+    expect(appSource).toContain('if (Boolean(currentUser) === false)')
     expect(appSource).toContain('<LoginPage')
     expect(appSource).toContain('activeTab === "kitchen" && podeMontarPainelCozinha')
   })
@@ -564,7 +564,7 @@ describe('REL-02D-AUTH-HISTORY-C: URL, tela e sessão coerentes', () => {
   it('22. empresa Burger Station permanece no contrato de remount (título Cozinha)', () => {
     expect(lerFonte('src/app/CozinhaKds.jsx')).toContain('· {lojaInfo.nome}')
     expect(loginSource).toContain('hidratarLojaContextoPersistido(credOk, lojas, { lojaPrincipalId: LOJA_PRINCIPAL_SUPER_ADMIN_ID })')
-    expect(hookRotas).toContain('if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return')
+    expect(hookRotas).toContain('if (rotaInicialRef.current || !lojaContextoHydrated || !currentUser) return')
   })
 
   it('NotificationBell não dispara popstate sintético nem grava a rota crua', () => {

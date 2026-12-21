@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Settings, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import {
   ativarNotificacoes,
   atualizarPreferencias,
@@ -122,8 +122,9 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
   }
 
   async function tentarDesativar() {
-    const r = await desativarNotificacoes();
-    return r.ok ? resultado("ok", TEXTO_RESULTADO.desativadas) : resultado("erro", TEXTO_RESULTADO.falhaDesativar);
+    const retorno = await desativarNotificacoes();
+    if (!retorno.ok) return resultado("erro", TEXTO_RESULTADO.falhaDesativar);
+    return resultado("ok", TEXTO_RESULTADO.desativadas);
   }
 
   const alternarPush = () => comTrava(null, async () => {
@@ -224,6 +225,9 @@ function ConteudoDaJanela({ s }) {
   );
 }
 
+const ROTULO_DA_CONFIGURACAO = "Configurações de notificação";
+const ESTILO_DA_JANELA = { paddingBottom: "env(safe-area-inset-bottom)" };
+
 function JanelaDeConfiguracao({ s, painelRef }) {
   return (
     <div className="pp-notif-modal-backdrop" onClick={s.fechar}>
@@ -232,9 +236,9 @@ function JanelaDeConfiguracao({ s, painelRef }) {
         role="dialog"
         aria-modal="true"
         aria-label="Configurações de notificação"
-        className="pp-notif-modal"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        onClick={(e) => e.stopPropagation()}
+        className={"pp-notif-modal"}
+        style={ESTILO_DA_JANELA}
+        onClick={(evento) => evento.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
           <h2 className="text-base font-semibold text-[var(--pp-text)]">Configurações de notificação</h2>
@@ -257,8 +261,8 @@ function JanelaDeConfiguracao({ s, painelRef }) {
 // janela é renderizada por createPortal, como o painel do sino, para ficar
 // imune a qualquer stacking context criado no header no futuro.
 export default function NotificationSettings({ lojaId = null }) {
-  const botaoRef = useRef(null);
   const painelRef = useRef(null);
+  const botaoRef = useRef(null);
   const estado = useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef);
   return (
     <>
@@ -266,11 +270,14 @@ export default function NotificationSettings({ lojaId = null }) {
         type="button"
         ref={botaoRef}
         onClick={estado.abrir}
-        aria-label="Configurações de notificação"
-        title="Configurações de notificação"
+        aria-label={ROTULO_DA_CONFIGURACAO}
+        title={ROTULO_DA_CONFIGURACAO}
         className={CLASSE_GATILHO}
       >
-        <Settings aria-hidden="true" size={18} />
+        <Settings
+          aria-hidden="true"
+          size={18}
+        />
       </button>
 
       {estado.aberto && createPortal(<JanelaDeConfiguracao s={estado} painelRef={painelRef} />, document.body)}

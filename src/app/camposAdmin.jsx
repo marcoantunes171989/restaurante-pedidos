@@ -9,9 +9,60 @@ import {
 
 // Campos e janelas pequenas reutilizadas pelos cadastros do painel admin.
 
-// Reautenticação pontual: pede de novo a senha do admin quando ela não está
-// mais em memória (depois de um F5), só para autorizar a RPC administrativa
-// em curso — nunca persiste em storage (ver obterSenhaAdminAtual).
+// Janela de reautenticação: reaparece quando a senha do admin já não está em
+// memória (caso típico: após F5) e vale só para liberar a RPC administrativa
+// em andamento. A senha digitada nunca vai para storage (ver obterSenhaAdminAtual).
+const CLASSE_REAUTH_FUNDO = "fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4";
+const CLASSE_REAUTH_ACOES = "mt-4 flex justify-end gap-2";
+const CLASSE_REAUTH_INPUT =
+  "mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[14px] outline-none focus:border-[#012E46]";
+
+const TextoReauth = () => (
+  <>
+    <p
+      className="text-[15px] font-semibold text-[#012E46]"
+    >
+      Confirme sua senha
+    </p>
+    <p
+      className="mt-1 text-[13px] text-[var(--pp-text-muted)]"
+    >
+      Por segurança, essa ação precisa confirmar sua senha de administrador
+      novamente nesta sessão.
+    </p>
+  </>
+);
+
+const AcoesReauth = ({ senhaVazia, onCancelar }) => (
+  <div className={CLASSE_REAUTH_ACOES}>
+    <button
+      type="button"
+      onClick={onCancelar}
+      className="rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]"
+    >
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      disabled={senhaVazia}
+      className="rounded-xl bg-[#F38525] px-3 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] disabled:opacity-40"
+    >
+      Confirmar
+    </button>
+  </div>
+);
+
+const CampoSenhaReauth = ({ valor, aoDigitar }) => (
+  <input
+    type="password"
+    autoFocus
+    value={valor}
+    onChange={(evento) => aoDigitar(evento.target.value)}
+    placeholder="Sua senha"
+    className={CLASSE_REAUTH_INPUT}
+  />
+);
+
 export function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
   const [senha, setSenha] = useState("");
 
@@ -20,40 +71,15 @@ export function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
     onConfirmar(senha);
   }
 
-  return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-      <form onSubmit={enviar} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-        <p className="text-[15px] font-semibold text-[#012E46]">Confirme sua senha</p>
-        <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
-          Por segurança, essa ação precisa confirmar sua senha de administrador novamente nesta sessão.
-        </p>
-        <input
-          type="password"
-          autoFocus
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          placeholder="Sua senha"
-          className="mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[14px] outline-none focus:border-[#012E46]"
-        />
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancelar}
-            className="rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={!senha}
-            className="rounded-xl bg-[#F38525] px-3 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] disabled:opacity-40"
-          >
-            Confirmar
-          </button>
-        </div>
-      </form>
-    </div>
+  const formulario = (
+    <form onSubmit={enviar} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+      <TextoReauth />
+      <CampoSenhaReauth valor={senha} aoDigitar={setSenha} />
+      <AcoesReauth senhaVazia={!senha} onCancelar={onCancelar} />
+    </form>
   );
+
+  return <div className={CLASSE_REAUTH_FUNDO} role="dialog" aria-modal="true">{formulario}</div>;
 }
 
 const CLASSE_REMOVER_TAG =

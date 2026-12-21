@@ -34,13 +34,13 @@ describe('empresa em foco: ligações estruturais do App', () => {
   it('a gravação no storage espera a hidratação terminar', () => {
     exigirTrechos('app', ['persistirLojaContextoSePronto({', 'hydrated: lojaContextoHydrated'])
     exigirTrechos('rotas', [
-      'if (!currentUser || !lojaContextoHydrated || rotaInicialRef.current) return',
+      'if (rotaInicialRef.current || !lojaContextoHydrated || !currentUser) return',
     ])
   })
 
   it('cozinha exige contexto validado e o logout desfaz hidratação e storage', () => {
     exigirTrechos('app', [
-      'podeMontarPainelCozinha({',
+      'podeMontarPainelCozinha(situacaoDoPainelCozinha)',
     ])
     exigirTrechos('cozinha', ['{lojaInfo && <span', '· {lojaInfo.nome}'])
     exigirTrechos('sessao', ['limparLojaContextoPersistido();'])

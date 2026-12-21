@@ -1,7 +1,9 @@
 import { confirmar } from "./lib/confirmar.js";
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
-import { formatCurrency } from "./lib/formatCurrency.js";
+import {
+  formatCurrency,
+} from "./lib/formatCurrency.js";
 import { chaveComanda } from "./lib/comandaCadastro.js";
 import { chaveNcmDosProdutos, intervaloPedidos, repetirLeitura } from "./lib/releituras.js";
 import { buscarEmitenteFiscal, buscarConfigFiscalVenda, configVendaParaSelo } from "./lib/fiscal/fiscalApi.js";
@@ -12,7 +14,7 @@ import InputAoSair from "./components/admin/produtos/InputAoSair.jsx";
 import { useJanelaNoCelular } from "./lib/useJanelaNoCelular.js";
 import { ABA_ATALHOS, abasDisponiveis, comAbaAtalhos, ehTelaDeConfiguracao } from "./lib/centralConfiguracoes.js";
 import { ehAdministrador } from "./lib/telasExternasFiscais.js";
-import {
+import { // acesso a dados (Supabase)
   fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,   atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
   inserirFiscalLoteLog, marcarFiscalLoteLogRevertido,
@@ -39,8 +41,7 @@ import {
   fetchClientes, upsertCliente, buscarClientePorTelefone,
   excluirFormaPagamento, excluirProduto,
   registrarPagamento, baixarEstoque,
-  STATUS_APP_PARA_DB,
-  uploadImagemProduto, validarImagemProduto,
+  STATUS_APP_PARA_DB, uploadImagemProduto, validarImagemProduto,
   registrarDispositivo, escutarDispositivos, renomearDispositivo,
   salvarAssinatura,
   fetchLiberacoes, salvarLiberacao, fetchHistoricoLiberacoes,
@@ -137,7 +138,9 @@ import { ehIdRelatorioValido } from "./lib/relatoriosNav";
 import { TELAS_EXTERNAS_ADMIN, atalhoTelaExterna, ehAtalhoTelaExterna, podeAbrirTela } from "./lib/telasExternasAdmin.js";
 import { lojaVendePorPeso } from "./lib/relatorios/vendasPorQuilo.js";
 import { useUpgradeModais } from "./components/upgrade/UpgradeModais";
-import { QRScannerModal } from "./components/QRScanner";
+import {
+  QRScannerModal,
+} from "./components/QRScanner";
 import { LogoPP } from "./components/BrandLogo";
 import CampoDocumentoFiscal from "./components/CampoDocumentoFiscal";
 import { mensagemErroAcesso, mensagemPorCodigoAuth } from "./login/authMessages";
@@ -330,7 +333,9 @@ const GeradorComandas = preguicoso(() => import("./components/QRComandas").then(
 // Aparência dos status do pedido e rótulos do tablet: continuam exportados daqui.
 export { statusMap, STATUS_TABLET_LABEL, itemDetails };
 
-export { formatCurrency };
+export {
+  formatCurrency,
+};
 
 // Formatação de duração em minutos (42 → "42min", 2788 → "46h 28min"): veja lib/duracaoMin.js.
 export { formatarDuracaoMin };
@@ -350,8 +355,8 @@ const obterDeviceId = () => obterDeviceIdEstavel();
 // que está vinculado a uma mesa: é preciso forçar nova seleção, em vez de seguir
 // como se ele fosse dono da mesa.
 const ERROS_DE_INTEGRIDADE_DA_MESA = /mesa_em_uso_outro_dispositivo|device_session_mismatch/;
-export function erroExigeNovaSelecaoMesa(mensagemErro) {
-  const texto = mensagemErro ? String(mensagemErro) : "";
+export function erroExigeNovaSelecaoMesa(mensagem) {
+  const texto = mensagem ? String(mensagem) : "";
   return ERROS_DE_INTEGRIDADE_DA_MESA.test(texto);
 }
 
@@ -379,7 +384,7 @@ const MENSAGEM_VAZIA = { type: "", text: "" };
 
 
 function CartaoIndicador({ label, value }) {
-  return (
+  const arvoreDaTela382 = (
     <div
       className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
     >
@@ -391,9 +396,10 @@ function CartaoIndicador({ label, value }) {
       <p className="mt-1 text-base font-semibold text-slate-900">{value}</p>
     </div>
   );
+  return arvoreDaTela382;
 }
 
-export default function RestaurantePedidoApp() {
+export default function RestaurantePedidoApp() { // componente raiz do app
   // Todos os estados começam VAZIOS: os dados sempre vêm do Supabase (ver estadoBaseDoApp).
   const {
     accesses, setAccesses, users, setUsers, currentUser, setCurrentUser, loginForm, setLoginForm, activeTab, setActiveTab, cozinhaSetorInicial, setCozinhaSetorInicial, cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano, opmobileTab, setOpmobileTab, productsAll, setProducts, ordersAll, setOrders, formasPagamento, setFormasPagamento, categoriasDb, setCategoriasDb, lojas, setLojas, cargos, setCargos, mesas, setMesas, mesasErro, setMesasErro, clientes, setClientes, empresasConvenioGlobal, setEmpresasConvenioGlobal, dispositivos, setDispositivos, comandas, setComandas, comandasCarregadas, setComandasCarregadas, planos, setPlanos, assinaturas, setAssinaturas, planoModulos, setPlanoModulos, liberacoes, setLiberacoes, promocoes, setPromocoes, cupons, setCupons, cuponsErro, setCuponsErro, gruposOpcoes, setGruposOpcoes, opcoes, setOpcoes, fiscalIcms, setFiscalIcms, fiscalNcm, setFiscalNcm, fiscalCfop, setFiscalCfop, fiscalPis, setFiscalPis, fiscalCofins, setFiscalCofins, fiscalIpi, setFiscalIpi, fiscalCest, setFiscalCest, fiscalLoteLog, setFiscalLoteLog, catNcm, setCatNcm, catCest, setCatCest, catCfop, setCatCfop, catCstIcms, setCatCstIcms, catCsosn, setCatCsosn, catCstPis, setCatCstPis, catCstCofins, setCatCstCofins, fiscalRegras, setFiscalRegras, fiscalRegraVersoes, setFiscalRegraVersoes, lojaFiscalRegras, setLojaFiscalRegras, fiscalTemplates, setFiscalTemplates, fiscalTemplateRegras, setFiscalTemplateRegras, setoresCozinha, setSetoresCozinha, impressoesCozinha, setImpressoesCozinha, impressoras, setImpressoras, caixas, setCaixas, operadoresCaixa, setOperadoresCaixa, fidRegras, setFidRegras, fidRecompensas, setFidRecompensas, fidTransacoes, setFidTransacoes, pesquisas, setPesquisas, chamados, setChamados, auditoria, setAuditoria,
@@ -401,25 +407,23 @@ export default function RestaurantePedidoApp() {
   // Começa neutro até o bootstrap trazer o usuário autenticado e as lojas
   // autorizadas. O localStorage não autoriza nada: o valor só entra em
   // lojaContexto depois de hidratarLojaContextoPersistido.
-  const [lojaContextoHydrated, setLojaContextoHydrated] = useState(false);
-  const [lojaContexto, setLojaContexto] = useState(null);
+  const [lojaContextoHydrated, setLojaContextoHydrated] = useState(false); // vira true depois de hidratar a empresa
+  const [lojaContexto, setLojaContexto] = useState(null); // empresa em foco do super admin
   // Aviso "Sistema em atualização" (migration 172): consultado a cada 30 s.
   const { status: statusSistema } = useStatusSistema();
-  useEffect(() => {
-    persistirLojaContextoSePronto({
-      lojaId: lojaContexto,
-      user: currentUser,
-      hydrated: lojaContextoHydrated,
-    });
-  }, [lojaContextoHydrated, currentUser, lojaContexto]);
-  const [dbReady, setDbReady] = useState(false);
+  useEffect(function gravarEmpresaEmFoco() {
+    persistirLojaContextoSePronto({ user: currentUser, hydrated: lojaContextoHydrated, lojaId: lojaContexto });
+  }, [currentUser, lojaContexto, lojaContextoHydrated]);
+  const [dbReady, setDbReady] =
+    useState(false);
   // Falha REAL de backend (timeout ou rede durante a carga autenticada). É
   // diferente de "ainda sem sessão", que não deve acender o aviso de offline na
   // tela de login (ver o bootstrap abaixo e o guard C1 da LoginPage).
   const [falhaBackend, setErroBackend] = useState(false);
   // Estado do canal realtime de pedidos (indicador do Caixa).
   const [conexaoOk, setConexaoOk] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
   // Situação da carga de pedidos/produtos mostrada no Dashboard e nos Relatórios.
   const [cargaVendas, setCargaVendas] = useState({ carregando: false, erro: "" });
   // Pedido que está sendo marcado como entregue agora (desabilita o botão dele).
@@ -429,8 +433,10 @@ export default function RestaurantePedidoApp() {
   // Status de cozinha em andamento: um Set por pedido permite atualizar
   // pedidos diferentes ao mesmo tempo, mas barra clique duplo/RPC concorrente
   // no MESMO pedido.
-  const [statusAtualizandoIds, setStatusAtualizandoIds] = useState(() => new Set());
-  const statusAtualizandoRef = useRef(new Set());
+  const [statusAtualizandoIds, setStatusAtualizandoIds] =
+    useState(() => new Set());
+  const statusAtualizandoRef =
+    useRef(new Set());
   // Trava síncrona por ID: impede RPC concorrente no mesmo acesso
   // (duplo clique / resposta fora de ordem) — mesmo padrão de statusAtualizandoRef.
   const accessTogglingRef = useRef(new Set());
@@ -495,22 +501,22 @@ export default function RestaurantePedidoApp() {
   // ── Releitura de pedidos: cozinha, painel e PDV ──────────────
   // O Realtime (WebSocket) entrega na hora; a releitura é só a reserva e fica mais rápida
   // apenas quando o Realtime cai, para não gastar tráfego relendo pedidos parados.
-  useEffect(() => {
+  useEffect(function relerPedidosPorTempo() {
     if (!dbReady || !currentUser?.id) return;
     if (!ABAS_RELEITURA_PEDIDOS.includes(activeTab)) return;
-    let ativo = true;
+    let efeitoAtivo = true;
     const atualizar = async () => {
       // Leitura iniciada antes de uma mudança de status não pode devolver o card ao anterior.
       if (pedidosRealtimeGuard.emMutacao()) return;
       const leitura = pedidosRealtimeGuard.snapshotLeitura();
-      const ords = await fetchPedidos();
+      const pedidosLidos = await fetchPedidos();
       if (!pedidosRealtimeGuard.podeAplicarLeitura(leitura)) return;
       // Leitura vazia (RLS transitório) não pode esvaziar a tela operacional.
-      const trouxePedidos = Array.isArray(ords) && ords.length > 0;
-      if (ativo && trouxePedidos) setOrders(ords);
+      const trouxePedidos = Array.isArray(pedidosLidos) && pedidosLidos.length > 0;
+      if (efeitoAtivo && trouxePedidos) setOrders(pedidosLidos);
     }
     const parar = repetirLeitura(atualizar, (oculto) => intervaloPedidos({ oculto, conectado: conexaoOk }), { imediato: true });
-    return () => { ativo = false; parar(); };
+    return () => { efeitoAtivo = false; parar(); };
   }, [dbReady, activeTab, currentUser?.id, conexaoOk]);
 
   // Produtos (estoque/disponibilidade) só chegavam por Realtime. Se a publicação Realtime de tab_produtos não
@@ -528,11 +534,15 @@ export default function RestaurantePedidoApp() {
     return () => { ativo = false; parar(); };
   }, [dbReady, activeTab, currentUser?.id]);
 
-  const [customerName, setCustomerName] = useState("");
-  const [commandCode, setCommandCode] = useState("");
+  const [customerName, setCustomerName] =
+    useState("");
+  const [commandCode, setCommandCode] =
+    useState("");
   const [tableNumber, setTableNumber] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("Todos");
-  const [cart, setCart] = useState([]);
+  const [selectedCategory, setSelectedCategory] =
+    useState("Todos");
+  const [cart, setCart] =
+    useState([]);
   const [message, setMessage] = useState(MENSAGEM_VAZIA);
   // Toast "Operação concluída"/"Atenção necessária": some sozinho depois de um tempo, em
   // qualquer tela — o operador não precisa clicar no X. Reinicia o timer a cada notify()
@@ -555,11 +565,12 @@ export default function RestaurantePedidoApp() {
   // a senha do admin só vive em memória; o pedido de volta está em lib/appUsuarios.js.
   // { resolve } da janela de reautenticação do administrador
   const [reautenticarAdmin, setReautenticarAdmin] = useState(null);
-  const [adminSection, setAdminSection] = useState("dashboard");
+  const [adminSection, setAdminSection] =
+    useState("dashboard");
   // Subseção do relatório atual (Microgate 03). Só faz sentido com
   // adminSection === "relatorios"; é sempre um id permitido (nunca slug ou
   // pathname livre) e a fonte de verdade do RelatoriosAdmin (controlado pelo App).
-  const [relatorioSub, setRelatorioSub] = useState("geral");
+  const [relatorioSub, setRelatorioSub] = useState("geral"); // relatório aberto em Relatórios
   // Migration 068: a categoria passou a ser obrigatória e ligada pelo ID, então não
   // há valor fixo no código (nenhuma categoria é presumida).
   const [adminForm, setAdminForm] = useState({
@@ -581,7 +592,8 @@ export default function RestaurantePedidoApp() {
     cargoId: "",
     lojaId: "",
   });
-  const [accessForm, setAccessForm] = useState({ id: "", label: "", desc: "", type: "Operacional" });
+  const [accessForm, setAccessForm] =
+    useState({ id: "", label: "", desc: "", type: "Operacional" });
 
   // ── Navegação SPA com histórico real (URL ↔ tela interna) ───────────
   // O projeto não usa React Router: a navegação é por estado. Aqui espelhamos
@@ -590,7 +602,8 @@ export default function RestaurantePedidoApp() {
   // Trava de idempotência da baixa/pagamento: se baixarComandas for chamada
   // duas vezes para o mesmo alvo (clique duplo, re-render, callback repetido)
   // antes de a primeira terminar, financeiro e estoque não são lançados em dobro.
-  const processandoBaixaRef = useRef(new Set());
+  const processandoBaixaRef =
+    useRef(new Set());
   // Decisão de rota (URL → tela) e efeitos de histórico: ver lib/appRota.js e
   // hooks/useRotasDoApp.js. O ctx é remontado a cada render (estado atual).
   const ctxRota = {
@@ -613,7 +626,8 @@ export default function RestaurantePedidoApp() {
   // execução de logout() e false o resto do tempo (inclusive na tela /login).
   // Quem impede heartbeat e revogação fora de um logout é
   // sessaoDispositivoPronta (abaixo), não este ref.
-  const logoutEmAndamentoRef = useRef(false);
+  const logoutEmAndamentoRef =
+    useRef(false);
   // Loja em que o aparelho bateu em device_loja_conflito (heartbeat para de tentar nela).
   const dispositivoConflitoRef = useRef(null);
   // Gate 8.36.1: indica que "a sessão necessária para registrar este
@@ -622,10 +636,13 @@ export default function RestaurantePedidoApp() {
   // que app_sessao_iniciar termina com sucesso (onSessionStarted, abaixo).
   // Precisa ser state (e não ref) para remontar o efeito de heartbeat de
   // tab_dispositivos sempre que o valor muda. Não confundir com dbReady.
-  const [sessaoDispositivoPronta, setSessaoDispositivoPronta] = useState(false);
-  const sessaoDispositivoProntaRef = useRef(false);
-  useEffect(() => {
-    sessaoDispositivoProntaRef.current = sessaoDispositivoPronta;
+  const [sessaoDispositivoPronta, setSessaoDispositivoPronta] =
+    useState(false);
+  const sessaoDispositivoProntaRef =
+    useRef(false);
+  useEffect(function espelharSessaoDoDispositivo() {
+    const prontaAgora = sessaoDispositivoPronta;
+    sessaoDispositivoProntaRef.current = prontaAgora;
   });
   // Avisa o Root (main.jsx) que há sessão ativa, para o F5 conseguir retomar o login
   useEffect(() => { if (currentUser) marcarSessaoAtiva(currentUser.email); }, [currentUser]);
@@ -687,23 +704,25 @@ export default function RestaurantePedidoApp() {
     // Defesa em profundidade: mesmo que o hook dispare a revogação, impede que
     // um segundo logout seja criado por cima do que já está rodando.
     if (logoutEmAndamentoRef.current) return;
-    Promise.resolve(logoutRef.current()).catch(() => { /* ignore */ });
+    const encerramento = Promise.resolve(logoutRef.current());
+    encerramento.catch(() => { /* a falha do logout local não impede nada aqui */ });
   };
-  useUserSessionHeartbeat(currentUser, {
-    trackCompanyContext: isSuperAdmin,
-    lojaId: isSuperAdmin ? lojaAtual : currentUser?.lojaId,
+  const lojaDoHeartbeat = isSuperAdmin ? lojaAtual : currentUser?.lojaId;
+  const opcoesDoHeartbeat = {
+    lojaId: lojaDoHeartbeat, trackCompanyContext: isSuperAdmin,
     // O hook consulta isto em tempo real antes de revogar e suprime a
     // revogação remota quando (a) já há um logout local em andamento (evita
     // limpar o token e duplicar o logout) ou (b) ainda não existe sessão de
     // dispositivo pronta neste ciclo (tela de login, login sem
     // app_sessao_iniciar concluído, ou logout que já zerou a flag). Em sessão
     // ativa normal a revogação remota continua funcionando.
-    shouldSuppressRevocation: () => logoutEmAndamentoRef.current || !sessaoDispositivoPronta,
+    shouldSuppressRevocation: () => !sessaoDispositivoPronta || logoutEmAndamentoRef.current,
     // Liga a sessão do dispositivo só quando app_sessao_iniciar concluiu com
     // sucesso; NÃO mexe em logoutEmAndamentoRef (guard de reentrância do logout()).
-    onSessionStarted: () => { setSessaoDispositivoPronta(true); },
+    onSessionStarted: () => setSessaoDispositivoPronta(true),
     onSessionRevoked: revogarSessaoRemota,
-  });
+  };
+  useUserSessionHeartbeat(currentUser, opcoesDoHeartbeat);
   // A tela logada só continua enquanto a sessão do Supabase Auth existir (saída
   // em outra aba, renovação recusada, armazenamento apagado). Falha de rede não
   // encerra nada. Passa pelo mesmo logout() e explica o motivo no login.
@@ -728,7 +747,7 @@ export default function RestaurantePedidoApp() {
   const planoAtual = getCurrentCompanyPlan(assinaturaAtual, planos);
   const liberacoesAtuais = useMemo(() => (lojaAtual != null ? liberacoes.filter((l) => l.lojaId === lojaAtual) : []), [liberacoes, lojaAtual]);
   const planoCtxCozinha = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes: liberacoesAtuais };
-  const acessoCozinha = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha);
+  const acessoCozinha = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha); // libera ou bloqueia a Cozinha pelo plano
 
   // Atalho do aviso de nota fiscal com problema no PDV: abre direto Fiscal › Notas Emitidas (consulta e manutenção).
   function irParaNotasFiscais() {
@@ -772,7 +791,7 @@ export default function RestaurantePedidoApp() {
     // evita 401 repetido em /login (app_dispositivo_registrar só aceita
     // authenticated). setCurrentUser(null) ou setSessaoDispositivoPronta(false)
     // desmontam este efeito (deps abaixo).
-    if (!dbReady || !currentUser?.id || !sessaoDispositivoPronta) return;
+    if (!sessaoDispositivoPronta || !dbReady || !currentUser?.id) return;
     // Super admin sem empresa selecionada: o banco recusa o registro
     // (app_dispositivo_registrar → 'loja_obrigatoria') e cada tentativa vira
     // um ERROR nos logs do Postgres. Só reporta depois que uma loja for
@@ -784,15 +803,14 @@ export default function RestaurantePedidoApp() {
     // 125): o banco nunca troca a dona sozinho, então repetir só gera erro a
     // cada 2 min. Para de tentar nesta loja até a loja mudar ou a página recarregar.
     if (dispositivoConflitoRef.current === lojaAtual) return;
-    const reportar = () => {
+    const reportar = function reportarDispositivo() {
       // Se há logout em andamento, ele já cuida de liberar a mesa: o heartbeat
       // não pode concorrer nem reescrever mesa:"<atual>" por cima. Usamos
-      // currentUserRef/sessaoDispositivoProntaRef (e não os states) para evitar
-      // closure obsoleta dentro do listener de focus/visibilitychange
-      // registrado por este efeito.
-      if (logoutEmAndamentoRef.current || !currentUserRef.current || !sessaoDispositivoProntaRef.current) return;
+      // currentUserRef/sessaoDispositivoProntaRef (não os states): assim o listener de
+      // focus/visibilitychange registrado por este efeito nunca enxerga closure velha.
+      if (!sessaoDispositivoProntaRef.current || !currentUserRef.current || logoutEmAndamentoRef.current) return;
       if (dispositivoConflitoRef.current === lojaAtual) return;
-      const { versao, standalone, plataforma } = infoAparelhoAtual();
+      const { plataforma, standalone, versao } = infoAparelhoAtual();
       const mesaDoAparelho = tableNumber && Number(tableNumber) > 0 ? tableNumber : null;
       registrarDispositivo({ deviceId: id, versao, lojaId: lojaAtual ?? null, plataforma, standalone, mesa: mesaDoAparelho }).catch((e) => {
         // Falhas transitórias (rede, RPC ainda sem sessão pronta) passam em
@@ -820,10 +838,9 @@ export default function RestaurantePedidoApp() {
     const idAlvo = Number(lojaAtual);
     return lista.filter((item) => item.lojaId == null || Number(item.lojaId) === idAlvo);
   };
-  const products = filtraLoja(productsAll);
-  const orders = filtraLoja(ordersAll);
-  const categoriasDbLoja = filtraLoja(categoriasDb);
-  const formasPagamentoLoja = filtraLoja(formasPagamento);
+  const [products, orders, categoriasDbLoja, formasPagamentoLoja] = [
+    productsAll, ordersAll, categoriasDb, formasPagamento,
+  ].map(filtraLoja);
 
   // Etapa 1c (fiscal): emitente da loja para o selo "Nota fiscal" do PDV.
   // Só leitura; sem cadastro ou sem NFC-e/NF-e habilitada, o selo não aparece.
@@ -869,14 +886,14 @@ export default function RestaurantePedidoApp() {
   const currentTable = "Mesa " + tableNumber.padStart(2, "0");
   // O menu segue uma ordem fixa, independente da ordem alfabética do banco
   const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
+  const posicaoNoMenu = (idDaAba) => {
+    const pos = sequenciaDoMenu.indexOf(idDaAba);
+    return pos < 0 ? 99 : pos;
+  };
   const abasPermitidas = useMemo(() =>
-    accesses
+    [...accesses]
       .filter((a) => podeAbrirTela(currentUser, a.id) && a.active)
-      .sort((a, b) => {
-        const posA = sequenciaDoMenu.indexOf(a.id);
-        const posB = sequenciaDoMenu.indexOf(b.id);
-        return (posA < 0 ? 99 : posA) - (posB < 0 ? 99 : posB);
-      }),
+      .sort((a, b) => posicaoNoMenu(a.id) - posicaoNoMenu(b.id)), // ordem fixa do menu
     [currentUser, accesses]
   );
   // Tablet do salão respeita a visibilidade "Tablet" do produto (migration 034)
@@ -910,23 +927,20 @@ export default function RestaurantePedidoApp() {
   // só refaz quando `orders` muda de verdade.
   const groupedOrders = useMemo(() => {
     // Só pedidos ativos (sem entregues nem cancelados) aparecem na cozinha e no painel
-    const activeOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
+    const activeOrders = orders.filter((o) => !["delivered", "cancelled"].includes(o.status));
 
     // Ordem estável: grupo de status, depois o timestamp completo (não só
     // "HH:MM") e, por fim, o id como desempate. Assim os pedidos não trocam de
     // lugar a cada recarga do realtime quando caem no mesmo minuto (flicker).
-    const sortedOrders = [...activeOrders].sort((a, b) => {
+    const sortedOrders = activeOrders.slice().sort((a, b) => {
       const ordemStatus = (statusMap[a.status]?.order ?? 9) - (statusMap[b.status]?.order ?? 9);
       if (ordemStatus !== 0) return ordemStatus;
       const porHorario = (a.createdAtISO || "").localeCompare(b.createdAtISO || "");
       return porHorario !== 0 ? porHorario : String(a.id).localeCompare(String(b.id));
     });
 
-    return {
-      received: sortedOrders.filter((o) => o.status === "received"),
-      preparing: sortedOrders.filter((o) => o.status === "preparing"),
-      ready: sortedOrders.filter((o) => o.status === "ready"),
-    };
+    const doStatus = (status) => sortedOrders.filter((o) => o.status === status);
+    return { received: doStatus("received"), preparing: doStatus("preparing"), ready: doStatus("ready") };
   }, [orders]);
 
   function notify(type, text) {
@@ -979,7 +993,7 @@ export default function RestaurantePedidoApp() {
 
   // Revalida a licença ao voltar para a página/app (foreground) — rede pode
   // ter ficado offline; força um refresh do estado das empresas.
-  useEffect(() => {
+  useEffect(function revalidarLicencaAoVoltar() {
     if (!dbReady) return;
     const revalidar = async () => {
       if (document.visibilityState !== "visible") return;
@@ -1395,7 +1409,7 @@ export default function RestaurantePedidoApp() {
 
   async function setLicencaEmpresa(id, bloquear, motivo = "") {
     if (!isSuperAdmin) return notify("error", "Somente o administrador geral controla licenças.");
-    const l = lojas.find((x) => x.id === id);
+    const l = lojas.find((loja) => loja.id === id);
     setLojas((cur) => cur.map((x) => x.id === id ? { ...x, licencaBloqueada: bloquear } : x));
     // Se a empresa bloqueada tiver um usuário logado agora, encerra a sessão dele
     if (bloquear && currentUser && !currentUser.superAdmin && currentUser.lojaId === id) {
@@ -1499,9 +1513,12 @@ export default function RestaurantePedidoApp() {
     servicos: { inserirMesa, atualizarMesa, excluirMesa },
   });
 
-  async function addAccess() {
+  async function addAccess() { // cadastra um acesso personalizado
     if (!canAccess(currentUser, "admin")) { return notify("error", MSG_SEM_PERMISSAO_ADMIN); }
-    const id = accessForm.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    const id = accessForm.id
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "");
     const rotulo = accessForm.label.trim();
     if (!rotulo || !id) return notify("error", "Informe código e descrição do acesso.");
     if (accesses.some((a) => a.id === id)) { return notify("error", "Já existe um acesso com este código."); }
@@ -1512,16 +1529,14 @@ export default function RestaurantePedidoApp() {
       type: accessForm.type || "Operacional",
       active: true,
     };
-    try {
-      const salvo = dbReady ? await inserirAcesso(novoAcesso) : novoAcesso;
+    try { const salvo = dbReady ? await inserirAcesso(novoAcesso) : novoAcesso;
       setAccesses((atual) => [...atual, salvo]);
     } catch (e) { return notify("error", "Não foi possível cadastrar a permissão: " + (e.message || e)); }
     setAccessForm({ id: "", label: "", type: "Operacional", desc: "" });
-    notify("success", "Permissão de acesso cadastrada com sucesso.");
-    return true;
+    notify("success", "Permissão de acesso cadastrada com sucesso."); return true;
   }
 
-  async function toggleAccessStatus(aid) {
+  async function toggleAccessStatus(aid) { // alterna o acesso e desfaz se o banco recusar
     if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (accessTogglingRef.current.has(aid)) return;
     const access = accesses.find((item) => item.id === aid);
@@ -1553,21 +1568,22 @@ export default function RestaurantePedidoApp() {
   // carregamento dos chunks (main.jsx/Abrindo) — mesma linguagem visual em
   // todo o sistema, sem o peso de uma segunda tela dedicada no meio do fluxo.
   if (!authResolved || loading) {
-    return (
+    const arvoreDaTela1556 = (
       <div data-theme="light">
         <div role="status" aria-label="Carregando" className="flex items-center justify-center" style={{ minHeight: "100dvh", backgroundColor: "#FFFFFF" }}>
           <span className="pp-load-ring" style={{ width: 44, height: 44, borderRadius: "50%", border: "3px solid rgba(1,46,70,0.12)", borderTopColor: "#012E46" }} />
         </div>
       </div>
     );
+    return arvoreDaTela1556;
   }
 
-  if (!currentUser) {
+  if (Boolean(currentUser) === false) {
     // Aqui `dbReady` significaria "dados administrativos já carregados", o que é
     // falso sempre que ainda não há sessão (C1) — não é o mesmo que backend
     // offline. O aviso de indisponibilidade na tela de login deve refletir só uma
-    // falha REAL de conectividade/backend (`erroBackend`), nunca a simples
-    // ausência de sessão antes do login.
+    // falha REAL de conectividade/backend (`erroBackend`), nunca o simples
+    // fato de ainda não haver sessão antes do login.
     return <LoginPage loginForm={loginForm} setLoginForm={setLoginForm} login={login} message={message} dbReady={!falhaBackend} statusSistema={statusSistema} />;
   }
 
@@ -1621,7 +1637,13 @@ export default function RestaurantePedidoApp() {
   // hub geral) — container mais compacto (pt-4 em vez de py-6).
   const emOperacional = activeTab === "opmobile";
 
-  return (
+  const situacaoDoPainelCozinha = {
+    lojas, hydrated: lojaContextoHydrated, superAdmin: isSuperAdmin,
+    permitido: acessoCozinha.podeRenderizarPainel,
+    lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
+  };
+
+  const arvoreDaTela1624 = (
     <div
       data-theme="light"
       className="tema-claro-area min-h-screen bg-[#F7F8FA] text-[#182230]"
@@ -1676,8 +1698,7 @@ export default function RestaurantePedidoApp() {
           <div
             className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
           >
-            <div>
-              <div className="mb-4 flex items-center gap-3">
+            <div><div className="mb-4 flex items-center gap-3">
                 <LogoPP size={48} />
                 <span className="text-xl font-semibold leading-none tracking-tight"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></span>
               </div>
@@ -1742,9 +1763,8 @@ export default function RestaurantePedidoApp() {
           </div>
         )}
 
-        {reautenticarAdmin && (
-          <ReautenticarAdminModal
-            onConfirmar={(senha) => {
+        {Boolean(reautenticarAdmin) && (
+          <ReautenticarAdminModal onConfirmar={(senha) => {
               reautenticarAdmin.resolve(senha);
               setReautenticarAdmin(null);
             }}
@@ -1788,34 +1808,27 @@ export default function RestaurantePedidoApp() {
               setCommandCode={setCommandCode}
               addToCart={addToCart}
               removeFromCart={removeFromCart}
-              addConfiguredToCart={addConfiguredToCart}
-              subtotal={subtotal}
+              addConfiguredToCart={addConfiguredToCart} subtotal={subtotal}
               serviceFee={serviceFee}
               total={total}
               taxaPercentual={taxaPercentualMesa}
               handleSendOrder={handleSendOrder}
               requestBill={requestBill}
-              currentTableOrders={currentTableOrders}
-              currentTableCancelled={currentTableCancelled}
-              cancelarPedidoTablet={cancelarPedidoTablet}
-              currentTableSubtotal={currentTableSubtotal}
-              currentTableTotal={currentTableTotal}
-              message={message}
-              onAbrirScanner={() => setScannerAberto(true)}
-              lojaInfo={lojaInfo}
-              mesas={filtraLoja(mesas).filter((m) => m.active)}
+              currentTableCancelled={currentTableCancelled} currentTableOrders={currentTableOrders}
+              cancelarPedidoTablet={cancelarPedidoTablet} currentTableTotal={currentTableTotal}
+              currentTableSubtotal={currentTableSubtotal} onAbrirScanner={() => setScannerAberto(true)}
+              message={message} lojaInfo={lojaInfo}
+              mesas={filtraLoja(mesas).filter((mesa) => mesa.active)}
               dispositivos={filtraLoja(dispositivos)}
               orders={semIfoodAberto(filtraLoja(orders))}
               fidCaixa={fidCaixa}
             />
-            {scannerAberto && (
-              <QRScannerModal
-                onCancelar={() => setScannerAberto(false)}
-                onSucesso={(codigo) => {
-                  // O state é assíncrono: o código segue direto para o envio.
-                  setCommandCode(codigo);
-                  setScannerAberto(false);
-                  handleSendOrder(codigo);
+            {Boolean(scannerAberto) && (
+              <QRScannerModal onCancelar={() => setScannerAberto(false)}
+                onSucesso={(codigoLido) => {
+                  // O state é assíncrono: o código lido segue direto para o envio.
+                  setScannerAberto(false); setCommandCode(codigoLido);
+                  handleSendOrder(codigoLido);
                 }}
                 prefixoLoja={lojaInfo?.prefixo || "CMD"}
                 lojaNome={lojaInfo?.nome || ""}
@@ -1837,13 +1850,7 @@ export default function RestaurantePedidoApp() {
           </>
         )}
 
-        {activeTab === "kitchen" && podeMontarPainelCozinha({
-          lojas,
-          hydrated: lojaContextoHydrated,
-          superAdmin: isSuperAdmin,
-          permitido: acessoCozinha.podeRenderizarPainel,
-          lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
-        }) && (
+        {activeTab === "kitchen" && podeMontarPainelCozinha(situacaoDoPainelCozinha) && (
           <React.Fragment>
             {estacaoImpressaoAuto}
             <CozinhaKds
@@ -1908,6 +1915,7 @@ export default function RestaurantePedidoApp() {
       )}
     </div>
   );
+  return arvoreDaTela1624;
 }
 
 // Tela do PDV desktop (rota /app/caixa): src/pages/pdv/CashierPdv.jsx
@@ -1917,8 +1925,10 @@ export default function RestaurantePedidoApp() {
 // pagamento a partir dos pedidos (orders). Aditivo, sem novas tabelas.
 function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = [] }) {
   const [preset, setPreset] = useState("30");
-  const [ini, setIni] = useState("");
-  const [fim, setFim] = useState("");
+  const [ini, setIni] =
+    useState("");
+  const [fim, setFim] =
+    useState("");
   const noPeriodo = (iso) => {
     if (preset === "tudo") return true;
     if (!iso) return false;
@@ -1928,7 +1938,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
   };
   const filtrados = orders.filter((o) => noPeriodo(o.createdAtISO));
   const pagos = filtrados.filter((o) => o.paymentStatus === "paid");
-  const abertos = filtrados.filter((o) => o.paymentStatus !== "paid" && o.status !== "cancelled");
+  const abertos = filtrados.filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid");
   const receita = pagos.reduce((s, o) => s + orderTotal(o), 0);
   const emAberto = abertos.reduce((s, o) => s + orderTotal(o), 0);
   const ticket = pagos.length ? receita / pagos.length : 0;
@@ -1936,7 +1946,10 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
   pagos.forEach((o) => { const f = (o.pagamentoForma || "Não informado"); porForma[f] = (porForma[f] || 0) + orderTotal(o); });
   const formas = Object.entries(porForma).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
   const maxForma = Math.max(1, ...formas.map((f) => f.valor));
-  const PALETA_FORMAS = ["#012E46", "#0B5B75", "#23879D", "#2E7D62", "#5A7180", "#F38525"];
+  const PALETA_FORMAS = [
+    "#012E46", "#0B5B75", "#23879D",
+    "#2E7D62", "#5A7180", "#F38525",
+  ];
 
   // ── Programa de Pontos (Fidelidade) — reflete a REGRA ATUAL em tempo real.
   // Ao salvar uma nova regra no painel Fidelidade, `fidRegra` muda e estes
@@ -1964,8 +1977,10 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
     // Pontos positivos num resgate são o estorno dele: o valor sai da conta.
     return s + (r != null ? r : Math.abs(Number(t.pontos) || 0) / pprFin) * (Number(t.pontos) > 0 ? -1 : 1);
   }, 0);
-  return (
-    <main className="space-y-5">
+  const arvoreDaTela1967 = (
+    <main
+      className="space-y-5"
+    >
       <PageHeader icone={<IconPagamento />} titulo="Visão Financeira"
         descricao="Receitas, valores em aberto e formas de pagamento — consolidados dos pedidos do período." />
       <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
@@ -2037,6 +2052,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       </div>
     </main>
   );
+  return arvoreDaTela1967;
 }
 
 // ── Financeiro → Lançamentos (CRUD) — migration 063, front tolerante ──
@@ -2073,14 +2089,15 @@ function LancamentoModal({
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div>
-            <h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{tituloModal}</h3>
+          <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{tituloModal}</h3>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{descricaoContexto}</p>
           </div>
           <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
         </div>
         <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
-          <div className="sm:col-span-2">
+          <div
+            className="sm:col-span-2"
+          >
             <label className={lbl}>Descrição do lançamento *</label>
             <input
               autoFocus
@@ -2092,8 +2109,7 @@ function LancamentoModal({
           </div>
           <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div>
-            <label className={lbl}>Data do lançamento *</label>
+          <div><label className={lbl}>Data do lançamento *</label>
             <input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
           </div>
           <div>
@@ -2101,7 +2117,9 @@ function LancamentoModal({
             <input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
           </div>
           <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
-          <div className="sm:col-span-2">
+          <div
+            className="sm:col-span-2"
+          >
             <label className={lbl}>Categoria</label>
             <input
               value={f.categoria}
@@ -2121,7 +2139,9 @@ function LancamentoModal({
               ))}
             </div>
           </div>
-          <div className="sm:col-span-2">
+          <div
+            className="sm:col-span-2"
+          >
             <label className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
             <input
               value={f.formaPagamento}
@@ -2233,7 +2253,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     { l: "A pagar", v: formatCurrency(aPagar), c: "text-[var(--pp-laranja)]" },
   ];
 
-  return (
+  const arvoreDaTela2236 = (
     <main
       className="space-y-5"
     >
@@ -2361,6 +2381,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       )}
     </main>
   );
+  return arvoreDaTela2236;
 }
 
 // ── Financeiro → Convênio (migration 258) — empresas conveniadas, títulos e fechamento ──
@@ -2422,7 +2443,7 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
   const inp = CAMPO_INPUT_CLS;
   const lbl = CAMPO_LABEL_CLS;
   const secao = "mb-3 text-[12px] font-semibold uppercase tracking-widest text-[#012E46]";
-  const pessoaFisica = f.documentoTipo === "cpf";
+  const pessoaFisica = Boolean(f.documentoTipo === "cpf");
   const qtdDigitosCpf = String(f.cpf || "").replace(/\D/g, "").length;
   const qtdDigitosCnpj = String(f.cnpj || "").replace(/\D/g, "").length;
   const valido = f.razaoSocial.trim().length > 0 && (pessoaFisica ? qtdDigitosCpf === 11 : qtdDigitosCnpj >= 11);
@@ -2455,7 +2476,7 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       },
     }));
   }
-  return (
+  const arvoreDaTela2458 = (
     <>
       {!f.id && (
         <div className="mb-4 flex items-center gap-1.5">
@@ -2479,13 +2500,18 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
 
       <p className={secao}>Dados para a NF-e</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
-        {pessoaFisica ? (
+        {pessoaFisica && (
           <CampoDocumentoFiscal label="CPF" obrigatorio value={f.cpf} onChange={(v) => set("cpf", v)} className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
-        ) : (
+        )}
+        {!pessoaFisica && (
           <div>
             <label className={lbl}>CNPJ *</label>
-            <div className="flex gap-2">
-              <div className="flex-1">
+            <div
+              className="flex gap-2"
+            >
+              <div
+                className="flex-1"
+              >
                 <CampoDocumentoFiscal
                   value={f.cnpj}
                   onChange={(v) => set("cnpj", v)}
@@ -2570,8 +2596,7 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
         <CampoMoeda rotulo="Limite padrão por cliente" value={f.limiteClientePadrao} onChange={(v) => set("limiteClientePadrao", v)} placeholder="Sem limite" />
       </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label className={lbl}>Cobrança</label>
+        <div><label className={lbl}>Cobrança</label>
           <select value={f.formaCobranca} onChange={(e) => set("formaCobranca", e.target.value)} className={CAMPO_SELECT_CLS}>
             {FORMAS_COBRANCA_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
@@ -2610,6 +2635,7 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       </div>
     </>
   );
+  return arvoreDaTela2458;
 }
 
 // ── Painel "Vincular cliente" (aba Clientes vinculados) — mesmo papel do
@@ -2635,15 +2661,17 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
   const lbl = CAMPO_LABEL_CLS;
   const telefoneMascarado = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d[2] === "9" ? "9" : ""}•••••-${d.slice(-4)}` : t; };
 
-  async function buscarTelefone() {
+  const buscarTelefone = async () => {
+    const encerrarBusca = () => setBuscando(false);
     setErro(""); setBuscando(true);
     try {
       const cli = await buscarClientePorTelefone(empresa.lojaId, f.telefone);
-      setClienteEncontrado(cli || null);
+      setClienteEncontrado(cli ? cli : null);
       if (cli) set("nome", cli.nome || "");
-    } catch (e) { setErro(e?.message || "Não foi possível buscar."); }
-    setBuscando(false);
-  }
+    } catch (e) { setErro(e?.message || "Não foi possível buscar."); } finally {
+      encerrarBusca();
+    }
+  };
   async function salvar() {
     setErro(""); setSalvando(true);
     try {
@@ -2668,7 +2696,9 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
         {clienteEditando ? (
           <p className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
         ) : (
-          <div className="flex gap-2">
+          <div
+            className="flex gap-2"
+          >
             <input value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
             <button type="button" onClick={buscarTelefone} disabled={buscando || !f.telefone.trim()} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
               {buscando ? "Buscando…" : "Buscar"}
@@ -2740,7 +2770,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [bloqueada, setBloqueada] = useState(false); // empresa com boleto vencido sem pagamento (259)
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
-  const [modalBaixa, setModalBaixa] = useState(null); // fechamento em baixa (pede a data — migration 267)
+  const [modalBaixa, setModalBaixa] =
+    useState(null); // fechamento em baixa (pede a data — migration 267)
   const [boletoAtivo, setBoletoAtivo] = useState(false); // provedor de boleto (Cora) configurado neste ambiente
   const [fechamentosSelecionados, setFechamentosSelecionados] = useState(new Set()); // mesclar em 1 NF-e (263)
   const [mesclando, setMesclando] = useState(false);
@@ -3370,7 +3401,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setMesclando(false);
   }
 
-  return (
+  const arvoreDaTela3373 = (
     <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-4">
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
@@ -3390,7 +3421,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {aba === "empresas" && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div
+            className="flex items-center justify-between gap-2"
+          >
             <h3 className="text-sm font-semibold text-[var(--pp-text)]">Empresas conveniadas · {empresas.length}</h3>
             <PrimeButton onClick={() => { setNovaEmpresa({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); setEmpresaSelecionada(null); }} className="!px-3 !py-2 text-[12px]">
               <span className="text-lg leading-none">+</span> Nova empresa
@@ -3407,7 +3440,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 .map((e) => {
                   const resumo = calcResumoConvenio(e);
                   const bloqueadaNaLista = empresaBloqueadaClient(e);
-                  return (
+                  const arvoreDaTela3410 = (
                     <button key={e.id} type="button" onClick={() => { setNovaEmpresa(null); setEmpresaSelecionada(e); }}
                       className="block w-full rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 text-left transition hover:border-[#012E46]/30">
                       <div className="flex items-start justify-between gap-2">
@@ -3425,6 +3458,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                       </span>
                     </button>
                   );
+                  return arvoreDaTela3410;
                 })}
             </div>
           )}
@@ -3864,7 +3898,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
                 {gruposSelecionados.size} {verPorTitulos === "cliente" ? "cliente(s)" : "empresa(s)"} selecionado(s) · {formatCurrency(totalSelecionadoTitulos)}
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+              >
                 <button type="button" onClick={imprimirRelatorioPeriodo} disabled={gruposTitulosAbertos.length === 0}
                   className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
                   Imprimir relatório do período
@@ -3897,7 +3933,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
                 const titulosDoFechamento = titulosEscopo.filter((t) => t.fechamentoConvenioId === f.id);
                 const aberto = fechamentosAbertos.has(f.id);
-                return (
+                return ( // cartão do fechamento
                 <div key={f.id} className={`overflow-hidden rounded-2xl border bg-white ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
                   <div className="p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -3948,9 +3984,14 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                       {titulosDoFechamento.length === 0 ? (
                         <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma venda encontrada (fora do filtro de período/empresa atual).</p>
                       ) : (
-                        <div className="space-y-1.5">
+                        <div
+                          className="space-y-1.5"
+                        >
                           {[...titulosDoFechamento].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
-                            <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+                            <div
+                            key={t.id}
+                            className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm"
+                          >
                               <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
                               <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
                               <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
@@ -4012,6 +4053,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       )}
     </main>
   );
+  return arvoreDaTela3373;
 }
 
 // ── Controle de Comandas (visão gerencial · SOMENTE LEITURA) ──
@@ -4078,12 +4120,13 @@ function temposEtapaComanda(g) {
   const pronISO = g.pedidos.map((o) => o.prontoEmISO).filter(Boolean).sort()[0] || null;
   const prepMs = ms(prepISO), pronMs = ms(pronISO), fimMs = ms(g.ultima);
   const delta = (a, b) => (a != null && b != null && b >= a ? Math.round((b - a) / 60000) : null);
-  return {
+  const marcos = {
     prepISO, pronISO,
     recebidoPreparo: delta(iniMs, prepMs),
     preparoPronto: delta(prepMs, pronMs),
     prontoFim: delta(pronMs, fimMs),
   };
+  return marcos;
 }
 // Documento imprimível (A4) da comanda — visão gerencial, com a marca Pedido
 // Prime na paleta oficial. Abre a caixa de impressão (o usuário salva em PDF).
@@ -4111,9 +4154,9 @@ async function abrirPDFComanda(g, opts = {}) {
     const q = it.quantity || 0, v = (it.price || 0) * q;
     if (!porItem[it.name]) porItem[it.name] = { nome: it.name, qtd: 0, valor: 0 };
     porItem[it.name].qtd += q; porItem[it.name].valor += v;
-    const cat = catDe[it.name] || "Outros";
-    if (!porCat[cat]) porCat[cat] = { nome: cat, qtd: 0, valor: 0 };
-    porCat[cat].qtd += q; porCat[cat].valor += v;
+    const categoria = catDe[it.name] || "Outros";
+    if (!porCat[categoria]) porCat[categoria] = { nome: categoria, qtd: 0, valor: 0 };
+    porCat[categoria].qtd += q; porCat[categoria].valor += v;
   }));
   const topItens = Object.values(porItem).sort((a, b) => b.qtd - a.qtd || b.valor - a.valor).slice(0, 6);
   const cats = Object.values(porCat).sort((a, b) => b.valor - a.valor).slice(0, 6);
@@ -4134,7 +4177,7 @@ async function abrirPDFComanda(g, opts = {}) {
     const base = origin || (typeof window !== "undefined" ? window.location.origin : "");
     if (g.comanda && pref && base) {
       const url = `${base}/cardapio?e=${encodeURIComponent(pref)}&c=${encodeURIComponent(g.comanda)}&consulta=1`;
-      const QRCode = (await import("qrcode")).default;
+      const { default: QRCode } = await import("qrcode");
       const qrData = await QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: PETROLEO, light: "#ffffff" }, errorCorrectionLevel: "H" });
       qrHTML = `<div class="qr"><img src="${qrData}" alt="QR de consulta da comanda ${esc(g.comanda)}"/><span>Consultar comanda</span></div>`;
     }
@@ -4145,7 +4188,7 @@ async function abrirPDFComanda(g, opts = {}) {
       <div class="ph"><b>${esc(rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
       ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
     </div>`).join("");
-  j.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
+  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -4202,8 +4245,10 @@ async function abrirPDFComanda(g, opts = {}) {
     <h3>Pedidos e itens</h3>${pedidos}
     <div class="foot">Gerado por Pedido Prime em ${new Date().toLocaleString("pt-BR")}</div>
     <script>window.onload=function(){window.print();}</script>
-  </body></html>`);
-  j.document.close();
+  </body></html>`;
+  const documentoDaJanela = j.document;
+  documentoDaJanela.write(htmlDaComanda);
+  documentoDaJanela.close();
 }
 function situacaoComanda(pedidos) {
   if (!pedidos.length) return "aberta";
@@ -4226,7 +4271,8 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   }, [products]);
   const origemPublica = (typeof window !== "undefined") ? window.location.origin : "";
   const pdfOpts = { catDe, prefixoLoja: lojaPrefixo, origin: origemPublica };
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] =
+    useState("");
   const [filtro, setFiltro] = useState("em_andamento");
   const [periodo, setPeriodo] = useState("hoje");
   const [periodoIni, setPeriodoIni] = useState(""); // data inicial (modo "período")
@@ -4384,8 +4430,10 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
   const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
 
-  return (
-    <main className="space-y-5">
+  const arvoreDaTela4387 = (
+    <main
+      className="space-y-5"
+    >
       {/* Cabeçalho */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
@@ -4417,7 +4465,9 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       </div>
 
       {/* Chips de status */}
-      <div className="flex flex-wrap gap-2">
+      <div
+        className="flex flex-wrap gap-2"
+      >
         {CHIPS.map((c) => (
           <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
@@ -4440,7 +4490,9 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
             { rot: "Ordenação", val: ordenacao, set: setOrdenacao, ops: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
           ].map((s) => (
             <label key={s.rot} className={selBox}>
-              <div className="min-w-0 flex-1">
+              <div
+                className="min-w-0 flex-1"
+              >
                 <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
                 <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
                   {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -4555,7 +4607,9 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
           {/* Rodapé / paginação */}
           <div className="flex flex-col gap-3 border-t border-[var(--pp-border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-[var(--pp-text-muted)]">Mostrando {totalItens === 0 ? 0 : inicio + 1}–{Math.min(inicio + porPagina, totalItens)} de {totalItens} {totalItens === 1 ? "pedido" : "pedidos"}</p>
-            <div className="flex items-center gap-2">
+            <div
+              className="flex items-center gap-2"
+            >
               <span className="text-sm text-[var(--pp-text-muted)]">Itens por página</span>
               <select value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
                 {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
@@ -4606,12 +4660,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         ];
         const passos = [["Abertura", g.iso], ["Início do preparo", t.prepISO], ["Pronto", t.pronISO], ["Última movimentação", g.ultima]].filter(([, v]) => v);
         const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
-        return (
+        const arvoreDaTela4609 = (
           <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[rgba(15,23,42,0.5)] p-4 backdrop-blur-sm" onClick={() => setDetalhe(null)}>
             <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
               <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] p-5">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                  >
                     <span className="font-mono text-sm font-semibold text-dash-navy">{g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)}</span>
                     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${sit.cls}`}>{sit.label}</span>
                   </div>
@@ -4629,9 +4685,10 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   ))}
                 </div>
                 {etapas.length > 0 && (
-                  <div>
-                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
-                    <div className="flex flex-wrap gap-2">
+                  <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
+                    <div
+                      className="flex flex-wrap gap-2"
+                    >
                       {etapas.map(([l, v]) => (
                         <div key={l} className={LINHA_ETAPA_PETROLEO}>
                           <span className="text-xs font-semibold text-dash-navy">{l}</span>
@@ -4643,7 +4700,9 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                 )}
                 <div>
                   <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Linha do tempo</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div
+                    className="flex flex-wrap gap-2"
+                  >
                     {passos.map(([l, v]) => (
                       <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
                         <span className={PONTO_LARANJA_8} />
@@ -4654,16 +4713,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                  <div>
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
+                  <div><p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
                     <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
                       {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
                     </p>
                   </div>
                   <span className="page-title text-xl font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa ?? g.total)}</span>
                 </div>
-                <div>
-                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
+                <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
                   <div className="space-y-3">
                     {g.pedidos.map((o, idx) => (
                       <div key={o.id || idx} className="rounded-xl border border-[var(--pp-border)] p-3">
@@ -4692,11 +4749,13 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
             </div>
           </div>
         );
+        return arvoreDaTela4609;
       })()}
 
       {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white shadow-lg">Código copiado</div>}
     </main>
   );
+  return arvoreDaTela4387;
 }
 
 function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, removerMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
@@ -4712,10 +4771,11 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const planoCtx = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
   // Menu por contexto: grupos, ícones e o que cada perfil enxerga ficam em app/menuDoAdmin.jsx.
   const menu = montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser });
-  // "kitchen" é aba operacional (/admin/cozinha), não seção interna do AdminView.
-  const itensValidos = menu.flatMap((g) => g.itens).map((i) => i.id).filter((id) => id !== ADMIN_COZINHA_NAV.id);
+  // A Cozinha ("kitchen") é uma aba operacional (/admin/cozinha) e não faz parte das seções do AdminView.
+  const todosOsItens = menu.flatMap((grupo) => grupo.itens);
+  const itensValidos = todosOsItens.map((item) => item.id).filter((idDoItem) => idDoItem !== ADMIN_COZINHA_NAV.id);
   const ativo = itensValidos.includes(adminSection) ? adminSection : "dashboard";
-  // Drawer de navegação mobile (substitui o menu fixo em telas pequenas)
+  // Gaveta de navegação do celular: no lugar do menu fixo das telas pequenas
   const { menuMobileAberto, setMenuMobileAberto, botaoMenuRef, prefMenu } = useMenuDoAdmin(adminSection);
   // Toda tela do admin começa do topo: o conteúdo (pp-admin-content) é um único
   // container rolável reaproveitado entre as seções (só remonta ao trocar a
@@ -4735,18 +4795,15 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const [cmdOpen, setCmdOpen] = useState(false);
   const [pedidoRapido, setPedidoRapido] = useState(null);
   const navegarAdmin = (id) => (ehAtalhoTelaExterna(id) ? onAbrirTelaExterna(id) : setAdminSection(id));
-  const cmdSections = montarSecoesBuscaAdmin(menu, {
-    user: currentUser,
-    planoCtx,
-  });
+  const cmdSections = montarSecoesBuscaAdmin(menu, { planoCtx, user: currentUser });
   useAtalhoDaPaleta(() => setCmdOpen((aberta) => !aberta));
-  // Super admin precisa escolher "Empresa em foco" para gerenciar cadastros de uma empresa
-  const precisaEmpresa = !lojaInfo;
-  // Indicadores gerenciais nunca aceitam o escopo global nem registros sem
-  // loja_id: cada número precisa pertencer inequivocamente à loja em foco.
-  const dashboardOrders = filtrarPorLojaEstrita(orders, lojaInfo?.id);
-  const dashboardProducts = filtrarPorLojaEstrita(products, lojaInfo?.id);
-  const dashboardClientes = filtrarPorLojaEstrita(clientes, lojaInfo?.id);
+  // Para mexer nos cadastros de uma empresa o super admin precisa antes escolher a "Empresa em foco"
+  const precisaEmpresa = Boolean(lojaInfo) === false;
+  // Os indicadores gerenciais não aceitam escopo global nem registros sem loja_id:
+  // cada número tem de pertencer, sem dúvida, à loja em foco.
+  const idDaLojaEmFoco = lojaInfo?.id;
+  const [dashboardOrders, dashboardProducts, dashboardClientes] = [orders, products, clientes]
+    .map((lista) => filtrarPorLojaEstrita(lista, idDaLojaEmFoco));
   const abrirProdutos = () => setAdminSection("products");
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
   const avisoEmpresa = <AvisoSelecioneEmpresa isSuperAdmin={isSuperAdmin} lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />;
@@ -4754,7 +4811,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
   const atalhosRelatorios = { subitensRelatorios: RELATORIOS_SUBMENU_ITENS, relatorioSub, onRelatorioSubChange, vendePorPeso };
   const empresaFoco = { isSuperAdmin, lojas, lojaContexto, setLojaContexto, lojaInfo };
   const abrirBuscaRapida = () => setCmdOpen(true);
-  return (
+  const arvoreDaTela4757 = (
     <div data-theme="light" className="pp-admin-module fixed inset-0 z-50 flex bg-white overflow-hidden">
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} sections={cmdSections} pedidos={dashboardOrders} onAbrirPedido={(o) => { setCmdOpen(false); setPedidoRapido(o); }}
@@ -4782,7 +4839,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         aoBuscar={abrirBuscaRapida}
       />
 
-      {/* ── Conteúdo ─────────────────────────────────────────── */}
+      {/* ── Área de conteúdo ───────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <CabecalhoMobileAdmin
           gatilhoRef={botaoMenuRef}
@@ -4801,7 +4858,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           <React.Suspense fallback={null}><IfoodAlerta key={lojaInfo.id} supabase={supabase} lojaId={lojaInfo.id} onAbrir={() => setAdminSection("ifood")} /></React.Suspense>
         )}
         <div ref={conteudoAdminRef} key={`ctx-${lojaContexto ?? "geral"}`} className="tema-claro-area pp-admin-content flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 sm:p-5 lg:p-6">
-          {forcarBloqueioCozinha ? (
+          {forcarBloqueioCozinha ? ( // módulo Cozinha bloqueado pelo plano
             <ModuloBloqueado slug={ADMIN_COZINHA_NAV.id} liberacoes={liberacoes} />
           ) : ativo !== "documentacao-melhorias" && !canAccessModule(ativo, planoCtx) ? (
             <ModuloBloqueado slug={ativo} liberacoes={liberacoes} />
@@ -4811,7 +4868,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               onAbrir={(id) => { setAbaAtalhos(id === ABA_ATALHOS.id); setAdminSection(id === ABA_ATALHOS.id ? "config" : id); }}
               bloqueada={(id) => !canAccessModule(id === ABA_ATALHOS.id ? "config" : id, planoCtx)} />
           )}
-          {ativo === "dashboard"  && (precisaEmpresa ? avisoEmpresa : (
+          {(ativo === "dashboard") && (precisaEmpresa ? avisoEmpresa : (
             <DashboardGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
               lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
               irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
@@ -4819,8 +4876,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "copiloto"   && (precisaEmpresa ? avisoEmpresa : (
             <CopilotoIA
               key={lojaInfo?.id}
-              orders={dashboardOrders}
-              products={dashboardProducts}
+              orders={dashboardOrders} products={dashboardProducts}
               pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)}
               lojaNome={lojaInfo?.nome || ""}
               irPara={setAdminSection}
@@ -4864,10 +4920,11 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} />
             </main>
           ))}
-          {ativo === "cancelamento-nfce" && (precisaEmpresa ? avisoEmpresa : (
+          {(ativo === "cancelamento-nfce") && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NFC-e" descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
-              <CancelamentoNfce supabase={supabase} lojaInfo={lojaInfo} />
+              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NFC-e"
+                descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
+              <CancelamentoNfce lojaInfo={lojaInfo} supabase={supabase} />
             </main>
           ))}
           {ativo === "cancelamento-nfe" && (precisaEmpresa ? avisoEmpresa : (
@@ -4876,10 +4933,10 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               <CancelamentoNfe supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
-          {ativo === "xmls-fiscais" && (precisaEmpresa ? avisoEmpresa : (
+          {(ativo === "xmls-fiscais") && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
               <PageHeader icone={<Download className="h-4 w-4" />} titulo="XMLs fiscais" descricao={`Pesquise os XMLs das notas autorizadas e canceladas da ${lojaInfo?.nome || "sua loja"} por período, chave de acesso ou qualquer campo, e exporte em ZIP.`} />
-              <XmlsFiscais supabase={supabase} lojaInfo={lojaInfo} />
+              <XmlsFiscais lojaInfo={lojaInfo} supabase={supabase} />
             </main>
           ))}
           {ativo === "dados-fiscais-empresa" && (precisaEmpresa ? avisoEmpresa : (
@@ -4931,7 +4988,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           ))}
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
-          {ativo === "acessosop"   && <AcessosOperacionaisAdmin users={filtraLoja(users)} definirAcessos={definirAcessos} />}
+          {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
           {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-captacao" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <CaptacaoFriaAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
@@ -4948,7 +5005,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
             }}
           />}
           {ativo === "controle-acessos" && <ControleAcessosSecao isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} lojas={lojas} lojaContexto={lojaContexto} onLojaContextoChange={setLojaContexto} />}
-          {ativo === "audiencia-landing" && isSuperAdmin && <LandingAnalyticsAdmin />}
+          {isSuperAdmin && ativo === "audiencia-landing" && <LandingAnalyticsAdmin />}
           {ativo === "financeiro" && (precisaEmpresa ? avisoEmpresa : <FinanceiroVisaoAdmin orders={filtraLoja(orders)} fidRegra={fidRegra} fidTransacoes={fidTransacoes} />)}
           {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} />)}
           {ativo === "contas-receber" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="receber" />)}
@@ -4974,7 +5031,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
               editarCategoriaCampos={editarCategoriaCampos}
             />
           ))}
-          {ativo === "mesas"      && (precisaEmpresa ? avisoEmpresa : <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} />)}
+          {ativo === "mesas" && (!precisaEmpresa ? <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} /> : avisoEmpresa)}
           {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <ComandasGestaoAdmin orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} />)}
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
           {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
@@ -4982,7 +5039,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} />}
           {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
           {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
-          {ativo === "cupons"     && (precisaEmpresa ? avisoEmpresa : <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} />)}
+          {ativo === "cupons" && (!precisaEmpresa ? <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} /> : avisoEmpresa)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
           {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
           {ativo === "licencas"   && <LicencasAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
@@ -5004,9 +5061,9 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           )}
           {ativo === "integracoes" && isSuperAdmin && <IntegracoesAdmin />}
           {ativo === "monitoramento-banco" && (
-            isSuperAdmin
+            isSuperAdmin // só o super admin enxerga o monitoramento
               ? <MonitoramentoBancoAdmin />
-              : (
+              : ( // demais perfis: acesso negado
                 <main className={AVISO_EMPRESA_CAIXA}>
                   <h3 className="text-lg font-semibold text-[#012E46]">Acesso negado</h3>
                   <p className={TEXTO_AVISO_CINZA}>
@@ -5035,15 +5092,16 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
       </div>
     </div>
   );
+  return arvoreDaTela4757;
 }
 
 // ── Relatórios por cupom: ver src/app/relatorios/ ────
 
-// ════════════════════════════════════════════════════════════
-//  Admin — Formas de pagamento
-// ════════════════════════════════════════════════════════════
-//  Admin — Minha empresa (usuário comum: somente a própria empresa)
-// ════════════════════════════════════════════════════════════
+// ────────────────────────────────────────────────────────────
+// Admin: formas de pagamento
+// ────────────────────────────────────────────────────────────
+// Admin: minha empresa (usuário comum vê só a própria)
+// ────────────────────────────────────────────────────────────
 // ════════════════════════════════════════════════════════════
 //  Controle de versões / dispositivos (painel admin)
 // ════════════════════════════════════════════════════════════
@@ -5252,13 +5310,17 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   ];
   const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
 
-  return (
-    <main className="space-y-5">
+  const arvoreDaTela5255 = (
+    <main
+      className="space-y-5"
+    >
       {/* Cabeçalho */}
-      <PageHeader icone={<FidIco.presente />} titulo="Programa de Fidelidade"
-        descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
+      <PageHeader icone={<FidIco.presente />}
+        titulo="Programa de Fidelidade" descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
         indicadores={[{ valor: fidelidadeLigada ? "Ativo" : "Inativo", rotulo: "status", tom: fidelidadeLigada ? "ok" : "alerta" }]}
-        acao={<div className="relative">
+        acao={<div
+          className="relative"
+        >
           <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
           {configAberto && (
             <>
@@ -5276,7 +5338,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               </div>
             </>
           )}
-        </div>} />
+        </div>}
+      />
 
       <AlternarVisao rotulo="Visão do programa" valor={visao} onMudar={setVisao} opcoes={[["programa", "Programa"], ["pontos", "Usados e vencidos"]]} />
       {visao === "pontos" && (
@@ -5311,7 +5374,9 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               {/* Ganho */}
               <div>
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Ganho — valor em R$ para ganhar 1 ponto:</span>
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2"
+                >
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
                   <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
@@ -5321,7 +5386,9 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               {/* Resgate */}
               <div>
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resgate — pontos que valem R$ 1,00:</span>
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2"
+                >
                   <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
                 </div>
@@ -5330,7 +5397,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             </div>
             {/* Descrição viva de como o programa funciona com a configuração atual */}
             <p className="mt-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm leading-6 text-[var(--pp-text-body)]">
-              {regraLiveAtiva ? <><b className="text-dash-navy">Como funciona hoje:</b> o cliente ganha <b className="text-dash-navy">1 ponto</b> a cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras e pode usar <b className="text-dash-navy">{fmtInt(pprLive)} pontos</b> para abater <b className="text-dash-navy">R$ 1,00</b> no pagamento da conta. Exemplo: uma compra de <b className="text-dash-navy">R$ 100,00</b> gera <b className="text-dash-navy">{fmtInt(ptsEmCem)} pontos</b> (≈ <b className="text-dash-navy">{formatCurrency(creditoCem)}</b> em créditos para resgate).</> : <><b className="text-dash-navy">Programa sem pontuação:</b> ao salvar ganho e resgate com valor zero, novos pontos não serão acumulados ou trocados. Os saldos já existentes permanecerão armazenados internamente e não serão exibidos aos clientes.</>}
+              {regraLiveAtiva
+                ? <><b className="text-dash-navy">Como funciona hoje:</b> o cliente ganha <b className="text-dash-navy">1 ponto</b> a cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras e pode usar <b className="text-dash-navy">{fmtInt(pprLive)} pontos</b> para abater <b className="text-dash-navy">R$ 1,00</b> no pagamento da conta. Exemplo: uma compra de <b className="text-dash-navy">R$ 100,00</b> gera <b className="text-dash-navy">{fmtInt(ptsEmCem)} pontos</b> (≈ <b className="text-dash-navy">{formatCurrency(creditoCem)}</b> em créditos para resgate).</> : <><b className="text-dash-navy">Programa sem pontuação:</b> ao salvar ganho e resgate com valor zero, novos pontos não serão acumulados ou trocados. Os saldos já existentes permanecerão armazenados internamente e não serão exibidos aos clientes.</>}
             </p>
             {regra?.temValidade && (
               <div className="mt-4">
@@ -5348,7 +5416,9 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
           {/* Recompensas Disponíveis */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div
+              className="flex items-center justify-between gap-2"
+            >
               <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
               <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
             </div>
@@ -5397,7 +5467,9 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
           {/* Clientes com Mais Pontos */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div
+              className="flex items-center justify-between gap-2"
+            >
               <h3 className="text-base font-semibold text-dash-navy">Clientes com Mais Pontos</h3>
               {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
             </div>
@@ -5515,6 +5587,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       )}
     </main>
   );
+  return arvoreDaTela5255;
 }
 
 // Modal de cadastro/edição de recompensa (tema claro)
@@ -5590,7 +5663,8 @@ function fmtHoraChamado(iso) {
 
 // ── Painel gerencial de Chamados de Mesa (dados reais · migration 044) ──
 function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async () => {}, usuarios = [] }) {
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] =
+    useState("");
   const [fTipo, setFTipo] = useState("todos");
   const [fEstado, setFEstado] = useState("abertos");     // abertos | pendente | em_atendimento | atendido
   const [fPrio, setFPrio] = useState("todas");
@@ -5710,8 +5784,10 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const CHIP_ESTADOS = [["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
   const CHIP_TIPOS = [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])];
 
-  return (
-    <main className="space-y-5">
+  const arvoreDaTela5713 = (
+    <main
+      className="space-y-5"
+    >
       {/* Cabeçalho */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
@@ -5778,7 +5854,9 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
             { rot: "Ordenar por", val: ordenacao, set: setOrdenacao, ops: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
           ].map((s) => (
             <label key={s.rot} className={selBox}>
-              <div className="min-w-0 flex-1">
+              <div
+                className="min-w-0 flex-1"
+              >
                 <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
                 <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
                   {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -5867,7 +5945,9 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           {/* Chamados por tipo (rosca) */}
           <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Chamados por tipo</p>
-            <div className="flex items-center gap-4">
+            <div
+              className="flex items-center gap-4"
+            >
               <div className="relative h-[130px] w-[130px] shrink-0">
                 <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
                   <circle cx="70" cy="70" r="54" fill="none" stroke="#EAE0D6" strokeWidth="18" />
@@ -5912,10 +5992,14 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           </div>
 
           {/* SLA + Tendência */}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div
+            className="grid gap-3 sm:grid-cols-2"
+          >
             <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">SLA de atendimento</p>
-              <div className="flex items-center gap-3">
+              <div
+                className="flex items-center gap-3"
+              >
                 <div className="relative h-[76px] w-[76px] shrink-0">
                   <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
                     <circle cx="40" cy="40" r="32" fill="none" stroke="#EAE0D6" strokeWidth="10" />
@@ -5993,12 +6077,14 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       )}
     </main>
   );
+  return arvoreDaTela5713;
 }
 
 
 // Editor de adicionais (extras) do produto: lista de { nome, preco }
 function AdicionaisEditor({ value = [], onChange }) {
-  const [nome, setNome] = useState("");
+  const [nome, setNome] =
+    useState("");
   const [preco, setPreco] = useState("");
   const inp = PP_INP;
   function add() {
@@ -6062,7 +6148,7 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
     setParaExcluir(null);
   }
 
-  return (
+  const arvoreDaTela6065 = (
     <main className="space-y-4">
       <PageHeader
         icone={<IconProdutos />}
@@ -6093,13 +6179,13 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
           tema="claro"
           titulo="Excluir produto?"
           mensagem={`Tem certeza que deseja excluir "${paraExcluir.name}"? Esta ação não pode ser desfeita. Dica: você pode apenas inativar o produto.`}
-          confirmar="Sim, excluir"
-          onConfirmar={excluirConfirmado}
+          confirmar="Sim, excluir" onConfirmar={excluirConfirmado}
           onCancelar={() => setParaExcluir(null)}
         />
       )}
     </main>
   );
+  return arvoreDaTela6065;
 }
 
 // ── Seletor de imagem (arquivo local + URL) ────────────────────
@@ -6145,7 +6231,9 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
         <div className="flex-1 space-y-2">
           {/* Arquivo local */}
           <input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" className="hidden" onChange={handleFile} />
-          <div className="flex gap-2">
+          <div
+            className="flex gap-2"
+          >
             <button type="button" onClick={() => fileRef.current?.click()}
               className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.05)]">
               ⬆ {exibir ? "Trocar foto" : "Escolher foto"}
@@ -6156,7 +6244,9 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
             )}
           </div>
           {/* OU URL */}
-          <div className="relative">
+          <div
+            className="relative"
+          >
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]">🔗</span>
             <input
               value={previa ? "" : (urlAtual || "")}
@@ -6430,7 +6520,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {/* Card do produto (topo de todas as abas; no celular some para sobrar espaço) */}
           <div className={`hidden ${CARTAO_PRODUTO_TOPO} sm:flex`}>
             <div className={MOLDURA_FOTO_64}><img src={f.imageUrl || fallbackImage} alt="prévia" className="h-full w-full object-cover" /></div>
-            <div className="min-w-0 flex-1">
+            <div
+              className="min-w-0 flex-1"
+            >
               <p className="truncate text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
               <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
               {f.description && <p className="mt-0.5 truncate text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
@@ -6522,7 +6614,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               {f.isFeatured && (<div className="mt-3"><p className={PP_LBL}>Etiqueta do destaque</p><div className="flex flex-wrap gap-2">{["Mais vendido", "Sugestão do chef", "Novo", "Especial da casa", "Promoção", "Destaque"].map((lab) => <FilterChip key={lab} size="sm" selected={f.featuredLabel === lab} label={lab} onClick={() => set("featuredLabel", lab)} />)}</div></div>)}
             </>)}
             {mais("Cozinha e atendimento", "Setor, impressora, prioridade e regras. Vazio segue a categoria.", <>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div
+                className="grid gap-3 sm:grid-cols-3"
+              >
                 <div><label className={PP_LBL}>Setor de preparo</label><select value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
                 <div><label className={PP_LBL}>Impressora</label><select value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
                 <div><label className={PP_LBL}>Prioridade de produção</label><select value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
@@ -6544,7 +6638,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {/* ══ ABA OPÇÕES (personalização inteligente) ══ */}
           {aba === "opcoes" && (<>
             {mais(`Tipo de produto: ${TIPOS_PRODUTO.find((t) => t.id === tipoProduto)?.nome || "Outro"}`, "Detectado pela categoria. Muda só as sugestões abaixo.", <>
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+              >
                 {TIPOS_PRODUTO.map((t) => (
                   <button key={t.id} type="button" aria-pressed={tipoProduto === t.id} onClick={() => setTipoOverride(t.id)}
                     className={`min-h-11 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${tipoProduto === t.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46]"}`}>{t.nome}</button>
@@ -6554,7 +6650,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </>)}
 
             {sugestoes.length > 0 && secao("✨", "Sugestões para este tipo", "Um clique cria o grupo de opções já configurado — você pode editar depois.",
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+              >
                 {sugestoes.map((p) => (
                   <button key={p.nome} type="button" onClick={() => addGrupo(p)}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.12)]">
@@ -6659,7 +6757,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   </>)}
             </>)}
             {fiscalVinc && secao("🔗", "Vínculos fiscais", "Selecione os cadastros reutilizáveis do módulo Fiscal. Alterar a regra no cadastro reflete em todos os produtos vinculados.", <>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div
+                className="grid gap-3 sm:grid-cols-2"
+              >
                 {[
                   ["cfopId", "CFOP", fiscalVinc.cfop, (x) => `${x.codigo}${x.descricao ? ` — ${x.descricao}` : ""}`],
                   ["cestId", "CEST", fiscalVinc.cest, (x) => `${x.codigo}${x.descricao ? ` — ${x.descricao}` : ""}`],
@@ -6716,13 +6816,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               </details>
             </>)}
             {secao("🖨️", "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div
+                className="grid gap-3 sm:grid-cols-2"
+              >
                 <div><label className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
                 <div><label className={PP_LBL}>Informação complementar</label><input value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
               </div>
             </>)}
             {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div
+                className="grid gap-3 sm:grid-cols-2"
+              >
                 <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
@@ -6737,7 +6841,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         <div className={`shrink-0 space-y-1.5 border-t border-[var(--pp-border)] px-3 sm:px-6 ${baixa ? "py-1.5" : "py-2.5 sm:py-3"}`} style={{ paddingBottom: `max(${baixa ? 6 : 10}px, env(safe-area-inset-bottom))` }}>
           {!valido && !baixa && <button type="button" onClick={() => setAba("geral")} className="block min-h-8 text-left text-xs font-semibold text-[#8A5200] underline-offset-2 hover:underline" data-testid="produto-faltam">Falta preencher: {faltam.join(", ")}.</button>}
           {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]">❌ {erroUpload}</p>}
-          <div className="flex gap-2">
+          <div
+            className="flex gap-2"
+          >
             <button type="button" onClick={tentarFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:px-5">Cancelar</button>
             <PrimeButton onClick={handleSalvar} disabled={!valido || uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "⏳ Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "💾 Salvar alterações" : "＋ Cadastrar produto")}</PrimeButton>
           </div>
@@ -6747,7 +6853,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
             <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl" data-testid="produto-descartar">
               <p className="text-center text-[15px] font-semibold text-[var(--pp-text)]">Há alterações sem salvar. Sair mesmo assim?</p>
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+              >
                 <button type="button" autoFocus onClick={() => setConfirmarSaida(false)} className="min-h-11 flex-1 basis-32 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#012E46]">Continuar editando</button>
                 <button type="button" onClick={onFechar} className="min-h-11 flex-1 basis-32 rounded-xl bg-[#C81E4A] px-3 text-[13px] font-semibold text-white">Descartar</button>
               </div>
@@ -6759,6 +6867,6 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   );
 }
 
-// ════════════════════════════════════════════════════════════
+// ────────────────────────────────────────────────────────────
 //  Admin › Cargos e Perfis: cadastro compartilhado por várias telas
-// ════════════════════════════════════════════════════════════
+// ────────────────────────────────────────────────────────────

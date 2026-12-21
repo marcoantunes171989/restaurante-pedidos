@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
+import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
 import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
@@ -32,10 +32,10 @@ function coresDoPrazo({ urgente, extemporaneo }) {
 }
 
 function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extemporaneo, ocupado, aberto, onAbrir, onConfirmar, onFechar, resultado }) {
-  const [texto, setTexto] = useState("");
-  const [saiu, setSaiu] = useState(false);
-  const [ciente, setCiente] = useState(false);
-  const [confirmando, setConfirmando] = useState(false);
+  const [texto, setTexto] = useState(() => "");
+  const [saiu, setSaiu] = useState(() => false);
+  const [ciente, setCiente] = useState(() => false);
+  const [confirmando, setConfirmando] = useState(() => false);
 
   const tamanho = texto.trim().length;
   const erroDoTexto = tamanho < JUSTIFICATIVA_MINIMA ? `A justificativa precisa de ${JUSTIFICATIVA_MINIMA} letras ou mais (faltam ${JUSTIFICATIVA_MINIMA - tamanho}).` : "";
@@ -45,9 +45,17 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
   const cores = coresDoPrazo({ urgente, extemporaneo });
 
   return (
-    <li className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="linha-cancelamento" data-nota={nota.id}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
+    <li
+      className="rounded-xl border border-[var(--pp-border)] bg-white p-3"
+      data-testid="linha-cancelamento"
+      data-nota={nota.id}
+    >
+      <div
+        className="flex flex-wrap items-start justify-between gap-2"
+      >
+        <div
+          className="min-w-0"
+        >
           <p className="text-[13px] font-semibold text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · {formatarMoeda(nota.valorTotal)}</p>
           <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`}>Autorizada {regras.quando(nota.dhAutorizacao)} · limite para cancelar: {regras.ateQuando(limite)} · protocolo {nota.protocolo}</p>
           {nota.ambiente === "homologacao" && <p className={`text-[11px] ${CLASSE_TEXTO_MUDO}`}>Homologação (teste, sem valor fiscal)</p>}
@@ -66,11 +74,18 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
             <span className={`text-[11px] font-semibold uppercase tracking-wide ${CLASSE_TEXTO_MUDO}`}>Motivo do cancelamento ({JUSTIFICATIVA_MINIMA} a {JUSTIFICATIVA_MAXIMA} letras)</span>
             <textarea rows={2} maxLength={JUSTIFICATIVA_MAXIMA} value={texto} onChange={(e) => setTexto(e.target.value)} data-testid="justificativa"
               placeholder={regras.exemploMotivo}
-              className="mt-0.5 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+              className="mt-0.5 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]"
+            />
           </label>
           {tamanho > 0 && erroDoTexto && <p className={`text-[12px] ${CLASSE_LARANJA}`}>{erroDoTexto}</p>}
           <label className={CLASSE_LINHA_CHECKBOX}>
-            <input type="checkbox" checked={saiu} onChange={(e) => setSaiu(e.target.checked)} data-testid="mercadoria-nao-saiu" className="mt-0.5" />
+            <input
+              type="checkbox"
+              checked={saiu}
+              onChange={(e) => setSaiu(e.target.checked)}
+              data-testid="mercadoria-nao-saiu"
+              className="mt-0.5"
+            />
             <span>{regras.condicao}</span>
           </label>
           {extemporaneo && (
@@ -79,15 +94,17 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
               <span>{regras.condicaoExtemporaneo}</span>
             </label>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            {!confirmando ? (
-              <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={faltaConfirmar || ocupado} onClick={() => setConfirmando(true)} data-testid="btn-cancelar-nota">Cancelar {regras.sigla}</button>
-            ) : (
+          <div
+            className="flex flex-wrap items-center gap-2"
+          >
+            {confirmando ? (
               <>
                 <span className={`text-[12px] font-semibold ${CLASSE_LARANJA}`}>O cancelamento não pode ser desfeito. Confirmar?</span>
                 <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={ocupado || faltaConfirmar} onClick={() => onConfirmar(texto.trim())} data-testid="btn-confirmar-cancelamento">{ocupado ? "Cancelando…" : "Sim, cancelar"}</button>
                 <button type="button" className={CLASSE_BOTAO_LEVE} disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</button>
               </>
+            ) : (
+              <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={faltaConfirmar || ocupado} onClick={() => setConfirmando(true)} data-testid="btn-cancelar-nota">Cancelar {regras.sigla}</button>
             )}
             <button type="button" className={CLASSE_BOTAO_LEVE} disabled={ocupado} onClick={onFechar}>Fechar</button>
           </div>
@@ -95,7 +112,13 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
       ) : (
         <div className="mt-2"><button type="button" className={CLASSE_BOTAO_PRINCIPAL} onClick={onAbrir} data-testid="btn-abrir-cancelamento">Cancelar esta {regras.sigla}</button></div>
       )}
-      {resultado && <p role="status" data-testid="resultado-cancelamento" className={`mt-2 text-[12px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{resultado.texto}</p>}
+      {resultado && (
+        <p
+          role="status"
+          data-testid="resultado-cancelamento"
+          className={`mt-2 text-[12px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}
+        >{resultado.texto}</p>
+      )}
     </li>
   );
 }
@@ -106,23 +129,23 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   // Parâmetro "Exigir PIN de supervisor" (357, padrão desmarcado): só pede o PIN no caixa quando a loja marcou.
   const pinExigido = useExigirPinSupervisor(supabase, lojaId);
   const [estado, setEstado] = useState({ carregando: true, erro: "", notas: [], uf: "", parcial: false });
-  const [agora, setAgora] = useState(() => new Date());
-  const [aberto, setAberto] = useState(null);
-  const [ocupado, setOcupado] = useState(null);
-  const [resultados, setResultados] = useState({});
-  const [pergunta, setPergunta] = useState(null); // depois de cancelar: estornar também a venda?
-  const ufRef = useRef("");
+  const [agora, setAgora] = useState(() => new Date(Date.now()));
+  const [aberto, setAberto] = useState(() => null);
+  const [ocupado, setOcupado] = useState(() => null);
+  const [resultados, setResultados] = useState(() => ({}));
+  const [pergunta, setPergunta] = useState(() => null); // após cancelar: perguntar se estorna a venda
+  const ufDoEmitente = useRef("");
 
-  const carregar = useCallback(async () => {
+  const recarregarNotas = useCallback(async () => {
     if (lojaId == null) return;
     try {
-      if (!ufRef.current) {
+      if (!ufDoEmitente.current) {
         try {
-          ufRef.current = (await buscarEmitenteFiscal(supabase, lojaId))?.uf || "";
+          ufDoEmitente.current = (await buscarEmitenteFiscal(supabase, lojaId))?.uf || "";
         } catch { /* sem UF: vale o prazo geral */ }
       }
-      const { notas, parcial = false } = await regras.listar(supabase, lojaId, { uf: ufRef.current });
-      setEstado({ carregando: false, erro: "", notas, uf: ufRef.current, parcial });
+      const { notas, parcial = false } = await regras.listar(supabase, lojaId, { uf: ufDoEmitente.current });
+      setEstado({ carregando: false, erro: "", notas, uf: ufDoEmitente.current, parcial });
     } catch (e) {
       setEstado((s) => ({ ...s, carregando: false, erro: e.message || "Não foi possível carregar as notas." }));
     }
@@ -130,10 +153,10 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
 
   // Recarrega a lista no intervalo do modelo; o relógio (1 s) mantém as contagens regressivas andando.
   useEffect(() => {
-    carregar();
-    const temporizador = setInterval(carregar, regras.atualizaMs);
+    recarregarNotas();
+    const temporizador = setInterval(recarregarNotas, regras.atualizaMs);
     return () => clearInterval(temporizador);
-  }, [carregar, regras]);
+  }, [recarregarNotas, regras]);
   useEffect(() => {
     const temporizador = setInterval(() => setAgora(new Date()), 1000);
     return () => clearInterval(temporizador);
@@ -175,7 +198,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
       // O estorno da venda é da tela do administrador; no caixa, avisa quem chamou (auditoria/atualização da tela).
       if (regras.pedirPinSupervisor) onCancelada?.({ nota, motivo: xJust, protocolo: r.protocolo || null, autorizadoPor: r.autorizadoPor || null });
       else setPergunta({ documentoId: nota.id, motivo: xJust });
-      carregar();
+      recarregarNotas();
     } catch {
       setPinPendente(null);
       guardarResultado(nota.id, { ok: false, texto: "Não foi possível cancelar agora. Tente novamente." });
@@ -185,7 +208,8 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   }
 
   if (lojaId == null) return <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Selecione uma empresa.</p>;
-  const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !elegiveis.some((e) => e.nota.id === id));
+  const idsNaLista = new Set(elegiveis.map((e) => e.nota.id));
+  const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !idsNaLista.has(id));
 
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
@@ -197,12 +221,18 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
         <>
           {concluidas.map(([id, r]) => <p key={id} role="status" className="mt-3 rounded-lg bg-[#E8F5EC] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>)}
           {elegiveis.length === 0 ? (
-            <div className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center" data-testid="canc-vazio">
+            <div
+              className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center"
+              data-testid="canc-vazio"
+            >
               <p className="text-[13px] font-semibold text-[var(--pp-text)]">Nenhuma {regras.sigla} dentro do prazo de cancelamento.</p>
               <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>{regras.vazio(estado.uf)}</p>
             </div>
           ) : (
-            <ul className="mt-3 space-y-2" data-testid="canc-lista">
+            <ul
+              className="mt-3 space-y-2"
+              data-testid="canc-lista"
+            >
               {elegiveis.map(({ nota, restanteMs, limite, prazoMin, extemporaneo }) => (
                 // A chave inclui a janela: quando a nota passa das 24 h, as confirmações são pedidas de novo.
                 <LinhaCancelamento key={`${nota.id}-${extemporaneo ? "fora" : "no"}`} regras={regras} nota={nota} restanteMs={restanteMs} limite={limite} prazoMin={prazoMin} extemporaneo={!!extemporaneo} ocupado={ocupado === nota.id}

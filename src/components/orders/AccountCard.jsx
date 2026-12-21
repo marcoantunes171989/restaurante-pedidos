@@ -1,15 +1,15 @@
-import { useState } from "react";
 import { Check, CreditCard, Loader2, Phone, User } from "lucide-react";
-import { pontosPor, reaisDosPontos } from "../../lib/fidelidade";
+import { useState } from "react";
 import { formatCurrency } from "../../lib/formatCurrency";
-import { taxaEntregaDoPedido } from "../../lib/parametrosCaixa";
+import { pontosPor, reaisDosPontos } from "../../lib/fidelidade";
 import { cobraTaxaServico } from "../../lib/taxaServico";
-import { CATEGORIA_ACCENT } from "./accountStatusColors";
+import { taxaEntregaDoPedido } from "../../lib/parametrosCaixa";
 import AccountStatusBadge from "./AccountStatusBadge";
-import { usePagamentoConta } from "./checkout/usePagamentoConta";
-import { AvisosDeFidelidade, DetalhesDosValores, PrimeirosItens } from "./conta/ResumoDaConta";
-import { CLASSE_BOTAO_VERDE, CLASSE_FOCO, PagamentoNoCard } from "./conta/PagamentoNoCard";
+import { CATEGORIA_ACCENT } from "./accountStatusColors";
 import OrderOriginBadge from "./OrderOriginBadge";
+import { CLASSE_BOTAO_VERDE, CLASSE_FOCO, PagamentoNoCard } from "./conta/PagamentoNoCard";
+import { AvisosDeFidelidade, DetalhesDosValores, PrimeirosItens } from "./conta/ResumoDaConta";
+import { usePagamentoConta } from "./checkout/usePagamentoConta";
 
 const apenasDigitos = (texto) => String(texto || "").replace(/\D/g, "");
 
@@ -44,17 +44,32 @@ function avisoDeConvenio(o, linhas, formasConvenioNomes, clientes) {
 
 function CabecalhoDoPedido({ o, numeroPedido, telefone }) {
   return (
-    <div className="pl-2">
-      <div className="flex items-center gap-2 text-sm">
-        <User aria-hidden="true" size={14} className="shrink-0 text-[var(--pp-text-muted)]" />
-        <h4 className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-[var(--pp-text)]">
+    <div
+      className="pl-2"
+    >
+      <div
+        className="flex items-center gap-2 text-sm"
+      >
+        <User
+          aria-hidden="true"
+          size={14}
+          className="shrink-0 text-[var(--pp-text-muted)]"
+        />
+        <h4
+          className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-[var(--pp-text)]"
+        >
           Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {o.customer || "Cliente"}</span>
         </h4>
       </div>
       <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{descricaoDoLocal(o)}</p>
       {telefone && (
-        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--pp-text-body)]">
-          <Phone aria-hidden="true" size={11} /> {telefone}
+        <p
+          className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--pp-text-body)]"
+        >
+          <Phone
+            aria-hidden="true"
+            size={11}
+          /> {telefone}
         </p>
       )}
     </div>
@@ -64,7 +79,9 @@ function CabecalhoDoPedido({ o, numeroPedido, telefone }) {
 function BotaoRetirada({ retirando, onClick }) {
   return (
     <button type="button" onClick={onClick} disabled={retirando} className={`flex min-h-[44px] min-w-0 items-center justify-center gap-2 ${CLASSE_BOTAO_VERDE} disabled:opacity-70`}>
-      {retirando ? <><Loader2 aria-hidden="true" size={15} className="animate-spin" /> Confirmando…</> : <><Check aria-hidden="true" size={15} /> Retirada</>}
+      {retirando
+        ? <><Loader2 aria-hidden="true" size={15} className="animate-spin" /> Confirmando…</>
+        : <><Check aria-hidden="true" size={15} /> Retirada</>}
     </button>
   );
 }
@@ -76,15 +93,22 @@ function BotaoReceber({ onClick }) {
       onClick={onClick}
       className={`btn-laranja flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46] transition-colors duration-150 ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary-hover)]`}
     >
-      <CreditCard aria-hidden="true" size={15} /> Receber
+      <CreditCard
+        aria-hidden="true"
+        size={15}
+      /> Receber
     </button>
   );
 }
 
 function TotalDaConta({ total }) {
   return (
-    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-2">
-      <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">Total</span>
+    <div
+      className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-2"
+    >
+      <span
+        className="shrink-0 text-xs text-[var(--pp-text-muted)]"
+      >Total</span>
       <span className="min-w-0 break-words text-right text-[22px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(total)}</span>
     </div>
   );
@@ -95,7 +119,7 @@ function BotaoDetalhes({ aberto, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      aria-expanded={aberto}
+      aria-expanded={Boolean(aberto)}
       className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary)]`}
     >
       Detalhes
@@ -106,7 +130,9 @@ function BotaoDetalhes({ aberto, onClick }) {
 // Parte que abre dentro do card: valores, avisos de pontos e o pagamento (só conta ainda não paga).
 function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, percentual, total, pago, pagando, aviso, onFinalizar }) {
   return (
-    <div className="mt-3 space-y-2 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
+    <div
+      className="mt-3 space-y-2 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3"
+    >
       <DetalhesDosValores itens={itens} sub={pagamento.sub} entrega={entrega} percentual={percentual} taxa={pagamento.taxa} total={total} />
       {!pago && <AvisosDeFidelidade fidelidade={fidelidade} pediuPontos={/pontos/i.test(o.pagamentoForma || "")} />}
       {!pago && (
@@ -127,17 +153,17 @@ function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, per
 // exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
 export default function AccountCard({
   o, categoria, totalCom, haTxt, numeroPedido, telMascarado, opcoes,
-  pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, destacado = false, cardRef, fidCaixa = null,
-  taxaPercentual = null, // taxa de serviço da empresa para esta conta
-  clientes = [], formasConvenioNomes = null,
+  pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, cardRef, destacado = false, fidCaixa = null,
+  taxaPercentual = null, // percentual de serviço configurado na empresa
+  formasConvenioNomes = null, clientes = [],
 }) {
-  const [aberto, setAberto] = useState(false);
-  const total = totalCom(o);
+  const [aberto, setAberto] = useState(() => false);
   const itens = o.items || [];
+  const total = totalCom(o);
   // Taxa de entrega guardada no pedido (migration 291): já está no total.
   const entrega = taxaEntregaDoPedido(o);
-  const percentual = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
   const pago = categoria === "pago";
+  const percentual = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
   const fidelidade = fidelidadeDaConta(o, fidCaixa, total, entrega);
   const pagamento = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: fidelidade.maximo, percentual, entrega });
 
@@ -145,10 +171,18 @@ export default function AccountCard({
 
   return (
     <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: CATEGORIA_ACCENT[categoria] }} />
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ background: CATEGORIA_ACCENT[categoria] }}
+      />
 
-      <div className="mb-3 flex items-center justify-between gap-2 pl-2">
-        <AccountStatusBadge categoria={categoria} />
+      <div
+        className="mb-3 flex items-center justify-between gap-2 pl-2"
+      >
+        <AccountStatusBadge
+          categoria={categoria}
+        />
         <OrderOriginBadge origem={origemDoCard(o)} tempoTexto={haTxt(o)} />
       </div>
 
@@ -158,7 +192,9 @@ export default function AccountCard({
 
       <TotalDaConta total={total} />
 
-      <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 pl-2 min-[380px]:grid-cols-2">
+      <div
+        className="mt-3 grid min-w-0 grid-cols-1 gap-2 pl-2 min-[380px]:grid-cols-2"
+      >
         <BotaoDetalhes aberto={aberto} onClick={() => setAberto((v) => !v)} />
         {pago ? <BotaoRetirada retirando={retirando} onClick={() => onRetirar(o)} /> : <BotaoReceber onClick={receber} />}
       </div>

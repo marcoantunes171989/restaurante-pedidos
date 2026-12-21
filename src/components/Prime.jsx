@@ -11,7 +11,7 @@ const juntarClasses = (...partes) => partes.filter(Boolean).join(" ");
 //  Filtros
 // ═══════════════════════════════════════════════════════════
 
-// ── FilterChip ────────────────────────────────────────────────
+// ── Chip de filtro (FilterChip) ───────────────────────────────
 // Componente OFICIAL de filtro/chip/botão segmentado/aba de filtro. Toda
 // tela administrativa com filtros (período, status, turno, canal,
 // categoria...) usa ESTE componente: nenhum filtro tem CSS próprio (tokens
@@ -45,18 +45,16 @@ const CLASSE_CHIP_FOCO =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--filter-chip-selected)]";
 
 function classeDoChip({ size, fullWidth, disabled, selected, className }) {
-  const aparencia = disabled
-    ? CLASSE_CHIP_DESABILITADO
-    : selected
-      ? CLASSE_CHIP_SELECIONADO
-      : CLASSE_CHIP_NORMAL;
+  let aparencia = CLASSE_CHIP_NORMAL;
+  if (disabled) aparencia = CLASSE_CHIP_DESABILITADO;
+  else if (selected) aparencia = CLASSE_CHIP_SELECIONADO;
   return juntarClasses(
     CLASSE_CHIP_BASE,
     TAMANHOS_CHIP[size] || TAMANHOS_CHIP.md,
     fullWidth ? "w-full" : "",
     aparencia,
     !disabled ? CLASSE_CHIP_FOCO : "",
-    className,
+    className
   );
 }
 
@@ -118,7 +116,7 @@ export const FilterChip = memo(function FilterChip({
   );
 });
 
-// ── FilterGroup ──────────────────────────────────────────────
+// ── Grupo de filtro (FilterGroup) ────────────────────────────
 // Painel de filtro titulado: card branco + rótulo + linha de FilterChip.
 // Padrão OFICIAL para grupos como "Turno", "Canal" e "Status"; nenhuma tela
 // estiliza isso por conta própria. A paleta azul (selecionado #012E46) vem
@@ -135,7 +133,10 @@ function CabecalhoDoGrupo({ icone, titulo, descricao }) {
   return (
     <div className="flex items-center gap-2.5">
       {icone && (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[rgba(1, 46, 70,0.08)] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]" aria-hidden="true">{icone}</span>
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[rgba(1, 46, 70,0.08)] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]"
+          aria-hidden="true"
+        >{icone}</span>
       )}
       <div className="min-w-0">
         <p className="text-[12px] font-semibold uppercase tracking-wide leading-tight text-[var(--pp-text)]">{titulo}</p>
@@ -148,7 +149,11 @@ function CabecalhoDoGrupo({ icone, titulo, descricao }) {
 // A opção escolhida troca o ícone próprio pelo "check".
 function OpcoesDoGrupo({ titulo, opcoes, valor, disabled, contadorDa, onChange }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={titulo}>
+    <div
+      className="flex flex-wrap gap-2"
+      role="group"
+      aria-label={titulo}
+    >
       {opcoes.map((opcao) => {
         const escolhida = valor === opcao.id;
         return (
@@ -169,21 +174,24 @@ function OpcoesDoGrupo({ titulo, opcoes, valor, disabled, contadorDa, onChange }
   );
 }
 
-export const FilterGroup = memo(function FilterGroup({
-  titulo,
-  icone = null,
-  descricao = null,
-  opcoes,
-  valor,
-  onChange,
-  contagens = null,
-  disabled = false,
-  className = "",
-}) {
+export const FilterGroup = memo(function FilterGroup(props) {
+  const {
+    titulo,
+    icone = null,
+    descricao = null,
+    opcoes,
+    valor,
+    onChange,
+    contagens = null,
+    disabled = false,
+    className = "",
+  } = props;
   const contadorDa = (opcao) => (contagens ? (contagens[opcao.id] ?? null) : (opcao.badge ?? null));
 
   return (
-    <div className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}>
+    <div
+      className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}
+    >
       <CabecalhoDoGrupo icone={icone} titulo={titulo} descricao={descricao} />
       <div className="my-3 h-px bg-[#EEF1F4]" />
       <OpcoesDoGrupo titulo={titulo} opcoes={opcoes} valor={valor} disabled={disabled} contadorDa={contadorDa} onChange={onChange} />
@@ -192,26 +200,31 @@ export const FilterGroup = memo(function FilterGroup({
 });
 FilterGroup.PADRAO = "todos"; // convenção do sistema inteiro para a opção "Todos"
 
-// ── FiltersPanel ─────────────────────────────────────────────
+// ── Painel de grupos (FiltersPanel) ──────────────────────────
 // Grade responsiva de vários FilterGroup (Turno + Canal + Status): 1 coluna
 // no celular, 2 no tablet, 3 no desktop. Com um único grupo, use FilterGroup.
 export function FiltersPanel({ children, className = "" }) {
-  return <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>{children}</div>;
+  const classesDaGrade = `grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${className}`;
+  return <div className={classesDaGrade}>{children}</div>;
 }
 
-// ── ActiveFiltersSummary ─────────────────────────────────────
+// ── Resumo de filtros ativos (ActiveFiltersSummary) ──────────
 // Conta os filtros ativos e oferece "Limpar filtros"; some quando tudo está
 // no padrão. `grupos`: [{ valor, opcaoPadrao }]; `onClearAll` restaura cada
 // grupo (quem chama decide como).
 const textoDeFiltrosAtivos = (quantos) => `${quantos} ${quantos === 1 ? "filtro ativo" : "filtros ativos"}`;
 const foraDoPadrao = (grupo) => grupo.valor !== (grupo.opcaoPadrao ?? FilterGroup.PADRAO);
 
-export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
+export function ActiveFiltersSummary({ className = "", grupos, onClearAll }) {
   const ativos = grupos.filter((grupo) => foraDoPadrao(grupo));
   if (ativos.length === 0) { return null; }
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <span className="text-xs font-semibold text-[#64748B]">
+    <div
+      className={`flex flex-wrap items-center gap-2 ${className}`}
+    >
+      <span
+        className="text-xs font-semibold text-[#64748B]"
+      >
         {textoDeFiltrosAtivos(ativos.length)}
       </span>
       <button
@@ -219,8 +232,7 @@ export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
         onClick={onClearAll}
         className="text-xs font-semibold text-[#012E46] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
       >
-        Limpar filtros
-      </button>
+        Limpar filtros</button>
     </div>
   );
 }
@@ -280,9 +292,9 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
 // sombra/glow, 13px semibold; a ênfase vem da cor. "blue" é só o nome
 // histórico da variante, mantido pelos call-sites existentes.
 const ESTILO_BOTAO_PRIME = {
-  blue: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
-  gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
   ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
+  gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
+  blue: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
   danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
 };
 const CLASSE_BOTAO_PRIME_BASE =
@@ -325,7 +337,9 @@ export function StatCard({ rotulo, valor, sub = null, variacao = null, tom = "ne
   const temVariacao = variacao != null;
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-      <div className="flex items-center justify-between gap-2">
+      <div
+        className="flex items-center justify-between gap-2"
+      >
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{rotulo}</p>
         {icone && <span className="text-slate-500 [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
       </div>

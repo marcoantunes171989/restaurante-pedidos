@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { useDadosDoCardapioPublico } from "./hooks/useDadosDoCardapioPublico";
 import {
   // gravações do cliente (caminho legado + RPCs públicas)
@@ -383,7 +383,7 @@ export default function CardapioPublico() {
   // Ao ressincronizar `mesa`, currentTable, chamados e pub_criar_pedido_v2
   // (todos derivados dela) usam o número atual, sem reimprimir o QR. Só se
   // aplica com `mid`: sem ele não existe "número canônico" separado.
-  useEffect(() => {
+  useEffect(function acompanharNumeroCanonicoDaMesa() {
     if (!idMesaUrl || !situacaoMesa?.existe || situacaoMesa.numero == null) return;
     setMesa((atual) => (String(atual) === String(situacaoMesa.numero) ? atual : String(situacaoMesa.numero)));
     /* eslint-disable-next-line */
@@ -471,12 +471,12 @@ export default function CardapioPublico() {
   // Toda remoção pede confirmação antes de tirar o item do carrinho. Item de
   // combo leva ao aviso de "desfazer o combo" (os demais itens voltam ao preço
   // normal); item avulso, a uma confirmação simples.
-  function pedirConfirmacaoRemocao(item) {
-    if (item.comboId) {
-      setComboRemover(item);
+  function pedirConfirmacaoRemocao(itemDoCarrinho) {
+    if (itemDoCarrinho.comboId) {
+      setComboRemover(itemDoCarrinho);
       return;
     }
-    setItemRemover(item);
+    setItemRemover(itemDoCarrinho);
   }
   function desmontarCombo(item) {
     setCarrinho((c) =>
@@ -533,9 +533,9 @@ export default function CardapioPublico() {
   // pagamento agora: a forma escolhida (e o troco, que depende dela) é limpa na
   // hora, para não sobrar uma seleção "fantasma" se o cliente voltar para
   // retirada ou entrega. A troca fica imediata e previsível.
-  function selecionarTipoPedido(id) {
-    setTipoPedido(id);
-    if (modoExterno && id === "local") {
+  function selecionarTipoPedido(idDoTipo) {
+    setTipoPedido(idDoTipo);
+    if (modoExterno && idDoTipo === "local") {
       setFormaPagto("");
       setTrocoResposta("");
       setTrocoValor("");
@@ -543,9 +543,9 @@ export default function CardapioPublico() {
   }
   // Troca de forma de pagamento: troco só faz sentido em dinheiro, então
   // pergunta e valor são limpos no clique, e não por efeito.
-  function selecionarFormaPagamento(id) {
-    setFormaPagto(id);
-    if (id !== "dinheiro") {
+  function selecionarFormaPagamento(idDaForma) {
+    setFormaPagto(idDaForma);
+    if (idDaForma !== "dinheiro") {
       setTrocoResposta("");
       setTrocoValor("");
     }
@@ -608,7 +608,8 @@ export default function CardapioPublico() {
     // Sempre passa por selecionarCategoria, inclusive no plano B do topo: é a
     // única fonte de verdade da categoria ativa, sem caminho paralelo que role
     // a tela sem atualizar catAtivaId.
-    selecionarCategoria(grupoAlvo ? grupoAlvo.id : CATEGORIA_TODOS);
+    const idDestino = grupoAlvo ? grupoAlvo.id : CATEGORIA_TODOS;
+    selecionarCategoria(idDestino);
   };
 
   // Favoritos do cliente (mesma chave e persistência do ProdutoModal). Recalcula
@@ -767,8 +768,8 @@ export default function CardapioPublico() {
     if (Notification.permission === "granted") { setNotifOn((v) => { setMsg({ t: "success", m: v ? "Notificações pausadas." : "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); return !v; }); return; }
     if (Notification.permission === "denied") { setMsg({ t: "error", m: "Notificações bloqueadas nas configurações do navegador." }); return; }
     try {
-      const permissao = await Notification.requestPermission();
-      if (permissao === "granted") { setNotifOn(true); setMsg({ t: "success", m: "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); }
+      const resposta = await Notification.requestPermission();
+      if (resposta === "granted") { setNotifOn(true); setMsg({ t: "success", m: "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); }
       else setMsg({ t: "error", m: "Sem permissão para notificar. Você pode ativar nas configurações." });
     } catch { setMsg({ t: "error", m: "Não foi possível ativar as notificações agora." }); }
   };
@@ -1047,7 +1048,7 @@ export default function CardapioPublico() {
   // Depois de gravado: abre o WhatsApp (se a loja usa), mostra a confirmação e
   // zera carrinho, troco, observação e endereço.
   function concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum }) {
-    if (usarPedidoWhatsapp) {
+    if (usarPedidoWhatsapp) { // a loja recebe o pedido pelo WhatsApp
       irParaWhatsapp(janela, criarUrlPedidoWhatsApp(configExterna.whatsappNumero, {
         pedido: { ...novo, lojaNome: loja.nome },
         pedidoId,
@@ -1211,10 +1212,11 @@ export default function CardapioPublico() {
   // caixa. A trava síncrona (solicitandoRef) vale contra clique duplo, como em
   // enviar()/enviandoRef: sem ela, dois toques rápidos no botão do diálogo
   // poderiam disparar duas solicitações antes de "solicitando" chegar ao botão.
-  async function confirmarSolicitarConta() {
-    setConfirmarFechamento(false);
-    if (!podeFechar || solicitandoRef.current) return;
-    solicitandoRef.current = true;
+  async function confirmarSolicitarConta() { // chamada pelo botão do diálogo
+    setConfirmarFechamento(false); // fecha o diálogo antes de qualquer checagem
+    const bloqueada = !podeFechar || solicitandoRef.current;
+    if (bloqueada) return;
+    solicitandoRef.current = true; // trava síncrona contra clique duplo
     setEnviandoSolicitacao(true);
     const ehReenvio = contaSolicitada;
     try {
@@ -1401,7 +1403,7 @@ export default function CardapioPublico() {
   if (etapa === "welcome") {
     const lojaStatus = abertoAgora ? "aberto" : disp.motivo === MOTIVO.FORA_HORARIO ? "fechado" : null;
     const fechaHoje = abertoAgora ? (disp.intervaloAtual?.fecha || null) : null;
-    return (
+    const telaBoasVindas = (
       <CardapioBoasVindas
         loja={loja} modoExterno={modoExterno} currentTable={nomeMesaAtual}
         lojaStatus={lojaStatus} fechaHoje={fechaHoje}
@@ -1415,6 +1417,7 @@ export default function CardapioPublico() {
         onAcompanharPedido={() => { setEtapa("cardapio"); setAba("conta"); }}
       />
     );
+    return telaBoasVindas;
   }
 
   const valorFaltanteMinimo = modoExterno && minimoExterno > 0 ? Math.max(0, minimoExterno - totalCarrinho) : 0;
@@ -1537,7 +1540,11 @@ export default function CardapioPublico() {
     <div ref={raizRef} data-theme="light" className="tema-claro-area min-h-screen w-full max-w-full overflow-x-clip bg-[var(--client-background)] text-[var(--client-text-primary)]" style={{ minHeight: "100dvh", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
       <div className="cx cx-menu">
         {/* Sentinela do topo: quem rola é #root, não a window. */}
-        <div ref={topoRef} aria-hidden="true" style={{ scrollMarginTop: 0 }} />
+        <div
+          ref={topoRef}
+          aria-hidden="true"
+          style={{ scrollMarginTop: 0 }}
+        />
 
         {/* Topo azul: identidade + status. No celular/tablet rola junto com a
             página; no desktop fica fixo e leva a busca e o tipo de pedido. */}
@@ -1791,7 +1798,7 @@ export default function CardapioPublico() {
       {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={adicionarItemConfigurado} />}
 
       {/* Confirmações do carrinho: remover item, desfazer combo e limpar tudo */}
-      {itemRemover && (
+      {Boolean(itemRemover) && (
         <CxDialogo
           titulo="Remover item?"
           perigo
@@ -1822,7 +1829,7 @@ export default function CardapioPublico() {
       {/* Confirmação ao solicitar (ou reenviar) o fechamento da conta. Esta
           ação só AVISA o caixa: não marca a conta como paga nem dá baixa
           financeira, o que só acontece de verdade no caixa. */}
-      {confirmarFechamento && (
+      {Boolean(confirmarFechamento) && (
         <CxDialogo titulo={contaSolicitada ? "Reenviar solicitação ao caixa?" : "Solicitar fechamento da conta?"}
           rotuloCancelar="Continuar consumindo" rotuloConfirmar={contaSolicitada ? "Reenviar" : "Solicitar"}
           onCancelar={() => setConfirmarFechamento(false)} onConfirmar={confirmarSolicitarConta}>

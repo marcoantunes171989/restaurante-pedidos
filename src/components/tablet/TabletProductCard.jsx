@@ -49,8 +49,12 @@ function PrecoDoProduto({ item, promo }) {
   const percentual = percentualDeDesconto(promo);
   return (
     <div>
-      <div className="flex items-center gap-1.5">
-        <span className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">{formatCurrency(promo.original)}</span>
+      <div
+        className="flex items-center gap-1.5"
+      >
+        <span
+          className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through"
+        >{formatCurrency(promo.original)}</span>
         {percentual != null && (
           <span className="rounded-full bg-[var(--client-offer-soft)] px-1.5 py-0.5 text-[9px] font-semibold leading-none text-[var(--client-offer-hover)]">{percentual}% OFF</span>
         )}
@@ -69,7 +73,9 @@ function AcaoDoProduto({ item, noCarrinho, indisponivel, aoAbrir, aoRemover }) {
   }
   if (noCarrinho) {
     return (
-      <div className="mt-2.5 flex items-center justify-between gap-1 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] p-1">
+      <div
+        className="mt-2.5 flex items-center justify-between gap-1 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] p-1"
+      >
         <button
           type="button"
           onClick={() => aoRemover(item)}
@@ -97,7 +103,8 @@ function AcaoDoProduto({ item, noCarrinho, indisponivel, aoAbrir, aoRemover }) {
       onClick={() => aoAbrir(item)}
       className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl btn-laranja bg-[var(--client-primary-hover)] px-3 text-sm font-semibold text-[var(--client-info)] transition active:scale-95 hover:bg-[var(--client-primary)]"
     >
-      Adicionar <Plus aria-hidden="true" size={15} />
+      Adicionar{" "}
+      <Plus aria-hidden="true" size={15} />
     </button>
   );
 }
@@ -113,7 +120,7 @@ function AcaoDoProduto({ item, noCarrinho, indisponivel, aoAbrir, aoRemover }) {
  * personalização. `promo` já vem validado pelo chamador (App.jsx,
  * promoDoProdutoTablet) como { preco, original, label }, com preco < original.
  */
-export default function TabletProductCard({ item, promo, etiqueta, noCarrinho, indisponivel, personalizavel, onAbrir, onRemover }) {
+export default function TabletProductCard({ item, onAbrir, onRemover, promo, etiqueta, noCarrinho, personalizavel, indisponivel }) {
   const bordaDoCard = noCarrinho
     ? "border-[var(--client-primary)] ring-2 ring-[var(--client-primary-soft)]"
     : "border-[var(--client-border)]";
@@ -122,14 +129,18 @@ export default function TabletProductCard({ item, promo, etiqueta, noCarrinho, i
     <article className={`flex overflow-hidden rounded-2xl border bg-[var(--client-surface)] shadow-[var(--client-shadow-sm)] transition-shadow hover:shadow-[var(--client-shadow-md)] ${bordaDoCard}`}>
       <ImagemDoProduto item={item} promo={promo} etiqueta={etiqueta} noCarrinho={noCarrinho} indisponivel={indisponivel} aoAbrir={onAbrir} />
 
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
+      <div
+        className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5"
+      >
         {item.isFeatured && !indisponivel && (
           <span className="mb-1 inline-flex w-max items-center gap-1 rounded-full bg-[var(--client-primary-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--client-primary-hover)]">
             <Star aria-hidden="true" size={10} /> Mais vendido
           </span>
         )}
         <h3 title={item.name} className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--client-text-primary)] sm:text-base">{item.name}</h3>
-        {item.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--client-text-secondary)] sm:line-clamp-3">{item.description}</p>}
+        {item.description && (
+          <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--client-text-secondary)] sm:line-clamp-3">{item.description}</p>
+        )}
         {item.time && (
           <p className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--client-text-muted)]"><Clock aria-hidden="true" size={11} /> {item.time}</p>
         )}
@@ -137,7 +148,9 @@ export default function TabletProductCard({ item, promo, etiqueta, noCarrinho, i
           <p className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-[var(--client-info)]"><Sparkles aria-hidden="true" size={11} /> Personalizável</p>
         )}
 
-        <div className="mt-auto pt-2.5">
+        <div
+          className="mt-auto pt-2.5"
+        >
           <PrecoDoProduto item={item} promo={promo} />
           <AcaoDoProduto item={item} noCarrinho={noCarrinho} indisponivel={indisponivel} aoAbrir={onAbrir} aoRemover={onRemover} />
         </div>

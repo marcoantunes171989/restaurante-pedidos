@@ -11,16 +11,8 @@ import PdvNovaVenda from "./PdvNovaVenda";
 import PdvPesagemComanda from "./PdvPesagemComanda";
 import PdvReceberDividido from "./PdvReceberDividido";
 import PdvVincularConvenio from "./PdvVincularConvenio";
+import { ModalCliente, ModalHistoricoMesa, ModalIncluirProduto, ModalJuntarMesas, ModalObservacoes, ModalSepararItens, ModalTransferirMesa } from "./PdvModais";
 import ModalIdentificarCliente from "./PdvIdentificarCliente";
-import {
-  ModalCliente,
-  ModalHistoricoMesa,
-  ModalIncluirProduto,
-  ModalJuntarMesas,
-  ModalObservacoes,
-  ModalSepararItens,
-  ModalTransferirMesa,
-} from "./PdvModais";
 
 export default function PdvJanelasDaConta(props) {
   const {
@@ -72,78 +64,78 @@ export default function PdvJanelasDaConta(props) {
     <>
     {janelaAtual === "incluir" && (
       <ModalIncluirProduto
-        clienteIdentificado={clienteIdentificado}
-        comandasRegistradas={comandasRegistradas}
-        exigeComanda={edicaoBloqueada}
-        fidelidadeAtiva={fidelidadeLigada}
-        lojaId={lojaInfo?.id}
-        prefixoLoja={prefixoDaLoja}
-        processando={acaoEmAndamento}
-        products={products}
+        onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "incluir")}
         onFechar={fecharModal}
         onIncluir={incluirProduto}
-        onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "incluir")}
+        products={products}
+        processando={acaoEmAndamento}
+        prefixoLoja={prefixoDaLoja}
+        lojaId={lojaInfo?.id}
+        fidelidadeAtiva={fidelidadeLigada}
+        exigeComanda={edicaoBloqueada}
+        clienteIdentificado={clienteIdentificado}
+        comandasRegistradas={comandasRegistradas}
       />
     )}
     {janelaAtual === "novaVendaBalcao" && (
       <PdvNovaVenda
-        caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
-        caixaNumero={numeroCaixaTela}
-        categories={categories}
-        comandasRegistradas={comandasRegistradas}
-        contaDaComanda={contaDaComanda}
-        lojaId={lojaInfo?.id}
-        operadorNome={nomeOperadorTela}
-        prefixoLoja={prefixoDaLoja}
-        processando={acaoEmAndamento}
-        products={products}
-        onAbrirAtalhos={() => definirAjudaVisivel(true)}
-        onAbrirPedidosAbertos={() => definirJanela(null)}
-        onAbrirPesagemComanda={temProdutoPorPeso ? () => definirJanela("pesagemComanda") : undefined}
-        onCriar={criarNovaVendaCompleta}
         onFechar={fecharModal}
+        onCriar={criarNovaVendaCompleta}
+        onAbrirPesagemComanda={temProdutoPorPeso ? () => definirJanela("pesagemComanda") : undefined}
+        onAbrirPedidosAbertos={() => definirJanela(null)}
+        onAbrirAtalhos={() => definirAjudaVisivel(true)}
+        products={products}
+        processando={acaoEmAndamento}
+        prefixoLoja={prefixoDaLoja}
+        operadorNome={nomeOperadorTela}
+        lojaId={lojaInfo?.id}
+        contaDaComanda={contaDaComanda}
+        comandasRegistradas={comandasRegistradas}
+        categories={categories}
+        caixaNumero={numeroCaixaTela}
+        caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
       />
     )}
     {janelaAtual === "pesagemComanda" && (
       <PdvPesagemComanda
-        categories={categories}
-        comandasRegistradas={comandasRegistradas}
-        contaDaComanda={contaDaComanda}
-        lojaId={lojaInfo?.id}
-        prefixoLoja={prefixoDaLoja}
-        processando={acaoEmAndamento}
-        products={products}
-        onFechar={fecharModal}
-        onLancarNaComanda={lancarPesagemNaComanda}
         onReceberAgora={({ command, items }) => criarNovaVendaCompleta({ table: "Balcão", command, customer: "Cliente", clienteTelefone: null, items, observacao: "", finalizarComo: "receber" })}
+        onLancarNaComanda={lancarPesagemNaComanda}
+        onFechar={fecharModal}
+        products={products}
+        processando={acaoEmAndamento}
+        prefixoLoja={prefixoDaLoja}
+        lojaId={lojaInfo?.id}
+        contaDaComanda={contaDaComanda}
+        comandasRegistradas={comandasRegistradas}
+        categories={categories}
       />
     )}
     {janelaAtual === "novaVenda" && (
       <ModalIncluirProduto
-        avisoComandaPersonalizado="Informe a comanda do cliente."
-        clienteIdentificado={false}
-        comandaInicial={comandaNovaVenda}
-        comandasRegistradas={comandasRegistradas}
-        exigeComanda
-        fidelidadeAtiva={false}
-        lojaId={lojaInfo?.id}
-        prefixoLoja={prefixoDaLoja}
-        processando={acaoEmAndamento}
-        products={products}
-        subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
-        tituloPersonalizado="Nova comanda"
-        onFechar={fecharModal}
-        onIncluir={criarVendaAvulsa}
         onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "novaComanda")}
+        onIncluir={criarVendaAvulsa}
+        onFechar={fecharModal}
+        tituloPersonalizado="Nova comanda"
+        subtituloPersonalizado="Escolha o primeiro produto para abrir a venda"
+        products={products}
+        processando={acaoEmAndamento}
+        prefixoLoja={prefixoDaLoja}
+        lojaId={lojaInfo?.id}
+        fidelidadeAtiva={false}
+        exigeComanda
+        comandasRegistradas={comandasRegistradas}
+        comandaInicial={comandaNovaVenda}
+        clienteIdentificado={false}
+        avisoComandaPersonalizado="Informe a comanda do cliente."
       />
     )}
     {janelaAtual === "cliente" && contaAtual && (
       <ModalCliente
-        cliente={contaAtual.cliente}
-        salvando={acaoEmAndamento}
-        telefone={contaAtual.telefone}
         onFechar={fecharModal}
         onSalvar={salvarCliente}
+        telefone={contaAtual.telefone}
+        cliente={contaAtual.cliente}
+        salvando={acaoEmAndamento}
       />
     )}
     {janelaAtual === "despachar" && despachoConta.despachaveis.length > 0 && (
@@ -152,64 +144,60 @@ export default function PdvJanelasDaConta(props) {
 
     {janelaAtual === "juntar" && contaAtual && (
       <ModalJuntarMesas
-        candidatas={mesasParaJuntar}
-        comandasAtuais={contaAtual.comandas || []}
-        mesaAtual={contaAtual.mesa}
-        processando={acaoEmAndamento}
-        totalAtual={contaAtual.total}
-        onConfirmar={confirmarJuntada}
         onFechar={fecharModal}
+        onConfirmar={confirmarJuntada}
+        totalAtual={contaAtual.total}
+        processando={acaoEmAndamento}
+        mesaAtual={contaAtual.mesa}
+        comandasAtuais={contaAtual.comandas || []}
+        candidatas={mesasParaJuntar}
       />
     )}
 
     {janelaAtual === "transferir" && contaAtual && (
       <ModalTransferirMesa
-        mesaAtual={contaAtual.mesa}
-        mesas={mesas}
-        mesasOcupadas={mesasOcupadasNums}
-        processando={acaoEmAndamento}
         onConfirmar={confirmarTransferencia}
         onFechar={fecharModal}
+        mesasOcupadas={mesasOcupadasNums}
+        processando={acaoEmAndamento}
+        mesaAtual={contaAtual.mesa}
+        mesas={mesas}
       />
     )}
     {janelaAtual === "separar" && contaAtual && (
       <ModalSepararItens
-        itens={itensDaConta}
-        mesaAtual={contaAtual.mesa}
-        mesas={mesas}
-        mesasOcupadas={mesasOcupadasNums}
-        processando={acaoEmAndamento}
         onConfirmar={confirmarSeparacao}
         onFechar={fecharModal}
+        mesasOcupadas={mesasOcupadasNums}
+        processando={acaoEmAndamento}
+        mesaAtual={contaAtual.mesa}
+        mesas={mesas}
+        itens={itensDaConta}
       />
     )}
     {itemParaExcluir && (
       <PdvExcluirItem
-        item={itemParaExcluir}
-        removendo={acaoEmAndamento}
-        onExcluir={() => pedirAutorizacaoSupervisor({ tipo: "excluirItem" })}
         onFechar={() => definirItemParaExcluir(null)}
+        onExcluir={() => pedirAutorizacaoSupervisor({ tipo: "excluirItem" })}
+        removendo={acaoEmAndamento}
+        item={itemParaExcluir}
       />
     )}
     {janelaAtual === "historico" && contaAtual && (
-      <ModalHistoricoMesa
-        mesa={contaAtual.mesa}
-        pedidos={pedidosDoHistorico}
-        onFechar={fecharModal}
-      />
+      <ModalHistoricoMesa mesa={contaAtual.mesa} pedidos={pedidosDoHistorico} onFechar={fecharModal} />
     )}
     {ajudaVisivel && (
       <JanelaAjuda {...props} />
     )}
     {janelaAtual === "convenio" && contaAtual && (
       <PdvVincularConvenio
-        clientes={clientes}
-        empresasConvenio={empresasConvenio}
-        nomeInicial={contaAtual.cliente}
-        salvando={acaoEmAndamento}
-        telefoneInicial={contaAtual.telefone}
-        onConfirmar={vincularClienteAoConvenio}
         onFechar={fecharModal}
+        onConfirmar={vincularClienteAoConvenio}
+        telefoneInicial={contaAtual.telefone}
+        salvando={acaoEmAndamento}
+        nomeInicial={contaAtual.cliente}
+        empresasConvenio={empresasConvenio}
+        clientes={clientes}
       />
     )}
     {janelaAtual === "identificar" && contaAtual && (
@@ -228,13 +216,13 @@ export default function PdvJanelasDaConta(props) {
 /** Central de Ajuda do PDV, com o contexto da loja que ela cita no texto. */
 function JanelaAjuda({ lojaInfo, formasAtivas, fidelidadeLigada, pontosPorReal, valorPorPonto, mesasDoPainel, taxaPct, definirAjudaVisivel }) {
   const contexto = {
-    nomeLoja: lojaInfo?.nome,
-    formasPagamento: formasAtivas,
-    fidelidadeAtiva: fidelidadeLigada,
+    taxaServico: taxaPct,
     pontosPorReal,
     valorPorPonto,
+    fidelidadeAtiva: fidelidadeLigada,
     totalMesas: mesasDoPainel.length,
-    taxaServico: taxaPct,
+    formasPagamento: formasAtivas,
+    nomeLoja: lojaInfo?.nome,
   };
   return <PdvAjuda contexto={contexto} onFechar={() => definirAjudaVisivel(false)} />;
 }
@@ -242,13 +230,13 @@ function JanelaAjuda({ lojaInfo, formasAtivas, fidelidadeLigada, pontosPorReal, 
 function JanelaIdentificarCliente({ clientesComPontos, contaAtual, pontosPorReal, acaoEmAndamento, identificarCliente, fecharModal }) {
   return (
     <ModalIdentificarCliente
-      clientes={clientesComPontos}
-      nomeInicial={contaAtual.cliente}
-      pontosPorReal={pontosPorReal}
-      salvando={acaoEmAndamento}
-      telefoneInicial={contaAtual.telefone}
       onConfirmar={identificarCliente}
       onFechar={fecharModal}
+      salvando={acaoEmAndamento}
+      telefoneInicial={contaAtual.telefone}
+      nomeInicial={contaAtual.cliente}
+      pontosPorReal={pontosPorReal}
+      clientes={clientesComPontos}
     />
   );
 }
@@ -272,20 +260,20 @@ function JanelaDividirConta({
     : () => { definirJanela(null); notify("error", "O banco ainda não guarda pagamento parcial (migration 324)."); };
   return (
     <PdvReceberDividido
-      mesa={contaAtual.mesa || "Balcão"}
-      operadorNome={nomeOperadorTela}
-      caixaNumero={numeroCaixaTela}
-      total={valorACobrar}
-      recebido={totalRecebido}
-      itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}
-      formasPagamento={formasDoCaixa}
-      pagamentos={pagamentosDaConta}
-      onLancarPagamento={lancarPagamento}
-      onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
-      onImprimirPreContaPorParte={imprimirPreContaPorParte}
-      onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
-      onDeixarParteEmAberto={deixarParteEmAberto}
       onFechar={fecharModal}
+      onDeixarParteEmAberto={deixarParteEmAberto}
+      onEmitirUmaNfcePorParte={() => notify("error", "Emitir uma NFC-e por parte ainda não está disponível — a conta fecha numa nota só, no F12/Fechar.")}
+      onImprimirPreContaPorParte={imprimirPreContaPorParte}
+      onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
+      onLancarPagamento={lancarPagamento}
+      pagamentos={pagamentosDaConta}
+      formasPagamento={formasDoCaixa}
+      itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}
+      recebido={totalRecebido}
+      total={valorACobrar}
+      caixaNumero={numeroCaixaTela}
+      operadorNome={nomeOperadorTela}
+      mesa={contaAtual.mesa || "Balcão"}
     />
   );
 }
@@ -298,11 +286,11 @@ function JanelaObservacoes({ contaAtual, lojaInfo, obsItens, notify, definirJane
   };
   return (
     <ModalObservacoes
-      mesa={contaAtual.mesa}
-      obsItens={obsItens}
-      valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaAtual))}
       onSalvar={salvarObservacao}
       onFechar={fecharModal}
+      valorInicial={lerObsInterna(lojaInfo?.id, refObsConta(contaAtual))}
+      mesa={contaAtual.mesa}
+      obsItens={obsItens}
     />
   );
 }

@@ -637,13 +637,13 @@ describe('132 · o front usa as RPCs (src/lib/supabase.js), sem INSERT/UPDATE di
 
   // Corpo de inserirPedido até a próxima função exportada (ou 800 caracteres).
   function corpoInserirPedido() {
-    const inicio = textoLib.indexOf('export async function inserirPedido(p) {')
+    const inicio = textoLib.indexOf('export async function inserirPedido(pedido) {')
     const fim = textoLib.indexOf(FIM_INSERIR_PEDIDO, inicio)
     return { inicio, textoFuncao: textoLib.slice(inicio, fim > -1 ? fim : inicio + 800) }
   }
 
   it(`inserirPedido chama supabase.rpc('app_criar_pedido', ...)`, () => {
-    const inicio = textoLib.indexOf('export async function inserirPedido(p) {')
+    const inicio = textoLib.indexOf('export async function inserirPedido(pedido) {')
     expect(inicio).toBeGreaterThan(-1)
     const textoFuncao = textoLib.slice(inicio, inicio + 800)
     expect(textoFuncao)

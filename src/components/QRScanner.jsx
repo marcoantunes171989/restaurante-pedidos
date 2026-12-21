@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   abrirCameraFrontal,
   ALTURA_DO_VISOR_PX,
@@ -32,8 +32,9 @@ function recusaDaComandaDigitada(texto, prefixoLoja, lojaNome) {
 
 // Desenha o quadro atual do vídeo no canvas e devolve o texto do QR achado (ou null).
 function lerQRDoQuadro(video, canvas, desenho, decodificar) {
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  const { videoWidth: largura, videoHeight: altura } = video;
+  canvas.width = largura;
+  canvas.height = altura;
   desenho.drawImage(video, 0, 0, canvas.width, canvas.height);
   const pixels = desenho.getImageData(0, 0, canvas.width, canvas.height);
   const achado = decodificar(pixels.data, pixels.width, pixels.height, { inversionAttempts: "dontInvert" });
@@ -42,12 +43,12 @@ function lerQRDoQuadro(video, canvas, desenho, decodificar) {
 
 // Estado e efeitos do leitor: câmera, leitura de quadros e digitação manual.
 function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, videoRef, canvasRef }) {
-  const streamRef = useRef(null);
   const quadroRef = useRef(null);
-  const [status, setStatus] = useState("iniciando");
+  const streamRef = useRef(null);
+  const [status, setStatus] = useState(() => "iniciando");
   const [mensagem, setMensagem] = useState(TEXTOS.iniciando);
-  const [codigo, setCodigo] = useState("");
-  const [numeroTentativa, setNumeroTentativa] = useState(0);
+  const [codigo, setCodigo] = useState(() => "");
+  const [numeroTentativa, setNumeroTentativa] = useState(() => 0);
   const [manual, setManual] = useState("");
   const [erroManual, setErroManual] = useState("");
 
@@ -120,8 +121,8 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
       encerrar();
       return true;
     }
-    setStatus("sucesso");
     setMensagem(TEXTOS.comandaLida);
+    setStatus("sucesso");
     encerrar();
     setTimeout(() => onSucesso(texto), ESPERA_APOS_LER_COMANDA_MS);
     return true;
@@ -178,8 +179,8 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
         if (interrompido) return;
         elementoVideo.play().then(() => {
           if (interrompido) return;
-          setStatus("lendo");
           setMensagem(ehLogin ? TEXTOS.apontarLogin : TEXTOS.apontarComanda);
+          setStatus("lendo");
           comecarALer(elementoVideo, canvasRef.current);
         }).catch((falha) => {
           mostrarErro("Erro ao iniciar o vídeo: " + falha.message);
@@ -202,8 +203,8 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
 export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", lojaNome = "", modo = "comanda" }) {
   const ehLogin = modo === "login";
-  const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const videoRef = useRef(null);
   const leitor = useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, videoRef, canvasRef });
   const { status, mensagem } = leitor;
   const lendo = status === "lendo";
@@ -217,10 +218,10 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         <div className="relative bg-black overflow-hidden" style={{ height: ALTURA_DO_VISOR_PX }}>
           <video
             ref={videoRef}
-            autoPlay
-            muted
-            playsInline
-            className="h-full w-full object-cover"
+            autoPlay={true}
+            muted={true}
+            playsInline={true}
+            className={"h-full w-full object-cover"}
             style={{ display: lendo ? "block" : "none" }}
           />
           {/* Canvas escondido: é nele que cada quadro é analisado */}

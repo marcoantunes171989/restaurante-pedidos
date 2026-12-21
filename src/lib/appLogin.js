@@ -373,11 +373,13 @@ export function criarAcoesLogin(ctx) {
 // preencher as credenciais" é consumido aqui e manda o pouso para a home do perfil.
 function lerMarcasDaAba() {
   const marcas = { sessaoAtiva: false, emailSalvo: "", pousoHomePosLogin: false };
+  const lerMarca = (chave) => sessionStorage.getItem(chave);
+  const apagarMarca = (chave) => sessionStorage.removeItem(chave);
   try {
-    marcas.sessaoAtiva = sessionStorage.getItem(CHAVE_SESSAO_ATIVA) === "1";
-    marcas.emailSalvo = String(sessionStorage.getItem(CHAVE_SESSAO_EMAIL) || "").trim().toLowerCase();
-    if (sessionStorage.getItem(CHAVE_RESTORE_ONCE) === "1") {
-      sessionStorage.removeItem(CHAVE_RESTORE_ONCE);
+    marcas.sessaoAtiva = lerMarca(CHAVE_SESSAO_ATIVA) === "1";
+    marcas.emailSalvo = String(lerMarca(CHAVE_SESSAO_EMAIL) || "").trim().toLowerCase();
+    if (lerMarca(CHAVE_RESTORE_ONCE) === "1") {
+      apagarMarca(CHAVE_RESTORE_ONCE);
       Object.assign(marcas, { sessaoAtiva: true, pousoHomePosLogin: true });
     }
   } catch { /* sessionStorage indisponível */ }
@@ -395,7 +397,15 @@ export async function restaurarSessaoDaAba(ctx) {
     ? ignorandoFalha(() => s.logoutSupabaseAuth(...argumentos))
     : undefined);
 
-  const restaurar = async () => {
+  const apagarMarcasDaSessao = () => limparMarcadoresSessaoLocal();
+  const irParaUrlLogin = () => forcarUrlLogin();
+  // Volta ao login e libera a tela (authResolved) de uma vez.
+  const voltarAoLoginResolvido = () => {
+    forcarUrlLogin();
+    setAuthResolved(true);
+  };
+
+  const executarRestauracao = async () => {
     const { sessaoAtiva, emailSalvo, pousoHomePosLogin } = lerMarcasDaAba();
 
     // Não depende de `dbReady`: uma sessão órfã (JWT sem `pp_sessao_ativa`)
@@ -408,10 +418,8 @@ export async function restaurarSessaoDaAba(ctx) {
     // incompleto, encerra para não auto-entrar na tela anterior.
     if (!sessaoAtiva) {
       if (emailJwt && s.usandoSupabaseAuth()) await ignorandoFalha(() => s.logoutSupabaseAuth());
-      limparMarcadoresSessaoLocal();
-      forcarUrlLogin();
-      setAuthResolved(true);
-      return;
+      apagarMarcasDaSessao();
+      return voltarAoLoginResolvido();
     }
 
     // Falha de rede não desloga: marcadores e JWT ficam para o próximo
@@ -422,7 +430,7 @@ export async function restaurarSessaoDaAba(ctx) {
     };
     const estadoAuth = s.usandoSupabaseAuth() ? await s.verificarSessaoAuth() : null;
     if (estadoAuth === "ausente") {
-      limparMarcadoresSessaoLocal();
+      apagarMarcasDaSessao();
       s.limparSessionToken();
       forcarUrlLogin();
       setMessage({ type: "error", text: s.MSG_SESSAO_ENCERRADA });
@@ -434,20 +442,19 @@ export async function restaurarSessaoDaAba(ctx) {
       return;
     }
 
-    const email = emailJwt || emailSalvo || null;
-    if (!email || !dbReady) {
-      limparMarcadoresSessaoLocal();
+    const emailDaSessao = emailJwt || emailSalvo || null;
+    if (!emailDaSessao || !dbReady) {
+      apagarMarcasDaSessao();
       await sairDoAuth();
-      forcarUrlLogin();
-      setAuthResolved(true);
+      voltarAoLoginResolvido();
       return;
     }
 
-    const emailMinusculo = email.toLowerCase();
-    let u = users.find((x) => (x.email || "").toLowerCase() === emailMinusculo);
-    if (!u) {
+    const emailMinusculo = emailDaSessao.toLowerCase();
+    let usuario = users.find((candidato) => (candidato.email || "").toLowerCase() === emailMinusculo);
+    if (!usuario) {
       let falhaNaLeitura = false;
-      u = await Promise.resolve().then(() => s.fetchUsuarioPorEmail(email)).catch(() => {
+      usuario = await Promise.resolve().then(() => s.fetchUsuarioPorEmail(emailDaSessao)).catch(() => {
         falhaNaLeitura = true;
         return null;
       });
@@ -455,31 +462,31 @@ export async function restaurarSessaoDaAba(ctx) {
         manterSessaoParaRecarregar();
         return;
       }
-      if (u) setUsers((cur) => (cur.some((x) => x.id === u.id) ? cur : [...cur, u]));
+      if (usuario) setUsers((atuais) => (atuais.some((existente) => existente.id === usuario.id) ? atuais : [...atuais, usuario]));
     }
 
-    if (usuarioSemModuloLiberado(u)) {
+    if (usuarioSemModuloLiberado(usuario)) {
       // Sessão restaurada de quem não tem mais nenhuma tela liberada.
-      limparMarcadoresSessaoLocal();
+      apagarMarcasDaSessao();
       await sairDoAuth();
       forcarUrlLogin();
       setMessage({ type: "error", text: MSG_SEM_MODULO_LIBERADO });
       return;
     }
-    if (!u || u.active === false) {
-      limparMarcadoresSessaoLocal();
+    if (!usuario || usuario.active === false) {
+      apagarMarcasDaSessao();
       // Usuário inativado perde o acesso em todos os aparelhos.
-      await sairDoAuth({ todosOsAparelhos: u?.active === false });
+      await sairDoAuth({ todosOsAparelhos: usuario?.active === false });
       forcarUrlLogin();
       return;
     }
-    limparRedirectPosLogin();
+    limparRedirectPosLogin(); // a restauração não reaproveita o redirect pendente
     if (pousoHomePosLogin) {
-      forcarUrlLogin();
+      irParaUrlLogin();
       try { sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1"); } catch { /* ignore */ }
     }
-    aplicarLogin(u, { silencioso: true, forcarHome: pousoHomePosLogin });
+    aplicarLogin(usuario, { silencioso: true, forcarHome: pousoHomePosLogin });
   };
 
-  await restaurar().finally(() => setAuthResolved(true));
+  await executarRestauracao().finally(() => setAuthResolved(true));
 }

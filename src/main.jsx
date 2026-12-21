@@ -1,6 +1,6 @@
-import { StrictMode, Component, Suspense, lazy, useState, useEffect, useCallback } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
+import { StrictMode as ModoEstrito, Component, Suspense, lazy, useState, useEffect, useCallback } from 'react'
+import * as ReactDOMClient from 'react-dom/client'
+import "./index.css"
 import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
 import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp.js'
@@ -135,7 +135,7 @@ async function iniciarSW() {
 
     recarregarQuandoSwAssumir()
     ouvirMensagensDoSw()
-    await verificarAtualizacao()
+    await checkUpdate(swReg)
     agendarVerificacoes(verificarAtualizacao)
     await registrarBgSync(swReg)
   } catch {
@@ -165,7 +165,7 @@ function removerSwPresoDoCardapio() {
         sessionStorage.setItem('pp_cardapio_sw_limpo', '1')
         window.location.reload()
       }
-    } catch { /* Reload único de recuperação é best-effort; falha aqui não compromete a limpeza do SW */ }
+    } catch { /* recarregar uma vez é só tentativa: se falhar, a limpeza do SW já foi feita */ }
   }
 
   navigator.serviceWorker.getRegistrations().then((registros) => {
@@ -329,27 +329,33 @@ function paginaPublicaDaRota(path, ehCardapio) {
 
 // Descarta SW em espera e caches do navegador (melhor esforço): o recarregamento ainda
 // funciona sem cache/SW.
+async function esvaziarCachesEAtivarSw() {
+  const registro = await navigator.serviceWorker?.getRegistration?.()
+  if (registro?.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' })
+  if (!('caches' in window)) return
+  const chaves = await caches.keys()
+  await Promise.all(chaves.map((chave) => caches.delete(chave)))
+}
+
 async function limparCacheEAtivarSwNovo() {
-  try {
-    const registro = await navigator.serviceWorker?.getRegistration?.()
-    if (registro?.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' })
-    if ('caches' in window) {
-      const chaves = await caches.keys()
-      await Promise.all(chaves.map((chave) => caches.delete(chave)))
-    }
-  } catch { /* o recarregamento ainda funciona sem cache/SW */ }
+  try { await esvaziarCachesEAtivarSw() } catch { /* sem cache/SW o recarregamento funciona igual */ }
 }
 
 async function recarregarVersaoAtual() {
   await limparCacheEAtivarSwNovo()
-  const url = new URL(window.location.href)
-  url.searchParams.set('recuperar', Date.now().toString())
-  window.location.replace(url.toString())
+  const destino = new URL(window.location.href)
+  destino.searchParams.set('recuperar', Date.now().toString())
+  window.location.replace(destino.toString())
+}
+
+const ESTILO_ERRO_FUNDO = {
+  minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+  background: '#012E46', color: '#e2e8f0', padding: 24, fontFamily: 'system-ui, sans-serif',
 }
 
 function telaDeErroFatal(erro, aoRecarregar) {
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#012E46', color: '#e2e8f0', padding: 24, fontFamily: 'system-ui, sans-serif' }}>
+    <div style={ESTILO_ERRO_FUNDO}>
       <div style={{ maxWidth: 520, width: '100%', border: '1px solid rgba(248,113,113,.3)', background: 'rgba(239,68,68,.08)', borderRadius: 24, padding: 28, textAlign: 'center' }}>
         <div style={{ fontSize: 34 }}>⚠️</div>
         <h1 style={{ fontSize: 20, fontWeight: 800, color: '#fff', margin: '8px 0' }}>Ops! Algo deu errado ao abrir esta tela</h1>
@@ -375,12 +381,13 @@ class RootErrorBoundary extends Component {
 }
 
 function montarApp() {
-  createRoot(document.getElementById('root')).render(
-    <StrictMode>
+  const elementoRaiz = document.getElementById('root')
+  ReactDOMClient.createRoot(elementoRaiz).render(
+    <ModoEstrito>
       <RootErrorBoundary>
         <Root />
       </RootErrorBoundary>
-    </StrictMode>,
+    </ModoEstrito>,
   )
 }
 
@@ -396,8 +403,8 @@ function iniciarAplicacao() {
   sessaoEntreAbas().recuperarSessao().catch(() => false).finally(montarApp)
 }
 
-// Link curto do cardápio enviado pelo WhatsApp (/c/<PREFIXO>/<código>): registra
-// a abertura e vai direto para o cardápio, sem montar o app.
-const linkDoWhatsapp = linkWhatsappDaUrl(window.location.pathname)
-if (linkDoWhatsapp) abrirLinkWhatsapp(linkDoWhatsapp)
+// Link curto do cardápio que vai por WhatsApp (/c/<PREFIXO>/<código>): grava
+// a abertura e segue direto ao cardápio, sem montar o app.
+const linkCurtoWhatsapp = linkWhatsappDaUrl(window.location.pathname)
+if (linkCurtoWhatsapp) abrirLinkWhatsapp(linkCurtoWhatsapp)
 else iniciarAplicacao()

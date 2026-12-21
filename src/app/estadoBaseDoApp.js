@@ -3,23 +3,24 @@
 import { useState } from "react";
 
 export function useEstadoBaseDoApp() {
-  const [accesses, setAccesses] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null); // sem sessão até o login
   const [loginForm, setLoginForm] = useState({ usuario: "", password: "" });
-  const [activeTab, setActiveTab] = useState("tablet");
-  const [cozinhaSetorInicial, setCozinhaSetorInicial] = useState(null); // "Filtrar cozinha" (tela de Setores → painel)
-  const [cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [accesses, setAccesses] = useState([]);
+  const [cozinhaBloqueadaPlano, setCozinhaBloqueadaPlano] = useState(false); // plano sem o módulo Cozinha
+  // "Filtrar cozinha": setor escolhido na tela de Setores e levado ao painel
+  const [cozinhaSetorInicial, setCozinhaSetorInicial] = useState(null);
+  const [activeTab, setActiveTab] = useState("tablet"); // aba inicial do app
   const [opmobileTab, setOpmobileTab] = useState("central"); // sub-aba da Operação Mobile (rotas /operacional/*)
   // `productsAll` e `ordersAll` trazem todas as lojas; `products` e `orders`
   // (mais abaixo) já são filtrados pela loja atual.
   const [productsAll, setProducts] = useState([]);
   const [ordersAll, setOrders] = useState([]);
-  const [formasPagamento, setFormasPagamento] = useState([]);
-  const [categoriasDb, setCategoriasDb] = useState([]);
-  const [lojas, setLojas] = useState([]);
-  const [cargos, setCargos] = useState([]);
-  const [mesas, setMesas] = useState([]);
+  const [cargos, setCargos] = useState([]); // cargos e permissões
+  const [mesas, setMesas] = useState([]); // mesas da loja
+  const [formasPagamento, setFormasPagamento] = useState([]); // formas de pagamento da loja
+  const [lojas, setLojas] = useState([]); // lojas do estabelecimento
+  const [categoriasDb, setCategoriasDb] = useState([]); // categorias do cardápio
   // falha ao carregar (RPC), distinta de "zero mesas" (migration 122)
   const [mesasErro, setMesasErro] = useState("");
   const [clientes, setClientes] = useState([]);

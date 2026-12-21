@@ -3,10 +3,10 @@ import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
 import AccountCard from "../components/orders/AccountCard.jsx";
-import CashierStatusFilters from "../components/orders/CashierStatusFilters";
-import CashierSummary from "../components/orders/CashierSummary";
-import OrdersEmptyState from "../components/orders/OrdersEmptyState.jsx";
 import OrdersHeader from "../components/orders/OrdersHeader";
+import OrdersEmptyState from "../components/orders/OrdersEmptyState.jsx";
+import CashierSummary from "../components/orders/CashierSummary";
+import CashierStatusFilters from "../components/orders/CashierStatusFilters";
 import CashierCheckout from "../components/orders/checkout/CashierCheckout";
 import AvisoNotaFiscal from "../components/fiscal/AvisoNotaFiscal";
 import {
@@ -483,12 +483,16 @@ export default function CentralDoCaixa({
       <div className="mx-auto max-w-[1600px] px-3 pb-6 pt-4 sm:px-4 sm:pt-6 md:px-6 md:pt-10 lg:px-10">
         <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
-        <div className="mt-6">
+        <div
+          className="mt-6"
+        >
           <CashierSummary aguardando={contagens.aguardando} abertas={contas.length} totalReceber={formatCurrency(totalReceber)} faturadoHoje={formatCurrency(faturadoHoje)} />
         </div>
 
         <section aria-label="Contas do caixa" className={CLASSE_SECAO_OPERACIONAL}>
-          <div className="mb-4">
+          <div
+            className="mb-4"
+          >
             <CashierStatusFilters filtro={filtro} onFiltro={setFiltro} counts={contagens} />
           </div>
           {blocoIfood && <div className="mb-4 empty:hidden">{blocoIfood}</div>}

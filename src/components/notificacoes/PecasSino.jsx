@@ -3,7 +3,9 @@ import { CLASSES, descreverIdade, ESTILO_FUNDO_MOBILE, visualDoTipo } from "./ap
 
 function SemNotificacoes() {
   return (
-    <div className="p-8 text-center">
+    <div
+      className="p-8 text-center"
+    >
       <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--pp-info-soft)]">
         <Bell aria-hidden="true" size={22} className="text-[var(--pp-info)]" strokeWidth={1.8} />
       </span>
@@ -26,8 +28,12 @@ function LinhaDeNotificacao({ notificacao, aoAbrir }) {
         <span aria-hidden="true" className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tom}`}>
           <Icone size={15} />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
+        <span
+          className="min-w-0 flex-1"
+        >
+          <span
+            className="flex items-center gap-2"
+          >
             <span className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--pp-text)]">{notificacao.titulo}</span>
             {!notificacao.lida && <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--pp-info)]" aria-label="Não lida" />}
           </span>
@@ -56,8 +62,10 @@ function TopoDoPainel({ naoLidas, aoMarcarTodas, aoFechar }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
       <h2 className="text-sm font-semibold text-[var(--pp-text)]">Notificações{naoLidas > 0 ? ` (${naoLidas})` : ""}</h2>
-      <div className="flex items-center gap-2">
-        {naoLidas > 0 && (
+      <div
+        className="flex items-center gap-2"
+      >
+        {(naoLidas > 0) && (
           <button
             onClick={aoMarcarTodas}
             type="button"
@@ -80,18 +88,22 @@ function TopoDoPainel({ naoLidas, aoMarcarTodas, aoFechar }) {
  * quando ele era `absolute` dentro dele. Desktop/tablet (>=640px): popover
  * ancorado no botão; mobile: bottom sheet com overlay.
  */
+const PAPEL_DA_JANELA = "dialog";
+const ROTULO_DAS_NOTIFICACOES = "Notificações";
+const estiloAncorado = ({ top, left, width, maxHeight }) => ({ top, left, width, maxHeight });
+
 export function PainelNotificacoes({ painelRef, ehDesktop, pos, naoLidas, carregando, erro, itens, aoAbrir, aoMarcarTodas, aoFechar }) {
   const ancorado = ehDesktop && pos;
   const estilo = ancorado
-    ? { top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }
+    ? estiloAncorado(pos)
     : { paddingBottom: "env(safe-area-inset-bottom)" };
   return (
     <>
       {!ehDesktop && <div className={CLASSES.fundoMobile} style={ESTILO_FUNDO_MOBILE} onClick={aoFechar} aria-hidden="true" />}
       <div
         ref={painelRef}
-        role="dialog"
-        aria-label="Notificações"
+        role={PAPEL_DA_JANELA}
+        aria-label={ROTULO_DAS_NOTIFICACOES}
         className={`pp-notif-panel z-[100] flex flex-col ${ehDesktop ? CLASSES.painelDesktop : CLASSES.painelMobile}`}
         style={estilo}
       >
@@ -118,7 +130,9 @@ export function AvisoFlutuante({ aviso, aoVer, aoDispensar }) {
       <span aria-hidden="true" className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tom}`}>
         <Icone size={17} />
       </span>
-      <span className="min-w-0 flex-1">
+      <span
+        className="min-w-0 flex-1"
+      >
         <span className="block break-words text-sm font-semibold text-[var(--pp-text)]">{aviso.titulo}</span>
         <span className="mt-0.5 block break-words text-xs text-[var(--pp-text-body)]">{aviso.corpo}</span>
         <button
@@ -146,9 +160,9 @@ export function BotaoSino({ botaoRef, escuro, aberto, naoLidas, pulsar, aoAltern
       onClick={aoAlternar}
       type="button"
       aria-label={rotulo}
-      aria-haspopup="dialog"
+      aria-haspopup={PAPEL_DA_JANELA}
       aria-expanded={aberto}
-      title="Notificações"
+      title={ROTULO_DAS_NOTIFICACOES}
       className={`${CLASSES.botaoBase} ${escuro ? CLASSES.botaoEscuro : CLASSES.botaoClaro}`}
     >
       <Bell aria-hidden="true" size={18} />

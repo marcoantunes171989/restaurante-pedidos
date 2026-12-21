@@ -200,7 +200,9 @@ function Paginacao({ total, pagina, totalPaginas, onAnterior, onProxima }) {
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
-      <div className="flex gap-2">
+      <div
+        className="flex gap-2"
+      >
         <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={onAnterior}>Anterior</button>
         <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={onProxima}>Próxima</button>
       </div>
@@ -255,7 +257,7 @@ const semTodos = (id) => (id === "todos" ? "" : id);
 
 // Mensagem que some sozinha depois de `ms`.
 function useAviso(ms) {
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState(() => "");
   useEffect(function apagarAvisoDepoisDeUmTempo() {
     if (aviso === "") return undefined;
     const temporizador = setTimeout(() => setAviso(""), ms);
@@ -397,7 +399,9 @@ function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, loj
         <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
           Empresa em foco
           <select name="empresa" value={empresa} className={CAMPO} onChange={(e) => onEmpresa(e.target.value)}>
-            <option value="">Todas as empresas</option>
+            <option
+              value=""
+            >Todas as empresas</option>
             {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
           </select>
         </label>
@@ -454,7 +458,7 @@ function useSelecaoAcessos() {
 // `silencioso` (tempo real, depois de ações) não mostra "Carregando…" nem apaga a lista em falha.
 // Ao trocar a empresa em foco, descarta os dados da anterior e avisa `aoTrocarEmpresa`.
 function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarEmpresa }) {
-  const [carregando, setCarregando] = useState(true);
+  const [carregando, setCarregando] = useState(() => true);
   const [mensagemErro, setMensagemErro] = useState("");
   const [lista, setLista] = useState(LISTA_VAZIA);
   const [metricas, setMetricas] = useState(METRICAS_ZERADAS);
@@ -661,8 +665,8 @@ export default function ControleAcessosAdmin(propriedades) {
   const { lojaInfo = null, lojas = [], isSuperAdmin = false, lojaContexto = null, onLojaContextoChange = null } = propriedades;
   const [selecao, mudar, limparFiltros] = useSelecaoAcessos();
   const { aba, agrupar, periodo, ini, fim, busca, status, aparelho, pageSize } = selecao;
-  const [pagina, setPagina] = useState(0);
-  const [aoVivo, setAoVivo] = useState(false);
+  const [pagina, setPagina] = useState(() => 0);
+  const [aoVivo, setAoVivo] = useState(() => false);
   const [perguntaAberta, setPerguntaAberta] = useState(null); // confirmação aberta
   const [contextoIniciadoEm, setContextoIniciadoEm] = useState(() => Date.now());
 
@@ -674,7 +678,7 @@ export default function ControleAcessosAdmin(propriedades) {
   const range = useMemo(() => rangePeriodo(periodo, ini, fim), [periodo, ini, fim]);
   // Sem empresa em foco, valem todas as empresas.
   const lojaIdEfetiva = lojaInfo?.id == null ? null : Number(lojaInfo.id);
-  const nomeEmpresaFoco = lojaInfo?.nome || (isSuperAdmin ? "Todas as empresas" : "Empresa");
+  const nomeEmpresaFoco = lojaInfo?.nome || (!isSuperAdmin ? "Empresa" : "Todas as empresas");
 
   // O que as consultas precisam saber dos filtros da tela.
   const filtros = useMemo(() => ({

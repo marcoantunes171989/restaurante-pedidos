@@ -33,6 +33,12 @@ const totalDaLinha = (it) => (Number(it.price) || 0) * (Number(it.quantity) || 0
 
 // ── Peças comuns ─────────────────────────────────────────────
 
+const CLASSE_ENVOLTORIO_COMANDA = "mb-3 space-y-2";
+const CLASSE_LUPA = "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]";
+const CLASSE_LISTA_DE_ITENS = "mt-3 space-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2";
+const CLASSE_TOPO_DO_PEDIDO = "flex items-center justify-between gap-2";
+const CLASSE_CAIXA_OBS = "mb-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2";
+const CLASSE_LISTA_OBS = "space-y-1 text-xs font-semibold text-[var(--pp-text-body)]";
 const ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 const CAMPO = "min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm";
 const BOTAO = "min-h-11 rounded-xl text-sm font-semibold disabled:opacity-60";
@@ -51,12 +57,13 @@ function AcoesEmDuasColunas({ children }) {
 }
 
 function Janela({ titulo, subtitulo, onFechar, tamanho = "md", acoes = null, children }) {
-  return (
+  const montagem = (
     <ModalCentral ariaLabel={titulo} titulo={titulo} subtitulo={subtitulo} tamanho={tamanho} camada="z-[120]"
       onFechar={onFechar} rodape={acoes && <AcoesEmDuasColunas>{acoes}</AcoesEmDuasColunas>}>
       <div>{children}</div>
     </ModalCentral>
   );
+  return montagem;
 }
 
 /** Texto do botão de confirmar: o gerúndio enquanto a ação roda, "Confirmar" no resto do tempo. */
@@ -98,7 +105,7 @@ function CampoDaComanda({ aviso: avisoDaTela, comanda, onComanda, situacao, codi
     setConferida(false);
   };
   return (
-    <div className="mb-3 space-y-2">
+    <div className={CLASSE_ENVOLTORIO_COMANDA}>
       <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2.5 text-sm font-semibold text-[#012E46]">{avisoDaTela}</p>
       <label className="block">
         <span className={ROTULO}>{rotuloDoCampo}</span>
@@ -107,8 +114,7 @@ function CampoDaComanda({ aviso: avisoDaTela, comanda, onComanda, situacao, codi
           aria-invalid={conferida && digitou && !situacao.ok}
           data-testid="modal-comanda-campo"
           placeholder={`Número ou ${prefixoLoja || "CMD"}-000001`}
-          inputMode="text"
-          autoFocus
+          inputMode="text" autoFocus
           className={`${CAMPO} uppercase tabular-nums`}
           onChange={aoDigitar}
           onBlur={() => setConferida(true)}
@@ -156,9 +162,8 @@ function BuscaDeProduto({ valor, onMudar, onEnviar, travado, classeDeBloqueio, f
   return (
     <form onSubmit={onEnviar}>
       <label className={`relative mb-1 block ${classeDeBloqueio}`}>
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
-        <input
-          value={valor}
+        <Search size={16} className={CLASSE_LUPA} aria-hidden="true" />
+        <input value={valor}
           placeholder="Buscar produto… ou QTD*código (ex.: 2*0401)"
           disabled={travado}
           data-testid="campo-produto-busca"
@@ -211,23 +216,23 @@ function textosDaJanelaIncluir({ exigeComanda, titulo, subtitulo }) {
 // comanda do cliente é obrigatória para amarrar a nova venda. Se a fidelidade está ligada e
 // o cliente não foi identificado, a janela pergunta antes se a compra deve pontuar.
 export function ModalIncluirProduto({
+  products = [],
+  processando = false,
+  lojaId = null,
+  // Cadastro de comandas da loja: "2", "0002" e "000002" valem como a mesma comanda, que precisa existir e estar ativa.
+  comandasRegistradas = [],
+  prefixoLoja = "",
+  comandaInicial = "",
+  exigeComanda = false,
+  fidelidadeAtiva = false,
+  clienteIdentificado = false,
+  tituloPersonalizado = "",
+  subtituloPersonalizado = "",
+  avisoComandaPersonalizado = "",
   onFechar,
   onIncluir,
   // Produto vendido por peso: em vez de lançar 1 unidade, abre a pesagem (o peso vem só da balança).
   onPesarProduto,
-  products = [],
-  processando = false,
-  fidelidadeAtiva = false,
-  clienteIdentificado = false,
-  exigeComanda = false,
-  comandaInicial = "",
-  prefixoLoja = "",
-  // Cadastro de comandas da loja: "2", "0002" e "000002" são a mesma comanda; ela precisa existir e estar ativa.
-  comandasRegistradas = [],
-  lojaId = null,
-  tituloPersonalizado = "",
-  subtituloPersonalizado = "",
-  avisoComandaPersonalizado = "",
 }) {
   const [termoBusca, definirTermoBusca] = useState("");
   const [comanda, setComanda] = useState(comandaInicial);
@@ -277,14 +282,14 @@ export function ModalIncluirProduto({
   }
 
   const textos = textosDaJanelaIncluir({ exigeComanda, titulo: tituloPersonalizado, subtitulo: subtituloPersonalizado });
-  return (
+  const montagem = (
     <Janela titulo={textos.titulo} subtitulo={textos.subtitulo} onFechar={onFechar}>
-      {exigeComanda && (
+      {exigeComanda ? (
         <CampoDaComanda
           aviso={avisoComandaPersonalizado || AVISO_COMANDA_PADRAO}
           comanda={comanda} onComanda={setComanda} situacao={situacao} codigo={codigo} prefixoLoja={prefixoLoja}
         />
-      )}
+      ) : null}
       <BuscaDeProduto
         valor={termoBusca} onMudar={definirTermoBusca} onEnviar={enviarBusca}
         travado={travadoPelaComanda} classeDeBloqueio={classeDeBloqueio} focoInicial={!exigeComanda}
@@ -298,6 +303,7 @@ export function ModalIncluirProduto({
       />
     </Janela>
   );
+  return montagem;
 }
 
 // ── Cliente ──────────────────────────────────────────────────
@@ -332,13 +338,12 @@ export function ModalCliente({ onFechar, onSalvar, salvando, cliente = "", telef
   const [telefoneDigitado, definirTelefoneDigitado] = useState(telefone || "");
   const semNada = !nomeDigitado.trim() && !telefoneDigitado;
   const salvar = () => onSalvar?.(dadosDoCliente(nomeDigitado, telefoneDigitado));
-  return (
+  const rotuloDoSalvar = salvando ? "Salvando…" : "Salvar";
+  const montagem = (
     <Janela titulo="Cliente da compra" subtitulo="Inclua ou altere nome e telefone" onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao tipo="principal" disabled={salvando || semNada} onClick={salvar}>
-          {salvando ? "Salvando…" : "Salvar"}
-        </Botao>
+        <Botao tipo="principal" disabled={salvando || semNada} onClick={salvar}>{rotuloDoSalvar}</Botao>
       </>)}>
       <CampoComRotulo
         rotulo="Nome" classeDoRotulo="mb-3 block"
@@ -351,6 +356,7 @@ export function ModalCliente({ onFechar, onSalvar, salvando, cliente = "", telef
       />
     </Janela>
   );
+  return montagem;
 }
 
 // ── Mesas ────────────────────────────────────────────────────
@@ -382,7 +388,7 @@ function LegendaMesas({ temLivre, temOcupada }) {
     temOcupada && ["Ocupada", "bg-[#F38525]", "text-[#012E46]"],
   ].filter(Boolean);
   if (!itens.length) return null;
-  return (
+  const montagem = (
     <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold">
       {itens.map(([texto, ponto, cor]) => (
         <span key={texto} className={`inline-flex items-center gap-1.5 ${cor}`}>
@@ -391,16 +397,15 @@ function LegendaMesas({ temLivre, temOcupada }) {
       ))}
     </div>
   );
+  return montagem;
 }
 
 /** Uma mesa da grade de destino: número grande e a situação logo abaixo. */
 function BotaoDeMesa({ opcao, escolhida, onEscolher }) {
   const { n, ocupada, label } = opcao;
   const situacaoTexto = ocupada ? "Ocupada" : "Disponível";
-  return (
-    <button
-      type="button"
-      aria-pressed={escolhida}
+  const montagem = (
+    <button type="button" aria-pressed={escolhida}
       title={situacaoTexto}
       aria-label={`Mesa ${doisDigitosComZero(n)} — ${situacaoTexto.toLowerCase()}`}
       className={`min-h-12 rounded-lg border px-1 text-[13px] font-semibold transition ${corDaMesa(escolhida, ocupada ? "ocupada" : "livre")}`}
@@ -410,6 +415,7 @@ function BotaoDeMesa({ opcao, escolhida, onEscolher }) {
       <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{situacaoTexto}</span>
     </button>
   );
+  return montagem;
 }
 
 function GradeDeDestino({ opcoes: mesasOpcoes, destino: mesaDestino, onEscolher, semMesas }) {
@@ -588,7 +594,7 @@ const NEGRITO = "text-[var(--pp-text)]";
 
 /** Tela de confirmação da separação: resumo do que muda e a lista dos itens que vão. */
 function janelaConfirmarSeparacao({ itensEscolhidos, mesaAtual, mesaDestino, ocupada, processando, onVoltar, onConfirmar, onFechar }) {
-  return (
+  const montagem = (
     <Janela titulo="Confirmar separação" subtitulo={`${itensEscolhidos.length} item(ns) → ${mesaDestino}`} onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onVoltar}>Voltar</Botao>
@@ -602,16 +608,17 @@ function janelaConfirmarSeparacao({ itensEscolhidos, mesaAtual, mesaDestino, ocu
         <strong className={NEGRITO}>{mesaDestino}</strong>
         {ocupada ? " (mesa ocupada — os itens entram na conta aberta)." : " (mesa disponível — abre nova conta)."}
       </Destaque>
-      <ul className="mt-3 space-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
+      <ul className={CLASSE_LISTA_DE_ITENS}>
         {itensEscolhidos.map((it) => (
           <li key={it.key} className="flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]">
-            <span className="truncate">{it.quantity}x {it.name}</span>
+            <span className="truncate">{it.quantity}x{" "}{it.name}</span>
             <span className="shrink-0 tabular-nums">{formatCurrency(totalDaLinha(it))}</span>
           </li>
         ))}
       </ul>
     </Janela>
   );
+  return montagem;
 }
 
 /** Quadradinho com a quantidade do item, que muda de cor quando a linha está marcada. */
@@ -625,7 +632,7 @@ function SeloDaQuantidade({ quantidade, marcado }) {
 }
 
 function LinhaDeItem({ item, marcado, onAlternar }) {
-  return (
+  const montagem = (
     <button type="button" onClick={onAlternar} aria-pressed={marcado}
       className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition ${marcado ? "bg-[var(--pp-primary-soft)]" : "bg-white hover:bg-[#FFF7EF]"}`}>
       <SeloDaQuantidade quantidade={item.quantity} marcado={marcado} />
@@ -633,6 +640,7 @@ function LinhaDeItem({ item, marcado, onAlternar }) {
       <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(totalDaLinha(item))}</span>
     </button>
   );
+  return montagem;
 }
 
 // Separa itens da conta: os marcados vão para outra mesa (já aberta ou nova). É preciso marcar
@@ -670,7 +678,7 @@ export function ModalSepararItens({ onFechar, onConfirmar, processando, mesaAtua
     });
   }
 
-  return (
+  const montagem = (
     <Janela titulo="Separar itens" subtitulo="Mova produtos para outra mesa" onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
@@ -689,6 +697,7 @@ export function ModalSepararItens({ onFechar, onConfirmar, processando, mesaAtua
       )}
     </Janela>
   );
+  return montagem;
 }
 
 // ── Histórico e observações ──────────────────────────────────
@@ -700,12 +709,13 @@ const selo = (pago) => (pago
 /** Número do pedido à esquerda e a situação (pago, status ou aberto) à direita. */
 function TopoDoPedido({ pedido, pago }) {
   const situacao = pago ? "Pago" : pedido.status || "Aberto";
-  return (
-    <div className="flex items-center justify-between gap-2">
+  const montagem = (
+    <div className={CLASSE_TOPO_DO_PEDIDO}>
       <span className="text-xs font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(pedido)}</span>
       <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${selo(pago)}`}>{situacao}</span>
     </div>
   );
+  return montagem;
 }
 
 /** Dia e hora do pedido; usa o horário ISO quando existe e, senão, o texto que o pedido trouxe. */
@@ -717,7 +727,7 @@ function HorarioDoPedido({ pedido }) {
 function PedidoDoHistorico({ pedido }) {
   const pago = pedido.paymentStatus === "paid";
   const resumoDosItens = (pedido.items || []).map((it) => `${it.quantity}x ${it.name}`).join(" · ");
-  return (
+  const montagem = (
     <li className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5">
       <TopoDoPedido pedido={pedido} pago={pago} />
       <p className="mt-1 text-sm font-semibold text-[var(--pp-text)]">{pedido.customer || "Cliente"} · {formatCurrency(orderTotal(pedido))}</p>
@@ -725,6 +735,7 @@ function PedidoDoHistorico({ pedido }) {
       <HorarioDoPedido pedido={pedido} />
     </li>
   );
+  return montagem;
 }
 
 /** Um item de lista com o aviso de que não há nada a mostrar. */
@@ -748,33 +759,29 @@ export function ModalHistoricoMesa({ onFechar, mesa, pedidos = [] }) {
 
 /** Caixinha com as observações que cada item da conta já tem, só para consulta. */
 function ObservacoesDosItens({ observacoes }) {
-  return (
-    <div className="mb-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
+  const montagem = (
+    <div className={CLASSE_CAIXA_OBS}>
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
-      <ul className="space-y-1 text-xs font-semibold text-[var(--pp-text-body)]">
+      <ul className={CLASSE_LISTA_OBS}>
         {observacoes.map((observacao, posicao) => <li key={posicao}>• {observacao}</li>)}
       </ul>
     </div>
   );
+  return montagem;
 }
 
 /** Caixa de texto da nota interna, sem redimensionar. */
 function CampoDaNota({ valor, onMudar }) {
   return (
-    <textarea
-      value={valor}
-      onChange={(evento) => onMudar(evento.target.value)}
-      rows={4}
-      placeholder="Nota interna da operação (visível só no caixa)…"
-      className={`${CAMPO} resize-none py-2.5`}
-    />
+    <textarea value={valor} onChange={(evento) => onMudar(evento.target.value)} rows={4}
+      placeholder="Nota interna da operação (visível só no caixa)…" className={`${CAMPO} resize-none py-2.5`} />
   );
 }
 
 /** Nota interna da conta (guardada só neste aparelho), com as observações dos itens à vista. */
 export function ModalObservacoes({ onFechar, onSalvar, mesa, obsItens = [], valorInicial = "" }) {
   const [texto, setTexto] = useState(() => valorInicial || "");
-  return (
+  const montagem = (
     <Janela titulo="Observações internas" subtitulo={mesa || "—"} onFechar={onFechar}
       acoes={(<>
         <Botao onClick={onFechar}>Cancelar</Botao>
@@ -784,4 +791,5 @@ export function ModalObservacoes({ onFechar, onSalvar, mesa, obsItens = [], valo
       <CampoDaNota valor={texto} onMudar={setTexto} />
     </Janela>
   );
+  return montagem;
 }

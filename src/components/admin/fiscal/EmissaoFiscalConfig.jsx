@@ -91,7 +91,9 @@ function BlocoCsc({ ambiente, cadastrado, valor, onMudar, onEnviar, enviando }) 
           <label htmlFor={`emissao-csc-id${sufixo}`} className={CLASSE_ROTULO}>Id do CSC</label>
           <input id={`emissao-csc-id${sufixo}`} inputMode="numeric" value={valor.idCsc} onChange={(e) => onMudar((c) => ({ ...c, idCsc: soDigitos(e.target.value, 6) }))} className={CLASSE_CAMPO} />
         </div>
-        <div className="min-w-0">
+        <div
+          className="min-w-0"
+        >
           <label htmlFor={`emissao-csc-cod${sufixo}`} className={CLASSE_ROTULO}>CSC</label>
           <input id={`emissao-csc-cod${sufixo}`} type="password" autoComplete="off" value={valor.codigo} onChange={(e) => onMudar((c) => ({ ...c, codigo: e.target.value }))} className={CLASSE_CAMPO} />
         </div>
@@ -299,7 +301,8 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     ev.preventDefault();
     const atual = doAmbiente(ambiente, cscProd, cscHom);
     await executarEnvio(`csc-${ambiente}`, "csc", async () => {
-      await enviarCredencialFiscal(supabase, { acao: "csc", lojaId, ambiente, idCsc: atual.idCsc, csc: atual.codigo });
+      const credencial = { acao: "csc", lojaId, ambiente, idCsc: atual.idCsc, csc: atual.codigo };
+      await enviarCredencialFiscal(supabase, credencial);
       doAmbiente(ambiente, setCscProd, setCscHom)(CSC_VAZIO);
       aviso("csc", "ok", "CSC guardado no cofre.");
       await carregar();
@@ -313,7 +316,13 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     const problemasDaSerie = validarSerieForm({ ...atual, ambiente });
     if (problemasDaSerie.length) return aviso("serie", "erro", problemasDaSerie.join(" "));
     await executarEnvio(`serie-${ambiente}`, "serie", async () => {
-      await salvarSerieFiscal(supabase, lojaId, { modelo: Number(atual.modelo), serie: Number(atual.serie), ambiente, proximoNumero: Number(atual.proximoNumero) });
+      const dadosDaSerie = {
+        modelo: Number(atual.modelo),
+        serie: Number(atual.serie),
+        ambiente,
+        proximoNumero: Number(atual.proximoNumero),
+      };
+      await salvarSerieFiscal(supabase, lojaId, dadosDaSerie);
       aviso("serie", "ok", "Série salva.");
       await carregar();
     });
@@ -344,7 +353,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       return aviso("assist", "erro", "Complete os dados fiscais em Configurações › Dados da Empresa (CNPJ, IE, CRT, endereço e código IBGE) e marque NFC-e/NF-e como habilitada.");
     }
     // No assistente, o passo "series" trata sempre da série de HOMOLOGAÇÃO (veja ativacaoFiscal.js).
-    if (passo?.id === "series" && passo.modeloSugerido) setSerieFormHom((f) => ({ ...f, modelo: passo.modeloSugerido }));
+    if (passo?.id === "series" && passo.modeloSugerido) {
+      setSerieFormHom((f) => ({ ...f, modelo: passo.modeloSugerido }));
+    }
     if (ABA_DO_ALVO[alvo]) flushSync(() => setAba(ABA_DO_ALVO[alvo]));
     const secao = document.getElementById(alvo)?.closest("section");
     secao?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -443,18 +454,33 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
           <p className={`mt-2 text-[12px] ${CLASSE_TEXTO_MUDO}`}>O arquivo e a senha vão direto para o cofre do servidor. A tela nunca mostra a senha de volta. O certificado é o mesmo para homologação e produção — só muda qual SEFAZ ele fala.</p>
           <Aviso msg={msg.cert} />
           {certificado && (
-            <div className="mt-3 grid gap-3 border-t border-[var(--pp-border)] pt-3 sm:grid-cols-2">
-              <BlocoAmbiente ambiente="homologacao">
-                <p className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ:</p>
-                <div className="flex flex-wrap gap-2">
+            <div
+              className="mt-3 grid gap-3 border-t border-[var(--pp-border)] pt-3 sm:grid-cols-2"
+            >
+              <BlocoAmbiente
+                ambiente="homologacao"
+              >
+                <p
+                  className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]"
+                >Testar conexão com a SEFAZ:</p>
+                <div
+                  className="flex flex-wrap gap-2"
+                >
                   <BotaoTestarConexao id="emissao-testar-65" rotulo="NFC-e" ocupado={ocupado} ocupadoCom={enviando === "teste65"} onClick={() => testarConexao(65)} />
                   {emitente?.nfeHabilitada && <BotaoTestarConexao id="emissao-testar-55" rotulo="NF-e" ocupado={ocupado} ocupadoCom={enviando === "teste55"} onClick={() => testarConexao(55)} />}
                 </div>
               </BlocoAmbiente>
               {podeTestarProducao && (
-                <BlocoAmbiente ambiente="producao" data-testid="teste-producao">
-                  <p className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]">Testar conexão com a SEFAZ:</p>
-                  <div className="flex flex-wrap gap-2">
+                <BlocoAmbiente
+                  ambiente="producao"
+                  data-testid="teste-producao"
+                >
+                  <p
+                    className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]"
+                  >Testar conexão com a SEFAZ:</p>
+                  <div
+                    className="flex flex-wrap gap-2"
+                  >
                     {emitente?.nfceHabilitada && <BotaoTestarConexao id="emissao-testar-prod-65" rotulo="NFC-e" ocupado={ocupado} ocupadoCom={enviando === "testeP65"} onClick={() => testarConexao(65, "producao")} />}
                     {emitente?.nfeHabilitada && <BotaoTestarConexao id="emissao-testar-prod-55" rotulo="NF-e" ocupado={ocupado} ocupadoCom={enviando === "testeP55"} onClick={() => testarConexao(55, "producao")} />}
                   </div>
@@ -469,7 +495,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-csc">
           <TituloDaSecao id="emissao-csc" Icone={KeyRound}>CSC da NFC-e (código de segurança da SEFAZ)</TituloDaSecao>
           <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div
+            className="mt-3 grid gap-3 sm:grid-cols-2"
+          >
             <BlocoCsc ambiente="homologacao" cadastrado={cscDoAmbiente("homologacao")} valor={cscHom} onMudar={setCscHom} onEnviar={gravarCscNoCofre} enviando={enviando} />
             <BlocoCsc ambiente="producao" cadastrado={cscDoAmbiente("producao")} valor={cscProd} onMudar={setCscProd} onEnviar={gravarCscNoCofre} enviando={enviando} />
           </div>
@@ -482,7 +510,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-series">
           <TituloDaSecao id="emissao-series" Icone={ListOrdered}>Séries e numeração</TituloDaSecao>
           <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div
+            className="mt-3 grid gap-3 sm:grid-cols-2"
+          >
             <BlocoSerie ambiente="homologacao" series={seriesDoAmbiente("homologacao")} formulario={serieFormHom} onMudar={setSerieFormHom} onSalvar={gravarSerieFiscal} enviando={enviando} />
             <BlocoSerie ambiente="producao" series={seriesDoAmbiente("producao")} formulario={serieFormProd} onMudar={setSerieFormProd} onSalvar={gravarSerieFiscal} enviando={enviando} />
           </div>

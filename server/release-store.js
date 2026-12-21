@@ -61,8 +61,10 @@ export const ACTIVE_RELEASE_STATUSES = ["REQUESTED", "SCHEDULED", "WAITING", "VA
 export const CANCELABLE_RELEASE_STATUSES = ACTIVE_RELEASE_STATUSES.slice(0, 3);
 
 // Tamanho do histórico: padrão e teto.
-export const MAX_HISTORY_LIMIT = 50;
-export const DEFAULT_HISTORY_LIMIT = 20;
+const LIMITE_MAXIMO_DO_HISTORICO = 50;
+const LIMITE_PADRAO_DO_HISTORICO = 20;
+export const MAX_HISTORY_LIMIT = LIMITE_MAXIMO_DO_HISTORICO;
+export const DEFAULT_HISTORY_LIMIT = LIMITE_PADRAO_DO_HISTORICO;
 
 const ERRO_REGISTRO_INDISPONIVEL = "RELEASE_REGISTRY_UNAVAILABLE";
 
@@ -190,8 +192,8 @@ const falhaDoRegistro = (resultado) => ({
 
 export const isReleaseUuid = (value) => typeof value === "string" && FORMATO_UUID.test(value);
 
-export function clampHistoryLimit(value) {
-  const pedido = Number(value);
+export function clampHistoryLimit(valorBruto) {
+  const pedido = Number(valorBruto);
   const valido = Number.isFinite(pedido) && pedido > 0;
   return valido ? Math.min(MAX_HISTORY_LIMIT, Math.floor(pedido)) : DEFAULT_HISTORY_LIMIT;
 }
@@ -210,66 +212,61 @@ function limparMensagemDeErro(value) {
 }
 
 // Forma que a API devolve ao navegador para uma linha de app_release_runs.
-export function toPublicRelease(row) {
-  if (!row) return null;
-  const aplicadas = Array.isArray(row.migrations_applied) ? row.migrations_applied : [];
-  const { id: releaseId, mode, status, base_sha: baseSha, target_sha: targetSha } = row;
-  return {
+export function toPublicRelease(linhaDoBanco) {
+  if (!linhaDoBanco) return null;
+  const aplicadas = Array.isArray(linhaDoBanco.migrations_applied) ? linhaDoBanco.migrations_applied : [];
+  const { id: releaseId, mode, status, base_sha: baseSha, target_sha: targetSha } = linhaDoBanco;
+  const publica = {
     releaseId,
     mode,
     status,
     baseSha,
     targetSha,
-    scheduledAt: ouNulo(row.scheduled_at),
-    workflowRunId: ouNulo(row.workflow_run_id),
-    githubRunId: row.github_run_id ?? null,
-    githubRunUrl: ouNulo(row.github_run_url),
-    vercelDeploymentId: ouNulo(row.vercel_deployment_id),
-    vercelDeploymentUrl: ouNulo(row.vercel_deployment_url),
-    requestedBy: { userId: ouNulo(row.requested_by_user_id), email: ouNulo(row.requested_by_email) },
-    createdAt: ouNulo(row.created_at),
-    updatedAt: ouNulo(row.updated_at),
-    dispatchedAt: ouNulo(row.dispatched_at),
-    completedAt: ouNulo(row.completed_at),
-    canceledAt: ouNulo(row.canceled_at),
-    resultCode: ouNulo(row.result_code),
-    errorMessage: sanitizeErrorMessage(row.error_message),
+    scheduledAt: ouNulo(linhaDoBanco.scheduled_at),
+    workflowRunId: ouNulo(linhaDoBanco.workflow_run_id),
+    githubRunId: linhaDoBanco.github_run_id ?? null,
+    githubRunUrl: ouNulo(linhaDoBanco.github_run_url),
+    vercelDeploymentId: ouNulo(linhaDoBanco.vercel_deployment_id),
+    vercelDeploymentUrl: ouNulo(linhaDoBanco.vercel_deployment_url),
+    requestedBy: { userId: ouNulo(linhaDoBanco.requested_by_user_id), email: ouNulo(linhaDoBanco.requested_by_email) },
+    createdAt: ouNulo(linhaDoBanco.created_at),
+    updatedAt: ouNulo(linhaDoBanco.updated_at),
+    dispatchedAt: ouNulo(linhaDoBanco.dispatched_at),
+    completedAt: ouNulo(linhaDoBanco.completed_at),
+    canceledAt: ouNulo(linhaDoBanco.canceled_at),
+    resultCode: ouNulo(linhaDoBanco.result_code),
+    errorMessage: sanitizeErrorMessage(linhaDoBanco.error_message),
     migrationsApplied: aplicadas.map((item) => ({
       file: item.file,
       appliedAt: ouNulo(item.appliedAt),
       rolledBackAt: ouNulo(item.rolledBackAt),
     })),
   };
+  return publica;
 }
+
+// JSON.stringify que devolve null em vez de lançar (referência circular, BigInt etc.).
+const serializarOuNulo = (valor) => { try { return JSON.stringify(valor); } catch { return null; } };
 
 // Metadata de evento: só objeto comum que vire JSON e caiba no limite. Nunca
 // lança, para um defeito aqui não derrubar a mudança de estado.
 function metadataSegura(metadata) {
   if (metadata == null || typeof metadata !== "object" || Array.isArray(metadata)) return null;
-  let json;
-  try {
-    json = JSON.stringify(metadata);
-  } catch {
-    return null;
-  }
+  const json = serializarOuNulo(metadata);
   if (!json || json.length > TAMANHO_MAX_METADATA) return null;
   return JSON.parse(json);
 }
 
 // ───────────── chamada à API REST ─────────────
 
+// JSON.parse que devolve null em vez de lançar quando o texto não é JSON.
+const lerJsonOuNulo = (texto) => { try { return JSON.parse(texto); } catch { return null; } };
+
 // Lê o corpo da resposta como texto e tenta interpretar como JSON.
 async function lerResposta(resposta) {
   const bruto = await resposta.text().catch(() => "");
   if (!bruto) return { body: null, raw: "" };
-  const interpretado = (() => {
-    try {
-      return JSON.parse(bruto);
-    } catch {
-      return null;
-    }
-  })();
-  return { body: interpretado, raw: bruto };
+  return { body: lerJsonOuNulo(bruto), raw: bruto };
 }
 
 // O PostgREST devolve lista (return=representation) ou um objeto único.
@@ -304,17 +301,18 @@ async function chamarRest(consulta, { method = "GET", body, prefer, table = TABE
     .catch(() => null);
   if (!resposta) return erroDeRede();
 
-  try {
-    const lida = await lerResposta(resposta);
-    const diagnostic = montarDiagnostico("POSTGREST_RESPONSE", {
-      requestAttempted: true,
-      httpStatus: resposta.status,
-      postgrestCode: codigoPostgrestSeguro(lida.body?.code),
-    });
-    return { ok: resposta.ok, status: resposta.status, body: lida.body, raw: lida.raw, diagnostic };
-  } catch {
-    return erroDeRede();
-  }
+  return resumirRespostaRest(resposta).catch(erroDeRede);
+}
+
+// Lê o corpo da resposta do PostgREST e monta o resultado com o diagnóstico sem segredos.
+async function resumirRespostaRest(resposta) {
+  const lida = await lerResposta(resposta);
+  const diagnostic = montarDiagnostico("POSTGREST_RESPONSE", {
+    requestAttempted: true,
+    httpStatus: resposta.status,
+    postgrestCode: codigoPostgrestSeguro(lida.body?.code),
+  });
+  return { ok: resposta.ok, status: resposta.status, body: lida.body, raw: lida.raw, diagnostic };
 }
 
 // ───────────── linha do tempo ─────────────
@@ -361,29 +359,29 @@ export async function appendReleaseEvent({
 // ───────────── criar e consultar ─────────────
 
 // Linha nova de app_release_runs a partir do pedido de criação.
-function linhaDeCriacao(input) {
-  const { id, mode, baseSha: base_sha, targetSha: target_sha } = input;
+function linhaDeCriacao(dados) {
+  const { id, mode, baseSha: base_sha, targetSha: target_sha } = dados;
   return {
     id,
     mode,
-    status: input.status || "REQUESTED",
+    status: dados.status || "REQUESTED",
     base_sha,
     target_sha,
-    scheduled_at: ouNulo(input.scheduledAt),
-    workflow_run_id: ouNulo(input.workflowRunId),
-    github_run_id: input.githubRunId ?? null,
-    github_run_url: ouNulo(input.githubRunUrl),
-    vercel_deployment_id: ouNulo(input.vercelDeploymentId),
-    vercel_deployment_url: ouNulo(input.vercelDeploymentUrl),
-    requested_by_user_id: ouNulo(input.requestedByUserId),
-    requested_by_email: ouNulo(input.requestedByEmail),
-    result_code: ouNulo(input.resultCode),
-    error_message: sanitizeErrorMessage(input.errorMessage),
+    scheduled_at: ouNulo(dados.scheduledAt),
+    workflow_run_id: ouNulo(dados.workflowRunId),
+    github_run_id: dados.githubRunId ?? null,
+    github_run_url: ouNulo(dados.githubRunUrl),
+    vercel_deployment_id: ouNulo(dados.vercelDeploymentId),
+    vercel_deployment_url: ouNulo(dados.vercelDeploymentUrl),
+    requested_by_user_id: ouNulo(dados.requestedByUserId),
+    requested_by_email: ouNulo(dados.requestedByEmail),
+    result_code: ouNulo(dados.resultCode),
+    error_message: sanitizeErrorMessage(dados.errorMessage),
   };
 }
 
-export async function createRelease(input) {
-  const pedido = { method: "POST", prefer: "return=representation", body: linhaDeCriacao(input) };
+export async function createRelease(pedidoDeCriacao) {
+  const pedido = { method: "POST", prefer: "return=representation", body: linhaDeCriacao(pedidoDeCriacao) };
   const resultado = await chamarRest("", pedido);
 
   // Uma segunda publicação ativa fere o índice único: é conflito, não pane.
@@ -411,18 +409,18 @@ export async function createRelease(input) {
 
 const NAO_ENCONTRADA = { ok: false, error: "RELEASE_NOT_FOUND" };
 
-export async function getRelease(id) {
-  if (!isReleaseUuid(id)) return { ...NAO_ENCONTRADA };
+export async function getRelease(idDaRelease) {
+  if (!isReleaseUuid(idDaRelease)) return { ...NAO_ENCONTRADA };
 
-  const resultado = await chamarRest(`?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+  const resultado = await chamarRest(`?id=eq.${encodeURIComponent(idDaRelease)}&select=*&limit=1`);
   if (!resultado.ok) return falhaDoRegistro(resultado);
 
   const linha = primeiraLinha(resultado.body);
   return linha ? { ok: true, row: linha } : { ...NAO_ENCONTRADA };
 }
 
-export async function listReleases({ limit = DEFAULT_HISTORY_LIMIT } = {}) {
-  const limite = clampHistoryLimit(limit);
+export async function listReleases({ limit: limitePedido = DEFAULT_HISTORY_LIMIT } = {}) {
+  const limite = clampHistoryLimit(limitePedido);
   const resultado = await chamarRest(`?select=*&order=created_at.desc&limit=${limite}`);
   if (!resultado.ok || !Array.isArray(resultado.body)) return falhaDoRegistro(resultado);
   return { ok: true, rows: resultado.body, limit: limite };
@@ -430,26 +428,25 @@ export async function listReleases({ limit = DEFAULT_HISTORY_LIMIT } = {}) {
 
 // Publicação em andamento, se houver. Aqui a falha não leva diagnóstico: quem
 // chama só decide entre responder 503 e seguir em frente.
-export async function findActiveRelease() {
-  const resultado = await chamarRest(
-    `?status=in.(${ACTIVE_RELEASE_STATUSES.join(",")})&select=*&order=created_at.desc&limit=1`,
-  );
+export const findActiveRelease = async () => {
+  const consulta = `?status=in.(${ACTIVE_RELEASE_STATUSES.join(",")})&select=*&order=created_at.desc&limit=1`;
+  const resultado = await chamarRest(consulta);
   if (!resultado.ok) return { ok: false, error: ERRO_REGISTRO_INDISPONIVEL };
   return { ok: true, row: primeiraLinha(resultado.body) };
-}
+};
 
 // ───────────── alterar e mudar de estado ─────────────
 
 // PATCH com filtro opcional pelos estados de origem. Se nenhuma linha for
 // alterada (o estado já mudou), responde unchanged / RELEASE_STATUS_CONFLICT.
-export async function updateRelease(id, patch, { fromStatuses } = {}) {
-  if (!isReleaseUuid(id)) return { ...NAO_ENCONTRADA };
+export async function updateRelease(idDaRelease, mudancas, { fromStatuses } = {}) {
+  if (!isReleaseUuid(idDaRelease)) return { ...NAO_ENCONTRADA };
 
-  const filtros = [`id=eq.${encodeURIComponent(id)}`];
+  const filtros = [`id=eq.${encodeURIComponent(idDaRelease)}`];
   const filtraPorOrigem = Array.isArray(fromStatuses) && fromStatuses.length > 0;
   if (filtraPorOrigem) filtros.push(`status=in.(${fromStatuses.join(",")})`);
 
-  const alteracao = { ...patch, updated_at: patch.updated_at || agoraIso() };
+  const alteracao = { ...mudancas, updated_at: mudancas.updated_at || agoraIso() };
   if (Object.prototype.hasOwnProperty.call(alteracao, "error_message")) {
     alteracao.error_message = sanitizeErrorMessage(alteracao.error_message);
   }

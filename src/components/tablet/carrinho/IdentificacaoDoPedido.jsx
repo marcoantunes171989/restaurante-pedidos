@@ -3,14 +3,20 @@ import { CLASSE_TITULO_DE_CAMPO, rotuloDaMesa } from "./estiloCarrinho";
 
 export function TopoDoCarrinho({ aoFechar }) {
   return (
-    <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-4 py-3.5">
-      <div className="flex items-center gap-2.5">
+    <div
+      className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-4 py-3.5"
+    >
+      <div
+        className="flex items-center gap-2.5"
+      >
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]">
           <ShoppingCart size={17} />
         </span>
         <div>
           <p className="text-sm font-semibold text-[var(--client-text-primary)]">Seu pedido</p>
-          <p className="text-[11px] text-[var(--client-text-muted)]">Personalize e envie para a cozinha</p>
+          <p
+            className="text-[11px] text-[var(--client-text-muted)]"
+          >Personalize e envie para a cozinha</p>
         </div>
       </div>
       {aoFechar && (
@@ -20,7 +26,10 @@ export function TopoDoCarrinho({ aoFechar }) {
           aria-label="Fechar carrinho"
           className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--client-border)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-background-soft)]"
         >
-          <X aria-hidden="true" size={16} />
+          <X
+            aria-hidden="true"
+            size={16}
+          />
         </button>
       )}
     </div>
@@ -31,7 +40,9 @@ function CampoDaMesa({ rotulo, onTrocarMesa }) {
   return (
     <div>
       <span className={`mb-1.5 block ${CLASSE_TITULO_DE_CAMPO}`}>Mesa deste tablet</span>
-      <div className="flex items-center justify-between rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-2.5">
+      <div
+        className="flex items-center justify-between rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-2.5"
+      >
         <span className="text-sm font-semibold text-[var(--client-text-primary)]">{rotulo}</span>
         <button
           type="button"
@@ -64,7 +75,9 @@ function CampoDaComanda({ codigo, valida, prefixo, podeEscanear, aoEscanear }) {
   return (
     <div>
       <span className="mb-1.5 flex items-center gap-1.5 rounded-lg bg-[var(--client-warning-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--client-warning)]">Comanda obrigatória — leia o QR Code</span>
-      <div className="mt-2 flex items-center gap-2">
+      <div
+        className="mt-2 flex items-center gap-2"
+      >
         <input
           value={codigo}
           readOnly
@@ -75,10 +88,13 @@ function CampoDaComanda({ codigo, valida, prefixo, podeEscanear, aoEscanear }) {
           type="button"
           onClick={aoEscanear}
           disabled={!podeEscanear}
-          title={!podeEscanear ? "Informe a mesa e adicione itens" : "Escanear QR Code da comanda"}
+          title={podeEscanear ? "Escanear QR Code da comanda" : "Informe a mesa e adicione itens"}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)] transition hover:bg-[var(--client-primary-border)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <QrCode aria-hidden="true" size={18} />
+          <QrCode
+            aria-hidden="true"
+            size={18}
+          />
         </button>
       </div>
       {valida && (
@@ -95,7 +111,9 @@ export function IdentificacaoDoPedido({
   commandCode, comandaValida, onAbrirScanner, podeEscanear, lojaInfo,
 }) {
   return (
-    <div className="shrink-0 space-y-3 border-b border-[var(--client-border)] px-4 py-3.5">
+    <div
+      className="shrink-0 space-y-3 border-b border-[var(--client-border)] px-4 py-3.5"
+    >
       <CampoDaMesa rotulo={rotuloDaMesa({ mesaSelecionada, dadosCompletos, tableNumber })} onTrocarMesa={onTrocarMesa} />
       <CampoDoCliente valor={customerName} aoMudar={setCustomerName} />
       <CampoDaComanda

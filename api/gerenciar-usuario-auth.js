@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
 //  Função serverless (Vercel): /api/gerenciar-usuario-auth
 //
 //  Mantém o login e o cadastro de usuários coerentes entre duas fontes:
@@ -11,7 +11,7 @@
 //
 //  Quem pode chamar: JWT válido de usuário ativo com acesso de administrador
 //  (ou administrador geral). Operador de loja só mexe na própria empresa.
-// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
 
 const TAMANHO_MINIMO_SENHA = 6;
 const ITENS_POR_PAGINA_AUTH = 200;
@@ -317,13 +317,17 @@ async function conferirProvisionamentoNoAuth(idAuth, emailEsperado) {
 
 // Depois de trocar a senha, confirma no Auth que a conta ficou como esperado.
 async function senhaConfere(idAuth, email) {
-  try {
-    await conferirProvisionamentoNoAuth(idAuth, email);
-    return true;
-  } catch {
-    return false;
-  }
+  const divergiu = await conferirProvisionamentoNoAuth(idAuth, email).then(() => false, () => true);
+  return !divergiu;
 }
+
+// Corpo do POST /admin/users: conta nova já confirmada, com nome e loja nos metadados.
+const corpoDeContaNova = ({ email, senha, nome, lojaId }) => ({
+  email,
+  password: senha,
+  email_confirm: true,
+  user_metadata: { nome, loja_id: lojaId },
+});
 
 const recusarSenhaNaoConfirmada = (res) =>
   negar(res, 500, "A nova senha não pôde ser confirmada. Tente novamente.", { code: "PASSWORD_INCONSISTENT" });
@@ -471,14 +475,27 @@ async function conferirDuplicidadeNaCriacao({ email, nome, lojaId, usuarioAcesso
   return null;
 }
 
+// Colunas de tab_usuarios na ação "criar": o que o pedido não traz assume o padrão do cadastro novo.
+function colunasDoCadastro(pedido, { email, nome, lojaId, usuarioAcesso }) {
+  return montarColunasUsuario({
+    email,
+    usuario: usuarioAcesso || undefined,
+    nome,
+    lojaId,
+    perfil: pedido.perfil,
+    cargoId: pedido.cargoId,
+    ativo: pedido.ativo !== false,
+    idsAcesso: Array.isArray(pedido.idsAcesso) ? pedido.idsAcesso : [],
+    permissoesAcoes: pedido.permissoesAcoes || {},
+  });
+}
+
 // Cria (ou assume, se o e-mail já existir) a conta no Auth. Devolve o id.
 async function criarOuAtualizarContaAuth(existente, { email, senha, nome, lojaId }) {
   const metadados = { ...(existente?.user_metadata || {}), nome, loja_id: lojaId };
   if (!existente) {
-    const nova = await chamarAuthAdmin("/admin/users", {
-      method: "POST",
-      body: { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaId } },
-    });
+    const corpoCriacao = corpoDeContaNova({ email, senha, nome, lojaId });
+    const nova = await chamarAuthAdmin("/admin/users", { method: "POST", body: corpoCriacao });
     return idDaContaNova(nova);
   }
   const corpoAtualizacao = { password: senha, email_confirm: true, user_metadata: metadados };
@@ -517,22 +534,11 @@ async function criar(res, operador, pedido) {
   try {
     idAuth = await criarOuAtualizarContaAuth(contaExistente, { email, senha, nome, lojaId });
 
-    let usuario = null;
-    if (persistirPerfil) {
-      usuario = await gravarUsuarioPorEmail(montarColunasUsuario({
-        email,
-        usuario: usuarioAcesso || undefined,
-        nome,
-        lojaId,
-        perfil: pedido.perfil,
-        cargoId: pedido.cargoId,
-        ativo: pedido.ativo !== false,
-        idsAcesso: Array.isArray(pedido.idsAcesso) ? pedido.idsAcesso : [],
-        permissoesAcoes: pedido.permissoesAcoes || {},
-      }));
-      if (!linhaAnterior && usuario?.id) idLinhaCriada = usuario.id;
-      if (usuario?.id) await definirHashDaSenha(usuario.id, senha);
-    }
+    const usuario = persistirPerfil
+      ? await gravarUsuarioPorEmail(colunasDoCadastro(pedido, { email, nome, lojaId, usuarioAcesso }))
+      : null;
+    if (!linhaAnterior && usuario?.id) idLinhaCriada = usuario.id;
+    if (usuario?.id) await definirHashDaSenha(usuario.id, senha);
 
     await conferirProvisionamentoNoAuth(idAuth, email);
 
@@ -563,13 +569,39 @@ async function alinharContaAuthDoPerfil(linha, { emailNovo, senha, nome }) {
     return conta.id;
   }
   if (!senha) return null;
-  const corpoNovaConta = {
-    email: emailNovo,
-    password: senha,
-    email_confirm: true,
-    user_metadata: { nome: nomeNosMetadados, loja_id: linha.loja_id },
-  };
+  const corpoNovaConta = corpoDeContaNova({ email: emailNovo, senha, nome: nomeNosMetadados, lojaId: linha.loja_id });
   return idDaContaNova(await chamarAuthAdmin("/admin/users", { method: "POST", body: corpoNovaConta }));
+}
+
+// Colunas da ação "perfil": só vai o que o pedido traz de fato.
+function colunasDoPerfil(pedido, emailNovo) {
+  const { usuarioAcesso, nome, lojaId } = pedido;
+  return montarColunasUsuario({
+    email: emailNovo,
+    usuario: usuarioAcesso || undefined,
+    nome: nome || undefined,
+    lojaId: lojaId ?? undefined,
+    perfil: pedido.perfilEnviado ? pedido.perfil : undefined,
+    cargoId: pedido.cargoId != null ? pedido.cargoId : undefined,
+    ativo: pedido.ativo,
+    idsAcesso: pedido.idsAcesso,
+    permissoesAcoes: pedido.permissoesAcoes,
+  });
+}
+
+// Alinha o Auth no "perfil": sem senha vira aviso (melhor esforço); com senha a falha é fechada.
+// Devolve { id } ou { falhou: true }.
+async function alinharAuthDoPerfilComTolerancia(linha, dados) {
+  try {
+    return { id: await alinharContaAuthDoPerfil(linha, dados) };
+  } catch (erro) {
+    if (!dados.senha) {
+      console.warn("[gerenciar-usuario-auth] Auth best-effort (perfil):", erro?.message || erro);
+      return { id: null };
+    }
+    console.error("[gerenciar-usuario-auth] Auth password sync FALHOU (perfil):", erro?.message || erro);
+    return { falhou: true };
+  }
 }
 
 // Atualiza tab_usuarios (cadastro, permissões, ativo); a senha é opcional.
@@ -592,17 +624,7 @@ async function atualizarPerfil(res, operador, pedido) {
     const motivo = await motivoNomeIndisponivel(nome, lojaAlvo, linha.id);
     if (motivo) return negar(res, 409, motivo, { code: "NOME_EM_USO" });
   }
-  const colunas = montarColunasUsuario({
-    email: emailNovo,
-    usuario: usuarioAcesso || undefined,
-    nome: nome || undefined,
-    lojaId: lojaId ?? undefined,
-    perfil: pedido.perfilEnviado ? pedido.perfil : undefined,
-    cargoId: pedido.cargoId != null ? pedido.cargoId : undefined,
-    ativo: pedido.ativo,
-    idsAcesso: pedido.idsAcesso,
-    permissoesAcoes: pedido.permissoesAcoes,
-  });
+  const colunas = colunasDoPerfil(pedido, emailNovo);
   if (!Object.keys(colunas).length) return negar(res, 400, "Nenhum campo para atualizar.");
 
   const usuario = await alterarUsuarioTolerandoColuna(linha.id, colunas);
@@ -614,18 +636,13 @@ async function atualizarPerfil(res, operador, pedido) {
   let idAuthAlinhado = null;
   const emailMudou = emailNovo && emailNovo !== String(linha.email || "").toLowerCase();
   if (senha || emailMudou || nome) {
-    try {
-      idAuthAlinhado = await alinharContaAuthDoPerfil(linha, { emailNovo, senha, nome });
-    } catch (erro) {
-      if (!senha) {
-        console.warn("[gerenciar-usuario-auth] Auth best-effort (perfil):", erro?.message || erro);
-      } else {
-        console.error("[gerenciar-usuario-auth] Auth password sync FALHOU (perfil):", erro?.message || erro);
-        return negar(res, 500, "Não foi possível concluir a redefinição de senha. Tente novamente.", {
-          code: "PASSWORD_SYNC_FAILED",
-        });
-      }
+    const alinhamento = await alinharAuthDoPerfilComTolerancia(linha, { emailNovo, senha, nome });
+    if (alinhamento.falhou) {
+      return negar(res, 500, "Não foi possível concluir a redefinição de senha. Tente novamente.", {
+        code: "PASSWORD_SYNC_FAILED",
+      });
     }
+    idAuthAlinhado = alinhamento.id;
   }
   if (senha && !(await senhaConfere(idAuthAlinhado, emailNovo))) return recusarSenhaNaoConfirmada(res);
   return enviarJson(res, 200, removerSegredos({ ok: true, usuario }));
@@ -633,11 +650,10 @@ async function atualizarPerfil(res, operador, pedido) {
 
 // Colunas de tab_usuarios na ação "atualizar": o que o pedido não traz vem da linha atual.
 function colunasDaAtualizacao(pedido, linha, lojaEfetiva) {
-  const { email, usuarioAcesso, nome } = pedido;
   return montarColunasUsuario({
-    email,
-    usuario: usuarioAcesso || undefined,
-    nome: nome || linha?.nome,
+    email: pedido.email,
+    usuario: pedido.usuarioAcesso || undefined,
+    nome: pedido.nome || linha?.nome,
     lojaId: lojaEfetiva,
     perfil: pedido.perfilEnviado ? pedido.perfil : (linha?.perfil || pedido.perfil),
     cargoId: pedido.cargoId != null ? pedido.cargoId : linha?.cargo_id,
@@ -645,6 +661,28 @@ function colunasDaAtualizacao(pedido, linha, lojaEfetiva) {
     idsAcesso: Array.isArray(pedido.idsAcesso) ? pedido.idsAcesso : (linha?.ids_acesso || []),
     permissoesAcoes: pedido.permissoesAcoes != null ? pedido.permissoesAcoes : undefined,
   });
+}
+
+// Atualiza a conta que já existe no Auth (metadados, senha e e-mail só se mudaram). Devolve o id.
+async function atualizarContaAuthExistente(conta, { email, senha, nome, lojaEfetiva }) {
+  const metadadosAtuais = conta.user_metadata || {};
+  const alteracao = Object.assign({ email_confirm: true }, {
+    user_metadata: { ...metadadosAtuais, nome, loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id },
+  });
+  if (senha) Object.assign(alteracao, { password: senha });
+  if (email && email !== (conta.email || "").toLowerCase()) Object.assign(alteracao, { email });
+  await chamarAuthAdmin(`/admin/users/${conta.id}`, { method: "PUT", body: alteracao });
+  return conta.id;
+}
+
+// Grava o perfil na ação "atualizar": altera a linha existente ou cria uma; com senha, grava o hash.
+async function gravarPerfilDaAtualizacao({ pedido, linha, lojaEfetiva, senha }) {
+  const colunas = colunasDaAtualizacao(pedido, linha, lojaEfetiva);
+  const usuario = linha?.id
+    ? await alterarUsuarioTolerandoColuna(linha.id, colunas)
+    : await gravarUsuarioPorEmail(colunas);
+  if (senha && usuario?.id) await definirHashDaSenha(usuario.id, senha);
+  return usuario;
 }
 
 async function atualizar(res, operador, pedido) {
@@ -656,10 +694,8 @@ async function atualizar(res, operador, pedido) {
   if (lojaEfetiva != null && !operadorPodeNaLoja(operador, lojaEfetiva)) {
     return negar(res, 403, MENSAGEM_EDITAR_OUTRA_EMPRESA);
   }
-  if (senha) {
-    const erroSenha = mensagemSenhaInvalida(senha);
-    if (erroSenha) return negar(res, 400, erroSenha);
-  }
+  const erroSenhaNova = senha ? mensagemSenhaInvalida(senha) : null;
+  if (erroSenhaNova) return negar(res, 400, erroSenhaNova);
   if (usuarioAcesso && persistirPerfil) {
     const motivo = await motivoUsuarioIndisponivel(usuarioAcesso, lojaEfetiva, linha?.id ?? null);
     if (motivo) return negar(res, 409, motivo, { code: "USUARIO_EM_USO" });
@@ -672,30 +708,18 @@ async function atualizar(res, operador, pedido) {
   let conta = await buscarContaAuthPorEmail(emailDeBusca);
   if (!conta && email !== emailDeBusca) conta = await buscarContaAuthPorEmail(email);
 
-  let idAuth;
-  if (!conta) {
-    if (!senha) return negar(res, 400, "Informe a senha para criar o login deste usuário.");
-    const corpoNovaConta = { email, password: senha, email_confirm: true, user_metadata: { nome, loja_id: lojaEfetiva } };
-    idAuth = idDaContaNova(await chamarAuthAdmin("/admin/users", { method: "POST", body: corpoNovaConta }));
-  } else {
-    const metadadosAtuais = conta.user_metadata || {};
-    const alteracao = {
-      email_confirm: true,
-      user_metadata: { ...metadadosAtuais, nome, loja_id: lojaEfetiva ?? conta.user_metadata?.loja_id },
-    };
-    if (senha) Object.assign(alteracao, { password: senha });
-    if (email && email !== (conta.email || "").toLowerCase()) Object.assign(alteracao, { email });
-    await chamarAuthAdmin(`/admin/users/${conta.id}`, { method: "PUT", body: alteracao });
-    idAuth = conta.id;
-  }
+  if (!conta && !senha) return negar(res, 400, "Informe a senha para criar o login deste usuário.");
+  const idAuth = conta
+    ? await atualizarContaAuthExistente(conta, { email, senha, nome, lojaEfetiva })
+    : idDaContaNova(await chamarAuthAdmin("/admin/users", {
+      method: "POST",
+      body: corpoDeContaNova({ email, senha, nome, lojaId: lojaEfetiva }),
+    }));
 
-  let usuario = null;
-  if (persistirPerfil) {
-    const colunas = colunasDaAtualizacao(pedido, linha, lojaEfetiva);
-    if (!linha?.id && !senha) return negar(res, 400, "Informe a senha para criar o registro do usuário no banco.");
-    usuario = linha?.id ? await alterarUsuarioTolerandoColuna(linha.id, colunas) : await gravarUsuarioPorEmail(colunas);
-    if (senha && usuario?.id) await definirHashDaSenha(usuario.id, senha);
+  if (persistirPerfil && !linha?.id && !senha) {
+    return negar(res, 400, "Informe a senha para criar o registro do usuário no banco.");
   }
+  const usuario = persistirPerfil ? await gravarPerfilDaAtualizacao({ pedido, linha, lojaEfetiva, senha }) : null;
   if (senha && !(await senhaConfere(idAuth, email))) return recusarSenhaNaoConfirmada(res);
   return enviarJson(res, 200, removerSegredos({ ok: true, id: idAuth, usuario }));
 }
@@ -760,18 +784,18 @@ async function validarPedido(pedido) {
   return null;
 }
 
-export default async function handler(req, res) {
-  if (req.method === "OPTIONS") return responderPreflight(res);
-  if (req.method !== "POST") return negar(res, 405, "Método não permitido.");
+export default async function handler(requisicao, res) {
+  if (requisicao.method === "OPTIONS") return responderPreflight(res);
+  if (requisicao.method !== "POST") return negar(res, 405, "Método não permitido.");
 
   if (!chaveServico() || !urlSupabase()) {
     return negar(res, 503, "Configuração do Supabase ausente na Vercel. Defina as variáveis de ambiente e faça redeploy.");
   }
 
-  const corpo = lerCorpo(req);
+  const corpo = lerCorpo(requisicao);
 
   try {
-    const operador = await identificarOperador(req);
+    const operador = await identificarOperador(requisicao);
     if (!operador) return negar(res, 401, "Sem permissão para gerenciar usuários de login.");
 
     const pedido = lerPedido(corpo, operador);

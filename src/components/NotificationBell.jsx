@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   escutarNotificacoes,
   fetchNotificacoes,
@@ -15,10 +15,10 @@ import {
   prefsLocais,
   tocarSomAlerta,
 } from "../lib/notificacoes";
-import { solicitarNavegacaoInterna } from "../lib/historicoNavegacao";
-import { useAnchoredPosition } from "../lib/useAnchoredPosition.js";
-import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
 import { useOutsideClick } from "../lib/useOutsideClick";
+import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
+import { useAnchoredPosition } from "../lib/useAnchoredPosition.js";
+import { solicitarNavegacaoInterna } from "../lib/historicoNavegacao";
 import { ERRO_AO_CARREGAR, TEMPO_DO_AVISO_MS } from "./notificacoes/apresentacaoSino";
 import { AvisoFlutuante, BotaoSino, PainelNotificacoes } from "./notificacoes/PecasSino";
 import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
@@ -38,7 +38,7 @@ function useNotificacoesDoSino() {
 
   // Carga inicial + assinaturas.
   useEffect(() => {
-    let encerrado = false;
+    let desmontado = false;
 
     // Lista nova do servidor: o que for não lido e desconhecido (depois da
     // 1ª carga) vira aviso novo, com som e aviso visual conforme a preferência.
@@ -54,11 +54,11 @@ function useNotificacoesDoSino() {
     };
 
     fetchNotificacoes()
-      .then((lista) => { if (!encerrado) receberLista(lista); })
-      .catch((e) => { if (!encerrado) definirFalhaNaLista(e?.message || ERRO_AO_CARREGAR); })
-      .finally(() => { if (!encerrado) definirCarregandoLista(false); });
+      .then((lista) => { if (!desmontado) receberLista(lista); })
+      .catch((e) => { if (!desmontado) definirFalhaNaLista(e?.message || ERRO_AO_CARREGAR); })
+      .finally(() => { if (!desmontado) definirCarregandoLista(false); });
 
-    const cancelarRealtime = escutarNotificacoes((lista) => { if (!encerrado) receberLista(lista); });
+    const cancelarRealtime = escutarNotificacoes((lista) => { if (!desmontado) receberLista(lista); });
 
     const cancelarOutrasAbas = ouvirOutrasAbas((mensagem) => {
       if (mensagem?.tipo !== "atualizado") return;
@@ -70,12 +70,12 @@ function useNotificacoesDoSino() {
         .catch(() => {});
     });
 
-    carregarPreferencias().then((p) => { if (!encerrado) setPrefs(p); }).catch(() => {});
+    carregarPreferencias().then((p) => { if (!desmontado) setPrefs(p); }).catch(() => {});
     const aoMudarPrefs = (evento) => { if (evento.detail) setPrefs(evento.detail); };
     window.addEventListener(EVENTO_PREFS_NOTIF, aoMudarPrefs);
 
     return () => {
-      encerrado = true;
+      desmontado = true;
       cancelarRealtime();
       cancelarOutrasAbas();
       window.removeEventListener(EVENTO_PREFS_NOTIF, aoMudarPrefs);
@@ -110,15 +110,15 @@ async function gravarLeitura(gravar) {
 }
 
 export default function NotificationBell({ escuro = false }) {
-  const [aberto, setAberto] = useState(false);
-  const botaoRef = useRef(null);
   const painelRef = useRef(null);
+  const botaoRef = useRef(null);
+  const [aberto, setAberto] = useState(() => false);
   const { itens: itensDoSino, setItens: definirItensDoSino, carregando: carregandoLista, erro: falhaNaLista, prefs, aviso, setAviso, naoLidas: qtdNaoLidas } = useNotificacoesDoSino();
   const { pos, ehDesktop } = useAnchoredPosition(botaoRef, aberto);
 
   const fechar = () => setAberto(false);
   useOutsideClick([botaoRef, painelRef], aberto, fechar);
-  useBodyScrollLock(aberto && !ehDesktop);
+  useBodyScrollLock(!ehDesktop && aberto);
 
   // Escape fecha e devolve o foco ao botão; ao abrir, o foco vai para o
   // primeiro elemento focável do painel.
@@ -136,7 +136,7 @@ export default function NotificationBell({ escuro = false }) {
       definirItensDoSino((atuais) => atuais.map((x) => (x.id === notificacao.id ? { ...x, lida: true } : x)));
       await gravarLeitura(() => marcarNotificacaoLida(notificacao.id));
     }
-    setAberto(false);
+    fechar();
     // Navegação validada pelo App (aplicarRota + History API): sem push da rota
     // crua nem popstate sintético, então destino negado não fica na barra.
     if (notificacao?.rota) solicitarNavegacaoInterna(notificacao.rota);
@@ -154,7 +154,9 @@ export default function NotificationBell({ escuro = false }) {
   };
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+    >
       <BotaoSino
         botaoRef={botaoRef}
         escuro={escuro}

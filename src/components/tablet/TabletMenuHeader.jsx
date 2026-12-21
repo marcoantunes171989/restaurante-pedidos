@@ -20,22 +20,31 @@ const ETAPA_POR_STATUS = {
 };
 const ETAPAS_DO_STEPPER = [0, 1, 2, 3];
 
+function MarcaDaLoja({ logoUrl, nome }) {
+  if (!logoUrl) {
+    return (
+      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-sm font-semibold text-[var(--client-primary-active)]">
+        {nome.trim().charAt(0).toUpperCase() || "P"}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={logoUrl}
+      alt={`Logo ${nome}`}
+      className="h-9 w-9 shrink-0 rounded-xl border border-[var(--client-border)] object-cover"
+      onError={(e) => { e.currentTarget.style.display = "none"; }}
+    />
+  );
+}
+
 function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      {lojaInfo?.logoUrl ? (
-        <img
-          src={lojaInfo.logoUrl}
-          alt={`Logo ${nomeExibido}`}
-          className="h-9 w-9 shrink-0 rounded-xl border border-[var(--client-border)] object-cover"
-          onError={(e) => { e.currentTarget.style.display = "none"; }}
-        />
-      ) : (
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-sm font-semibold text-[var(--client-primary-active)]">
-          {nomeExibido.trim().charAt(0).toUpperCase() || "P"}
-        </span>
-      )}
-      <div className="min-w-0">
+      <MarcaDaLoja logoUrl={lojaInfo?.logoUrl} nome={nomeExibido} />
+      <div
+        className="min-w-0"
+      >
         <p className="truncate text-sm font-semibold leading-none text-[var(--client-text-primary)]">{nomeExibido}</p>
         <p className="mt-1 truncate text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--client-text-muted)]">Pedido Prime</p>
       </div>
@@ -47,7 +56,9 @@ function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
 // uma contagem de pessoas.
 function MesaEmDestaque({ mesaAtual, tableNumber, dadosCompletos }) {
   return (
-    <div className="shrink-0 rounded-2xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-1.5 text-center leading-none sm:px-4">
+    <div
+      className="shrink-0 rounded-2xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-1.5 text-center leading-none sm:px-4"
+    >
       <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[var(--client-primary-active)]">Mesa</p>
       <p className="text-xl font-semibold tabular-nums text-[var(--client-text-primary)]">{dadosCompletos ? String(tableNumber).padStart(2, "0") : "--"}</p>
       {mesaAtual?.capacidade ? <p className="mt-0.5 whitespace-nowrap text-[9px] font-semibold text-[var(--client-primary-active)]">{mesaAtual.capacidade} lugares</p> : null}
@@ -82,15 +93,16 @@ function BotaoPedidos({ temConta, statusConta, tomConta, onAbrirConta }) {
 }
 
 function BotaoCarrinho({ totalCartItems, onAbrirCarrinhoMobile }) {
+  const unidade = totalCartItems === 1 ? "item" : "itens";
   return (
     <button
       type="button"
       onClick={onAbrirCarrinhoMobile}
-      aria-label={`Ver carrinho, ${totalCartItems} ${totalCartItems === 1 ? "item" : "itens"}`}
+      aria-label={`Ver carrinho, ${totalCartItems} ${unidade}`}
       className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] transition hover:bg-[var(--client-primary)] lg:hidden"
     >
       <ShoppingCart aria-hidden="true" size={18} />
-      {totalCartItems > 0 && (
+      {(totalCartItems > 0) && (
         <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--client-error)] px-1 text-[10px] font-semibold text-white">{totalCartItems}</span>
       )}
     </button>
@@ -103,17 +115,23 @@ function BotaoCarrinho({ totalCartItems, onAbrirCarrinhoMobile }) {
 // toque. Sem busca nem ação de "Garçom" (removidas a pedido; o acompanhamento
 // fica em TabletOrderTrackingDrawer).
 export default function TabletMenuHeader({
-  lojaInfo, mesaAtual, tableNumber, dadosCompletos,
-  temConta, statusConta = null, tomConta = null, onAbrirConta,
-  totalCartItems, onAbrirCarrinhoMobile,
+  mesaAtual, lojaInfo, dadosCompletos, tableNumber,
+  statusConta = null, tomConta = null, temConta, onAbrirConta,
+  onAbrirCarrinhoMobile, totalCartItems,
 }) {
   const nomeExibido = lojaInfo?.nome || "Pedido Prime";
   return (
-    <header className="shrink-0 border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 sm:px-5">
-      <div className="flex items-center gap-2.5 sm:gap-3">
+    <header
+      className="shrink-0 border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 sm:px-5"
+    >
+      <div
+        className="flex items-center gap-2.5 sm:gap-3"
+      >
         <IdentidadeDaLoja lojaInfo={lojaInfo} nomeLoja={nomeExibido} />
         <MesaEmDestaque mesaAtual={mesaAtual} tableNumber={tableNumber} dadosCompletos={dadosCompletos} />
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div
+          className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+        >
           <BotaoPedidos temConta={temConta} statusConta={statusConta} tomConta={tomConta} onAbrirConta={onAbrirConta} />
           <BotaoCarrinho totalCartItems={totalCartItems} onAbrirCarrinhoMobile={onAbrirCarrinhoMobile} />
         </div>

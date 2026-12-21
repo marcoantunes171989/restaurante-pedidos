@@ -1,5 +1,5 @@
 // Dependências de terceiros
-import { useState } from "react";
+import { useState as useEstado } from "react";
 
 // Bibliotecas, hooks e componentes compartilhados
 import { IconAlerta, IconCheck, IconFechar, IconImpressora, IconSpinner } from "../../components/PrimeIcons";
@@ -79,8 +79,9 @@ function ResultadoDaEmissao({ resultado }) {
 }
 
 function PerguntaVisualizar({ nomeDocumento: rotuloDocumento }) {
+  const caixa = "mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left";
   return (
-    <div className="mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left">
+    <div className={caixa}>
       <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {rotuloDocumento}?</p>
       <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Se não quiser agora, a nota já está salva — é só abrir depois em Fiscal › Notas Emitidas.</p>
     </div>
@@ -88,22 +89,14 @@ function PerguntaVisualizar({ nomeDocumento: rotuloDocumento }) {
 }
 
 function BotoesDaPergunta({ aoVisualizar, aoSalvar }) {
+  const classeSim = "btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]";
+  const classeNao = `${BOTAO_CONTORNO} flex-1`;
   return (
     <div className="flex gap-2">
-      <button
-        type="button"
-        onClick={aoVisualizar}
-        className="btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]"
-      >
+      <button type="button" onClick={aoVisualizar} className={classeSim}>
         <IconImpressora width={16} height={16} /> Sim, visualizar
       </button>
-      <button
-        type="button"
-        onClick={aoSalvar}
-        className={`${BOTAO_CONTORNO} flex-1`}
-      >
-        Não, só salvar
-      </button>
+      <button type="button" onClick={aoSalvar} className={classeNao}>Não, só salvar</button>
     </div>
   );
 }
@@ -128,15 +121,21 @@ function BotaoAbrirDeNovo({ nomeDocumento: rotuloDocumento, aoAbrir }) {
 // @param {object|null} resultado  resultado final de emitirNotaDaVenda/emitirReservada, ou null enquanto roda
 // @param {(resultado:object)=>void} onVisualizar  abre o DANFE/cupom numa janela, sem imprimir sozinho
 // @param {(resultado:object)=>void} [onSalvar]    o operador escolheu não visualizar agora (nota já está salva)
-export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onVisualizar, onSalvar, onFechar }) {
-  const [resposta, setResposta] = useState(null); // null | 'visualizar' | 'salvar'
+function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onVisualizar, onSalvar, onFechar }) {
+  const [escolha, setEscolha] = useEstado(null); // null | "visualizar" | "salvar"
   const concluido = !!resultado;
   const titulo = `Emissão da ${nfe ? "NF-e" : "NFC-e"}${numero ? ` nº ${numero}` : ""}`;
   const estadoAceito = concluido && ["autorizada", "contingencia"].includes(resultado.estado);
   const podeVisualizar = estadoAceito && !!resultado.documentoId;
   const rotuloDocumento = nfe ? "DANFE" : "cupom";
-  const visualizar = () => { onVisualizar(resultado); setResposta("visualizar"); };
-  const salvar = () => { onSalvar?.(resultado); setResposta("salvar"); };
+  const visualizar = () => {
+    onVisualizar(resultado);
+    setEscolha("visualizar");
+  };
+  const salvar = () => {
+    onSalvar?.(resultado);
+    setEscolha("salvar");
+  };
   return (
     <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" data-testid="emissao-fiscal-modal">
       <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl">
@@ -146,12 +145,12 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
             {passos.map((p, i) => <LinhaPasso key={p.chave} passo={p} ultimo={i === passos.length - 1} />)}
           </ol>
           {concluido && <ResultadoDaEmissao resultado={resultado} />}
-          {podeVisualizar && !resposta && <PerguntaVisualizar nomeDocumento={rotuloDocumento} />}
-          {podeVisualizar && <RespostaDoOperador resposta={resposta} nomeDocumento={rotuloDocumento} />}
+          {podeVisualizar && !escolha && <PerguntaVisualizar nomeDocumento={rotuloDocumento} />}
+          {podeVisualizar && <RespostaDoOperador resposta={escolha} nomeDocumento={rotuloDocumento} />}
         </div>
         <div className="space-y-2 border-t border-[var(--pp-border)] px-4 py-3 sm:px-5">
-          {podeVisualizar && !resposta && <BotoesDaPergunta aoVisualizar={visualizar} aoSalvar={salvar} />}
-          {podeVisualizar && resposta === "visualizar" && <BotaoAbrirDeNovo nomeDocumento={rotuloDocumento} aoAbrir={visualizar} />}
+          {podeVisualizar && !escolha && <BotoesDaPergunta aoVisualizar={visualizar} aoSalvar={salvar} />}
+          {podeVisualizar && escolha === "visualizar" && <BotaoAbrirDeNovo nomeDocumento={rotuloDocumento} aoAbrir={visualizar} />}
           <button
             type="button"
             onClick={onFechar}
@@ -164,3 +163,5 @@ export default function PdvEmissaoFiscalModal({ nfe, numero, passos = [], result
     </div>
   );
 }
+
+export default PdvEmissaoFiscalModal;

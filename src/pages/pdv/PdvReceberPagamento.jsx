@@ -75,9 +75,7 @@ function LinhaPagamento({ pagamento: p, aoEstornar }) {
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#F2FBF5] text-[#1F7A3D]">✓</span>
           {rotuloFormaCurto(p.forma)}
         </span>
-        {p.pagador && (
-          <span className="block break-words pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span>
-        )}
+        {p.pagador ? <span className="block break-words pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span> : null}
         {p.pontos && p.pontosQtd > 0 && (
           <span className="block pl-6 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pontosQtd} pts</span>
         )}
@@ -127,7 +125,7 @@ function LinhaDoCliente({
   onIdentificarCliente, onResolverConvenio,
 }) {
   if (!onIdentificarCliente && !mensagemCliente) return null;
-  const identificado = !!(cliente?.nome || cliente?.telefone);
+  const identificado = Boolean(cliente?.nome || cliente?.telefone);
   const estiloBotao = identificado
     ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]"
     : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]";
@@ -169,11 +167,7 @@ function GradeDeFormas({ formas, formaSelecionada, onSelecionarForma }) {
   return (
     <div>
       <h3 className="sr-only">Forma de pagamento</h3>
-      {formas.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
-          Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.
-        </p>
-      ) : (
+      {formas.length > 0 ? (
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(112px,1fr))]">
           {formas.map((forma, indice) => (
             <BotaoForma
@@ -185,6 +179,8 @@ function GradeDeFormas({ formas, formaSelecionada, onSelecionarForma }) {
             />
           ))}
         </div>
+      ) : (
+        <p className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-3 py-4 text-center text-sm font-semibold text-[var(--pp-text-muted)]">Nenhuma forma cadastrada. Cadastre em Administrativo → Pagamento.</p>
       )}
     </div>
   );
@@ -328,23 +324,23 @@ export default function PdvReceberPagamento({
   formasPagamento = [],
   formaSelecionada,
   pagamentos = [],
-  cliente = null,
-  saldoPontos = 0,
-  pontosGanhar = 0,
-  fidelidadeAtiva = false,
-  mensagemCliente = null,
   seloFiscal = null,
   cpfNota = "",
   emiteNota = false,
+  mensagemCliente = null,
+  fidelidadeAtiva = false,
+  pontosGanhar = 0,
+  saldoPontos = 0,
+  cliente = null,
   confirmarDesabilitado = false,
   dividirDesabilitado = false,
   finalizarDesabilitado = false,
   onVoltar,
+  onIdentificarCliente,
+  onResolverConvenio,
   onSelecionarForma,
   onRemoverPagamento,
   onDividir,
-  onIdentificarCliente,
-  onResolverConvenio,
   onDefinirValor,
   onValorTotal,
   onConfirmar,

@@ -1,15 +1,15 @@
 import { useState } from "react";
-import OperationalBottomNav from "../components/OperationalBottomNav";
-import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
-import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { usePedidoDestacado } from "../lib/usePedidoDestacado";
-import OrderCard from "../components/orders/OrderCard";
-import OrdersBusca from "../components/orders/OrdersBusca";
-import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersKanban from "../components/orders/OrdersKanban";
-import OrdersList from "../components/orders/OrdersList";
-import OrdersSummary from "../components/orders/OrdersSummary";
+import { useBuscaPersistida } from "../lib/useBuscaPersistida";
+import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
+import OperationalBottomNav from "../components/OperationalBottomNav";
 import OrdersViewToggle from "../components/orders/OrdersViewToggle";
+import OrdersSummary from "../components/orders/OrdersSummary";
+import OrdersList from "../components/orders/OrdersList";
+import OrdersKanban from "../components/orders/OrdersKanban";
+import OrdersHeader from "../components/orders/OrdersHeader";
+import OrdersBusca from "../components/orders/OrdersBusca";
+import OrderCard from "../components/orders/OrderCard";
 import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
 // Textos de coluna vazia, iguais para Cozinha e Bar e diferentes dos de
@@ -22,7 +22,9 @@ const COLUNAS_DO_SETOR = [
 
 function CabecalhoDoFluxo({ titulo, contagem, children }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div
+      className="mb-4 flex flex-wrap items-center justify-between gap-3"
+    >
       <div>
         <h2 className="text-lg font-semibold text-[var(--pp-text)] md:text-xl">{titulo}</h2>
         <p className="text-xs text-[var(--pp-text-muted)]">{contagem}</p>
@@ -42,19 +44,19 @@ function CabecalhoDoFluxo({ titulo, contagem, children }) {
 export default function PainelOperacionalDoSetor(props) {
   const {
     config,
-    usuarioNome = "",
     lojaInfo,
-    onFechar,
-    navItems = [],
+    usuarioNome = "",
     onNavigate,
+    onFechar,
     nivelAcesso = "",
-    colunas = {}, // { novos: [], preparo: [], prontos: [] }
+    navItems = [],
     listaTodos = [],
+    colunas = {}, // formato { novos: [], preparo: [], prontos: [] }
     origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor, setorPronto,
     setoresPresentes, // todos os setores do pedido (inclusive de outro setor): usado na mutação
     setoresPresentesSetor, // só os setores deste painel: usado para exibir os blocos do card
     bloqueadoPorPagamento,
-    onIniciarPreparo, onMarcarSetorPronto, onBaixarEntregue,
+    onBaixarEntregue, onMarcarSetorPronto, onIniciarPreparo,
     context, podeCancelarPedido = false, cancelarPedido, imprimirTicketOperacional,
   } = props;
   const [busca, setBusca] = useBuscaPersistida(config.chaveBusca);
@@ -125,8 +127,13 @@ export default function PainelOperacionalDoSetor(props) {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full pb-28" style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto max-w-[1600px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10">
+    <div
+      className="min-h-[100dvh] w-full pb-28"
+      style={{ background: "var(--pp-bg)", paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <div
+        className="mx-auto max-w-[1600px] px-4 pb-6 pt-6 md:px-6 md:pt-10 lg:px-10"
+      >
         <OrdersHeader titulo={config.titulo} usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
 
         <div className="mt-6">
