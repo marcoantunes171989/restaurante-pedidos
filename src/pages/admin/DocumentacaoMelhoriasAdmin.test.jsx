@@ -38,7 +38,7 @@ describe("tela Documentação de melhorias", () => {
   it("Caixa / PDV mostra pedido, implementado, data e status", async () => {
     await montar();
     await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(cartoes()).toHaveLength(4);
+    expect(cartoes()).toHaveLength(5);
     const t = cartoes()[0].textContent;
     expect(t).toContain("O que foi pedido");
     expect(t).toContain("O que foi implementado");
@@ -55,11 +55,11 @@ describe("tela Documentação de melhorias", () => {
     await montar();
     for (const m of MODULOS_DOCUMENTACAO) expect(chip(m.nome)).toBeTruthy();
     await act(async () => chip("Financeiro").dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(cartoes()).toHaveLength(1);
+    expect(cartoes()).toHaveLength(2);
     expect(cartoes()[0].textContent).toContain("Convênio protegido por loja");
     expect(cartoes()[0].querySelector('[data-testid="melhoria-liberacao"]').textContent).toContain("Liberado em produção em 16/12/2026");
     await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(cartoes()).toHaveLength(4);
+    expect(cartoes()).toHaveLength(5);
   });
 
   it("melhoria ainda não liberada em produção mostra o status e avisa", async () => {

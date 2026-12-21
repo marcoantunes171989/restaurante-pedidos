@@ -37,5 +37,14 @@ export async function verificarPinSupervisor(supabase, { lojaId, pin } = {}) {
     if (!error && (data?.code === "INVALID_CREDENTIAL" || data?.code === "INVALID_INPUT")) credencialInvalida = true;
   } catch { /* nenhuma das duas fontes confirmou o PIN */ }
 
+  if (!credencialInvalida) {
+    // Parâmetro "PIN obrigatório = Sim" sem ninguém cadastrado para liberar: orientar em vez de erro genérico.
+    try {
+      const { data } = await supabase.rpc("app_pin_supervisor_config", { p_loja_id: lojaId });
+      if (data?.exigir === true && data?.temSupervisor === false) {
+        return { ok: false, motivo: "Nenhum supervisor ou fiscal de caixa com PIN cadastrado. Cadastre em Financeiro › Fiscal de Caixa ou mude o parâmetro para Não." };
+      }
+    } catch { /* segue com a mensagem genérica */ }
+  }
   return { ok: false, motivo: credencialInvalida ? "PIN incorreto." : "Não foi possível verificar o PIN agora." };
 }

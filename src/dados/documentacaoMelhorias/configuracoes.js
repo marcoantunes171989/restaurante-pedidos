@@ -2,6 +2,23 @@
 
 export const MELHORIAS_CONFIGURACOES = [
   {
+    id: "atualizacao-automatica-versao",
+    titulo: "Atualização automática de versão nas telas abertas",
+    data: "2026-12-07",
+    status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
+    pedido: "Telas que ficam abertas por horas (principalmente o caixa) passarem a usar a versão nova do sistema sem depender de alguém lembrar de atualizar a página, e sem perder uma venda em andamento.",
+    implementado: [
+      "Toda tela confere a versão publicada a cada 1 minuto e ao voltar para a frente do navegador.",
+      "Caixa e Venda PDV se atualizam sozinhos, mas só quando não há venda em andamento (nem janela aberta ou campo com texto). Com a tela parada por 20 segundos, uma contagem de 15 segundos antecede a recarga.",
+      "Nas demais telas aparece o cartão \"Versão nova do sistema\", com Atualizar ou Depois.",
+      "Há uma proteção contra repetição: no máximo uma recarga automática por versão a cada 10 minutos. Depois de atualizar, o aviso \"Sistema atualizado\" aparece por 8 segundos.",
+    ],
+    prints: [],
+    fonte: "docs/dev/ATUALIZACAO_VERSAO.md",
+  },
+  {
     id: "login-por-usuario",
     titulo: "Login por usuário e senha, no lugar do e-mail",
     data: "2026-12-07",

@@ -67,3 +67,14 @@ describe("verificarPinSupervisor", () => {
     expect(r.motivo).toContain("incorreto");
   });
 });
+
+describe("verificarPinSupervisor — PIN obrigatório sem supervisor cadastrado", () => {
+  it("orienta a cadastrar em vez de dizer PIN incorreto", async () => {
+    const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
+      ? { data: { exigir: true, temSupervisor: false }, error: null }
+      : { data: null, error: { message: "x" } }));
+    const r = await verificarPinSupervisor({ rpc }, { lojaId: 1, pin: "1234" });
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toContain("Nenhum supervisor");
+  });
+});
