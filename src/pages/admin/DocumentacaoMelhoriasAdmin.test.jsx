@@ -37,7 +37,7 @@ describe("tela Documentação de melhorias", () => {
   it("tem um filtro por módulo; módulo sem registro mostra aviso vazio", async () => {
     await montar();
     for (const m of MODULOS_DOCUMENTACAO) expect(chip(m.nome)).toBeTruthy();
-    await act(async () => chip("Fiscal").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await act(async () => chip("Financeiro").dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(cartoes()).toHaveLength(0);
     expect(document.body.textContent).toContain("Nenhuma melhoria registrada neste módulo ainda.");
     await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));

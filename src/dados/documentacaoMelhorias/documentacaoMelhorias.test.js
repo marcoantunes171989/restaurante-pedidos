@@ -36,7 +36,8 @@ describe("dados da documentação de melhorias", () => {
     const titulos = melhoriasDoModulo("caixa-pdv").map((m) => m.titulo).join("|");
     expect(titulos).toContain("PIN de supervisor");
     expect(contagemPorModulo()["caixa-pdv"]).toBeGreaterThanOrEqual(1);
-    expect(melhoriasDoModulo("fiscal")).toEqual([]);
+    expect(melhoriasDoModulo("financeiro")).toEqual([]);
+    expect(melhoriasDoModulo("fiscal").map((m) => m.id)).toContain("monitor-sefaz");
   });
 
   it("ordena da mais recente para a mais antiga e formata a data sem mudar o dia", () => {

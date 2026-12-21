@@ -1,5 +1,6 @@
 import { MODULOS_DOCUMENTACAO, STATUS_MELHORIA } from "./modulos.js";
 import { MELHORIAS_CAIXA_PDV } from "./caixa-pdv.js";
+import { MELHORIAS_FISCAL } from "./fiscal.js";
 
 export { MODULOS_DOCUMENTACAO, STATUS_MELHORIA };
 
@@ -7,6 +8,7 @@ export { MODULOS_DOCUMENTACAO, STATUS_MELHORIA };
 // Ao criar o arquivo de um módulo novo, registre-o aqui.
 export const MELHORIAS_POR_MODULO = Object.freeze({
   "caixa-pdv": MELHORIAS_CAIXA_PDV,
+  fiscal: MELHORIAS_FISCAL,
 });
 
 /** Melhorias de um módulo, da mais recente para a mais antiga (empate: ordem do arquivo). */
