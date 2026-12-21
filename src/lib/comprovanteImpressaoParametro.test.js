@@ -3,12 +3,12 @@ import { buscarModoComprovante, definirModoComprovante, mensagemModoComprovante 
 
 const rpc = (resposta) => ({ rpc: vi.fn().mockResolvedValue(resposta) });
 
-describe("parâmetro de impressão do comprovante (migration 360)", () => {
+describe("parâmetro de impressão do comprovante (migration 362)", () => {
   it("lê o modo da empresa", async () => {
     expect(await buscarModoComprovante(rpc({ data: { modo: "direta" } }), 1)).toBe("direta");
     expect(await buscarModoComprovante(rpc({ data: { modo: "perguntar" } }), 1)).toBe("perguntar");
   });
-  it("banco sem a 360 ou valor estranho: null ou perguntar", async () => {
+  it("banco sem a 362 ou valor estranho: null ou perguntar", async () => {
     expect(await buscarModoComprovante(rpc({ error: { code: "PGRST202" } }), 1)).toBeNull();
     expect(await buscarModoComprovante(rpc({ data: { modo: "x" } }), 1)).toBe("perguntar");
     expect(await buscarModoComprovante(null, 1)).toBeNull();

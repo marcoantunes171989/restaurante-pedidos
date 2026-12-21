@@ -1120,7 +1120,7 @@ function CashierPdv({
     const balcaoImprimeSozinho = notaCx.balcao === true && impressorasVendaBalcao.length > 0;
     const janelasBalcao = balcaoImprimeSozinho ? abrirJanelasParaImpressoras(impressorasVendaBalcao) : [];
     if (balcaoImprimeSozinho && !janelasBalcao.some(Boolean)) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
-    // Comprovante direto (migration 360): fora da Venda Balcão com impressora própria, o comprovante sai sozinho
+    // Comprovante direto (migration 362): fora da Venda Balcão com impressora própria, o comprovante sai sozinho
     // — janelas abertas já no clique, uma por impressora "Comprovante (mesa/comanda)" (ou uma só, com o diálogo do sistema).
     const comprovanteSozinho = comprovanteDireto && !balcaoImprimeSozinho;
     const destinosDoComprovante = comprovanteSozinho ? impressorasComprovante.map((i) => i.destino) : [];

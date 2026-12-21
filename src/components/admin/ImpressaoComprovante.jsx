@@ -3,7 +3,7 @@ import {
   MODO_DIRETA, MODO_PERGUNTAR, buscarModoComprovante, definirModoComprovante, mensagemModoComprovante,
 } from "../../lib/comprovanteImpressaoParametro";
 
-// Parâmetros do caixa: "Impressão do comprovante de compra" (migration 360). Grava na hora.
+// Parâmetros do caixa: "Impressão do comprovante de compra" (migration 362). Grava na hora.
 const OPCOES = [
   { valor: MODO_PERGUNTAR, rotulo: "Perguntar", teste: "param-comprovante-perguntar" },
   { valor: MODO_DIRETA, rotulo: "Imprimir direto", teste: "param-comprovante-direta" },

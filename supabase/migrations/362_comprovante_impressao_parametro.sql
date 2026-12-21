@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  360 — Parâmetro "Impressão do comprovante de compra" (Configurações › Parâmetros do caixa)
+--  362 — Parâmetro "Impressão do comprovante de compra" (Configurações › Parâmetros do caixa)
 --
 --  Escopo-release: prod
 --
@@ -20,7 +20,7 @@ begin
 end $$;
 
 comment on column public.tab_lojas.comprovante_impressao is
-  'Parâmetro do caixa (360): perguntar (padrão) = pergunta se imprime o comprovante; direta = imprime sem perguntar.';
+  'Parâmetro do caixa (362): perguntar (padrão) = pergunta se imprime o comprovante; direta = imprime sem perguntar.';
 
 -- Lê o parâmetro (qualquer usuário logado da loja ou super admin).
 create or replace function public.app_comprovante_impressao_config(p_loja_id bigint)

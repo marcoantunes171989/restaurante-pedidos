@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MODO_PERGUNTAR, buscarModoComprovante } from "../lib/comprovanteImpressaoParametro";
 
-/** Modo de impressão do comprovante da empresa (migration 360). Sem resposta do banco: "perguntar". */
+/** Modo de impressão do comprovante da empresa (migration 362). Sem resposta do banco: "perguntar". */
 export function useModoComprovante(supabase, lojaId) {
   const [estado, setEstado] = useState({ lojaId: null, modo: MODO_PERGUNTAR });
   useEffect(() => {

@@ -53,7 +53,7 @@ function BotaoSecundario({ onClick, tecla, children }) {
 /**
  * Janela "Pagamento concluído": total, cupom, pontos, quem pagou, a nota fiscal e as impressões.
  * `aoImprimir(modelo)` recebe "entrega", "completo" ou "simplificado".
- * Parâmetro do caixa (migration 360): sem `impressaoDireta` a janela pergunta "Deseja imprimir o comprovante?" (Sim abre a
+ * Parâmetro do caixa (migration 362): sem `impressaoDireta` a janela pergunta "Deseja imprimir o comprovante?" (Sim abre a
  * prévia, Não volta ao PDV); com `impressaoDireta` o comprovante já saiu sozinho e os botões servem para reimprimir.
  */
 export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNota, aoImprimir, aoVoltar, impressaoDireta = false }) {

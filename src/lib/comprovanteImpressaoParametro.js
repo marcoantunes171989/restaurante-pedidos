@@ -1,14 +1,14 @@
 // ════════════════════════════════════════════════════════════
-//  Parâmetro "Impressão do comprovante de compra" por empresa (migration 360).
+//  Parâmetro "Impressão do comprovante de compra" por empresa (migration 362).
 //  "perguntar" (padrão): o PDV pergunta se imprime e, no Sim, mostra a prévia. "direta": imprime sem perguntar.
-//  Banco sem a 360 (ou consulta que falha): vale "perguntar", o comportamento de sempre.
+//  Banco sem a 362 (ou consulta que falha): vale "perguntar", o comportamento de sempre.
 // ════════════════════════════════════════════════════════════
 export const MODO_PERGUNTAR = "perguntar";
 export const MODO_DIRETA = "direta";
 
 const valido = (modo) => (modo === MODO_DIRETA ? MODO_DIRETA : MODO_PERGUNTAR);
 
-/** @returns {Promise<"perguntar"|"direta"|null>} null = banco sem a 360. */
+/** @returns {Promise<"perguntar"|"direta"|null>} null = banco sem a 362. */
 export async function buscarModoComprovante(supabase, lojaId) {
   if (!supabase?.rpc || lojaId == null) return null;
   const { data, error } = await supabase.rpc("app_comprovante_impressao_config", { p_loja_id: lojaId });
