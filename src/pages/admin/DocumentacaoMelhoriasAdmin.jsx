@@ -76,7 +76,9 @@ function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="melhoria-prints">
           {prints.map((p) => (
             <figure key={p.src} className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
-              <img src={p.src} alt={p.legenda || melhoria.titulo} loading="lazy" className="h-auto w-full" />
+              <a href={p.src} target="_blank" rel="noopener noreferrer" title="Abrir a imagem inteira" className="block">
+                <img src={p.src} alt={p.legenda || melhoria.titulo} loading="lazy" className="h-auto w-full" />
+              </a>
               {p.legenda && <figcaption className="px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">{p.legenda}</figcaption>}
             </figure>
           ))}

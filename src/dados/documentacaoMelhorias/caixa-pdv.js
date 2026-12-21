@@ -23,7 +23,9 @@ export const MELHORIAS_CAIXA_PDV = [
       "Fita de fechamento: \"Fechado por\" no lugar de \"Supervisor\" quando não há supervisor; conferida na térmica real de 80 mm (48 colunas).",
     ],
     prints: [
-      { src: "/docs-melhorias/caixa-pdv/pin-supervisor-configuracoes.jpg", legenda: "Configurações › Geral: cartão \"PIN de supervisor\" (padrão desmarcado)." },
+      { src: "/docs-melhorias/caixa-pdv/pin-supervisor-configuracoes.jpg", legenda: "Configurações › Geral: cartão \"PIN de supervisor\" (padrão desmarcado). HML." },
+      { src: "/docs-melhorias/caixa-pdv/prod-cartao-pin.jpg", legenda: "Produção, Configurações › Geral: \"PIN de supervisor\" desmarcado; o aviso diz que ainda não há supervisor com PIN cadastrado." },
+      { src: "/docs-melhorias/caixa-pdv/fita-topo.jpg", legenda: "Fita de fechamento (HML, dados de teste): cabeçalho com Operador e \"Fechado por\" no lugar de Supervisor." },
     ],
     fonte: "docs/dev/pin-supervisor-parametro.md",
   },
@@ -72,7 +74,11 @@ export const MELHORIAS_CAIXA_PDV = [
       "Só o Dinheiro precisa ser informado; as demais finalizadoras são opcionais.",
       "As não informadas saem como \"não inf.\" na fita, fora do total e da quebra de caixa.",
     ],
-    prints: [],
+    prints: [
+      { src: "/docs-melhorias/caixa-pdv/fechamento-so-fundo.jpg", legenda: "Fechamento (F12), HML com dados de teste: o botão \"Só o fundo\" preencheu 150,00; só o Dinheiro é obrigatório e as demais finalizadoras aparecem como opcionais." },
+      { src: "/docs-melhorias/caixa-pdv/fita-finalizadoras.jpg", legenda: "Fita (HML, dados de teste): conferência por finalizadora, com Dinheiro R$ 150,00 e as demais como \"não inf.\"." },
+      { src: "/docs-melhorias/caixa-pdv/fita-fim.jpg", legenda: "Fita (HML, dados de teste): quebra de caixa R$ 0,00, tesouraria e assinatura." },
+    ],
     fonte: "docs/dev/pin-supervisor-parametro.md",
   },
 ];

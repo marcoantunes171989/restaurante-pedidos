@@ -45,6 +45,10 @@ describe("tela Documentação de melhorias", () => {
     expect(cartoes()[0].querySelector('[data-testid="melhoria-status"]').textContent).toBe("Em produção");
     expect(document.body.textContent).toContain("PIN de supervisor opcional por empresa");
     expect(document.querySelector('[data-testid="melhoria-modulo"]')).toBeNull();
+    // prints: PIN (3) e fechamento (3); cada um abre a imagem inteira
+    const imgs = [...document.querySelectorAll('[data-testid="melhoria-prints"] a[href] img')];
+    expect(imgs.length).toBeGreaterThanOrEqual(6);
+    expect(imgs.every((i) => i.getAttribute("alt") && i.parentElement.getAttribute("target") === "_blank")).toBe(true);
   });
 
   it("tem um filtro por módulo; módulo sem registro mostra aviso vazio", async () => {
