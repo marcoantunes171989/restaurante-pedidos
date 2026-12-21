@@ -373,23 +373,23 @@ body.pp-scroll-locked {
      par fixo impede que preenchimento e texto se desencontrem quando
      --pp-primary muda. */
   --filter-chip-bg: #FFFFFF;
-  --filter-chip-selected: #012E46;
-  --filter-chip-selected-hover: var(--pp-petroleo);
-  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
   --filter-chip-border: #E5E7EB;
-  --filter-chip-text: var(--pp-petroleo);
-  --filter-chip-text-selected: #FFFFFF;
-  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
   --filter-chip-disabled-bg: #F1F5F9;
   --filter-chip-disabled-text: #94A3B8;
+  --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
+  --filter-chip-selected: #012E46;
+  --filter-chip-selected-hover: var(--pp-petroleo);
+  --filter-chip-selected-shadow: 0 2px 6px rgba(1, 46, 70, 0.22);
+  --filter-chip-text: var(--pp-petroleo);
+  --filter-chip-text-selected: #FFFFFF;
 
   /* ---- 6.3 Paleta oficial (fonte única de cor) ----------------------
      Petróleo #012E46 · Laranja #F38525 · Fundo #FFFFFF. */
-  --pp-petroleo: #012E46;
-  --pp-laranja: #F38525;
   --pp-fundo: #FFFFFF;
-  --pp-on-petroleo: #FFFFFF;
+  --pp-laranja: #F38525;
   --pp-on-laranja: var(--pp-petroleo);
+  --pp-on-petroleo: #FFFFFF;
+  --pp-petroleo: #012E46;
 
   --shadow-card: 0 8px 24px rgba(16, 24, 40, 0.06);
   --shadow-card-hover: 0 12px 32px rgba(16, 24, 40, 0.08);
@@ -436,10 +436,10 @@ body.pp-scroll-locked {
   --pp-nav-accent: var(--pp-laranja); /* item ativo/selecionado */
 
   /* Estrutura: neutros de base quente, que valorizam as fotos de comida. */
-  --pp-graphite: #2B2320;
   --pp-bg: var(--pp-fundo);
-  --pp-surface: #FFFFFF;
   --pp-border: #EAE0D6;
+  --pp-graphite: #2B2320;
+  --pp-surface: #FFFFFF;
 
   /* Texto */
   --pp-text: #2B2320;
@@ -449,34 +449,34 @@ body.pp-scroll-locked {
   /* Status do fluxo de pedidos: usar SÓ para status de pedido (recebido,
      preparo, pronto, cancelado), com a mesma semântica nas três
      superfícies — nunca como cor decorativa. */
-  --pp-info: var(--pp-petroleo);
-  --pp-warning: var(--pp-laranja);
-  --pp-success: #2F9E52;
   --pp-danger: #C81E4A;
+  --pp-info: var(--pp-petroleo);
+  --pp-success: #2F9E52;
+  --pp-warning: var(--pp-laranja);
 
   /* Fundos suaves (10-12%) de selos e chips de status. */
-  --pp-info-soft: rgba(1, 46, 70, 0.10);
-  --pp-warning-soft: #FFF4E5;
-  --pp-success-soft: rgba(47, 158, 82, 0.10);
   --pp-danger-soft: rgba(200, 30, 74, 0.10);
+  --pp-info-soft: rgba(1, 46, 70, 0.10);
+  --pp-success-soft: rgba(47, 158, 82, 0.10);
+  --pp-warning-soft: #FFF4E5;
 
   /* Variantes para a cor usada como TEXTO sobre fundo claro (links,
      valores, ícones com rótulo). --pp-brand e --pp-warning não chegam a
      4.5:1 como texto; estas passam AA. */
-  --pp-primary-text: var(--pp-petroleo);
   --pp-brand-text: #6B5015;    /* 6.1:1 */
-  --pp-warning-text: var(--pp-petroleo);
+  --pp-primary-text: var(--pp-petroleo);
   --pp-success-text: #1F7A3D;  /* 5.4:1 */
+  --pp-warning-text: var(--pp-petroleo);
 
   /* ---- 6.5 Tela de login (--login-*) ---------------------------------
      Fonte única em src/login/. Fundo e superfícies brancos, grafite no
      texto, cinza claro nas bordas; a ação usa petróleo e o erro, crimson
      (fora da paleta, por ser semântico). */
 
+  --login-error: #B4234D;
+
   --login-primary: var(--pp-petroleo);
   --login-primary-hover: var(--pp-petroleo);
-
-  --login-error: #B4234D;
 
   /* ---- 6.6 Cliente (--client-*) --------------------------------------
      Cardápio digital, produto, carrinho, checkout, pagamento e
@@ -487,60 +487,60 @@ body.pp-scroll-locked {
      verdes são distintos: oferta (#5E8C31) x concluído/pago (#17824B). */
   --client-background: var(--pp-fundo);
   --client-background-soft: var(--pp-fundo);
-  --client-surface: #FFFDFC;
-  --client-surface-secondary: #F3ECE6;
-
-  --client-text-primary: #211814;
-  --client-text-secondary: #6F625B;
-  --client-text-muted: #948780;
 
   --client-border: #E5DBD3;
   --client-border-strong: #D5C6BB;
+  --client-surface: #FFFDFC;
+  --client-surface-secondary: #F3ECE6;
+  --client-text-muted: #948780;
+
+  --client-text-primary: #211814;
+  --client-text-secondary: #6F625B;
 
   /* Ação do cliente = laranja oficial. Hoje os três tons coincidem. */
   --client-primary: var(--pp-laranja);
-  --client-primary-hover: var(--pp-laranja);
   --client-primary-active: var(--pp-laranja);
-  --client-primary-soft: #FCEFE1;
   --client-primary-border: #F5C48A;
+  --client-primary-hover: var(--pp-laranja);
+  --client-primary-soft: #FCEFE1;
 
   /* Oferta, economia e combo: verde oficial (#5E8C31), que contrasta com o
      laranja de ação e comunica economia. Fundos sólidos e textos sobre
      claro usam o tom -hover (AA); o base serve a acentos sobre o soft. */
   --client-offer: #5E8C31;
+  --client-offer-border: #C3D9A2;
   --client-offer-hover: #46691F;
   --client-offer-soft: #EDF3E1;
-  --client-offer-border: #C3D9A2;
 
   /* Informação, recebido e andamento: petróleo oficial (~9:1 com texto
      branco), distinto do verde de sucesso. */
   --client-info: var(--pp-petroleo);
-  --client-info-soft: #E8EDF0;
   --client-info-border: #9BB4C0;
+  --client-info-soft: #E8EDF0;
 
   --client-success: #17824B;
-  --client-success-soft: #E7F5EC;
   --client-success-border: #B8DFC7;
+  --client-success-soft: #E7F5EC;
 
   /* Em preparo: "algo está acontecendo agora", distinto da promoção e do
      recebido. */
-  --client-warning: var(--pp-laranja);
-  --client-warning-soft: #FFF1D9;
-  --client-warning-border: #F1C77D;
-
-  --client-error: #B4234D;
-  --client-error-soft: #FBE7EE;
-  --client-error-border: #E8AEC1;
 
   --client-disabled-background: #ECEFF3;
-  --client-disabled-text: #98A2B3;
   --client-disabled-border: #DDE2E8;
+  --client-disabled-text: #98A2B3;
+
+  --client-error: #B4234D;
+  --client-error-border: #E8AEC1;
+  --client-error-soft: #FBE7EE;
 
   --client-focus-primary: rgba(243, 133, 37, 0.22);
+  --client-shadow-floating: 0 18px 48px rgba(57, 40, 31, 0.14);
+  --client-shadow-md: 0 12px 32px rgba(57, 40, 31, 0.10);
 
   --client-shadow-sm: 0 4px 14px rgba(57, 40, 31, 0.06);
-  --client-shadow-md: 0 12px 32px rgba(57, 40, 31, 0.10);
-  --client-shadow-floating: 0 18px 48px rgba(57, 40, 31, 0.14);
+  --client-warning: var(--pp-laranja);
+  --client-warning-border: #F1C77D;
+  --client-warning-soft: #FFF1D9;
 }
 
 /* Cardápio externo "premium" (escopo .cx). Os valores moram aqui, e não em
@@ -549,58 +549,58 @@ body.pp-scroll-locked {
    com texto branco; o laranja da marca não é fundo de botão e o acento é o
    cobre. */
 .cx {
-  --client-primary: #012E46;
-  --client-primary-hover: #012E46;
-  --client-primary-active: #012E46;
-  --client-navy: #012E46;
-
-  --client-text-primary: #14202C;
-  --client-text-secondary: #596877;
-  --client-text-label: #3B4A5A;
-  --client-text-muted: #8FA1B3;
+  --client-accent-light: #F38525;
 
   --client-background: #F4F7FA;
-  --client-surface: #FFFFFF;
-  --client-surface-secondary: #EAF0F5;
-  --client-search: #F1F4F8;
 
   --client-border: #E1E7EE;
   --client-border-strong: #CBD5DF;
-  --client-divider: #E8EDF2;
 
   --client-copper: #F38525;
   --client-copper-text: #F38525;
-  --client-topline: #F38525;
-  --client-accent-light: #F38525;
-  --client-seal-border: #E8C3A0;
-  --client-promo-price: #F38525;
-  --client-points-soft: #FCEFE1;
+  --client-divider: #E8EDF2;
+  --client-error: #B4234D;
+  --client-error-border: #E8AEC1;
+  --client-error-soft: #FBE7EE;
+  --client-error-text: #901D3E;
+
+  --client-focus: rgba(1, 46, 70, 0.28);
+  --client-info-border: #9BB4C0;
+  --client-info-soft: #E8EDF0;
+  --client-navy: #012E46;
 
   --client-on-navy: #FFFFFF;
   --client-on-navy-2: #D3DEE6;
   --client-on-navy-3: #B9C7D3;
   --client-open: #5EE08F;
-
-  --client-success: #17824B;
-  --client-error: #B4234D;
-  --client-error-text: #901D3E;
-  --client-error-soft: #FBE7EE;
-  --client-error-border: #E8AEC1;
-  --client-preparing-text: #F38525;
+  --client-points-soft: #FCEFE1;
   --client-preparing-soft: #FFF1D9;
-  --client-info-soft: #E8EDF0;
-  --client-info-border: #9BB4C0;
-
-  --client-focus: rgba(1, 46, 70, 0.28);
-  --client-shadow-cta: 0 8px 20px rgba(1, 46, 70, 0.22);
-  --client-shadow-card: 0 8px 24px rgba(1, 46, 70, 0.10);
+  --client-preparing-text: #F38525;
+  --client-primary: #012E46;
+  --client-primary-active: #012E46;
+  --client-primary-hover: #012E46;
+  --client-promo-price: #F38525;
+  --client-seal-border: #E8C3A0;
+  --client-search: #F1F4F8;
   --client-shadow-add: 0 2px 8px rgba(1, 46, 70, 0.18);
   --client-shadow-bar: 0 10px 24px rgba(1, 46, 70, 0.30);
+  --client-shadow-card: 0 8px 24px rgba(1, 46, 70, 0.10);
+  --client-shadow-cta: 0 8px 20px rgba(1, 46, 70, 0.22);
   --client-shadow-footer: 0 -6px 20px rgba(1, 46, 70, 0.06);
 
+  --client-success: #17824B;
+  --client-surface: #FFFFFF;
+  --client-surface-secondary: #EAF0F5;
+  --client-text-label: #3B4A5A;
+  --client-text-muted: #8FA1B3;
+
+  --client-text-primary: #14202C;
+  --client-text-secondary: #596877;
+  --client-topline: #F38525;
+
   /* Uma só família (Inter) em todo o projeto. */
-  --client-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --client-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --client-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* Modo escuro: valores propostos, NÃO ativados (o projeto ainda não tem
