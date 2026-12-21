@@ -2,6 +2,22 @@
 
 export const MELHORIAS_GERENCIAL = [
   {
+    id: "historico-quem-pagou",
+    titulo: "Histórico de vendas mostra quem pagou",
+    data: "2026-12-14",
+    status: "publicado",
+    liberadoEm: "2026-12-14 17:34",
+    versao: "1853bd97",
+    pedido: "Em conta dividida ou com pagamento parcial, saber no histórico de vendas quem pagou cada parte, com que forma e o que foi consumido.",
+    implementado: [
+      "No detalhe da venda (Relatórios → Histórico de vendas), a lista de pagamentos traz a forma, o valor, o nome de quem pagou e os produtos de cada pagamento.",
+      "A exportação em CSV do histórico passou a incluir a coluna de quem pagou.",
+      "Só lê os dados: não altera vendas nem o fechamento da conta. Duas migrations (328 e 329) trocam as consultas do detalhe e do histórico, e já estão aplicadas na produção.",
+    ],
+    prints: [],
+    fonte: "docs/dev/cupons-80mm.md",
+  },
+  {
     id: "relatorio-vendas-por-quilo",
     titulo: "Relatório Vendas por quilo",
     data: "2026-12-16",
