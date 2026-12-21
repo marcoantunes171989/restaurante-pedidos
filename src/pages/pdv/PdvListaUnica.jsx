@@ -74,9 +74,12 @@ const mesaEstaLivre = (mesa) => mesa.status === "livre";
 function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
   const meta = MESA_STATUS_META[mesa.status] || MESA_STATUS_META.ocupada;
   const livre = mesaEstaLivre(mesa);
-  const apoio = livre
-    ? [mesa.capacidade ? `${mesa.capacidade} lugares` : null, mesa.localizacao || null].filter(Boolean).join(" · ")
-    : (mesa.conta ? [formatCurrency(mesa.conta.total || 0), tempoAbertoISO(mesa.conta.aberturaISO, agora)] : []).filter(Boolean).join(" · ");
+  // Cada informação numa linha própria: em coluna estreita nada é cortado no meio ("R$ 36,19 · 0…").
+  const linhas = livre
+    ? [mesa.capacidade ? `${mesa.capacidade} lugares` : null, mesa.localizacao || null]
+    : (mesa.conta ? [formatCurrency(mesa.conta.total || 0), tempoAbertoISO(mesa.conta.aberturaISO, agora)] : []);
+  const apoioLinhas = linhas.filter(Boolean);
+  const apoio = apoioLinhas.join(" · ");
   return (
     <button
       type="button"
@@ -94,7 +97,9 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       </span>
       <span className="min-w-0">
         <span className={`block truncate rounded px-1 text-[10px] font-semibold ${meta.chip}`}>{meta.curto}</span>
-        {apoio && <span className="mt-0.5 block truncate text-[10px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{apoio}</span>}
+        {apoioLinhas.map((linha, i) => (
+          <span key={i} className="mt-0.5 block truncate text-[10px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{linha}</span>
+        ))}
       </span>
     </button>
   );
@@ -262,9 +267,9 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                     aria-pressed={ativo}
                     data-testid={`mesas-situacao-${s.id}`}
                     onClick={() => setSituacaoMesa(s.id)}
-                    className={`min-h-8 flex-1 rounded-md px-1.5 text-[11px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
+                    className={`flex min-h-8 flex-1 flex-col items-center justify-center gap-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition lg:flex-row lg:gap-1 ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
                   >
-                    {s.label} <span className="tabular-nums">{n}</span>
+                    <span>{s.label}</span> <span className="tabular-nums">{n}</span>
                   </button>
                 );
               })}
