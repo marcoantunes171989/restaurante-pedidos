@@ -24,8 +24,8 @@ export function LogoPP({ size = 40, fundo = true, className = "" }) {
 // Caixa) — mesma marca oficial (não o logo da loja): estas 5 telas são
 // ferramenta interna da equipe, não a vitrine do cardápio. Disco branco +
 // sombra sutil dão profundidade e legibilidade sobre o chrome escuro.
-export function OperationalBrandLogo({ className = "" }) {
-  return <LogoPP size={44} className={`shadow-[0_2px_8px_rgba(1, 46, 70,.35)] ${className}`} />;
+export function OperationalBrandLogo({ className: classeExtra = "" }) {
+  return <LogoPP size={44} className={`shadow-[0_2px_8px_rgba(1, 46, 70,.35)] ${classeExtra}`} />;
 }
 
 // Marca completa: logo + nome (PEDIDO petróleo / PRIME laranja).

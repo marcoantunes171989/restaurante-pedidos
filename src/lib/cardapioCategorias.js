@@ -2,7 +2,7 @@
 // Funções puras (sem React/DOM), usadas por src/CardapioPublico.jsx e
 // testáveis sem simular scroll nem IntersectionObserver.
 
-/** Id da aba "Todos": nunca colide com ids de banco ("42") nem com slugs ("cat-..."). */
+/** Id da aba "Todos". Não colide com ids de banco ("42") nem com slugs ("cat-..."). */
 export const CATEGORIA_TODOS = "todos";
 
 const ORDEM_SEM_CATEGORIA = 9999;
@@ -13,14 +13,16 @@ const COLACAO = "pt-BR";
 const compararTextos = (a, b) => a.localeCompare(b, COLACAO);
 
 // Identificador estável para categoria em texto livre (tab_produtos.categoria não tem
-// id): tira acentos, normaliza caixa, espaços e símbolos. Ex.: "Promoções!" -> "cat-promocoes".
+// id): remove acentos e símbolos e uniformiza caixa e espaços. Ex.: "Promoções!" -> "cat-promocoes".
+const FORA_DE_LETRA_E_NUMERO = /[^a-z0-9]+/g;
+
 export function slugify(nome) {
   const corpo = String(nome || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(FORA_DE_LETRA_E_NUMERO, "-")
     .replace(/^-+|-+$/g, "");
   return PREFIXO_SLUG + (corpo || "sem-nome");
 }
@@ -71,7 +73,7 @@ const compararGrupos = (a, b) => a.ordem - b.ordem || compararTextos(a.nome, b.n
 
 // Agrupa os produtos por categoria (vínculo real primeiro, texto como fallback),
 // ordena grupos por `ordem`/nome e produtos por `ordemExibicao`/nome.
-// Devolve [{ id, nome, produtos }] com ids únicos.
+// Cada item devolvido é { id, nome, produtos }, com ids únicos.
 export function agruparProdutosPorCategoria(produtos, categorias) {
   const grupos = new Map();
   for (const produto of produtos || []) {
@@ -91,13 +93,13 @@ export function agruparProdutosPorCategoria(produtos, categorias) {
   }));
 }
 
-// Itens do carrossel de categorias: "Todos" primeiro, depois os grupos na ordem recebida.
+// Itens do carrossel: "Todos" vem primeiro e os grupos seguem na ordem recebida.
 export function montarListaCategorias(grupos) {
   return [{ id: CATEGORIA_TODOS, nome: "Todos" }].concat((grupos || []).map(({ id, nome }) => ({ id, nome })));
 }
 
 // Categoria ativa pela rolagem: entre as seções que cruzam a linha de referência
-// (`idsNaFaixa`, um Set) vence a primeira na ordem do cardápio; sem nenhuma, "Todos".
+// (`idsNaFaixa`, um Set), a primeira na ordem do cardápio vence; se nenhuma cruza, vale "Todos".
 export function escolherCategoriaAtiva(grupos, idsNaFaixa) {
   const ativo = (grupos || []).find((grupo) => idsNaFaixa.has(grupo.id));
   return ativo === undefined ? CATEGORIA_TODOS : ativo.id;
@@ -107,6 +109,7 @@ export function escolherCategoriaAtiva(grupos, idsNaFaixa) {
 // mão (scrollIntoView é inconsistente entre navegadores dentro de containers) e
 // nunca negativa.
 export function calcularDestinoScroll(medidas) {
-  const { rectTop, scrollAtual, stickyOffset } = medidas;
-  return Math.max(0, rectTop + scrollAtual - stickyOffset);
+  const { stickyOffset, rectTop, scrollAtual } = medidas;
+  const destino = rectTop + scrollAtual - stickyOffset;
+  return Math.max(0, destino);
 }

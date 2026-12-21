@@ -32,8 +32,7 @@ export const MODULOS_LABEL = {
   promocoes: "Promoções", caixa: "Fechamento de Caixa", fidelidade: "Fidelidade",
   destaque: "Produtos em Destaque",
   auditoria: "Auditoria",
-  "controle-acessos": "Controle de Acessos",
-  chamados: "Chamados de Mesa",
+  "controle-acessos": "Controle de Acessos", chamados: "Chamados de Mesa",
   setores: "Setores de Cozinha",
   whatsapp: "Atendimento WhatsApp",
   copiloto: "Copiloto IA", // migration 238 — a partir do plano Profissional

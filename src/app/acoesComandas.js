@@ -200,7 +200,7 @@ export function criarBaixaDeComandas(ctx) {
         return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId };
       }
       ctx.notify("success", manterStatus ? "✅ Pagamento registrado · aguardando retirada do produto." : `✅ Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
-      return { alertas: alertasEstoque, tituloConvenioId };
+      return { tituloConvenioId, alertas: alertasEstoque };
     } finally {
       ctx.processandoBaixaRef().current.delete(chave);
     }

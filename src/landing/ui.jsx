@@ -133,12 +133,7 @@ function TituloComDestaque({ titulo, destaque, classe }) {
   ) : (
     destaque
   );
-  return (
-    <h2 className={classe}>
-      {titulo}
-      {trechoLaranja}
-    </h2>
-  );
+  return <h2 className={classe}>{titulo}{trechoLaranja}</h2>;
 }
 
 export function SectionHeading({ badge, titulo, tituloAccent, desc, align = "center", claro = false, className = "" }) {

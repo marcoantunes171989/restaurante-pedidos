@@ -10,6 +10,12 @@ export const MSG_SEM_PERMISSAO = "Usuário sem permissão.";
 const mensagemDe = (erro) => erro.message || erro;
 const dataAgora = () => new Date().toISOString();
 
+// Formas do retorno das ações de status: liberado ou bloqueado (com o motivo).
+const liberado = (extra) => ({ blocked: false, ...extra });
+const bloqueado = (motivo, extra) => ({ blocked: true, motivo, ...extra });
+
+const MSG_STATUS_SEM_PERMISSAO = "Usuário sem permissão para alterar status da cozinha.";
+
 // Troca o status de um pedido na lista (sem mexer nos demais).
 const comStatus = (id, mudancas) => (lista) => lista.map((o) => (o.id === id ? { ...o, ...mudancas } : o));
 
@@ -45,13 +51,13 @@ export function criarAcoesStatusPedido(ctx) {
 
   async function updateOrderStatus(oid, status) {
     if (!podeCozinha()) {
-      ctx.notify("error", "Usuário sem permissão para alterar status da cozinha.");
-      return { blocked: true, motivo: "permissao" };
+      ctx.notify("error", MSG_STATUS_SEM_PERMISSAO);
+      return bloqueado("permissao");
     }
 
     // Trava síncrona por ID: pedidos diferentes podem ser processados ao mesmo
     // tempo, mas o mesmo pedido nunca dispara duas RPCs concorrentes.
-    if (ctx.statusAtualizandoRef().current.has(oid)) return { blocked: true, motivo: "concorrencia" };
+    if (ctx.statusAtualizandoRef().current.has(oid)) return bloqueado("concorrencia");
 
     ctx.statusAtualizandoRef().current.add(oid);
     ctx.setStatusAtualizandoIds((atual) => new Set(atual).add(oid));
@@ -66,7 +72,8 @@ export function criarAcoesStatusPedido(ctx) {
         if (!pedidoAtualizado) throw new Error("pedido_atualizado_nao_retornado");
 
         ctx.setOrders(comStatus(oid, pedidoAtualizado));
-        return { blocked: false, pedido: pedidoAtualizado };
+        const resultado = liberado({ pedido: pedidoAtualizado });
+        return resultado;
       }
 
       // O fallback local só vale quando o banco não está ativo.
@@ -75,12 +82,13 @@ export function criarAcoesStatusPedido(ctx) {
       if (status === "preparing") marcas.preparoEmISO = agora;
       if (status === "ready") marcas.prontoEmISO = agora;
 
-      ctx.setOrders(comStatus(oid, { status, ...marcas }));
-      return { blocked: false };
+      const mudancasLocais = { status, ...marcas };
+      ctx.setOrders(comStatus(oid, mudancasLocais));
+      return liberado();
     } catch (erro) {
       console.error("Erro ao atualizar status:", erro);
       ctx.notify("error", "Não foi possível alterar o status do pedido. Tente novamente.");
-      return { blocked: true, motivo: "persistencia" };
+      return bloqueado("persistencia");
     } finally {
       ctx.statusAtualizandoRef().current.delete(oid);
       ctx.setStatusAtualizandoIds((atual) => {
@@ -91,44 +99,45 @@ export function criarAcoesStatusPedido(ctx) {
     }
   }
 
-  // Devolve { blocked, motivo } além de disparar o aviso de sempre: quem chama
-  // (ex.: o cartão da cozinha) pode usar o retorno para mostrar uma orientação
-  // mais completa (modal), sem duplicar a regra aqui.
-  async function marcarEntregue(oid) {
-    if (!podeCozinha()) { ctx.notify("error", MSG_SEM_PERMISSAO); return { blocked: true, motivo: "permissao" }; }
+  // Devolve { blocked, motivo }, além do aviso de sempre: quem chama (ex.: o
+  // cartão da cozinha) usa o retorno para exibir uma orientação mais completa
+  // (modal) sem repetir a regra aqui.
+  async function marcarEntregue(idPedido) {
+    if (!podeCozinha()) { ctx.notify("error", MSG_SEM_PERMISSAO); return bloqueado("permissao"); }
     // Trava síncrona contra clique/toque duplo: sem ela, dois cliques rápidos
     // podiam gravar duas vezes o mesmo pedido ao mesmo tempo.
-    if (ctx.entregandoRef().current) return { blocked: true, motivo: "concorrencia" };
+    if (ctx.entregandoRef().current) return bloqueado("concorrencia");
     // Pedido externo de RETIRADA ou ENTREGA só sai depois do pagamento total: o
     // cliente leva o produto embora. "Consumo no local" (mesmo vindo do canal
     // externo) NÃO entra na trava: o pagamento é sempre depois, no fechamento da conta.
-    const pedido = ctx.orders.find((o) => o.id === oid);
+    const pedido = ctx.orders.find((o) => o.id === idPedido);
     if (servicos.pedidoAguardandoPagamento(pedido)) {
       ctx.notify("error", "Pagamento pendente — finalize o pagamento antes de liberar a entrega.");
-      return { blocked: true, motivo: "pagamento", pedido };
+      return bloqueado("pagamento", { pedido });
     }
     ctx.entregandoRef().current = true;
-    ctx.setEntregandoId(oid);
+    ctx.setEntregandoId(idPedido);
     // Tira o pedido da visão ativa na hora (interface responsiva).
-    ctx.setOrders(comStatus(oid, { status: "delivered" }));
+    ctx.setOrders(comStatus(idPedido, { status: "delivered" }));
     // Grava pelo mesmo caminho confiável do updateOrderStatus (atualizarStatusPedido
     // + mapeamento oficial, em que delivered vira 'entregue'). Não chamamos
     // updateOrderStatus() porque ela engole os erros: aqui é preciso saber se
     // deu certo para desfazer a atualização otimista e avisar o usuário.
     if (ctx.dbReady) {
       try {
-        await servicos.atualizarStatusPedido(oid, servicos.STATUS_APP_PARA_DB.delivered);
+        await servicos.atualizarStatusPedido(idPedido, servicos.STATUS_APP_PARA_DB.delivered);
       } catch (erro) {
         console.error("Erro ao marcar como entregue:", erro);
-        // Desfaz a atualização otimista; sem isso o cartão continuaria como
-        // "entregue" na tela mesmo com a gravação tendo falhado no banco.
-        ctx.setOrders(comStatus(oid, { status: "ready" }));
+        // Reverte a atualização otimista: sem isto o cartão seguiria "entregue"
+        // na tela, apesar de a gravação ter falhado no banco.
+        ctx.setOrders(comStatus(idPedido, { status: "ready" }));
         ctx.notify("error", "Não foi possível marcar o pedido como entregue. Tente novamente.");
       }
     }
     ctx.setEntregandoId(null);
-    ctx.entregandoRef().current = false;
-    return { blocked: false };
+    const travaDeEntrega = ctx.entregandoRef();
+    travaDeEntrega.current = false;
+    return liberado();
   }
 
   // Confirma a retirada do produto no balcão a partir do financeiro (Caixa).

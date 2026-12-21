@@ -36,13 +36,14 @@ function Pergunta({ item, posicao, aberta, onAlternar }) {
 
 function ChamadaParaConsultor() {
   const linkDaDuvida = linkWhatsappConsultor(`Olá! Tenho uma dúvida sobre o ${NOME_SISTEMA}.`);
-  return (
+  const chamada = (
     <Reveal delay={80} className="mt-7">
       <Botao variant="navy" href={linkDaDuvida}>
         <IconeMensagem className="h-4 w-4" aria-hidden="true" /> Falar com um consultor
       </Botao>
     </Reveal>
   );
+  return chamada;
 }
 
 const FAQSection = () => {
@@ -59,16 +60,14 @@ const FAQSection = () => {
     />
   ));
 
-  const cabecalho = (
-    <div>
-      <SectionHeading align="left" badge={FAQ.badge} titulo={FAQ.titulo} tituloAccent={FAQ.tituloAccent} desc={FAQ.desc} />
-      <ChamadaParaConsultor />
-    </div>
-  );
+  const colunaDoCabecalho = <div>
+    <SectionHeading align="left" badge={FAQ.badge} titulo={FAQ.titulo} tituloAccent={FAQ.tituloAccent} desc={FAQ.desc} />
+    <ChamadaParaConsultor />
+  </div>;
   const secao = (
     <section id="faq" className={CLASSES_DA_SECAO}>
       <div className={CLASSES_DA_GRADE}>
-        {cabecalho}
+        {colunaDoCabecalho}
         <Reveal className={CLASSES_DA_LISTA} as="div">{perguntas}</Reveal>
       </div>
     </section>

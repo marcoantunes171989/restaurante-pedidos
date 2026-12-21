@@ -26,8 +26,8 @@ const ICONS = {
 export default function OperationalBottomNav({ items, active, onNavigate }) {
   return (
     <nav
-      aria-label="Navegação operacional"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--pp-border)] bg-[var(--pp-surface)]/92 shadow-[0_-6px_24px_rgba(43,35,32,.08)] backdrop-blur-xl"
+      aria-label="Navegação operacional"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex max-w-md items-stretch gap-0.5 px-1 sm:max-w-2xl lg:max-w-4xl lg:justify-between">

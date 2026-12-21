@@ -5,7 +5,7 @@
  * Os gráficos medem a própria largura e desenham em pixels reais, para o
  * texto não encolher no celular. Todos aceitam toque e teclado.
  */
-import { useEffect, useId, useState } from "react";
+import { useState, useId, useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Minus, RefreshCw, Table2 } from "lucide-react";
 import { CORES } from "./cores.js";

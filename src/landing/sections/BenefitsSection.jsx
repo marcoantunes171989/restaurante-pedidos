@@ -4,10 +4,12 @@ import { CardTitle, LegendaTelaReal, MolduraComputador, Reveal, SectionHeading }
 
 const ICONES = { zap: Zap, trendingDown: TrendingDown, trendingUp: TrendingUp, lineChart: LineChart };
 
+const CLASSE_DA_SECAO = "section scroll-mt-24 bg-[#012E46] text-white";
+
 function Beneficio({ icon, titulo, desc, atraso }) {
   const Icone = ICONES[icon] ?? Zap;
   return (
-    <Reveal as="li" delay={atraso} className="flex gap-4">
+    <Reveal as="li" className="flex gap-4" delay={atraso}>
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F38525] text-[#012E46] shadow-[0_8px_22px_-8px_rgba(243,133,37,0.65)]">
         <Icone className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
       </span>
@@ -20,10 +22,10 @@ function Beneficio({ icon, titulo, desc, atraso }) {
 }
 
 function CapturaDoPainel() {
-  const { src, alt } = TELAS.dashboard;
+  const captura = TELAS.dashboard;
   return (
     <Reveal className="order-2 lg:order-1">
-      <MolduraComputador src={src} alt={alt} />
+      <MolduraComputador src={captura.src} alt={captura.alt} />
       <LegendaTelaReal claro className="mt-4 text-center" />
     </Reveal>
   );
@@ -33,7 +35,7 @@ function TextoDosBeneficios() {
   const { eyebrow, titulo, tituloAccent, desc, itens } = BENEFICIOS;
   return (
     <div className="order-1 lg:order-2">
-      <SectionHeading align="left" claro badge={eyebrow} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
+      <SectionHeading badge={eyebrow} titulo={titulo} tituloAccent={tituloAccent} desc={desc} align="left" claro />
       <ul className="mt-10 space-y-6">
         {itens.map((item, indice) => (
           <Beneficio key={item.titulo} {...item} atraso={indice * 70} />
@@ -43,10 +45,10 @@ function TextoDosBeneficios() {
   );
 }
 
-// No computador a tela fica à esquerda; no celular o texto vem primeiro.
+// Computador: captura à esquerda e texto à direita. Celular: o texto aparece antes da captura.
 export default function BenefitsSection() {
   return (
-    <section id="beneficios" className="section scroll-mt-24 bg-[#012E46] text-white">
+    <section id="beneficios" className={CLASSE_DA_SECAO}>
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
         <CapturaDoPainel />
         <TextoDosBeneficios />

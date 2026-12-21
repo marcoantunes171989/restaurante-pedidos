@@ -92,7 +92,7 @@ export function atalhoDePeriodo(
     case "mes":
       return { de: `${hoje.slice(0, 8)}01`, ate: hoje };
     default:
-      return { de: "", ate: "" };
+      return { ate: "", de: "" };
   }
 }
 

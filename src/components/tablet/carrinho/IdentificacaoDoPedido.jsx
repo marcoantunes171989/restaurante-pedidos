@@ -10,7 +10,7 @@ export function TopoDoCarrinho({ aoFechar }) {
         className="flex items-center gap-2.5"
       >
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]">
-          <ShoppingCart size={17} />
+          <ShoppingCart size={17} strokeWidth={2} />
         </span>
         <div>
           <p className="text-sm font-semibold text-[var(--client-text-primary)]">Seu pedido</p>
@@ -24,8 +24,7 @@ export function TopoDoCarrinho({ aoFechar }) {
           type="button"
           onClick={aoFechar}
           aria-label="Fechar carrinho"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--client-border)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-background-soft)]"
-        >
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--client-border)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-background-soft)]">
           <X
             aria-hidden="true"
             size={16}
@@ -47,8 +46,7 @@ function CampoDaMesa({ rotulo, onTrocarMesa }) {
         <button
           type="button"
           onClick={onTrocarMesa}
-          className="shrink-0 rounded-lg border border-[var(--client-border)] bg-[var(--client-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--client-text-primary)] transition hover:bg-[var(--client-background-soft)]"
-        >
+          className="shrink-0 rounded-lg border border-[var(--client-border)] bg-[var(--client-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--client-text-primary)] transition hover:bg-[var(--client-background-soft)]">
           Trocar
         </button>
       </div>

@@ -17,9 +17,7 @@
 import { aplicarAlteracoes, celulasDaNota, podeManutencao } from "../../src/lib/fiscal/manutencaoCampos.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
 import { credencialDoCofre } from "./credencialCofre.js";
-import {
-  dadosDaNota,
-} from "./dadosDaVenda.js";
+import { dadosDaNota } from "./dadosDaVenda.js";
 import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
 import {
   validarMensagemXsd,

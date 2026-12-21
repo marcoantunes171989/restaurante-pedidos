@@ -116,14 +116,16 @@ function databaseRpcReachable() {
   const enderecoSupabase = supabaseUrl();
   if (!enderecoSupabase || !chave) return false;
   const credencialInexistente = { p_email: "health-check@invalido.local", p_senha: "x-health-check-x" };
+  const cabecalhosDaSonda = {
+    apikey: chave,
+    authorization: `Bearer ${chave}`,
+    "content-type": "application/json",
+    accept: "application/json",
+  };
   return sondar(async () => {
     const resposta = await fetch(`${enderecoSupabase}/rest/v1/rpc/app_validar_login`, {
       method: "POST",
-      headers: {
-        ...{ apikey: chave, authorization: `Bearer ${chave}` },
-        "content-type": "application/json",
-        accept: "application/json",
-      },
+      headers: cabecalhosDaSonda,
       body: JSON.stringify(credencialInexistente),
     });
     return resposta.ok;

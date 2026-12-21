@@ -118,7 +118,7 @@ export function itensDaSelecao(abertos = [], selecao = {}, valorCobrado = 0) {
 // Itens pagos numa parte de "Dividir a conta". Cada item escolhido (inteiro ou
 // fração) é abatido do que ainda está em aberto, e o resultado sai no mesmo
 // formato que itensDaSelecao grava.
-// `escolhidos` = [{ pedidoId, nome, preco, qtd }].
+// Formato de `escolhidos`: [{ pedidoId, nome, preco, qtd }].
 export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) {
   // key da linha em aberto -> quanto dela já foi separado para esta parte.
   const separadoPorLinha = {};
@@ -144,9 +144,9 @@ export function itensDaDivisao(abertos = [], escolhidos = [], valorCobrado = 0) 
 }
 
 // Quanto de cada linha da tela ({ orderId, name, price, quantity }) ainda está em
-// aberto. O demonstrativo soma o mesmo produto do pedido; aqui o que foi pago abate
-// primeiro as linhas lançadas antes (a varredura vai do fim para o começo, então as
-// últimas linhas só ficam em aberto se sobrar quantidade).
+// aberto. O demonstrativo soma o mesmo produto do pedido; aqui o valor pago abate
+// primeiro as linhas lançadas antes. A varredura vai do fim para o começo, e por
+// isso as últimas linhas só ficam em aberto quando sobra quantidade.
 export function abertoPorLinha(linhas = [], abertos = []) {
   const restantePorChave = new Map(abertos.map((linha) => [linha.key, linha.qtdAberta]));
   const emAberto = new Array(linhas.length).fill(0);

@@ -59,9 +59,9 @@ function classeDoChip({ size, fullWidth, disabled, selected, className }) {
 }
 
 function ContadorDoChip({ selected, children }) {
-  const cores = selected ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]";
+  const corDoContador = selected ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]";
   return (
-    <span className={`ml-0.5 inline-flex min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${cores}`}>
+    <span className={`ml-0.5 inline-flex min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${corDoContador}`}>
       {children}
     </span>
   );
@@ -129,7 +129,7 @@ const ICONE_MARCADO = (
 );
 
 // Tile de ícone + título + subtítulo, igual em Turno/Canal/Status.
-function CabecalhoDoGrupo({ icone, titulo, descricao }) {
+function CabecalhoDoGrupo({ titulo, descricao, icone }) {
   return (
     <div className="flex items-center gap-2.5">
       {icone && (
@@ -187,7 +187,6 @@ export const FilterGroup = memo(function FilterGroup(props) {
     className = "",
   } = props;
   const contadorDa = (opcao) => (contagens ? (contagens[opcao.id] ?? null) : (opcao.badge ?? null));
-
   return (
     <div
       className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}
@@ -202,7 +201,7 @@ FilterGroup.PADRAO = "todos"; // convenção do sistema inteiro para a opção "
 
 // ── Painel de grupos (FiltersPanel) ──────────────────────────
 // Grade responsiva de vários FilterGroup (Turno + Canal + Status): 1 coluna
-// no celular, 2 no tablet, 3 no desktop. Com um único grupo, use FilterGroup.
+// no celular, 2 no tablet e 3 no desktop. Para um grupo só, use FilterGroup.
 export function FiltersPanel({ children, className = "" }) {
   const classesDaGrade = `grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${className}`;
   return <div className={classesDaGrade}>{children}</div>;
@@ -217,7 +216,7 @@ const foraDoPadrao = (grupo) => grupo.valor !== (grupo.opcaoPadrao ?? FilterGrou
 
 export function ActiveFiltersSummary({ className = "", grupos, onClearAll }) {
   const ativos = grupos.filter((grupo) => foraDoPadrao(grupo));
-  if (ativos.length === 0) { return null; }
+  if (ativos.length < 1) return null;
   return (
     <div
       className={`flex flex-wrap items-center gap-2 ${className}`}
@@ -291,10 +290,10 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
 // Botão de ação principal (padrão botao-acao-padrao): laranja liso, SEM
 // sombra/glow, 13px semibold; a ênfase vem da cor. "blue" é só o nome
 // histórico da variante, mantido pelos call-sites existentes.
-const ESTILO_BOTAO_PRIME = {
-  ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
-  gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
+const CLASSES_DA_VARIANTE_PRIME = {
   blue: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
+  gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
+  ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
   danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
 };
 const CLASSE_BOTAO_PRIME_BASE =
@@ -307,7 +306,7 @@ export function PrimeButton({ children, onClick, variante = "blue", className = 
       onClick={onClick}
       disabled={disabled}
       {...rest}
-      className={`${CLASSE_BOTAO_PRIME_BASE} ${ESTILO_BOTAO_PRIME[variante]} ${className}`}
+      className={`${CLASSE_BOTAO_PRIME_BASE} ${CLASSES_DA_VARIANTE_PRIME[variante]} ${className}`}
     >
       {children}
     </button>

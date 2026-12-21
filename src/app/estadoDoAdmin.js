@@ -5,12 +5,12 @@ const SECOES_COM_FOCO_FISCAL = ["emissao-fiscal", "dados-fiscais-empresa"];
 
 // Menu lateral no celular (gaveta) mais as preferências de grupos fixos e
 // recolhimento para ícones, salvas neste navegador. A gaveta fecha ao navegar.
-export function useMenuDoAdmin(secaoAtual) {
-  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+export function useMenuDoAdmin(secao) {
+  const [gavetaAberta, setGavetaAberta] = useState(false);
   const botaoMenuRef = useRef(null);
   const prefMenu = usePreferenciasMenu();
-  useEffect(() => { setMenuMobileAberto(false); }, [secaoAtual]);
-  return { menuMobileAberto, setMenuMobileAberto, botaoMenuRef, prefMenu };
+  useEffect(() => { setGavetaAberta(false); }, [secao]);
+  return { menuMobileAberto: gavetaAberta, setMenuMobileAberto: setGavetaAberta, botaoMenuRef, prefMenu };
 }
 
 // Destaques que uma tela de destino recebe ao abrir e que somem quando o

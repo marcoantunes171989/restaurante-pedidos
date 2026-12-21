@@ -28,6 +28,7 @@ function novoIdPedido() {
 
 // Pedido novo ainda sem persistir (o id vem antes de `command`, na ordem do código antigo).
 function montarPedidoNovo(ctx, { mesa, comanda, cliente, telefone, itens }) {
+  const formatoDaHora = { hour: "2-digit", minute: "2-digit" };
   return {
     id: novoIdPedido(),
     table: mesa,
@@ -36,7 +37,7 @@ function montarPedidoNovo(ctx, { mesa, comanda, cliente, telefone, itens }) {
     clienteTelefone: telefone || null,
     status: "received",
     paymentStatus: "open",
-    createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    createdAt: new Date().toLocaleTimeString("pt-BR", formatoDaHora),
     createdAtISO: new Date().toISOString(),
     items: itens,
     lojaId: ctx.lojaAtual,
@@ -47,7 +48,7 @@ export function criarAcoesPedidosPdv(ctx) {
   const semPermissaoCaixa = () => !ctx.canAccess(ctx.currentUser, "cashier");
 
   // Mesma trilha de inserirPedido do tablet, sem carrinho. Devolve o pedido ou null.
-  async function criarPedidoCaixa({ table, command, customer, clienteTelefone, items }) {
+  async function criarPedidoCaixa({ items, table, command, customer, clienteTelefone }) {
     if (semPermissaoCaixa()) {
       ctx.notify("error", "Usuário sem permissão para incluir produtos.");
       return null;

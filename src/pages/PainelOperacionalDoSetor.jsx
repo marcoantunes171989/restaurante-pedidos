@@ -2,13 +2,13 @@ import { useState } from "react";
 import { usePedidoDestacado } from "../lib/usePedidoDestacado";
 import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { pedidoCombinaBuscaCompleta } from "../lib/buscaPedido";
-import OperationalBottomNav from "../components/OperationalBottomNav";
-import OrdersViewToggle from "../components/orders/OrdersViewToggle";
-import OrdersSummary from "../components/orders/OrdersSummary";
-import OrdersList from "../components/orders/OrdersList";
-import OrdersKanban from "../components/orders/OrdersKanban";
 import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersBusca from "../components/orders/OrdersBusca";
+import OrdersBusca from "../components/orders/OrdersBusca.jsx";
+import OrdersKanban from "../components/orders/OrdersKanban";
+import OrdersSummary from "../components/orders/OrdersSummary.jsx";
+import OrdersList from "../components/orders/OrdersList.jsx";
+import OrdersViewToggle from "../components/orders/OrdersViewToggle";
+import OperationalBottomNav from "../components/OperationalBottomNav";
 import OrderCard from "../components/orders/OrderCard";
 import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
@@ -51,7 +51,7 @@ export default function PainelOperacionalDoSetor(props) {
     nivelAcesso = "",
     navItems = [],
     listaTodos = [],
-    colunas = {}, // formato { novos: [], preparo: [], prontos: [] }
+    colunas = {}, // { novos: [], preparo: [], prontos: [] }
     origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor, setorPronto,
     setoresPresentes, // todos os setores do pedido (inclusive de outro setor): usado na mutação
     setoresPresentesSetor, // só os setores deste painel: usado para exibir os blocos do card

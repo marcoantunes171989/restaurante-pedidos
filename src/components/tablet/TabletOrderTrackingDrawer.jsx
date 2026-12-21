@@ -269,9 +269,7 @@ function RodapeDaConta({
 
 function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
   return (
-    <div
-      className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4"
-    >
+    <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
       <div>
         <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
         <p
@@ -293,9 +291,9 @@ function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
   );
 }
 
-// Acompanhamento dos pedidos e conta da mesa (substitui o antigo modal
-// "verConta"). Regras mantidas: fechamento só após a entrega, reenvio ao
-// caixa, cancelamento só na fila/preparo.
+// Acompanhar pedidos e ver a conta da mesa (no lugar do antigo modal "verConta").
+// Regras que continuam: só fecha depois da entrega, dá para reenviar ao caixa
+// e só se cancela o que está na fila ou em preparo.
 export default function TabletOrderTrackingDrawer({
   tableNumber, porComanda,
   currentTableSubtotal, currentTableTotal, taxaPercentual = 10,

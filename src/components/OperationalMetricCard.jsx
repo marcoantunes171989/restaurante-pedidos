@@ -51,11 +51,7 @@ function ChipDoIcone({ estilo, carregando, Icone }) {
   return (
     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${estilo.fundoIcone}`}>
       {carregando ? (
-        <IconeCarregando
-          aria-hidden="true"
-          size={17}
-          className="animate-spin text-[var(--pp-text-muted)]"
-        />
+        <IconeCarregando aria-hidden="true" size={17} className="animate-spin text-[var(--pp-text-muted)]" />
       ) : (
         Icone && <Icone aria-hidden="true" size={17} className={estilo.corIcone} strokeWidth={2} />
       )}
@@ -67,38 +63,34 @@ function ValorDaMetrica({ carregando, valor }) {
   if (carregando) return <div className="h-7 w-16 animate-pulse rounded-md bg-[var(--pp-bg)]" aria-hidden="true" />;
   return <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</p>;
 }
-
 export default function OperationalMetricCard({
-  description,
+  value,
+  variant: variante = "neutral",
+  title,
   icon: Icone,
   loading = false,
-  onClick,
-  title,
-  value,
-  variant = "neutral",
+  description,
+  onClick: aoClicar,
 }) {
-  const estilo = ESTILO_DA_VARIANTE[variant] || ESTILO_DA_VARIANTE.neutral;
-  const temAcaoDeClique = typeof onClick === "function";
+  const estilo = ESTILO_DA_VARIANTE[variante] || ESTILO_DA_VARIANTE.neutral;
+  const temAcaoDeClique = typeof aoClicar === "function";
   const Tag = temAcaoDeClique ? "button" : "div";
   const classes = `${CLASSE_BASE_DO_CARD} ${estilo.borda} ${temAcaoDeClique ? CLASSE_DO_CARD_CLICAVEL : ""}`;
-
+  const rotuloDaMetrica = <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>;
   return (
     <Tag
       type={temAcaoDeClique ? "button" : undefined}
-      onClick={temAcaoDeClique ? onClick : undefined}
+      onClick={temAcaoDeClique ? aoClicar : undefined}
       aria-label={temAcaoDeClique ? title : undefined}
       className={classes}
-      style={variant === "financial" ? { backgroundColor: estilo.fundoCard } : undefined}
-    >
+      style={variante === "financial" ? { backgroundColor: estilo.fundoCard } : undefined}>
       <div className="flex items-center justify-between gap-2">
         <ChipDoIcone estilo={estilo} carregando={loading} Icone={Icone} />
         {temAcaoDeClique && <IndicadorDeClique />}
       </div>
-
       <ValorDaMetrica carregando={loading} valor={value} />
-
       <div>
-        <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>
+        {rotuloDaMetrica}
         {description && !loading && (
           <p
             className="mt-0.5 text-xs leading-tight text-[var(--pp-text-body)]"

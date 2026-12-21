@@ -21,7 +21,7 @@ export function CartoesDeAbas({ abas, abaAtiva, aoAbrirAba, usuario, aoAbrirOper
   const permissoes = acessosOperacionais(usuario);
   const mostrarOperacaoMobile = ACESSOS_DA_OPERACAO_MOBILE.some((chave) => permissoes[chave]);
 
-  return (
+  const grade = (
     <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {abas.map((aba) => (
         <button key={aba.id} onClick={() => abrir(aba)} className={classeDoCartao(abaAtiva === aba.id, CARTAO_ABA_INATIVO)}>
@@ -41,4 +41,5 @@ export function CartoesDeAbas({ abas, abaAtiva, aoAbrirAba, usuario, aoAbrirOper
       </button>
     </section>
   );
+  return grade;
 }

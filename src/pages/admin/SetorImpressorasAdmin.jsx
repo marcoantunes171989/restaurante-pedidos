@@ -104,14 +104,14 @@ function Chave({ rotulo, rotuloAria, ligado, textoLigado, textoDesligado, onAlte
 function useImpressorasDoSistema() {
   const [impressorasSistema, setImpressorasSistema] = useState(null);
   const [buscandoSistema, setBuscandoSistema] = useState(() => false);
-  const buscarImpressorasDoSistema = async () => {
+  async function buscarImpressorasDoSistema() {
     setBuscandoSistema(true);
     try {
       setImpressorasSistema(await listarImpressorasDoSistema());
     } finally {
       setBuscandoSistema(false);
     }
-  };
+  }
   return { impressorasSistema, buscandoSistema, buscarImpressorasDoSistema };
 }
 
@@ -443,8 +443,8 @@ export default function SetorImpressorasAdmin(props) {
     if (problema) { avisarErro(problema); return; }
 
     const dados = { nome, destino, tipo: form.tipo, observacao: form.observacao.trim(), impressaoAuto: form.impressaoAuto, ativo: form.ativo };
-    const cadastrando = form.modo === "criar";
     setGravando(true);
+    const cadastrando = form.modo === "criar";
     try {
       if (cadastrando) await api?.add({ ...dados, ordem: impressoras.length });
       else await api?.editar(form.id, { ...dados, ordem: form.ordem ?? 0 });

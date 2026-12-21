@@ -1,9 +1,9 @@
 import { rotuloComandaOuContato, rotuloMesa } from "../../lib/numeroPedido";
 import OrderActionButton from "./OrderActionButton.jsx";
 import OrderActionsMenu from "./OrderActionsMenu";
-import OrdersEmptyState from "./OrdersEmptyState";
-import OrderStatusBadge from "./OrderStatusBadge";
 import OrderOriginBadge from "./OrderOriginBadge";
+import OrderStatusBadge from "./OrderStatusBadge";
+import OrdersEmptyState from "./OrdersEmptyState";
 
 // Cabeçalho da tabela: [título, classes]. "Setor" só aparece a partir de 1024px.
 const CLASSE_PADRAO_DO_CABECALHO = "px-3 pb-2";
@@ -23,8 +23,8 @@ function LinhaDoPedido({
   o, deriveVariant, acaoPrincipal, origemDe, haTxt, numeroPedido, setoresPresentes, metaSetor, itensDoSetor,
   context = "orders", podeCancelar = false, onCancelar, onImprimir,
 }) {
-  const setores = setoresPresentes(o);
   const variante = deriveVariant(o);
+  const setores = setoresPresentes(o);
   return (
     <tr className="rounded-xl bg-[var(--pp-surface)] shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
       <td
@@ -81,7 +81,9 @@ function TabelaDePedidos({ pedidos, acoes }) {
     <div
       className="hidden overflow-x-auto md:block"
     >
-      <table className="w-full min-w-[680px] border-separate border-spacing-y-2 text-sm">
+      <table
+        className="w-full min-w-[680px] border-separate border-spacing-y-2 text-sm"
+      >
         <thead>
           <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
             {CABECALHOS.map(([titulo, classes = CLASSE_PADRAO_DO_CABECALHO]) => <th key={titulo} className={classes}>{titulo}</th>)}
@@ -101,7 +103,7 @@ function TabelaDePedidos({ pedidos, acoes }) {
  */
 export default function OrdersList({ pedidos = [], vazioTitulo, vazioDescricao, ...acoes }) {
   if (!pedidos.length) {
-    return <OrdersEmptyState variante="lista" titulo={vazioTitulo} descricao={vazioDescricao} />;
+    return <OrdersEmptyState titulo={vazioTitulo} descricao={vazioDescricao} variante="lista" />;
   }
   const { deriveVariant, renderCard } = acoes;
   return (

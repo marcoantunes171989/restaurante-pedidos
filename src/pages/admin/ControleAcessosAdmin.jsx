@@ -386,11 +386,13 @@ function PainelFiltros({ aba, periodo, agruparPermanencia, statusFiltro, deviceF
   );
 }
 
+const CLASSE_DO_CAMPO_BUSCA = "block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]";
+
 function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, lojas, onEmpresa, pageSize, onPageSize, onLimpar }) {
   return (
     <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       {comBusca && (
-        <label className="block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]">
+        <label className={CLASSE_DO_CAMPO_BUSCA}>
           Buscar usuário
           <input value={busca} onChange={(e) => onBusca(e.target.value)} placeholder="Nome ou e-mail" className={CAMPO} />
         </label>
@@ -497,8 +499,8 @@ function useCargaAcessos({ aba, filtros, pagina, pageSize, lojaInfoId, aoTrocarE
         tipos: TIPOS_DE_ALERTA,
         ...janelaAlertas(),
         lojaId: filtros.lojaId,
-        limit: LIMITE_ALERTAS,
         offset: 0,
+        limit: LIMITE_ALERTAS,
       });
       if (!ehAMaisRecente()) return;
       setAlertas(eventosDeAlerta);
@@ -686,9 +688,9 @@ export default function ControleAcessosAdmin(propriedades) {
     busca: buscaDebounced,
     status,
     aparelho,
-    lojaId: lojaIdEfetiva,
     desde: range.desde,
     ate: range.ate,
+    lojaId: lojaIdEfetiva,
   }), [agrupar, buscaDebounced, status, aparelho, lojaIdEfetiva, range.desde, range.ate]);
 
   // Contexto novo ao trocar a empresa: página, sessão aberta e "ao vivo" voltam ao começo.

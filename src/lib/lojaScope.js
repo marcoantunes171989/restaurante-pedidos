@@ -1,7 +1,7 @@
-// Só os registros da loja pedida; sem loja (ou loja inválida) não devolve nada.
+// Filtra os registros da loja informada; sem loja, ou com loja inválida, a lista vem vazia.
 export function filtrarPorLojaEstrita(registros = [], lojaId) {
   const alvo = lojaId == null || lojaId === "" ? Number.NaN : Number(lojaId);
-  if (Number.isFinite(alvo) === false) return [];
+  if (!Number.isFinite(alvo)) return [];
   return registros.filter((registro) => registro?.lojaId != null && Number(registro.lojaId) === alvo);
 }
 

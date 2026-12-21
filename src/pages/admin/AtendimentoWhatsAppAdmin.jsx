@@ -129,10 +129,19 @@ const FAIXA_TITULO = "flex items-center justify-between gap-2";
 /** Faixa de indicadores no topo; clicar em um deles aplica o filtro correspondente. */
 function ResumoDoDia({ filtro, aoFiltrar, contagem, conversasHoje, totalNaoLidas, pedidosZapHoje, totalZapHoje }) {
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" aria-label="Resumo do dia">
+    <div
+      aria-label="Resumo do dia"
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0"
+    >
       <Indicador rotulo="Conversas hoje" valor={conversasHoje} ativo={filtro === "todas"} onClick={() => aoFiltrar("todas")} />
-      <Indicador rotulo="Não lidas" valor={totalNaoLidas} detalhe={contagem.naoLidas ? `em ${contagem.naoLidas} conversa(s)` : ""} tom={totalNaoLidas ? "verde" : "neutro"}
-        ativo={filtro === "naoLidas"} onClick={() => aoFiltrar("naoLidas")} />
+      <Indicador
+        rotulo="Não lidas"
+        valor={totalNaoLidas}
+        detalhe={contagem.naoLidas ? `em ${contagem.naoLidas} conversa(s)` : ""}
+        tom={totalNaoLidas ? "verde" : "neutro"}
+        ativo={filtro === "naoLidas"}
+        onClick={() => aoFiltrar("naoLidas")}
+      />
       <Indicador rotulo="Precisam da equipe" valor={contagem.equipe} tom={contagem.equipe ? "alerta" : "neutro"} ativo={filtro === "equipe"} onClick={() => aoFiltrar("equipe")} />
       <Indicador rotulo="Pedidos pelo WhatsApp hoje" valor={pedidosZapHoje.length} detalhe={pedidosZapHoje.length ? brl(totalZapHoje) : ""} />
     </div>

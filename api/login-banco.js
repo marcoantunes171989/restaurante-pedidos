@@ -6,7 +6,7 @@
 //  front funcionar.
 //
 //  Passos no app:
-//    1) POST /api/login-banco { email, senha }
+//    1) o front envia POST /api/login-banco { email, senha }
 //    2) depois disso o front chama supabase.auth.signInWithPassword
 //
 //  Precisa de SUPABASE_SERVICE_ROLE_KEY na Vercel (Production e Preview).
@@ -196,7 +196,8 @@ const CABECALHOS_DO_PREFLIGHT = {
 function responderPreflight(res) {
   Object.assign(res, { statusCode: 204 });
   for (const [nome, valor] of Object.entries(CABECALHOS_DO_PREFLIGHT)) res.setHeader(nome, valor);
-  return res.end();
+  const respostaEncerrada = res.end();
+  return respostaEncerrada;
 }
 
 function lerCorpo(req) {
@@ -207,7 +208,7 @@ function lerCorpo(req) {
   return corpo || {};
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method === "OPTIONS") return responderPreflight(res);
   if (req.method !== "POST") return enviarJson(res, 405, { error: "Método não permitido." });
 
@@ -275,3 +276,5 @@ export default async function handler(req, res) {
     return enviarJson(res, 500, { error: "Não foi possível validar o acesso no banco.", code: "SERVER_ERROR" });
   }
 }
+
+export default handler;

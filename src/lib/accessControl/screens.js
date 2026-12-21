@@ -88,11 +88,11 @@ const ROTAS_TAB = Object.fromEntries([
 ]);
 
 /** Tela do painel administrativo: a rota espelha a seção. */
-function telaAdmin(secao) {
+function telaAdmin(secaoAdmin) {
   return {
-    screenKey: `admin.${secao}`,
-    screenLabel: LABELS_ADMIN[secao] || `Admin · ${secao}`,
-    route: `/admin/${secao}`,
+    screenKey: `admin.${secaoAdmin}`,
+    screenLabel: LABELS_ADMIN[secaoAdmin] || `Admin · ${secaoAdmin}`,
+    route: `/admin/${secaoAdmin}`,
   };
 }
 
@@ -106,7 +106,7 @@ function telaOperacional(aba) {
 }
 
 // Chave, rota e rótulo da tela atual, para o registro de permanência.
-// `estado` aceita { activeTab, adminSection, opmobileTab }.
+// O parâmetro `estado` pode trazer { activeTab, adminSection, opmobileTab }.
 export function resolverTelaAcesso(estado = {}) {
   const telaAtual = estado.activeTab || "login";
   if (telaAtual === "admin") return telaAdmin(estado.adminSection || "dashboard");

@@ -51,8 +51,11 @@ const INPUT_ERRO_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp
 
 function BotaoEnviar({ enviando }) {
   return (
-    <button type="submit" disabled={enviando}
-      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-primary-hover)] px-5 text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+    <button
+      type="submit"
+      disabled={enviando}
+      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--pp-primary-hover)] px-5 text-sm font-bold text-[#012E46] transition hover:bg-[var(--pp-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+    >
       {enviando && <Loader2 aria-hidden="true" size={16} className="animate-spin" />}
       {enviando ? LEAD_FORM.enviando : LEAD_FORM.cta}
     </button>
@@ -129,8 +132,8 @@ export function LeadForm({ aberto, onFechar }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="lead-form-titulo"
-          onClick={(e) => e.stopPropagation()}
           aria-describedby="lead-form-desc"
+          onClick={(e) => e.stopPropagation()}
           className="pointer-events-auto flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[22px] border border-[#012E46]/15 bg-white shadow-[0_20px_60px_rgba(28,20,15,0.3)] sm:max-h-[85dvh] sm:w-[480px] sm:max-w-[calc(100vw-48px)] sm:rounded-[22px]"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >

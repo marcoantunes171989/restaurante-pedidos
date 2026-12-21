@@ -6,11 +6,15 @@ export function PrimeirosItens({ itens }) {
   const mostrados = itens.slice(0, 3);
   const restantes = itens.length - mostrados.length;
   return (
-    <div className="mt-3 space-y-1.5 border-y border-dashed border-[var(--pp-border)] py-2.5 pl-2">
+    <div
+      className="mt-3 space-y-1.5 border-y border-dashed border-[var(--pp-border)] py-2.5 pl-2"
+    >
       {mostrados.map((it, i) => (
         <div key={i} className="flex items-start gap-2 text-sm">
           <span className="shrink-0 font-semibold tabular-nums text-[var(--op-nav-accent)]">{it.quantity}×</span>
-          <span className="min-w-0 flex-1 break-words text-[var(--pp-text-body)]">{it.name}</span>
+          <span className="min-w-0 flex-1 break-words text-[var(--pp-text-body)]">
+            {it.name}
+          </span>
         </div>
       ))}
       {restantes > 0 && <p className="text-xs font-semibold text-[var(--pp-text-muted)]">+ {restantes} {restantes === 1 ? "item" : "itens"}</p>}

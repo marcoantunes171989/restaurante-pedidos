@@ -16,13 +16,19 @@ function BotaoDeFiltro({ rotulo, cor, ativo, quantidade, aoClicar }) {
   const estiloContador = ativo ? "bg-white/20 text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
   return (
     <button
-      type="button"
       role="tab"
       aria-selected={ativo}
+      type="button"
       onClick={aoClicar}
       className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] ${estilo}`}
     >
-      {cor && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: ativo ? "#FFFFFF" : cor }} />}
+      {cor && (
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ background: ativo ? "#FFFFFF" : cor }}
+        />
+      )}
       <span>{rotulo}</span>
       <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${estiloContador}`}>{quantidade}</span>
     </button>

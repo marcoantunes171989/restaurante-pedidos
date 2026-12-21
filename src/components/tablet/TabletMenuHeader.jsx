@@ -21,13 +21,11 @@ const ETAPA_POR_STATUS = {
 const ETAPAS_DO_STEPPER = [0, 1, 2, 3];
 
 function MarcaDaLoja({ logoUrl, nome }) {
-  if (!logoUrl) {
-    return (
-      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-sm font-semibold text-[var(--client-primary-active)]">
-        {nome.trim().charAt(0).toUpperCase() || "P"}
-      </span>
-    );
-  }
+  if (!logoUrl) return (
+    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-sm font-semibold text-[var(--client-primary-active)]">
+      {nome.trim().charAt(0).toUpperCase() || "P"}
+    </span>
+  );
   return (
     <img
       src={logoUrl}

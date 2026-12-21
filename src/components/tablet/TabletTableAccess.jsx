@@ -29,8 +29,8 @@ const STATUS_POR_FILTRO = {
   ocupadas: "occupiedOrder",
   bloqueadas: "occupiedDevice",
 };
+const SEM_ERRO = "";
 const passaNoFiltro = (filtro, status) => filtro === "todas" || status === STATUS_POR_FILTRO[filtro];
-
 // "mesa_em_uso" é o pré-check local (mesasComStatus); "mesa_em_uso_outro_dispositivo"
 // é a mesma condição detectada no servidor (migration 125: advisory lock +
 // checagem de conflito) quando o pré-check local perdeu a corrida.
@@ -40,9 +40,9 @@ function mensagemErroMesa(erro) {
     // Migration 125: o aparelho pertence a outra empresa e nunca é "tomado".
     return "Este aparelho já está registrado em outra empresa. Para usá-lo aqui, um administrador precisa remover o aparelho em Controle de Versões › Aparelhos; depois abra o tablet de novo.";
   }
-  return mensagem === "mesa_em_uso" || mensagem === "mesa_em_uso_outro_dispositivo"
-    ? "Esta mesa acabou de ser vinculada a outro dispositivo. Escolha outra mesa."
-    : "Não foi possível configurar este tablet agora. Tente novamente.";
+  const mesaTomada = mensagem === "mesa_em_uso" || mensagem === "mesa_em_uso_outro_dispositivo";
+  if (mesaTomada) return "Esta mesa acabou de ser vinculada a outro dispositivo. Escolha outra mesa.";
+  return "Não foi possível configurar este tablet agora. Tente novamente.";
 }
 
 // Agrupa as mesas visíveis por área (localização), na ordem em que aparecem.
@@ -122,7 +122,7 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
         aria-busy={enviando}
         className="flex w-full items-center justify-center gap-2 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] py-3.5 text-sm font-semibold text-[var(--client-info)] transition active:scale-95 hover:bg-[var(--client-primary)] disabled:opacity-40"
       >
-        {enviando && <Loader2 aria-hidden="true" size={17} className="animate-spin" />}
+        {enviando ? <Loader2 aria-hidden="true" size={17} className="animate-spin" /> : null}
         {sucesso ? "Tablet configurado com sucesso" : enviando ? "Configurando tablet…" : "Confirmar mesa"}
       </button>
     </div>
@@ -302,7 +302,7 @@ export default function TabletTableAccess({
       // Revalida contra o estado ATUAL (não o do clique): impede conflito entre
       // mesas/dispositivos quando a tela ficou aberta um tempo sem revalidar.
       const atual = mesasComStatus.find((item) => item.mesa.id === mesaAlvo.id);
-      if (atual && atual.status === "occupiedDevice") throw new Error("mesa_em_uso");
+      if (atual?.status === "occupiedDevice") throw new Error("mesa_em_uso");
       await onConfirmar(mesaAlvo.numero);
       setSucesso(true);
       await esperar(ATRASO_SUCESSO_MS);
@@ -314,14 +314,14 @@ export default function TabletTableAccess({
       setEnviando(false);
     }
   }
-
   async function confirmarManual() {
     if (!(Number(mesaManual) > 0) || enviandoRef.current) { return; }
     enviandoRef.current = true;
+    setErro(SEM_ERRO);
     setEnviando(true);
-    setErro("");
     try {
-      await onConfirmar(mesaManual);
+      const mesaDigitada = mesaManual;
+      await onConfirmar(mesaDigitada);
       setSucesso(true);
       await esperar(ATRASO_SUCESSO_MS);
     } catch (evento) {

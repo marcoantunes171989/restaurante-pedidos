@@ -305,11 +305,11 @@ export function criarAcoesOperadoresCaixa(ctx) {
     }
   }
 
-  async function editarOperadorCaixaFn(id, dados) {
+  async function editarOperadorCaixaFn(operadorId, campos) {
     if (!podeGerir()) return;
     try {
-      const atualizado = await servicos.atualizarOperadorCaixa(id, dados);
-      ctx.setOperadoresCaixa((lista) => lista.map((o) => (o.id === id ? atualizado : o)));
+      const atualizado = await servicos.atualizarOperadorCaixa(operadorId, campos);
+      ctx.setOperadoresCaixa((lista) => lista.map((o) => (o.id === operadorId ? atualizado : o)));
       ctx.notify("success", "Operador atualizado.");
       return atualizado;
     } catch (e) {

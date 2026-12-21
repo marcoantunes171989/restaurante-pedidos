@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { buscarHistoricoDocumento } from "../../../lib/fiscal/notasFiscais";
 import { aplicarAlteracoes, celulasDaNota } from "../../../lib/fiscal/manutencaoCampos.js";
 import { montarXmlNFe } from "../../../lib/fiscal/nfeXml.js";
-import { buscarHistoricoDocumento } from "../../../lib/fiscal/notasFiscais";
 import { xmlIndentado } from "../../../lib/fiscal/xmlNota.js";
 import { AbaDeCampos } from "./manutencao/CamposDaNota";
 import { AbaDoLog, AbaDoXml, EscolhaDeAba, RodapeDaManutencao, ResultadoDaGravacao } from "./manutencao/AbasEGravacao";
@@ -70,7 +70,7 @@ function textoDaFalhaNaGravacao(resposta) {
 
 // Histórico da manutenção: só é buscado com a aba "log" aberta; "vivo" evita gravar estado depois de fechar.
 function useLogDaManutencao({ aba: abaAtiva, supabase, notaId, chave }) {
-  const [log, setLog] = useState({ chave: "", linhas: [], erro: "" });
+  const [log, setLog] = useState(() => ({ chave: "", linhas: [], erro: "" }));
 
   useEffect(() => {
     if (abaAtiva !== "log" || !supabase) return undefined;
@@ -96,7 +96,7 @@ function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
   );
 }
 
-export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmissao, onConcluido, onFechar }) {
+export default function ManutencaoFiscal({ nota, supabase, buscar, mensagemEmissao, onConcluido, onFechar }) {
   const [situacaoManutencao, definirSituacaoManutencao] = useState({ carregando: true, erro: "", base: null, documento: null });
   const [edicoes, setEdicoes] = useState({});
   const [justificativa, definirJustificativa] = useState("");
@@ -184,7 +184,10 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
   const { documento } = situacaoManutencao;
 
   return (
-    <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="manutencao-fiscal">
+    <div
+      data-testid="manutencao-fiscal"
+      className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3"
+    >
       <CabecalhoDaManutencao titulo={`Manutenção fiscal da ${siglaDoModelo} nº ${nota.numero}`} ajuda={ajuda} aoFechar={onFechar} />
 
       {situacaoManutencao.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
@@ -194,7 +197,9 @@ export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmiss
 
       {situacaoManutencao.base && !concluida && (
         <>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div
+            className="mt-2 flex flex-wrap items-center gap-2"
+          >
             <EscolhaDeAba aba={abaAtiva} onEscolher={trocarAba} />
             {documento?.xMotivo && <span className="text-[11px] text-[var(--pp-text-muted)]">Último retorno: {documento.cStat ? `${documento.cStat} — ` : ""}{documento.xMotivo}</span>}
           </div>

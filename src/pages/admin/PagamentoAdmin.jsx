@@ -84,8 +84,8 @@ function FormaModal({ forma, onSalvar, onFechar }) {
 }
 
 export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento }) {
-  const [excluir, setExcluir]   = useState(null);
-  const [criando, setCriando]   = useState(false);
+  const [formaParaExcluir, setFormaParaExcluir] = useState(null);
+  const [abrindoCadastro, setAbrindoCadastro] = useState(false);
   const [editando, setEditando] = useState(null);
   const [busca, setBusca]       = useState("");
   const labelTipo = (id) => TIPOS_PAGAMENTO.find((t) => t.id === id)?.label || id;
@@ -96,7 +96,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
 
   async function salvarNova(forma) {
     const ok = await addFormaPagamento({ ...forma, permiteTroco: forma.tipo === "dinheiro" ? true : forma.permiteTroco });
-    if (ok) setCriando(false);
+    if (ok) setAbrindoCadastro(false);
   }
   async function salvarEdicao(dados) {
     const ok = await editarFormaPagamento(editando.id, { ...dados, permiteTroco: dados.tipo === "dinheiro" ? true : dados.permiteTroco });
@@ -114,7 +114,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           { valor: ativas, rotulo: ativas === 1 ? "ativa" : "ativas", tom: "ok" },
           { valor: formasPagamento.length - ativas, rotulo: formasPagamento.length - ativas === 1 ? "inativa" : "inativas" },
         ]}
-        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar forma</PrimeButton>}
+        acao={<PrimeButton onClick={() => setAbrindoCadastro(true)}><span className="text-lg leading-none">+</span> Cadastrar forma</PrimeButton>}
       />
 
       <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
@@ -129,7 +129,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           {formasPagamento.length === 0 && (
             <li className="py-10 text-center">
               <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma forma cadastrada.</p>
-              <button type="button" onClick={() => setCriando(true)} className={`${BTN_SECUNDARIO} mt-3 !px-4 !py-2 !text-xs`}>+ Cadastrar forma</button>
+              <button type="button" onClick={() => setAbrindoCadastro(true)} className={`${BTN_SECUNDARIO} mt-3 !px-4 !py-2 !text-xs`}>+ Cadastrar forma</button>
             </li>
           )}
           {formasPagamento.length > 0 && filtradas.length === 0 && <li className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma forma encontrada.</li>}
@@ -151,7 +151,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
                   className="shrink-0 rounded-xl border border-[var(--pp-border)] p-2 text-[#012E46] transition hover:bg-[#F7F9FA]">
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => setExcluir(f)} aria-label={`Excluir ${f.nome}`} title="Excluir"
+                <button type="button" onClick={() => setFormaParaExcluir(f)} aria-label={`Excluir ${f.nome}`} title="Excluir"
                   className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] p-2 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -161,24 +161,24 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
         </ul>
       </section>
 
-      {criando && <FormaModal forma={null} onSalvar={salvarNova} onFechar={() => setCriando(false)} />}
+      {abrindoCadastro && <FormaModal forma={null} onSalvar={salvarNova} onFechar={() => setAbrindoCadastro(false)} />}
       {editando && <FormaModal forma={editando} onSalvar={salvarEdicao} onFechar={() => setEditando(null)} />}
-      {excluir && (
+      {formaParaExcluir && (
         <PrimeModal
           titulo="Excluir forma de pagamento?"
           subtitulo="Esta ação não pode ser desfeita."
-          onFechar={() => setExcluir(null)}
+          onFechar={() => setFormaParaExcluir(null)}
           maxWidth="max-w-sm"
           footer={(
             <>
-              <button type="button" onClick={() => setExcluir(null)} className={BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(excluir.id); setExcluir(null); }}
+              <button type="button" onClick={() => setFormaParaExcluir(null)} className={BTN_SECUNDARIO}>Cancelar</button>
+              <button type="button" data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(formaParaExcluir.id); setFormaParaExcluir(null); }}
                 className="rounded-xl bg-[#C81E4A] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#A8173D] active:scale-95">Sim, excluir</button>
             </>
           )}
         >
           <p className="text-sm text-[var(--pp-text-body)]">
-            Deseja excluir <b className="font-semibold">{excluir.nome}</b>? Dica: você pode apenas desativar a forma, sem perder o cadastro.
+            Deseja excluir <b className="font-semibold">{formaParaExcluir.nome}</b>? Dica: você pode apenas desativar a forma, sem perder o cadastro.
           </p>
         </PrimeModal>
       )}

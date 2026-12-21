@@ -32,11 +32,13 @@ function CartaoDoPerfil({ perfil, posicao }) {
   );
 }
 
-/** Como cada papel da operação usa o sistema, em cinco cartões numerados. */
+const CLASSE_DA_SECAO = "section scroll-mt-24 bg-white";
+
+/** Cinco cartões numerados mostram como cada papel da operação usa o sistema. */
 export default function ExperienceByRoleSection() {
   const { badge, titulo, tituloAccent, desc, itens } = EXPERIENCIA_POR_PERFIL;
   return (
-    <section id="diferenciais" className="section scroll-mt-24 bg-white">
+    <section id="diferenciais" className={CLASSE_DA_SECAO}>
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <SectionHeading badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
 

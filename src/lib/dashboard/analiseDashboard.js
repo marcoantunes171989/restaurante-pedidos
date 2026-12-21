@@ -2,7 +2,7 @@
 import { CANAIS, canalDoPedido, ehCancelado, variacaoPct } from "../relatorios/analiseVendas.js";
 
 /** Mesas de salão com pedido ainda não pago (externo e balcão não contam). */
-export function mesasAbertasAgora(orders) {
+function mesasAbertasAgora(orders) {
   const mesas = new Set();
   for (const o of orders || []) {
     const mesaEmAberto = o.paymentStatus !== "paid" && !ehCancelado(o) && o.table && canalDoPedido(o) === CANAIS[0];
@@ -11,7 +11,7 @@ export function mesasAbertasAgora(orders) {
   return mesas.size;
 }
 
-export function clientesNoPeriodo(orders) {
+function clientesNoPeriodo(orders) {
   const ativos = (orders || []).filter((o) => !ehCancelado(o));
   const identificados = ativos.map((o) => o.clienteTelefone || o.customer).filter(Boolean);
   return new Set(identificados).size;
@@ -49,3 +49,5 @@ export function prioridades({ atual, anterior = null, semEstoque = 0 }) {
   const ordem = { alta: 0, media: 1, baixa: 2 };
   return listaDePrioridades.sort((a, b) => ordem[a.prio] - ordem[b.prio]);
 }
+
+export { mesasAbertasAgora, clientesNoPeriodo };

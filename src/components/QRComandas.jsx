@@ -3,8 +3,8 @@ import { ListPlus } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
 import { MAX_NUMERO_COMANDA, chaveComanda, extrairCodigoComanda, numeroDaComanda } from "../lib/comandaCadastro";
-import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
 import QRCode from "qrcode";
+import { uploadImagemProduto, validarImagemProduto } from "../lib/supabase";
 import {
   IconBusca, IconImpressora, IconQr, IconComanda, IconCheck, IconLixeira,
   IconChevronDown, IconMesas, IconRecibo, IconCardapio,
@@ -274,9 +274,11 @@ const PASSOS_DE_USO = [
 ];
 
 function PassoDeUso({ passo, comSeta }) {
+  const { Icone } = passo;
+
   return (
     <div key={passo.n} className="relative flex items-start gap-3 rounded-xl px-3 py-2.5">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-bg)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><passo.Icone /></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-bg)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><Icone /></span>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-dash-navy">{passo.n}. {passo.t}</p>
         <p className="mt-0.5 text-[12px] leading-snug text-[var(--pp-text-muted)]">{passo.d}</p>
@@ -289,11 +291,11 @@ function PassoDeUso({ passo, comSeta }) {
 }
 
 function PassosDeUso() {
-  const ultimo = PASSOS_DE_USO.length - 1;
+  const indiceDoUltimo = PASSOS_DE_USO.length - 1;
   return (
     <div className="grid gap-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:grid-cols-3 sm:items-stretch">
       {PASSOS_DE_USO.map((passo, i) => (
-        <PassoDeUso key={passo.n} passo={passo} comSeta={i < ultimo} />
+        <PassoDeUso key={passo.n} passo={passo} comSeta={i < indiceDoUltimo} />
       ))}
     </div>
   );

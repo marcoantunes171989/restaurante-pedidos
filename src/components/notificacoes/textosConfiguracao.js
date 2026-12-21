@@ -15,14 +15,15 @@ export const ROTULO_PERMISSAO = {
 };
 
 // Texto mostrado para cada motivo de falha devolvido por ativarNotificacoes().
-export const TEXTO_FALHA_ATIVACAO = {
-  erro_assinatura: "Não foi possível concluir a assinatura agora. Tente novamente.",
+const TEXTOS_DE_FALHA = {
   cancelada: "Permissão não concedida.",
+  erro_assinatura: "Não foi possível concluir a assinatura agora. Tente novamente.",
   negada: "Permissão bloqueada. Reative nas configurações de notificação do navegador ou do sistema para este site e tente de novo.",
   vapid_ausente: "Notificações ainda não foram configuradas pelo administrador do sistema.",
   sem_suporte: "Este navegador/dispositivo não suporta notificações push.",
   nao_instalado: "No iPhone/iPad, instale o Pedido Prime na Tela de Início e abra pelo ícone para ativar as notificações.",
 };
+export const TEXTO_FALHA_ATIVACAO = TEXTOS_DE_FALHA;
 
 export const TEXTO_RESULTADO = {
   falhaSalvarPref: "Não foi possível salvar a preferência.",

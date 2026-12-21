@@ -2,8 +2,8 @@ import { atalhoDePeriodo, baixarBytes, baixarLote, buscarXmls, intervaloDoPeriod
 import { baixarXml, nomeArquivoXml } from "../../../lib/fiscal/xmlNota.js";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv.js";
 import { enviarXmlPorEmail, compartilharXmlsPorWhatsApp } from "../../../lib/fiscal/xmlEnvio";
-import XmlDaNota from "./XmlDaNota.jsx";
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
+import XmlDaNota from "./XmlDaNota.jsx";
 import { useMemo, useState } from "react";
 
 /*

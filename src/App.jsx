@@ -707,8 +707,8 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // Controle de Acessos: batimento de presença (diferente do tab_dispositivos).
   // Se o admin encerrar a sessão à distância, o logout local acontece no próximo batimento.
   const revogarSessaoRemota = () => {
-    // Defesa em profundidade: mesmo que o hook dispare a revogação, impede que
-    // um segundo logout seja criado por cima do que já está rodando.
+    // Defesa em profundidade: mesmo com o hook disparando a revogação, não deixa
+    // um segundo logout nascer por cima de um que já esteja em curso.
     if (logoutEmAndamentoRef.current) return;
     const encerramento = Promise.resolve(logoutRef.current());
     encerramento.catch(() => { /* a falha do logout local não impede nada aqui */ });
@@ -1653,8 +1653,8 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const emOperacional = activeTab === "opmobile";
 
   const situacaoDoPainelCozinha = {
-    lojas, hydrated: lojaContextoHydrated, superAdmin: isSuperAdmin,
     permitido: acessoCozinha.podeRenderizarPainel,
+    lojas, hydrated: lojaContextoHydrated, superAdmin: isSuperAdmin,
     lojaId: isSuperAdmin ? lojaContexto : currentUser?.lojaId,
   };
 

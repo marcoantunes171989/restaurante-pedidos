@@ -20,13 +20,13 @@
 // ════════════════════════════════════════════════════════════
 
 import crypto from "node:crypto";
-import { executeReleaseCandidate } from "../server/release-core.js";
+import {
+  executeReleaseCandidate,
+} from "../server/release-core.js";
 import { ligarManutencaoProd } from "../server/release-prod-manutencao.js";
 import {
-  claimReleaseForValidation,
-  findDueScheduledRelease,
-  findStaleValidatingRelease,
-  transitionRelease,
+  transitionRelease, findStaleValidatingRelease,
+  findDueScheduledRelease, claimReleaseForValidation,
 } from "../server/release-store.js";
 
 const ALLOWED_METHODS = "POST";
@@ -184,7 +184,7 @@ async function runExecutorCycle(res) {
   // caminho imediato (handlePromote em api/releases.js); sem isso a release
   // agendada disparava pelo Cron sem avisar ninguém. Fail-soft: se não ligar,
   // o dispatch segue (mesma regra de release-prod-manutencao.js). Quem desliga,
-  // nos dois caminhos, é o ciclo de status da release (reconcileReleaseGithub).
+  // em ambos os caminhos, o responsável é o ciclo de status da release (reconcileReleaseGithub).
   await ligarManutencaoProd();
 
   const pedidoDeDisparo = { requestedTargetSha: release.target_sha, releaseId: release.id, idempotent: true };
@@ -195,8 +195,9 @@ async function runExecutorCycle(res) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== ALLOWED_METHODS) {
-    res.setHeader("Allow", ALLOWED_METHODS);
+  const metodoPermitido = req.method === ALLOWED_METHODS;
+  if (!metodoPermitido) {
+    res.setHeader("Allow", String(ALLOWED_METHODS));
     return json(res, 405, { error: "method_not_allowed" });
   }
 

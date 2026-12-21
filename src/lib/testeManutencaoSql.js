@@ -109,9 +109,9 @@ export function blocosDo(texto) {
 }
 
 export function prechecksEPostchecks(texto) {
-  const blocos = blocosDo(texto);
-  expect(blocos.length, "esperados exatamente 2 blocos DO (precheck e postcheck)").toBe(2);
-  return { precheck: blocos[0], postcheck: blocos[1] };
+  const blocosDeCheck = blocosDo(texto);
+  expect(blocosDeCheck.length, "esperados exatamente 2 blocos DO (precheck e postcheck)").toBe(2);
+  return { precheck: blocosDeCheck[0], postcheck: blocosDeCheck[1] };
 }
 
 // ---------------------------------------------------------------- transação

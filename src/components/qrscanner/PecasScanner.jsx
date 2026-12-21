@@ -102,8 +102,7 @@ function EstadoErro({ mensagem, aoTentarDeNovo, aoFechar }) {
       >
         <button
           onClick={aoTentarDeNovo}
-          className="rounded-2xl bg-gold-400/15 border border-gold-400/40 px-4 py-2 text-xs font-semibold text-gold-200 hover:bg-gold-400/25 transition"
-        >
+          className="rounded-2xl bg-gold-400/15 border border-gold-400/40 px-4 py-2 text-xs font-semibold text-gold-200 hover:bg-gold-400/25 transition">
           🔄 Tentar novamente
         </button>
         <button

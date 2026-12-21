@@ -34,11 +34,10 @@ export const TEXTOS = {
 };
 
 // Ordem de tentativa: câmera frontal exata, frontal preferida, qualquer uma.
-const TENTATIVAS_DE_CAMERA = [
-  { video: { facingMode: { exact: "user" } } },
-  { video: { facingMode: "user" } },
-  { video: true },
-];
+const CAMERA_FRONTAL_EXATA = { video: { facingMode: { exact: "user" } } };
+const CAMERA_FRONTAL_PREFERIDA = { video: { facingMode: "user" } };
+const CAMERA_QUALQUER = { video: true };
+const TENTATIVAS_DE_CAMERA = [CAMERA_FRONTAL_EXATA, CAMERA_FRONTAL_PREFERIDA, CAMERA_QUALQUER];
 
 /** Traduz o erro do getUserMedia em uma orientação para o operador. */
 export function orientacaoParaErroDeCamera(erro) {

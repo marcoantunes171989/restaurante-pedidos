@@ -147,10 +147,10 @@ export async function ativarNotificacoes(lojaId = null) {
     return { ok: false, motivo: permissaoNotificacao === "denied" ? "negada" : "cancelada" };
   }
 
-  const opcoesDaAssinatura = () => ({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ParaUint8Array(VAPID_PUBLIC_KEY),
-  });
+  const opcoesDaAssinatura = () => {
+    const applicationServerKey = urlBase64ParaUint8Array(VAPID_PUBLIC_KEY);
+    return { userVisibleOnly: true, applicationServerKey };
+  };
 
   const assinarEGravar = async () => {
     const registro = await aguardarServiceWorker(TEMPO_SW_ATIVACAO_MS);

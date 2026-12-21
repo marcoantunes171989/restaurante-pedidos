@@ -39,9 +39,10 @@ function obterStatusEmCache(lojaId) {
   const registro = { em: Infinity, promessa: chamar("status", lojaId) };
   const continuaSendoOAtual = () => cacheStatusPorLoja.get(lojaId) === registro;
   cacheStatusPorLoja.set(lojaId, registro);
+  const registrarHoraDaResposta = () => { if (continuaSendoOAtual()) registro.em = Date.now(); };
   registro.promessa
-    .then(() => { if (continuaSendoOAtual()) registro.em = Date.now(); })
-    // Uma chamada que falhou não deve ficar "grudada" no cache até o TTL passar.
+    .then(registrarHoraDaResposta)
+    // Chamada que falhou não pode ficar "grudada" no cache até o TTL acabar.
     .catch(() => { if (continuaSendoOAtual()) cacheStatusPorLoja.delete(lojaId); });
   return registro.promessa;
 }
@@ -68,8 +69,10 @@ export const whatsappAutomaticoApi = {
   cobrancas: (lojaId) => chamar("cobrancas", lojaId),
   conversas: async (lojaId, limite = 200) => {
     const colunasBase = "id, jid, telefone, nome, nome_preferido, humano_ate, ultima_msg_em, nao_lidas, ultima_previa, ultima_direcao, precisa_equipe, precisa_equipe_motivo, link_enviado_em";
-    const consultarConversas = (campos) => supabase.from("tab_whatsapp_conversa").select(campos)
-      .eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
+    const consultarConversas = (campos) => {
+      const selecao = supabase.from("tab_whatsapp_conversa").select(campos);
+      return selecao.eq("loja_id", lojaId).order("ultima_msg_em", { ascending: false }).limit(limite);
+    };
     // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312.
     // Faltando alguma, tenta de novo sem a coluna que o banco não conhece, uma de cada vez.
     const tentativas = [

@@ -77,7 +77,7 @@ function ResumoDasAlteracoes({ aplicado, temErro }) {
         data-testid="manutencao-resumo"
       >
         {total ? `${total} alteração(ões) a gravar` : "Nenhuma alteração ainda."}
-        {temErro ? ` · ${aplicado.erros.length} campo(s) com erro` : ""}
+        {!temErro ? "" : ` · ${aplicado.erros.length} campo(s) com erro`}
       </p>
       {total > 0 && (
         <ul

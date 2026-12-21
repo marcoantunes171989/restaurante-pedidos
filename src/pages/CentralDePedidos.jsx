@@ -6,9 +6,9 @@ import { usePedidoDestacado } from "../lib/usePedidoDestacado";
 import OrdersBusca from "../components/orders/OrdersBusca";
 import OrdersHeader from "../components/orders/OrdersHeader.jsx";
 import OrdersKanban from "../components/orders/OrdersKanban.jsx";
-import OrdersList from "../components/orders/OrdersList.jsx";
 import OrdersViewToggle from "../components/orders/OrdersViewToggle";
 import OrdersSummary from "../components/orders/OrdersSummary";
+import OrdersList from "../components/orders/OrdersList.jsx";
 import OrderCard from "../components/orders/OrderCard";
 import { CLASSE_SECAO_OPERACIONAL, textoContagemDePedidos, variantePorStatus } from "./operacionalComum";
 
@@ -55,6 +55,8 @@ export default function CentralDePedidos(props) {
   const filtrar = (lista) => (lista || []).filter(combinaComBusca);
   const colunasFiltradas = { novos: filtrar(colunas.novos), preparo: filtrar(colunas.preparo), prontos: filtrar(colunas.prontos) };
   const listaFiltrada = listaTodos.filter(combinaComBusca);
+
+  const emVisaoDeLista = view !== "kanban";
 
   const renderizarCard = (pedido, variante) => {
     const destacado = pedido.id === destacadoId;
@@ -107,7 +109,7 @@ export default function CentralDePedidos(props) {
           {blocoIfood && cloneElement(blocoIfood, { busca })}
 
           {view === "kanban" && <OrdersKanban dataColunas={colunasFiltradas} renderCard={renderizarCard} />}
-          {view !== "kanban" && (
+          {emVisaoDeLista && (
             <OrdersList
               pedidos={listaFiltrada}
               deriveVariant={variantePorStatus}

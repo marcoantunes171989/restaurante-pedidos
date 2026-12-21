@@ -13,17 +13,15 @@ function avisoDeCarregamento(rotulo, cobrirTela) {
   );
 }
 
-/**
- * Carrega uma tela ou janela só quando ela é usada (abertura do sistema mais
- * leve), levando o próprio aviso de espera para não trocar a tela inteira
- * enquanto o código chega.
- *
- * `tela = true`: a parte carregada é uma tela cheia que cobre tudo (ex.:
- * CashierPdv, "fixed inset-0"). O aviso também cobre a tela inteira, com o
- * mesmo fundo branco do tema do caixa (.pdv-tema --pp-surface); sem isso, no
- * primeiro acesso dava para ver a tela anterior com um spinner pequeno
- * "flutuando", trocado de repente pela tela cheia.
- */
+// Carrega uma tela ou janela só quando ela é usada (abertura do sistema mais
+// leve). O aviso de espera vai junto, para não trocar a tela inteira enquanto
+// o código chega.
+//
+// `tela = true`: a parte carregada é uma tela cheia que cobre tudo (ex.:
+// CashierPdv, "fixed inset-0"). O aviso também cobre a tela inteira, com o
+// mesmo fundo branco do tema do caixa (.pdv-tema --pp-surface); sem isso, no
+// primeiro acesso dava para ver a tela anterior com um spinner pequeno
+// "flutuando", trocado de repente pela tela cheia.
 export default function preguicoso(carregar, rotulo = "Abrindo…", { tela = false } = {}) {
   const Parte = lazy(carregar);
   return function Preguicoso(props) {

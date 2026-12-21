@@ -15,9 +15,9 @@ const CLASSE_ACOES_DO_CABECALHO = "flex flex-wrap gap-2";
 // ── Lista de NCM ─────────────────────────────────────────────
 export default function FiscalNcmLista({ ncm, carregando = false, icms, api, produtos = [], produtosPorNcm }) {
   // Janelas abertas: NCM em edição, cadastro novo e NCM marcado para exclusão.
-  const [editando, setEditando] = useState(null);
-  const [criando, setCriando] = useState(false);
-  const [excluir, setExcluir] = useState(null);
+  const [ncmEmEdicao, setNcmEmEdicao] = useState(null);
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [ncmParaExcluir, setNcmParaExcluir] = useState(null);
   const [importar, setImportar] = useState(false);
   const [vinculos, setVinculos] = useState(null); // { acao, itens:[{ncm, produtos}] }
   const [sel, setSel]           = useState(() => new Set());
@@ -42,7 +42,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
   }
   function excluirUm(n) {
     const ps = produtosDoNcm(n.id);
-    if (ps.length === 0) return setExcluir(n);
+    if (ps.length === 0) return setNcmParaExcluir(n);
     setVinculos({ acao: "excluir", itens: [{ ncm: n, produtos: ps }] });
   }
   // Em lote (usa as operações em lote do banco): aplica aos SEM vínculo e
@@ -70,7 +70,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
         <div className={CLASSE_ACOES_DO_CABECALHO}>
           <button onClick={() => setImportar(true)} disabled={carregando} className={FISCAL_BTN_LEVE}>Importar TIPI (XLSX)</button>
-          <button onClick={() => setCriando(true)} disabled={carregando} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
+          <button onClick={() => setCadastroAberto(true)} disabled={carregando} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar NCM</button>
         </div>
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar NCM por código ou descrição..." />
@@ -81,7 +81,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
       ) : f.filtrados.length === 0 ? (
         <EmptyState titulo={ncm.length === 0 ? "Nenhum NCM cadastrado" : "Nenhum NCM encontrado"}
           dica={ncm.length === 0 ? "Cadastre o primeiro NCM e vincule uma regra de ICMS. Requer a migration 081 aplicada no Supabase." : "Ajuste a busca ou o filtro de situação."}
-          acao={ncm.length === 0 ? <button onClick={() => setCriando(true)} disabled={carregando} className={FISCAL_BTN}>+ Cadastrar NCM</button> : null} />
+          acao={ncm.length === 0 ? <button onClick={() => setCadastroAberto(true)} disabled={carregando} className={FISCAL_BTN}>+ Cadastrar NCM</button> : null} />
       ) : (<>
         <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">
@@ -113,7 +113,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <ChaveSituacao ligada={n.ativo !== false} rotulo={`NCM ${n.codigo} ativo`} onAlternar={() => inativarUm(n)} />
-                  <button onClick={() => setEditando(n)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                  <button onClick={() => setNcmEmEdicao(n)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
                   <button onClick={() => excluirUm(n)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                 </div>
               </div>
@@ -123,13 +123,13 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
         <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="NCM(s)" tema="claro" />
       </>)}
 
-      {criando && <NcmModal icms={icms} api={api} onFechar={() => setCriando(false)} />}
-      {editando && <NcmModal ncm={editando} icms={icms} api={api} onFechar={() => setEditando(null)} />}
+      {cadastroAberto && <NcmModal icms={icms} api={api} onFechar={() => setCadastroAberto(false)} />}
+      {ncmEmEdicao && <NcmModal ncm={ncmEmEdicao} icms={icms} api={api} onFechar={() => setNcmEmEdicao(null)} />}
       {importar && <ImportarNcmModal existentes={ncm} importar={api.importarNcm} onFechar={() => setImportar(false)} />}
-      {excluir && (
+      {ncmParaExcluir && (
         <Confirmacao titulo="Excluir NCM?"
-          mensagem={`Excluir o NCM "${excluir.codigo}"? Nenhum produto usa este NCM — a exclusão é segura.`}
-          confirmar="Sim, excluir" onConfirmar={() => { api.removerNcm(excluir.id); setExcluir(null); }} onFechar={() => setExcluir(null)} />
+          mensagem={`Excluir o NCM "${ncmParaExcluir.codigo}"? Nenhum produto usa este NCM — a exclusão é segura.`}
+          confirmar="Sim, excluir" onConfirmar={() => { api.removerNcm(ncmParaExcluir.id); setNcmParaExcluir(null); }} onFechar={() => setNcmParaExcluir(null)} />
       )}
       {vinculos && <VinculosNcmModal acao={vinculos.acao} itens={vinculos.itens} onFechar={() => setVinculos(null)} />}
     </div>

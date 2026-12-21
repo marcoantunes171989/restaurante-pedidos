@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
 import { imprimirFilaProducao } from "../pages/pdv/pdvCuponsTermicos";
+import { useRef, useEffect } from "react";
 
 // Intervalo entre uma comanda e a seguinte: o navegador bloqueia pop-ups em sequência.
 const PAUSA_ENTRE_COMANDAS_MS = 400;
@@ -32,9 +32,9 @@ async function imprimirEAtualizar(job, lojaInfo, atualizarStatus) {
 // com impressão automática e atualiza o status. Fica montada na Operação e na
 // Cozinha.
 const EstacaoImpressaoAuto = ({
-  impressoes = [],
-  lojaInfo = null,
   ativo = true,
+  lojaInfo = null,
+  impressoes = [],
   onAtualizarStatus = nadaAFazer,
 }) => {
   // Comandas já assumidas por esta tela; cada uma só é tentada uma vez.
@@ -47,17 +47,18 @@ const EstacaoImpressaoAuto = ({
     if (!pendentes.length) { return undefined; }
 
     let cancelado = false;
-    (async () => {
+    const imprimirPendentes = async () => {
       for (const [posicao, job] of pendentes.entries()) {
         if (cancelado) { return; }
         assumidas.add(job.id);
         if (posicao > 0) await aguardar(PAUSA_ENTRE_COMANDAS_MS);
         await imprimirEAtualizar(job, lojaInfo, onAtualizarStatus);
       }
-    })();
+    };
+    imprimirPendentes();
 
     return () => { cancelado = true; };
-  }, [impressoes, ativo, lojaInfo, onAtualizarStatus]);
+  }, [ativo, impressoes, lojaInfo, onAtualizarStatus]);
 
   return null;
 };

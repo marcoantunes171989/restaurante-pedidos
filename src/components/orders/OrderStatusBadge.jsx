@@ -9,7 +9,8 @@ const ESTILO_POR_ETAPA = {
 };
 
 export default function OrderStatusBadge({ variante }) {
-  const { rotulo, fundo, texto } = ESTILO_POR_ETAPA[variante] || ESTILO_POR_ETAPA.novo;
+  const estilo = ESTILO_POR_ETAPA[variante] || ESTILO_POR_ETAPA.novo;
+  const { rotulo, fundo, texto } = estilo;
   return (
     <span className={`inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${fundo} ${texto}`}>
       {rotulo}

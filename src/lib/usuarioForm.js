@@ -158,8 +158,8 @@ const ACESSOS_POR_CARGO = {
   cozinha: ACESSOS_COZINHA,
   produção: ACESSOS_COZINHA,
   producao: ACESSOS_COZINHA,
-  cliente: ["tablet"],
   painel: ["panel"],
+  cliente: ["tablet"],
   garçom: ACESSOS_GARCOM,
   garcom: ACESSOS_GARCOM,
 };
@@ -168,8 +168,8 @@ const ACESSOS_POR_CARGO = {
 // significando "ainda não configurado". Já `op_managed` permite ao
 // administrador bloquear explicitamente todos os módulos operacionais sem que
 // este fallback volte a liberá-los. Devolve sempre uma cópia.
-export function acessosIniciaisDoPerfil(nome) {
-  const cargo = String(nome || "").trim().toLowerCase();
+export function acessosIniciaisDoPerfil(cargoInformado) {
+  const cargo = String(cargoInformado || "").trim().toLowerCase();
   return Array.from(ACESSOS_POR_CARGO[cargo] ?? []);
 }
 

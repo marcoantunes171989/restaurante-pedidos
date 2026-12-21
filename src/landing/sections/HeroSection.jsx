@@ -10,8 +10,8 @@ const ICONE_POR_DESTAQUE = { wallet: Wallet, barChart: BarChart3 };
 // Ícone de cada selo da base do topo; chave desconhecida cai na nuvem.
 const ICONE_POR_SELO = {
   receipt: Receipt,
-  messageCircle: MessageCircle,
   heartHandshake: HeartHandshake,
+  messageCircle: MessageCircle,
   shield: ShieldCheck,
   globe: Globe2,
   cloud: Cloud,
@@ -68,13 +68,15 @@ function DestaqueDoTopo({ icon, valor, label, indice }) {
   return item;
 }
 
-const BeneficiosDoTopo = () => (
-  <ul className="mt-7 flex flex-wrap items-stretch gap-4 sm:gap-5">
-    {HERO.kpis.map((destaque, indice) => (
-      <DestaqueDoTopo key={destaque.label} {...destaque} indice={indice} />
-    ))}
-  </ul>
-);
+function BeneficiosDoTopo() {
+  return (
+    <ul className="mt-7 flex flex-wrap items-stretch gap-4 sm:gap-5">
+      {HERO.kpis.map((destaque, indice) => (
+        <DestaqueDoTopo key={destaque.label} {...destaque} indice={indice} />
+      ))}
+    </ul>
+  );
+}
 
 function AcoesDoTopo() {
   const { ctaPrimario, ctaSecundario } = HERO;
@@ -107,13 +109,15 @@ function SeloDoTopo({ icon, label }) {
   return selo;
 }
 
-const SelosDoTopo = () => (
-  <ul className="mt-10 grid grid-cols-2 gap-4 border-t border-white/15 pt-6 sm:grid-cols-4">
-    {HERO.indicadores.map((selo) => (
-      <SeloDoTopo key={selo.label} {...selo} />
-    ))}
-  </ul>
-);
+function SelosDoTopo() {
+  return (
+    <ul className="mt-10 grid grid-cols-2 gap-4 border-t border-white/15 pt-6 sm:grid-cols-4">
+      {HERO.indicadores.map((selo) => (
+        <SeloDoTopo key={selo.label} {...selo} />
+      ))}
+    </ul>
+  );
+}
 
 function TituloDoTopo() {
   const { destaqueLaranja, destaqueBranco } = HERO;

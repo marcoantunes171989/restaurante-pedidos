@@ -34,13 +34,13 @@ export const RELATORIOS_IDS = Object.freeze(TELAS_DE_RELATORIO.map((tela) => tel
 /** Slugs de URL permitidos. Não inclui "geral", que não tem slug. */
 export const RELATORIOS_SLUGS_PERMITIDOS = Object.freeze(telasComSlug.map((tela) => tela.slug));
 
-// Caminho da tela pelo id interno; id desconhecido devolve null (nunca um caminho inventado).
+// Caminho da tela a partir do id interno. Id desconhecido devolve null, nunca um caminho inventado.
 export function rotaRelatorioPorId(id) {
   const tela = RELATORIOS_NAV[id];
   return tela === undefined || tela === null ? null : tela.path;
 }
 
-// Id interno pelo slug da URL; slug desconhecido (ou "geral") devolve null.
+// Id interno a partir do slug da URL. Slug desconhecido (ou "geral") devolve null.
 export function idRelatorioPorSlug(slug) {
   return typeof slug === "string" && slug ? idDoSlug.get(slug) || null : null;
 }

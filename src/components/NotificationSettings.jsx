@@ -1,6 +1,6 @@
-import { Settings, X } from "lucide-react";
-import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Settings, X } from "lucide-react";
 import {
   ativarNotificacoes,
   atualizarPreferencias,
@@ -75,13 +75,15 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
 
   async function recarregarStatus(manterMensagem = false) {
     setCarregandoDados(true);
-    if (manterMensagem !== true) setMensagem(null);
+    const limparMensagem = manterMensagem !== true;
+    if (limparMensagem) setMensagem(null);
     try {
       setCapacidades(capacidadesPush());
       setPermissaoNavegador(permissaoAtual());
       setWorkerAtivo(await swEstaAtivo());
       setInscricaoAtiva(await aparelhoEstaInscrito());
-      setPreferencias(await carregarPreferencias());
+      const prefs = await carregarPreferencias();
+      setPreferencias(prefs);
     } finally {
       setCarregandoDados(false);
     }
@@ -142,24 +144,26 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
     }
   }
 
-  const testar = () => comTrava("teste", async () => {
+  const executarTeste = async () => {
     try {
-      const resposta = await enviarNotificacaoTeste();
-      const semEntrega = resposta && resposta.enviados === 0;
+      const retorno = await enviarNotificacaoTeste();
+      const semEntrega = retorno && retorno.enviados === 0;
       setMensagem(semEntrega
         ? resultado("erro", TEXTO_RESULTADO.testeSemEntrega)
         : resultado("ok", TEXTO_RESULTADO.testeEnviado));
     } catch (erro) {
       setMensagem(resultado("erro", erro?.message || TEXTO_RESULTADO.falhaTeste));
     }
-  });
+  };
+  const testar = () => comTrava("teste", executarTeste);
 
-  const remover = () => comTrava("remover", async () => {
+  const executarRemocao = async () => {
     await removerEsteDispositivo();
     setAguardandoConfirmacaoRemocao(false);
     setMensagem(resultado("ok", TEXTO_RESULTADO.removido));
     await recarregarStatus(true);
-  }, false);
+  };
+  const remover = () => comTrava("remover", executarRemocao, false);
 
   return {
     aberto: painelAberto, abrir: () => setPainelAberto(true), fechar: () => setPainelAberto(false),
@@ -212,7 +216,7 @@ function ConteudoDaJanela({ s }) {
       {!s.inscrito && !s.processando && (
         <p className="mt-2 text-center text-[11px] text-[var(--pp-text-muted)]">Ative as notificações do dispositivo para testar ou remover.</p>
       )}
-      {s.permissao === "denied" && !s.processando && (
+      {!s.processando && s.permissao === "denied" && (
         <button
           type="button"
           onClick={() => s.recarregarStatus()}
@@ -241,7 +245,7 @@ function JanelaDeConfiguracao({ s, painelRef }) {
         onClick={(evento) => evento.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
-          <h2 className="text-base font-semibold text-[var(--pp-text)]">Configurações de notificação</h2>
+          <h2 className="text-base font-semibold text-[var(--pp-text)]">{ROTULO_DA_CONFIGURACAO}</h2>
           <button
             onClick={s.fechar}
             type="button"
@@ -261,8 +265,8 @@ function JanelaDeConfiguracao({ s, painelRef }) {
 // janela é renderizada por createPortal, como o painel do sino, para ficar
 // imune a qualquer stacking context criado no header no futuro.
 export default function NotificationSettings({ lojaId = null }) {
-  const painelRef = useRef(null);
   const botaoRef = useRef(null);
+  const painelRef = useRef(null);
   const estado = useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef);
   return (
     <>

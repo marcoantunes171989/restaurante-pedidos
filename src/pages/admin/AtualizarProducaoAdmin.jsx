@@ -427,7 +427,8 @@ function ListaDeNovidades({ commits = [] }) {
   const paginaValida = Math.min(paginaEscolhida, totalPaginas);
   const primeiro = (paginaValida - 1) * COMMITS_POR_PAGINA;
   const ultimo = Math.min(paginaValida * COMMITS_POR_PAGINA, qtdCommits);
-  const visiveis = commits.slice(primeiro, paginaValida * COMMITS_POR_PAGINA);
+  const fimDaPagina = paginaValida * COMMITS_POR_PAGINA;
+  const visiveis = commits.slice(primeiro, fimDaPagina);
   return (
     <>
       <ul className={LISTA_DE_COMMITS}>

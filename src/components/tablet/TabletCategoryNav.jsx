@@ -11,10 +11,15 @@ const CLASSE_ITEM_LATERAL_INATIVO = "border-transparent text-[var(--client-text-
 const CLASSE_ITEM_TIRA_ATIVO = "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]";
 const CLASSE_ITEM_TIRA_INATIVO = "border-[var(--client-border)] text-[var(--client-text-secondary)]";
 
-export function TabletCategorySidebar({ categorias, categoriaAtiva, onSelecionar, iconeCategoria }) {
+export function TabletCategorySidebar({ categorias, categoriaAtiva, iconeCategoria, onSelecionar }) {
   return (
-    <aside className="hidden w-[220px] shrink-0 flex-col border-r border-[var(--client-border)] bg-[var(--client-surface)] lg:flex xl:w-[248px]">
-      <nav aria-label="Categorias do cardápio" className="scrollbar-none flex-1 space-y-1 overflow-y-auto p-3">
+    <aside
+      className="hidden w-[220px] shrink-0 flex-col border-r border-[var(--client-border)] bg-[var(--client-surface)] lg:flex xl:w-[248px]"
+    >
+      <nav
+        className="scrollbar-none flex-1 space-y-1 overflow-y-auto p-3"
+        aria-label="Categorias do cardápio"
+      >
         {categorias.map((categoria) => {
           const selecionada = categoriaAtiva === categoria;
           return (
@@ -36,7 +41,7 @@ export function TabletCategorySidebar({ categorias, categoriaAtiva, onSelecionar
   );
 }
 
-export function TabletCategoryStrip({ categorias, categoriaAtiva, onSelecionar, iconeCategoria }) {
+export function TabletCategoryStrip({ categorias, categoriaAtiva, iconeCategoria, onSelecionar }) {
   return (
     <nav
       aria-label="Categorias do cardápio"

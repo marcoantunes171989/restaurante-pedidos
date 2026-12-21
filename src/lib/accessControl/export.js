@@ -1,5 +1,5 @@
-import { rotuloEventoAcesso } from "./constants.js";
 import { rotuloDispositivo, mascararIp, formatarMarcaModelo, formatarLocalizacao } from "./deviceInfo.js";
+import { rotuloEventoAcesso } from "./constants.js";
 import { formatarDataHora, formatarDuracao, classificarPresenca, duracaoSessaoMs } from "./sessionDuration.js";
 
 // Cada coluna é [cabeçalho, função que tira o valor da linha]. Assim o

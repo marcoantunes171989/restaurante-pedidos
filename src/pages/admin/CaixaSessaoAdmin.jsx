@@ -82,16 +82,16 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
   }
   async function confirmarFechamento() {
     const c = contado || 0;
-    if (controla) {
-      const operador = operadorPorCodigo(operadores, credFechamento.codigo);
-      const v = validarFechamentoCaixa({ operador, senha: credFechamento.senha });
-      if (!v.ok) return avisar(v.motivo);
-      const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operador.id, null, credFechamento.senha);
-      if (ok) { setFechando(false); setContado(null); setCredFechamento({ codigo: "", senha: "" }); }
+    if (!controla) {
+      const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
+      if (ok) { setFechando(false); setContado(null); }
       return;
     }
-    const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
-    if (ok) { setFechando(false); setContado(null); }
+    const operador = operadorPorCodigo(operadores, credFechamento.codigo);
+    const v = validarFechamentoCaixa({ operador, senha: credFechamento.senha });
+    if (!v.ok) return avisar(v.motivo);
+    const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operador.id, null, credFechamento.senha);
+    if (ok) { setFechando(false); setContado(null); setCredFechamento({ codigo: "", senha: "" }); }
   }
   // "Eu mesmo" (valor vazio) é sempre válido: o próprio usuário logado é o operador/vendedor.
   // A escolha só aparece quando a loja tem operadores cadastrados; nunca bloqueia a abertura.

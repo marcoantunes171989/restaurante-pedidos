@@ -31,19 +31,21 @@ export function TagsEncontradas({ linhas, termo }) {
 }
 
 export function XmlIndentado({ linhas, termo }) {
-  return (
+  const bloco = (
     <pre className="mt-1 max-h-[340px] overflow-auto whitespace-pre rounded-lg border border-[var(--pp-border)] bg-white p-2 text-[11px] leading-snug text-[var(--pp-text)]" data-testid="xml-texto">
       {linhas.slice(0, LIMITE_DE_LINHAS_DO_TEXTO).map((linha, i) => <span key={i} className="block"><TextoMarcado texto={linha} termo={termo} /></span>)}
     </pre>
   );
+  return bloco;
 }
 
 export function EscolhaDeExibicao({ modo, onEscolher }) {
-  return (
+  const grupoDeBotoes = (
     <div className="inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]" role="group" aria-label="Forma de exibição">
       {FORMAS_DE_EXIBIR.map(([id, rotulo]) => (
         <button key={id} type="button" aria-pressed={modo === id} onClick={() => onEscolher(id)} className={`px-3 py-1.5 text-[12px] font-semibold ${modo === id ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
       ))}
     </div>
   );
+  return grupoDeBotoes;
 }

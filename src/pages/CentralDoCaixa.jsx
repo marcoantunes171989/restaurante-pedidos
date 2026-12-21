@@ -2,11 +2,11 @@ import { useMemo, useRef, useState } from "react";
 import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
-import AccountCard from "../components/orders/AccountCard.jsx";
+import AccountCard from "../components/orders/AccountCard";
 import OrdersHeader from "../components/orders/OrdersHeader";
-import OrdersEmptyState from "../components/orders/OrdersEmptyState.jsx";
-import CashierSummary from "../components/orders/CashierSummary";
+import OrdersEmptyState from "../components/orders/OrdersEmptyState";
 import CashierStatusFilters from "../components/orders/CashierStatusFilters";
+import CashierSummary from "../components/orders/CashierSummary";
 import CashierCheckout from "../components/orders/checkout/CashierCheckout";
 import AvisoNotaFiscal from "../components/fiscal/AvisoNotaFiscal";
 import {
@@ -247,10 +247,10 @@ export default function CentralDoCaixa({
     const idDoUsuario = currentUser?.id == null ? "" : String(currentUser.id);
     const digitosDoId = pedido?.id ? String(pedido.id).replace(/\D/g, "").slice(-6) : "";
     return {
-      pdv: PDV_DO_CAIXA_OPERACIONAL,
       operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
       operadorCodigo: operadorCaixaAtual?.codigo || idDoUsuario,
       numeroCupom: pedido?.id ? (digitosDoId || String(pedido.id)) : "",
+      pdv: PDV_DO_CAIXA_OPERACIONAL,
     };
   };
 
@@ -279,7 +279,7 @@ export default function CentralDoCaixa({
         // abertas no clique de pagar (ou direto na impressora, pelo QZ Tray).
         // Qualquer outro resultado fecha as janelas.
         if ((janelas.some(Boolean) || impressorasQz.some(Boolean)) && nota?.documentoId && emitida) {
-          const clienteDaSegundaVia = { nome: pedido?.customer || "", telefone: pedido?.clienteTelefone || "" };
+          const clienteDaSegundaVia = { telefone: pedido?.clienteTelefone || "", nome: pedido?.customer || "" };
           imprimirDanfe({
             documentoId: nota.documentoId, janelas, impressorasQz, buscar: (corpo) => postarApiFiscal(supabase, corpo),
             extras: extrasDoCupomFiscal(pedido),
@@ -500,10 +500,10 @@ export default function CentralDoCaixa({
           {visiveis.length === 0 && <OrdersEmptyState variante="lista" titulo={textoVazio.titulo} descricao={textoVazio.descricao} />}
           {visiveis.length > 0 && (
             <div className={CLASSE_GRADE_DE_CONTAS}>
-              {visiveis.map(({ o, categoria }) => (
+              {visiveis.map(({ categoria, o }) => (
                 <AccountCard
-                  key={o.id}
                   cardRef={o.id === destacadoId ? destacadoRef : undefined}
+                  key={o.id}
                   categoria={categoria}
                   clientes={clientes}
                   destacado={o.id === destacadoId}

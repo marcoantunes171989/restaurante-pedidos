@@ -6,22 +6,23 @@
 // Caso contrário imprime o motivo e termina com código 1. É chamado pelo hook
 // do Claude Code sempre que uma migration é editada.
 import { existsSync, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename as nomeBase } from "node:path";
 import {
-  PRIMEIRA_MIGRATION_COM_ROLLBACK_OBRIGATORIO,
+  verificarRollbackMigration as conferirBlocoDeRollback,
   numeroDaMigration,
-  verificarRollbackMigration,
+  PRIMEIRA_MIGRATION_COM_ROLLBACK_OBRIGATORIO,
 } from "../../server/migration-rollback-check.js";
 
 const caminhoDoArquivo = process.argv[2];
 if (!caminhoDoArquivo || !existsSync(caminhoDoArquivo)) process.exit(0);
 
-const nomeDoArquivo = basename(caminhoDoArquivo);
+const nomeDoArquivo = nomeBase(caminhoDoArquivo);
 const numero = numeroDaMigration(nomeDoArquivo) ?? 0;
 if (numero < PRIMEIRA_MIGRATION_COM_ROLLBACK_OBRIGATORIO) process.exit(0);
 
-const { ok, motivo } = verificarRollbackMigration(readFileSync(caminhoDoArquivo, "utf8"), nomeDoArquivo);
+const { ok, motivo } = conferirBlocoDeRollback(readFileSync(caminhoDoArquivo, "utf8"), nomeDoArquivo);
 if (ok) process.exit(0);
 
-process.stdout.write(`${nomeDoArquivo}: ${motivo}`);
+const mensagem = `${nomeDoArquivo}: ${motivo}`;
+process.stdout.write(mensagem);
 process.exit(1);

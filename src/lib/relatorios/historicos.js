@@ -177,10 +177,10 @@ export function textoDeQuemPagou(pagamentos) {
   const descricao = (p) => `${p.pagador || "Não informado"}: ${p.forma} ${formatCurrency(Number(p.valor) || 0)}`;
   return pagamentos.map(descricao).join(" + ");
 }
-
 export const CABECALHO_VENDAS = ["Data", "Pedidos", "Cliente", "Telefone", "Canal", "Mesa", "Operador", "Formas", "Quem pagou", "Subtotal", "Taxa de serviço", "Acréscimo", "Desconto", "Desconto de cupom", "Cupom", "Total", "Itens", "Custo", "Nota fiscal", "Origem do registro", "Situação", "Motivo do estorno"];
 export const linhaCsvDaVenda = (v) => [
-  dataHora(v.quando), (v.pedidos || []).join(", "), v.cliente || "", v.telefone || "", CANAIS[v.canal] || v.canal, v.mesa || "", v.operador || "",
+  dataHora(v.quando), (v.pedidos || []).join(", "), v.cliente || "", v.telefone || "",
+  CANAIS[v.canal] || v.canal, v.mesa || "", v.operador || "",
   textoDasFormas(v.formas), textoDeQuemPagou(v.pagamentos), numeroOuVazio(v.subtotal), numeroOuVazio(v.taxa), numeroOuVazio(v.acrescimo), numeroOuVazio(v.descontoManual),
   numeroOuVazio(v.descontoCupom), v.cupom || "", numeroOuVazio(v.total), numeroOuVazio(v.itens), numeroOuVazio(v.custo),
   textoDaNota(v.notas?.[0]), v.origem === "reconstruida" ? "Reconstruída" : "Na venda",

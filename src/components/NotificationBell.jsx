@@ -1,24 +1,16 @@
-import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useAnchoredPosition } from "../lib/useAnchoredPosition.js";
+import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
+import { solicitarNavegacaoInterna } from "../lib/historicoNavegacao";
+import { useOutsideClick } from "../lib/useOutsideClick";
 import {
   escutarNotificacoes,
   fetchNotificacoes,
   marcarNotificacaoLida,
   marcarTodasNotificacoesLidas,
 } from "../lib/supabase";
-import {
-  avaliarNovas,
-  avisarOutrasAbas,
-  carregarPreferencias,
-  EVENTO_PREFS_NOTIF,
-  ouvirOutrasAbas,
-  prefsLocais,
-  tocarSomAlerta,
-} from "../lib/notificacoes";
-import { useOutsideClick } from "../lib/useOutsideClick";
-import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
-import { useAnchoredPosition } from "../lib/useAnchoredPosition.js";
-import { solicitarNavegacaoInterna } from "../lib/historicoNavegacao";
+import { avaliarNovas, avisarOutrasAbas, carregarPreferencias, EVENTO_PREFS_NOTIF, ouvirOutrasAbas, prefsLocais, tocarSomAlerta } from "../lib/notificacoes";
 import { ERRO_AO_CARREGAR, TEMPO_DO_AVISO_MS } from "./notificacoes/apresentacaoSino";
 import { AvisoFlutuante, BotaoSino, PainelNotificacoes } from "./notificacoes/PecasSino";
 import { useEscapeEFoco } from "./notificacoes/useEscapeEFoco";
@@ -36,7 +28,7 @@ function useNotificacoesDoSino() {
 
   const qtdNaoLidas = useMemo(() => itensDoSino.filter((n) => !n.lida).length, [itensDoSino]);
 
-  // Carga inicial + assinaturas.
+  // Primeira carga e assinaturas (realtime, outras abas, preferências).
   useEffect(() => {
     let desmontado = false;
 
@@ -110,11 +102,13 @@ async function gravarLeitura(gravar) {
 }
 
 export default function NotificationBell({ escuro = false }) {
-  const painelRef = useRef(null);
   const botaoRef = useRef(null);
+  const painelRef = useRef(null);
   const [aberto, setAberto] = useState(() => false);
-  const { itens: itensDoSino, setItens: definirItensDoSino, carregando: carregandoLista, erro: falhaNaLista, prefs, aviso, setAviso, naoLidas: qtdNaoLidas } = useNotificacoesDoSino();
-  const { pos, ehDesktop } = useAnchoredPosition(botaoRef, aberto);
+  const sino = useNotificacoesDoSino();
+  const { itens: itensDoSino, setItens: definirItensDoSino, carregando: carregandoLista, erro: falhaNaLista, prefs, aviso, setAviso, naoLidas: qtdNaoLidas } = sino;
+  const posicaoAncorada = useAnchoredPosition(botaoRef, aberto);
+  const { pos, ehDesktop } = posicaoAncorada;
 
   const fechar = () => setAberto(false);
   useOutsideClick([botaoRef, painelRef], aberto, fechar);

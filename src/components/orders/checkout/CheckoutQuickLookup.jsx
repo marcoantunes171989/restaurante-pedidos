@@ -32,11 +32,12 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
         <div className="flex flex-col gap-2">
           {CONSULTA.map(({ id, label, icon: Icon }) => {
             const ativo = id === tipoAtivo;
+            const corDoBotao = ativo
+              ? "btn-laranja text-[#012E46]"
+              : "border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]";
             return (
               <button key={id} type="button" aria-pressed={ativo}
-                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${
-                  ativo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
-                }`}>
+                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${corDoBotao}`}>
                 <Icon aria-hidden="true" size={18} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate text-left">{label}</span>
               </button>

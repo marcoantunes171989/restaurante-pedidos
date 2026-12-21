@@ -100,7 +100,7 @@ export function criarAcoesTablet(ctx) {
     return null;
   }
 
-  // codigoOverride: o scanner passa o código direto para evitar o atraso do estado.
+  // O scanner chama com `codigoOverride` para não depender do estado ainda desatualizado.
   async function handleSendOrder(codigoOverride) {
     if (!ctx.canAccess(ctx.currentUser, "tablet")) return ctx.notify("error", MSG_SEM_PERMISSAO_PEDIDO);
     if (ctx.cart.length === 0) return ctx.notify("error", "Adicione pelo menos um produto antes de enviar.");
@@ -114,13 +114,14 @@ export function criarAcoesTablet(ctx) {
     ctx.clearMessage();
     // ID único: timestamp + sufixo aleatório (evita colisão de chave primária).
     const sufixoAleatorio = Math.floor(Math.random() * 90 + 10);
+    const pagamentoInicial = "open";
     const novoPedido = {
       id: `PED-${Date.now().toString().slice(-7)}${sufixoAleatorio}`,
       table: ctx.currentTable,
       command: codigo,
       customer: ctx.customerName.trim() || "Cliente",
       status: "received",
-      paymentStatus: "open",
+      paymentStatus: pagamentoInicial,
       createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
       // productId (aditivo) liga o item ao cadastro — base da nota fiscal (src/lib/pedidoItem.js).
       items: ctx.cart.map(servicos.itemPersistidoDoCarrinho),

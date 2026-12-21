@@ -31,7 +31,7 @@ export function SidebarTrilho({ menu, ativo, setAdminSection, canAccessModule, a
       <nav className="scrollbar-none flex flex-1 flex-col items-center gap-0.5 overflow-y-auto overscroll-contain py-2" aria-label="Navegação principal">
         {grupos.map((g, gi) => (
           <React.Fragment key={g.grupo}>
-            {gi > 0 && <span className="my-1.5 h-px w-8 bg-white/10" role="separator" aria-label={g.grupo} />}
+            {gi !== 0 && <span className="my-1.5 h-px w-8 bg-white/10" role="separator" aria-label={g.grupo} />}
             {g.itens.map((it) => {
               const sel = ativo === it.id || !!it.tambem?.includes(ativo);
               const bloq = !canAccessModule(it.id, { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes });

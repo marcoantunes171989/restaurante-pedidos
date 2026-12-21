@@ -24,9 +24,8 @@ export function totalComTaxa(pedido) {
 export function orderTotal(pedido) {
   return pedido.items.reduce((soma, item) => soma + item.price * item.quantity, 0);
 }
-
-// Pedido externo de RETIRADA ou ENTREGA (o cliente leva o produto embora) só
-// pode ser liberado depois do pagamento confirmado no caixa. "Consumo no
+// Pedido externo de RETIRADA ou ENTREGA (o cliente leva o produto embora):
+// só pode ser liberado depois do pagamento confirmado no caixa. "Consumo no
 // local", mesmo vindo do canal externo, não entra aqui: esse pagamento é
 // sempre no fechamento da conta. Função pura, usada tanto pela trava real
 // (marcarEntregue) quanto pelo aviso do card da cozinha.
@@ -57,16 +56,19 @@ export function canAccess(usuario, idAcesso) {
   return Boolean(usuario && usuario.active && usuario.accessIds.includes(idAcesso));
 }
 
-const ESTILO_CUPOM_TERMICO = `
-    @page { size: 80mm auto; margin: 0; }
-    * { box-sizing: border-box; }
-    body { width: 80mm; margin: 0 auto; padding: 6mm 5mm; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 12px; color:#000; }
-    .c{text-align:center} .b{font-weight:bold} .big{font-size:15px} .sm{font-size:10px} .mut{color:#444}
-    .row{display:flex;justify-content:space-between;gap:8px}
-    .obs{font-size:10px;color:#333;padding-left:8px}
-    .hr{border-top:1px dashed #000;margin:6px 0}
-    .hr2{border-top:2px solid #000;margin:6px 0}
-`;
+const REGRAS_CUPOM_TERMICO = [
+  "",
+  "    @page { size: 80mm auto; margin: 0; }",
+  "    * { box-sizing: border-box; }",
+  "    body { width: 80mm; margin: 0 auto; padding: 6mm 5mm; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 12px; color:#000; }",
+  "    .c{text-align:center} .b{font-weight:bold} .big{font-size:15px} .sm{font-size:10px} .mut{color:#444}",
+  "    .row{display:flex;justify-content:space-between;gap:8px}",
+  "    .obs{font-size:10px;color:#333;padding-left:8px}",
+  "    .hr{border-top:1px dashed #000;margin:6px 0}",
+  "    .hr2{border-top:2px solid #000;margin:6px 0}",
+  "",
+];
+const ESTILO_CUPOM_TERMICO = REGRAS_CUPOM_TERMICO.join("\n");
 
 // Abre a janela de impressão no padrão térmico 80mm (automação comercial, não
 // fiscal). Recebe o corpo já em HTML, aplica o estilo padrão e imprime.

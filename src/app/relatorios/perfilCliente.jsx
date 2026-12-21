@@ -28,8 +28,9 @@ function iniciaisDe(nome) {
 }
 
 function ScoreDeRelacionamento({ c, cor }) {
+  const classeDoCartao = "rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4";
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4">
+    <div className={classeDoCartao}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Score de relacionamento</p>
         {c.scoreClassificacao && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${cor}1A`, color: cor }}>{c.scoreClassificacao}</span>}
@@ -57,8 +58,9 @@ function PedidoDoHistorico({ p, onAbrirCupom }) {
   const canalMesa = p.pedidoObj?.table || (p.pedidoObj?.command ? "QR Code" : "Balcão");
   const quando = p.quando;
   const horario = quando ? quando.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const classeDoCupom = "rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs";
   return (
-    <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs">
+    <div className={classeDoCupom}>
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={quando ? quando.toLocaleString("pt-BR") : ""}>{horario} · Cupom · {rotuloNumeroPedidoDia(p)}</span>
         <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>

@@ -65,11 +65,12 @@ function BotaoDeEscolha({ nome, selecionado, onSelecionar }) {
 
 function ListaDeRecursos({ recursos }) {
   const alemDoLimite = recursos.length - LIMITE_DE_RECURSOS;
-  const linhas = recursos.slice(0, LIMITE_DE_RECURSOS).map((recurso) => (
+  const itemDoRecurso = (recurso) => (
     <li key={recurso} className="flex items-start gap-2 text-sm text-[#012E46]/85">
       <Marca /> {recurso}
     </li>
-  ));
+  );
+  const linhas = recursos.slice(0, LIMITE_DE_RECURSOS).map(itemDoRecurso);
   return (
     <ul className="mt-5 flex-1 space-y-2">
       {linhas}

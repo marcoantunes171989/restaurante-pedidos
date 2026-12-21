@@ -1,4 +1,5 @@
-// Número de uma regra de fidelidade (aceita vírgula decimal); negativo ou inválido vira `fallback`.
+// Lê o número de uma regra de fidelidade, aceitando vírgula decimal.
+// Valor negativo ou inválido devolve `fallback`.
 export function numeroFidelidade(valor, fallback = 0) {
   const lido = Number(String(valor ?? "").replace(",", "."));
   return lido >= 0 && Number.isFinite(lido) ? lido : fallback;
@@ -78,7 +79,7 @@ export function mensagemDeRecusaDePontos(erro) {
   const achada = RECUSAS_DE_PONTOS.find(([codigo]) => texto.includes(codigo));
   return achada ? achada[1](String(erro?.details || "").trim()) : texto || "erro";
 }
-
+// A fidelidade só vale com regra ativa e com os dois valores de conversão positivos.
 export function fidelidadeHabilitada(regra) {
   if (!regra || regra.ativo === false) return false;
   return [regra.valorPorPonto, regra.pontosPorReal].every((campo) => numeroFidelidade(campo) > 0);

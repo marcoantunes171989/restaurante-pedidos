@@ -8,6 +8,7 @@ import { useOnline } from "../lib/useOnline";
 const CLASSE_CHIP_BASE = "mb-1.5 inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
 const CLASSE_CHIP_ONLINE = "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]";
 const CLASSE_CHIP_OFFLINE = "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
+const TRANSICAO_DE_ENTRADA = { duration: 0.25 };
 const SEPARADOR = <span aria-hidden="true" className="text-[var(--pp-border)]">·</span>;
 
 // Chip "Operação em tempo real" / "Sem conexão", com o ponto pulsante quando online.
@@ -15,10 +16,7 @@ function ChipDeConexao({ online, rotuloOnline, reduzMovimento }) {
   return (
     <div role="status" className={`${CLASSE_CHIP_BASE} ${online ? CLASSE_CHIP_ONLINE : CLASSE_CHIP_OFFLINE}`}>
       {online && (
-        <span
-          className="relative flex h-1.5 w-1.5"
-          aria-hidden="true"
-        >
+        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
           {!reduzMovimento && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pp-success)] opacity-75" />}
           <span
             className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--pp-success)]"
@@ -77,7 +75,7 @@ export default function OperationalHeader({
     <motion.header
       initial={reduzMovimento ? false : { opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={TRANSICAO_DE_ENTRADA}
       className="relative overflow-hidden rounded-[20px] border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_4px_16px_rgba(43,35,32,0.05)] md:p-6"
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--op-nav-accent)]" />

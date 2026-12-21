@@ -49,7 +49,7 @@ export default function TabletCartPanel({
   commandCode, comandaValida, podeEscanear, onAbrirScanner,
   removeFromCart, addToCart, onRemoverComboItem,
   onEnviar, enviando,
-  contaSolicitada, podeFecharConta, onFecharConta, temPedidoNaMesa,
+  temPedidoNaMesa, contaSolicitada, podeFecharConta, onFecharConta,
   lojaInfo,
   pontosGanhar = 0, orderStage = -1, hasActiveOrder = false, statusConta = null, tomConta = "info", onAbrirAcompanhamento = () => {},
   onFechar, // só existe na variante "sheet" (mobile ou retrato)
@@ -112,10 +112,7 @@ export default function TabletCartPanel({
         {message.text && <AvisoDoCarrinho message={message} />}
 
         {temItens && !dadosCompletos && (
-          <div
-            role="alert"
-            className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-xs font-semibold text-[var(--client-warning)]"
-          >
+          <div role="alert" className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-xs font-semibold text-[var(--client-warning)]">
             Informe a mesa e leia o QR Code da comanda para enviar o pedido.
           </div>
         )}

@@ -15,7 +15,6 @@
 //  As três rotas ficam no mesmo arquivo para caber no limite de
 //  funções serverless do plano Vercel (Hobby: no máximo 12).
 // ------------------------------------------------------------
-
 import forge from "node-forge";
 
 // ── utilitários ──────────────────────────────────────────────
@@ -94,10 +93,10 @@ function isPrivateIp(ip) {
 
 // Primeiro cabeçalho preenchido entre os nomes dados.
 const primeiroHeader = (req, nomes) => nomes.map((n) => header(req, n)).find(Boolean) || null;
-
-/** Geo imediato dos headers da edge (Vercel / Cloudflare). */
+// Valor que a edge manda quando não consegue identificar o país.
 const PAIS_DESCONHECIDO = "XX";
 
+// Geo imediato dos headers da edge (Vercel / Cloudflare).
 function geoFromEdgeHeaders(req) {
   const cidade = primeiroHeader(req, ["x-vercel-ip-city", "cf-ipcity"]);
   const regiao = primeiroHeader(req, ["x-vercel-ip-country-region", "cf-region", "cf-region-code"]);
@@ -196,9 +195,9 @@ function montarEvento(body, eventType, ip) {
     ip: texto(ip, 64),
     user_agent: texto(body.userAgent, 500),
   };
-  const semVinculos = { session_id: null, user_id: null, loja_id: null };
+  const vinculosVazios = { session_id: null, user_id: null, loja_id: null };
   return {
-    ...semVinculos,
+    ...vinculosVazios,
     event_type: eventType,
     route: texto(body.route, 200) || "/login",
     description: texto(body.description, 300) || "Tentativa de login negada",
@@ -207,17 +206,17 @@ function montarEvento(body, eventType, ip) {
 }
 
 async function handleAccessEvent(req, res) {
-  const body = lerCorpo(req);
-  const eventType = String(body.eventType || "").trim().toUpperCase();
+  const corpo = lerCorpo(req);
+  const eventType = String(corpo.eventType || "").trim().toUpperCase();
   if (eventType === "") return responder(res, 400, { error: "event_type_required" });
   if (!EVENTOS_PERMITIDOS.has(eventType)) return responder(res, 403, { error: "event_not_allowed" });
 
-  const evento = montarEvento(body, eventType, obterIpDaRequisicao(req));
-  const { ok, error } = await restInsert("tab_access_events", evento);
-  // Tabela pode ainda não existir no ambiente — não quebra o login
-  return ok
+  const evento = montarEvento(corpo, eventType, obterIpDaRequisicao(req));
+  const gravacao = await restInsert("tab_access_events", evento);
+  // A tabela pode não existir ainda neste ambiente; o login não pode quebrar por isso.
+  return gravacao.ok
     ? responder(res, 200, { ok: true })
-    : responder(res, 200, { ok: false, skipped: true, error });
+    : responder(res, 200, { ok: false, skipped: true, error: gravacao.error });
 }
 
 // ── POST ?scope=qz-sign ──────────────────────────────────────
@@ -271,7 +270,6 @@ async function assinarRequisicaoQz(req, res) {
 
   const conteudoPem = chavePrivadaQzPem();
   if (conteudoPem === "") return responder(res, 503, { error: "qz_private_key_not_configured" });
-
   try {
     const chavePrivada = forge.pki.privateKeyFromPem(conteudoPem);
     const resumo = forge.md.sha512.create();
@@ -285,10 +283,9 @@ async function assinarRequisicaoQz(req, res) {
 }
 
 // ── entrada ──────────────────────────────────────────────────
-
-export default async function handler(req, res) {
-  if (req.method === "GET") return handleSessionMeta(req, res);
-  if (req.method !== "POST") return responder(res, 405, { error: "method_not_allowed" });
-  const assinatura = req.query?.scope === "qz-sign";
-  return assinatura ? assinarRequisicaoQz(req, res) : handleAccessEvent(req, res);
+export default async function handler(requisicao, resposta) {
+  if (requisicao.method === "GET") return handleSessionMeta(requisicao, resposta);
+  if (requisicao.method !== "POST") return responder(resposta, 405, { error: "method_not_allowed" });
+  const assinatura = requisicao.query?.scope === "qz-sign";
+  return assinatura ? assinarRequisicaoQz(requisicao, resposta) : handleAccessEvent(requisicao, resposta);
 }

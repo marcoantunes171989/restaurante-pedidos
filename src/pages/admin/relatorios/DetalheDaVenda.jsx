@@ -8,6 +8,7 @@ import { mascaraTelefone as formatarTelefone } from "../../../lib/masks.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import { useConsulta } from "./useConsulta.js";
 
+const TITULO_DO_QUADRO = "Quem pagou";
 const GRADE = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 const dinheiro = (v) => (v == null ? "—" : formatCurrency(v));
 const valorOuZero = (valor) => formatCurrency(Number(valor) || 0);
@@ -20,11 +21,11 @@ const quantidadeDoItem = (item) => (item.porPeso ? `${fracaoLegivel(item.qtd)} k
 
 /** Quadro "Quem pagou": pagador, forma, valor e itens de cada pagamento da conta. */
 function QuadroQuemPagou({ pagamentosDaConta }) {
-  return (
-    <Cartao titulo="Quem pagou">
+  const quadro = (
+    <Cartao titulo={TITULO_DO_QUADRO}>
       <ul className="divide-y divide-[#E5E7EB]" data-testid="venda-quem-pagou">
         {pagamentosDaConta.map((pagamento, indice) => (
-          <li key={indice} className="py-2 text-[13px] text-[#1F2933]">
+          <li className="py-2 text-[13px] text-[#1F2933]" key={indice}>
             <div className="flex items-start justify-between gap-3">
               <span className="min-w-0 break-words font-semibold">{[pagamento.pagador || "Não informado", pagamento.forma].join(" · ")}</span>
               <span className="shrink-0 font-semibold tabular-nums">{valorOuZero(pagamento.valor)}</span>
@@ -41,6 +42,7 @@ function QuadroQuemPagou({ pagamentosDaConta }) {
       </ul>
     </Cartao>
   );
+  return quadro;
 }
 
 /** Tudo o que o banco registrou de uma venda, com o estorno quando houver. */

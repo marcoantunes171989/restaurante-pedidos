@@ -28,8 +28,9 @@ export function usePedidoDestacado() {
 
   // Rola até o card e apaga o destaque depois de um tempo.
   useEffect(() => {
-    if (!destacadoId || !destacadoRef.current) return undefined;
-    destacadoRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    const cartaoDestacado = destacadoRef.current;
+    if (!destacadoId || !cartaoDestacado) return undefined;
+    cartaoDestacado.scrollIntoView({ behavior: "smooth", block: "center" });
     const temporizador = setTimeout(() => setDestacadoId(null), DURACAO_DESTAQUE_MS);
     return () => clearTimeout(temporizador);
   }, [destacadoId]);

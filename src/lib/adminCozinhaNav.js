@@ -126,7 +126,7 @@ function decisaoCozinha(estado, mensagem, extra) {
 }
 
 // Regra única de acesso (permissão funcional E módulo do plano), usada por
-// menu, CommandPalette, URL direta e render.
+// o menu, a CommandPalette, a URL direta e o render.
 export function decidirAcessoCozinhaAdmin(user, planoCtx = {}) {
   const moduloId = ADMIN_COZINHA_NAV.id;
   const semPermissao = !temPermissaoFuncionalCozinha(user);
@@ -143,7 +143,11 @@ export function executarNavegacaoCozinha(veredito, acoes = {}) {
   if (veredito?.permitido) {
     acoes.setSetor?.(acoes.setorId ?? null);
     acoes.abrirPainel?.();
-    return { navegou: true, setorAtualizado: true, estado: ACESSO_COZINHA.PERMITIDO };
+    return {
+      navegou: true,
+      setorAtualizado: true,
+      estado: ACESSO_COZINHA.PERMITIDO,
+    };
   }
 
   const estado = veredito?.estado;
@@ -156,7 +160,7 @@ export function executarNavegacaoCozinha(veredito, acoes = {}) {
   };
 }
 
-// Usa a mesma decisão do menu e da CommandPalette; apenas a Cozinha passa por aqui.
+// Reaproveita a decisão do menu e da CommandPalette; só a Cozinha usa este caminho.
 export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
   const veredito = decidirAcessoCozinhaAdmin(user, planoCtx);
   return executarNavegacaoCozinha(veredito, acoes);
@@ -166,7 +170,7 @@ export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
 /* URL /admin/cozinha                                                  */
 /* ------------------------------------------------------------------ */
 
-// Setor informado na URL: vira número se possível; se não, fica o texto original.
+// Setor vindo da URL: número quando der para converter, senão o texto original.
 export function parseSetorIdCozinha(search) {
   const bruto = new URLSearchParams(search || "").get("setorId");
   if (!bruto) return null;
@@ -193,7 +197,7 @@ export function resolverRotaAdminCozinha(parametros = {}) {
 /* Busca rápida (Ctrl+K) e menu                                        */
 /* ------------------------------------------------------------------ */
 
-// Busca rápida: ignora maiúsculas e procura no rótulo e no grupo.
+// Busca rápida: sem diferenciar maiúsculas, olha o rótulo e o grupo da tela.
 export function filtrarBuscaTelas(sections, q) {
   const termo = String(q || "").trim().toLowerCase();
   const telas = Array.isArray(sections) ? sections : [];
@@ -219,7 +223,7 @@ export function itensCozinhaDoMenu(menu) {
   return todosOsItens.filter(({ id, label }) => id === ADMIN_COZINHA_NAV.id || /^cozinha$/i.test(label || ""));
 }
 
-// Menu reduzido que os testes percorrem (só os grupos relevantes, na ordem).
+// Menu enxuto percorrido pelos testes: apenas os grupos relevantes, em ordem.
 export function menuAdminRelevanteParaTeste() {
   const grupos = new Map([
     ["Visão Geral", ADMIN_VISAO_GERAL_ITENS],

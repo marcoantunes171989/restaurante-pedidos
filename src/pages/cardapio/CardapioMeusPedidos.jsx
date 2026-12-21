@@ -218,7 +218,7 @@ export default function CardapioMeusPedidos({
           {semNada ? (
             <div className="cx-card cx-cart-vazio">
               {pedidosOffline ? (
-                // A consulta falhou: não dizer que "não há pedido" — ele pode existir e só não foi possível consultar.
+                // Consulta com falha: não afirmar que "não há pedido", pois ele pode existir e apenas não ter sido consultado.
                 <div role="alert" data-testid="acompanhamento-indisponivel">
                   <p className="cx-mp-vazio-titulo"><CkIconWifiOff width={16} height={16} /> Não foi possível consultar seus pedidos agora.</p>
                   <p>Seu pedido pode já ter sido enviado. Estamos tentando de novo automaticamente; se persistir, fale com o estabelecimento.</p>

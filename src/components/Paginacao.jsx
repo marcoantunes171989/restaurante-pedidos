@@ -50,9 +50,10 @@ export default function Paginacao({
   const numeros = paginasVisiveis(pagina, totalPaginas);
   const cores = TEMAS[tema === "claro" ? "claro" : "escuro"];
   const botao = `${CLASSE_BOTAO_BASE} ${cores.botao}`;
+  const classeDoContainer = `mt-4 flex flex-col items-center justify-between gap-3 border-t ${cores.borda} pt-4 sm:flex-row`;
 
   return (
-    <div className={`mt-4 flex flex-col items-center justify-between gap-3 border-t ${cores.borda} pt-4 sm:flex-row`}>
+    <div className={classeDoContainer}>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <p className={`text-xs ${cores.texto}`}>
           {total > 0

@@ -1,10 +1,20 @@
-// ════════════════════════════════════════════════════════════
-//  Ícones inline do Cardápio Externo (sem emoji, sem lib externa —
-//  mesma convenção de src/App.jsx ProdutoModal: stroke=currentColor).
-//  Extraído de CardapioPublico.jsx para evitar import circular com os
-//  componentes de tela (ex.: src/pages/cardapio/CardapioBoasVindas.jsx).
-// ════════════════════════════════════════════════════════════
-const ckIconBase = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+// ────────────────────────────────────────────────────────────
+//  Ícones inline do Cardápio Externo: sem emoji e sem biblioteca externa,
+//  no mesmo estilo de src/App.jsx ProdutoModal (stroke=currentColor).
+//  Ficam fora de CardapioPublico.jsx para não gerar import circular com as
+//  telas (ex.: src/pages/cardapio/CardapioBoasVindas.jsx).
+// ────────────────────────────────────────────────────────────
+const ckIconBase = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
 export const CkIconCheck    = (p) => (<svg {...ckIconBase} {...p}><path d="M20 6 9 17l-5-5" /></svg>);
 export const CkIconCoracao  = (p) => (<svg {...ckIconBase} fill="currentColor" {...p}><path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.4 4A5 5 0 0 1 12 7a5 5 0 0 1 6.6-3c3.4.5 5 3.8 3.4 7.2-2.5 4.7-10 9.3-10 9.3Z" /></svg>);
 export const CkIconTag      = (p) => (<svg {...ckIconBase} {...p}><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0l-6.2-6.2A2 2 0 0 1 3.8 13V6a2 2 0 0 1 2-2h7a2 2 0 0 1 1.4.6l6.4 6.4a2 2 0 0 1 0 2.4Z" /><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none" /></svg>);

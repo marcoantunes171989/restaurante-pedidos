@@ -10,7 +10,7 @@ function percentualDeDesconto(promo) {
   return Number.isFinite(percentual) && percentual > 0 ? percentual : null;
 }
 
-function ImagemDoProduto({ item, promo, etiqueta, noCarrinho, indisponivel, aoAbrir }) {
+function ImagemDoProduto({ item, aoAbrir, indisponivel, promo, etiqueta, noCarrinho }) {
   return (
     <button
       type="button"

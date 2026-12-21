@@ -92,11 +92,10 @@ self.addEventListener("periodicsync", (e) => {
   if (e.tag === "hourly-update")
     e.waitUntil(self.registration.update().catch(() => {}));
 });
-
-// ── Web Push (migration 064 / Edge Function notificacoes-push) ──────────
-// O servidor envia: { title, body, tag, eventId, data: { tipo, pedidoId, rota },
-// actions: [{action,title}] }. A notificação nunca é silenciosa por padrão:
-// segue o som do sistema.
+// ── Web Push: migration 064 + Edge Function notificacoes-push ──
+// Formato enviado pelo servidor: { title, body, tag, eventId, data: { tipo, pedidoId, rota },
+// actions: [{action,title}] }. Por padrão a notificação não é silenciosa,
+// ela acompanha o som do sistema.
 const TIPOS_DE_PEDIDO = ["novo_pedido", "caixa_aguardando"];
 const ICONE_DA_NOTIFICACAO = "/icon-192.png";
 
@@ -109,23 +108,23 @@ function lerPayloadDoPush(dadosDoPush) {
   }
 }
 
-function montarOpcoesDaNotificacao(payload) {
-  const eventId = payload.data?.eventId || payload.tag || undefined;
-  const ehPedido = TIPOS_DE_PEDIDO.includes(payload.data?.tipo);
-  const semSom = payload.silent === true; // "Som das notificações" desligado (preferência do usuário)
-  const acoesDoServidor = Array.isArray(payload.actions) && payload.actions.length > 0 ? payload.actions : null;
+function montarOpcoesDaNotificacao(dadosPush) {
+  const eventId = [dadosPush.data?.eventId, dadosPush.tag].find(Boolean);
+  const ehPedido = TIPOS_DE_PEDIDO.includes(dadosPush.data?.tipo);
+  const semSom = dadosPush.silent === true; // "Som das notificações" desligado (preferência do usuário)
+  const acoesDoServidor = Array.isArray(dadosPush.actions) && dadosPush.actions.length > 0 ? dadosPush.actions : null;
   return {
-    body: payload.body ? payload.body : "",
+    body: dadosPush.body ? dadosPush.body : "",
     icon: ICONE_DA_NOTIFICACAO,
     badge: ICONE_DA_NOTIFICACAO,
     // O mesmo tag agrupa notificações e evita repetir o mesmo evento na tela.
-    tag: payload.tag || eventId,
-    data: { ...payload.data, eventId },
+    tag: dadosPush.tag || eventId,
+    data: { ...dadosPush.data, eventId },
     actions: acoesDoServidor ?? (ehPedido ? [{ action: "abrir", title: "Abrir" }] : []),
     // Pedido real fica na tela até alguém tocar (não some sozinho no desktop)
     // e avisa de novo se o mesmo tag for reenviado.
     requireInteraction: ehPedido,
-    renotify: ehPedido && !!(payload.tag || eventId),
+    renotify: ehPedido && !!(dadosPush.tag || eventId),
     silent: semSom,
     vibrate: semSom ? undefined : [200, 100, 200],
     timestamp: Date.now(),
@@ -136,8 +135,7 @@ self.addEventListener("push", (evento) => {
   if (!evento.data) return;
   const { legivel, payload } = lerPayloadDoPush(evento.data);
   if (!legivel) return;
-
-  const titulo = payload.title || "Pedido Prime";
+  const titulo = payload.title ? payload.title : "Pedido Prime";
   evento.waitUntil(self.registration.showNotification(titulo, montarOpcoesDaNotificacao(payload)));
 });
 
@@ -148,15 +146,20 @@ self.addEventListener("notificationclick", (evento) => {
   evento.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
 
+    // Navegação direta: só é usada se o app não conseguir receber a mensagem.
+    const navegarDiretamente = async (janela) => {
+      if (!("navigate" in janela)) return;
+      try { await janela.navigate(rota); } catch { /* sem alternativa */ }
+    };
+
     // Foca uma janela já aberta e pede ao app para navegar internamente até a
-    // tela certa (sem recarregar a página nem perder a sessão). Só cai no
-    // navigate() se o app não puder receber a mensagem.
+    // tela certa (sem recarregar a página nem perder a sessão).
     for (const janela of clientList) {
       if ("focus" in janela) {
         await janela.focus();
         try { janela.postMessage({ type: "NOTIFICACAO_CLICADA", rota }); }
-        catch { if ("navigate" in janela) { try { await janela.navigate(rota); } catch { /* sem alternativa */ } } }
-        return;
+        catch { await navegarDiretamente(janela); }
+        return undefined;
       }
     }
 

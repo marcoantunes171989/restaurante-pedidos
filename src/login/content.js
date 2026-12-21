@@ -14,7 +14,7 @@ const BENEFICIOS = [
   ["dados", "Gestão orientada por dados"],
 ];
 
-/** Texto institucional do painel de marca. */
+/** Textos institucionais exibidos no painel de marca. */
 export const INSTITUCIONAL = {
   selo: SELO,
   headline: HEADLINE,
@@ -70,7 +70,7 @@ const MSG_USUARIO_VAZIO = "Informe seu usuário.";
 const MSG_USUARIO_EMAIL = "O acesso agora é pelo usuário, não pelo e-mail. Ex.: Administrador ou caixa.loja";
 const MSG_SENHA_VAZIA = "Digite sua senha.";
 
-/** Mensagens de validação dos campos. O acesso é por usuário (migration 298). */
+/** Mensagens de validação dos campos (o acesso é por usuário, migration 298). */
 export const VALIDACAO = {
   usuarioVazio: MSG_USUARIO_VAZIO,
   usuarioEhEmail: MSG_USUARIO_EMAIL,

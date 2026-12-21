@@ -100,7 +100,8 @@ function gravarNoBanco(linha) {
     "content-type": "application/json",
     prefer: "resolution=merge-duplicates,return=minimal",
   };
-  return fetch(`${urlDoSupabase()}/rest/v1/tab_landing_visits?on_conflict=session_id`, {
+  const endereco = `${urlDoSupabase()}/rest/v1/tab_landing_visits?on_conflict=session_id`;
+  return fetch(endereco, {
     method: "POST",
     headers: cabecalhos,
     body: JSON.stringify(linha),
@@ -159,10 +160,10 @@ async function iniciarVisita(req, sessionId, corpo) {
 
 async function gravarVisita(req, corpo) {
   const acao = clean(corpo.action, 20) || "start";
-  const sessionId = clean(corpo.sessionId, 80);
-  if (!sessionId) return false;
+  const idDaSessao = clean(corpo.sessionId, 80);
+  if (!idDaSessao) return false;
   const aindaAberta = acao === "heartbeat" || acao === "end";
-  return aindaAberta ? atualizarVisita(acao, sessionId, corpo) : iniciarVisita(req, sessionId, corpo);
+  return aindaAberta ? atualizarVisita(acao, idDaSessao, corpo) : iniciarVisita(req, idDaSessao, corpo);
 }
 
 // ───────────── relatório (GET) ─────────────

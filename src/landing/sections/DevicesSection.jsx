@@ -51,7 +51,9 @@ function TextoDosDispositivos() {
   return (
     <div>
       <SectionHeading align="left" badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
-      <Reveal delay={100}>
+      <Reveal
+        delay={100}
+      >
         <ul className="mt-9 grid gap-3 sm:grid-cols-2">
           {itens.map((dispositivo) => (
             <Dispositivo key={dispositivo.label} {...dispositivo} />

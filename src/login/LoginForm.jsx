@@ -169,8 +169,8 @@ export default function LoginForm({
     if (usuarioInvalido || semSenha) return;
     if (lembrar) salvarLoginLembrado(String(loginForm.usuario).trim(), loginForm.password);
     else limparLoginLembrado();
-    envioEmAndamento.current = true;
     setValidando(true);
+    envioEmAndamento.current = true;
     login();
   }
 

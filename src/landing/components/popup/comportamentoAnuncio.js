@@ -8,25 +8,23 @@ const DIALOGO_MODAL = '[role="dialog"][aria-modal="true"]';
 function haModalDeOutraOrigem(painel) {
   return Array.from(document.querySelectorAll(DIALOGO_MODAL)).some((no) => no !== painel);
 }
-
 /**
  * Decide quando o anúncio aparece: `atrasoMs` depois de a página inicial
  * carregar, e uma única vez por carregamento (o estado vive só em memória;
  * fechar não reabre, atualizar a página mostra de novo). Se houver outro
- * modal aberto, espera ele fechar.
+ * modal aberto no momento, aguarda ele fechar.
  */
 export function useAberturaUnica(painelRef, atrasoMs) {
   const [aberto, setAberto] = useState(false);
   const jaFoiMostrado = useRef(false);
-
   useEffect(() => {
-    // Só a página inicial mostra o anúncio.
+    // O anúncio é exclusivo da página inicial.
     if (!ehPaginaInicial(window.location.pathname)) return undefined;
 
     let relogio;
     const mostrar = () => {
       if (jaFoiMostrado.current) return;
-      // Outro modal na tela: tenta de novo daqui a pouco, sem abrir por cima.
+      // Há outro modal aberto: tenta outra vez em instantes, sem sobrepor.
       if (haModalDeOutraOrigem(painelRef.current)) {
         relogio = setTimeout(mostrar, INTERVALO_DE_NOVA_TENTATIVA_MS);
         return;
@@ -37,7 +35,6 @@ export function useAberturaUnica(painelRef, atrasoMs) {
     relogio = setTimeout(mostrar, atrasoMs);
     return () => clearTimeout(relogio);
   }, [atrasoMs, painelRef]);
-
   const fechar = useCallback(() => setAberto(false), []);
   return { aberto, fechar };
 }

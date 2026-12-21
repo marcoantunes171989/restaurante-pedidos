@@ -19,7 +19,7 @@ const REGRAS_CAMINHO = [
 ];
 
 export const surfaceFromAppTab = (tab) => SURFACE_BY_TAB[tab] || "ADMIN";
-
+// Primeira regra de caminho que combina define a superfície; sem regra, é ADMIN.
 export function surfaceFromPathname(pathname = "") {
   const caminho = String(pathname || "");
   return REGRAS_CAMINHO.find(([padrao]) => padrao.test(caminho))?.[1] ?? "ADMIN";

@@ -22,7 +22,9 @@ export function ResumoDasTentativas({ resumo }) {
       {resumo.manutencoes
         ? <> · <b>{resumo.manutencoes}</b> manutenção(ões) fiscal(is)</>
         : null}
-      {resumo.ultima ? <span className="block text-[var(--pp-text-muted)]">Última: {fraseDaTentativa(resumo.ultima)}</span> : null}
+      {resumo.ultima
+        ? <span className="block text-[var(--pp-text-muted)]">Última: {fraseDaTentativa(resumo.ultima)}</span>
+        : null}
     </p>
   );
 }
@@ -53,6 +55,7 @@ export function ListaDeEventosSimples({ testid, espaco, eventos, linhasPorId, va
 
 export function ConteudoDoHistorico({ filtro, onEscolherFiltro, grupo, resumo, manutencoes, sistema, linhasPorId }) {
   const mostrarTentativas = filtro === "tudo" || filtro === "envios";
+  const mostrarDepoisDoEnvio = filtro === "tudo" && grupo.depois.length > 0;
   return (
     <>
       <ResumoDasTentativas resumo={resumo} />
@@ -64,10 +67,12 @@ export function ConteudoDoHistorico({ filtro, onEscolherFiltro, grupo, resumo, m
           data-testid="historico-tentativas"
         >
           {[...grupo.tentativas].reverse().map((t, i) => <CartaoDaTentativa key={t.numero} t={t} linhasPorId={linhasPorId} maisRecente={i === 0} mostrarPreparo={filtro === "tudo"} />)}
-          {grupo.tentativas.length === 0 && <li className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma tentativa de envio à SEFAZ registrada ainda.</li>}
+          {grupo.tentativas.length === 0
+            ? <li className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma tentativa de envio à SEFAZ registrada ainda.</li>
+            : null}
         </ol>
       )}
-      {filtro === "tudo" && grupo.depois.length > 0 && (
+      {mostrarDepoisDoEnvio && (
         <div
           className="mt-2"
           data-testid="historico-depois"

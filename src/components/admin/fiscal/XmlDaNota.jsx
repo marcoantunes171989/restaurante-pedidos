@@ -1,5 +1,5 @@
-import { xmlIndentado, xmlParaLinhas, resumoDoXml, nomeArquivoXml, filtrarLinhas, buscarXmlDaNota, baixarXml } from "../../../lib/fiscal/xmlNota";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { baixarXml, buscarXmlDaNota, filtrarLinhas, nomeArquivoXml, resumoDoXml, xmlIndentado, xmlParaLinhas } from "../../../lib/fiscal/xmlNota";
 import { copiarTexto } from "./detalhes/apoioDetalhes";
 import {
   CLASSE_ACAO_CLARA,

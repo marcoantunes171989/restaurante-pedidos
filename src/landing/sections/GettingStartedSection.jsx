@@ -39,10 +39,12 @@ function EtapaDaImplantacao({ etapa, posicao }) {
   );
 }
 
-/** Três passos para começar a usar o sistema. */
+const CLASSE_DA_SECAO = "section bg-white";
+
+/** Os três passos para começar a usar o sistema. */
 export default function GettingStartedSection() {
   return (
-    <section className="section bg-white">
+    <section className={CLASSE_DA_SECAO}>
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <SectionHeading
           badge="Comece com segurança"

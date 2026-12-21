@@ -8,12 +8,12 @@ const CARTAO_DA_ETAPA =
   "relative rounded-2xl border border-[#012E46]/10 bg-white p-6 shadow-[0_12px_32px_-26px_rgba(1,46,70,0.45)]";
 
 function EtapaDoFluxo({ etapa, posicao, ehUltima }) {
-  const Icone = ICONES_DAS_ETAPAS[etapa.icon] || QrCode;
+  const IconeDaEtapa = ICONES_DAS_ETAPAS[etapa.icon] || QrCode;
   return (
-    <Reveal as="li" delay={posicao * 70} className={CARTAO_DA_ETAPA}>
+    <Reveal as="li" className={CARTAO_DA_ETAPA} delay={posicao * 70}>
       <div className="flex items-center justify-between">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F38525] text-[#012E46]">
-          <Icone className="h-5 w-5" aria-hidden="true" />
+          <IconeDaEtapa className="h-5 w-5" aria-hidden="true" />
         </span>
         <span className="pp-landing-display text-3xl text-[#012E46]/15">{etapa.numero}</span>
       </div>
@@ -39,11 +39,11 @@ function CapturaDaVenda() {
   );
 }
 
-/** Fluxo do pedido à gestão + tela real da Venda PDV (dados de demonstração). */
+// Seção do fluxo, do pedido à gestão, com a tela real da Venda PDV (dados de demonstração).
 export default function ProductFlowSection() {
-  const { badge, titulo, tituloAccent, desc, etapas } = FLUXO_PRODUTO;
+  const { titulo, tituloAccent, badge, desc, etapas } = FLUXO_PRODUTO;
   return (
-    <section id="fluxo" className="section scroll-mt-24 bg-white text-[#012E46]">
+    <section className="section scroll-mt-24 bg-white text-[#012E46]" id="fluxo">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <SectionHeading badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
         <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

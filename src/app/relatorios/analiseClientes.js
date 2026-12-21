@@ -201,12 +201,12 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
   const resumo = resumoVendas(filtrados, products);
 
   // Nota de 0 a 100: recência, frequência, ticket e valor pesam 25 cada.
-  function pontuar(c) {
-    if (!c.totalPedidosVida || c.diasSemComprar == null) return null;
-    const recencia = pontosDeRecencia(c.diasSemComprar);
-    const frequencia = Math.min(25, c.totalPedidosVida * 5);
-    const ticket = resumo.ticket > 0 ? Math.min(25, Math.round((c.ticketMedioVida / resumo.ticket) * 12.5)) : 0;
-    const valor = maiorHistorico > 0 ? Math.min(25, Math.round((c.faturamentoTotal / maiorHistorico) * 25)) : 0;
+  function pontuar(cliente) {
+    if (!cliente.totalPedidosVida || cliente.diasSemComprar == null) return null;
+    const recencia = pontosDeRecencia(cliente.diasSemComprar);
+    const frequencia = Math.min(25, cliente.totalPedidosVida * 5);
+    const ticket = resumo.ticket > 0 ? Math.min(25, Math.round((cliente.ticketMedioVida / resumo.ticket) * 12.5)) : 0;
+    const valor = maiorHistorico > 0 ? Math.min(25, Math.round((cliente.faturamentoTotal / maiorHistorico) * 25)) : 0;
     return Math.max(0, Math.min(100, recencia + frequencia + ticket + valor));
   }
 

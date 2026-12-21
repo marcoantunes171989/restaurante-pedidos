@@ -62,7 +62,7 @@ function impressoraLegada(setor) {
 }
 
 // Impressora do item: produto, depois categoria, depois o legado do setor.
-// Devolve também o setor resolvido, para montar a comanda.
+// O setor resolvido também é devolvido, para a montagem da comanda.
 export function resolverImpressoraDoItem(item, ctx = {}) {
   const { categories = [], impressoras = [] } = ctx;
   const doSetor = resolverSetorDoItem(item, ctx);
@@ -124,7 +124,7 @@ function ordenarGrupos(grupos, setores) {
 }
 
 // Agrupa os itens por setor + impressora (itens sem setor ficam à parte), para
-// cada driver receber só os itens daquele setor.
+// assim cada driver recebe apenas os itens do seu setor.
 export function agruparItensPorSetorCadastro(itens = [], ctx = {}) {
   const gruposPorChave = new Map();
   const itensSemSetor = [];
@@ -180,17 +180,18 @@ function itemDaFila(item, grupo) {
   };
 }
 
-// Payload das filas de impressão (uma por comanda) de um pedido.
+// Monta o payload das filas de impressão de um pedido (uma fila por comanda).
 export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema") {
   const { grupos, semSetor } = agruparItensPorSetorCadastro(Array.isArray(pedido?.items) ? pedido.items : [], ctx);
   const localDoPedido = pedido?.table || "";
 
   // O que é igual em todas as comandas do pedido.
+  const atendimento = descreverAtendimento(pedido, localDoPedido);
   const identificacao = {
     mesa: localDoPedido,
     comanda: pedido?.command || "",
-    atendimento: descreverAtendimento(pedido, localDoPedido),
-    garcom: pedido?.garcom || ctx.garcom || "",
+    atendimento,
+    garcom: [pedido?.garcom, ctx.garcom].find(Boolean) || "",
   };
   const estadoInicial = { status: "pendente", origem, tentativas: 0 };
   const lojaId = pedido?.lojaId ?? ctx.lojaId ?? null;
@@ -247,7 +248,7 @@ const escapar = (valor) => String(valor ?? "").replace(/[&<>"]/g, (c) => ENTIDAD
 const divisoria = (margem) => `<div style="border-top:1px dashed #000;margin:${margem}px 0"></div>`;
 const bloco = (estilo, conteudo) => `<div style="${estilo}">${conteudo}</div>`;
 
-/** HTML simples do teste de impressão térmica. */
+/** HTML básico da página de teste da impressora térmica. */
 export function htmlTesteImpressora(impressora, lojaInfo = null) {
   const dados = [
     ["Tipo", rotuloTipoImpressora(impressora?.tipo), 4],

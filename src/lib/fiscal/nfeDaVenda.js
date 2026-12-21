@@ -12,15 +12,7 @@ import { tributosAproximados } from "./ibpt.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
-import {
-  codigoUf,
-  normalizarDocumentoFiscal,
-  validarDocumentoFiscal,
-  pendenciasEmitenteNfce,
-  UFS,
-  avisoInscricaoEstadual,
-  normalizarInscricaoEstadual,
-} from "../emitenteFiscalService.js";
+import { UFS, codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
 function apenasDigitos(valor) {

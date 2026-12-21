@@ -39,11 +39,13 @@ function CartaoDoContexto({ contexto, posicao }) {
 }
 
 /** Os quatro contextos de uso da plataforma sobre fundo petróleo. */
-export default function OperationOverviewSection() {
+function OperationOverviewSection() {
   const { badge, titulo, tituloAccent, desc, contextos, fechamento } = VISAO_OPERACAO;
   return (
     <section id="como-funciona" className="section scroll-mt-24 overflow-hidden bg-[#012E46] text-white">
-      <div className="mx-auto max-w-7xl px-5 lg:px-8">
+      <div
+        className="mx-auto max-w-7xl px-5 lg:px-8"
+      >
         <SectionHeading claro badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
 
         <div className="mt-12 grid gap-4 md:grid-cols-2">
@@ -52,10 +54,15 @@ export default function OperationOverviewSection() {
           ))}
         </div>
 
-        <Reveal delay={120} className="mt-6 rounded-3xl border border-[#F38525]/35 bg-[#F38525]/10 px-5 py-5 text-center sm:px-8">
+        <Reveal
+          className="mt-6 rounded-3xl border border-[#F38525]/35 bg-[#F38525]/10 px-5 py-5 text-center sm:px-8"
+          delay={120}
+        >
           <p className="mx-auto max-w-4xl text-sm font-semibold leading-7 text-white sm:text-base">{fechamento}</p>
         </Reveal>
       </div>
     </section>
   );
 }
+
+export default OperationOverviewSection;

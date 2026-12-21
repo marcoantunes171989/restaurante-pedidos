@@ -65,8 +65,8 @@ export function janelaCancelamentoNfce({
   uf,
   agora = new Date(),
 } = {}) {
-  const autorizadaEm = instanteDaAutorizacao(dhAutorizacao);
   const prazoMin = prazoCancelamentoNfceMin(uf);
+  const autorizadaEm = instanteDaAutorizacao(dhAutorizacao);
   if (!Number.isFinite(autorizadaEm)) return { aplicavel: false, dentro: false, prazoMin, limite: null, restanteMs: 0 };
 
   const limite = new Date(autorizadaEm + prazoMin * MS_POR_MINUTO);

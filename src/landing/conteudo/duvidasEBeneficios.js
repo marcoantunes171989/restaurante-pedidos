@@ -1,13 +1,15 @@
 // FAQ, dispositivos, benefícios, segmentos e métricas.
 import { moldeCabecalho, moldeCartao, moldeDuvida } from "./moldes";
 
+const CABECALHO_FAQ = moldeCabecalho(
+  "Perguntas frequentes",
+  "Tudo o que você precisa saber",
+  "antes da apresentação.",
+  "Se a sua dúvida não estiver aqui, fale com um consultor e conte como funciona a sua operação.",
+);
+
 export const FAQ = {
-  ...moldeCabecalho(
-    "Perguntas frequentes",
-    "Tudo o que você precisa saber",
-    "antes da apresentação.",
-    "Se a sua dúvida não estiver aqui, fale com um consultor e conte como funciona a sua operação.",
-  ),
+  ...CABECALHO_FAQ,
   itens: [
     moldeDuvida(
       "Para quais tipos de negócio o Pedido Prime é indicado?",
@@ -51,14 +53,16 @@ export const FAQ = {
     ),
   ],
 };
+// Dispositivos em que a operação roda: cabeçalho da seção e a lista.
+const CABECALHO_DISPOSITIVOS = moldeCabecalho(
+  "Acesso em qualquer dispositivo",
+  "Do salão ao escritório,",
+  "tudo conectado.",
+  "O Pedido Prime roda no navegador, em nuvem. A mesma operação aparece no computador do caixa, no tablet da cozinha e no celular do cliente.",
+);
 
 export const DISPOSITIVOS = {
-  ...moldeCabecalho(
-    "Acesso em qualquer dispositivo",
-    "Do salão ao escritório,",
-    "tudo conectado.",
-    "O Pedido Prime roda no navegador, em nuvem. A mesma operação aparece no computador do caixa, no tablet da cozinha e no celular do cliente.",
-  ),
+  ...CABECALHO_DISPOSITIVOS,
   itens: [
     { label: "Smartphone", icon: "smartphone", detalhe: "Cardápio do cliente e operação" },
     { label: "Tablet", icon: "tablet", detalhe: "Pedido na mesa e cozinha" },
@@ -67,12 +71,13 @@ export const DISPOSITIVOS = {
   ],
 };
 
-// Este bloco usa `eyebrow` no lugar de `badge` (o componente lê esse nome).
+const SELO_DOS_BENEFICIOS = "Gestão com informação real";
+// Aqui o selo se chama `eyebrow`, e não `badge`: é o nome que o componente lê.
 export const BENEFICIOS = {
-  eyebrow: "Gestão com informação real",
+  desc: "Cada pedido alimenta o caixa, o estoque e os indicadores. O dashboard mostra o que está pendente agora e o resultado do período.",
+  eyebrow: SELO_DOS_BENEFICIOS,
   titulo: "Menos rotina,",
   tituloAccent: "mais controle.",
-  desc: "Cada pedido alimenta o caixa, o estoque e os indicadores. O dashboard mostra o que está pendente agora e o resultado do período.",
   itens: [
     moldeCartao("zap", "Pedido no setor certo", "Cada item vai para a cozinha ou para o bar assim que o pedido é feito."),
     moldeCartao("trendingDown", "Estoque sob controle", "A baixa acontece na venda e o sistema avisa quando um produto fica abaixo do mínimo."),
@@ -92,13 +97,12 @@ export const SEGMENTOS = moldeCabecalho(
   "Do cardápio que o cliente abre no celular até a fila da cozinha, tudo é a mesma plataforma.",
 );
 
-// Itens comprovados no código (sem números comerciais).
-export const METRICAS = {
-  itens: [
+// Só o que existe de fato no código; nada de números comerciais.
+const ITENS_DAS_METRICAS = [
     moldeCartao("store", "Mesa, comanda e balcão", "Pedidos por QR Code, tablet, PDV e cardápio externo."),
     moldeCartao("receipt", "Produção por setor", "Fila de cozinha e de bar, com impressão por setor."),
     moldeCartao("activity", "Tempo real", "Novos pedidos e status aparecem sem atualizar a tela."),
     moldeCartao("headset", "Atendimento consultivo", "Pelo WhatsApp, de segunda a sexta, das 9h às 18h."),
-  ],
-};
+];
+export const METRICAS = { itens: ITENS_DAS_METRICAS };
 

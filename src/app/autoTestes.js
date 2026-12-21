@@ -12,8 +12,10 @@ export function executarAutoTestes() {
     item.selectedIngredients.length === PRODUTOS_EXEMPLO[0].ingredients.length,
     "Ingredientes devem ser copiados",
   );
-  console.assert(isValidCommand("CMD-000245"), "Comanda válida deve passar");
-  console.assert(!isValidCommand("245"), "Comanda inválida deve falhar");
+  const comandaValida = isValidCommand("CMD-000245");
+  const comandaInvalida = isValidCommand("245");
+  console.assert(comandaValida, "Comanda válida deve passar");
+  console.assert(!comandaInvalida, "Comanda inválida deve falhar");
   console.assert(
     Math.abs(orderTotal(PEDIDOS_EXEMPLO[0]) - 72.3) < 0.001,
     "Total do pedido inicial deve considerar quantidade e preço",

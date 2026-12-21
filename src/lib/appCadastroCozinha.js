@@ -81,7 +81,7 @@ export function criarAcoesCadastroCozinha(ctx) {
       throw e;
     }
   }
-
+  // Tira a impressora da lista na hora e só depois manda excluir no banco.
   async function removerImpressoraCadastro(id) {
     ctx.setImpressoras(semId(id));
     if (!ctx.dbReady) return;

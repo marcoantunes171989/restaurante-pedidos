@@ -53,21 +53,16 @@ export default function PasswordField({
 
   return (
     <div>
-      <CampoLogin
-        id={id}
-        label={label}
-        topoDireita={topRight}
+      <CampoLogin id={id} label={label}
         Icone={Lock}
-        type={senhaVisivel ? "text" : "password"}
-        autoComplete={autoComplete}
+        topoDireita={topRight}
         name="login_senha_nofill"
+        type={senhaVisivel ? "text" : "password"} autoComplete={autoComplete}
         data-lpignore="true"
         data-form-type="other"
         autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        value={value}
-        onChange={onChange}
+        autoCorrect="off" spellCheck={false}
+        value={value} onChange={onChange}
         onBlur={aoPerderFoco}
         onKeyDown={lerCapsLock}
         onKeyUp={lerCapsLock}

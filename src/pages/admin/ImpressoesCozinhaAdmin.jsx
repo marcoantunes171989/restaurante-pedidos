@@ -402,7 +402,7 @@ export default function ImpressoesCozinhaAdmin({
   impressoes = [],
   categorias = [],
   onRecarregar = async () => {},
-  onAtualizarStatus = async () => {},
+  onAtualizarStatus = async () => undefined,
 }) {
   const [filtroAtivo, setFiltroAtivo] = useState("atencao");
   const [paginaPedida, setPaginaPedida] = useState(1);

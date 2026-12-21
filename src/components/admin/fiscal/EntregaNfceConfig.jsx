@@ -79,7 +79,13 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
             const numero = posicao + 1;
             return (
               <div key={posicao} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" data-testid="linha-marketplace">
-                <input aria-label={`Nome do marketplace ${numero}`} placeholder="Nome" className={campo} value={marketplace.nome} onChange={(e) => mudaMarket(posicao, "nome", e.target.value)} />
+                <input
+                  aria-label={`Nome do marketplace ${numero}`}
+                  placeholder="Nome"
+                  className={campo}
+                  value={marketplace.nome}
+                  onChange={(e) => mudaMarket(posicao, "nome", e.target.value)}
+                />
                 <div>
                   <CampoDocumentoFiscal aria-label={`CNPJ do marketplace ${numero}`} placeholder="CNPJ da plataforma" className={campo} value={marketplace.cnpj} onChange={(digitos) => mudaMarket(posicao, "cnpj", digitos)} />
                 </div>

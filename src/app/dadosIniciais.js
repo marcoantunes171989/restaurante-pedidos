@@ -202,14 +202,16 @@ export const ACESSOS_PADRAO = [
   },
 ];
 
+const cargoAtivo = (id, nome, descricao) => ({ id, nome, descricao, active: true });
+
 export const CARGOS_INICIAIS = [
-  { id: 1, nome: "Gestor", descricao: "Administração geral da empresa", active: true },
-  { id: 2, nome: "Operador", descricao: "Operação geral do sistema", active: true },
-  { id: 3, nome: "Caixa", descricao: "Financeiro e fechamento de contas", active: true },
-  { id: 4, nome: "Cozinha", descricao: "Produção e preparo dos pedidos", active: true },
-  { id: 5, nome: "Garçom", descricao: "Atendimento e comandas das mesas", active: true },
-  { id: 6, nome: "Painel", descricao: "Exibição do painel de pedidos", active: true },
-  { id: 7, nome: "Cliente", descricao: "Acesso ao tablet/cardápio", active: true },
+  cargoAtivo(1, "Gestor", "Administração geral da empresa"),
+  cargoAtivo(2, "Operador", "Operação geral do sistema"),
+  cargoAtivo(3, "Caixa", "Financeiro e fechamento de contas"),
+  cargoAtivo(4, "Cozinha", "Produção e preparo dos pedidos"),
+  cargoAtivo(5, "Garçom", "Atendimento e comandas das mesas"),
+  cargoAtivo(6, "Painel", "Exibição do painel de pedidos"),
+  cargoAtivo(7, "Cliente", "Acesso ao tablet/cardápio"),
 ];
 
 export const USUARIOS_INICIAIS = [

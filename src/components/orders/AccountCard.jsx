@@ -1,11 +1,11 @@
-import { Check, CreditCard, Loader2, Phone, User } from "lucide-react";
+import { User, Phone, Loader2, CreditCard, Check } from "lucide-react";
 import { useState } from "react";
 import { formatCurrency } from "../../lib/formatCurrency";
 import { pontosPor, reaisDosPontos } from "../../lib/fidelidade";
 import { cobraTaxaServico } from "../../lib/taxaServico";
+import { CATEGORIA_ACCENT as ACENTO_DA_CATEGORIA } from "./accountStatusColors";
+import SeloDeStatusDaConta from "./AccountStatusBadge";
 import { taxaEntregaDoPedido } from "../../lib/parametrosCaixa";
-import AccountStatusBadge from "./AccountStatusBadge";
-import { CATEGORIA_ACCENT } from "./accountStatusColors";
 import OrderOriginBadge from "./OrderOriginBadge";
 import { CLASSE_BOTAO_VERDE, CLASSE_FOCO, PagamentoNoCard } from "./conta/PagamentoNoCard";
 import { AvisosDeFidelidade, DetalhesDosValores, PrimeirosItens } from "./conta/ResumoDaConta";
@@ -120,8 +120,7 @@ function BotaoDetalhes({ aberto, onClick }) {
       type="button"
       onClick={onClick}
       aria-expanded={Boolean(aberto)}
-      className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary)]`}
-    >
+      className={`flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary)]`}>
       Detalhes
     </button>
   );
@@ -149,40 +148,37 @@ function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, per
   );
 }
 
-// Card de conta do Caixa (tema claro). O pagamento aceita várias formas e a soma tem de bater
-// exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
-export default function AccountCard({
+// Card de conta do Caixa (tema claro): o pagamento aceita várias formas, e a soma delas
+// precisa fechar com o total, sem troco. "Detalhes" expande dentro do próprio card.
+function AccountCard({
   o, categoria, totalCom, haTxt, numeroPedido, telMascarado, opcoes,
   pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, cardRef, destacado = false, fidCaixa = null,
   taxaPercentual = null, // percentual de serviço configurado na empresa
-  formasConvenioNomes = null, clientes = [],
+  clientes = [], formasConvenioNomes = null,
 }) {
   const [aberto, setAberto] = useState(() => false);
   const itens = o.items || [];
   const total = totalCom(o);
   // Taxa de entrega guardada no pedido (migration 291): já está no total.
-  const entrega = taxaEntregaDoPedido(o);
+  const taxaDeEntrega = taxaEntregaDoPedido(o);
   const pago = categoria === "pago";
   const percentual = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
-  const fidelidade = fidelidadeDaConta(o, fidCaixa, total, entrega);
-  const pagamento = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: fidelidade.maximo, percentual, entrega });
+  const fidelidade = fidelidadeDaConta(o, fidCaixa, total, taxaDeEntrega);
+  const pagamento = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: fidelidade.maximo, percentual, entrega: taxaDeEntrega });
 
   const receber = () => (onAbrirCheckout ? onAbrirCheckout(o) : setAberto(true));
-
   return (
     <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-1"
-        style={{ background: CATEGORIA_ACCENT[categoria] }}
+        style={{ background: ACENTO_DA_CATEGORIA[categoria] }}
       />
 
       <div
         className="mb-3 flex items-center justify-between gap-2 pl-2"
       >
-        <AccountStatusBadge
-          categoria={categoria}
-        />
+        <SeloDeStatusDaConta categoria={categoria} />
         <OrderOriginBadge origem={origemDoCard(o)} tempoTexto={haTxt(o)} />
       </div>
 
@@ -206,7 +202,7 @@ export default function AccountCard({
           pagamento={pagamento}
           fidelidade={fidelidade}
           opcoes={opcoes}
-          entrega={entrega}
+          entrega={taxaDeEntrega}
           percentual={percentual}
           total={total}
           pago={pago}
@@ -218,3 +214,5 @@ export default function AccountCard({
     </article>
   );
 }
+
+export default AccountCard;

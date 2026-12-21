@@ -1,7 +1,7 @@
 import { formatCurrency as moeda } from "./formatCurrency.js";
 
-// Número do WhatsApp só com dígitos e com o 55 do Brasil na frente (no máximo 13
-// dígitos). Sem nenhum dígito, devolve texto vazio.
+// Deixa o número do WhatsApp só com dígitos, com o 55 do Brasil na frente e no
+// máximo 13 dígitos. Se não houver nenhum dígito, devolve texto vazio.
 export function normalizarNumeroWhatsApp(numero) {
   const apenasDigitos = String(numero || "").replace(/\D/g, "");
   if (apenasDigitos === "") return "";
@@ -37,9 +37,9 @@ export function montarMensagemPedidoWhatsApp({
     || `Olá! Fiz um pedido pelo cardápio digital da ${pedido.lojaNome || "loja"}.`;
   const modalidade = String(pedido.table || "Pedido externo").replace(/^Externo\s*·\s*/i, "");
 
+  const abertura = [saudacao, ""];
   const mensagem = [
-    saudacao,
-    "",
+    ...abertura,
     "*PEDIDO " + (pedidoId || pedido.id || "") + "*",
     "Cliente: " + (pedido.customer || "Cliente"),
     "WhatsApp do cliente: " + (pedido.clienteTelefone || "Não informado"),
@@ -70,9 +70,9 @@ export function montarMensagemPedidoWhatsApp({
   mensagem.push("", "Aguardo a confirmação e as orientações para dar continuidade ao atendimento.");
   return mensagem.join("\n");
 }
-
-export function criarUrlPedidoWhatsApp(numero, dados) {
-  const destino = normalizarNumeroWhatsApp(numero);
+// Link wa.me com a mensagem do pedido; devolve texto vazio se o número não servir.
+export function criarUrlPedidoWhatsApp(numeroBruto, dados) {
+  const destino = normalizarNumeroWhatsApp(numeroBruto);
   if (numeroWhatsAppValido(destino) === false) return "";
   const texto = encodeURIComponent(montarMensagemPedidoWhatsApp(dados));
   return "https://wa.me/" + destino + "?text=" + texto;

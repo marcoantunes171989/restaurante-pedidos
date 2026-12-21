@@ -1,6 +1,6 @@
-import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
-import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { postarApiFiscal as postarNaApiFiscal } from "../../../lib/fiscal/emissaoPdv";
+import { buscarEmitenteFiscal as buscarEmitente } from "../../../lib/fiscal/fiscalApi";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
 import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
@@ -141,7 +141,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
     try {
       if (!ufDoEmitente.current) {
         try {
-          ufDoEmitente.current = (await buscarEmitenteFiscal(supabase, lojaId))?.uf || "";
+          ufDoEmitente.current = (await buscarEmitente(supabase, lojaId))?.uf || "";
         } catch { /* sem UF: vale o prazo geral */ }
       }
       const { notas, parcial = false } = await regras.listar(supabase, lojaId, { uf: ufDoEmitente.current });
@@ -182,7 +182,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
     }
     setOcupado(nota.id);
     try {
-      const r = await postarApiFiscal(supabase, { acao: "cancelar", documentoId: nota.id, xJust, ...(pinSupervisor ? { pinSupervisor } : {}) });
+      const r = await postarNaApiFiscal(supabase, { acao: "cancelar", documentoId: nota.id, xJust, ...(pinSupervisor ? { pinSupervisor } : {}) });
       if (r?.code === "PIN_INVALIDO") {
         setPinPendente({ nota, xJust, erro: r.erro || "PIN do supervisor incorreto." });
         return;
@@ -210,16 +210,17 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   if (lojaId == null) return <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Selecione uma empresa.</p>;
   const idsNaLista = new Set(elegiveis.map((e) => e.nota.id));
   const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !idsNaLista.has(id));
+  const { carregando: buscando, erro: falhaNaBusca } = estado;
+  const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="mt-3 rounded-lg bg-[#E8F5EC] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>);
 
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
       <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-regra">{regras.regra(estado.uf)}</p>
-      {estado.carregando && <p className={`mt-3 text-[13px] ${CLASSE_TEXTO_MUDO}`}>Carregando…</p>}
-      {estado.erro && <p className="mt-3 text-[13px] font-semibold text-[#C81E4A]" data-testid="canc-erro">{estado.erro}</p>}
-
-      {!estado.carregando && !estado.erro && (
-        <>
-          {concluidas.map(([id, r]) => <p key={id} role="status" className="mt-3 rounded-lg bg-[#E8F5EC] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>)}
+      {buscando && <p className={`mt-3 text-[13px] ${CLASSE_TEXTO_MUDO}`}>Carregando…</p>}
+      {falhaNaBusca && <p className="mt-3 text-[13px] font-semibold text-[#C81E4A]" data-testid="canc-erro">{falhaNaBusca}</p>}
+      {!buscando && !falhaNaBusca && (
+        <Fragment>
+          {avisosConcluidos}
           {elegiveis.length === 0 ? (
             <div
               className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center"
@@ -242,7 +243,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
           )}
           {foraDoPrazo > 0 && <p className={`mt-3 text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-fora">{regras.avisoFora(foraDoPrazo, estado.uf)}</p>}
           {estado.parcial && <p className={`mt-2 text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-parcial">A busca parou nas notas mais recentes. Uma nota mais antiga pode ser cancelada em Notas emitidas.</p>}
-        </>
+        </Fragment>
       )}
       {pergunta && <PerguntaEstornoDaNota supabase={supabase} documentoId={pergunta.documentoId} motivo={pergunta.motivo} onFechar={() => setPergunta(null)} />}
       {pinPendente && (

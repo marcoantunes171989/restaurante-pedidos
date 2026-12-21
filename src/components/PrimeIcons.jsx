@@ -52,5 +52,10 @@ export const IconLixeira = (p) => (<Desenho extras={p}><path d="M4 7h16M9 7V5a1 
 export const IconPessoas = (p) => (<Desenho extras={p}><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.4 3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M16.2 14.7c2.5.3 4.3 1.9 4.8 4.6"/></Desenho>);
 export const IconFechar = (p) => (<Desenho extras={p}><path d="M6 6l12 12M18 6 6 18"/></Desenho>);
 
-// Indicador de carregamento (gira por CSS).
-export const IconSpinner = () => (<svg className="animate-spin" width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>);
+// Spinner de carregamento; a rotação vem do CSS (animate-spin).
+export const IconSpinner = () => (
+  <svg className="animate-spin" width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity=".25"/>
+    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+  </svg>
+);

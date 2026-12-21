@@ -6,8 +6,8 @@
 // ════════════════════════════════════════════════════════════
 
 import { Buffer } from "node:buffer";
-import { lerCertificadoPfx } from "./certificado.js";
 import { janelaCancelamentoNfce } from "../../src/lib/fiscal/prazoCancelamento.js";
+import { lerCertificadoPfx } from "./certificado.js";
 import { COD_UF } from "./sefaz/ufs.js";
 import { detCancelamento, detCancelamentoSubstituicao, detCartaCorrecao, montarEvento, assinarEvento, enviarEvento } from "./sefaz/eventos.js";
 
@@ -21,8 +21,8 @@ const MENSAGENS = {
   SO_NFE: "Carta de correção vale só para NF-e.",
   SEM_CERTIFICADO: "Cadastre o certificado A1 na aba Emissão antes.",
   CERTIFICADO_ILEGIVEL: "Não foi possível abrir o certificado guardado. Envie o certificado de novo.",
-  UF_NAO_SUPORTADA: "O estado da loja ainda não está configurado no emissor.",
   PRAZO_EXPIRADO: "O prazo legal para cancelar esta NFC-e já passou.",
+  UF_NAO_SUPORTADA: "O estado da loja ainda não está configurado no emissor.",
   PIN_INVALIDO: "PIN do supervisor incorreto.",
 };
 const falha = (code, extra = {}) => ({ ok: false, code, erro: MENSAGENS[code] || "Não foi possível concluir.", ...extra });

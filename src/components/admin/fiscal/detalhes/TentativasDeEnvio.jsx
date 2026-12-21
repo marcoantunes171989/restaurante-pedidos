@@ -25,9 +25,9 @@ export function LinhaDePreparo({ linha }) {
       </li>
     );
   }
-  if (evento?.tipo === "DH_EMISSAO_RENOVADA") {
-    return <li className="text-[12px] text-[var(--pp-text-body)]">{dataHoraCurta(evento.criado_em)} · Data/hora de emissão renovada para o reenvio ({dataHoraCurta(payload.dhEmi)}).</li>;
-  }
+  if (evento?.tipo === "DH_EMISSAO_RENOVADA") return (
+    <li className="text-[12px] text-[var(--pp-text-body)]">{dataHoraCurta(evento.criado_em)} · Data/hora de emissão renovada para o reenvio ({dataHoraCurta(payload.dhEmi)}).</li>
+  );
   return (
     <li className="text-[12px] text-[var(--pp-text-body)]">
       {dataHoraCurta(evento?.criado_em)} · <span className="font-semibold">{linha.titulo}</span>{linha.texto ? ` — ${linha.texto}` : ""}
@@ -94,7 +94,8 @@ export function CamposTecnicosDaTentativa({ eventos }) {
 }
 
 export function CartaoDaTentativa({ t, linhasPorId, maisRecente, mostrarPreparo }) {
-  const [corDoSelo, corDaBorda] = CORES_POR_RESULTADO[t.resultado.tipo] || CORES_POR_RESULTADO.sem_confirmacao;
+  const paletaDoResultado = CORES_POR_RESULTADO[t.resultado.tipo] || CORES_POR_RESULTADO.sem_confirmacao;
+  const [corDoSelo, corDaBorda] = paletaDoResultado;
   const preparo = t.preparo.map((e) => linhasPorId.get(e.id)).filter(Boolean);
   const duracao = duracaoLegivel(t.duracaoMs);
   const { resultado } = t;

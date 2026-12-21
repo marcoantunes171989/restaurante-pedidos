@@ -61,9 +61,11 @@ function AbaDoPainel({ id, rotulo, ativa, onEscolher }) {
 function MensagemDoHistorico({ hist, vazio }) {
   if (hist.carregando) return <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o histórico…</p>;
   if (hist.erro) {
+    const corDoErro = hist.pendente ? "text-[var(--pp-laranja)]" : CLASSE_COR_FALHA;
+    const complemento = hist.pendente ? " Peça para rodar o script no banco. Enquanto isso, a aba Detalhes já mostra a situação e o motivo atuais." : "";
     return (
-      <p className={`text-[12px] ${hist.pendente ? "text-[var(--pp-laranja)]" : CLASSE_COR_FALHA}`} data-testid="historico-erro">
-        {hist.erro}{hist.pendente ? " Peça para rodar o script no banco. Enquanto isso, a aba Detalhes já mostra a situação e o motivo atuais." : ""}
+      <p className={`text-[12px] ${corDoErro}`} data-testid="historico-erro">
+        {hist.erro}{complemento}
       </p>
     );
   }
@@ -115,6 +117,8 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
 
   const sufixoDeEnvios = sumarioDasTentativas.envios ? ` (${sumarioDasTentativas.envios} envio${sumarioDasTentativas.envios > 1 ? "s" : ""})` : "";
   const historicoPronto = !hist.carregando && !hist.erro;
+  const naAbaDetalhes = abaSelecionada === "detalhes";
+  const naAbaHistorico = abaSelecionada === "historico";
 
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="detalhes-nota">
@@ -132,7 +136,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
         <AbaDoPainel id="historico" rotulo={`Histórico${sufixoDeEnvios}`} ativa={abaSelecionada === "historico"} onEscolher={selecionarAba} />
       </div>
 
-      {abaSelecionada === "detalhes" && (
+      {naAbaDetalhes && (
         <div data-testid="painel-detalhes">
           {explicacao && <ExplicacaoDoStatus explicacao={explicacao} />}
           <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -149,7 +153,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
         </div>
       )}
 
-      {abaSelecionada === "historico" && (
+      {naAbaHistorico && (
         <div data-testid="painel-historico" className="mt-2">
           <MensagemDoHistorico hist={hist} vazio={historicoPronto && eventosBrutos.length === 0} />
           {historicoPronto && eventosBrutos.length > 0 && (

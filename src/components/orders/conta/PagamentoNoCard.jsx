@@ -34,17 +34,21 @@ function BotaoDaForma({ forma, marcada, onClick }) {
 }
 
 function ValorDaForma({ linha, fmtMoeda, editarValor }) {
+  const nomeDaForma = <span className="min-w-0 flex-1 break-words text-xs font-semibold text-[var(--op-nav-accent)]">{linha.forma}</span>;
+  const simboloMoeda = <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">R$</span>;
+  const campoDoValor = (
+    <input inputMode="numeric"
+      value={fmtMoeda(linha.valor)}
+      onChange={(e) => editarValor(linha.forma, e.target.value)}
+      aria-label={`Valor pago em ${linha.forma}`}
+      className="w-28 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-right text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none transition-colors duration-150 focus:border-[var(--pp-primary)] focus:ring-[3px] focus:ring-[var(--pp-primary-soft)]"
+    />
+  );
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="min-w-0 flex-1 break-words text-xs font-semibold text-[var(--op-nav-accent)]">{linha.forma}</span>
-      <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">R$</span>
-      <input
-        inputMode="numeric"
-        value={fmtMoeda(linha.valor)}
-        onChange={(e) => editarValor(linha.forma, e.target.value)}
-        aria-label={`Valor pago em ${linha.forma}`}
-        className="w-28 shrink-0 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-right text-sm font-semibold tabular-nums text-[var(--pp-text)] outline-none transition-colors duration-150 focus:border-[var(--pp-primary)] focus:ring-[3px] focus:ring-[var(--pp-primary-soft)]"
-      />
+      {nomeDaForma}
+      {simboloMoeda}
+      {campoDoValor}
     </div>
   );
 }
@@ -52,11 +56,12 @@ function ValorDaForma({ linha, fmtMoeda, editarValor }) {
 function ConferenciaDosValores({ pagamento, total }) {
   const { linhas, soma, restante, fmtMoeda, editarValor } = pagamento;
   const diferenca = descreverDiferenca(restante);
+  const situacaoDaDiferenca = <span className={`min-w-0 break-words font-semibold ${diferenca.cor}`}>{diferenca.texto}</span>;
   return (
     <div className="space-y-1.5">
       {linhas.map((linha) => <ValorDaForma key={linha.forma} linha={linha} fmtMoeda={fmtMoeda} editarValor={editarValor} />)}
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[11px]">
-        <span className={`min-w-0 break-words font-semibold ${diferenca.cor}`}>{diferenca.texto}</span>
+        {situacaoDaDiferenca}
         <span className="min-w-0 break-words tabular-nums text-[var(--pp-text-muted)]">Pago {formatCurrency(soma)} / {formatCurrency(total)}</span>
       </div>
     </div>
@@ -65,26 +70,26 @@ function ConferenciaDosValores({ pagamento, total }) {
 
 export function PagamentoNoCard({ opcoes, pagamento, total, aviso, pagando, onFinalizar }) {
   const { linhas, valido, toggleForma } = pagamento;
+  const tituloDasFormas = <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma(s) de pagamento</p>;
+  const avisoDoPagamento = aviso ? (
+    <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">
+      ⚠️ {aviso}
+    </p>
+  ) : null;
   return (
     <>
-      <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma(s) de pagamento</p>
+      {tituloDasFormas}
       <div className="grid grid-cols-2 gap-1.5">
         {opcoes.map((forma) => (
           <BotaoDaForma key={forma} forma={forma} marcada={linhas.some((l) => l.forma === forma)} onClick={() => toggleForma(forma)} />
         ))}
       </div>
       {linhas.length > 0 && <ConferenciaDosValores pagamento={pagamento} total={total} />}
-      {aviso && (
-        <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">
-          ⚠️ {aviso}
-        </p>
-      )}
-      <button
-        type="button"
+      {avisoDoPagamento}
+      <button type="button"
         onClick={onFinalizar}
         disabled={!valido || pagando || !!aviso}
-        className={`mt-1 flex min-h-[44px] w-full items-center justify-center gap-2 ${CLASSE_BOTAO_VERDE} disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]`}
-      >
+        className={`mt-1 flex min-h-[44px] w-full items-center justify-center gap-2 ${CLASSE_BOTAO_VERDE} disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]`}>
         {pagando && <Loader2 aria-hidden="true" size={15} className="animate-spin" />}
         {textoDoBotaoFinal(pagando, linhas, valido)}
       </button>

@@ -12,9 +12,9 @@
 // Os tokens ficam no servidor e nunca vão ao navegador. As URLs sondadas são
 // fixas: nada vindo da consulta vira endereço, para esta rota não virar proxy.
 
+import https from "node:https";
 import { randomBytes } from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
-import https from "node:https";
 
 // Toda resposta desta rota é JSON e nunca fica em cache.
 const CABECALHOS_DA_RESPOSTA = [

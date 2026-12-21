@@ -34,7 +34,9 @@ function LinhaDaSerie({ serie }) {
 
 /** Tabela compacta de séries de UM ambiente (o ambiente já está implícito no BlocoAmbiente). */
 export function TabelaSeries({ series }) {
-  if (series.length === 0) return <p className={`text-[12px] ${TEXTO_MUDO}`}>Nenhuma série cadastrada.</p>;
+  const semSeries = series.length === 0;
+  if (semSeries) return <p className={`text-[12px] ${TEXTO_MUDO}`}>Nenhuma série cadastrada.</p>;
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[260px] text-left text-[13px]">

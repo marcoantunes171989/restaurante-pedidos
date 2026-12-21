@@ -11,9 +11,9 @@ import { montarAssinadaNormal } from "./nfeAssinada.js";
 import { statusServico, emitirNaSefaz } from "./sefaz/emissor.js";
 import { processarContingencia, transmitirContingencia } from "./contingenciaService.js";
 import { processarEvento } from "./eventoService.js";
-import { processarManutencao } from "./manutencaoService.js";
 import { processarInutilizacao } from "./inutilizacaoService.js";
 import { processarConferencia } from "./conferenciaService.js";
+import { processarManutencao } from "./manutencaoService.js";
 import { dadosDaNota } from "./dadosDaVenda.js";
 import { dadosDanfeNfce } from "./danfeNfce.js";
 import { dadosDanfeNfe } from "./danfeNfe.js";
@@ -71,12 +71,12 @@ async function renovarDataHoraSeAntiga(doc, dados, deps) {
   const semMudanca = { dados, dhRenovadoSemGravar: false };
   if (doc.status === "enviado" || !dados?.ide?.dhEmi) return semMudanca;
 
-  const agora = deps.agora ? deps.agora() : new Date();
+  const agora = !deps.agora ? new Date() : deps.agora();
   const idadeDaEmissaoMs = agora.getTime() - new Date(dados.ide.dhEmi).getTime();
   const mesDaChaveIgualAoAtual = String(dados.chave || "").slice(2, 6) === anoMesDaChave(agora);
   if (!(idadeDaEmissaoMs > TOLERANCIA_DHEMI_MS) || !mesDaChaveIgualAoAtual) return semMudanca;
 
-  const dhEmi = agora.toISOString();
+  const dhEmi = new Date(agora).toISOString();
   // A nova data é gravada ANTES de transmitir: se a resposta se perder, a consulta recompõe o mesmo XML (mesmo DigestValue) que foi enviado.
   // Falhou a gravação (ex.: migration 192 ainda não aplicada)? Transmite assim mesmo: sem a renovação a nota seria rejeitada (704).
   const gravou = await Promise.resolve()

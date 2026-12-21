@@ -5,13 +5,21 @@ import OperationalMetricCard from "../OperationalMetricCard.jsx";
 // Central Operacional (info = recebido, warning = em preparo, success =
 // pronto; docs/design-tokens.md). Não são clicáveis: a tela nunca teve filtro
 // por clique nesses cards.
-export default function OrdersSummary({ novos = 0, preparo = 0, prontos = 0 }) {
+const CLASSE_GRADE = "grid grid-cols-2 gap-3 sm:grid-cols-3";
+const CLASSE_CARTAO_LARGO = "col-span-2 sm:col-span-1";
+
+export default function OrdersSummary(props) {
+  const { novos = 0, preparo = 0, prontos = 0 } = props;
+  const cartaoNovos = <OperationalMetricCard title="Novos" value={String(novos)} icon={Bell} variant="info" />;
+  const cartaoPreparo = <OperationalMetricCard title="Em preparo" value={String(preparo)} icon={Clock} variant="warning" />;
+  const cartaoProntos = <OperationalMetricCard title="Prontos" value={String(prontos)} icon={CheckCircle2} variant="success" />;
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <OperationalMetricCard title="Novos" value={String(novos)} icon={Bell} variant="info" />
-      <OperationalMetricCard title="Em preparo" value={String(preparo)} icon={Clock} variant="warning" />
-      <div className="col-span-2 sm:col-span-1">
-        <OperationalMetricCard title="Prontos" value={String(prontos)} icon={CheckCircle2} variant="success" />
+    <div className={CLASSE_GRADE}>
+      {cartaoNovos}
+      {cartaoPreparo}
+      <div className={CLASSE_CARTAO_LARGO}>
+        {cartaoProntos}
       </div>
     </div>
   );

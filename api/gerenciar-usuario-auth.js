@@ -322,12 +322,10 @@ async function senhaConfere(idAuth, email) {
 }
 
 // Corpo do POST /admin/users: conta nova já confirmada, com nome e loja nos metadados.
-const corpoDeContaNova = ({ email, senha, nome, lojaId }) => ({
-  email,
-  password: senha,
-  email_confirm: true,
-  user_metadata: { nome, loja_id: lojaId },
-});
+const corpoDeContaNova = ({ email, senha, nome, lojaId }) => {
+  const metadados = { nome, loja_id: lojaId };
+  return { email, password: senha, email_confirm: true, user_metadata: metadados };
+};
 
 const recusarSenhaNaoConfirmada = (res) =>
   negar(res, 500, "A nova senha não pôde ser confirmada. Tente novamente.", { code: "PASSWORD_INCONSISTENT" });
@@ -576,11 +574,15 @@ async function alinharContaAuthDoPerfil(linha, { emailNovo, senha, nome }) {
 // Colunas da ação "perfil": só vai o que o pedido traz de fato.
 function colunasDoPerfil(pedido, emailNovo) {
   const { usuarioAcesso, nome, lojaId } = pedido;
-  return montarColunasUsuario({
+  const vazioViraIndefinido = (valor) => valor || undefined;
+  const identificacao = {
     email: emailNovo,
-    usuario: usuarioAcesso || undefined,
-    nome: nome || undefined,
+    usuario: vazioViraIndefinido(usuarioAcesso),
+    nome: vazioViraIndefinido(nome),
     lojaId: lojaId ?? undefined,
+  };
+  return montarColunasUsuario({
+    ...identificacao,
     perfil: pedido.perfilEnviado ? pedido.perfil : undefined,
     cargoId: pedido.cargoId != null ? pedido.cargoId : undefined,
     ativo: pedido.ativo,

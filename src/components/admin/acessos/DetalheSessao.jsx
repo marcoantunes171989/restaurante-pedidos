@@ -44,9 +44,11 @@ function gruposDaSessao(sessao) {
 }
 
 function Grupo({ titulo, children }) {
+  const classeDoTitulo = "mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]";
+
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-3.5">
-      <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">{titulo}</h4>
+      <h4 className={classeDoTitulo}>{titulo}</h4>
       <dl className="space-y-2">{children}</dl>
     </section>
   );
@@ -121,16 +123,16 @@ function Acoes({ ativa, temAparelho, encerrando, excluindo, bloqueando, onEncerr
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <PrimeButton variante="ghost" className="!border-[#C81E4A]/30 !text-[#C81E4A]" disabled={ocupado} onClick={onExcluir}>
+        <PrimeButton onClick={onExcluir} disabled={ocupado} variante="ghost" className="!border-[#C81E4A]/30 !text-[#C81E4A]">
           {excluindo ? "Excluindo…" : "Excluir registro"}
         </PrimeButton>
         {temAparelho && (
-          <PrimeButton variante="danger" disabled={ocupado} onClick={onBloquear}>
+          <PrimeButton onClick={onBloquear} disabled={ocupado} variante="danger">
             {bloqueando ? "Bloqueando…" : "Bloquear este dispositivo"}
           </PrimeButton>
         )}
         {ativa && (
-          <PrimeButton variante="danger" disabled={ocupado} onClick={onEncerrar}>
+          <PrimeButton onClick={onEncerrar} disabled={ocupado} variante="danger">
             {encerrando ? "Encerrando…" : "Encerrar sessão remotamente"}
           </PrimeButton>
         )}

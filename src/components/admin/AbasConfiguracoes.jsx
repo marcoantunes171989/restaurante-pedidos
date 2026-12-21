@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /*
  * Barra de abas da Central de Configurações: aparece no topo de cada tela de parâmetro.
@@ -16,6 +16,7 @@ const PASSO_DA_SETA_PX = 160;
 const ESPERA_DA_ROLAGEM_SUAVE_MS = 260;
 
 const CLASSE_DEGRADE = "pointer-events-none absolute inset-y-0 z-10 w-8";
+const CLASSE_NAVEGACAO = "mb-4 rounded-2xl border border-[var(--pp-border)] bg-white p-2";
 const CLASSE_SETA = "absolute top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--pp-border)] bg-white text-[var(--pp-text)] shadow-sm";
 
 /** Degradê de uma das bordas, avisando que há mais abas escondidas daquele lado. */
@@ -46,17 +47,18 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
     const trilha = trilhaDeAbasRef.current;
     if (!trilha) return;
     setPodeRolarParaEsquerda(trilha.scrollLeft > FOLGA_DAS_BORDAS_PX);
-    setPodeRolarParaDireita(trilha.scrollLeft + trilha.clientWidth < trilha.scrollWidth - FOLGA_DAS_BORDAS_PX);
+    const limiteDoFim = trilha.scrollWidth - FOLGA_DAS_BORDAS_PX;
+    setPodeRolarParaDireita(trilha.scrollLeft + trilha.clientWidth < limiteDoFim);
   }, []);
 
-  // No celular a barra rola de lado: mantém a aba aberta visível.
+  // Em telas estreitas a barra rola na horizontal; a aba aberta precisa continuar à vista.
   useEffect(() => {
     abaAtivaRef.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
     const temporizador = setTimeout(medirTrilha, ESPERA_DA_ROLAGEM_SUAVE_MS); // espera o scrollIntoView suave terminar
     return () => clearTimeout(temporizador);
   }, [ativa, medirTrilha]);
 
-  // Reavalia as setas quando a trilha rola, a janela muda de tamanho ou o número de abas muda.
+  // As setas são medidas de novo se a trilha rolar, a janela mudar de tamanho ou a quantidade de abas variar.
   useEffect(() => {
     medirTrilha();
     const trilha = trilhaDeAbasRef.current;
@@ -75,7 +77,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
   if (abas.length < 2 || !abaAtual) return null;
 
   return (
-    <nav aria-label="Configurações" className="mb-4 rounded-2xl border border-[var(--pp-border)] bg-white p-2" data-testid="abas-configuracoes">
+    <nav aria-label="Configurações" className={CLASSE_NAVEGACAO} data-testid="abas-configuracoes">
       <div className="relative">
         {podeRolarParaEsquerda && <DegradeDaBorda lado="esquerda" />}
         {podeRolarParaDireita && <DegradeDaBorda lado="direita" />}

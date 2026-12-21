@@ -13,7 +13,6 @@
 const ROTA_OPERACAO_MOBILE = "/operacional";
 
 export const rotaOperacaoMobile = (origin) => origin + ROTA_OPERACAO_MOBILE;
-
 export function abrirOperacaoMobile(loc = window.location) {
   const destino = rotaOperacaoMobile(loc.origin);
   loc.assign(destino);

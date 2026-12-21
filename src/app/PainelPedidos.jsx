@@ -343,8 +343,7 @@ function ColunaDoPainel({ coluna, titulo, sub, pedidos, agora, estimativaDoPedid
       {/* Cabeçalho da coluna */}
       <div
         className={`shrink-0 border-b ${visual.col}`}
-        style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.5vw,24px)" }}
-      >
+        style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.5vw,24px)" }}>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p

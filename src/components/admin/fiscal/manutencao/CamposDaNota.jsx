@@ -51,14 +51,15 @@ function celulaDoEstado(cel, { edicoes, erros, alteradas, onMudar }) {
   return <CelulaDeCampo cel={cel} valor={valorMostrado(cel, edicoes)} erro={erros[cel.caminho]} mudou={alteradas.has(cel.caminho)} onMudar={onMudar} />;
 }
 
+const CLASSE_MOLDURA_DA_TABELA = "overflow-x-auto rounded-lg border border-[var(--pp-border)] bg-white";
+
 // Itens e Pagamentos: uma linha por grupo, uma coluna por rótulo.
 function TabelaDaSecao({ secao, celulas, ...estado }) {
   const daSecao = celulas.filter((c) => c.secao === secao);
   const linhas = [...new Set(daSecao.map((c) => c.grupo))];
   const colunas = [...new Set(daSecao.map(tituloDaColuna))];
-
   return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--pp-border)] bg-white">
+    <div className={CLASSE_MOLDURA_DA_TABELA}>
       <table className="w-full text-left text-[12px]">
         <thead>
           <tr className="bg-[var(--pp-bg)]">
@@ -83,10 +84,11 @@ function TabelaDaSecao({ secao, celulas, ...estado }) {
 }
 
 // Empresa, Nota, Cliente, Totais...: lista de campos com rótulo.
-function ListaDaSecao({ secao, celulas, ...estado }) {
+function ListaDaSecao({ secao, celulas: todasAsCelulas, ...estado }) {
+  const daSecao = todasAsCelulas.filter((c) => c.secao === secao);
   return (
     <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-      {celulas.filter((c) => c.secao === secao).map((cel) => {
+      {daSecao.map((cel) => {
         const prefixo = GRUPOS_DISPENSAM_PREFIXO.includes(cel.grupo) ? "" : `${cel.grupo} · `;
         const mensagemDeErro = estado.erros[cel.caminho];
         return (
@@ -102,7 +104,7 @@ function ListaDaSecao({ secao, celulas, ...estado }) {
 }
 
 export function AbaDeCampos(props) {
-  const secoes = [...new Set(props.celulas.map((c) => c.secao))];
+  const secoes = Array.from(new Set(props.celulas.map((celula) => celula.secao)));
   return (
     <div className="mt-2 space-y-3" data-testid="manutencao-campos">
       {secoes.map((secao) => (

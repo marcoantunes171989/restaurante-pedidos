@@ -103,14 +103,18 @@ const CLASSE_RITMO_INATIVO = "border-[var(--pp-border)] bg-white hover:bg-[rgba(
 function EscolhaDoRitmo({ ritmoAtual, aoEscolher }) {
   return (
     <fieldset>
-      <legend className={rotulo}>Tempo de resposta</legend>
-      <div role="radiogroup" aria-label="Tempo de resposta" className="grid gap-2 sm:grid-cols-3">
+      <legend className={rotulo}>
+        Tempo de resposta
+      </legend>
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Tempo de resposta">
         {RITMOS_TELA.map((ritmo) => {
           const ativo = ritmoAtual === ritmo.id;
           return (
             <button key={ritmo.id} type="button" role="radio" aria-checked={ativo} onClick={() => aoEscolher(ritmo.id)} data-testid={`ritmo-${ritmo.id}`}
               className={`${CLASSE_OPCAO_RITMO} ${ativo ? CLASSE_RITMO_ATIVO : CLASSE_RITMO_INATIVO}`}>
-              <span className="flex items-center justify-between gap-2">
+              <span
+                className="flex items-center justify-between gap-2"
+              >
                 <span className="text-sm font-semibold text-[var(--pp-text)]">{ritmo.icone} {ritmo.rotulo}</span>
                 {ritmo.id === RITMO_PADRAO && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
               </span>
@@ -121,7 +125,8 @@ function EscolhaDoRitmo({ ritmoAtual, aoEscolher }) {
         })}
       </div>
       <p className={CLASSE_DICA}>
-        Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”. O tempo que a IA leva para pensar (4 a 10 s) não muda.
+        Inclui a espera para juntar mensagens seguidas do cliente e o “digitando…”.
+        O tempo que a IA leva para pensar (4 a 10 s) não muda.
       </p>
     </fieldset>
   );
@@ -153,7 +158,10 @@ function FaixaDeResumos({ cfg, conectado, asaasAtivo, irParaAba }) {
   else if (cfg.pix_chave) textoPix = "Copia e cola (chave)";
   const pixOk = Boolean(asaasAtivo || cfg.pix_chave);
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" aria-label="Resumo do WhatsApp">
+    <div
+      aria-label="Resumo do WhatsApp"
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4"
+    >
       <CartaoResumo rotulo="Conexão" valor={textoConexao} tom={conectado ? "ok" : "alerta"} onClick={() => irParaAba("conexao")} />
       <CartaoResumo rotulo="Atendimento" valor={textoAtendimento} tom={cfg.robo_ativo ? "ok" : "neutro"} onClick={() => irParaAba("robo")} />
       <CartaoResumo rotulo="Avisos de status" valor={cfg.avisos_ativos ? "Ligados" : "Desligados"} tom={cfg.avisos_ativos ? "ok" : "neutro"} onClick={() => irParaAba("mensagens")} />
@@ -362,7 +370,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
       {cfg && <FaixaDeResumos cfg={cfg} conectado={conectado} asaasAtivo={asaasAtivo} irParaAba={setAba} />}
 
       <div className={CLASSE_GRADE_DA_TELA}>
-        {/* Seções: faixa que rola no celular/tablet; lista lateral fixa no computador */}
+        {/* Seções: no celular/tablet viram uma faixa rolável; no computador, uma lista fixa ao lado */}
         <NavegacaoDasAbas abaAtual={aba} abaAtivaRef={abaAtivaRef} aoEscolher={(id) => { setAba(id); setAviso(null); }} />
 
       <div className={CLASSE_CONTEUDO}>

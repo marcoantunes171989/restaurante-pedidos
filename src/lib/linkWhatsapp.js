@@ -9,7 +9,7 @@
 // /c/<prefixo>/<código>, com barra final opcional.
 const ROTA_LINK_CURTO = /^\/c\/([A-Za-z0-9_-]{1,20})\/([A-Za-z0-9]{6,16})\/?$/;
 
-// Devolve { prefixo, codigo }, ou null se a URL não for um link curto do WhatsApp.
+// Se a URL for um link curto do WhatsApp devolve { prefixo, codigo }; senão, null.
 export function linkWhatsappDaUrl(pathname) {
   const partes = ROTA_LINK_CURTO.exec(String(pathname || ""));
   if (partes === null) return null;
@@ -34,12 +34,11 @@ async function avisarAbertura(link, { url, chave, fetchFn, limiteMs }) {
   const controle = typeof AbortController === "undefined" ? null : new AbortController();
   const cronometro = controle ? setTimeout(() => controle.abort(), limiteMs) : null;
   const endereco = `${String(url).replace(/\/+$/, "")}/functions/v1/whatsapp-evolution`;
-  await fetchFn(endereco, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: chave, Authorization: `Bearer ${chave}` },
-    body: JSON.stringify({ acao: "link_aberto", codigo: link.codigo }),
-    ...(controle ? { signal: controle.signal } : {}),
-  }).catch(() => null);
+  const cabecalhos = { "Content-Type": "application/json", apikey: chave, Authorization: `Bearer ${chave}` };
+  const corpo = JSON.stringify({ acao: "link_aberto", codigo: link.codigo });
+  const sinalDeCancelamento = controle ? { signal: controle.signal } : {};
+  const requisicao = { method: "POST", headers: cabecalhos, body: corpo, ...sinalDeCancelamento };
+  await fetchFn(endereco, requisicao).catch(() => null);
   if (cronometro) clearTimeout(cronometro);
 }
 
@@ -50,7 +49,8 @@ export async function abrirLinkWhatsapp(link, opcoes = {}) {
     Object.entries(padroesDoNavegador()).map(([nome, padrao]) => [nome, opcoes[nome] === undefined ? padrao : opcoes[nome]]),
   );
   try {
-    await avisarAbertura(link, config);
+    const avisoEnviado = avisarAbertura(link, config);
+    await avisoEnviado;
   } finally {
     // Aconteça o que acontecer com o aviso, o cliente segue para o cardápio.
     config.ir(destinoDoLink(link));

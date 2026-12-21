@@ -164,12 +164,12 @@ export const FISCAL = acrescentar(
   },
 );
 
-const PONTOS_DO_ATENDENTE_IA = [
-  "Pedido montado a partir do cardápio da loja",
-  "Preço, horário e opções conferidos pelo sistema",
-  "Avisos do andamento do pedido para o cliente",
+const PONTOS_DO_ATENDENTE_IA = /** @type {string[]} */ ([
+  `Pedido montado a partir do cardápio da loja`,
+  `Preço, horário e opções conferidos pelo sistema`,
+  `Avisos do andamento do pedido para o cliente`,
   "Funciona com o número de WhatsApp da própria loja",
-];
+]);
 
 const ITENS_EM_BREVE = [
   moldeCartao("bike", "Integração com iFood", "Os pedidos do iFood integrados à operação do Pedido Prime."),

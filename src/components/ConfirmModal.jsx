@@ -38,9 +38,9 @@ export default function ConfirmModal({
   focoInicial = false, escFecha = false, tema = "escuro",
 }) {
   const cancelarRef = useRef(null);
-
-  useEffect(() => {
-    if (focoInicial) cancelarRef.current?.focus();
+  useEffect(function focarNoCancelar() {
+    if (!focoInicial) return;
+    cancelarRef.current?.focus();
   }, [focoInicial]);
 
   useEffect(() => {
@@ -52,7 +52,14 @@ export default function ConfirmModal({
 
   const estilo = TEMAS[tema === "claro" ? "claro" : "escuro"];
   const classeConfirmar = perigo ? estilo.confirmarPerigo : estilo.confirmarNormal;
-
+  const textoDoAviso = (
+    <div className="text-center">
+      <span className="text-4xl">{perigo ? "⚠️" : "❓"}</span>
+      <h2 className={`mt-3 text-lg font-semibold ${estilo.titulo}`}>{titulo}</h2>
+      <p className={`mt-2 text-sm ${estilo.mensagem}`}>{mensagem}</p>
+      {erro && <p role="alert" className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${estilo.erro}`}>{erro}</p>}
+    </div>
+  );
   return (
     <div className="fixed inset-0 z-[110] !mt-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={processando ? undefined : onCancelar}>
       <div
@@ -60,14 +67,8 @@ export default function ConfirmModal({
         aria-modal="true"
         aria-label={titulo}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-[2rem] p-6 shadow-2xl ${estilo.caixa}`}
-      >
-        <div className="text-center">
-          <span className="text-4xl">{perigo ? "⚠️" : "❓"}</span>
-          <h2 className={`mt-3 text-lg font-semibold ${estilo.titulo}`}>{titulo}</h2>
-          <p className={`mt-2 text-sm ${estilo.mensagem}`}>{mensagem}</p>
-          {erro && <p role="alert" className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${estilo.erro}`}>{erro}</p>}
-        </div>
+        className={`w-full max-w-sm rounded-[2rem] p-6 shadow-2xl ${estilo.caixa}`}>
+        {textoDoAviso}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button
             ref={cancelarRef}

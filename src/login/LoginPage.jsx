@@ -135,15 +135,15 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
     setLoginForm((anterior) => ({ ...anterior, usuario: lido.usuario, password: "" }));
     // Na etapa 1 o usuário fica guardado e aparece preenchido na etapa 2.
     const idDoCampo = etapa === 2 ? "login-senha" : "login-empresa-documento";
-    setTimeout(() => {
+    const focarCampo = () => {
       try {
         document.getElementById(idDoCampo)?.focus();
       } catch {
         /* campo ausente: sem foco */
       }
-    }, ATRASO_FOCO_APOS_QR_MS);
+    };
+    setTimeout(focarCampo, ATRASO_FOCO_APOS_QR_MS);
   }
-
   return (
     <TemaClaro>
       <div
@@ -152,7 +152,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
       >
         <PainelDaMarca eyebrowCelular={eyebrowCelular} tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
 
-        {/* Formulário sobre branco, centralizado; só esta coluna rola (a página fica travada). */}
+        {/* Formulário centralizado sobre fundo branco; apenas esta coluna rola, a página fica fixa. */}
         <main
           className="pp-login-main relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain bg-white"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}
@@ -170,10 +170,10 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
               <div key={etapa} className="pp-anim-up flex flex-1 flex-col">
                 {etapa === 2 ? (
                   <EtapaUsuarioESenha
-                    loginForm={loginForm}
-                    setLoginForm={setLoginForm}
-                    login={login}
                     message={message}
+                    login={login}
+                    setLoginForm={setLoginForm}
+                    loginForm={loginForm}
                     dbReady={dbReady}
                     onQrClick={abrirLeitorQr}
                     empresa={empresa}

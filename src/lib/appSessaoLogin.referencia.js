@@ -68,8 +68,8 @@ export function montarReferencia() {
   }
   const forcarUrlLogin = () => {
     try {
-      const decisao = decidirHistoricoLogout(window.location.pathname);
-      aplicarEscritaHistorico(window.history, decisao);
+      const escritaDoHistorico = decidirHistoricoLogout(window.location.pathname);
+      aplicarEscritaHistorico(window.history, escritaDoHistorico);
     } catch { /* ignora */ }
   };
   /** Trecho do efeito de licença do App antigo, reescrito como função. */

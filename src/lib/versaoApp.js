@@ -81,7 +81,6 @@ async function limparServiceWorkerECaches() {
   const nomes = await caches.keys();
   await Promise.all(nomes.map((nome) => caches.delete(nome)));
 }
-
 export async function forcarAtualizacaoApp() {
   marcarAtualizacao();
   // O recarregamento ainda funciona sem cache nem SW: falhas aqui são ignoradas.

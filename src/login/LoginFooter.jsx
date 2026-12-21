@@ -10,7 +10,7 @@ const CLASSE_VOLTAR =
 //  ao site público. Sem Termos/Privacidade enquanto as páginas não existem;
 //  o suporte fica no topo da tela ("Precisa de ajuda?").
 // ────────────────────────────────────────────────────────────
-function LoginFooter({ onVoltar }) {
+function LoginFooter({ onVoltar: aoVoltar }) {
   return (
     <div className="flex flex-col items-center gap-2.5 text-center">
       <p className={CLASSE_SELO}>
@@ -18,7 +18,7 @@ function LoginFooter({ onVoltar }) {
         <span className="hidden sm:inline">{TEXTOS.seguranca}</span>
         <span className="sm:hidden">{TEXTOS.segurancaCurta}</span>
       </p>
-      <button type="button" onClick={onVoltar} className={CLASSE_VOLTAR}>
+      <button type="button" onClick={aoVoltar} className={CLASSE_VOLTAR}>
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar ao site
       </button>
     </div>

@@ -46,21 +46,24 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
   const [ehDesktop, setEhDesktop] = useState(telaDeDesktop);
   const [posicaoPopover, definirPosicaoPopover] = useState(null);
 
-  // Acompanha o breakpoint desktop/celular.
+  // Mantém `ehDesktop` em dia com o breakpoint desktop/celular.
   useEffect(() => {
     const consulta = window.matchMedia(CONSULTA_DESKTOP);
     const sincronizar = () => setEhDesktop(consulta.matches);
     sincronizar();
     consulta.addEventListener("change", sincronizar);
-    return () => consulta.removeEventListener("change", sincronizar);
+    return () => {
+      consulta.removeEventListener("change", sincronizar);
+    };
   }, []);
 
   const recalcularPosicao = useCallback(() => {
     if (!anchorRef.current) { return; }
-    definirPosicaoPopover(posicionarPopover(anchorRef.current.getBoundingClientRect(), { gap, margin, width }));
+    const caixaDoGatilho = anchorRef.current.getBoundingClientRect();
+    definirPosicaoPopover(posicionarPopover(caixaDoGatilho, { gap, margin, width }));
   }, [anchorRef, gap, margin, width]);
 
-  // Enquanto aberto no desktop, recalcula a cada evento que possa mover o gatilho.
+  // Com o popover aberto no desktop, recalcula a posição a cada evento que possa mover o gatilho.
   useEffect(() => {
     // O queueMicrotask evita que este setPos(null) seja tratado como "síncrono
     // dentro do efeito" (mesmo idioma de NotificationSettings.jsx, em
@@ -81,7 +84,8 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
     };
     const eventos = ["resize", "orientationchange"];
     eventos.forEach((nome) => window.addEventListener(nome, recalcular));
-    window.addEventListener("scroll", recalcular, { passive: true, capture: true });
+    const opcoesDoScroll = { passive: true, capture: true };
+    window.addEventListener("scroll", recalcular, opcoesDoScroll);
     return () => {
       eventos.forEach((nome) => window.removeEventListener(nome, recalcular));
       window.removeEventListener("scroll", recalcular, { capture: true });

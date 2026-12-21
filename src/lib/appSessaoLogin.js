@@ -112,9 +112,8 @@ export function limparRedirectPosLogin() {
 }
 
 export function limparMarcadoresSessaoLocal() {
-  semFalhar(() => {
-    for (const chave of [CHAVE_SESSAO_ATIVA, CHAVE_SESSAO_EMAIL, CHAVE_RESTORE_ONCE]) sessionStorage.removeItem(chave);
-  });
+  const chavesDaSessao = [CHAVE_SESSAO_ATIVA, CHAVE_SESSAO_EMAIL, CHAVE_RESTORE_ONCE];
+  semFalhar(() => chavesDaSessao.forEach((chave) => sessionStorage.removeItem(chave)));
   limparRedirectPosLogin();
   limparLojaContextoPersistido();
 }

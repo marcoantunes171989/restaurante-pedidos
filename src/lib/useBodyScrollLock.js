@@ -8,9 +8,9 @@ import { useEffect } from "react";
 // (ver FloatingPanel.jsx).
 const PROPRIEDADES_TRAVADAS = ["position", "top", "left", "right", "width"];
 
-export function useBodyScrollLock(ativo) {
+export function useBodyScrollLock(travar) {
   useEffect(() => {
-    if (!ativo) return undefined;
+    if (!travar) return undefined;
     const rolagemAtual = window.scrollY;
     const { style: estiloDoBody } = document.body;
 
@@ -19,9 +19,10 @@ export function useBodyScrollLock(ativo) {
 
     Object.assign(estiloDoBody, { position: "fixed", top: `-${rolagemAtual}px`, left: "0", right: "0", width: "100%" });
 
-    return () => {
+    const destravar = () => {
       for (const [nome, valor] of originais) estiloDoBody[nome] = valor;
       window.scrollTo(0, rolagemAtual);
     };
-  }, [ativo]);
+    return destravar;
+  }, [travar]);
 }

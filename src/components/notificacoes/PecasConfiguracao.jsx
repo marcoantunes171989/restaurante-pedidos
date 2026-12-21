@@ -10,20 +10,31 @@ import {
 export function Interruptor({ ligado, onToggle, disabled, label }) {
   const classe = ligado ? "pp-notif-toggle is-on" : "pp-notif-toggle ";
   return (
-    <button type="button" role="switch" aria-checked={ligado} aria-label={label} onClick={onToggle} disabled={disabled} className={classe}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ligado}
+      aria-label={label}
+      onClick={onToggle}
+      disabled={disabled}
+      className={classe}
+    >
       <span className="pp-notif-knob" />
     </button>
   );
 }
 
-function LinhaDeOpcao({ titulo, desc, children }) {
+const CLASSE_LINHA_DE_OPCAO = "flex items-center justify-between gap-3 py-3";
+
+function LinhaDeOpcao({ titulo, desc, children: controle }) {
+  const descricao = desc && <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">{desc}</p>;
   return (
-    <div className="flex items-center justify-between gap-3 py-3">
+    <div className={CLASSE_LINHA_DE_OPCAO}>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
-        {desc && <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">{desc}</p>}
+        {descricao}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="shrink-0">{controle}</div>
     </div>
   );
 }
@@ -180,10 +191,7 @@ function ConfirmacaoDeRemocao({ processando, removendo, aoCancelar, aoRemover })
         onClick={aoCancelar}
         type="button"
         disabled={processando}
-        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-40"
-      >
-        Cancelar
-      </button>
+        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-40">Cancelar</button>
       <button
         onClick={aoRemover}
         type="button"
@@ -221,10 +229,7 @@ export function BotoesDeAcao({ confirmandoRemocao, processando, inscrito, acaoEm
         onClick={aoPedirRemocao}
         type="button"
         disabled={travado}
-        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#C81E4A]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40"
-      >
-        Remover este dispositivo
-      </button>
+        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#C81E4A]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40">Remover este dispositivo</button>
     </div>
   );
 }

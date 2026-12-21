@@ -210,10 +210,12 @@ function LandingAnalyticsAdmin() {
     return () => window.clearTimeout(espera);
   }, [load]);
 
-  // Atualização automática da lista a cada 10 segundos.
+  // A lista se atualiza sozinha a cada 10 segundos.
   useEffect(() => {
     const relogio = window.setInterval(() => load({ silent: true }), INTERVALO_ATUALIZACAO_MS);
-    return () => window.clearInterval(relogio);
+    return () => {
+      window.clearInterval(relogio);
+    };
   }, [load]);
 
   const recarregarEmSilencio = () => load({ silent: true });

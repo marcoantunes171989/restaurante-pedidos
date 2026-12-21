@@ -1,8 +1,5 @@
-import { useEffect, useRef } from "react";
-import {
-  encerrarPageStay,
-  iniciarPageStay,
-} from "../lib/accessControl/api.js";
+import { useRef, useEffect } from "react";
+import { iniciarPageStay, encerrarPageStay } from "../lib/accessControl/api.js";
 
 /** Tempo de espera antes de tentar de novo, quando a sessão ainda está abrindo. */
 const ESPERA_SESSAO_MS = 900;
@@ -11,7 +8,7 @@ const ESPERA_SESSAO_MS = 900;
 // Ao mudar de tela, fecha o registro anterior e abre outro.
 //
 // @param {object|null} currentUser
-// @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
+// @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela  dados da tela atual
 export function useAccessPageTracking(currentUser, tela = {}) {
   const permanencia = useRef({ id: null, chave: "" });
   const dadosDaTela = tela || {};
@@ -31,10 +28,10 @@ export function useAccessPageTracking(currentUser, tela = {}) {
 
     // Fecha a permanência aberta sem esperar a resposta (aba oculta ou saída da tela).
     function fecharEmSegundoPlano() {
-      const { id } = estado;
-      if (!id) return;
-      estado.id = null;
-      encerrarPageStay(id).catch(() => {});
+      const idAberto = estado.id;
+      if (!idAberto) return;
+      estado.id = null; // marca como fechado antes de avisar o servidor
+      encerrarPageStay(idAberto).catch(() => {});
     }
 
     async function abrirPermanencia() {

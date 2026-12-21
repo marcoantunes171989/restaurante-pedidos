@@ -13,7 +13,7 @@ const codificar = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))
 
 const decodificar = (texto) => JSON.parse(decodeURIComponent(escape(atob(texto))));
 
-export function gerarLoginQRTexto(user) {
+function gerarLoginQRTexto(user) {
   try {
     const usuario = String(user?.usuario || "").trim();
     if (usuario === "") return "";
@@ -25,7 +25,7 @@ export function gerarLoginQRTexto(user) {
 
 // Devolve { usuario, lojaId } ou null. QR antigo (PPLOGIN1, e-mail+senha) vira só o
 // usuário (trecho antes do "@"); a senha dele é ignorada.
-export function lerLoginQRTexto(texto) {
+function lerLoginQRTexto(texto) {
   const conteudo = String(texto || "").trim();
   const conteudoDe = (prefixo) => decodificar(conteudo.slice(prefixo.length));
   try {
@@ -45,3 +45,5 @@ export function lerLoginQRTexto(texto) {
     return null;
   }
 }
+
+export { gerarLoginQRTexto, lerLoginQRTexto };

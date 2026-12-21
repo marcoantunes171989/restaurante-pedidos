@@ -6,10 +6,8 @@ import { useEffect, useState } from "react";
 // (src/components/orders/OrdersHeader.jsx): só acendem com o aparelho de fato
 // online e viram "offline" se a rede cair em campo (Wi-Fi da loja, 4G etc.).
 const aparelhoOnline = () => typeof navigator === "undefined" || navigator.onLine;
-
 export function useOnline() {
   const [online, setOnline] = useState(aparelhoOnline);
-
   useEffect(() => {
     const ligar = () => setOnline(true);
     const desligar = () => setOnline(false);
@@ -20,6 +18,5 @@ export function useOnline() {
       window.removeEventListener("offline", desligar);
     };
   }, []);
-
   return online;
 }

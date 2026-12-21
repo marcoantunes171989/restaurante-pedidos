@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { rotuloMesa, rotuloComandaOuContato } from "../../lib/numeroPedido";
-import { MoreVertical, FileText, MessageSquare, Copy, Check, Printer, History, Ban, Loader2, MapPin, Clock, User, ClipboardList } from "lucide-react";
+import { ClipboardList, User, Clock, MapPin, Loader2, Ban, History, Printer, Check, Copy, MessageSquare, FileText, MoreVertical } from "lucide-react";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsDialog from "./OrderDetailsDialog";
 import { useAnchoredPosition } from "../../lib/useAnchoredPosition";
@@ -129,9 +129,10 @@ export default function OrderActionsMenu({
   const painelId = `menu-pedido-${o.id}`;
   const numero = numeroPedido?.[o.id] ?? "—";
 
+  const classeDoCabecalho = "border-b border-[var(--pp-border)] p-4";
   const conteudoMenu = (
     <>
-      <div className="border-b border-[var(--pp-border)] p-4">
+      <div className={classeDoCabecalho}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
           {variante && <OrderStatusBadge variante={variante} />}

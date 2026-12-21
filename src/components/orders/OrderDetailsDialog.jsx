@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { rotuloMesa, rotuloComandaOuContato } from "../../lib/numeroPedido";
-import { X, MapPin, User, Clock, CreditCard, Ban, Loader2 } from "lucide-react";
+import { Loader2, Ban, CreditCard, Clock, User, MapPin, X } from "lucide-react";
 import OrderStatusBadge from "./OrderStatusBadge";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { useBodyScrollLock } from "../../lib/useBodyScrollLock";
@@ -140,10 +140,9 @@ export default function OrderDetailsDialog({
     try { await onCancelar(o.id, "Cancelado pela operação"); onFechar(); }
     catch { setErro("Não foi possível cancelar agora. Tente novamente."); setCancelando(false); }
   }
-
-  const org = origemDe(o);
-  const [tableBase, tableSub] = String(o.table || "").split(" · ");
   const numero = numeroPedido?.[o.id] ?? "—";
+  const [tableBase, tableSub] = String(o.table || "").split(" · ");
+  const org = origemDe(o);
 
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4" style={{ background: "rgba(33, 24, 20, 0.32)", backdropFilter: "blur(2px)" }} onClick={onFechar}>

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History,
 } from "lucide-react";
-import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
 import ManutencaoFiscal from "./ManutencaoFiscal";
+import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
 import XmlDaNota from "./XmlDaNota.jsx";
 import ChaveAcessoNota from "./ChaveAcessoNota";
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";

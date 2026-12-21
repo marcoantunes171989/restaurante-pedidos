@@ -3,9 +3,9 @@ import { Check, ChevronDown, CreditCard, User, Wine } from "lucide-react";
 import { rotuloComandaOuContato, rotuloMesa } from "../../lib/numeroPedido";
 import OrderActionButton from "./OrderActionButton.jsx";
 import OrderActionsMenu from "./OrderActionsMenu";
-import { STATUS_ACCENT } from "./orderStatusColors";
-import OrderStatusBadge from "./OrderStatusBadge";
 import OrderOriginBadge from "./OrderOriginBadge";
+import OrderStatusBadge from "./OrderStatusBadge";
+import { STATUS_ACCENT } from "./orderStatusColors";
 
 const CLASSE_FOCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]";
 const CLASSE_FAIXA_VERDE = "btn-verde flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center text-sm font-semibold text-white";
@@ -192,7 +192,7 @@ function SetoresDoPedido({ o, setores, itensDoSetor, metaSetor, setorPronto, onM
 // { l, fn, disabled } de acaoPrincipal/acaoPara; `mensagemRodape` troca o
 // botão por um texto, sem ação. `onMarcarPronto` só vem da Cozinha e do Bar:
 // sem ele, os setores ficam só para leitura.
-export default function OrderCard({
+function OrderCard({
   o, variante, acao, mensagemRodape,
   setoresNoPedido = [], setoresAguardando = [],
   haTxt, numeroPedido, origemDe, itensDoSetor, metaSetor,
@@ -249,3 +249,5 @@ export default function OrderCard({
     </article>
   );
 }
+
+export default OrderCard;

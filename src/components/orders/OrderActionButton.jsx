@@ -9,8 +9,8 @@ const MEDIDAS = {
 
 /**
  * Botão da ação principal do pedido, no card e na lista. `a` é o objeto
- * { l, fn, disabled } de acaoPrincipal. Fica travado enquanto a ação não
- * termina, para um toque duplo não repetir.
+ * { l, fn, disabled } de acaoPrincipal. Fica travado até a ação terminar,
+ * para que um toque duplo não a repita.
  */
 export default function OrderActionButton({ a, variante, compact = false }) {
   const [executando, setExecutando] = useState(false);

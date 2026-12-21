@@ -15,7 +15,7 @@
 // ------------------------------------------------------
 import { escopoDaMigration, parseRollbackSql } from "./release-prod-migrate.js";
 
-/** A partir desta migration todas precisam de rollback (as anteriores já estão em PROD). */
+/** Migrations de número igual ou maior exigem rollback; as anteriores já foram para PROD. */
 export const PRIMEIRA_MIGRATION_COM_ROLLBACK_OBRIGATORIO = 245;
 
 const MOTIVO_SEM_BLOCO =
@@ -23,7 +23,7 @@ const MOTIVO_SEM_BLOCO =
 const MOTIVO_SEM_PONTO_E_VIRGULA =
   'o rollback precisa terminar com ";" (o executor de PROD roda exatamente esse texto)';
 
-/** Número no início do nome do arquivo ("245_x.sql" vira 245); null se não houver. */
+/** Lê o número que abre o nome do arquivo ("245_x.sql" dá 245); sem número, devolve null. */
 export function numeroDaMigration(arquivo) {
   const nomeDoArquivo = String(arquivo || "").split(/[\\/]/).pop();
   const encontrado = /^(\d+)_/.exec(nomeDoArquivo);
@@ -38,11 +38,10 @@ const linhaDeProsa = (linhas) => linhas.find((linha) => /[.:]$/.test(linha));
 const motivoComProsa = (linha) =>
   `o rollback contém texto que não é SQL ("${linha.slice(0, 80)}") — deixe uma linha em branco (ou a borda ═══) logo após o bloco "-- Rollback:"`;
 
-// Devolve { ok: true, escopo, ... } ou { ok: false, motivo } — o motivo vem em português, pronto para exibir.
+// Resultado: { ok: true, escopo, ... } ou { ok: false, motivo }, com o motivo já em português para exibir.
 export function verificarRollbackMigration(sqlTexto, arquivo) {
   const somenteHml = escopoDaMigration(sqlTexto, arquivo) === "hml";
   if (somenteHml) return { ok: true, escopo: "hml" };
-
   const rollback = parseRollbackSql(sqlTexto);
   if (!rollback) return recusar(MOTIVO_SEM_BLOCO);
 
@@ -52,6 +51,5 @@ export function verificarRollbackMigration(sqlTexto, arquivo) {
 
   const ultimaLinha = linhas.at(-1) || "";
   if (!/;\s*$/.test(ultimaLinha)) return recusar(MOTIVO_SEM_PONTO_E_VIRGULA);
-
   return { ok: true, escopo: "prod", rollback };
 }

@@ -43,8 +43,8 @@ function lerQRDoQuadro(video, canvas, desenho, decodificar) {
 
 // Estado e efeitos do leitor: câmera, leitura de quadros e digitação manual.
 function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, videoRef, canvasRef }) {
-  const quadroRef = useRef(null);
   const streamRef = useRef(null);
+  const quadroRef = useRef(null);
   const [status, setStatus] = useState(() => "iniciando");
   const [mensagem, setMensagem] = useState(TEXTOS.iniciando);
   const [codigo, setCodigo] = useState(() => "");
@@ -150,7 +150,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
     quadroRef.current = requestAnimationFrame(lerQuadro);
   }
 
-  // Abre a câmera (de novo a cada "Tentar novamente").
+  // Liga a câmera; roda outra vez a cada "Tentar novamente".
   useEffect(() => {
     let interrompido = false;
 
@@ -202,9 +202,10 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 }
 
 export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", lojaNome = "", modo = "comanda" }) {
-  const ehLogin = modo === "login";
-  const canvasRef = useRef(null);
   const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const ehLogin = modo === "login";
+  const estiloDoVisor = { height: ALTURA_DO_VISOR_PX };
   const leitor = useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, videoRef, canvasRef });
   const { status, mensagem } = leitor;
   const lendo = status === "lendo";
@@ -215,9 +216,8 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         <Cabecalho ehLogin={ehLogin} aoFechar={leitor.fechar} />
 
         {/* O vídeo fica sempre no DOM para o ref funcionar. */}
-        <div className="relative bg-black overflow-hidden" style={{ height: ALTURA_DO_VISOR_PX }}>
-          <video
-            ref={videoRef}
+        <div className="relative bg-black overflow-hidden" style={estiloDoVisor}>
+          <video ref={videoRef}
             autoPlay={true}
             muted={true}
             playsInline={true}

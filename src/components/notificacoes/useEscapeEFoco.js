@@ -18,11 +18,11 @@ export function useEscapeEFoco({ ativo, aoFechar, gatilhoRef, painelRef, seletor
     if (adiarFoco) relogio = setTimeout(focarPainel, 0);
     else focarPainel();
 
-    const gatilho = gatilhoRef.current;
+    const elementoDeOrigem = gatilhoRef.current;
     return () => {
       document.removeEventListener("keydown", fecharComEscape);
       if (relogio !== null) clearTimeout(relogio);
-      gatilho?.focus();
+      elementoDeOrigem?.focus();
     };
     // aoFechar é recriado a cada render; só abrir/fechar reinicia o efeito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
