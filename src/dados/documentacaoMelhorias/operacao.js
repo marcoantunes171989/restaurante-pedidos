@@ -2,6 +2,22 @@
 
 export const MELHORIAS_OPERACAO = [
   {
+    id: "despachar-varios-pedidos",
+    titulo: "Despachar cada pedido de entrega quando o cliente tem dois na conta",
+    data: "2026-12-08",
+    status: "publicado",
+    liberadoEm: "2026-12-12 22:29",
+    versao: "967f0d43",
+    pedido: "Quando o mesmo cliente faz dois pedidos de entrega, eles caem na mesma conta do PDV e o botão Despachar sumia, impedindo de mandar os pedidos.",
+    implementado: [
+      "Com mais de um pedido pronto na conta, o botão passa a ser \"Despachar (N)\". Ele abre a escolha do pedido (número, itens e status) e depois a escolha do entregador.",
+      "Cada pedido sai com o seu entregador e o seu código de confirmação. A conta mostra \"Saiu para entrega (#N): entregador · código\" para cada um.",
+      "Só mudou a tela: o despacho continua sendo feito um pedido por vez, como antes, e nada novo é gravado no banco.",
+    ],
+    prints: [],
+    fonte: "docs/dev/entregadores-e-canais.md",
+  },
+  {
     id: "cozinha-kds",
     titulo: "Tela da Cozinha redesenhada (KDS)",
     data: "2026-12-01",
