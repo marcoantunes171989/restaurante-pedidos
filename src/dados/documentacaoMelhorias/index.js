@@ -4,6 +4,7 @@ import { MELHORIAS_CADASTROS } from "./cadastros.js";
 import { MELHORIAS_CONFIGURACOES } from "./configuracoes.js";
 import { MELHORIAS_CRM_WHATSAPP } from "./crm-whatsapp.js";
 import { MELHORIAS_GERENCIAL } from "./gerencial.js";
+import { MELHORIAS_OPERACAO } from "./operacao.js";
 import { MELHORIAS_FISCAL } from "./fiscal.js";
 
 export { MODULOS_DOCUMENTACAO, STATUS_MELHORIA };
@@ -17,6 +18,7 @@ export const MELHORIAS_POR_MODULO = Object.freeze({
   "crm-whatsapp": MELHORIAS_CRM_WHATSAPP,
   fiscal: MELHORIAS_FISCAL,
   gerencial: MELHORIAS_GERENCIAL,
+  operacao: MELHORIAS_OPERACAO,
 });
 
 /** Melhorias de um módulo, da mais recente para a mais antiga (empate: ordem do arquivo). */
