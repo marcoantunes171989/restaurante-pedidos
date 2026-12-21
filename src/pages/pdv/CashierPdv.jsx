@@ -2151,7 +2151,7 @@ function CashierPdv({
 
       <PdvRodapeAtalhos
         onAtalho={onCliqueAtalhoFixo}
-        desabilitadas={{ F5: !haContaAberta, F6: !haContaAberta, F7: !haContaAberta, F8: !haContaAberta || restanteDaConta <= 0.001, F9: !haContaAberta, F10: !haContaAberta, F12: !fecharCaixa && !onAbrirFecharCaixa }}
+        desabilitadas={{ F5: !haContaAberta, F6: !haContaAberta, F7: !haContaAberta, F8: !haContaAberta || restanteDaConta <= 0.001, F9: !haContaAberta, F10: !haContaAberta, F12: semControleDeCaixa(politicaCaixa) || (!fecharCaixa && !onAbrirFecharCaixa) }}
       />
       {/* Não há rodapé de conexão: o aviso só aparece quando a conexão cai. */}
       {!conexaoOk && (
