@@ -4,10 +4,10 @@ import { ehIdRelatorioValido, ehSlugRelatorioValido, idRelatorioPorPath, idRelat
   relatorioVisivelNaLoja, slugsRelatoriosPermitidos } from './relatoriosNav.js'
 
 describe('MICROGATE 02 — relatoriosNav: contrato puro de navegação', () => {
-  it('1. existem exatamente 9 ids internos', () => {
-    expect(RELATORIOS_IDS).toEqual(['geral', 'vendas', 'canais', 'quilo', 'cupom', 'estoque', 'clientes', 'permanencia', 'satisfacao'])
-    expect(RELATORIOS_IDS).toHaveLength(9)
-    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(9)
+  it('1. existem exatamente 10 ids internos', () => {
+    expect(RELATORIOS_IDS).toEqual(['geral', 'vendas', 'canais', 'pdv', 'quilo', 'cupom', 'estoque', 'clientes', 'permanencia', 'satisfacao'])
+    expect(RELATORIOS_IDS).toHaveLength(10)
+    expect(Object.keys(RELATORIOS_NAV)).toHaveLength(10)
   })
 
   it('2. geral aponta para /admin/relatorios', () => {
@@ -82,12 +82,12 @@ describe('MICROGATE 02 — relatoriosNav: contrato puro de navegação', () => {
     expect(RELATORIOS_NAV.vendas.path).toBe('/admin/relatorios/vendas')
   })
 
-  it('allowlist de slugs contém exatamente os 8 slugs de subseção esperados', () => {
+  it('allowlist de slugs contém exatamente os 9 slugs de subseção esperados', () => {
     const slugsOrdenados = slugsRelatoriosPermitidos().sort()
     expect(slugsOrdenados).toEqual(
-      ['clientes', 'controle-por-canal', 'cupom-mesa-comanda', 'estoque', 'permanencia', 'satisfacao', 'vendas', 'vendas-por-quilo'].sort(),
+      ['clientes', 'controle-por-canal', 'cupom-mesa-comanda', 'estoque', 'permanencia', 'satisfacao', 'vendas', 'vendas-por-pdv', 'vendas-por-quilo'].sort(),
     )
-    expect(slugsRelatoriosPermitidos()).toHaveLength(8)
+    expect(slugsRelatoriosPermitidos()).toHaveLength(9)
   })
 
   it('todas as 8 entradas possuem id e path canônico; 7 possuem slug e 1 (geral) não', () => {

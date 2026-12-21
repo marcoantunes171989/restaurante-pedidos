@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Clock, Package, Receipt, Scale, ShoppingBag, Star, Store, Users } from "lucide-react";
+import { Clock, Monitor, Package, Receipt, Scale, ShoppingBag, Star, Store, Users } from "lucide-react";
 import { AvisoErro, Carregando, SituacaoDados } from "../components/graficos/Graficos.jsx";
 import { useDadosVendas } from "../components/graficos/contextoDados.js";
 import FallbackPainel from "../components/FallbackPainel.jsx";
@@ -27,6 +27,7 @@ import { RELATORIOS_SUBMENU_LABELS } from "./relatoriosMenu.js";
 const RelatorioVisaoGeral = React.lazy(() => import("../pages/admin/relatorios/RelatorioVisaoGeral.jsx"));
 const RelatorioControleCanais = React.lazy(() => import("../pages/admin/relatorios/RelatorioControleCanais.jsx"));
 const RelatorioVendas = React.lazy(() => import("../pages/admin/relatorios/RelatorioVendas.jsx"));
+const RelatorioVendasPorPdv = React.lazy(() => import("../pages/admin/relatorios/RelatorioVendasPorPdv.jsx"));
 const RelatorioVendasPorQuilo = React.lazy(() => import("../pages/admin/relatorios/RelatorioVendasPorQuilo.jsx"));
 const HistoricoVendas = React.lazy(() => import("../pages/admin/relatorios/HistoricoVendas.jsx"));
 const MovimentacoesEstoque = React.lazy(() => import("../pages/admin/relatorios/MovimentacoesEstoque.jsx"));
@@ -40,6 +41,7 @@ const DESCRICAO_RELATORIO = {
   geral: "Resultado do período: quanto, quando e por onde você vende.",
   vendas: "Produtos, categorias e combinações que mais faturam.",
   canais: "Quanto cada canal representa nos pedidos, com o período anterior.",
+  pdv: "Faturamento, ticket e formas de pagamento de cada PDV.",
   quilo: "Quilos, pratos e horário de pico do buffet.",
   cupom: "Cada venda paga: valores, tempos e itens.",
   estoque: "Situação, reposição e dinheiro parado em estoque.",
@@ -52,6 +54,7 @@ const DESCRICAO_RELATORIO = {
 const ATALHOS_DA_VISAO_GERAL = [
   { aba: "canais", icone: Store, titulo: "Canais", texto: "Entrega, WhatsApp, balcão, mesa…" },
   { aba: "vendas", icone: ShoppingBag, titulo: "Vendas", texto: "Produtos e curva ABC" },
+  { aba: "pdv", icone: Monitor, titulo: "Vendas por PDV", texto: "Faturamento de cada ponto de venda" },
   { aba: "quilo", icone: Scale, titulo: "Vendas por quilo", texto: "Quilos, pratos e pico do buffet", soComPeso: true },
   { aba: "cupom", icone: Receipt, titulo: "Cupom / Mesa / Comanda", texto: "Venda a venda" },
   { aba: "estoque", icone: Package, titulo: "Estoque", texto: "Reposição e cobertura" },
@@ -117,7 +120,7 @@ function CabecalhoDoRelatorio({ aba, periodo, aoMudarPeriodo, ini, aoMudarIni, f
   );
 }
 
-export function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], irParaMesas = () => {}, irParaProdutos = () => {}, currentUser = null, aba: abaProp = "geral", onAbaChange = () => {}, vendePorPeso = false }) {
+export function RelatoriosAdmin({ pdvs = [], orders, products, lojaInfo, pesquisas = [], irParaMesas = () => {}, irParaProdutos = () => {}, currentUser = null, aba: abaProp = "geral", onAbaChange = () => {}, vendePorPeso = false }) {
   const [periodo, setPeriodo] = useState("7");
   const [ini, setIni] = useState("");
   const [fim, setFim] = useState("");
@@ -184,6 +187,7 @@ export function RelatoriosAdmin({ orders, products, lojaInfo, pesquisas = [], ir
             </>
           )}
           {aba === "canais" && <RelatorioControleCanais orders={orders} filtrados={filtrados} periodo={periodo} ini={ini} fim={fim} lojaInfo={lojaInfo} rotuloPeriodo={rotuloPeriodo} />}
+          {aba === "pdv" && <RelatorioVendasPorPdv filtrados={filtrados} pdvs={pdvs} periodo={periodo} rotuloPeriodo={rotuloPeriodo} lojaInfo={lojaInfo} />}
           {aba === "quilo" && <RelatorioVendasPorQuilo {...comum} rotuloPeriodo={rotuloPeriodo} />}
           {aba === "cupom" && <RelatorioCupom pedidos={filtrados} products={products} lojaInfo={lojaInfo} periodo={periodo} ini={ini} fim={fim} currentUser={currentUser} />}
           {aba === "estoque" && (

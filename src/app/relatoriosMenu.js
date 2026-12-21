@@ -9,6 +9,7 @@ export const RELATORIOS_SUBMENU_LABELS = {
   cupom: "Cupom / Mesa / Comanda",
   estoque: "Estoque",
   geral: "Visão geral",
+  pdv: "Vendas por PDV",
   permanencia: "Permanência",
   quilo: "Vendas por quilo",
   satisfacao: "Satisfação",
