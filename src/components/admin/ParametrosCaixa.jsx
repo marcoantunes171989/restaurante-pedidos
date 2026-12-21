@@ -34,7 +34,7 @@ function Escolha({ rotulo, opcoes, valor, onEscolher }) {
       <div className="flex flex-wrap gap-2">
         {opcoes.map(([id, texto]) => (
           <button key={id} type="button" aria-pressed={valor === id} onClick={() => onEscolher(id)}
-            className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${valor === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>{texto}</button>
+            className={`min-h-11 min-w-[7rem] flex-1 rounded-xl border px-3 text-center text-sm font-semibold ${valor === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>{texto}</button>
         ))}
       </div>
     </div>
