@@ -28,7 +28,7 @@ import {
   lerWebhook, roboPausado, pausaAte, detectarIntencao, linkCardapio, linkAcompanhamento,
   textoStatusPedidos, textoAvisoStatus, historicoAtual, acrescentarHistorico,
   nomeInstancia, lojaDaInstancia, normalizarTelefone, telefoneDoPedido, totalItens,
-  previaMensagem, limparModelos, limparRespostasRapidas, novoCodigoLink,
+  novoCodigoLink, previaMensagem, limparModelos, limparRespostasRapidas,
   statusNormalizado, pedidoDaMensagem, textoPedidoConfirmado,
   pedidoAguardandoPagamento, textoLembretePagamento, rotuloPedido, categoriaMidia, ehMenuRobo,
 } from "./robo.js";
@@ -36,7 +36,7 @@ import {
   nomeDitoNaMensagem, nomeComoResposta, nomeDeTratamento, linkRecente, contemLinkCardapio, formatarWhatsapp,
   tempoDigitando, ritmoDe, boasVindasRobo, textoNomeRegistrado, textoNomeAlterado, textoCardapioRobo, textoAudioSemTranscricao,
   textoImagemRecebida, textoChamandoEquipe, textoNaoEntendiRobo, capitalizarNome, situacaoLink,
-  juntarMensagensTurno, mesmoAssunto,
+  mesmoAssunto, juntarMensagensTurno,
 } from "./humano.js";
 import { transcreverAudio } from "./transcricao.js";
 import {
@@ -678,8 +678,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       .eq("id", conversa.id);
     if (!erroAoGravarCodigo) conversa.link_codigo = novoCodigo;
   }
-  const link = linkCardapio(APP_ORIGEM, loja?.prefixo, conversa.link_codigo || "");
   const estadoLink = situacaoLink(conversa, agora);
+  const link = linkCardapio(APP_ORIGEM, loja?.prefixo, conversa.link_codigo || "");
   const usarIA = Boolean(cfg.ia_ativa && ANTHROPIC_API_KEY) && await integracaoLiberada(admin, lojaId, "ia_whatsapp");
   const telPedido = telefoneDoPedido(ev.telefone);
   const { data: cliente } = await admin.rpc("whatsapp_cliente_contexto", { p_loja_id: lojaId, p_telefone: ev.telefone || "" });
@@ -748,7 +748,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Resumo que o cardápio digital abre no WhatsApp do cliente ("*PEDIDO PED-123*"):
   // confirma o pedido com a situação atual em vez de mandar as boas-vindas de novo.
   // Só vale se o resumo chegou sozinho; com outras mensagens junto, a IA responde tudo e recebe o pedido no contexto.
-  const idDoResumo = anteriores.length === 0 ? pedidoDaMensagem(texto) : null;
+  const idDoResumo = anteriores.length > 0 ? null : pedidoDaMensagem(texto);
   if (idDoResumo) {
     const { data: ped } = await admin.from("tab_pedidos").select("id, status, cliente_telefone").eq("id", idDoResumo).eq("loja_id", lojaId).maybeSingle();
     // Já existe OUTRO pedido aguardando preparo: com IA, ela confirma e pergunta se junta.
@@ -830,8 +830,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Mensagens seguidas do cliente viram uma só para a IA.
   // Mensagens em sequência seguem numeradas, para a IA responder a cada uma.
   const mensagensTurno = [...anteriores, audio ? `[áudio] ${texto}` : texto];
-  const totalMensagens = mensagensTurno.length;
   const textoTurno = juntarMensagensTurno(mensagensTurno);
+  const totalMensagens = mensagensTurno.length;
   // O turno pode juntar "Sim" e "O que me sugere?": a confirmação vale em qualquer linha do turno.
   const clienteConfirmouNoTurno = () => textoTurno.split("\n").some((linha) => clienteConfirmou(linha));
   // Se o resumo do cardápio ("*PEDIDO PED-…*") veio no meio do turno, e não como
@@ -1415,7 +1415,7 @@ async function painel(req: Request, body: Record<string, any>) {
     modelos: c.modelos || {}, respostas_rapidas: Array.isArray(c.respostas_rapidas) ? c.respostas_rapidas : [],
     pix_tipo: c.pix_tipo || "", pix_chave: c.pix_chave || "", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
     pix_provedor: c.pix_provedor || "chave", asaas_ambiente: c.asaas_ambiente || "", asaas_chave_pix: c.asaas_chave_pix || "", asaas_ativo_em: c.asaas_ativo_em || null,
-    ritmo: c.ritmo || "natural",
+    ritmo: c.ritmo ? c.ritmo : "natural",
     captacao_ativa: c.captacao_ativa === true, captacao_apresentacao: c.captacao_apresentacao || "", captacao_disponivel: "captacao_ativa" in c,
     lembrete_inatividade_min: minutosLembrete(c), lembrete_disponivel: "lembrete_inatividade_min" in c,
   });
@@ -1496,7 +1496,7 @@ async function painel(req: Request, body: Record<string, any>) {
       const campos: Record<string, unknown> = {};
       for (const k of ["robo_ativo", "ia_ativa", "pedido_pelo_chat", "avisos_ativos"]) if (typeof c[k] === "boolean") campos[k] = c[k];
       if (typeof c.mensagem_boas_vindas === "string") campos.mensagem_boas_vindas = c.mensagem_boas_vindas.trim().slice(0, 500) || null;
-      if (["rapido", "natural", "calmo"].includes(c.ritmo)) campos.ritmo = c.ritmo;
+      if (["calmo", "natural", "rapido"].includes(c.ritmo)) campos.ritmo = c.ritmo;
       if (LEMBRETE_OPCOES_MIN.includes(Number(c.lembrete_inatividade_min)) && "lembrete_inatividade_min" in (await lerConfig(lojaId) || {})) campos.lembrete_inatividade_min = Number(c.lembrete_inatividade_min);
       if (c.modelos && typeof c.modelos === "object") campos.modelos = limparModelos(c.modelos);
       if (Array.isArray(c.respostas_rapidas)) campos.respostas_rapidas = limparRespostasRapidas(c.respostas_rapidas);

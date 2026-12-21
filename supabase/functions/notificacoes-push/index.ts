@@ -21,15 +21,15 @@
 //  preciso cadastrá-las à mão.)
 // ============================================================
 
-import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import webpush from "npm:web-push@3.6.7";
 import { escolherDestinatarios } from "./destinatarios.js";
 import { montarMensagemPedido } from "./mensagem.js";
 
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
+const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:contato@pedidoprime.com.br";
 
 // Brasília é UTC-3 e não tem horário de verão desde 2019.
@@ -97,8 +97,8 @@ async function numeroDoPedidoNoDia(lojaId: number, criadoEm: string): Promise<nu
   const { count } = await banco.from("tab_pedidos")
     .select("id", { count: "exact", head: true })
     .eq("loja_id", lojaId)
-    .gte("criado_em", inicioDoDia)
-    .lte("criado_em", criadoEm);
+    .lte("criado_em", criadoEm)
+    .gte("criado_em", inicioDoDia);
   return count || 1;
 }
 
@@ -108,15 +108,15 @@ async function enviarWebPushPara(usuarioId: number, conteudo: Record<string, unk
 
   const { data: assinaturas } = await banco.from("tab_push_subscriptions")
     .select("id, endpoint, p256dh, auth_chave")
-    .eq("usuario_id", usuarioId)
-    .eq("ativo", true);
+    .eq("ativo", true)
+    .eq("usuario_id", usuarioId);
 
   let enviados = 0;
   for (const assinatura of assinaturas || []) {
     try {
       const destino = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.p256dh, auth: assinatura.auth_chave } };
       await webpush.sendNotification(destino, JSON.stringify(conteudo));
-      enviados++;
+      enviados += 1;
       await banco.from("tab_push_subscriptions")
         .update({ last_seen_at: new Date().toISOString() })
         .eq("id", assinatura.id);
