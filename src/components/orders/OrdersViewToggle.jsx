@@ -10,19 +10,20 @@ const MODOS = [
 
 const CLASSE_BOTAO_MODO =
   "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] sm:flex-none";
-function OrdersViewToggle({ view, onChange }) {
+
+export default function OrdersViewToggle({ onChange, view }) {
   return (
     <div role="tablist" aria-label="Modo de visualização" className="flex w-full gap-1 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1 sm:w-auto">
       {MODOS.map(({ chave, rotulo, Icone }) => {
-        const selecionado = view === chave;
+        const ativo = view === chave;
         return (
           <button
             key={chave}
             type="button"
             role="tab"
-            aria-selected={selecionado}
+            aria-selected={ativo}
             onClick={() => onChange(chave)}
-            className={`${CLASSE_BOTAO_MODO} ${selecionado ? "btn-laranja text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"}`}
+            className={`${CLASSE_BOTAO_MODO} ${ativo ? "btn-laranja text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"}`}
           >
             <Icone aria-hidden="true" size={15} />
             {rotulo}
@@ -32,5 +33,3 @@ function OrdersViewToggle({ view, onChange }) {
     </div>
   );
 }
-
-export default OrdersViewToggle;

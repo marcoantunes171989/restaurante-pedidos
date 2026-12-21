@@ -12,9 +12,8 @@ const CELULARES = [
 
 function CartaoDeRecurso({ icon, titulo, desc, atraso }) {
   const Icone = ICONES[icon] ?? Store;
-  const classeDoCartao = "rounded-2xl border border-[#012E46]/10 bg-white px-4 py-4";
   return (
-    <Reveal as="li" delay={atraso} className={classeDoCartao}>
+    <Reveal as="li" delay={atraso} className="rounded-2xl border border-[#012E46]/10 bg-white px-4 py-4">
       <span className="inline-flex text-[#F38525]">
         <Icone className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
       </span>
@@ -25,7 +24,7 @@ function CartaoDeRecurso({ icon, titulo, desc, atraso }) {
 }
 
 function TextoDosSegmentos() {
-  const { badge, titulo, desc, tituloAccent } = SEGMENTOS;
+  const { badge, titulo, tituloAccent, desc } = SEGMENTOS;
   return (
     <div>
       <SectionHeading align="left" badge={badge} titulo={titulo} tituloAccent={tituloAccent} desc={desc} />
@@ -52,13 +51,11 @@ function CelularesDoCardapio() {
   );
 }
 
-/** Seção com os tipos de negócio atendidos, o que o sistema faz hoje e o cardápio no celular. */
-const CLASSE_DA_SECAO = "section scroll-mt-24 overflow-hidden bg-[#EEEEEE]";
-
+/** Tipos de negócio atendidos, o que o sistema faz hoje e o cardápio no celular. */
 export default function SegmentsSection() {
   return (
-    <section id="segmentos" className={CLASSE_DA_SECAO}>
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
+    <section className="bg-[#EEEEEE] overflow-hidden scroll-mt-24 section" id="segmentos">
+      <div className="gap-12 grid items-center lg:gap-14 lg:grid-cols-2 lg:px-8 max-w-7xl mx-auto px-5">
         <TextoDosSegmentos />
         <CelularesDoCardapio />
       </div>

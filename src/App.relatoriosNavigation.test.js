@@ -30,7 +30,7 @@ const shellAdminSource = readFileSync('src/app/ShellAdmin.jsx', 'utf8')
 // Trechos exatos do App.jsx que as sentinelas procuram.
 const ANCORA_TROCA_DE_SECAO = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }}'
 const ANCORA_ADMIN_VIEW_COM_SUB = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")}'
-const ANCORA_USO_DO_RELATORIOS_ADMIN = '{ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} />}'
+const ANCORA_USO_DO_RELATORIOS_ADMIN = '{ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}'
 // O menu lateral (SidebarNavItems, SidebarSubItem…) saiu do App e vive em src/app/MenuLateralAdmin.jsx.
 const menuSource = readFileSync('src/app/MenuLateralAdmin.jsx', 'utf8')
 // Decisão de rota e efeitos de histórico foram extraídos do App.
@@ -84,11 +84,12 @@ describe('MICROGATE 03 — URL → relatorioSub (via classificarPathname + ehIdR
 })
 
 describe('MICROGATE 03 — relatorioSub → URL (via rotaDoEstado real, 5º argumento)', () => {
-  it('12/13/14. cobre os 9 ids e a raiz sempre volta para geral em id inválido', () => {
+  it('12/13/14. cobre os 10 ids e a raiz sempre volta para geral em id inválido', () => {
     const previsto = {
       geral: '/admin/relatorios',
       vendas: '/admin/relatorios/vendas',
       canais: '/admin/relatorios/controle-por-canal',
+      pdv: '/admin/relatorios/vendas-por-pdv',
       quilo: '/admin/relatorios/vendas-por-quilo',
       cupom: '/admin/relatorios/cupom-mesa-comanda',
       estoque: '/admin/relatorios/estoque',
@@ -207,17 +208,18 @@ describe('MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
 // fonte única da verdade (MG02), para o teste não duplicar ids, slugs e paths.
 // ------------------------------------------------------------
 describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
-  it('1/3. o submenu possui exatamente 9 subitens, sem ids duplicados (derivados de RELATORIOS_IDS)', () => {
-    expect(RELATORIOS_IDS.length).toBe(9)
-    expect(new Set(RELATORIOS_IDS).size).toBe(9)
+  it('1/3. o submenu possui exatamente 10 subitens, sem ids duplicados (derivados de RELATORIOS_IDS)', () => {
+    expect(RELATORIOS_IDS.length).toBe(10)
+    expect(new Set(RELATORIOS_IDS).size).toBe(10)
     expect(relatoriosMenuSource).toContain('RELATORIOS_IDS.map((id) => Object.freeze({ id, label: RELATORIOS_SUBMENU_LABELS[id] }))')
   })
 
-  it('2/4-10. labels visuais corretos para cada um dos 9 ids (geral/vendas/canais/quilo/cupom/estoque/clientes/permanencia/satisfacao)', () => {
+  it('2/4-10. labels visuais corretos para cada um dos 10 ids (geral/vendas/canais/pdv/quilo/cupom/estoque/clientes/permanencia/satisfacao)', () => {
     const previsto = {
       geral: 'Visão geral',
       vendas: 'Vendas',
       canais: 'Canais',
+      pdv: 'Vendas por PDV',
       quilo: 'Vendas por quilo',
       cupom: 'Cupom / Mesa / Comanda',
       estoque: 'Estoque',

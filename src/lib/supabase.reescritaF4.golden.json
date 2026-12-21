@@ -57,7 +57,7 @@
   },
   "fetchPedidos": {
     "n": 72,
-    "hash": "4dc9754e56601bf1b47ce70c79c37cef286743cc"
+    "hash": "af7629bb3e02f6277947d9bca2eb7fa229f299a0"
   },
   "fetchUsuarioPorEmail": {
     "n": 72,
@@ -141,6 +141,6 @@
   },
   "escutarPedidos": {
     "n": 3,
-    "hash": "7be927c414a883b60c613510831d042ed7c89451"
+    "hash": "3625de32a88c235c4faea35e4087b0a30d1c5469"
   }
 }

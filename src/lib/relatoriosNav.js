@@ -1,5 +1,5 @@
-// Navegação do módulo Relatórios: única fonte de ids, slugs e caminhos das 9 telas
-// (a Visão geral e 8 subseções). A rota raiz é a Visão geral; /admin/relatorios/geral
+// Navegação do módulo Relatórios: única fonte de ids, slugs e caminhos das 10 telas
+// (a Visão geral e 9 subseções). A rota raiz é a Visão geral; /admin/relatorios/geral
 // não existe. Nenhuma outra parte do app monta /admin/relatorios/<valor livre>: só os
 // slugs desta lista valem. Sem React, sem Supabase e sem estado: apenas o contrato.
 
@@ -12,6 +12,8 @@ const TELAS_DE_RELATORIO = [
   { id: "geral", slug: null, path: RAIZ_RELATORIOS },
   comSlug("vendas", "vendas"),
   comSlug("canais", "controle-por-canal"),
+  // Quanto cada PDV vendeu (migration 361 grava o PDV em cada pedido).
+  comSlug("pdv", "vendas-por-pdv"),
   // Só aparece no menu das lojas com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
   comSlug("quilo", "vendas-por-quilo"),
   comSlug("cupom", "cupom-mesa-comanda"),
@@ -28,7 +30,7 @@ const idDoSlug = new Map(telasComSlug.map((tela) => [tela.slug, tela.id]));
 const entradasDoMapa = TELAS_DE_RELATORIO.map((tela) => [tela.id, Object.freeze({ ...tela })]);
 export const RELATORIOS_NAV = Object.freeze(Object.fromEntries(entradasDoMapa));
 
-/** Os 9 ids internos, na ordem das telas. */
+/** Os 10 ids internos, na ordem das telas. */
 export const RELATORIOS_IDS = Object.freeze(TELAS_DE_RELATORIO.map((tela) => tela.id));
 
 /** Slugs de URL permitidos. Não inclui "geral", que não tem slug. */
@@ -48,7 +50,7 @@ export function idRelatorioPorSlug(slug) {
 // Id interno pelo caminho completo; caminho desconhecido devolve null.
 export const idRelatorioPorPath = (path) => TELAS_DE_RELATORIO.find((item) => item.path === path)?.id ?? null;
 
-// Verdadeiro só para um dos 9 ids reconhecidos.
+// Verdadeiro só para um dos 10 ids reconhecidos.
 export const ehIdRelatorioValido = (id) => Object.hasOwn(RELATORIOS_NAV, id);
 
 // Verdadeiro só para um slug da lista permitida (exclui "geral").

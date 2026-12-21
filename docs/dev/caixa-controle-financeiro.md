@@ -48,7 +48,16 @@ Um parâmetro em **Configurações**: *"O cliente controla o financeiro do caixa
 
 ## Limites conhecidos e sugestões
 - **"Sem caixa aberto não vende" é regra do app** (PDV e baixa de comandas). O banco garante abertura/fechamento corretos, mas **não** bloqueia um pedido criado por outro caminho (ex.: tablet/cardápio do cliente) — esses nunca passaram pelo caixa.
-- **O PDV usado na venda ainda não é gravado no pedido** (`tab_pedidos`): no modo Sim fica no caixa (`tab_caixas.pdv_id`); no modo Não só aparece no topo do PDV e na auditoria. Gravar em cada pedido pede mexer em `app_criar_pedido` (write fence) — sugestão para uma próxima etapa, junto com relatório de vendas por PDV.
+- **PDV em cada pedido (migration 361):** `tab_pedidos.pdv_id` é preenchido pelo BANCO (trigger BEFORE INSERT, sem mexer em `app_criar_pedido` nem no write fence): modo **Não** → PDV padrão da loja; modo **Sim** → PDV do caixa aberto na hora; sem política → nulo. Vale para todo pedido criado (PDV, tablet, cardápio) — é o "PDV responsável pela venda". Pedidos antigos ficam nulos. O app lê como `pedido.pdvId`. Ainda não há relatório por PDV (sugestão).
 - Sugestões: relatório de fechamento por PDV/operador; trava de **tentativas de senha** do operador; troca de senha pelo próprio operador; PDV padrão por usuário/aparelho (hoje é por loja); importar operadores existentes (os cadastrados antes da 360 aparecem como "Pendente — defina" a senha e **não conseguem abrir caixa no modo Sim** até receberem uma).
 - Operadores antigos (sem senha) continuam valendo no modo "não definido" (legado).
 - A 360 é **proposta, não executada** em nenhum banco: aplicar só com autorização, HML antes de PROD (`docs/dev/RELEASE_CHECKLIST.md`). Se já existir outra migration 360 no destino, renumerar.
+
+## Relatório "Vendas por PDV"
+Relatórios › **Vendas por PDV** (`/admin/relatorios/vendas-por-pdv`), para todas as lojas.
+- Usa `pedido.pdvId` (migration 361) sobre os pedidos do período escolhido no topo. Vendas = pedidos **pagos e não cancelados**; valor = total cobrado.
+- Mostra faturamento, ticket médio, PDVs com venda, maior faturamento, participação por PDV e, por PDV: pedidos, valor, ticket, cancelados e **formas de pagamento**. Exporta CSV e PDF.
+- PDV cadastrado **sem venda** aparece com zeros. Pedido sem PDV (anterior à 361 ou de loja sem o parâmetro definido) cai em **"Sem PDV"** — a linha só existe se houver pedido nela.
+- Cálculo puro e testado em `src/lib/relatorios/vendasPorPdv.js`; tela em `src/pages/admin/relatorios/RelatorioVendasPorPdv.jsx`; entrada em `relatoriosNav.js` (id `pdv`), `relatoriosMenu.js` e `RelatoriosAdmin.jsx` (atalho na Visão geral).
+- Limite: o PDV é o gravado na **criação** do pedido (modo Sim: PDV do caixa aberto naquele momento). Um pedido criado num PDV e pago em outro conta no primeiro.
+- Sugestões: comparar com o período anterior (como Canais), filtro por operador, relatório por turno/caixa.

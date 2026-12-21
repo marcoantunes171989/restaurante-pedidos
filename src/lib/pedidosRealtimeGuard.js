@@ -6,7 +6,7 @@
 //
 // Como funciona: cada alteração que começa e cada uma que termina avança um número
 // de versão. Quem lê guarda a versão antes de começar e só aplica o resultado se
-// a versão continua a mesma e não há nenhuma alteração em curso.
+// a versão continua a mesma e nenhuma alteração está em andamento.
 export function criarPedidosRealtimeGuard() {
   const estado = {
     alteracoesAbertas: 0,
@@ -17,20 +17,20 @@ export function criarPedidosRealtimeGuard() {
 
   // Chama os ouvintes; um que falhe não impede os demais.
   const notificarOuvintes = () => {
-    for (const chamar of Array.from(estado.ouvintes)) {
+    Array.from(estado.ouvintes).forEach((ouvinte) => {
       try {
-        chamar();
+        ouvinte();
       } catch {
         // ignora: os outros ouvintes seguem
       }
-    }
+    });
   };
 
-  const executarMutacao = async (tarefa) => {
+  const executarMutacao = async (operacao) => {
     estado.alteracoesAbertas += 1;
-    estado.versao += 1; // leituras iniciadas antes deixam de valer
+    estado.versao += 1; // invalida toda leitura iniciada antes
     try {
-      return await tarefa();
+      return await operacao();
     } finally {
       estado.alteracoesAbertas = Math.max(0, estado.alteracoesAbertas - 1);
       estado.versao += 1; // invalida também as leituras iniciadas durante a operação
@@ -41,22 +41,19 @@ export function criarPedidosRealtimeGuard() {
   // A leitura só vale se nada está em andamento e a versão é a da foto.
   const podeAplicarLeitura = (foto) => estado.alteracoesAbertas === 0 && foto != null && foto.versao === estado.versao;
 
-  const registrarFlush = (rotina) => {
-    estado.ouvintes.add(rotina);
+  const registrarFlush = (sincronizar) => {
+    estado.ouvintes.add(sincronizar);
     return () => {
-      estado.ouvintes.delete(rotina);
+      estado.ouvintes.delete(sincronizar);
     };
   };
 
-  const snapshotLeitura = () => ({ versao: estado.versao });
-  const emMutacao = () => estado.alteracoesAbertas > 0;
-
   return {
+    emMutacao: () => estado.alteracoesAbertas > 0,
     executarMutacao,
-    registrarFlush,
-    emMutacao,
-    snapshotLeitura,
     podeAplicarLeitura,
+    registrarFlush,
+    snapshotLeitura: () => ({ versao: estado.versao }),
   };
 }
 
