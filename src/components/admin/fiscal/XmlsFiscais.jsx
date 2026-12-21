@@ -310,7 +310,9 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
 
   const alternarTagsDaNota = (id) => setIdEmVisualizacao((aberto) => (aberto === id ? null : id));
 
-  if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
+  if (lojaId == null) {
+    return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
+  }
 
   const quantidadeSelecionada = selecionadas.length;
   const totalMostrado = resultadoBusca.truncado && ocultas === 0 ? resultadoBusca.total : visiveis.length;
@@ -319,7 +321,7 @@ export default function XmlsFiscais({ supabase, lojaInfo }) {
     : "Nenhum XML encontrado para esse período e essa busca.";
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="XMLs fiscais" data-testid="xmls-fiscais">
+    <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <form onSubmit={pesquisar} className="space-y-2" data-testid="xmls-form">
         <div className="flex flex-wrap items-end gap-2">
           <CampoComRotulo rotulo="De">

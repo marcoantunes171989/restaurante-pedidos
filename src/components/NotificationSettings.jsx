@@ -67,8 +67,8 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
   useBodyScrollLock(painelAberto);
   useEffect(() => ouvirPromptInstalacao(setTemPrompt), []);
 
-  // Mantém a loja em foco do aparelho em dia: o administrador geral troca de
-  // empresa e os pedidos passam a chegar na empresa em que ele está logado.
+  // Sincroniza a loja ativa do aparelho: ao trocar de empresa, o administrador
+  // geral passa a receber os pedidos da empresa em que está logado.
   useEffect(() => { sincronizarLojaDoAparelho(lojaId); }, [lojaId]);
 
   const guia = avaliarAtivacao({ cap: capacidades, permissao: permissaoNavegador, inscrito: inscricaoAtiva });
@@ -87,8 +87,8 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
     }
   }
 
-  // queueMicrotask: o primeiro setState de recarregarStatus não pode contar
-  // como "síncrono dentro do efeito".
+  // O queueMicrotask evita que o primeiro setState de recarregarStatus seja
+  // tratado como chamada síncrona dentro do efeito.
   useEffect(() => {
     if (painelAberto) queueMicrotask(() => { recarregarStatus(); });
   }, [painelAberto]);
@@ -263,9 +263,9 @@ export default function NotificationSettings({ lojaId = null }) {
   return (
     <>
       <button
+        type="button"
         ref={botaoRef}
         onClick={estado.abrir}
-        type="button"
         aria-label="Configurações de notificação"
         title="Configurações de notificação"
         className={CLASSE_GATILHO}

@@ -23,7 +23,10 @@ import {
   // pedidos
   fetchPedidos, inserirPedido,
   atualizarStatusPedido, cancelarContaCaixaComPin, marcarSetorProntoPedido, atualizarItensPedido,
-  atualizarClientePedido, transferirMesaPedido, solicitarContaMesa, marcarPagoPedido,
+  atualizarClientePedido,
+  transferirMesaPedido,
+  solicitarContaMesa,
+  marcarPagoPedido,
   // formas de pagamento
   inserirFormaPagamento, atualizarFormaPagamento,
   // categorias
@@ -34,8 +37,8 @@ import {
   inserirCargo, atualizarCargo, excluirCargo,
   inserirMesa, atualizarMesa, excluirMesa,
   fetchClientes, upsertCliente, buscarClientePorTelefone,
-  baixarEstoque, registrarPagamento,
-  excluirProduto, excluirFormaPagamento,
+  excluirFormaPagamento, excluirProduto,
+  registrarPagamento, baixarEstoque,
   STATUS_APP_PARA_DB,
   uploadImagemProduto, validarImagemProduto,
   registrarDispositivo, escutarDispositivos, renomearDispositivo,
@@ -97,10 +100,7 @@ import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, transacaoDoB
 import { abrirOperacaoMobile } from "./lib/operacaoMobileNav.js";
 import { numeroFidelidade, fidelidadeHabilitada } from "./lib/fidelidade";
 import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
-import {
-  podeMontarPainelCozinha,
-  persistirLojaContextoSePronto,
-} from "./lib/lojaContextoStorage.js";
+import { persistirLojaContextoSePronto, podeMontarPainelCozinha } from "./lib/lojaContextoStorage.js";
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
@@ -331,7 +331,7 @@ export { statusMap, STATUS_TABLET_LABEL, itemDetails };
 
 export { formatCurrency };
 
-// Duração humana em minutos (42 → "42min", 2788 → "46h 28min"): ver lib/duracaoMin.js.
+// Formatação de duração em minutos (42 → "42min", 2788 → "46h 28min"): veja lib/duracaoMin.js.
 export { formatarDuracaoMin };
 
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
@@ -350,7 +350,8 @@ const obterDeviceId = () => obterDeviceIdEstavel();
 // como se ele fosse dono da mesa.
 const ERROS_DE_INTEGRIDADE_DA_MESA = /mesa_em_uso_outro_dispositivo|device_session_mismatch/;
 export function erroExigeNovaSelecaoMesa(mensagemErro) {
-  return ERROS_DE_INTEGRIDADE_DA_MESA.test(String(mensagemErro || ""));
+  const texto = mensagemErro ? String(mensagemErro) : "";
+  return ERROS_DE_INTEGRIDADE_DA_MESA.test(texto);
 }
 
 const ERRO_CARGA_VENDAS = "Não foi possível atualizar os dados de vendas. Verifique a conexão e tente novamente.";
@@ -399,15 +400,15 @@ export default function RestaurantePedidoApp() {
   // Começa neutro até o bootstrap trazer o usuário autenticado e as lojas
   // autorizadas. O localStorage não autoriza nada: o valor só entra em
   // lojaContexto depois de hidratarLojaContextoPersistido.
-  const [lojaContexto, setLojaContexto] = useState(null);
   const [lojaContextoHydrated, setLojaContextoHydrated] = useState(false);
+  const [lojaContexto, setLojaContexto] = useState(null);
   // Aviso "Sistema em atualização" (migration 172): consultado a cada 30 s.
   const { status: statusSistema } = useStatusSistema();
   useEffect(() => {
     persistirLojaContextoSePronto({
-      hydrated: lojaContextoHydrated,
-      user: currentUser,
       lojaId: lojaContexto,
+      user: currentUser,
+      hydrated: lojaContextoHydrated,
     });
   }, [lojaContextoHydrated, currentUser, lojaContexto]);
   const [dbReady, setDbReady] = useState(false);
@@ -497,7 +498,7 @@ export default function RestaurantePedidoApp() {
     if (!dbReady || !currentUser?.id) return;
     if (!ABAS_RELEITURA_PEDIDOS.includes(activeTab)) return;
     let ativo = true;
-    async function atualizar() {
+    const atualizar = async () => {
       // Leitura iniciada antes de uma mudança de status não pode devolver o card ao anterior.
       if (pedidosRealtimeGuard.emMutacao()) return;
       const leitura = pedidosRealtimeGuard.snapshotLeitura();
@@ -796,9 +797,8 @@ export default function RestaurantePedidoApp() {
         // Falhas transitórias (rede, RPC ainda sem sessão pronta) passam em
         // silêncio: o próximo heartbeat tenta de novo.
         if (e?.message === "device_loja_conflito") { dispositivoConflitoRef.current = lojaAtual; return; }
-        if (erroExigeNovaSelecaoMesa(e?.message) && tableNumber && Number(tableNumber) > 0) {
-          setTableNumber("");
-        }
+        const mesaValida = Boolean(tableNumber) && Number(tableNumber) > 0;
+        if (mesaValida && erroExigeNovaSelecaoMesa(e?.message)) setTableNumber("");
       });
     };
     reportar();
@@ -821,8 +821,8 @@ export default function RestaurantePedidoApp() {
   };
   const products = filtraLoja(productsAll);
   const orders = filtraLoja(ordersAll);
-  const formasPagamentoLoja = filtraLoja(formasPagamento);
   const categoriasDbLoja = filtraLoja(categoriasDb);
+  const formasPagamentoLoja = filtraLoja(formasPagamento);
 
   // Etapa 1c (fiscal): emitente da loja para o selo "Nota fiscal" do PDV.
   // Só leitura; sem cadastro ou sem NFC-e/NF-e habilitada, o selo não aparece.
@@ -865,18 +865,18 @@ export default function RestaurantePedidoApp() {
   const rotulosCategorias = categoriasDbLoja.filter((c) => c.active).map((c) => c.nome);
   const categories = ["Todos", ...(rotulosCategorias.length ? rotulosCategorias : CATEGORIAS_PADRAO)];
 
-  const currentTable = `Mesa ${tableNumber.padStart(2, "0")}`;
+  const currentTable = "Mesa " + tableNumber.padStart(2, "0");
   // O menu segue uma ordem fixa, independente da ordem alfabética do banco
   const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
   const abasPermitidas = useMemo(() =>
     accesses
-      .filter((a) => a.active && podeAbrirTela(currentUser, a.id))
+      .filter((a) => podeAbrirTela(currentUser, a.id) && a.active)
       .sort((a, b) => {
         const posA = sequenciaDoMenu.indexOf(a.id);
         const posB = sequenciaDoMenu.indexOf(b.id);
-        return (posA === -1 ? 99 : posA) - (posB === -1 ? 99 : posB);
+        return (posA < 0 ? 99 : posA) - (posB < 0 ? 99 : posB);
       }),
-    [accesses, currentUser]
+    [currentUser, accesses]
   );
   // Tablet do salão respeita a visibilidade "Tablet" do produto (migration 034)
   const activeProducts = products.filter((p) => p.active && p.visivelTablet !== false);
@@ -996,7 +996,8 @@ export default function RestaurantePedidoApp() {
   async function criarEmpresa(dados) {
     if (!dbReady) { notify("error", "Sistema offline — tente novamente em instantes."); throw new Error("offline"); }
     try {
-      const cargo = cargos.find((c) => c.id === Number(dados.cargoId));
+      const cargoIdNum = Number(dados.cargoId);
+      const cargo = cargos.find((c) => c.id === cargoIdNum);
       const { loja, email } = await cadastrarEmpresa({ ...dados, logoUrl: dados.logoUrl || "", cargoId: cargo?.id || null, cargoNome: cargo?.nome || "Gestor" });
       setLojas((cur) => [...cur, { ...loja, logoUrl: dados.logoUrl || null }]);
       auditar("criar", "empresa", loja.id, { nome: loja.nome, prefixo: loja.prefixo });
@@ -1128,7 +1129,7 @@ export default function RestaurantePedidoApp() {
   });
 
   // ── Fidelidade (migration 043) ─────────────────────────────
-  const fidRegraAtual = fidRegras.find((r) => (lojaAtual == null || r.lojaId === lojaAtual) && fidelidadeHabilitada(r)) || null;
+  const fidRegraAtual = fidRegras.find((r) => fidelidadeHabilitada(r) && (lojaAtual == null || r.lojaId === lojaAtual)) ?? null;
 
   // Baixa das comandas após o pagamento (pagamento + estoque + registro) e gestão das
   // comandas geradas — app/acoesComandas.js. O cupom e a fidelidade vêm de blocos mais abaixo,
@@ -1500,14 +1501,21 @@ export default function RestaurantePedidoApp() {
   async function addAccess() {
     if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     const id = accessForm.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    if (!id || !accessForm.label.trim()) return notify("error", "Informe código e descrição do acesso.");
+    const rotulo = accessForm.label.trim();
+    if (!rotulo || !id) return notify("error", "Informe código e descrição do acesso.");
     if (accesses.some((a) => a.id === id)) return notify("error", "Já existe um acesso com este código.");
-    const novoAcesso = { id, label: accessForm.label.trim(), desc: accessForm.desc || "Acesso personalizado", type: accessForm.type || "Operacional", active: true };
+    const novoAcesso = {
+      id,
+      label: rotulo,
+      desc: accessForm.desc || "Acesso personalizado",
+      type: accessForm.type || "Operacional",
+      active: true,
+    };
     try {
       const salvo = dbReady ? await inserirAcesso(novoAcesso) : novoAcesso;
       setAccesses((atual) => [...atual, salvo]);
     } catch (e) { return notify("error", "Não foi possível cadastrar a permissão: " + (e.message || e)); }
-    setAccessForm({ id: "", label: "", desc: "", type: "Operacional" });
+    setAccessForm({ id: "", label: "", type: "Operacional", desc: "" });
     notify("success", "Permissão de acesso cadastrada com sucesso.");
     return true;
   }
@@ -1515,7 +1523,7 @@ export default function RestaurantePedidoApp() {
   async function toggleAccessStatus(aid) {
     if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
     if (accessTogglingRef.current.has(aid)) return;
-    const access = accesses.find((a) => a.id === aid);
+    const access = accesses.find((item) => item.id === aid);
     if (!access) return notify("error", "Acesso não encontrado.");
     const activeAnterior = access.active;
     const active = !activeAnterior;
@@ -1801,12 +1809,13 @@ export default function RestaurantePedidoApp() {
             />
             {scannerAberto && (
               <QRScannerModal
-                onSucesso={(codigo) => {
-                  setCommandCode(codigo); // atualiza o campo
-                  setScannerAberto(false);
-                  handleSendOrder(codigo); // passa o código direto: o state é assíncrono
-                }}
                 onCancelar={() => setScannerAberto(false)}
+                onSucesso={(codigo) => {
+                  // O state é assíncrono: o código segue direto para o envio.
+                  setCommandCode(codigo);
+                  setScannerAberto(false);
+                  handleSendOrder(codigo);
+                }}
                 prefixoLoja={lojaInfo?.prefixo || "CMD"}
                 lojaNome={lojaInfo?.nome || ""}
               />
@@ -3333,11 +3342,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }
   async function concluirBaixa() {
     if (!modalBaixa) return;
+    const { fechamento, data: dataBaixa } = modalBaixa;
     try {
-      await darBaixaFechamentoConvenio(modalBaixa.fechamento.id, modalBaixa.data);
+      await darBaixaFechamentoConvenio(fechamento.id, dataBaixa);
       recarregarTitulosEFechamentos();
-      setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(modalBaixa.data)}.` });
       setModalBaixa(null);
+      setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(dataBaixa)}.` });
     } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
   }
   function toggleFechamentoSelecionado(id) {
@@ -6745,8 +6755,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
       </div>
     </div>
   );
-
 }
+
 // ════════════════════════════════════════════════════════════
-//  Tela do admin: Cargos e Perfis (cadastro reaproveitável)
+//  Admin › Cargos e Perfis: cadastro que serve a várias telas
 // ════════════════════════════════════════════════════════════

@@ -36,9 +36,9 @@ const TONS_ALERTA = [
 const mensagemDoErro = (e) => e?.message || String(e);
 
 // ── Identificação do aparelho ─────────────────────────────────
-// Mesmo gerador de ID de aparelho de tab_dispositivos (src/App.jsx
-// `obterDeviceId`), com chave própria no localStorage para não colidir.
-const gerarIdDeAparelho = () => crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2);
+// Segue o mesmo esquema de ID de aparelho de tab_dispositivos (src/App.jsx
+// `obterDeviceId`), mas com chave própria no localStorage, evitando colisão.
+const gerarIdDeAparelho = () => crypto.randomUUID?.() || `${Date.now()}${Math.random().toString(36).slice(2)}`;
 
 function lerIdDoAparelho() {
   try {
@@ -66,8 +66,8 @@ const janelaTem = (api) => temJanela() && api in window;
 const navegadorTem = (api) => typeof navigator !== "undefined" && api in navigator;
 
 /**
- * Checagem completa de capacidade, usada pelo sino (decide se vale tentar) e
- * pela tela de Configurações (explica o status). Nunca lança: sempre devolve
+ * Avalia tudo o que o aparelho suporta. O sino usa o resultado para decidir se
+ * vale tentar; a tela de Configurações, para explicar o status. Nunca lança: sempre devolve
  * um objeto.
  */
 export function capacidadesPush() {
@@ -94,7 +94,7 @@ export function permissaoAtual() {
   return janelaTem("Notification") ? Notification.permission : "unsupported";
 }
 
-// ── Service worker e assinatura ───────────────────────────────
+// ── Service worker + assinatura push ──────────────────────────
 export async function swEstaAtivo() {
   if (!("serviceWorker" in navigator)) return false;
   const registro = await navigator.serviceWorker.getRegistration().catch(() => null);
@@ -118,7 +118,7 @@ export async function obterAssinaturaAtual() {
     .catch(() => null);
 }
 
-// Converte a assinatura do navegador na linha gravada em tab_push_subscriptions.
+// Transforma a assinatura do navegador na linha que vai para tab_push_subscriptions.
 function assinaturaParaLinha(assinatura, plataforma, lojaId = null) {
   const { p256dh = "", auth = "" } = assinatura.toJSON().keys || {};
   return {
@@ -195,8 +195,8 @@ export async function desativarNotificacoes() {
 }
 
 /**
- * "Remover este dispositivo": diferente de desativar, apaga o registro por
- * completo (não reaparece desativado na lista).
+ * "Remover este dispositivo": ao contrário de desativar, elimina o registro
+ * inteiro (ele não volta como desativado na lista).
  */
 export async function removerEsteDispositivo() {
   const assinatura = await obterAssinaturaAtual();
@@ -402,7 +402,7 @@ export function avaliarAtivacao({ cap: capacidades, permissao: permissaoNotifica
 // ── Sincronização entre abas (mesma origem) ───────────────────
 // Quando uma aba marca como lida ou recebe notificação, as outras
 // atualizam sem ir ao banco. O Realtime cobre isso entre dispositivos; o
-// BroadcastChannel cobre várias janelas do mesmo aparelho, sem rede.
+// O BroadcastChannel alcança as outras janelas do mesmo aparelho, sem rede.
 let canalAbas = null;
 
 function canalEntreAbas() {
@@ -412,8 +412,8 @@ function canalEntreAbas() {
 }
 
 export function avisarOutrasAbas(tipo) {
-  const mensagem = () => ({ tipo, ts: Date.now() });
-  try { canalEntreAbas()?.postMessage(mensagem()); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
+  const montarMensagem = () => ({ ts: Date.now(), tipo });
+  try { canalEntreAbas()?.postMessage(montarMensagem()); } catch { /* sem BroadcastChannel o Realtime ainda cobre */ }
 }
 
 export function ouvirOutrasAbas(callback) {

@@ -12,8 +12,8 @@
 // Os tokens ficam no servidor e nunca vão ao navegador. As URLs sondadas são
 // fixas: nada vindo da consulta vira endereço, para esta rota não virar proxy.
 
-import { randomBytes } from "node:crypto";
 import https from "node:https";
+import { randomBytes } from "node:crypto";
 import { buscarMetricasDoProprioBanco } from "../server/db-metrics.js";
 
 // Toda resposta desta rota é JSON e nunca fica em cache.
@@ -50,8 +50,7 @@ const recusaDeAcesso = (status, error) => ({ status, error });
 async function consultarSupabase(endereco, cabecalhos) {
   try {
     const resposta = await fetch(endereco, { headers: cabecalhos });
-    if (!resposta.ok) return { recusada: true };
-    return { dados: await resposta.json() };
+    return resposta.ok ? { dados: await resposta.json() } : { recusada: true };
   } catch {
     return { erro: true };
   }
@@ -177,7 +176,7 @@ const limiteRestanteDoGithub = (resposta) => (
 // o relógio sempre é desligado ao terminar.
 async function comPrazo(prazoMs, acao) {
   const controle = new AbortController();
-  const relogio = setTimeout(() => controle.abort(), prazoMs);
+  const relogio = setTimeout(() => { controle.abort(); }, prazoMs);
   try {
     return await acao(controle.signal);
   } finally {
@@ -377,8 +376,8 @@ const numeroOuNulo = (valor) => (typeof valor === "number" ? valor : null);
 
 function montarComparacao(corpo, commits, files, truncated) {
   const comparacao = {
-    status: situacaoDaComparacao(corpo.status),
     source: "github",
+    status: situacaoDaComparacao(corpo.status),
     ahead: numeroOuNulo(corpo.ahead_by),
     behind: numeroOuNulo(corpo.behind_by),
     mergeBase: corpo.merge_base_commit?.sha ? String(corpo.merge_base_commit.sha) : null,

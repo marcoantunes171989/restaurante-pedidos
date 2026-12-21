@@ -133,18 +133,18 @@ export default function AccountCard({
 }) {
   const [aberto, setAberto] = useState(false);
   const total = totalCom(o);
+  const itens = o.items || [];
   // Taxa de entrega guardada no pedido (migration 291): já está no total.
   const entrega = taxaEntregaDoPedido(o);
   const percentual = cobraTaxaServico(o.table) ? (taxaPercentual ?? 10) : 0;
   const pago = categoria === "pago";
   const fidelidade = fidelidadeDaConta(o, fidCaixa, total, entrega);
   const pagamento = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: fidelidade.maximo, percentual, entrega });
-  const itens = o.items || [];
 
   const receber = () => (onAbrirCheckout ? onAbrirCheckout(o) : setAberto(true));
 
   return (
-    <article ref={cardRef} className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`}>
+    <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: CATEGORIA_ACCENT[categoria] }} />
 
       <div className="mb-3 flex items-center justify-between gap-2 pl-2">
@@ -163,7 +163,7 @@ export default function AccountCard({
         {pago ? <BotaoRetirada retirando={retirando} onClick={() => onRetirar(o)} /> : <BotaoReceber onClick={receber} />}
       </div>
 
-      {aberto && (
+      {aberto ? (
         <DetalhesDaConta
           o={o}
           itens={itens}
@@ -178,7 +178,7 @@ export default function AccountCard({
           aviso={pago ? "" : avisoDeConvenio(o, pagamento.linhas, formasConvenioNomes, clientes)}
           onFinalizar={() => onFinalizar(o, pagamento.linhas, total)}
         />
-      )}
+      ) : null}
     </article>
   );
 }

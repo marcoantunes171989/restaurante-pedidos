@@ -154,8 +154,8 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
     let interrompido = false;
 
     async function abrir() {
-      setStatus("iniciando");
       setMensagem(TEXTOS.solicitando);
+      setStatus("iniciando");
 
       const { stream, erro } = await abrirCameraFrontal();
 
@@ -163,10 +163,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
         liberarCamera(stream);
         return;
       }
-      if (!stream) {
-        mostrarErro(orientacaoParaErroDeCamera(erro));
-        return;
-      }
+      if (!stream) return void mostrarErro(orientacaoParaErroDeCamera(erro));
 
       streamRef.current = stream;
 
@@ -175,16 +172,17 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
         return;
       }
 
-      videoRef.current.srcObject = stream;
-      videoRef.current.onloadedmetadata = () => {
+      const elementoVideo = videoRef.current;
+      elementoVideo.srcObject = stream;
+      elementoVideo.onloadedmetadata = () => {
         if (interrompido) return;
-        videoRef.current.play().then(() => {
+        elementoVideo.play().then(() => {
           if (interrompido) return;
           setStatus("lendo");
           setMensagem(ehLogin ? TEXTOS.apontarLogin : TEXTOS.apontarComanda);
-          comecarALer(videoRef.current, canvasRef.current);
-        }).catch((err) => {
-          mostrarErro("Erro ao iniciar o vídeo: " + err.message);
+          comecarALer(elementoVideo, canvasRef.current);
+        }).catch((falha) => {
+          mostrarErro("Erro ao iniciar o vídeo: " + falha.message);
         });
       };
     }
@@ -219,14 +217,14 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         <div className="relative bg-black overflow-hidden" style={{ height: ALTURA_DO_VISOR_PX }}>
           <video
             ref={videoRef}
-            playsInline
-            muted
             autoPlay
+            muted
+            playsInline
             className="h-full w-full object-cover"
             style={{ display: lendo ? "block" : "none" }}
           />
-          {/* Canvas oculto onde os quadros são processados */}
-          <canvas ref={canvasRef} className="hidden" />
+          {/* Canvas escondido: é nele que cada quadro é analisado */}
+          <canvas className="hidden" ref={canvasRef} />
 
           {lendo ? (
             <Mira />

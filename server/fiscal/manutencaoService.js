@@ -14,16 +14,16 @@
 //  usuarioAtual, salvarManutencao, ufDaLoja, segredoCertificado…
 // ------------------------------------------------------------
 
-import { podeManutencao, celulasDaNota, aplicarAlteracoes } from "../../src/lib/fiscal/manutencaoCampos.js";
+import { aplicarAlteracoes, celulasDaNota, podeManutencao } from "../../src/lib/fiscal/manutencaoCampos.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
+import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
 import { credencialDoCofre } from "./credencialCofre.js";
 import { dadosDaNota } from "./dadosDaVenda.js";
 import { montarAssinadaNormal } from "./nfeAssinada.js";
-import { montarEnviNFeSincrono } from "./sefaz/mensagens.js";
 import { validarMensagemXsd } from "./validarXsd.js";
 
-const TAMANHO_MINIMO_MOTIVO = 5;
 const TAMANHO_MAXIMO_DETALHE = 220;
+const TAMANHO_MINIMO_MOTIVO = 5;
 
 const MENSAGENS = {
   FORBIDDEN: "Você não tem permissão para a manutenção fiscal desta loja (só administrador da loja ou super admin).",

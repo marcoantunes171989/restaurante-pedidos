@@ -1,4 +1,4 @@
-// Pacotes externos
+// Dependências de terceiros
 import { X } from "lucide-react";
 
 import { usePaletaFuncoes } from "./usePaletaFuncoes";
@@ -119,11 +119,11 @@ function CampoDeBusca({ capturando, termo, campoRef, aoDigitar, aoTeclar }) {
   );
 }
 
-// Paleta de funções do PDV, com todas as funções e o código de 2 dígitos de cada uma. O operador
-// clica, navega com setas e Enter, ou digita o código (ex.: 11) ou parte do nome; o código
-// completo executa a função sozinho e Esc fecha.
-// `atalho` e `onAtalhoChange` tratam da tecla única que abre a paleta (somada a *, F12 e Ctrl+K,
-// que sempre valem): "Trocar" liga a captura e grava a próxima tecla permitida.
+// Paleta de funções do PDV: lista todas as funções, cada qual com um código de 2 dígitos. O operador
+// pode clicar, navegar com setas e Enter, ou digitar o código (ex.: 11) ou parte do nome; o código
+// completo executa a função direto e Esc fecha.
+// `atalho` e `onAtalhoChange` cuidam da tecla única que abre a paleta (além de *, F12 e Ctrl+K,
+// que continuam valendo): "Trocar" ativa a captura e guarda a próxima tecla permitida.
 export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange, onExecutar, onFechar, onBloqueada }) {
   const paleta = usePaletaFuncoes({ aberta, funcoes, onAtalhoChange, onExecutar, onFechar, onBloqueada });
   const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;
@@ -132,10 +132,10 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
   return (
     <div
       className="fixed inset-0 z-[130] flex items-start justify-center bg-black/55 p-3 pt-[6vh] backdrop-blur-sm"
-      onMouseDown={paleta.fecharAoClicarNoFundo}
       data-testid="paleta-funcoes"
+      onMouseDown={paleta.fecharAoClicarNoFundo}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby="paleta-titulo" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
+      <div aria-labelledby="paleta-titulo" aria-modal="true" role="dialog" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <header className="space-y-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="paleta-titulo" className="text-base font-semibold text-[var(--pp-text)]">Funções do PDV</h2>
@@ -156,11 +156,11 @@ export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, 
           </div>
         </header>
 
-        <div className="overflow-auto px-2 pb-3" role="listbox" aria-label="Funções" data-testid="paleta-lista">
+        <div aria-label="Funções" className="overflow-auto px-2 pb-3" data-testid="paleta-lista" role="listbox">
           {grupos.map((grupo) => (
             <GrupoDaPaleta
-              key={grupo.grupo}
               grupo={grupo}
+              key={grupo.grupo}
               indiceAtivo={indiceAtivo}
               posicaoDe={(funcao) => visiveis.indexOf(funcao)}
               aoExecutar={paleta.executar}

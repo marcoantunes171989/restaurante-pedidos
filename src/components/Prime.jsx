@@ -17,9 +17,9 @@ const juntarClasses = (...partes) => partes.filter(Boolean).join(" ");
 // categoria...) usa ESTE componente: nenhum filtro tem CSS próprio (tokens
 // filter-chip-* em src/index.css). size: sm | md | lg.
 const TAMANHOS_CHIP = {
-  sm: "min-h-11 sm:min-h-[36px] px-3 py-2 text-[13px]",
-  md: "min-h-11 sm:min-h-[38px] px-4 py-2 text-sm",
-  lg: "min-h-11 sm:min-h-[40px] px-5 py-2.5 text-[15px]",
+  sm: "min-h-11 px-3 py-2 text-[13px] sm:min-h-[36px]",
+  md: "min-h-11 px-4 py-2 text-sm sm:min-h-[38px]",
+  lg: "min-h-11 px-5 py-2.5 text-[15px] sm:min-h-[40px]",
 };
 
 // Cores semânticas opcionais (marcador, nunca o único indicador: o rótulo
@@ -207,7 +207,7 @@ const textoDeFiltrosAtivos = (quantos) => `${quantos} ${quantos === 1 ? "filtro 
 const foraDoPadrao = (grupo) => grupo.valor !== (grupo.opcaoPadrao ?? FilterGroup.PADRAO);
 
 export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
-  const ativos = grupos.filter(foraDoPadrao);
+  const ativos = grupos.filter((grupo) => foraDoPadrao(grupo));
   if (ativos.length === 0) return null;
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
@@ -263,7 +263,7 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
           </h1>
           {descricao && <p className="mt-1 text-[13px] leading-5 text-[#667085]">{descricao}</p>}
         </div>
-        {acao && <div className="pp-page-header-action shrink-0">{acao}</div>}
+        {acao && <div className="shrink-0 pp-page-header-action">{acao}</div>}
       </div>
       {indicadores.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5">

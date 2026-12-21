@@ -58,27 +58,27 @@ function BotaoVersao({ versao }) {
   );
 }
 
-// Faixa fina do turno: uma linha com hora, faturamento, ticket médio, mesas livres e a situação das NFC-e.
-// "Ver resumo do turno" abre o painel completo (children) com alertas fiscais, mesas, cozinha e análise
-// financeira; começa fechado.
+// Faixa estreita do turno, numa única linha: hora, faturamento, ticket médio, mesas livres e
+// situação das NFC-e. O link "ver resumo do turno" expande o painel completo (children), com
+// alertas fiscais, mesas, cozinha e análise financeira. Inicia recolhido.
 export default function PdvFaixaTurno({
   agora, faturamentoDia = 0, ticketMedio = 0, mesasDisponiveis = 0, pagamentoPendente = 0,
   nfceAtiva = false, alertasFiscais = 0, aberta = false, onAlternar, children, versao = "",
 }) {
   return (
-    <section data-testid="faixa-turno" className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)]">
+    <section className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)]" data-testid="faixa-turno">
       <div
         className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-[12px] text-[var(--pp-text-muted)]"
         style={MARGENS_SEGURAS}
       >
-        <b className="text-[var(--pp-text)] lg:hidden" aria-hidden="true">Venda PDV</b>
+        <b aria-hidden="true" className="text-[var(--pp-text)] lg:hidden">Venda PDV</b>
         <Indicador rotulo="Turno" numerico={false}>{diaEHora(agora)}</Indicador>
         <Indicador rotulo="Faturamento">{formatCurrency(faturamentoDia)}</Indicador>
         <Indicador rotulo="Ticket médio">{formatCurrency(ticketMedio)}</Indicador>
         <Indicador rotulo="Mesas livres">{mesasDisponiveis}</Indicador>
         {pagamentoPendente > 0 && <Indicador rotulo="Aguardando pagamento">{pagamentoPendente}</Indicador>}
         {nfceAtiva && <ChipFiscal alertas={alertasFiscais} aoClicar={onAlternar} />}
-        <button type="button" onClick={onAlternar} aria-expanded={aberta} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-semibold text-[var(--pp-text-muted)] underline">
+        <button type="button" aria-expanded={aberta} onClick={onAlternar} data-testid="btn-resumo-turno" className="ml-auto text-[12px] font-semibold text-[var(--pp-text-muted)] underline">
           {aberta ? "ocultar resumo do turno" : "ver resumo do turno"}
         </button>
         {versao && <BotaoVersao versao={versao} />}

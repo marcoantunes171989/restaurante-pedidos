@@ -254,11 +254,12 @@ function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
 // "verConta"). Regras mantidas: fechamento só após a entrega, reenvio ao
 // caixa, cancelamento só na fila/preparo.
 export default function TabletOrderTrackingDrawer({
-  tableNumber, porComanda, currentTableCancelled = [],
+  tableNumber, porComanda,
   currentTableSubtotal, currentTableTotal, taxaPercentual = 10,
-  podeFecharConta, contaSolicitada, onSolicitarFechamento,
+  currentTableCancelled = [],
+  contaSolicitada, podeFecharConta, onSolicitarFechamento,
   orderStage = -1, statusConta = null, tomConta = "info", pontosConta = 0,
-  onCancelarPedido, onFechar,
+  onFechar, onCancelarPedido,
 }) {
   const recipienteRef = useRef(null);
   useFocusTrap(recipienteRef, true);
@@ -266,7 +267,7 @@ export default function TabletOrderTrackingDrawer({
   const semNada = comandas.length === 0 && currentTableCancelled.length === 0;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
+    <div onClick={onFechar} className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4">
       <div
         ref={recipienteRef}
         onClick={(e) => e.stopPropagation()}

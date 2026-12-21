@@ -168,14 +168,15 @@ function SetoresDoPedido({ o, setores, itensDoSetor, metaSetor, setorPronto, onM
 // botão por um texto, sem ação. `onMarcarPronto` só vem da Cozinha e do Bar:
 // sem ele, os setores ficam só para leitura.
 export default function OrderCard({
-  o, variante, setoresNoPedido = [], acao, mensagemRodape, setoresAguardando = [],
-  origemDe, haTxt, numeroPedido, itensDoSetor, metaSetor,
-  setorPronto, onMarcarPronto,
-  context = "orders", podeCancelar = false, onCancelar, onImprimir,
-  destacado = false, cardRef,
+  o, variante, acao, mensagemRodape,
+  setoresNoPedido = [], setoresAguardando = [],
+  haTxt, numeroPedido, origemDe, itensDoSetor, metaSetor,
+  onMarcarPronto, setorPronto,
+  onCancelar, onImprimir, podeCancelar = false, context = "orders",
+  cardRef, destacado = false,
 }) {
   return (
-    <article ref={cardRef} className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`}>
+    <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: STATUS_ACCENT[variante] }} />
 
       <div className="mb-3 flex items-center justify-between gap-2 pl-2">

@@ -23,7 +23,7 @@ const AVISO_DURACAO_MS = 2000;
 
 /** "CMD" + 123 -> "CMD-000123". */
 function gerarCodigo(prefixo = PREFIXO_PADRAO, numero) {
-  return `${prefixo}-${String(numero).padStart(6, "0")}`;
+  return prefixo + "-" + String(numero).padStart(6, "0");
 }
 
 /** Número inteiro de um código "PREFIXO-000123" (123), ou null quando não há número. */
@@ -32,13 +32,13 @@ function numeroDoCodigo(codigo = "") {
   return Number.isFinite(numero) ? numero : null;
 }
 
-// densidade "alta" (correção H, maior) ou "media" (M), na paleta oficial (petróleo).
+// "alta" usa correção de erro H (QR maior); "media" usa M. Cor: petróleo da paleta.
 async function gerarQR(texto, densidade = "alta") {
   const alta = densidade === "alta";
   return QRCode.toDataURL(texto, {
     width: alta ? 420 : 300,
     margin: 1,
-    color: { dark: "#012E46", light: "#ffffff" },
+    color: { light: "#ffffff", dark: "#012E46" },
     errorCorrectionLevel: alta ? "H" : "M",
   });
 }

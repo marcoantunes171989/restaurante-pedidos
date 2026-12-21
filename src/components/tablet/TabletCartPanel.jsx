@@ -38,13 +38,13 @@ function AcaoDeEnvio({ comandaValida, podeEscanear, onAbrirScanner, onEnviar, se
 // Cálculos, validação da comanda e envio chegam prontos por props; aqui só se
 // monta a apresentação.
 export default function TabletCartPanel({
-  cart, subtotal, serviceFee, total, taxaPercentual = 10, economiaCart = 0, message,
-  mesaSelecionada, tableNumber, dadosCompletos, onTrocarMesa,
-  customerName, setCustomerName,
-  commandCode, comandaValida, onAbrirScanner, podeEscanear,
+  cart, subtotal, serviceFee, total, message, taxaPercentual = 10, economiaCart = 0,
+  tableNumber, mesaSelecionada, dadosCompletos, onTrocarMesa,
+  setCustomerName, customerName,
+  commandCode, comandaValida, podeEscanear, onAbrirScanner,
   addToCart, removeFromCart, onRemoverComboItem,
-  onEnviar, enviando,
-  podeFecharConta, contaSolicitada, onFecharConta, temPedidoNaMesa,
+  enviando, onEnviar,
+  contaSolicitada, podeFecharConta, onFecharConta, temPedidoNaMesa,
   lojaInfo,
   pontosGanhar = 0, orderStage = -1, hasActiveOrder = false, statusConta = null, tomConta = "info", onAbrirAcompanhamento = () => {},
   onFechar, // presente só na variante "sheet" (mobile/retrato)
@@ -118,8 +118,8 @@ export default function TabletCartPanel({
         />
 
         <BotaoDeConta podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={onFecharConta} />
-        {contaSolicitada && <p className="text-center text-xs font-semibold text-[var(--client-warning)]">Conta já enviada ao caixa — reenvie se necessário</p>}
-        {temPedidoNaMesa && !podeFecharConta && <p className="text-center text-xs text-[var(--client-text-muted)]">Aguardando entrega dos pedidos para fechar a conta</p>}
+        {contaSolicitada ? <p className="text-center text-xs font-semibold text-[var(--client-warning)]">Conta já enviada ao caixa — reenvie se necessário</p> : null}
+        {!podeFecharConta && temPedidoNaMesa ? <p className="text-center text-xs text-[var(--client-text-muted)]">Aguardando entrega dos pedidos para fechar a conta</p> : null}
       </div>
     </div>
   );
