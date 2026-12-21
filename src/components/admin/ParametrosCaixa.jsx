@@ -12,7 +12,8 @@ import ExigirPinSupervisor from "./ExigirPinSupervisor";
 // ════════════════════════════════════════════════════════════
 const CAMPO = CAMPO_INPUT_CLS;
 const ROTULO = CAMPO_LABEL_CLS;
-const REGRAS = [["fixa", "Fixa"], ["opcional", "Opcional"], ["nao_cobrar", "Não cobrar"]];
+const SIM_NAO = [["sim", "Sim"], ["nao", "Não"]];
+const REGRAS =[["fixa", "Fixa"], ["opcional", "Opcional"], ["nao_cobrar", "Não cobrar"]];
 const PARCIAL = [["proporcional_itens", "Proporcional aos itens"], ["proporcional_valor", "Proporcional ao valor"], ["manual", "Manual"], ["nao_ratear", "Não ratear"]];
 const pct = String(TETO_PERCENTUAL).replace(".", ",");
 
@@ -109,16 +110,15 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null }) {
         <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[var(--pp-laranja)]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
       )}
       <Cartao titulo="Taxa de serviço" descricao="Aplicada no fechamento de contas de consumo no local. Retirada e entrega externas não têm taxa.">
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-[var(--pp-text)]">Cobrar taxa de serviço</span>
-          <input type="checkbox" checked={form.taxaAtiva} onChange={(e) => mudar({ taxaAtiva: e.target.checked })} className="h-5 w-5 accent-[#012E46]" />
-        </label>
-        <label className="block max-w-40">
-          <span className={ROTULO}>Percentual da taxa (%)</span>
-          <input className={CAMPO} inputMode="decimal" value={form.taxaPercentual} onChange={(e) => mudar({ taxaPercentual: e.target.value })} data-testid="param-taxa" />
-        </label>
-        <Escolha rotulo="Regra de cobrança" opcoes={REGRAS} valor={form.taxaRegra} onEscolher={(v) => mudar({ taxaRegra: v })} />
-        <Escolha rotulo="Estratégia no pagamento parcial" opcoes={PARCIAL} valor={form.taxaParcial} onEscolher={(v) => mudar({ taxaParcial: v })} />
+        <Escolha rotulo="Cobrar taxa de serviço?" opcoes={SIM_NAO} valor={form.taxaAtiva ? "sim" : "nao"} onEscolher={(v) => mudar({ taxaAtiva: v === "sim" })} />
+        <div className={`space-y-3 border-t border-[var(--pp-border)] pt-3 ${form.taxaAtiva ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!form.taxaAtiva} data-testid="taxa-detalhes">
+          <label className="block max-w-40">
+            <span className={ROTULO}>Percentual da taxa (%)</span>
+            <input className={CAMPO} inputMode="decimal" disabled={!form.taxaAtiva} value={form.taxaPercentual} onChange={(e) => mudar({ taxaPercentual: e.target.value })} data-testid="param-taxa" />
+          </label>
+          <Escolha rotulo="Regra de cobrança" opcoes={REGRAS} valor={form.taxaRegra} onEscolher={(v) => mudar({ taxaRegra: v })} />
+          <Escolha rotulo="Estratégia no pagamento parcial" opcoes={PARCIAL} valor={form.taxaParcial} onEscolher={(v) => mudar({ taxaParcial: v })} />
+        </div>
       </Cartao>
       <Cartao titulo="Limite de desconto" descricao={`Vale para o desconto manual do caixa, sobre a soma dos itens. Preenchendo percentual e reais, vale o menor. Nunca passa de ${pct}%, e a venda não pode ficar zerada.`}>
         <Limite nome="Desconto" form={form} campoPct="descontoPercentual" campoValor="descontoValor" mudar={mudar} />
