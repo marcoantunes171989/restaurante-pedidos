@@ -2,6 +2,24 @@
 
 export const MELHORIAS_CADASTROS = [
   {
+    id: "taxa-entrega-cobrada",
+    titulo: "Taxa de entrega cobrada no total do pedido",
+    data: "2026-12-07",
+    status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
+    pedido: "A taxa de entrega cadastrada em Cardápio externo era só um aviso no cardápio e ninguém a cobrava. Passar a somar a taxa no total do pedido de entrega.",
+    implementado: [
+      "O valor da taxa fica guardado no pedido na hora em que ele é criado. Se a loja mudar a taxa depois, os pedidos antigos não mudam.",
+      "No cardápio, o carrinho e o fechamento mostram \"Taxa de entrega\" e o total já com ela. O troco precisa cobrir itens mais taxa. O pedido mínimo e os pontos de fidelidade continuam só sobre os itens.",
+      "No caixa, a taxa entra no total da conta depois do cupom (o cupom não abate a entrega) e fora da taxa de serviço. Ela fica registrada na venda para os relatórios.",
+      "Em Fiscal › Emissão › Entrega, a loja escolhe como a taxa vai na nota: como outras despesas ou fora da nota. Sem essa regra, a venda com taxa fica com pendência e não emite sozinha.",
+      "Migration 291. O aviso do pedido pelo WhatsApp mostra a taxa acima do total; o robô do WhatsApp depende de uma publicação separada da função, que não confirmei na produção.",
+    ],
+    prints: [],
+    fonte: "supabase/migrations/291_*.sql e commits 80107fbb, 46a638a0, afeba188 e 885e9a68",
+  },
+  {
     id: "gps-entregador",
     titulo: "GPS do entregador, mapa ao vivo e comprovante de entrega",
     data: "2026-12-08",
