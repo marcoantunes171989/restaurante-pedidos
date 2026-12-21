@@ -13,22 +13,26 @@ const montar = async (supabase) => {
   await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
 };
 afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
-const caixa = () => el.querySelector('[data-testid="param-exigir-pin"]');
-const clicar = async () => act(async () => { caixa().click(); await new Promise((r) => setTimeout(r, 10)); });
+const sim = () => el.querySelector('[data-testid="param-pin-sim"]');
+const nao = () => el.querySelector('[data-testid="param-pin-nao"]');
+const caixa = sim;
+const clicar = async (alvo = sim) => act(async () => { alvo().click(); await new Promise((r) => setTimeout(r, 10)); });
 
 describe("Configurações › PIN de supervisor", () => {
-  it("nasce desmarcado e marcar grava no servidor", async () => {
+  it("escolher Sim grava no servidor e só uma opção fica marcada", async () => {
     const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
       ? { data: { exigir: false, temSupervisor: true }, error: null }
       : { data: { exigir: true }, error: null }));
     await montar({ rpc });
-    expect(caixa().checked).toBe(false);
+    expect(sim().checked).toBe(false);
+    expect(nao().checked).toBe(true);
     await clicar();
     expect(rpc).toHaveBeenCalledWith("app_pin_supervisor_definir", { p_loja_id: 9, p_exigir: true });
-    expect(caixa().checked).toBe(true);
+    expect(sim().checked).toBe(true);
+    expect(nao().checked).toBe(false);
   });
 
-  it("sem supervisor cadastrado o servidor recusa e a caixa continua desmarcada", async () => {
+  it("sem supervisor cadastrado o servidor recusa Sim e avisa", async () => {
     const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
       ? { data: { exigir: false, temSupervisor: false }, error: null }
       : { data: null, error: { message: "sem_supervisor_cadastrado" } }));
@@ -43,5 +47,19 @@ describe("Configurações › PIN de supervisor", () => {
     await montar({ rpc });
     expect(caixa()).toBeNull();
     expect(await buscarConfigPinSupervisor({ rpc }, 9)).toBeNull();
+  });
+});
+
+describe("Configurações › PIN obrigatório = Sim sem supervisor", () => {
+  it("avisa que ninguém consegue liberar e permite voltar para Não", async () => {
+    const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
+      ? { data: { exigir: true, temSupervisor: false }, error: null }
+      : { data: { exigir: false }, error: null }));
+    await montar({ rpc });
+    expect(sim().checked).toBe(true);
+    expect(el.querySelector('[data-testid="aviso-sem-supervisor"]').textContent).toContain("ninguém consegue liberar");
+    await clicar(nao);
+    expect(rpc).toHaveBeenCalledWith("app_pin_supervisor_definir", { p_loja_id: 9, p_exigir: false });
+    expect(nao().checked).toBe(true);
   });
 });
