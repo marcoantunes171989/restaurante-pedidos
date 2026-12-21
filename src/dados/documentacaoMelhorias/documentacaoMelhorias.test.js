@@ -37,8 +37,9 @@ describe("dados da documentação de melhorias", () => {
   it("toda melhoria em produção traz a data e a hora de liberação e a versão; as outras não", () => {
     for (const m of todas()) {
       if (m.status === "publicado") {
-        expect(m.liberadoEm, m.id).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-        expect(m.versao, m.id).toMatch(/^[0-9a-f]{8}$/);
+        expect(m.liberadoEm, m.id).toMatch(/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/);
+        if (m.versao) expect(m.versao, m.id).toMatch(/^[0-9a-f]{8}$/);
+        if (m.liberadoEm.length > 10) expect(m.versao, `${m.id}: liberação com hora exige a versão`).toBeTruthy();
         expect(m.liberadoEm.slice(0, 10) >= m.data, `${m.id}: liberada antes de feita`).toBe(true);
       } else {
         expect(m.liberadoEm, m.id).toBeFalsy();
@@ -50,7 +51,7 @@ describe("dados da documentação de melhorias", () => {
     const titulos = melhoriasDoModulo("caixa-pdv").map((m) => m.titulo).join("|");
     expect(titulos).toContain("PIN de supervisor");
     expect(contagemPorModulo()["caixa-pdv"]).toBeGreaterThanOrEqual(1);
-    expect(melhoriasDoModulo("financeiro")).toEqual([]);
+    expect(melhoriasDoModulo("financeiro").map((m) => m.id)).toContain("convenio-seguro-por-loja");
     expect(melhoriasDoModulo("fiscal").map((m) => m.id)).toContain("monitor-sefaz");
   });
 

@@ -51,14 +51,15 @@ describe("tela Documentação de melhorias", () => {
     expect(imgs.every((i) => i.getAttribute("alt") && i.parentElement.getAttribute("target") === "_blank")).toBe(true);
   });
 
-  it("tem um filtro por módulo; módulo sem registro mostra aviso vazio", async () => {
+  it("tem um filtro por módulo e cada módulo mostra só as suas melhorias", async () => {
     await montar();
     for (const m of MODULOS_DOCUMENTACAO) expect(chip(m.nome)).toBeTruthy();
     await act(async () => chip("Financeiro").dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(cartoes()).toHaveLength(0);
-    expect(document.body.textContent).toContain("Nenhuma melhoria registrada neste módulo ainda.");
+    expect(cartoes()).toHaveLength(1);
+    expect(cartoes()[0].textContent).toContain("Convênio protegido por loja");
+    expect(cartoes()[0].querySelector('[data-testid="melhoria-liberacao"]').textContent).toContain("Liberado em produção em 16/12/2026");
     await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(cartoes().length).toBeGreaterThan(0);
+    expect(cartoes()).toHaveLength(4);
   });
 });
 

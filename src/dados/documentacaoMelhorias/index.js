@@ -3,6 +3,7 @@ import { MELHORIAS_CAIXA_PDV } from "./caixa-pdv.js";
 import { MELHORIAS_CADASTROS } from "./cadastros.js";
 import { MELHORIAS_CONFIGURACOES } from "./configuracoes.js";
 import { MELHORIAS_CRM_WHATSAPP } from "./crm-whatsapp.js";
+import { MELHORIAS_FINANCEIRO } from "./financeiro.js";
 import { MELHORIAS_GERENCIAL } from "./gerencial.js";
 import { MELHORIAS_OPERACAO } from "./operacao.js";
 import { MELHORIAS_FISCAL } from "./fiscal.js";
@@ -16,6 +17,7 @@ export const MELHORIAS_POR_MODULO = Object.freeze({
   cadastros: MELHORIAS_CADASTROS,
   configuracoes: MELHORIAS_CONFIGURACOES,
   "crm-whatsapp": MELHORIAS_CRM_WHATSAPP,
+  financeiro: MELHORIAS_FINANCEIRO,
   fiscal: MELHORIAS_FISCAL,
   gerencial: MELHORIAS_GERENCIAL,
   operacao: MELHORIAS_OPERACAO,
