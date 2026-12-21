@@ -35,7 +35,7 @@ export default function CampanhaAutomatica({ lojaId, mensagem, telefones, segmen
   const enviando = campanha?.status === "ativa";
   useEffect(() => {
     if (!enviando) return undefined;
-    const t = setInterval(carregar, intervaloMs);
+    const t = setInterval(() => { if (!document.hidden) carregar(); }, intervaloMs);
     return () => clearInterval(t);
   }, [enviando, carregar, intervaloMs]);
 

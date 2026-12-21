@@ -40,7 +40,7 @@ export default function AlertasEntregas({ lojaId = null, orders = [], intervaloM
       .then((l) => { if (vivo) { setMapa(l); setAgora(Date.now()); } })
       .catch((e) => { if (vivo && funcaoAusente(e)) setSemBanco(true); });
     buscar();
-    const id = setInterval(buscar, intervaloMs);
+    const id = setInterval(() => { if (!document.hidden) buscar(); }, intervaloMs);
     return () => { vivo = false; clearInterval(id); };
   }, [lojaId, intervaloMs, carregarMapa]);
 

@@ -20,7 +20,7 @@ export function useAlertasFiscais({ supabase, lojaId, ativo = true, comCertifica
       if (vivo) setAlertas(alertasFiscais({ notas, credenciais }));
     };
     ler();
-    const timer = setInterval(ler, ATUALIZAR_MS);
+    const timer = setInterval(() => { if (!document.hidden) ler(); }, ATUALIZAR_MS);
     return () => { vivo = false; clearInterval(timer); };
   }, [supabase, lojaId, ativo, comCertificado]);
   return alertas;

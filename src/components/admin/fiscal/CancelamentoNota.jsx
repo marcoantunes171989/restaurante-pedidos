@@ -154,7 +154,7 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   // Recarrega a lista no intervalo do modelo; o relógio (1 s) mantém as contagens regressivas andando.
   useEffect(() => {
     recarregarNotas();
-    const temporizador = setInterval(recarregarNotas, regras.atualizaMs);
+    const temporizador = setInterval(() => { if (!document.hidden) recarregarNotas(); }, regras.atualizaMs);
     return () => clearInterval(temporizador);
   }, [recarregarNotas, regras]);
   useEffect(() => {

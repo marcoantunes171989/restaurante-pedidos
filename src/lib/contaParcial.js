@@ -219,7 +219,7 @@ export function useContaParciais(supabase, lojaId, gatilho) {
   }, [supabase, lojaId]);
   useEffect(() => {
     const agora = setTimeout(recarregar, 0);
-    const t = setInterval(recarregar, 15000);
+    const t = setInterval(() => { if (!document.hidden) recarregar(); }, 15000);
     return () => { clearTimeout(agora); clearInterval(t); };
   }, [recarregar, gatilho]);
   const atual = estado.lojaId === lojaId ? estado.lista : null;

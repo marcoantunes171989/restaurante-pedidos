@@ -171,7 +171,7 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
       .then((l) => { if (vivo) { setDados(l); setErro(""); setSemBanco(false); } })
       .catch((e) => { if (!vivo) return; if (funcaoAusente(e)) setSemBanco(true); else setErro(mensagemDeErroEntrega(e)); setDados((d) => d || []); });
     buscar();
-    const id = setInterval(buscar, intervaloMs);
+    const id = setInterval(() => { if (!document.hidden) buscar(); }, intervaloMs);
     return () => { vivo = false; clearInterval(id); };
   }, [lojaId, carregar, intervaloMs, versao]);
 

@@ -212,7 +212,7 @@ function LandingAnalyticsAdmin() {
 
   // A lista se atualiza sozinha a cada 10 segundos.
   useEffect(() => {
-    const relogio = window.setInterval(() => load({ silent: true }), INTERVALO_ATUALIZACAO_MS);
+    const relogio = window.setInterval(() => { if (!document.hidden) load({ silent: true }); }, INTERVALO_ATUALIZACAO_MS);
     return () => {
       window.clearInterval(relogio);
     };
