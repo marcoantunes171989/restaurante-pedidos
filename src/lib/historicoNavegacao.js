@@ -38,7 +38,7 @@ const GRUPOS_SECOES_ADMIN = {
     "financeiro", "lancamentos", "contas-receber", "contas-pagar", "convenio", "caixa", "pagamento", "fiscal-caixa",
   ],
   conta: [
-    "config", "plano", "minhaempresa", "versoes", "users", "cargos", "access", "link",
+    "config", "plano", "minhaempresa", "documentacao-melhorias", "versoes", "users", "cargos", "access", "link",
     "controle-acessos", "audiencia-landing", "auditoria",
   ],
   plataforma: [

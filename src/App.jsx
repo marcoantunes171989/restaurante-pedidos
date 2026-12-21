@@ -290,6 +290,7 @@ import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglas
 const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
+const DocumentacaoMelhoriasAdmin = React.lazy(() => import("./pages/admin/DocumentacaoMelhoriasAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
@@ -4802,7 +4803,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
         <div ref={conteudoAdminRef} key={`ctx-${lojaContexto ?? "geral"}`} className="tema-claro-area pp-admin-content flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 sm:p-5 lg:p-6">
           {forcarBloqueioCozinha ? (
             <ModuloBloqueado slug={ADMIN_COZINHA_NAV.id} liberacoes={liberacoes} />
-          ) : !canAccessModule(ativo, planoCtx) ? (
+          ) : ativo !== "documentacao-melhorias" && !canAccessModule(ativo, planoCtx) ? (
             <ModuloBloqueado slug={ativo} liberacoes={liberacoes} />
           ) : (<SecaoErrorBoundary key={ativo}><React.Suspense fallback={<Carregando rotulo="Abrindo a tela…" />}>
           {ehTelaDeConfiguracao(ativo) && (
@@ -4985,6 +4986,7 @@ function AdminView({ setAuditoria = () => {}, confirmarRetirada = async () => {}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
           {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
           {ativo === "licencas"   && <LicencasAdmin lojas={lojas} usuarios={users} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} />}
+          {ativo === "documentacao-melhorias" && <DocumentacaoMelhoriasAdmin />}
           {ativo === "versoes"    && <VersoesAdmin lojas={lojas} lojaFiltro={isSuperAdmin ? null : (lojaInfo?.id ?? null)} />}
           {ativo === "atualizar-producao" && (
             !isSuperAdmin || ehDominioProducao()

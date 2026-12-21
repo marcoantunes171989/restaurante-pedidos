@@ -18,6 +18,7 @@ const LABELS_ADMIN = Object.fromEntries([
   ["lojas", "Empresas"],
   ["licencas", "Licenças de Uso"],
   ["versoes", "Controle de Versões"],
+  ["documentacao-melhorias", "Documentação de melhorias"],
   ["ambientes", "Ambientes & Releases"],
   ["manutencao", "Manutenção"],
   ["financeiro", "Visão Financeira"],

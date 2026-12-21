@@ -1,7 +1,7 @@
 // Definição do menu lateral do painel administrativo: grupos, telas, ícones e
 // quais itens aparecem para cada perfil. Ids e permissões ficam em
 // lib/modulos; aqui só se decide a ordem e o que mostrar.
-import { Activity, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
+import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
 import {
   IconCardapio, IconCargos, IconCategorias, IconConfig, IconCozinha, IconCrm, IconDashboard, IconEmpresa, IconEmpresas, IconImpressora,
   IconLicencas, IconLink, IconMesas, IconPagamento, IconPermissoes, IconProdutos, IconPromocao, IconQr, IconRelatorios, IconUsuarios, IconVersoes,
@@ -115,6 +115,8 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSupe
   const administracao = [
     entrada("config", <IconConfig />, "Configurações"),
     entrada("plano", <IconLicencas />, "Meu Plano"),
+    // Consulta do que foi pedido e implementado por módulo: só o administrador vê.
+    ...(ehAdministrador(currentUser) ? [entrada("documentacao-melhorias", pequeno(BookOpen), "Documentação de melhorias")] : []),
     // Super admin gerencia as empresas no grupo Plataforma; o usuário comum vê só a sua.
     ...(!isSuperAdmin ? [
       entrada("minhaempresa", <IconEmpresa />, "Minha Empresa"),

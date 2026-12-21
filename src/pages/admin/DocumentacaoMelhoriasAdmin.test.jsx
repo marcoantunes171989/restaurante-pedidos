@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+// Documentação de melhorias: lista por módulo, item de menu só para administrador e rota conhecida.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cwd } from "node:process";
+import { afterEach, describe, expect, it } from "vitest";
+import DocumentacaoMelhoriasAdmin from "./DocumentacaoMelhoriasAdmin.jsx";
+import { montarMenuDoAdmin } from "../../app/menuDoAdmin.jsx";
+import { SECOES_ADMIN_RECONHECIDAS } from "../../lib/historicoNavegacao.js";
+import { MODULOS_DOCUMENTACAO } from "../../dados/documentacaoMelhorias";
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root, el;
+const montar = async () => {
+  el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
+  await act(async () => root.render(<DocumentacaoMelhoriasAdmin />));
+};
+afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
+
+const cartoes = () => [...document.querySelectorAll('[data-testid="melhoria"]')];
+const chip = (nome) => [...document.querySelectorAll('[data-testid="modulos-documentacao"] button')].find((b) => b.textContent.startsWith(nome));
+
+describe("tela Documentação de melhorias", () => {
+  it("abre em Caixa / PDV mostrando pedido, implementado, data e status", async () => {
+    await montar();
+    expect(document.querySelector("h1").textContent).toBe("Documentação de melhorias");
+    expect(cartoes().length).toBeGreaterThanOrEqual(1);
+    const t = cartoes()[0].textContent;
+    expect(t).toContain("O que foi pedido");
+    expect(t).toContain("O que foi implementado");
+    expect(cartoes()[0].querySelector('[data-testid="melhoria-status"]').textContent).toBe("Em produção");
+    expect(document.body.textContent).toContain("PIN de supervisor opcional por empresa");
+  });
+
+  it("tem um filtro por módulo; módulo sem registro mostra aviso vazio", async () => {
+    await montar();
+    for (const m of MODULOS_DOCUMENTACAO) expect(chip(m.nome)).toBeTruthy();
+    await act(async () => chip("Fiscal").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(cartoes()).toHaveLength(0);
+    expect(document.body.textContent).toContain("Nenhuma melhoria registrada neste módulo ainda.");
+    await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(cartoes().length).toBeGreaterThan(0);
+  });
+});
+
+describe("item de menu e rota da documentação", () => {
+  const itens = (currentUser, isSuperAdmin = false) => montarMenuDoAdmin({ isSuperAdmin, currentUser }).flatMap((g) => g.itens).map((i) => i.id);
+
+  it("aparece para o administrador e para o super admin, não para os demais perfis", () => {
+    expect(itens({ accessIds: ["admin"] })).toContain("documentacao-melhorias");
+    expect(itens({ superAdmin: true }, true)).toContain("documentacao-melhorias");
+    expect(itens({ accessIds: ["cashier"] })).not.toContain("documentacao-melhorias");
+    expect(itens(null)).not.toContain("documentacao-melhorias");
+  });
+
+  it("tem endereço conhecido e é desenhada pelo App", () => {
+    expect(SECOES_ADMIN_RECONHECIDAS).toContain("documentacao-melhorias");
+    expect(readFileSync(resolve(cwd(), "src/App.jsx"), "utf8")).toContain('ativo === "documentacao-melhorias"');
+  });
+});

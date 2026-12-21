@@ -1,0 +1,107 @@
+import { useMemo, useState } from "react";
+import { BookOpen, FileText } from "lucide-react";
+import { EmptyState, FilterChip, PageHeader } from "../../components/Prime";
+import { CARTAO_ADMIN } from "../../lib/estilosAdmin.js";
+import { MODULOS_DOCUMENTACAO, STATUS_MELHORIA, contagemPorModulo, dataBR, melhoriasDoModulo } from "../../dados/documentacaoMelhorias";
+
+// ════════════════════════════════════════════════════════════
+//  Documentação de melhorias (/admin/documentacao-melhorias) — só administrador.
+//  Consulta por módulo do que foi pedido e do que foi implementado. O conteúdo
+//  vive em src/dados/documentacaoMelhorias (um arquivo por módulo, sem banco).
+// ════════════════════════════════════════════════════════════
+
+const TOM_STATUS = {
+  ok: "bg-[#5E8C31]/10 text-[#3F6420]",
+  hml: "border border-[#F38525]/40 bg-[#F38525]/12 text-[#012E46]",
+  andamento: "bg-[#012E46]/[0.07] text-[#012E46]",
+  neutro: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
+};
+
+function SeloStatus({ status }) {
+  const s = STATUS_MELHORIA[status] || STATUS_MELHORIA.pendente;
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TOM_STATUS[s.tom]}`} data-testid="melhoria-status">{s.rotulo}</span>;
+}
+
+function CartaoMelhoria({ melhoria }) {
+  const prints = melhoria.prints || [];
+  return (
+    <article className={CARTAO_ADMIN} data-testid="melhoria">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-[#012E46]">{melhoria.titulo}</h3>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-[11px] tabular-nums text-[var(--pp-text-muted)]">{dataBR(melhoria.data)}</span>
+          <SeloStatus status={melhoria.status} />
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section>
+          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">O que foi pedido</h4>
+          <p className="mt-1.5 text-[13px] leading-5 text-[var(--pp-text)]">{melhoria.pedido}</p>
+        </section>
+        <section>
+          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">O que foi implementado</h4>
+          <ul className="mt-1.5 space-y-1.5">
+            {(melhoria.implementado || []).map((item, i) => (
+              <li key={i} className="flex gap-2 text-[13px] leading-5 text-[var(--pp-text)]">
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />
+                <span className="min-w-0">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {prints.length > 0 && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="melhoria-prints">
+          {prints.map((p) => (
+            <figure key={p.src} className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
+              <img src={p.src} alt={p.legenda || melhoria.titulo} loading="lazy" className="h-auto w-full" />
+              {p.legenda && <figcaption className="px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">{p.legenda}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      )}
+
+      {melhoria.fonte && (
+        <p className="mt-4 flex items-center gap-1.5 text-[11px] text-[var(--pp-text-muted)]">
+          <FileText size={12} aria-hidden="true" />Detalhe técnico: <code className="break-all">{melhoria.fonte}</code>
+        </p>
+      )}
+    </article>
+  );
+}
+
+export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULOS_DOCUMENTACAO[0].id }) {
+  const [moduloId, setModuloId] = useState(moduloInicial);
+  const contagem = useMemo(() => contagemPorModulo(), []);
+  const modulo = MODULOS_DOCUMENTACAO.find((m) => m.id === moduloId) || MODULOS_DOCUMENTACAO[0];
+  const melhorias = useMemo(() => melhoriasDoModulo(modulo.id), [modulo.id]);
+  const total = Object.values(contagem).reduce((s, n) => s + n, 0);
+
+  return (
+    <main className="space-y-3">
+      <PageHeader
+        icone={<BookOpen />}
+        titulo="Documentação de melhorias"
+        descricao="O que foi pedido e o que foi implementado em cada módulo do sistema."
+        indicadores={[`${total} melhoria${total === 1 ? "" : "s"} registrada${total === 1 ? "" : "s"}`]}
+      />
+
+      <nav aria-label="Módulos" className="flex flex-wrap gap-2" data-testid="modulos-documentacao">
+        {MODULOS_DOCUMENTACAO.map((m) => (
+          <FilterChip key={m.id} size="sm" label={m.nome} badge={contagem[m.id]} selected={m.id === modulo.id} onClick={() => setModuloId(m.id)} data-testid={`modulo-${m.id}`} />
+        ))}
+      </nav>
+
+      <section aria-label={modulo.nome} className="space-y-3">
+        <p className="text-[13px] text-[var(--pp-text-muted)]">{modulo.descricao}</p>
+        {melhorias.length === 0 ? (
+          <EmptyState icone={<BookOpen />} titulo="Nenhuma melhoria registrada neste módulo ainda." dica="Quando uma melhoria for concluída, ela aparece aqui com o pedido e o que foi feito." />
+        ) : (
+          melhorias.map((m) => <CartaoMelhoria key={m.id} melhoria={m} />)
+        )}
+      </section>
+    </main>
+  );
+}

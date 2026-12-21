@@ -1,0 +1,63 @@
+// Melhorias do módulo Caixa / PDV. Mais recentes primeiro não é necessário: a tela ordena por data.
+// Campos: id, titulo, data (AAAA-MM-DD), status (ver STATUS_MELHORIA), pedido, implementado[],
+// prints[{ src, legenda }] (imagens em public/docs-melhorias/…), fonte (documento técnico, opcional).
+
+export const MELHORIAS_CAIXA_PDV = [
+  {
+    id: "pin-supervisor-parametro",
+    titulo: "PIN de supervisor opcional por empresa",
+    data: "2026-12-20",
+    status: "publicado",
+    pedido: "Nem toda loja quer pedir PIN de supervisor a cada ação sensível do caixa. A empresa precisa escolher se exige ou não.",
+    implementado: [
+      "Novo parâmetro \"Exigir PIN de supervisor\" em Configurações › Geral (cartão \"PIN de supervisor\"). Padrão desmarcado; só o administrador altera.",
+      "Desmarcado: encerrar caixa, sangria, desconto ou acréscimo acima do limite, cancelar conta ou item, estorno parcial e cancelar NFC-e não pedem PIN. Quem está logado fica registrado como \"autorizado por\".",
+      "Marcado: tudo isso volta a pedir o PIN do supervisor, como antes.",
+      "Se o banco não responder ao parâmetro, o PDV continua exigindo o PIN (lado seguro).",
+      "Textos de \"senha do supervisor\" (descontos, sangria, ajuda e atalhos) só aparecem quando a loja exige.",
+      "Fita de fechamento: \"Fechado por\" no lugar de \"Supervisor\" quando não há supervisor; conferida na térmica real de 80 mm (48 colunas).",
+    ],
+    prints: [],
+    fonte: "docs/dev/pin-supervisor-parametro.md",
+  },
+  {
+    id: "usuario-caixa-simplificado",
+    titulo: "Usuário Caixa simplificado",
+    data: "2026-12-20",
+    status: "publicado",
+    pedido: "O operador de caixa deve ver só o que precisa: sem histórico de caixas fechados nem cadastro de operadores, abrindo e fechando o caixa com o próprio usuário.",
+    implementado: [
+      "O usuário Caixa não vê \"Caixas fechados\" nem \"Operadores de caixa\"; a gestão (administrador) continua vendo tudo.",
+      "Abertura e fechamento com \"Eu mesmo (nome)\"; só a gestão cria, altera ou exclui operadores.",
+      "Campos de valor do caixa digitados em reais (\"10\" vale R$ 10,00).",
+      "Correção: o fechamento gravava o id do usuário onde o banco espera o operador do caixa e era recusado; agora grava o operador correto.",
+    ],
+    prints: [],
+    fonte: "docs/dev/pin-supervisor-parametro.md",
+  },
+  {
+    id: "sair-da-conta-da-mesa",
+    titulo: "\"Sair\" da conta da mesa sem reabrir outra conta",
+    data: "2026-12-20",
+    status: "publicado",
+    pedido: "Ao sair de uma conta de mesa no PDV, voltar ao mapa de mesas e não cair de novo na conta mais antiga.",
+    implementado: [
+      "\"Sair\" volta direto ao mapa de mesas, sem reabrir a conta mais antiga aberta.",
+    ],
+    prints: [],
+    fonte: "docs/dev/pin-supervisor-parametro.md",
+  },
+  {
+    id: "fechamento-so-dinheiro-obrigatorio",
+    titulo: "Fechamento de caixa: só o Dinheiro é obrigatório",
+    data: "2026-12-20",
+    status: "publicado",
+    pedido: "No fechamento (F12) o operador não deve ser obrigado a conferir todas as formas de pagamento.",
+    implementado: [
+      "Só o Dinheiro precisa ser informado; as demais finalizadoras são opcionais.",
+      "As não informadas saem como \"não inf.\" na fita, fora do total e da quebra de caixa.",
+    ],
+    prints: [],
+    fonte: "docs/dev/pin-supervisor-parametro.md",
+  },
+];
