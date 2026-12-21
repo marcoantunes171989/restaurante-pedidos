@@ -144,6 +144,8 @@ import {
 import PdvSenhaSupervisor from "./PdvSenhaSupervisor";
 import PdvFaixaTurno from "./PdvFaixaTurno.jsx";
 import PdvConsultaPreco from "./PdvConsultaPreco.jsx";
+import { situacaoComanda } from "../../lib/comandaCadastro.js";
+import { validarMesaCadastrada } from "./pdvValidacaoVenda.js";
 import { categoriaDaConta, chaveConta, ehPedidoExterno, formaPermiteTroco, formatCurrency, numeroMesaDe, produtoPorPeso, resumoCozinha, rotuloMesa, rotuloPedidosDaConta } from "./pdvHelpers.js";
 import {
   escolherConta,
@@ -1710,6 +1712,13 @@ function CashierPdv({
    */
   async function criarNovaVendaCompleta({ table, command, customer, clienteTelefone, items, observacao, finalizarComo }) {
     if (!items?.length) return;
+    // Defesa em profundidade (a tela já bloqueia): mesa e comanda precisam estar cadastradas.
+    if (/^Mesa\s/i.test(String(table || ""))) {
+      const vm = validarMesaCadastrada(mesas, String(table).replace(/\D/g, ""));
+      if (!vm.ok) { notify("error", vm.motivo); return; }
+    }
+    const sc = situacaoComanda(String(command || "").trim().toUpperCase(), { comandas: comandasRegistradas, lojaId: lojaInfo?.id, prefixoLoja: lojaInfo?.prefixo || "" });
+    if (!sc.ok) { notify("error", sc.texto || "Informe a comanda da venda."); return; }
     await comAcaoEmAndamento(async () => {
       const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObservacao(items, observacao) });
       if (!criado) return;

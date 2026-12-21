@@ -34,7 +34,7 @@ describe("produto por peso nunca entra sem pesar", () => {
   it("Nova venda: abre a pesagem e o carrinho recebe o prato em kg", { timeout: 15000 }, async () => {
     salvarConfigBalanca(9, { ativa: true, conexao: "simulada", taraKg: 0.3 });
     const onCriar = vi.fn();
-    await montar(<PdvNovaVenda products={[QUILO, REFRI]} lojaId={9} onCriar={onCriar} onFechar={() => {}} />);
+    await montar(<PdvNovaVenda products={[QUILO, REFRI]} lojaId={9} prefixoLoja="HAM" onCriar={onCriar} onFechar={() => {}} />);
     await act(async () => { botaoComTexto("Refeição por kg").click(); await esperar(300); });
     expect(document.querySelector('[data-testid="modal-pesar-prato"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="linha-prato-pesado"]')).toBeNull();
@@ -54,6 +54,12 @@ describe("produto por peso nunca entra sem pesar", () => {
     expect(linha.textContent).toContain("0,642 kg");
     expect(linha.textContent).toMatch(/51,30/);
 
+    // Toda venda exige comanda (cadastro vazio = sem conferência de cadastro).
+    await act(async () => {
+      const c = document.querySelector('[data-testid="nova-venda-comanda"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(c, "7");
+      c.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     // F9 (receber) manda o item em kg para criar a venda
     await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9" })); });
     const { items } = onCriar.mock.calls[0][0];

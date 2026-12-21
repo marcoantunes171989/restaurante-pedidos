@@ -16,13 +16,20 @@ afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el =
 
 const PRODUTOS = [{ id: 45, name: "Burger", price: 29.9, category: "Lanches" }];
 
+function digitar(input, valor) {
+  const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+  set.call(input, valor);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+const COMANDAS = [{ codigo: "BUR-000001", lojaId: 9, ativo: true }];
+
 async function montar({ criarPedidoCaixa } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={[]} products={PRODUTOS} lojaInfo={{ id: 9, nome: "Burger Station", prefixo: "BUR" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
-    criarPedidoCaixa={criarPedidoCaixa} />));
+    comandasRegistradas={COMANDAS} criarPedidoCaixa={criarPedidoCaixa} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 }
 const btnContendo = (txt) => [...el.querySelectorAll("button")].find((b) => (b.textContent || "").includes(txt));
@@ -40,11 +47,16 @@ describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)
     await act(async () => { btnContendo("Burger").click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).not.toHaveBeenCalled();
+    // Sem comanda cadastrada não deixa receber.
+    expect(el.querySelector('[data-testid="nova-venda-receber"]').disabled).toBe(true);
+    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000099"); });
+    expect(el.querySelector('[data-testid="nova-venda-receber"]').disabled).toBe(true);
+    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000001"); });
     await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).toHaveBeenCalledWith(expect.objectContaining({
       table: "Balcão",
-      command: expect.stringMatching(/^BUR-\d{6}$/),
+      command: "BUR-000001",
       items: [expect.objectContaining({ name: "Burger" })],
     }));
   });
@@ -84,12 +96,13 @@ describe("Nova venda → Receber abre o pagamento da venda NOVA (achado em HML, 
     root = createRoot(el);
     const render = (orders) => root.render(<CashierPdv orders={orders} products={PRODUTOS} lojaInfo={{ id: 9, nome: "Burger Station", prefixo: "BUR" }}
       currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }}
-      formasPagamento={[{ nome: "PIX", tipo: "pix" }]} criarPedidoCaixa={criarPedidoCaixa} />);
+      formasPagamento={[{ nome: "PIX", tipo: "pix" }]} comandasRegistradas={COMANDAS} criarPedidoCaixa={criarPedidoCaixa} />);
     await act(async () => render([entrega]));
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     await act(async () => { btnContendo("Burger").click(); });
+    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000001"); });
     await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).toHaveBeenCalled();

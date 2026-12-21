@@ -22,12 +22,12 @@ import {
   extrairCodigoComanda,
   situacaoComanda,
 } from "../../lib/comandaCadastro";
+import { validarMesaCadastrada } from "./pdvValidacaoVenda";
 import { formatarKg } from "../../lib/balanca/protocoloToledo";
 
 // Módulos do PDV
 import {
   formatCurrency,
-  gerarCodigoBalcao,
   itemDeProduto,
   normalizarComanda,
   produtoPorPeso,
@@ -58,11 +58,6 @@ const CANAIS = [
 
 const ABA_MAIS_VENDIDOS = "Mais vendidos";
 
-/** Final da comanda externa: os 6 últimos dígitos do telefone, ou do relógio se não houver. */
-function sufixoExterno(telefone) {
-  return String(telefone || "").slice(-6) || String(Date.now()).slice(-6);
-}
-
 function normaliza(v) {
   return String(v ?? "").toLowerCase();
 }
@@ -85,6 +80,8 @@ export default function PdvNovaVenda({
   onAbrirPesagemComanda,
   // Cadastro de comandas da loja: a comanda informada precisa estar cadastrada e ativa (mesma regra do tablet).
   comandasRegistradas = [],
+  // Mesas cadastradas (ativas): a mesa informada no canal Mesa precisa existir.
+  mesas = [],
 }) {
   const [canal, setCanal] = useState("balcao");
   const [mesaNumero, setMesaNumero] = useState("");
@@ -116,14 +113,18 @@ export default function PdvNovaVenda({
   // divergir do nome cadastrado da categoria (ex.: categoria renomeada depois
   // sem atualizar os produtos) — comparar só pelo nome falha nesse caso.
   const nomesCategorias = useMemo(() => {
-    if (categoriasCadastradas.length) return categoriasCadastradas.map((c) => c.nome);
+    // Categorias com o mesmo nome (cadastro duplicado) viram uma aba só.
+    if (categoriasCadastradas.length) return [...new Set(categoriasCadastradas.map((c) => String(c.nome ?? "").trim()).filter(Boolean))];
     return [...new Set((products || []).map((p) => p.category).filter(Boolean))];
   }, [categoriasCadastradas, products]);
   const abas = useMemo(() => [...nomesCategorias, ABA_MAIS_VENDIDOS], [nomesCategorias]);
   // Sem efeito pra "escolher a 1ª aba": deriva direto do render (evita um
   // passo de renderização extra só pra preencher o estado inicial).
   const abaAtiva = categoriaAtiva || abas[0] || "";
-  const idDaAbaAtiva = categoriasCadastradas.find((c) => c.nome === abaAtiva)?.id ?? null;
+  const idsDaAbaAtiva = useMemo(
+    () => categoriasCadastradas.filter((c) => String(c.nome ?? "").trim() === abaAtiva).map((c) => c.id),
+    [categoriasCadastradas, abaAtiva],
+  );
 
   const disponiveis = useMemo(() => (products || []).filter((p) => p.active !== false), [products]);
 
@@ -137,9 +138,9 @@ export default function PdvNovaVenda({
     if (abaAtiva === ABA_MAIS_VENDIDOS) {
       return disponiveis.filter((p) => p.isFeatured).sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0));
     }
-    if (idDaAbaAtiva != null) return disponiveis.filter((p) => p.categoriaId === idDaAbaAtiva);
+    if (idsDaAbaAtiva.length) return disponiveis.filter((p) => idsDaAbaAtiva.includes(p.categoriaId));
     return disponiveis.filter((p) => p.category === abaAtiva);
-  }, [disponiveis, abaAtiva, idDaAbaAtiva, busca]);
+  }, [disponiveis, abaAtiva, idsDaAbaAtiva, busca]);
 
   function esgotado(p) {
     return p.disponivelHoje === false || (p.controlaEstoque && Number(p.estoque) <= 0);
@@ -192,10 +193,11 @@ export default function PdvNovaVenda({
   const telefoneCliente = (cliente.match(/\d/g) || []).join("");
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
   const precisaCliente = canal === "retirada" || canal === "delivery";
-  const usaComanda = canal === "balcao";
+  // Toda venda (balcão, retirada, delivery e mesa) exige uma comanda cadastrada.
+  const usaComanda = true;
   const comanda = usaComanda ? normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId }) : "";
   const situacaoCmd = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
-  const comandaOk = !comanda || situacaoCmd.ok;
+  const comandaOk = !!comanda && situacaoCmd.ok;
   function usarComanda(texto) {
     const cod = extrairCodigoComanda(texto, prefixoLoja);
     setComandaDigitada(cod);
@@ -205,19 +207,18 @@ export default function PdvNovaVenda({
   const contaExistente = comanda && comandaOk ? (contaDaComanda?.(comanda) || null) : null;
   const pratosSemComanda = usaComanda && !comanda && carrinho.some((l) => l.prato);
   const precisaMesa = canal === "mesa";
+  const validacaoMesa = precisaMesa ? validarMesaCadastrada(mesas, mesaNumero) : { ok: true };
   const podeFinalizar = carrinho.length > 0 && !processando && comandaOk
     && (!precisaCliente || telefoneCliente.length >= 8)
-    && (!precisaMesa || Number(mesaNumero) > 0);
+    && validacaoMesa.ok;
 
   function montarDestino() {
-    // Mesa sem cartão de comanda: código automático (como no Balcão). Com a comanda vazia o pedido
-    // era recusado ("Informe a comanda…") e nenhuma venda de mesa saía da Nova venda.
-    if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: gerarCodigoBalcao(prefixoLoja) };
-    if (canal === "retirada") return { table: "Externo · Retirada", command: `EXT-${sufixoExterno(telefoneCliente)}` };
-    if (canal === "delivery") return { table: "Externo · Entrega", command: `EXT-${sufixoExterno(telefoneCliente)}` };
-    // Comanda informada (cartão do cliente): a venda fica vinculada a ela — e entra na mesma conta
-    // de outra venda balcão aberta com a mesma comanda (chaveConta). Sem comanda: código automático.
-    return { table: "Balcão", command: comanda && comandaOk ? comanda : gerarCodigoBalcao(prefixoLoja) };
+    // A venda fica sempre vinculada à comanda cadastrada informada (e entra na mesma conta de outra
+    // venda aberta com a mesma comanda — chaveConta). Sem código automático.
+    if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: comanda };
+    if (canal === "retirada") return { table: "Externo · Retirada", command: comanda };
+    if (canal === "delivery") return { table: "Externo · Entrega", command: comanda };
+    return { table: "Balcão", command: comanda };
   }
 
   function finalizar(finalizarComo) {
@@ -252,7 +253,6 @@ export default function PdvNovaVenda({
       if (comCtrl("k")) { evento.preventDefault(); clienteRef.current?.focus(); return; }
       if (comCtrl("m")) {
         evento.preventDefault();
-        if (canal !== "balcao") setCanal("balcao");
         setTimeout(() => comandaRef.current?.focus(), 0);
         return;
       }
@@ -414,16 +414,20 @@ export default function PdvNovaVenda({
                 onChange={(evento) => setMesaNumero(evento.target.value.replace(/\D/g, "").slice(0, 3))}
                 inputMode="numeric"
                 placeholder="Ex.: 04"
+                data-testid="nova-venda-mesa"
                 className="min-h-10 w-20 rounded-lg border border-[var(--pp-border)] px-2 text-center font-semibold outline-none focus:border-[var(--pp-primary)]"
               />
             </label>
+          )}
+          {precisaMesa && mesaNumero && !validacaoMesa.ok && (
+            <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="nova-venda-erro-mesa">{validacaoMesa.motivo}</p>
           )}
 
           {usaComanda && (
             <div className="mt-2" data-testid="nova-venda-bloco-comanda">
               <label className="block">
                 <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-                  <span>Comanda do cliente <span className="normal-case tracking-normal">(opcional<span className="hidden sm:inline"> · antes ou depois de pesar</span>)</span></span>
+                  <span>Comanda do cliente <span className="normal-case tracking-normal">(obrigatória<span className="hidden sm:inline"> · antes ou depois de pesar</span>)</span></span>
                   <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
                 </span>
                 <span className="relative block">

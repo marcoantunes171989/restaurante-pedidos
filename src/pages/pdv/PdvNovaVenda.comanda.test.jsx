@@ -79,18 +79,33 @@ describe("normalizarComanda / comandaValida", () => {
   });
 });
 
-describe("Nova venda em Mesa sem comanda", () => {
-  it("manda a mesa escolhida com um código automático (antes ia comanda vazia e o pedido era recusado)", async () => {
-    const { onCriar } = await montar();
+describe("Nova venda em Mesa: mesa e comanda cadastradas", () => {
+  const MESAS = [{ id: 1, numero: 4, active: true }];
+  it("exige mesa cadastrada e comanda; manda a mesa e a comanda informadas", async () => {
+    const { onCriar } = await montar({ mesas: MESAS });
     const abaMesa = [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === "Mesa");
     await act(async () => { abaMesa.click(); });
-    await digitar(el.querySelector('input[placeholder="Ex.: 04"]'), "4");
     await act(async () => { q("novavenda-produto-7").click(); });
+    // Mesa inexistente e sem comanda: bloqueado.
+    await digitar(q("nova-venda-mesa"), "9");
+    expect(q("nova-venda-erro-mesa").textContent).toContain("não está cadastrada");
+    await digitar(q("nova-venda-comanda"), "101");
+    expect(q("nova-venda-cozinha").disabled).toBe(true);
+    // Mesa cadastrada + comanda: libera.
+    await digitar(q("nova-venda-mesa"), "4");
+    expect(q("nova-venda-erro-mesa")).toBeNull();
     await act(async () => { q("nova-venda-cozinha").click(); });
     expect(onCriar).toHaveBeenCalledTimes(1);
     const dado = onCriar.mock.calls[0][0];
     expect(dado.table).toBe("Mesa 04");
-    expect(dado.command).toMatch(/^HAM-\d{6}$/);
+    expect(dado.command).toBe("HAM-000101");
+  });
+  it("sem comanda não envia, em nenhum canal", async () => {
+    const { onCriar } = await montar({ mesas: MESAS });
+    await act(async () => { q("novavenda-produto-7").click(); });
+    expect(q("nova-venda-cozinha").disabled).toBe(true);
+    expect(q("nova-venda-receber").disabled).toBe(true);
+    expect(onCriar).not.toHaveBeenCalled();
   });
 });
 
@@ -151,11 +166,12 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     expect(onCriar).not.toHaveBeenCalled();
   });
 
-  it("sem comanda continua possível (código automático da loja)", async () => {
+  it("sem comanda NÃO deixa receber (comanda obrigatória)", async () => {
     const { onCriar } = await montar();
     await pesarPrato();
+    expect(q("nova-venda-receber").disabled).toBe(true);
     await act(async () => { q("nova-venda-receber").click(); });
-    expect(onCriar.mock.calls[0][0].command).toMatch(/^HAM-\d{6}$/);
+    expect(onCriar).not.toHaveBeenCalled();
   });
 
   it("comanda inválida bloqueia Receber e explica o formato", async () => {
@@ -177,12 +193,12 @@ describe("Nova venda balcão com peso variável e comanda", () => {
     expect(q("nova-venda-comanda-vinculo").textContent).toMatch(/Já tem conta aberta .*64,13.*os itens entram nela/);
   });
 
-  it("o campo da comanda só existe no balcão (retirada/delivery/mesa têm a própria identificação)", async () => {
+  it("o campo da comanda existe em todos os canais (inclusive mesa)", async () => {
     await montar();
     expect(q("nova-venda-comanda")).toBeTruthy();
     const mesa = [...el.querySelectorAll("button")].find((b) => b.textContent === "Mesa");
     await act(async () => { mesa.click(); });
-    expect(q("nova-venda-comanda")).toBeNull();
+    expect(q("nova-venda-comanda")).toBeTruthy();
   });
 });
 

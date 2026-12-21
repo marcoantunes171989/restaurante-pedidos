@@ -131,6 +131,7 @@ export default function PdvJanelasDaConta(props) {
         lojaId={lojaInfo?.id}
         contaDaComanda={contaDaComanda}
         comandasRegistradas={comandasRegistradas}
+        mesas={mesas}
         categories={categories}
         caixaNumero={numeroCaixaTela}
         caixaAbertoDesde={caixaAberto?.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
