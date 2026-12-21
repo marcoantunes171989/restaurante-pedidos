@@ -2,6 +2,24 @@
 
 export const MELHORIAS_OPERACAO = [
   {
+    id: "cozinha-kds",
+    titulo: "Tela da Cozinha redesenhada (KDS)",
+    data: "2026-12-01",
+    status: "publicado",
+    liberadoEm: "2026-12-01 15:52",
+    versao: "e756bf05",
+    pedido: "Deixar a tela da cozinha mais limpa e fácil de ler à distância, com uma ação clara por etapa do pedido, no celular, no tablet e na TV.",
+    implementado: [
+      "Cabeçalho em azul petróleo com relógio e contador de pedidos atrasados (em laranja).",
+      "Cada card mostra só o essencial: mesa, retirada ou entrega, número curto do pedido (#N), comanda, selo de WhatsApp, cronômetro (laranja a partir de 20 minutos) e itens com a quantidade em destaque. \"Sem\", \"adicionar\" e observações aparecem numa faixa laranja clara.",
+      "Uma ação principal por etapa: Iniciar preparo, Marcar pronto e Entregue. Cancelar virou um ✕ discreto no topo do card.",
+      "No celular, o pedido fica em abas (Na fila, Preparando, Prontos); no tablet e na TV, em 3 colunas.",
+      "A regra dos pedidos não mudou: status, trava de entrega com pagamento pendente (com lembrete ao cliente pelo WhatsApp), cancelamento, filtro por setor e atualização em tempo real. Não houve migration.",
+    ],
+    prints: [],
+    fonte: "docs/dev/ (sem documento próprio; commit 0ce6872e)",
+  },
+  {
     id: "juntar-mesas",
     titulo: "Juntar mesas na conta aberta",
     data: "2026-12-12",
