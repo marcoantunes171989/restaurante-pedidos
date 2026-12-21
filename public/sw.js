@@ -115,11 +115,12 @@ function montarOpcoesDaNotificacao(payload) {
   const semSom = payload.silent === true; // "Som das notificações" desligado (preferência do usuário)
   const acoesDoServidor = Array.isArray(payload.actions) && payload.actions.length > 0 ? payload.actions : null;
   return {
-    body: payload.body || "",
+    body: payload.body ? payload.body : "",
     icon: ICONE_DA_NOTIFICACAO,
     badge: ICONE_DA_NOTIFICACAO,
-    tag: payload.tag || eventId, // agrupa/evita duplicidade visual do mesmo evento
-    data: { ...(payload.data || {}), eventId },
+    // O mesmo tag agrupa notificações e evita repetir o mesmo evento na tela.
+    tag: payload.tag || eventId,
+    data: { ...payload.data, eventId },
     actions: acoesDoServidor ?? (ehPedido ? [{ action: "abrir", title: "Abrir" }] : []),
     // Pedido real fica na tela até alguém tocar (não some sozinho no desktop)
     // e avisa de novo se o mesmo tag for reenviado.
@@ -145,20 +146,20 @@ self.addEventListener("notificationclick", (evento) => {
   const rota = evento.notification.data?.rota || "/operacional/pedidos";
 
   evento.waitUntil((async () => {
-    const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const clientList = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
 
     // Foca uma janela já aberta e pede ao app para navegar internamente até a
     // tela certa (sem recarregar a página nem perder a sessão). Só cai no
     // navigate() se o app não puder receber a mensagem.
-    for (const client of clientList) {
-      if ("focus" in client) {
-        await client.focus();
-        try { client.postMessage({ type: "NOTIFICACAO_CLICADA", rota }); }
-        catch { if ("navigate" in client) { try { await client.navigate(rota); } catch { /* sem alternativa */ } } }
+    for (const janela of clientList) {
+      if ("focus" in janela) {
+        await janela.focus();
+        try { janela.postMessage({ type: "NOTIFICACAO_CLICADA", rota }); }
+        catch { if ("navigate" in janela) { try { await janela.navigate(rota); } catch { /* sem alternativa */ } } }
         return;
       }
     }
 
-    if (self.clients.openWindow) await self.clients.openWindow(rota);
+    if (self.clients.openWindow) { await self.clients.openWindow(rota); }
   })());
 });

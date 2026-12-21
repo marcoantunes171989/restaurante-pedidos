@@ -69,12 +69,12 @@ function ValorDaMetrica({ carregando, valor }) {
 }
 
 export default function OperationalMetricCard({
+  description,
   icon: Icone,
+  loading = false,
+  onClick,
   title,
   value,
-  description,
-  onClick,
-  loading = false,
   variant = "neutral",
 }) {
   const estilo = ESTILO_DA_VARIANTE[variant] || ESTILO_DA_VARIANTE.neutral;

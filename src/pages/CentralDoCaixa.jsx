@@ -504,23 +504,23 @@ export default function CentralDoCaixa({
                 <AccountCard
                   key={o.id}
                   cardRef={o.id === destacadoId ? destacadoRef : undefined}
-                  destacado={o.id === destacadoId}
-                  o={o}
                   categoria={categoria}
-                  totalCom={totalCom}
-                  taxaPercentual={taxaDe ? taxaDe(o) : null}
+                  clientes={clientes}
+                  destacado={o.id === destacadoId}
+                  fidCaixa={fidCaixa}
+                  formasConvenioNomes={formasConvenioNomes}
                   haTxt={haTxt}
                   numeroPedido={numeroPedido}
-                  telMascarado={telMascarado}
+                  o={o}
+                  onAbrirCheckout={setContaCheckout}
+                  onFinalizar={finalizar}
+                  onRetirar={retirar}
                   opcoes={opcoes}
                   pagando={pagando === o.id}
-                  onFinalizar={finalizar}
-                  onAbrirCheckout={setContaCheckout}
                   retirando={retirando === o.id}
-                  onRetirar={retirar}
-                  fidCaixa={fidCaixa}
-                  clientes={clientes}
-                  formasConvenioNomes={formasConvenioNomes}
+                  taxaPercentual={taxaDe ? taxaDe(o) : null}
+                  telMascarado={telMascarado}
+                  totalCom={totalCom}
                 />
               ))}
             </div>
