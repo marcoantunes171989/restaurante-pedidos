@@ -2,6 +2,25 @@
 
 export const MELHORIAS_OPERACAO = [
   {
+    id: "numero-do-pedido",
+    titulo: "Número do pedido igual em todas as telas, com busca completa",
+    data: "2026-12-11",
+    status: "publicado",
+    liberadoEm: "2026-12-12 22:29",
+    versao: "967f0d43",
+    pedido: "O mesmo pedido aparecia com identificadores diferentes (um número no caixa, outro nos cupons, outro no cardápio e uma chave técnica na cozinha). Deixar um só número, que a equipe e o cliente reconhecem.",
+    implementado: [
+      "Regra única \"Pedido Nº N\" (por loja e por dia), com o dia nas listas históricas, aplicada na cozinha, TV, pedidos, cardápio, tablet, PDV, cupons, comandas e impressões. Os rótulos Pedido Nº, Mesa Nº e Comanda Nº ficaram explícitos.",
+      "O pedido externo não mostra mais a chave técnica \"EXT-…\" como comanda: a equipe vê o telefone mascarado. O cliente vê, no acompanhamento, o mesmo número do caixa.",
+      "No painel da TV, a senha ganha a letra do canal (por exemplo R3, D12, M5) no quadrado grande.",
+      "Busca completa de pedidos, com uma regra só: por número (Pedido Nº 4, #4, 4), tipo, pagamento, situação, cliente, telefone e itens. Ela está em Pedidos, no PDV, na lista de despacho, no Ctrl+K, na satisfação, na permanência e em clientes.",
+      "O histórico antigo foi numerado (com cópia de segurança), sem mexer na data de atualização nem disparar notificações. Migrations 316, 317 e 318, todas já aplicadas na produção.",
+      "O que não foi visto ao vivo, só por testes: tablet, impressões, cartões de Pedidos com comanda real e gestão de comandas.",
+    ],
+    prints: [],
+    fonte: "docs/dev/NUMERO_PEDIDO.md",
+  },
+  {
     id: "despachar-varios-pedidos",
     titulo: "Despachar cada pedido de entrega quando o cliente tem dois na conta",
     data: "2026-12-08",
