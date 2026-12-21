@@ -7,6 +7,25 @@
 
 export const MELHORIAS_CAIXA_PDV = [
   {
+    id: "balanca-toledo",
+    titulo: "Balança Toledo Prix no caixa, para comida por quilo",
+    data: "2026-12-07",
+    status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
+    pedido: "Para uma churrascaria por quilo, pesar o prato no próprio caixa, na hora de pagar, ligando a balança Toledo Prix ao computador e lançando o peso na comanda sem digitar.",
+    implementado: [
+      "O operador lê a comanda (cartão com QR ou código) e usa Ctrl+B ou o botão \"Pesar prato\". Com mais de um produto por peso, escolhe pelas teclas 1, 2, 3.",
+      "A janela lê o peso da balança várias vezes por segundo e lança o prato sozinho quando duas leituras paradas coincidem. O peso nunca é digitado, e um item pesado não muda de quantidade à mão.",
+      "Depois de um prato lançado, a balança precisa esvaziar antes do próximo lançamento automático, para não cobrar o mesmo prato duas vezes.",
+      "O cupom e a pré-conta mostram, por exemplo, \"0,642 KG x R$ 79,90/KG\", e a nota sai em KG. O banco recusa item novo de produto vendido por peso sem pesagem (migration 302).",
+      "Cada comanda de balcão tem a sua própria conta, e há a tela \"Pesagem por comanda\" para o balcão. Cancelar conta no caixa pede motivo e PIN do supervisor.",
+      "Limite: o servidor só deixa cancelar a conta quem tem acesso de cozinha, tablet ou administrador; usuário só de caixa recebe um aviso. A balança real e o QZ Tray ainda dependem de teste no local da loja.",
+    ],
+    prints: [],
+    fonte: "docs/dev/balanca-toledo.md",
+  },
+  {
     id: "pagamento-parcial",
     titulo: "Pagamento parcial da conta, com a mesa aberta",
     data: "2026-12-13",
