@@ -2,6 +2,25 @@
 
 export const MELHORIAS_FISCAL = [
   {
+    id: "fiscal-padrao-telas",
+    titulo: "Telas do Fiscal no padrão do resto do admin",
+    data: "2026-12-13",
+    status: "publicado",
+    liberadoEm: "2026-12-13 23:51",
+    versao: "354662fc",
+    pedido: "Deixar as telas do módulo Fiscal com a mesma aparência e o mesmo jeito de usar das demais páginas do painel.",
+    implementado: [
+      "Listas em linhas, chave Ativo/Inativo, pedidos de confirmação, janelas no centro da tela e filtros no mesmo estilo das outras páginas. O peso máximo da fonte passou a ser o padrão do admin.",
+      "A tela de Emissão ganhou abas: Situação, Certificado e CSC, Séries, Pagamentos e nota. O atalho do assistente troca de aba sozinho.",
+      "Os avisos do módulo passaram a apontar \"Configurações ›\", que é onde essas telas ficam no menu lateral.",
+      "Tributação, Testes de NFC-e e Cadastros Fiscais saíram do arquivo principal para arquivos próprios, só reorganização, sem mudar o visual nem a regra fiscal.",
+      "Na tela de NCMs, a lista passou a carregar só a empresa em foco, sem perder linhas, e avisa enquanto carrega.",
+      "Nenhuma regra fiscal foi alterada. Ficou pendente conferir as janelas de ver/comparar regra e de cupons com dados reais e no celular.",
+    ],
+    prints: [],
+    fonte: "docs/dev/fiscal-padrao-telas.md; commits d9340009 a c73ed352 e 721dbd97",
+  },
+  {
     id: "nfe-ie-isento",
     titulo: "NF-e para empresa isenta de Inscrição Estadual",
     data: "2026-12-03",
