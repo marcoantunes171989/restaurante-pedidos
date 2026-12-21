@@ -6,6 +6,8 @@ export const MELHORIAS_CRM_WHATSAPP = [
     titulo: "Funil de vendas no CRM",
     data: "2026-12-14",
     status: "publicado",
+    liberadoEm: "2026-12-14 17:34",
+    versao: "1853bd97",
     pedido: "Acompanhar cada oportunidade de venda do primeiro contato até o fechamento, com tarefas, metas e relatório, dentro do CRM do WhatsApp.",
     implementado: [
       "WhatsApp › CRM › aba \"Funil de vendas\": quadro em que as oportunidades se arrastam entre etapas. Cada etapa tem cor, chance de ganho e alerta de parado; a oportunidade tem valor e previsão de venda, e é ganha ou perdida com motivo. Até 10 funis por loja, com modelos prontos.",

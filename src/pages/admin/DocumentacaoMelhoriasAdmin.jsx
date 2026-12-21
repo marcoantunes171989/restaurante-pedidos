@@ -2,12 +2,15 @@ import { useMemo, useState } from "react";
 import { BookOpen, FileText } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader } from "../../components/Prime";
 import { CARTAO_ADMIN } from "../../lib/estilosAdmin.js";
-import { MODULOS_DOCUMENTACAO, STATUS_MELHORIA, contagemPorModulo, dataBR, melhoriasDoModulo } from "../../dados/documentacaoMelhorias";
+import {
+  MODULOS_DOCUMENTACAO, MODULO_RECENTES, STATUS_MELHORIA, contagemPorModulo, dataBR, dataHoraBR, melhoriasDoModulo, melhoriasRecentes,
+} from "../../dados/documentacaoMelhorias";
 
 // ════════════════════════════════════════════════════════════
 //  Documentação de melhorias (/admin/documentacao-melhorias) — só administrador.
-//  Consulta por módulo do que foi pedido e do que foi implementado. O conteúdo
-//  vive em src/dados/documentacaoMelhorias (um arquivo por módulo, sem banco).
+//  Consulta do que foi pedido e do que foi implementado, com a data em que cada melhoria
+//  entrou em produção. Abre em "Recentes"; os demais filtros são os módulos do sistema.
+//  O conteúdo vive em src/dados/documentacaoMelhorias (um arquivo por módulo, sem banco).
 // ════════════════════════════════════════════════════════════
 
 const TOM_STATUS = {
@@ -16,22 +19,39 @@ const TOM_STATUS = {
   andamento: "bg-[#012E46]/[0.07] text-[#012E46]",
   neutro: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
+const NOME_DO_MODULO = Object.fromEntries(MODULOS_DOCUMENTACAO.map((m) => [m.id, m.nome]));
 
 function SeloStatus({ status }) {
   const s = STATUS_MELHORIA[status] || STATUS_MELHORIA.pendente;
   return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TOM_STATUS[s.tom]}`} data-testid="melhoria-status">{s.rotulo}</span>;
 }
 
-function CartaoMelhoria({ melhoria }) {
+// Linha de acompanhamento: quando entrou em produção (ou que ainda não entrou) e em qual versão.
+function Liberacao({ melhoria }) {
+  const liberada = !!melhoria.liberadoEm;
+  return (
+    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="melhoria-liberacao">
+      {liberada ? (
+        <>Liberado em produção em <strong className="font-semibold text-[var(--pp-text)]">{dataHoraBR(melhoria.liberadoEm)}</strong>{melhoria.versao ? <> · versão <code>{melhoria.versao}</code></> : null}</>
+      ) : (
+        <>Ainda não liberado em produção</>
+      )}
+      <span aria-hidden="true"> · </span>feito em {dataBR(melhoria.data)}
+    </p>
+  );
+}
+
+function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
   const prints = melhoria.prints || [];
   return (
     <article className={CARTAO_ADMIN} data-testid="melhoria">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-        <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-[#012E46]">{melhoria.titulo}</h3>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-[11px] tabular-nums text-[var(--pp-text-muted)]">{dataBR(melhoria.data)}</span>
-          <SeloStatus status={melhoria.status} />
+        <div className="min-w-0">
+          {mostrarModulo && <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#F38525]" data-testid="melhoria-modulo">{NOME_DO_MODULO[melhoria.moduloId] || melhoria.moduloId}</p>}
+          <h3 className="text-[15px] font-semibold leading-snug text-[#012E46]">{melhoria.titulo}</h3>
+          <Liberacao melhoria={melhoria} />
         </div>
+        <SeloStatus status={melhoria.status} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -72,11 +92,13 @@ function CartaoMelhoria({ melhoria }) {
   );
 }
 
-export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULOS_DOCUMENTACAO[0].id }) {
+export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULO_RECENTES.id }) {
   const [moduloId, setModuloId] = useState(moduloInicial);
   const contagem = useMemo(() => contagemPorModulo(), []);
-  const modulo = MODULOS_DOCUMENTACAO.find((m) => m.id === moduloId) || MODULOS_DOCUMENTACAO[0];
-  const melhorias = useMemo(() => melhoriasDoModulo(modulo.id), [modulo.id]);
+  const recentes = useMemo(() => melhoriasRecentes(), []);
+  const emRecentes = moduloId === MODULO_RECENTES.id;
+  const modulo = emRecentes ? MODULO_RECENTES : MODULOS_DOCUMENTACAO.find((m) => m.id === moduloId) || MODULOS_DOCUMENTACAO[0];
+  const melhorias = useMemo(() => (emRecentes ? recentes : melhoriasDoModulo(modulo.id)), [emRecentes, recentes, modulo.id]);
   const total = Object.values(contagem).reduce((s, n) => s + n, 0);
 
   return (
@@ -84,13 +106,14 @@ export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULOS_DOC
       <PageHeader
         icone={<BookOpen />}
         titulo="Documentação de melhorias"
-        descricao="O que foi pedido e o que foi implementado em cada módulo do sistema."
-        indicadores={[`${total} melhoria${total === 1 ? "" : "s"} registrada${total === 1 ? "" : "s"}`]}
+        descricao="O que foi pedido, o que foi implementado e quando entrou em produção, por módulo."
+        indicadores={[`${total} melhoria${total === 1 ? "" : "s"} registrada${total === 1 ? "" : "s"}`, `${recentes.length} recente${recentes.length === 1 ? "" : "s"}`]}
       />
 
       <nav aria-label="Módulos" className="flex flex-wrap gap-2" data-testid="modulos-documentacao">
+        <FilterChip size="sm" label={MODULO_RECENTES.nome} badge={recentes.length} selected={emRecentes} onClick={() => setModuloId(MODULO_RECENTES.id)} data-testid="modulo-recentes" />
         {MODULOS_DOCUMENTACAO.map((m) => (
-          <FilterChip key={m.id} size="sm" label={m.nome} badge={contagem[m.id]} selected={m.id === modulo.id} onClick={() => setModuloId(m.id)} data-testid={`modulo-${m.id}`} />
+          <FilterChip key={m.id} size="sm" label={m.nome} badge={contagem[m.id]} selected={m.id === moduloId} onClick={() => setModuloId(m.id)} data-testid={`modulo-${m.id}`} />
         ))}
       </nav>
 
@@ -99,7 +122,7 @@ export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULOS_DOC
         {melhorias.length === 0 ? (
           <EmptyState icone={<BookOpen />} titulo="Nenhuma melhoria registrada neste módulo ainda." dica="Quando uma melhoria for concluída, ela aparece aqui com o pedido e o que foi feito." />
         ) : (
-          melhorias.map((m) => <CartaoMelhoria key={m.id} melhoria={m} />)
+          melhorias.map((m) => <CartaoMelhoria key={m.id} melhoria={m} mostrarModulo={emRecentes} />)
         )}
       </section>
     </main>

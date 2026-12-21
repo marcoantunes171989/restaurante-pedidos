@@ -1,6 +1,9 @@
 // Melhorias do módulo Caixa / PDV. Mais recentes primeiro não é necessário: a tela ordena por data.
-// Campos: id, titulo, data (AAAA-MM-DD), status (ver STATUS_MELHORIA), pedido, implementado[],
+// Campos: id, titulo, data (AAAA-MM-DD, quando foi feita), status (ver STATUS_MELHORIA),
+// liberadoEm ("AAAA-MM-DD HH:MM", hora de São Paulo: quando entrou em produção; vazio se ainda não entrou),
+// versao (commit da publicação em produção), pedido, implementado[],
 // prints[{ src, legenda }] (imagens em public/docs-melhorias/…), fonte (documento técnico, opcional).
+// A data e a hora de liberação vêm do registro de publicações da tela "Atualizar Produção" (app_release_runs).
 
 export const MELHORIAS_CAIXA_PDV = [
   {
@@ -8,6 +11,8 @@ export const MELHORIAS_CAIXA_PDV = [
     titulo: "PIN de supervisor opcional por empresa",
     data: "2026-12-20",
     status: "publicado",
+    liberadoEm: "2026-12-20 20:30",
+    versao: "3086d60a",
     pedido: "Nem toda loja quer pedir PIN de supervisor a cada ação sensível do caixa. A empresa precisa escolher se exige ou não.",
     implementado: [
       "Novo parâmetro \"Exigir PIN de supervisor\" em Configurações › Geral (cartão \"PIN de supervisor\"). Padrão desmarcado; só o administrador altera.",
@@ -27,6 +32,8 @@ export const MELHORIAS_CAIXA_PDV = [
     titulo: "Usuário Caixa simplificado",
     data: "2026-12-20",
     status: "publicado",
+    liberadoEm: "2026-12-20 18:36",
+    versao: "eff7f8c1",
     pedido: "O operador de caixa deve ver só o que precisa: sem histórico de caixas fechados nem cadastro de operadores, abrindo e fechando o caixa com o próprio usuário.",
     implementado: [
       "O usuário Caixa não vê \"Caixas fechados\" nem \"Operadores de caixa\"; a gestão (administrador) continua vendo tudo.",
@@ -44,6 +51,8 @@ export const MELHORIAS_CAIXA_PDV = [
     titulo: "\"Sair\" da conta da mesa sem reabrir outra conta",
     data: "2026-12-20",
     status: "publicado",
+    liberadoEm: "2026-12-20 18:36",
+    versao: "eff7f8c1",
     pedido: "Ao sair de uma conta de mesa no PDV, voltar ao mapa de mesas e não cair de novo na conta mais antiga.",
     implementado: [
       "\"Sair\" volta direto ao mapa de mesas, sem reabrir a conta mais antiga aberta.",
@@ -56,6 +65,8 @@ export const MELHORIAS_CAIXA_PDV = [
     titulo: "Fechamento de caixa: só o Dinheiro é obrigatório",
     data: "2026-12-20",
     status: "publicado",
+    liberadoEm: "2026-12-20 18:36",
+    versao: "eff7f8c1",
     pedido: "No fechamento (F12) o operador não deve ser obrigado a conferir todas as formas de pagamento.",
     implementado: [
       "Só o Dinheiro precisa ser informado; as demais finalizadoras são opcionais.",

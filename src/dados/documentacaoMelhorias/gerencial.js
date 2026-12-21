@@ -6,6 +6,8 @@ export const MELHORIAS_GERENCIAL = [
     titulo: "Relatório Vendas por quilo",
     data: "2026-12-16",
     status: "publicado",
+    liberadoEm: "2026-12-16 10:10",
+    versao: "e3748287",
     pedido: "Para a loja de comida por quilo (com balança), ver quantos quilos e pratos foram vendidos, quanto faturaram e em que horários o movimento é maior.",
     implementado: [
       "Relatórios › Vendas por quilo, com filtro de período. Só aparece no menu, no atalho da Visão geral e no endereço direto para lojas que têm produto \"Vendido por peso\".",

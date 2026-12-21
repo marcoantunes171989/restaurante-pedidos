@@ -6,6 +6,8 @@ export const MELHORIAS_OPERACAO = [
     titulo: "Juntar mesas na conta aberta",
     data: "2026-12-12",
     status: "publicado",
+    liberadoEm: "2026-12-12 22:29",
+    versao: "967f0d43",
     pedido: "Quando clientes de mesas diferentes passam a pagar juntos, trazer as outras mesas ocupadas para uma só conta, em vez de o botão apenas avisar que não estava disponível.",
     implementado: [
       "No PDV, em conta de mesa, o botão \"Juntar mesas\" (e o atalho Ctrl+J) abre uma janela compacta com as outras mesas ocupadas. Você marca uma ou mais, vê quanto a conta passa a valer e confirma.",

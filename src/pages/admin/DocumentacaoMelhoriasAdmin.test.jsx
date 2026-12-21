@@ -23,15 +23,28 @@ const cartoes = () => [...document.querySelectorAll('[data-testid="melhoria"]')]
 const chip = (nome) => [...document.querySelectorAll('[data-testid="modulos-documentacao"] button')].find((b) => b.textContent.startsWith(nome));
 
 describe("tela Documentação de melhorias", () => {
-  it("abre em Caixa / PDV mostrando pedido, implementado, data e status", async () => {
+  it("abre em Recentes, com o módulo e a data de liberação em produção de cada melhoria", async () => {
     await montar();
     expect(document.querySelector("h1").textContent).toBe("Documentação de melhorias");
-    expect(cartoes().length).toBeGreaterThanOrEqual(1);
+    expect(chip("Recentes").getAttribute("aria-pressed")).toBe("true");
+    expect(cartoes().length).toBeGreaterThanOrEqual(4);
+    const primeiro = cartoes()[0];
+    expect(primeiro.querySelector('[data-testid="melhoria-modulo"]').textContent).toBeTruthy();
+    expect(primeiro.querySelector('[data-testid="melhoria-liberacao"]').textContent).toMatch(/Liberado em produção em 20\/12\/2026 20:30 · versão 3086d60a/);
+    expect(document.body.textContent).toContain("Controle de Acessos volta a registrar as sessões em produção");
+    expect(document.body.textContent).not.toContain("Tela Entregadores");
+  });
+
+  it("Caixa / PDV mostra pedido, implementado, data e status", async () => {
+    await montar();
+    await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(cartoes()).toHaveLength(4);
     const t = cartoes()[0].textContent;
     expect(t).toContain("O que foi pedido");
     expect(t).toContain("O que foi implementado");
     expect(cartoes()[0].querySelector('[data-testid="melhoria-status"]').textContent).toBe("Em produção");
     expect(document.body.textContent).toContain("PIN de supervisor opcional por empresa");
+    expect(document.querySelector('[data-testid="melhoria-modulo"]')).toBeNull();
   });
 
   it("tem um filtro por módulo; módulo sem registro mostra aviso vazio", async () => {

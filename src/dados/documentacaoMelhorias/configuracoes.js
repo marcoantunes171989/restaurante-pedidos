@@ -2,10 +2,28 @@
 
 export const MELHORIAS_CONFIGURACOES = [
   {
+    id: "controle-acessos-sessao-producao",
+    titulo: "Controle de Acessos volta a registrar as sessões em produção",
+    data: "2026-12-19",
+    status: "publicado",
+    liberadoEm: "2026-12-19 21:08",
+    versao: "4670a1e1",
+    pedido: "O Controle de Acessos estava cego em produção: desde 30/11 nenhuma sessão de login era registrada, e o bloqueio de aparelho deixou de valer.",
+    implementado: [
+      "Causa: o login pedia uma função de admissão que só existe na homologação; em produção ela não existia e a falha era tratada como recusa, sem gravar a sessão.",
+      "Agora, quando o banco informa que essa função não existe, o sistema segue para o registro de sessão já existente em produção (com batimento e encerramento), lembrando a ausência por 30 minutos para não repetir o erro a cada pulso.",
+      "Qualquer outro erro continua recusando como antes. Sem mudança no banco; 17 testes novos.",
+    ],
+    prints: [],
+    fonte: "docs/dev/controle-acessos-producao-plano.md",
+  },
+  {
     id: "meu-plano-modulos",
     titulo: "Meu Plano: módulos e telas liberados por empresa",
     data: "2026-12-14",
     status: "publicado",
+    liberadoEm: "2026-12-14 17:34",
+    versao: "1853bd97",
     pedido: "Poder liberar, remover ou dar uma demonstração de um módulo ou de uma tela só para cada empresa, sem depender de trocar o plano inteiro.",
     implementado: [
       "Catálogo de módulos e telas. Cada empresa pode receber ajustes por módulo inteiro ou por tela; a tela vale mais que o módulo, e o módulo vale mais que o plano. Sem ajuste, o acesso é exatamente o de antes.",

@@ -6,6 +6,8 @@ export const MELHORIAS_CADASTROS = [
     titulo: "Tela Entregadores: em rota, desempenho e confirmação da entrega",
     data: "2026-12-08",
     status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
     pedido: "Acompanhar quem está na rua e como cada entregador está indo, e confirmar a entrega com o código, tudo na tela de Entregadores.",
     implementado: [
       "Gestão › Entregadores: \"Em rota agora\" agrupa por entregador os pedidos despachados e ainda não confirmados (últimas 24 horas). Entrega na rua há 45 minutos ou mais fica destacada em laranja.",
