@@ -2,6 +2,24 @@
 
 export const MELHORIAS_CONFIGURACOES = [
   {
+    id: "login-por-usuario",
+    titulo: "Login por usuário e senha, no lugar do e-mail",
+    data: "2026-12-07",
+    status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
+    pedido: "Funcionários entrarem no sistema com um nome de usuário simples e a senha, sem precisar lembrar de um e-mail.",
+    implementado: [
+      "A pessoa informa a empresa (CNPJ ou CPF), depois o usuário e a senha. O e-mail continua existindo por dentro, só que o funcionário não precisa digitá-lo.",
+      "O usuário é único dentro de cada empresa e vale com maiúsculas ou minúsculas. Quem já existia ganhou um usuário (o trecho antes do @ do e-mail) e o administrador padrão entra como \"Administrador\".",
+      "A senha é conferida no Supabase Auth. Se alguém digitar um e-mail no campo Usuário, a tela avisa na hora.",
+      "Usuário sem nenhuma tela liberada não entra no sistema.",
+      "Nova tela de login, travada contra zoom e ajustada a todos os aparelhos. Migrations 298 a 301.",
+    ],
+    prints: [],
+    fonte: "supabase/migrations/298_login_por_usuario.sql",
+  },
+  {
     id: "controle-acessos-sessao-producao",
     titulo: "Controle de Acessos volta a registrar as sessões em produção",
     data: "2026-12-19",
