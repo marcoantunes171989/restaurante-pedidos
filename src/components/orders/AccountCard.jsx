@@ -152,10 +152,24 @@ function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, per
 // Card de conta do Caixa (tema claro). O pagamento aceita várias formas e a soma tem de bater
 // exatamente com o total (sem troco). "Detalhes" abre dentro do próprio card.
 export default function AccountCard({
-  o, categoria, totalCom, haTxt, numeroPedido, telMascarado, opcoes,
-  pagando, onFinalizar, retirando, onRetirar, onAbrirCheckout, cardRef, destacado = false, fidCaixa = null,
+  cardRef,
+  categoria,
+  clientes = [],
+  destacado = false,
+  fidCaixa = null,
+  formasConvenioNomes = null,
+  haTxt,
+  numeroPedido,
+  o,
+  onAbrirCheckout,
+  onFinalizar,
+  onRetirar,
+  opcoes,
+  pagando,
+  retirando,
   taxaPercentual = null, // percentual de serviço configurado na empresa
-  formasConvenioNomes = null, clientes = [],
+  telMascarado,
+  totalCom,
 }) {
   const [aberto, setAberto] = useState(() => false);
   const itens = o.items || [];

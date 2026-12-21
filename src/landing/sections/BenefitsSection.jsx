@@ -46,8 +46,8 @@ function TextoDosBeneficios() {
 // No computador a tela fica à esquerda; no celular o texto vem primeiro.
 export default function BenefitsSection() {
   return (
-    <section id="beneficios" className="section scroll-mt-24 bg-[#012E46] text-white">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-14 lg:px-8">
+    <section className="bg-[#012E46] scroll-mt-24 section text-white" id="beneficios">
+      <div className="gap-10 grid items-center lg:gap-14 lg:grid-cols-2 lg:px-8 max-w-7xl mx-auto px-5">
         <CapturaDoPainel />
         <TextoDosBeneficios />
       </div>

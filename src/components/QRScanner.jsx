@@ -217,11 +217,11 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         {/* O vídeo fica sempre no DOM para o ref funcionar. */}
         <div className="relative bg-black overflow-hidden" style={{ height: ALTURA_DO_VISOR_PX }}>
           <video
-            ref={videoRef}
             autoPlay={true}
+            className={"h-full w-full object-cover"}
             muted={true}
             playsInline={true}
-            className={"h-full w-full object-cover"}
+            ref={videoRef}
             style={{ display: lendo ? "block" : "none" }}
           />
           {/* Canvas escondido: é nele que cada quadro é analisado */}
