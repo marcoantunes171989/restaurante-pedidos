@@ -2,6 +2,22 @@
 
 export const MELHORIAS_FISCAL = [
   {
+    id: "nfe-ie-isento",
+    titulo: "NF-e para empresa isenta de Inscrição Estadual",
+    data: "2026-12-03",
+    status: "publicado",
+    liberadoEm: "2026-12-03 21:51",
+    versao: "8e3ac54e",
+    pedido: "Emitir NF-e para um cliente empresa (CNPJ) que é isento de Inscrição Estadual, sem a SEFAZ recusar a nota.",
+    implementado: [
+      "Antes, o texto \"ISENTO\" da IE do destinatário era apagado ao montar a nota. A nota saía como \"não contribuinte\" e sem IE, e a SEFAZ recusava com o erro 232 (\"IE do destinatário não informada\").",
+      "Agora o \"ISENTO\" é mantido e a nota sai marcada como contribuinte isento, sem o campo de IE no XML.",
+      "O problema foi reproduzido em homologação com o CNPJ real da loja de teste. A mesma regra de leitura da IE já era usada para o emitente.",
+    ],
+    prints: [],
+    fonte: "commit 8e3ac54e (correção em montarDestinatario)",
+  },
+  {
     id: "nfce-conexao-sefaz",
     titulo: "NFC-e volta a ser emitida: conexão com a SEFAZ corrigida",
     data: "2026-12-16",
