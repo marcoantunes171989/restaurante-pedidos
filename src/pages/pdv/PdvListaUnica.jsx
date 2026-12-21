@@ -76,7 +76,7 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
   const livre = mesaEstaLivre(mesa);
   const apoio = livre
     ? [mesa.capacidade ? `${mesa.capacidade} lugares` : null, mesa.localizacao || null].filter(Boolean).join(" · ")
-    : [formatCurrency(mesa.conta?.total || 0), tempoAbertoISO(mesa.conta?.aberturaISO, agora)].filter(Boolean).join(" · ");
+    : (mesa.conta ? [formatCurrency(mesa.conta.total || 0), tempoAbertoISO(mesa.conta.aberturaISO, agora)] : []).filter(Boolean).join(" · ");
   return (
     <button
       type="button"
@@ -86,7 +86,7 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       aria-pressed={selecionada}
       aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
       title={`${mesa.label} · ${meta.label}`}
-      className={`flex min-h-[76px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
+      className={`flex min-h-[76px] w-full min-w-0 flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
         <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
@@ -182,7 +182,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
     onSelecionarMesaLivre?.(mesa);
   }
   const grade = (lista) => (
-    <ul className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-1.5 p-0.5 lg:grid-cols-3">
       {lista.map((mesa) => (
         <li key={mesa.key} className="min-w-0">
           <FichaDaMesa mesa={mesa} agora={agora} onAbrir={abrirMesa}
