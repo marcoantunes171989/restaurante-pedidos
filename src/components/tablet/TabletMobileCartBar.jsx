@@ -4,7 +4,7 @@ import { formatCurrency } from "../../App.jsx";
 // Barra fixa inferior do carrinho, só em tablet em retrato e celular (desktop e
 // tablet em paisagem já têm o painel permanente: ver TabletCartPanel). Some por
 // completo com o carrinho vazio; a ação continua no ícone do cabeçalho.
-export default function TabletMobileCartBar({ totalCartItems, total, onAbrir }) {
+export default function TabletMobileCartBar({ onAbrir, total, totalCartItems }) {
   if (totalCartItems === 0) { return null; }
   const rotuloItens = `${totalCartItems} ${totalCartItems === 1 ? "item" : "itens"}`;
   return (

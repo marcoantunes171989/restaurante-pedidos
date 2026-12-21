@@ -12,7 +12,7 @@ const MEDIDAS = {
  * { l, fn, disabled } de acaoPrincipal. Fica travado enquanto a ação não
  * termina, para um toque duplo não repetir.
  */
-export default function OrderActionButton({ a, variante, compact = false }) {
+export default function OrderActionButton({ a, compact = false, variante }) {
   const [executando, setExecutando] = useState(false);
   if (!a) { return null; }
   const { classes, icone } = MEDIDAS[compact ? "compacto" : "cheio"];

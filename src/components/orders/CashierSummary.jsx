@@ -5,7 +5,7 @@ import OperationalMetricCard from "../OperationalMetricCard.jsx";
 // aberto = info (azul) e valores = financial (azul petróleo), como na Central
 // Operacional. Não calcula nada: os valores chegam prontos de
 // CentralDoCaixa.jsx.
-export default function CashierSummary({ aguardando, abertas, totalReceber, faturadoHoje }) {
+export default function CashierSummary({ abertas, aguardando, faturadoHoje, totalReceber }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <OperationalMetricCard title="Aguardando pagamento" value={String(aguardando)} icon={Hourglass} variant="warning" />

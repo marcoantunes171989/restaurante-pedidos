@@ -96,7 +96,7 @@ function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
   );
 }
 
-export default function ManutencaoFiscal({ nota, buscar, supabase, mensagemEmissao, onConcluido, onFechar }) {
+export default function ManutencaoFiscal({ buscar, mensagemEmissao, nota, onConcluido, onFechar, supabase }) {
   const [situacaoManutencao, definirSituacaoManutencao] = useState({ carregando: true, erro: "", base: null, documento: null });
   const [edicoes, setEdicoes] = useState({});
   const [justificativa, definirJustificativa] = useState("");

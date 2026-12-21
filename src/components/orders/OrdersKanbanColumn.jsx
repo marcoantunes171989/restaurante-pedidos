@@ -5,7 +5,7 @@ import { STATUS_ACCENT } from "./orderStatusColors.js";
 // OrdersKanban.jsx). O cabeçalho fica fixo na coluna enquanto a lista rola por
 // dentro (altura máxima fixa), sem depender da altura da janela.
 // `renderCard(pedido, variante)` monta o OrderCard com as props de cada pedido.
-export default function OrdersKanbanColumn({ variante, titulo, vazio, pedidos = [], renderCard }) {
+export default function OrdersKanbanColumn({ pedidos = [], renderCard, titulo, variante, vazio }) {
   return (
     <div className="flex min-h-[220px] flex-col rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
       <div className="sticky top-0 z-[1] mb-3 flex items-center gap-2.5 rounded-xl bg-[var(--pp-bg)] px-1 py-1">
