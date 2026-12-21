@@ -2,6 +2,24 @@
 
 export const MELHORIAS_FISCAL = [
   {
+    id: "nfce-conexao-sefaz",
+    titulo: "NFC-e volta a ser emitida: conexão com a SEFAZ corrigida",
+    data: "2026-12-16",
+    status: "publicado",
+    liberadoEm: "2026-12-16 21:06",
+    versao: "f2277727",
+    pedido: "As NFC-e de homologação deixaram de ser respondidas pela SEFAZ-SP a partir de 15/12 (335 falhas seguidas, sem nenhuma resposta). Era preciso emitir de novo e evitar que uma instabilidade trave a fila de notas.",
+    implementado: [
+      "Causa provável: o servidor da emissão rodava em região dos EUA e não completava a conexão com a SEFAZ de homologação de São Paulo, que responde normalmente do Brasil. O certificado e o código de emissão não tinham mudado.",
+      "A emissão passou a rodar em São Paulo (região gru1). O custo é cerca de 1 segundo a mais por emissão, porque o banco continua nos EUA.",
+      "Conexão própria com a SEFAZ: 10 segundos para conectar e 30 para responder. Uma queda depois de conectado passa a ser tratada como \"incerta\": o sistema consulta a nota antes de reenviar, para não duplicar.",
+      "Fila automática: começa pela nota menos tentada e só para depois de 2 falhas seguidas, para uma nota problemática não bloquear as outras.",
+      "Conferido em homologação: as notas 72 a 80 foram autorizadas e uma venda normal (nº 81) também.",
+    ],
+    prints: [],
+    fonte: "docs/dev/nfce-sefaz-conexao.md",
+  },
+  {
     id: "cancelar-nfce-sem-pin",
     titulo: "Cancelar NFC-e pelo caixa segue o parâmetro de PIN de supervisor",
     data: "2026-12-20",
