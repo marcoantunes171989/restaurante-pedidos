@@ -8,3 +8,6 @@ supabase/migrations/*.sql text eol=lf
 
 # Schemas oficiais da NF-e: bytes exatos do pacote (o manifesto confere SHA-256).
 server/fiscal/schemas/**/*.xsd -text
+
+# Scripts executáveis com shebang (#!/usr/bin/env node): CRLF no Windows quebra o carregamento ("Invalid or unexpected token").
+scripts/dev/*.mjs text eol=lf
