@@ -1,5 +1,6 @@
 // NFC-e de entrega a domicílio por loja. Desligado por padrão; ligado, o caixa pode pedir CPF/CNPJ, nome e endereço do cliente.
 // Quem entrega (própria loja ou terceiro) e as vendas por marketplace também são cadastrados aqui.
+import CampoSimNao from "../CampoSimNao";
 import { useState } from "react";
 import { MARKETPLACE_VAZIO, MODALIDADES_FRETE, TRATAMENTOS_TAXA_ENTREGA, normalizarEntregaNfce, pendenciasDaEntrega } from "../../../lib/fiscal/entregaNfce";
 import { salvarEntregaNfce } from "../../../lib/fiscal/fiscalApi";
@@ -9,7 +10,6 @@ const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#
 const botaoLeve = "inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[12px] font-semibold text-[var(--pp-text-body)] hover:border-[#012E46]";
 const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const rotulo = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
-const marca = "flex min-h-10 items-center gap-2 text-[13px] font-semibold text-[var(--pp-text-body)]";
 
 export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo }) {
   const [x, setX] = useState(() => normalizarEntregaNfce(config));
@@ -48,10 +48,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
         (dentro do estado) e os dados de quem entrega. Faça uma nota de teste em homologação antes de usar em produção.
       </p>
       <form onSubmit={salvar} className="mt-3 space-y-3">
-        <label className={marca}>
-          <input id="entrega-ativo" type="checkbox" className="h-5 w-5" checked={x.ativo} onChange={(e) => muda("ativo", e.target.checked)} />
-          Permitir NFC-e de entrega nesta loja
-        </label>
+        <CampoSimNao rotulo="Permitir NFC-e de entrega nesta loja?" valor={x.ativo} onChange={(v) => muda("ativo", v)} testid="entrega-ativo" />
         <div>
           <label htmlFor="entrega-frete" className={rotulo}>Quem entrega normalmente</label>
           <select id="entrega-frete" value={x.modFrete} onChange={(e) => muda("modFrete", e.target.value)} className={campo}>
@@ -94,10 +91,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           <button type="button" className={botaoLeve} onClick={() => muda("marketplaces", [...x.marketplaces, { ...MARKETPLACE_VAZIO }])}>Adicionar marketplace</button>
         </fieldset>
         {x.ativo && (
-          <label className={marca}>
-            <input id="entrega-cardapio" type="checkbox" className="h-5 w-5" checked={x.pedirNoCardapio} onChange={(e) => muda("pedirNoCardapio", e.target.checked)} />
-            Pedir o endereço no cardápio público (pedido de entrega)
-          </label>
+          <CampoSimNao rotulo="Pedir o endereço no cardápio público (pedido de entrega)?" valor={x.pedirNoCardapio} onChange={(v) => muda("pedirNoCardapio", v)} testid="entrega-cardapio" />
         )}
         <p className="text-[12px] text-[var(--pp-text-muted)]">
           Se a SEFAZ estiver fora do ar, a nota de entrega não sai em contingência: reenvie depois. A integração automática com o iFood ainda não existe.

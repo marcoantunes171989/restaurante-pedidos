@@ -1,3 +1,4 @@
+import CampoSimNao from "../../components/admin/CampoSimNao";
 import { useState } from "react";
 import { Banknote, CreditCard, Handshake, Pencil, QrCode, Search, Trash2, Wallet } from "lucide-react";
 import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect } from "../../components/Prime";
@@ -75,11 +76,8 @@ function FormaModal({ forma, onSalvar, onFechar }) {
         <CampoSelect rotulo="Tipo" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
           {TIPOS_PAGAMENTO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </CampoSelect>
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">
-          <input type="checkbox" checked={dinheiro || f.permiteTroco} disabled={dinheiro}
-            onChange={(e) => setF({ ...f, permiteTroco: e.target.checked })} className="accent-[#012E46]" />
-          Permite troco {dinheiro && <span className="text-[var(--pp-text-muted)]">(dinheiro sempre permite)</span>}
-        </label>
+        <CampoSimNao rotulo="Permite troco?" valor={dinheiro || !!f.permiteTroco} disabled={dinheiro} onChange={(v) => setF({ ...f, permiteTroco: v })}
+          ajuda={dinheiro ? "Dinheiro sempre permite troco." : null} testid="pagamento-troco" />
       </div>
     </PrimeModal>
   );

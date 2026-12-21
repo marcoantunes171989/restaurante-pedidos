@@ -1,3 +1,4 @@
+import CampoSimNao from "../CampoSimNao";
 import { useCallback, useEffect, useState } from "react";
 import { MessageCircle, Plus, X } from "lucide-react";
 import { chaveCampanha } from "../../../../supabase/functions/whatsapp-evolution/campanha.js";
@@ -133,11 +134,9 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
       </fieldset>
 
       <div className="mt-2 space-y-1">
-        <label className="flex min-h-9 items-center gap-2 text-[13px] text-[var(--pp-text)]">
-          <input type="checkbox" className="h-4 w-4 accent-[#012E46]" checked={form.avisar_volta} onChange={(e) => mudar("avisar_volta", e.target.checked)} />Avisar também quando voltar ao normal
-        </label>
+        <CampoSimNao rotulo="Avisar também quando voltar ao normal?" valor={form.avisar_volta} onChange={(v) => mudar("avisar_volta", v)} testid="aviso-volta" />
+        <CampoSimNao className="mt-3" rotulo="Avisar se ficar instável?" valor={form.avisar_instavel} onChange={(v) => mudar("avisar_instavel", v)} testid="aviso-instavel" />
         <label className="flex flex-wrap min-h-9 items-center gap-2 text-[13px] text-[var(--pp-text)]">
-          <input type="checkbox" className="h-4 w-4 accent-[#012E46]" checked={form.avisar_instavel} onChange={(e) => mudar("avisar_instavel", e.target.checked)} />
           Avisar se ficar instável por mais de
           <select className="min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-[13px]" value={form.minutos_instavel} disabled={!form.avisar_instavel}
             aria-label="Minutos de instabilidade" onChange={(e) => mudar("minutos_instavel", Number(e.target.value))}>

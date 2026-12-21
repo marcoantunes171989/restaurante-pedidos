@@ -1,6 +1,7 @@
 // Formulários da Central Fiscal: item de catálogo, regra fiscal e template.
 import { useState } from "react";
 import FiscalModalShell from "../fiscal/FiscalModalShell";
+import CampoSimNao from "../CampoSimNao";
 import { CAMPO_INPUT_CLS as PP_INP, CAMPO_LABEL_CLS as PP_LBL } from "../../Prime";
 import {
   AMBITOS_FISCAIS, CATALOGOS_FISCAIS, FONTES_FISCAIS, MODELOS_DOC_FISCAL, REGIMES_FISCAIS, SEGMENTOS_FISCAIS,
@@ -59,7 +60,7 @@ export function CatalogoFiscalModal({ tipo, item = null, api, onFechar }) {
           <input value={d.observacao} onChange={(e) => set("observacao", e.target.value)} placeholder="Referência/legislação (opcional)" className={PP_INP} />
         </div>
       </div>
-      <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> {cfg.singular} ativo</label>
+      <CampoSimNao className="mt-3" rotulo={`${cfg.singular} ativo?`} valor={d.ativo} onChange={(v) => set("ativo", v)} />
     </FiscalModalShell>
   );
 }
@@ -141,8 +142,8 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
           <div><label className={PP_LBL}>UF origem</label><select value={v.ufOrigem} onChange={(e) => setV_("ufOrigem", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
           <div><label className={PP_LBL}>UF destino</label><select value={v.ufDestino} onChange={(e) => setV_("ufDestino", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.consumidorFinal} onChange={(e) => setV_("consumidorFinal", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Consumidor final</label>
-        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.contribuinteIcms} onChange={(e) => setV_("contribuinteIcms", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Contribuinte de ICMS</label>
+        <CampoSimNao rotulo="Consumidor final?" valor={v.consumidorFinal} onChange={(x) => setV_("consumidorFinal", x)} />
+        <CampoSimNao rotulo="Contribuinte de ICMS?" valor={v.contribuinteIcms} onChange={(x) => setV_("contribuinteIcms", x)} />
       </div>
 
       <h4 className={secTitulo}>🏷️ Classificação</h4>
@@ -161,7 +162,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
         {numInput("FCP %", "fcpAliquota")}
         {numInput("MVA %", "mva")}
       </div>
-      <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.icmsSt} onChange={(e) => setV_("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> ICMS ST (substituição tributária)</label>
+      <CampoSimNao className="mt-2" rotulo="ICMS ST (substituição tributária)?" valor={v.icmsSt} onChange={(x) => setV_("icmsSt", x)} />
 
       <h4 className={secTitulo}>💵 PIS · COFINS · IPI</h4>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -218,7 +219,7 @@ export function FiscalTemplateModal({ template = null, api, onFechar }) {
         <div><label className={PP_LBL}>Fonte</label><select value={d.fonte} onChange={(e) => set("fonte", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{FONTES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Para que serve este template" className={PP_INP} /></div>
       </div>
-      <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Template ativo</label>
+      <CampoSimNao className="mt-3" rotulo="Template ativo?" valor={d.ativo} onChange={(v) => set("ativo", v)} />
       {!ehEdicao && <p className="mt-3 rounded-xl border border-[rgba(1,46,70,0.15)] bg-[rgba(1,46,70,0.04)] px-3 py-2 text-[12px] font-semibold text-[#012E46]">Depois de criar, use “▸ Regras” na lista para anexar as regras publicadas a este template.</p>}
     </FiscalModalShell>
   );

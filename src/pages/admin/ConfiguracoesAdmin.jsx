@@ -3,6 +3,7 @@ import { ChevronDown, ExternalLink, Printer } from "lucide-react";
 import { PageHeader, FilterChip } from "../../components/Prime";
 import { IconConfig } from "../../components/PrimeIcons";
 import ParametrosCaixa from "../../components/admin/ParametrosCaixa";
+import CampoSimNao from "../../components/admin/CampoSimNao";
 import { ehAdministrador } from "../../lib/telasExternasFiscais.js";
 
 const AtalhosCaixaAdmin = lazy(() => import("./AtalhosCaixaAdmin"));
@@ -247,10 +248,7 @@ function TaxaServicoLocal({ lojaId }) {
     <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <h3 className="text-base font-semibold text-[var(--pp-text)]">Taxa de serviço</h3>
       <p className={`mt-1 ${TEXTO}`}>Configure como a taxa de serviço será sugerida/cobrada no caixa. A regra definida aqui será aplicada automaticamente no fechamento.</p>
-      <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-[var(--pp-text)]">Cobrar taxa de serviço</span>
-        <input type="checkbox" checked={taxaCfg.enabled} onChange={(e) => atualizarTaxa({ enabled: e.target.checked })} className="h-5 w-5 accent-[#012E46]" />
-      </label>
+      <CampoSimNao className="mt-4" rotulo="Cobrar taxa de serviço?" valor={taxaCfg.enabled} onChange={(v) => atualizarTaxa({ enabled: v })} />
       <label className="mt-3 block max-w-40">
         <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-body)]">Percentual da taxa</span>
         <input type="number" min="0" max="100" step="1" value={taxaCfg.percent}

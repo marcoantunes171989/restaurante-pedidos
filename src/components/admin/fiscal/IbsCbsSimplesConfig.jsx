@@ -1,4 +1,5 @@
 // Parâmetros do IBS/CBS por loja do Simples Nacional (CRT 1). Desligado por padrão; os códigos e as alíquotas vêm do contador.
+import CampoSimNao from "../CampoSimNao";
 import { useState } from "react";
 import { ATIVIDADES_SN, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
 import { salvarIbsCbsSn } from "../../../lib/fiscal/fiscalApi";
@@ -47,10 +48,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
         Ligado, as notas de homologação já levam os campos; as de produção, só a partir da data de início.
       </p>
       <form onSubmit={salvar} className="mt-3 space-y-3">
-        <label className="flex min-h-10 items-center gap-2 text-[13px] font-semibold text-[var(--pp-text-body)]">
-          <input id="ibscbs-ativo" type="checkbox" className="h-5 w-5" checked={x.ativo} onChange={(e) => muda("ativo", e.target.checked)} />
-          Enviar IBS/CBS nas notas desta loja
-        </label>
+        <CampoSimNao rotulo="Enviar IBS/CBS nas notas desta loja?" valor={x.ativo} onChange={(v) => muda("ativo", v)} testid="ibscbs-ativo" />
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="ibscbs-inicio" className={CLASSE_ROTULO}>Início em produção</label>
