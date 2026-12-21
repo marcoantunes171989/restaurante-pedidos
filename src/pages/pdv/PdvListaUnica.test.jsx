@@ -96,6 +96,7 @@ describe("PdvListaUnica — busca filtra a lista (seção 5 da V3)", () => {
       await montar({ busca: "", mesas: MESAS, onSelecionarMesaLivre });
       expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("2 disponíveis");
       expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("1 ocupadas");
+      expect(el.querySelector("[data-testid=lista-filtro-mesa]").textContent).toBe("Mesas 1/3"); // ocupadas/total
       const livres = el.querySelectorAll("[data-testid=lista-mesas-livres] [data-testid=lista-unica-mesa]");
       expect(livres).toHaveLength(2);
       await clicar(livres[0]);

@@ -222,7 +222,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </div>
       </form>
 
-      <div className="flex shrink-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filtrar pedidos por origem">
+      <div className="flex shrink-0 flex-wrap gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
         {FILTROS.map((f) => (
           <button
             key={f.id}
@@ -233,7 +233,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             onClick={() => setFiltro(f.id)}
             className={`min-h-8 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
           >
-            {f.label} <span className="tabular-nums">{contagens[f.id]}</span>
+            {f.label} <span className="tabular-nums">{f.id === "mesa" && temSalao ? `${mesasOcupadas}/${mesas.length}` : contagens[f.id]}</span>
           </button>
         ))}
         {filtro === "delivery" && typeof onToggleDeliveryMulti === "function" && (
