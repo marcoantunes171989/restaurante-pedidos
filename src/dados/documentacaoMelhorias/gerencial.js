@@ -2,6 +2,24 @@
 
 export const MELHORIAS_GERENCIAL = [
   {
+    id: "padrao-fontes-admin",
+    titulo: "Padrão único de fontes no painel administrativo",
+    data: "2026-12-16",
+    status: "publicado",
+    liberadoEm: "2026-12-16 10:10",
+    versao: "e3748287",
+    pedido: "Textos e números do painel administrativo estavam pequenos e variavam de uma tela para outra. Deixar uma escala maior e igual em todas as telas.",
+    implementado: [
+      "Fonte Inter em todas as telas do painel. Título da tela e números de destaque em 24 px; título de seção ou janela em 18 px; título de cartão em 16 px.",
+      "Texto comum, descrição e tabela em 14 px; cabeçalho de tabela em 12 px, maiúsculas; campos em 14 px (16 px no celular); busca de pedidos em 18 px.",
+      "Peso máximo 600, sem negrito pesado. O menu lateral fica em 14 px e o nome comprido quebra em duas linhas.",
+      "Em cartões estreitos (celular ou seis por linha), o valor se ajusta entre 18 e 24 px conforme a largura, para não encostar na borda. Na publicação das 21:06 do mesmo dia, os números do painel foram ajustados para 24 px e o nome da empresa ganhou tamanho maior.",
+      "Vale só na tela do painel: impressões e prévia de cupom continuam como estavam. Não houve mudança de banco.",
+    ],
+    prints: [],
+    fonte: "docs/dev/tipografia-admin.md",
+  },
+  {
     id: "historico-quem-pagou",
     titulo: "Histórico de vendas mostra quem pagou",
     data: "2026-12-14",
