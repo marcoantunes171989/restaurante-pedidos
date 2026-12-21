@@ -2,6 +2,24 @@
 
 export const MELHORIAS_CADASTROS = [
   {
+    id: "gps-entregador",
+    titulo: "GPS do entregador, mapa ao vivo e comprovante de entrega",
+    data: "2026-12-08",
+    status: "publicado",
+    liberadoEm: "2026-12-08 08:48",
+    versao: "ab09c7dc",
+    pedido: "Saber onde o entregador está, mostrar ao cliente por onde a entrega vai e ter uma prova de que o código foi confirmado perto do endereço.",
+    implementado: [
+      "O celular do entregador envia a posição só enquanto há entrega na rua (no máximo um ponto a cada 4 segundos) e mantém a tela acesa. Com a tela apagada ou o app fechado o navegador para o GPS.",
+      "Admin → Entregadores: Mapa ao vivo, atualizado a cada 10 segundos, com o caminho e os destinos numerados. Sem a chave do Google Maps, mostra o mapa embutido do entregador escolhido e links.",
+      "O cliente vê \"Onde está o entregador\" no acompanhamento do pedido, só entre \"Saiu para entrega\" e o código de confirmação.",
+      "Ao confirmar o código, o app grava a posição na hora. O gestor vê o comprovante (por exemplo, \"Código confirmado a 15 m do endereço\"), o desenho do trajeto e a distância percorrida.",
+      "Alertas para GPS parado e para entrega confirmada sem GPS ou longe do endereço. O GPS nunca impede a confirmação da entrega.",
+    ],
+    prints: [],
+    fonte: "docs/dev/entregadores-e-canais.md",
+  },
+  {
     id: "ifood-pedidos-pela-api",
     titulo: "iFood: pedidos pela API na mesma operação da loja",
     data: "2026-12-15",
