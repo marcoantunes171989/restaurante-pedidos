@@ -134,6 +134,7 @@ import PdvDesconto from "./PdvDesconto";
 import PdvAcrescimo from "./PdvAcrescimo";
 import PdvSangria from "./PdvSangria";
 import PdvFechamentoCaixa from "./PdvFechamentoCaixa";
+import { controlaFinanceiroCaixa, semControleDeCaixa, operadorPorCodigo } from "../../lib/caixaControle.js";
 import PdvFitaFechamentoCaixa from "./PdvFitaFechamentoCaixa";
 import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
@@ -315,6 +316,10 @@ function CashierPdv({
   fetchMovimentosCaixa = null,
   operadorCaixaAtual = null,
   caixaAberto = null,
+  // Controle financeiro do caixa por loja (migration 360): null = loja ainda não definiu (como antes).
+  politicaCaixa = null,
+  operadoresCaixa = [],
+  pdvAtual = null,
   currentUser,
   // ── Dados da loja ──
   lojaInfo,
@@ -649,7 +654,7 @@ function CashierPdv({
       } else if (pend.tipo === "sangria") {
         await confirmarSangria(pend.valor, pend.motivo, pend.observacao, r.usuario);
       } else if (pend.tipo === "fecharCaixa") {
-        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario);
+        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -1544,6 +1549,7 @@ function CashierPdv({
     // não há caixa aberto) usa o MESMO handler do "Fechar caixa" — sem este desvio, clicar
     // nele pra abrir o turno caía direto no aviso "Nenhum caixa aberto." em vez de navegar
     // pro fluxo de abertura (PdvTopoCaixa.jsx decide o rótulo, não a ação).
+    if (semControleDeCaixa(politicaCaixa)) { notify("error", "Esta empresa não controla abertura e fechamento de caixa."); return; }
     if (!caixaAberto) {
       if (typeof onAbrirFecharCaixa === "function") onAbrirFecharCaixa();
       else notify("error", "Nenhum caixa aberto.");
@@ -1567,8 +1573,11 @@ function CashierPdv({
    * (mockup 05/12/2026): o esperado por finalizadora só encontra o informado AQUI, pra ir na
    * fita impressa — nunca na tela de conferência cega (PdvFechamentoCaixa.jsx). A prévia abre
    * num modal (PdvFitaFechamentoCaixa) em vez de imprimir direto, pro operador conferir antes. */
-  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor) {
+  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor, credenciais = null) {
     if (!fecharCaixa || !caixaAberto) return;
+    // Controle SIM: quem fecha se identifica com código + senha (conferidos pelo banco ao gravar).
+    const operadorFechando = controlaFinanceiroCaixa(politicaCaixa) ? operadorPorCodigo(operadoresCaixa, credenciais?.codigo) : null;
+    if (controlaFinanceiroCaixa(politicaCaixa) && (!operadorFechando || !credenciais?.senha)) { notify("error", "Informe o código e a senha do operador para fechar o caixa."); return; }
     // Busca os movimentos direto do banco aqui (não o estado movimentosCaixa, que só recarrega
     // na abertura do caixa ou ao abrir Sangria/F12 — ver recarregarMovimentosCaixa) pra garantir
     // que o esperado e o relatório usam a última venda feita, mesmo a poucos segundos do clique.
@@ -1579,7 +1588,9 @@ function CashierPdv({
     const dinheiroInformado = informados[nomeDinheiro] ?? 0;
     const dinheiroEsperado = porFormaEsperado[nomeDinheiro] ?? 0;
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
-    const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorCaixaAtual?.id ?? null, informados);
+    const argsFechamento = [dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorFechando?.id ?? operadorCaixaAtual?.id ?? null, informados];
+    if (operadorFechando) argsFechamento.push(credenciais.senha); // controle SIM: o banco confere a senha do operador
+    const caixaFechado = await fecharCaixa(...argsFechamento);
     if (!caixaFechado) return;
     const auditoriaSessao = registrosDaSessaoDoCaixa(auditoria, {
       lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "",
@@ -1869,6 +1880,8 @@ function CashierPdv({
         lojaInfo={lojaInfo}
         currentUser={currentUser}
         caixaAberto={caixaAberto}
+        semControleCaixa={semControleDeCaixa(politicaCaixa)}
+        pdvNome={pdvAtual ? `${pdvAtual.codigo} · ${pdvAtual.nome}` : ""}
         agora={agora}
       />
       {configPdvAberta && (
@@ -2361,7 +2374,8 @@ function CashierPdv({
           operadorNome={nomeOperadorTela}
           pendencias={pendenciasFechamento}
           processando={autorizacaoProcessando}
-          onEncerrar={(informados, cedulasDinheiro) => pedirAutorizacaoSupervisor({ tipo: "fecharCaixa", informados, cedulasDinheiro })}
+          operadoresCaixa={controlaFinanceiroCaixa(politicaCaixa) ? operadoresCaixa : null}
+          onEncerrar={(informados, cedulasDinheiro, credenciais) => pedirAutorizacaoSupervisor({ tipo: "fecharCaixa", informados, cedulasDinheiro, credenciais })}
           onFechar={() => setFechamentoModal(false)}
         />
       )}

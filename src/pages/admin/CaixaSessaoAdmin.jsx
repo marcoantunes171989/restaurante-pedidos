@@ -6,6 +6,8 @@ import ResumoFiscalCaixa from "../../components/fiscal/ResumoFiscalCaixa";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { resumoDoCaixa, saiDoCaixa } from "../../lib/caixaResumo";
 import { EMISSAO_FISCAL_PDV_ATIVA } from "../../lib/fiscal/emissaoPdv";
+import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
+import { controlaFinanceiroCaixa, semControleDeCaixa, pdvsLivres, pdvPadraoDaLoja, operadorPorCodigo, validarAberturaCaixa, validarFechamentoCaixa } from "../../lib/caixaControle.js";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Fechamento de Caixa (migration 042)
@@ -13,7 +15,7 @@ import { EMISSAO_FISCAL_PDV_ATIVA } from "../../lib/fiscal/emissaoPdv";
 //  (com a conferência da tesouraria). Saiu do App.jsx para poder ser testada e
 //  vista sozinha; recebe o cliente `supabase` por prop (só o resumo fiscal usa).
 // ════════════════════════════════════════════════════════════
-export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", mostrarHistorico = true }) {
+export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", mostrarHistorico = true, politica = null, pdvs = [], avisar = () => {} }) {
   const [movs, setMovs] = useState([]);
   const [abrindo, setAbrindo] = useState(null);    // fundo de troco (número ou null)
   const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
@@ -37,7 +39,24 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
     setOperadorFechamento(caixaAberto?.operadorAberturaId ? String(caixaAberto.operadorAberturaId) : "");
     setFechando(true);
   }
+  // Controle financeiro SIM (migration 360): PDV + operador (código) + senha na abertura e no fechamento.
+  const controla = controlaFinanceiroCaixa(politica);
+  const semControle = semControleDeCaixa(politica);
+  const livres = pdvsLivres(pdvs, caixas, caixas[0]?.lojaId ?? null);
+  const [pdvEscolhido, setPdvEscolhido] = useState("");
+  const [credAbertura, setCredAbertura] = useState({ codigo: "", senha: "" });
+  const [credFechamento, setCredFechamento] = useState({ codigo: "", senha: "" });
+  const pdvSelecionado = pdvEscolhido || String((pdvPadraoDaLoja(livres)?.id ?? livres[0]?.id) ?? "");
+  const nomePdv = (id) => pdvs.find((p) => p.id === id)?.nome || null;
   async function abrir() {
+    if (controla) {
+      const operador = operadorPorCodigo(operadores, credAbertura.codigo);
+      const v = validarAberturaCaixa({ pdvId: pdvSelecionado, operador, senha: credAbertura.senha });
+      if (!v.ok) return avisar(v.motivo);
+      const ok = await api.abrir(abrindo || 0, operador.id, { pdvId: Number(pdvSelecionado), senha: credAbertura.senha });
+      if (ok) { setAbrindo(null); setCredAbertura({ codigo: "", senha: "" }); }
+      return;
+    }
     const ok = await api.abrir(abrindo || 0, operadorAbertura ? Number(operadorAbertura) : null);
     if (ok) { setAbrindo(null); setOperadorAbertura(""); }
   }
@@ -63,6 +82,14 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
   }
   async function confirmarFechamento() {
     const c = contado || 0;
+    if (controla) {
+      const operador = operadorPorCodigo(operadores, credFechamento.codigo);
+      const v = validarFechamentoCaixa({ operador, senha: credFechamento.senha });
+      if (!v.ok) return avisar(v.motivo);
+      const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operador.id, null, credFechamento.senha);
+      if (ok) { setFechando(false); setContado(null); setCredFechamento({ codigo: "", senha: "" }); }
+      return;
+    }
     const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
     if (ok) { setFechando(false); setContado(null); }
   }
@@ -81,12 +108,17 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
         icone={<IconPagamento />}
         titulo="Fechamento de Caixa"
         descricao="Abra o caixa, registre suprimentos e sangrias e feche com a conferência de valores."
-        acao={operadoresApi ? (
+        acao={operadoresApi && !controla ? (
           <PrimeButton variante="ghost" onClick={() => setModalOperadores(true)}><Users className="h-4 w-4" aria-hidden="true" /> Operadores de caixa</PrimeButton>
         ) : null}
       />
 
-      {!caixaAberto ? (
+      {semControle ? (
+        <section className="mx-auto w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-5" data-testid="caixa-sem-controle">
+          <h3 className="text-[15px] font-semibold text-[#012E46]">Esta empresa não controla o financeiro do caixa</h3>
+          <p className="mt-1 text-[13px] text-[#667085]">Não há abertura nem fechamento de caixa: as vendas usam o PDV padrão{pdvPadraoDaLoja(pdvs) ? <> (<b>{pdvPadraoDaLoja(pdvs).nome}</b>)</> : ""}. Para controlar turno, fundo de troco e conferência, altere em Configurações › Controle financeiro do caixa.</p>
+        </section>
+      ) : !caixaAberto ? (
         <section className="mx-auto w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Unlock className="h-[18px] w-[18px]" aria-hidden="true" /></span>
@@ -97,7 +129,16 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
           </div>
           <div className="mt-4 space-y-3">
             <CampoMoeda modo="reais" rotulo="Fundo de troco" value={abrindo} onChange={setAbrindo} />
-            {mostraSeletorOperador && (
+            {controla && (
+              <>
+                <CampoSelect rotulo="PDV *" value={pdvSelecionado} onChange={(e) => setPdvEscolhido(e.target.value)}>
+                  {livres.length === 0 && <option value="">Nenhum PDV livre — cadastre ou feche um caixa</option>}
+                  {livres.map((p) => <option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
+                </CampoSelect>
+                <CredenciaisOperador operadores={operadores} valor={credAbertura} onChange={setCredAbertura} rotulo="Operador" />
+              </>
+            )}
+            {!controla && mostraSeletorOperador && (
               <CampoSelect rotulo="Quem está abrindo o caixa" value={operadorAbertura} onChange={(e) => setOperadorAbertura(e.target.value)}>
                 <option value="">{rotuloEuMesmo}</option>
                 {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}
@@ -109,7 +150,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
       ) : (
         <>
           <section className="grid grid-cols-2 divide-x divide-y divide-[#E5E7EB] overflow-hidden rounded-xl border border-[#E5E7EB] bg-white lg:grid-cols-4 lg:divide-y-0">
-            <MetricaCaixa rotulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub={nomeOperador(caixaAberto.operadorAberturaId) || "sessão atual"} />
+            <MetricaCaixa rotulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub={[nomePdv(caixaAberto.pdvId), nomeOperador(caixaAberto.operadorAberturaId)].filter(Boolean).join(" · ") || "sessão atual"} />
             <MetricaCaixa rotulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-[#1F7A3D]" />
             <MetricaCaixa rotulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} />
             <MetricaCaixa rotulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" />
@@ -248,7 +289,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, caixas = [], api, operad
             {diferencaContada != null && (
               <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}
-            {mostraSeletorOperador && (
+            {controla && <CredenciaisOperador operadores={operadores} valor={credFechamento} onChange={setCredFechamento} rotulo="Operador" autoFocus={false} />}
+            {!controla && mostraSeletorOperador && (
               <CampoSelect rotulo="Quem está fechando" value={operadorFechamento} onChange={(e) => setOperadorFechamento(e.target.value)}>
                 <option value="">{rotuloEuMesmo}</option>
                 {operadoresAtivos.map((o) => <option key={o.id} value={o.id}>{o.nome} ({o.codigo})</option>)}

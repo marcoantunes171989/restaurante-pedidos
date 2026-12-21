@@ -45,6 +45,9 @@ const TELAS_FINANCEIRAS = [
   ["financeiro", "Visão Financeira"], ["lancamentos", "Lançamentos"], ["contas-receber", "Contas a Receber"], ["contas-pagar", "Contas a Pagar"],
   ["convenio", "Convênio"], ["caixa", "Fechamento de Caixa"], ["pagamento", "Formas de Pagamento"], ["fiscal-caixa", "Fiscal de Caixa"],
 ];
+// Cadastros do controle financeiro do caixa (migration 360): PDV vale nos dois modos; operador e fechamento só com controle LIGADO.
+const TELAS_PDV = [["caixa-pdvs", "Cadastro de PDV"]];
+const TELAS_OPERADOR = [["caixa-operadores", "Cadastro de Operador"]];
 
 function gruposDeTelasExternas(currentUser) {
   if (!ehAdministrador(currentUser)) return [];
@@ -77,7 +80,8 @@ function gruposDoSuperAdmin() {
 }
 
 // naoLidasWhatsapp / foraDaMetaWhatsapp: contadores nos itens do WhatsApp.
-export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser }) {
+export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null }) {
+  const semControleDeCaixa = caixaPolitica?.controla === false;
   // Captação e agente de vendas só existem no banco de homologação (migrations 319/321/330/334).
   const soNaHomologacaoDoSuperAdmin = !ehDominioProducao() && isSuperAdmin;
   const whatsapp = [
@@ -134,7 +138,11 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSupe
     ...gruposDeTelasExternas(currentUser),
     grupo("Gestão", gestao),
     grupo("Fiscal", TELAS_FISCAIS.map(([id, Icone, rotulo]) => entrada(id, pequeno(Icone), rotulo))),
-    grupo("Financeiro", TELAS_FINANCEIRAS.map(([id, rotulo]) => entrada(id, <IconPagamento />, rotulo))),
+    grupo("Financeiro", [
+      ...TELAS_FINANCEIRAS,
+      ...TELAS_PDV,
+      ...(semControleDeCaixa ? [] : TELAS_OPERADOR),
+    ].map(([id, rotulo]) => entrada(id, <IconPagamento />, rotulo))),
     grupo("Administração", administracao),
     ...(isSuperAdmin ? gruposDoSuperAdmin() : []),
   ];

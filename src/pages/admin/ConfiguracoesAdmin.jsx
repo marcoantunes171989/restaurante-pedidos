@@ -4,6 +4,7 @@ import { PageHeader, FilterChip } from "../../components/Prime";
 import { IconConfig } from "../../components/PrimeIcons";
 import ParametrosCaixa from "../../components/admin/ParametrosCaixa";
 import CampoSimNao from "../../components/admin/CampoSimNao";
+import ControleFinanceiroCaixa from "../../components/admin/ControleFinanceiroCaixa";
 import { ehAdministrador } from "../../lib/telasExternasFiscais.js";
 
 const AtalhosCaixaAdmin = lazy(() => import("./AtalhosCaixaAdmin"));
@@ -276,7 +277,7 @@ function TaxaServicoLocal({ lojaId }) {
 }
 
 // A aba "Atalhos do caixa" vem da barra da Central de Configurações (ver centralConfiguracoes.js).
-export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supabase = null, atalhos = false }) {
+export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supabase = null, atalhos = false, caixaPolitica = null, pdvsCaixa = [], caixaAberto = null, salvarPoliticaCaixa = null, avisarCaixa = () => {} }) {
   if (atalhos) {
     return (
       <main>
@@ -293,6 +294,10 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
         titulo="Configurações"
         descricao="Parâmetros do caixa da empresa: taxa de serviço e limites de desconto e acréscimo."
       />
+      {salvarPoliticaCaixa && lojaInfo?.id != null && (
+        <ControleFinanceiroCaixa politica={caixaPolitica} pdvs={pdvsCaixa} caixaAberto={caixaAberto} lojaId={lojaInfo.id}
+          onSalvar={salvarPoliticaCaixa} podeEditar={ehAdministrador(currentUser)} avisar={avisarCaixa} />
+      )}
       <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
       {ehAdministrador(currentUser) && <ImpressaoQzTray />}

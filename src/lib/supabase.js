@@ -1501,6 +1501,7 @@ function dbParaCaixa(linha) {
     diferenca: conv.numeroOuNulo(linha.diferenca),
     status: linha.status ?? 'aberto', abertoEmISO: linha.aberto_em, fechadoEmISO: linha.fechado_em, observacoes: linha.observacoes,
     // Operador de caixa (migration 266): a pessoa que operou, distinta do usuário do painel.
+    pdvId: linha.pdv_id ?? null,
     operadorAberturaId: linha.operador_abertura_id ?? null, operadorFechamentoId: linha.operador_fechamento_id ?? null,
     // Conferência cega por finalizadora no fechamento (migration 277): {"Dinheiro": 540, "Pix": 2380.4, ...}.
     valoresInformados: linha.valores_informados ?? null,
@@ -1514,31 +1515,113 @@ function dbParaCaixa(linha) {
 
 // ─── tab_operadores_caixa: operador de caixa (migration 266) ───
 //  Nome + código curto, distinto do usuário administrativo (tab_usuarios).
+const COLUNAS_OPERADOR_CAIXA = 'id,loja_id,nome,codigo,ativo,criado_em,tem_senha'
 function mapOperadorCaixa(linha) {
-  return { id: linha.id, lojaId: linha.loja_id, nome: linha.nome, codigo: linha.codigo, ativo: linha.ativo !== false, criadoEm: linha.criado_em }
+  return { id: linha.id, lojaId: linha.loja_id, nome: linha.nome, codigo: linha.codigo, ativo: linha.ativo !== false, criadoEm: linha.criado_em, temSenha: linha.tem_senha === true }
 }
 async function fetchOperadoresCaixa(lojaId = null) {
-  let busca = supabase.from('tab_operadores_caixa').select('*').order('nome', { ascending: true })
+  // Colunas explícitas: senha_hash/senha_nova nunca são legíveis (migration 360).
+  let busca = supabase.from('tab_operadores_caixa').select(COLUNAS_OPERADOR_CAIXA).order('nome', { ascending: true })
   if (lojaId != null) busca = busca.eq('loja_id', lojaId)
   const { data, error } = await busca
   if (error) return []
   return (data || []).map(mapOperadorCaixa)
 }
-async function inserirOperadorCaixa({ lojaId, nome, codigo }) {
-  const linha = { loja_id: lojaId, nome: String(nome || '').trim(), codigo: String(codigo || '').trim() }
-  return mapOperadorCaixa(await inserirUm('tab_operadores_caixa', linha))
+// senha: vai numa coluna transitória; o banco grava só o hash bcrypt (migration 360).
+async function inserirOperadorCaixa({ lojaId, nome, codigo, senha }) {
+  const linha = { loja_id: lojaId, nome: String(nome || '').trim(), codigo: String(codigo || '').trim(), senha_nova: senha ? String(senha) : null }
+  const { data, error } = await supabase.from('tab_operadores_caixa').insert([linha]).select(COLUNAS_OPERADOR_CAIXA).single()
+  if (error) throw error
+  return mapOperadorCaixa(data)
 }
-async function atualizarOperadorCaixa(id, { nome, codigo, ativo }) {
+async function atualizarOperadorCaixa(id, { nome, codigo, ativo, senha }) {
   const patch = {}
   if (nome !== undefined) patch.nome = String(nome || '').trim()
   if (codigo !== undefined) patch.codigo = String(codigo || '').trim()
   if (ativo !== undefined) patch.ativo = !!ativo
-  const { data, error } = await supabase.from('tab_operadores_caixa').update(patch).eq('id', id).select().single()
+  if (senha) patch.senha_nova = String(senha)
+  const { data, error } = await supabase.from('tab_operadores_caixa').update(patch).eq('id', id).select(COLUNAS_OPERADOR_CAIXA).single()
   if (error) throw error
   return mapOperadorCaixa(data)
 }
 async function excluirOperadorCaixa(id) {
   await excluirLinha('tab_operadores_caixa', id)
+}
+// ════════════════════════════════════════════════════════════
+//  Controle financeiro do caixa por loja + cadastro de PDV (migration 360)
+//  politica = null → loja ainda não definiu (comportamento legado, nada é exigido).
+// ════════════════════════════════════════════════════════════
+export async function fetchCaixaPolitica(lojaId) {
+  if (lojaId == null) return null;
+  const { data, error } = await supabase.from('tab_caixa_politica').select('loja_id,controla').eq('loja_id', lojaId).maybeSingle();
+  if (error || !data) return null;
+  return { lojaId: data.loja_id, controla: data.controla === true };
+}
+export async function salvarCaixaPolitica(lojaId, controla) {
+  const { data, error } = await supabase.from('tab_caixa_politica').upsert({ loja_id: lojaId, controla: !!controla }, { onConflict: 'loja_id' }).select('loja_id,controla').single();
+  if (error) throw error;
+  return { lojaId: data.loja_id, controla: data.controla === true };
+}
+function mapPdv(r) {
+  return { id: r.id, lojaId: r.loja_id, codigo: r.codigo, nome: r.nome, ativo: r.ativo !== false, padrao: r.padrao === true, criadoEm: r.criado_em };
+}
+export async function fetchPdvs(lojaId = null) {
+  let q = supabase.from('tab_pdvs').select('*').order('codigo', { ascending: true });
+  if (lojaId != null) q = q.eq('loja_id', lojaId);
+  const { data, error } = await q;
+  if (error) return [];
+  return (data || []).map(mapPdv);
+}
+export async function inserirPdv({ lojaId, codigo, nome }) {
+  const { data, error } = await supabase.from('tab_pdvs').insert([{ loja_id: lojaId, codigo: String(codigo || '').trim(), nome: String(nome || '').trim() }]).select().single();
+  if (error) throw error;
+  return mapPdv(data);
+}
+export async function atualizarPdv(id, { codigo, nome, ativo }) {
+  const patch = {};
+  if (codigo !== undefined) patch.codigo = String(codigo || '').trim();
+  if (nome !== undefined) patch.nome = String(nome || '').trim();
+  if (ativo !== undefined) patch.ativo = !!ativo;
+  const { data, error } = await supabase.from('tab_pdvs').update(patch).eq('id', id).select().single();
+  if (error) throw error;
+  return mapPdv(data);
+}
+export async function excluirPdv(id) {
+  const { error } = await supabase.from('tab_pdvs').delete().eq('id', id);
+  if (error) throw error;
+}
+/** Define o PDV padrão da loja: tira a marca do atual e põe no novo (índice único = só um padrão). */
+export async function definirPdvPadrao(lojaId, id) {
+  const { error: e1 } = await supabase.from('tab_pdvs').update({ padrao: false }).eq('loja_id', lojaId).eq('padrao', true);
+  if (e1) throw e1;
+  const { error: e2 } = await supabase.from('tab_pdvs').update({ padrao: true }).eq('id', id);
+  if (e2) throw e2;
+}
+/** Traduz o erro do banco (migration 360) em frase para o usuário. */
+export function mensagemErroCaixa(e) {
+  const t = String(e?.message || e || '') + ' ' + String(e?.details || '');
+  const mapa = [
+    ['operador_senha_incorreta', 'Código ou senha do operador incorretos.'],
+    ['operador_senha_obrigatoria', 'Informe a senha do operador.'],
+    ['operador_senha_invalida', 'A senha deve ter de 4 a 40 caracteres.'],
+    ['operador_codigo_obrigatorio', 'Informe o código do operador.'],
+    ['operador_nome_obrigatorio', 'Informe o nome do operador.'],
+    ['operador_invalido', 'Operador inválido ou inativo.'],
+    ['operador_em_uso', 'Este operador já tem caixas registrados: inative-o em vez de excluir.'],
+    ['pdv_com_caixa_aberto', 'Este PDV já está com o caixa aberto.'],
+    ['pdv_obrigatorio', 'É preciso ao menos 1 PDV ativo cadastrado.'],
+    ['pdv_invalido', 'PDV inválido ou inativo.'],
+    ['pdv_padrao_inativo', 'O PDV padrão precisa estar ativo.'],
+    ['pdv_em_uso', 'Este PDV já tem caixas registrados: inative-o em vez de excluir.'],
+    ['caixa_aberto', 'Feche o caixa aberto antes de desligar o controle financeiro.'],
+    ['caixa_nao_controlado', 'Esta empresa não controla abertura/fechamento de caixa.'],
+    ['caixa_abertura_imutavel', 'PDV e operador da abertura não podem ser alterados.'],
+    ['tab_pdvs_codigo_unico', 'Já existe um PDV com este código.'],
+    ['tab_operadores_caixa_codigo_unico', 'Já existe um operador com este código.'],
+    ['row-level security', 'Somente a gestão pode fazer esta alteração.'],
+  ];
+  const achou = mapa.find(([k]) => t.includes(k));
+  return achou ? achou[1] : (e?.message || String(e));
 }
 function escutarOperadoresCaixa(onMudanca, lojaId = null) {
   const reload = recarregarSempre(() => fetchOperadoresCaixa(lojaId), onMudanca)
@@ -1566,12 +1649,15 @@ export async function fetchMovimentosCaixa(caixaId) {
   if (error || !data) return []
   return data.map(dbParaCaixaMov)
 }
-async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes }) {
+async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes, pdvId, senhaOperador }) {
   const linha = {
     loja_id: lojaId ?? null,
     valor_abertura: Number(valorAbertura) || 0,
     aberto_por: abertoPor ?? null,
     operador_abertura_id: operadorAberturaId ?? null,
+    // pdv_id e senha_operador: exigidos pelo banco quando a loja controla o financeiro do caixa (migration 360).
+    ...(pdvId != null ? { pdv_id: pdvId } : {}),
+    ...(senhaOperador ? { senha_operador: String(senhaOperador) } : {}),
     observacoes: observacoes || null,
     status: 'aberto',
   }
@@ -1582,11 +1668,11 @@ export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, fo
   if (error) throw error
   return dbParaCaixaMov(data)
 }
-export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados }) {
+export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados, senhaOperador }) {
   // Código de conferência (migration 278) a partir do próprio id do caixa — nunca uma
   // sequência nova pra manter (cada caixa só fecha uma vez, então "-01" é sempre o mesmo).
   const codigoConferencia = `FC-${String(caixaId).padStart(4, '0')}-01`
-  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}), ...(valoresInformados ? { valores_informados: valoresInformados } : {}), codigo_conferencia: codigoConferencia, tesouraria_status: 'pendente' }).eq('id', caixaId).select().single()
+  const { data, error } = await supabase.from('tab_caixas').update({ status: 'fechado', valor_fechamento: Number(valorFechamento) || 0, valor_esperado: valorEsperado != null ? Number(valorEsperado) : null, diferenca: diferenca != null ? Number(diferenca) : null, fechado_por: fechadoPor ?? null, operador_fechamento_id: operadorFechamentoId ?? null, fechado_em: new Date().toISOString(), ...(observacoes ? { observacoes } : {}), ...(valoresInformados ? { valores_informados: valoresInformados } : {}), codigo_conferencia: codigoConferencia, tesouraria_status: 'pendente', ...(senhaOperador ? { senha_operador: String(senhaOperador) } : {}) }).eq('id', caixaId).select().single()
   if (error) throw error
   return dbParaCaixa(data)
 }

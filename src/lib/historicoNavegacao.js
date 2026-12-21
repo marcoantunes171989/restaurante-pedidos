@@ -38,7 +38,7 @@ const GRUPOS_SECOES_ADMIN = {
     "promocoes", "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores", "ifood",
   ],
   financeiro: [
-    "financeiro", "lancamentos", "contas-receber", "contas-pagar", "convenio", "caixa", "pagamento", "fiscal-caixa",
+    "financeiro", "lancamentos", "contas-receber", "contas-pagar", "convenio", "caixa", "caixa-pdvs", "caixa-operadores", "pagamento", "fiscal-caixa",
   ],
   conta: [
     "config", "plano", "minhaempresa", "documentacao-melhorias", "versoes", "users", "cargos", "access", "link",

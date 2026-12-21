@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Lock, CheckCircle2, TriangleAlert } from "lucide-react";
 import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
+import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
+import { operadorPorCodigo } from "../../lib/caixaControle.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Fechamento de Caixa (F12) — mockup do usuário, 05/12/2026: conferência
@@ -31,9 +33,14 @@ export default function PdvFechamentoCaixa({
   formasPagamento = [],
   pendencias = { mesasAbertas: 0, comandasAbertas: 0, balcaoAberto: 0, externoAberto: 0 },
   processando = false,
+  // Controle financeiro SIM: lista dos operadores ativos; o operador se identifica com código + senha.
+  operadoresCaixa = null,
   onEncerrar,
   onFechar,
 }) {
+  const [credenciais, setCredenciais] = useState({ codigo: "", senha: "" });
+  const exigeOperador = Array.isArray(operadoresCaixa);
+  const operadorOk = !exigeOperador || (!!operadorPorCodigo(operadoresCaixa, credenciais.codigo) && credenciais.senha !== "");
   const formas = useMemo(() => formasPagamento.map((f) => (f.nome || "").trim()).filter(Boolean), [formasPagamento]);
   const [informados, setInformados] = useState({});
   // Contagem de cédulas do Dinheiro (seção 2), guardada à parte quando informada de verdade —
@@ -94,7 +101,7 @@ export default function PdvFechamentoCaixa({
   const faltam = obrigatorias.filter((f) => !(f in informados));
   const qtdInformadas = formas.filter((f) => f in informados).length;
   const pendenciasTotal = (pendencias.mesasAbertas || 0) + (pendencias.comandasAbertas || 0) + (pendencias.balcaoAberto || 0) + (pendencias.externoAberto || 0);
-  const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando;
+  const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando && operadorOk;
   const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
 
   const hora = abertoEmISO ? new Date(abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -260,9 +267,14 @@ export default function PdvFechamentoCaixa({
             </div>
           </div>
 
+          {exigeOperador && (
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="fechamento-operador">
+              <CredenciaisOperador operadores={operadoresCaixa} valor={credenciais} onChange={setCredenciais} rotulo="Operador que fecha" />
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => onEncerrar?.(informados, cedulasDinheiro)}
+            onClick={() => (exigeOperador ? onEncerrar?.(informados, cedulasDinheiro, credenciais) : onEncerrar?.(informados, cedulasDinheiro))}
             disabled={!podeEncerrar}
             data-testid="fechamento-encerrar"
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#012E46] text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40"

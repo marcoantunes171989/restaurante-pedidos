@@ -20,6 +20,9 @@ export default function PdvTopoCaixa({
   onAbrirFecharCaixa,
   onVoltarPainelAdmin,
   onSair,
+  // Sem controle financeiro do caixa (migration 360): não há abrir/fechar; mostra o PDV padrão da venda.
+  semControleCaixa = false,
+  pdvNome = "",
 }) {
   const aberto = !!caixaAberto;
   const horaAbertura = caixaAberto?.abertoEmISO
@@ -33,7 +36,7 @@ export default function PdvTopoCaixa({
     : "";
   const nomeOperador = operadorCaixaAtual?.nome || currentUser?.name || "Operador";
   const nomeCaixa = caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa";
-  const situacao = aberto ? `Aberto desde ${horaAbertura || "—"}` : "Caixa fechado";
+  const situacao = semControleCaixa ? (pdvNome ? `PDV ${pdvNome}` : "PDV padrão") : aberto ? `Aberto desde ${horaAbertura || "—"}` : "Caixa fechado";
 
   const [menuAberto, setMenuAberto] = useState(false);
   const menuRef = useRef(null);
@@ -120,7 +123,7 @@ export default function PdvTopoCaixa({
         )}
       </div>
 
-      {typeof onAbrirFecharCaixa === "function" && (
+      {!semControleCaixa && typeof onAbrirFecharCaixa === "function" && (
         <button
           type="button"
           onClick={onAbrirFecharCaixa}

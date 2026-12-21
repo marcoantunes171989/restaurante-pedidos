@@ -339,18 +339,22 @@ export function criarAcoesCaixa(ctx) {
   const idDoUsuario = () => ctx.currentUser?.id ?? null;
   const substituir = (caixa) => ctx.setCaixas((lista) => lista.map((c) => (c.id === caixa.id ? caixa : c)));
 
-  async function abrirCaixaFn(valorAbertura, operadorAberturaId = null) {
+  // Erros do banco da migration 360 (senha incorreta, PDV em uso…) viram frase clara; sem tradutor, a mensagem original.
+  const textoDoErro = (e) => (ctx.servicos.mensagemErroCaixa ? ctx.servicos.mensagemErroCaixa(e) : mensagemDe(e));
+
+  async function abrirCaixaFn(valorAbertura, operadorAberturaId = null, extra = {}) {
+    if (ctx.politicaCaixa?.controla === false) return ctx.notify("error", "Esta empresa não controla abertura e fechamento de caixa.");
     if (!ctx.canAccess(ctx.currentUser, "cashier") && !ctx.canAccess(ctx.currentUser, "admin")) return ctx.notify("error", "Sem permissão para abrir o caixa.");
     if (ctx.caixaAberto) return ctx.notify("error", "Já existe um caixa aberto.");
     if (!ctx.dbReady) return ctx.notify("error", "Sistema offline.");
     try {
-      const caixa = await servicos.abrirCaixa({ lojaId: ctx.lojaAtual, valorAbertura, abertoPor: idDoUsuario(), operadorAberturaId });
+      const caixa = await servicos.abrirCaixa({ lojaId: ctx.lojaAtual, valorAbertura, abertoPor: idDoUsuario(), operadorAberturaId, pdvId: extra.pdvId ?? null, senhaOperador: extra.senha });
       ctx.setCaixas((lista) => [caixa, ...lista]);
-      ctx.auditar("abrir_caixa", "caixa", caixa.id, { abertura: valorAbertura, operadorAberturaId });
+      ctx.auditar("abrir_caixa", "caixa", caixa.id, { abertura: valorAbertura, operadorAberturaId, pdvId: extra.pdvId ?? null });
       ctx.notify("success", "Caixa aberto.");
       return caixa;
     } catch (e) {
-      ctx.notify("error", "Erro ao abrir caixa: " + mensagemDe(e));
+      ctx.notify("error", "Erro ao abrir caixa: " + textoDoErro(e));
     }
   }
 
@@ -366,18 +370,18 @@ export function criarAcoesCaixa(ctx) {
     }
   }
 
-  async function fecharCaixaFn(valorContado, esperado, diferenca, operadorFechamentoId = null, valoresInformados = null) {
+  async function fecharCaixaFn(valorContado, esperado, diferenca, operadorFechamentoId = null, valoresInformados = null, senhaOperador = null) {
     if (!ctx.caixaAberto) return ctx.notify("error", "Nenhum caixa aberto.");
     try {
       const caixa = await servicos.fecharCaixa(ctx.caixaAberto.id, {
-        valorFechamento: valorContado, valorEsperado: esperado, diferenca, fechadoPor: idDoUsuario(), operadorFechamentoId, valoresInformados,
+        valorFechamento: valorContado, valorEsperado: esperado, diferenca, fechadoPor: idDoUsuario(), operadorFechamentoId, valoresInformados, senhaOperador,
       });
       substituir(caixa);
       ctx.auditar("fechar_caixa", "caixa", caixa.id, { contado: valorContado, esperado, diferenca, operadorFechamentoId, valoresInformados });
       ctx.notify("success", "Caixa fechado.");
       return caixa;
     } catch (e) {
-      ctx.notify("error", "Erro ao fechar caixa: " + mensagemDe(e));
+      ctx.notify("error", "Erro ao fechar caixa: " + textoDoErro(e));
     }
   }
 

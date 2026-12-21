@@ -3,6 +3,7 @@
 // que foram criadas.
 
 import { MSG_SEM_PERMISSAO_ADMIN } from "./acoesCadastrosBasicos.js";
+import { vendaExigeCaixaAberto, MENSAGEM_CAIXA_FECHADO } from "../lib/caixaControle.js";
 
 const naoEstaPaga = (pedido) => pedido.paymentStatus !== "paid" && pedido.status !== "cancelled";
 const somar = (lista, valorDe) => lista.reduce((soma, item) => soma + valorDe(item), 0);
@@ -106,6 +107,8 @@ export function criarBaixaDeComandas(ctx) {
     // de retirar — o pedido continua aguardando o produto). Usado pela Operação Mobile.
     const { manterStatus = false, somenteId = null } = opts;
     if (!ctx.canAccess(ctx.currentUser, "cashier")) return ctx.notify("error", "Usuário sem permissão para finalizar pagamento.");
+    // Controle financeiro do caixa LIGADO (migration 360): só recebe com o caixa aberto.
+    if (vendaExigeCaixaAberto(ctx.politicaCaixa, ctx.caixaAberto)) { ctx.notify("error", MENSAGEM_CAIXA_FECHADO); return { recusado: true }; }
     // somenteId: paga exatamente UM pedido (preciso, mesmo sem comanda — delivery externo);
     // senão, fecha todos os pedidos das comandas informadas.
     // Fechamento no servidor (migration 218): valem exatamente os pedidos que a tela somou.

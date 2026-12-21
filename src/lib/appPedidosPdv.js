@@ -13,6 +13,8 @@
 //   servicos: { inserirPedido, atualizarItensPedido, atualizarClientePedido, upsertCliente, transferirMesaPedido },
 // }
 
+import { vendaExigeCaixaAberto, MENSAGEM_CAIXA_FECHADO } from "./caixaControle.js";
+
 const textoDoErro = (e) => e.message || e;
 const listaOuVazia = (v) => (Array.isArray(v) ? v : []);
 const idsValidos = (v) => listaOuVazia(v).filter(Boolean);
@@ -48,6 +50,11 @@ export function criarAcoesPedidosPdv(ctx) {
   async function criarPedidoCaixa({ table, command, customer, clienteTelefone, items }) {
     if (semPermissaoCaixa()) {
       ctx.notify("error", "Usuário sem permissão para incluir produtos.");
+      return null;
+    }
+    // Controle financeiro do caixa LIGADO (migration 360): só vende com o caixa aberto.
+    if (vendaExigeCaixaAberto(ctx.politicaCaixa, ctx.caixaAberto)) {
+      ctx.notify("error", MENSAGEM_CAIXA_FECHADO);
       return null;
     }
     const mesa = String(table || "").trim();

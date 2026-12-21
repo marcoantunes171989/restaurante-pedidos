@@ -301,7 +301,7 @@ export function criarAcoesOperadoresCaixa(ctx) {
       ctx.notify("success", "Operador cadastrado.");
       return criado;
     } catch (e) {
-      ctx.notify("error", "Erro ao cadastrar operador: " + (e.message || e));
+      ctx.notify("error", "Erro ao cadastrar operador: " + (servicos.mensagemErroCaixa ? servicos.mensagemErroCaixa(e) : (e.message || e)));
     }
   }
 
@@ -313,7 +313,7 @@ export function criarAcoesOperadoresCaixa(ctx) {
       ctx.notify("success", "Operador atualizado.");
       return atualizado;
     } catch (e) {
-      ctx.notify("error", "Erro ao atualizar operador: " + (e.message || e));
+      ctx.notify("error", "Erro ao atualizar operador: " + (servicos.mensagemErroCaixa ? servicos.mensagemErroCaixa(e) : (e.message || e)));
     }
   }
 
@@ -326,7 +326,7 @@ export function criarAcoesOperadoresCaixa(ctx) {
       ctx.setOperadoresCaixa((lista) => lista.filter((o) => o.id !== id));
       ctx.notify("success", "Operador removido.");
     } catch (e) {
-      ctx.notify("error", "Erro ao remover operador: " + (e.message || e));
+      ctx.notify("error", "Erro ao remover operador: " + (servicos.mensagemErroCaixa ? servicos.mensagemErroCaixa(e) : (e.message || e)));
     }
   }
 
