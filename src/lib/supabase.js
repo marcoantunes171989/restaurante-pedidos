@@ -3795,6 +3795,7 @@ function dbParaPedido(linha) {
     id: linha.id,
     numero: linha.numero ?? null, // número curto do dia (migration 247)
     numeroDia: linha.numero_dia ?? null,
+    pdvId: linha.pdv_id ?? null, // PDV da venda, gravado pelo banco (migration 361)
     origem: linha.origem ?? null, // ex.: 'whatsapp' (migration 247)
     table: linha.mesa,
     command: linha.comanda,

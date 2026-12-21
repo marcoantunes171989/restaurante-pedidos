@@ -48,7 +48,7 @@ Um parâmetro em **Configurações**: *"O cliente controla o financeiro do caixa
 
 ## Limites conhecidos e sugestões
 - **"Sem caixa aberto não vende" é regra do app** (PDV e baixa de comandas). O banco garante abertura/fechamento corretos, mas **não** bloqueia um pedido criado por outro caminho (ex.: tablet/cardápio do cliente) — esses nunca passaram pelo caixa.
-- **O PDV usado na venda ainda não é gravado no pedido** (`tab_pedidos`): no modo Sim fica no caixa (`tab_caixas.pdv_id`); no modo Não só aparece no topo do PDV e na auditoria. Gravar em cada pedido pede mexer em `app_criar_pedido` (write fence) — sugestão para uma próxima etapa, junto com relatório de vendas por PDV.
+- **PDV em cada pedido (migration 361):** `tab_pedidos.pdv_id` é preenchido pelo BANCO (trigger BEFORE INSERT, sem mexer em `app_criar_pedido` nem no write fence): modo **Não** → PDV padrão da loja; modo **Sim** → PDV do caixa aberto na hora; sem política → nulo. Vale para todo pedido criado (PDV, tablet, cardápio) — é o "PDV responsável pela venda". Pedidos antigos ficam nulos. O app lê como `pedido.pdvId`. Ainda não há relatório por PDV (sugestão).
 - Sugestões: relatório de fechamento por PDV/operador; trava de **tentativas de senha** do operador; troca de senha pelo próprio operador; PDV padrão por usuário/aparelho (hoje é por loja); importar operadores existentes (os cadastrados antes da 360 aparecem como "Pendente — defina" a senha e **não conseguem abrir caixa no modo Sim** até receberem uma).
 - Operadores antigos (sem senha) continuam valendo no modo "não definido" (legado).
 - A 360 é **proposta, não executada** em nenhum banco: aplicar só com autorização, HML antes de PROD (`docs/dev/RELEASE_CHECKLIST.md`). Se já existir outra migration 360 no destino, renumerar.
