@@ -982,6 +982,27 @@ describe('releases — status e reconciliação com o GitHub', () => {
     semSegredos(res)
   })
 
+  it('run que falhou no GitHub sem migrations → FAILED com motivo, link do log e manutenção desligada', async () => {
+    const id = '77777777-7777-4777-8777-777777777777'
+    const falso = instalarMundo({
+      github: githubPronto({
+        runs: () => respostaHttp(200, {
+          workflow_runs: [{ ...execucaoConcluidaDoGithub(id), conclusion: 'failure' }],
+        }),
+      }),
+      registro: criarRegistroRelease({ semente: [linhaRelease(id, { status: 'RUNNING' })] }),
+    })
+    const res = await situacao({ releaseId: id })
+    esperarStatus(res, 200)
+    const salva = falso.registro.linhas.get(id)
+    expect(salva.status).toBe('FAILED')
+    expect(salva.result_code).toBe('WORKFLOW_RUN_FAILED')
+    expect(salva.error_message).toContain('"failure"')
+    expect(salva.error_message).toContain(URL_EXECUCAO_GITHUB)
+    expect(chamadasRpc(falso, 'app_release_manutencao_desligar')).toHaveLength(1)
+    semSegredos(res)
+  })
+
   it('sem releaseId devolve activeRelease e o estado da automação de banco', async () => {
     const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     instalarMundo({

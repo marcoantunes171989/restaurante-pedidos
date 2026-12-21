@@ -662,7 +662,7 @@ export async function reconcileReleaseGithub(publicacao) {
   const semMudanca = !novoStatus || novoStatus === publicacao.status;
   const resposta = semMudanca
     ? await gravarSoAIdentidade(publicacao, extra)
-    : await avancarStatus(publicacao, novoStatus, extra);
+    : await avancarStatus(publicacao, novoStatus, extra, procura.run);
   return resposta.ok ? resposta : { ok: true, row: publicacao };
 }
 
@@ -670,11 +670,24 @@ export async function reconcileReleaseGithub(publicacao) {
 const gravarSoAIdentidade = (release, extra) =>
   updateRelease(release.id, extra, { fromStatuses: ["DISPATCHED", "RUNNING"] });
 
-async function avancarStatus(release, novoStatus, extras) {
+// Motivo gravado quando a execução do GitHub falhou e não havia migration a
+// desfazer: sem isso o registro ficava FAILED sem código nem mensagem.
+function descreverFalhaDaExecucao(execucao, extras) {
+  const conclusao = String(execucao?.conclusion || "").trim() || "desconhecido";
+  const link = extras.github_run_url ? ` Veja o log em ${extras.github_run_url}.` : "";
+  return {
+    resultCode: "WORKFLOW_RUN_FAILED",
+    errorMessage: `O workflow de publicação terminou com "${conclusao}" no GitHub e nada foi revertido no banco.${link}`,
+  };
+}
+
+async function avancarStatus(release, novoStatus, extras, execucao) {
   const falhou = novoStatus === "FAILED";
-  const desfazer = falhou
-    ? await desfazerMigrationsAposFalhaDoDeploy(release, extras)
-    : { resultCode: null, errorMessage: null };
+  let desfazer = { resultCode: null, errorMessage: null };
+  if (falhou) {
+    desfazer = await desfazerMigrationsAposFalhaDoDeploy(release, extras);
+    if (!desfazer.resultCode) desfazer = descreverFalhaDaExecucao(execucao, extras);
+  }
 
   // Terminou (bem ou mal): desliga o aviso de manutenção do PROD
   // (RELEASE-AUTO-08), que foi ligado antes de aplicar as migrations.
