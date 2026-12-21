@@ -243,7 +243,8 @@ function ResumoAmbientesSecao() {
     // A tela acompanha sozinha, no mesmo intervalo do preflight (20 s): commit,
     // branch e saúde de HML e PROD chegam atualizados sem clicar em "Atualizar".
     // A recarga é silenciosa para não piscar "Carregando…" sobre os cartões.
-    const relogio = setInterval(() => carregar(true), INTERVALO_PREFLIGHT_MS);
+    // Aba em segundo plano não consulta (economiza egress/logs do Supabase).
+    const relogio = setInterval(() => { if (!document.hidden) carregar(true); }, INTERVALO_PREFLIGHT_MS);
     return () => {
       montadoRef.current = false;
       clearTimeout(t0);
@@ -317,7 +318,7 @@ function BloqueioAcessoSecao() {
 
   useEffect(() => {
     const primeira = setTimeout(carregar, 0);
-    const iv = setInterval(carregar, CONTROLE_ATUALIZACAO_INTERVALO_MS);
+    const iv = setInterval(() => { if (!document.hidden) carregar(); }, CONTROLE_ATUALIZACAO_INTERVALO_MS);
     return () => { clearTimeout(primeira); clearInterval(iv); };
   }, [carregar]);
 
@@ -575,7 +576,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
   useEffect(() => {
     const t0 = setTimeout(() => { carregarPreflight(); acompanhar(); }, 0);
-    const ivPre = setInterval(carregarPreflight, INTERVALO_PREFLIGHT_MS);
+    const ivPre = setInterval(() => { if (!document.hidden) carregarPreflight(); }, INTERVALO_PREFLIGHT_MS);
     const ivSt = setInterval(() => {
       if (releaseIdRef.current) acompanhar();
     }, INTERVALO_STATUS_MS);

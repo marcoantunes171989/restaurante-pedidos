@@ -21,7 +21,8 @@ export function useStatusSistema() {
       return novo;
     };
     atualizar();
-    const iv = setInterval(atualizar, MANUTENCAO_INTERVALO_MS);
+    // Aba em segundo plano não consulta; ao voltar (visibilitychange/focus) relê na hora.
+    const iv = setInterval(() => { if (!document.hidden) atualizar(); }, MANUTENCAO_INTERVALO_MS);
     const onVis = () => { if (document.visibilityState === "visible") atualizar(); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", atualizar);
