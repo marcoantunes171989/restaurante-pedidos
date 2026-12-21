@@ -7,6 +7,8 @@ import { linhasDaDivisao, lerObsInterna, parcelaDaDivisao, refObsConta, salvarOb
 import PdvAjuda from "./PdvAjuda";
 import PdvDespachar from "./PdvDespachar.jsx";
 import PdvExcluirItem from "./PdvExcluirItem";
+import PdvIncluirNaConta from "./PdvIncluirNaConta";
+import PdvOpcoesItem from "./PdvOpcoesItem";
 import PdvNovaVenda from "./PdvNovaVenda";
 import PdvPesagemComanda from "./PdvPesagemComanda";
 import PdvReceberDividido from "./PdvReceberDividido";
@@ -39,6 +41,14 @@ export default function PdvJanelasDaConta(props) {
     empresasConvenio,
     fecharModal,
     fidelidadeLigada,
+    gruposOpcoes,
+    opcoes,
+    lancamentoPorRodada,
+    aceitaCozinha,
+    lancarItensNaConta,
+    itemEditando,
+    definirItemEditando,
+    salvarEdicaoItem,
     incluirProduto,
     itemParaExcluir,
     itensDaConta,
@@ -62,7 +72,37 @@ export default function PdvJanelasDaConta(props) {
   } = props;
   return (
     <>
-    {janelaAtual === "incluir" && (
+    {janelaAtual === "incluir" && lancamentoPorRodada && (
+      <PdvIncluirNaConta
+        products={products}
+        grupos={gruposOpcoes}
+        opcoes={opcoes}
+        rotuloConta={contaAtual?.mesa || ""}
+        permiteCozinha={aceitaCozinha}
+        fidelidadeAtiva={fidelidadeLigada}
+        clienteIdentificado={clienteIdentificado}
+        processando={acaoEmAndamento}
+        onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "incluir")}
+        onEnviarCozinha={(itens, o) => lancarItensNaConta(itens, { ...o, cozinha: true })}
+        onIncluirNaConta={(itens, o) => lancarItensNaConta(itens, { ...o, cozinha: false })}
+        onFechar={fecharModal}
+      />
+    )}
+    {itemEditando && (
+      <PdvOpcoesItem
+        produto={itemEditando.produto}
+        grupos={gruposOpcoes}
+        opcoes={opcoes}
+        inicial={itemEditando.inicial}
+        titulo={`Editar ${itemEditando.produto.name}`}
+        aviso="Ajuste de conta: não gera novo ticket de cozinha. Se o item já foi preparado, avise a cozinha."
+        rotuloConfirmar="Salvar alterações"
+        processando={acaoEmAndamento}
+        onConfirmar={salvarEdicaoItem}
+        onFechar={() => definirItemEditando(null)}
+      />
+    )}
+    {janelaAtual === "incluir" && !lancamentoPorRodada && (
       <ModalIncluirProduto
         onPesarProduto={(produto, { comanda }) => pedirPesagemDoProduto(produto, comanda, "incluir")}
         onFechar={fecharModal}

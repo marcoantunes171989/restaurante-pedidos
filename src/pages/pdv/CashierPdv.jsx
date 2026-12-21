@@ -122,6 +122,7 @@ import {
   salvarAtalhoFuncoes,
 } from "./pdvFuncoes";
 import PdvJanelasDaConta from "./PdvJanelasDaConta";
+import { acoesDeRodada, contaAceitaCozinha } from "./pdvRodadaNaConta";
 import PdvPassos from "./PdvPassos.jsx";
 import { clientesComSaldoDePontos, formasComFormaPontos } from "./pdvPontosCaixa";
 import { pagamentoDaBaixaFoiGravado } from "./pdvRetornoDaBaixa";
@@ -319,6 +320,9 @@ function CashierPdv({
   setores = [],
   categories = [],
   products = [],
+  // Grupos de opções e opções do cadastro: lançar e editar item na conta com opções e adicionais.
+  gruposOpcoes = [],
+  opcoes = [],
   clientes = [],
   mesas = [],
   orders = [],
@@ -425,6 +429,7 @@ function CashierPdv({
   const [comandaNovaVenda, setComandaNovaVenda] = useState("");
   // Item que aguarda confirmação de cancelamento: { orderId, index, name, quantity }.
   const [itemParaExcluir, definirItemParaExcluir] = useState(null);
+  const [itemEditando, definirItemEditando] = useState(null); // { orderId, index, produto, inicial } | null
   // Ação (cliente, item, venda nova…) rodando em segundo plano; bloqueia os botões da janela aberta.
   const [acaoEmAndamento, definirAcaoEmAndamento] = useState(false);
   // Movimentos do caixa aberto (sangria F11, fechamento F12): recarregados quando o caixa
@@ -1654,6 +1659,17 @@ function CashierPdv({
     setMesaLivreSel: definirMesaLivreEmFoco, setSelecionadaKey: definirChaveSelecionada, sairDeVarios, setPainelMobile: definirPainelCelular,
   });
 
+  // Lançamento em rodada (carrinho → cozinha) e edição das opções de um item (pdvRodadaNaConta.js).
+  // eslint-disable-next-line react-hooks/refs -- voltarAoMapaDeMesas só mexe no ref dentro do clique, nunca na renderização
+  const { lancarItensNaConta, pedirEdicaoItem, salvarEdicaoItem } = acoesDeRodada({
+    conta: contaAtual, pedidos: pedidosDaConta, orders, products, produtosBloqueados: edicaoBloqueada, avisoBloqueio: AVISO_EDICAO_BLOQUEADA,
+    pagos: demonstrativoAtual.pagos, fidelidadeAtiva: fidelidadeLigada, clienteIdentificado,
+    editarItensPedido, criarPedidoCaixa, notify, auditar, setProcessando: definirAcaoEmAndamento, setUltimoItemLancado,
+    setModal: definirJanela, setAvisoCliente, voltarAoMapa: () => voltarAoMapaDeMesas(),
+    itemEditando, setItemEditando: definirItemEditando,
+  });
+  const lancamentoPorRodada = !edicaoBloqueada && !!contaAtual && !contaAtual.multiPagamento;
+
   // ───────────────────────────────────────────────────────────────────────
   // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
   // ───────────────────────────────────────────────────────────────────────
@@ -1967,6 +1983,7 @@ function CashierPdv({
                 onJuntarMesas={!emPagarVarios && categoriaDaConta(contaAtual) === "mesa" && mesasParaJuntar.length > 0 ? acoesPdv.juntarMesas : undefined}
                 onPesar={temProdutoPorPeso && !emPagarVarios ? acoesPdv.pesarPrato : undefined}
                 onRemoverItem={emPagarVarios ? undefined : pedirExclusaoItem}
+                onEditarItem={emPagarVarios || edicaoBloqueada ? undefined : pedirEdicaoItem}
                 onTransferir={emPagarVarios ? undefined : () => definirJanela("transferir")}
                 onVoltarMesas={voltarAoMapaDeMesas}
                 className="md:min-h-0 md:min-w-0 md:flex-1"
@@ -2238,6 +2255,14 @@ function CashierPdv({
         caixaAberto={caixaAberto}
         ajudaVisivel={ajudaVisivel}
         acaoEmAndamento={acaoEmAndamento}
+        gruposOpcoes={gruposOpcoes}
+        opcoes={opcoes}
+        lancamentoPorRodada={lancamentoPorRodada}
+        aceitaCozinha={contaAceitaCozinha(contaAtual, pedidosDaConta)}
+        lancarItensNaConta={lancarItensNaConta}
+        itemEditando={itemEditando}
+        definirItemEditando={definirItemEditando}
+        salvarEdicaoItem={salvarEdicaoItem}
       />
 
       <PdvPaletaFuncoes onFechar={() => definirPaletaVisivel(false)}

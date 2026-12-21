@@ -115,7 +115,7 @@ function subtituloDaConta(conta, pedidos, agora) {
 }
 
 /** Uma linha da grade: [− qtd +] nome · total · lixeira (a edição só vale com `podeEditar`). */
-function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemover }) {
+function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemover, aoEditar }) {
   const mostraUnit = item.porPeso || item.quantity !== 1;
   return (
     <div
@@ -147,6 +147,12 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
         {item.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
       </div>
       <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center">{formatCurrency(item.total)}</span>
+      {podeEditar && aoEditar && !item.porPeso && (
+        <button type="button" onClick={() => aoEditar(item.orderId, item.index)} aria-label="Editar opções do item" title="Editar opções do item"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+          <Pencil size={13} aria-hidden="true" />
+        </button>
+      )}
       {podeEditar && (
         <button type="button" onClick={() => aoRemover?.(item.orderId, item.index)} aria-label="Remover item"
           className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
@@ -218,6 +224,8 @@ export default function PdvVendaCentro({
   onPesar,
   onAlterarQtd,
   onRemoverItem,
+  // Editar opções (adicionais, ponto, retiradas, observação) de um item já na conta.
+  onEditarItem,
   onTransferir,
   onJuntarMesas,
   // Sai da conta e volta ao mapa de mesas (o que já foi salvo continua na mesa).
@@ -367,6 +375,7 @@ export default function PdvVendaCentro({
                     key={it.key}
                     aoAlterarQtd={onAlterarQtd}
                     aoRemover={onRemoverItem}
+                    aoEditar={onEditarItem}
                     destacado={ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index}
                     emFoco={it.key === itemFocoKey}
                     item={it}
