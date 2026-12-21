@@ -61,6 +61,14 @@ describe("tela Documentação de melhorias", () => {
     await act(async () => chip("Caixa / PDV").dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(cartoes()).toHaveLength(4);
   });
+
+  it("melhoria ainda não liberada em produção mostra o status e avisa", async () => {
+    await montar();
+    await act(async () => chip("Cadastros").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    const ifood = cartoes().find((x) => x.textContent.includes("iFood: pedidos pela API"));
+    expect(ifood.querySelector('[data-testid="melhoria-status"]').textContent).toBe("Em homologação");
+    expect(ifood.querySelector('[data-testid="melhoria-liberacao"]').textContent).toContain("Ainda não liberado em produção");
+  });
 });
 
 describe("item de menu e rota da documentação", () => {
