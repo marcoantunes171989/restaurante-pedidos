@@ -24,3 +24,8 @@ drop trigger if exists trg_tab_caixas_carimbar_hora_servidor on public.tab_caixa
 create trigger trg_tab_caixas_carimbar_hora_servidor
   before update on public.tab_caixas
   for each row execute function public.tab_caixas_carimbar_hora_servidor();
+
+-- ════════════════════════════════════════════════════════════
+-- Rollback:
+-- drop trigger if exists trg_tab_caixas_carimbar_hora_servidor on public.tab_caixas;
+-- drop function if exists public.tab_caixas_carimbar_hora_servidor();
