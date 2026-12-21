@@ -2,6 +2,23 @@
 
 export const MELHORIAS_CRM_WHATSAPP = [
   {
+    id: "crm-clientes-abas",
+    titulo: "CRM Clientes reorganizado em abas",
+    data: "2026-12-14",
+    status: "publicado",
+    liberadoEm: "2026-12-15 15:23",
+    versao: "ba2440d0",
+    pedido: "Deixar a tela de Clientes do CRM mais clara: menos blocos misturados, uma lista fácil de percorrer e o detalhe do cliente sem sair da lista.",
+    implementado: [
+      "No topo ficam os botões Configurar, Exportar e Criar campanha, o período e quatro números: faturamento, ticket médio, clientes que compraram e recorrência.",
+      "Aba Clientes: segmentos com contagem, busca, ordenação, filtros extras e lista em colunas, com 20 clientes por página. O detalhe do cliente abre numa janela central.",
+      "Aba Oportunidades: grupos de clientes para agir (\"Ver clientes\"), retenção e destaques.",
+      "O Ranking virou a própria lista (coluna #), a ordenação \"Clientes VIP\" saiu porque existe o segmento VIP, e \"Resumo inteligente\" e \"Oportunidades identificadas\" foram unidos. Não houve mudança de banco.",
+    ],
+    prints: [],
+    fonte: "docs/dev/crm-clientes.md",
+  },
+  {
     id: "agente-vendas-whatsapp",
     titulo: "Agente de vendas pelo WhatsApp",
     data: "2026-12-15",
