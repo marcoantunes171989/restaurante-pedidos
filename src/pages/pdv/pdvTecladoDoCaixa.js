@@ -152,6 +152,7 @@ const ATALHOS_DE_ACAO = {
   F8: (c) => c.acoes.dividir(),
   F11: (c) => c.acoes.sangria(),
   "ctrl+g": (c) => c.acoes.abrirGaveta(),
+  "alt+r": (c) => c.acoes.recuperarCupom(),
   "ctrl+b": (c) => c.acoes.pesarPrato(),
 };
 

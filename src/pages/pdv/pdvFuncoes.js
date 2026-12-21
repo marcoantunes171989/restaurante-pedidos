@@ -132,6 +132,10 @@ function funcoesDeImpressao(a, e) {
       bloqueio: !e.temUltimaNota ? "Nenhuma NFC-e emitida nesta sessão" : null,
       acao: a.reimprimirNfce,
     },
+    {
+      codigo: "34", grupo: "Impressão", nome: "Recuperar cupom", descricao: "Ver na tela e reimprimir o cupom de uma venda já fechada",
+      atalho: "Alt+R", novo: true, acao: a.recuperarCupom,
+    },
   ];
 }
 

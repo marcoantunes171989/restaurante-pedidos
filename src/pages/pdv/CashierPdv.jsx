@@ -88,6 +88,8 @@ import {
 } from "../../lib/parametrosCaixa";
 import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import { useExigirPinSupervisor } from "../../hooks/useExigirPinSupervisor";
+import { useModoComprovante } from "../../hooks/useModoComprovante";
+import { MODO_DIRETA } from "../../lib/comprovanteImpressaoParametro";
 import { despachoDaConta } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 
@@ -114,6 +116,8 @@ import PdvCancelarNfce from "./PdvCancelarNfce";
 import PdvVendaResumo from "./PdvVendaResumo";
 import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
+import PdvRecuperarCupom from "./PdvRecuperarCupom";
+import { guardarCupomRecente, listarCuponsRecentes } from "./pdvCuponsRecentes";
 import PdvPagamentoParcial from "./PdvPagamentoParcial";
 import PdvPaletaFuncoes from "./PdvPaletaFuncoes.jsx";
 import {
@@ -370,6 +374,8 @@ function CashierPdv({
   // Taxa de serviço e limites vêm da empresa (migration 218); o servidor confere tudo de novo no fechamento.
   const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const pinSupervisorExigido = useExigirPinSupervisor(supabase, lojaInfo?.id ?? null);
+  // Migration 360: "perguntar" (padrão) mostra a pergunta de imprimir; "direta" imprime o comprovante sem perguntar.
+  const comprovanteDireto = useModoComprovante(supabase, lojaInfo?.id ?? null) === MODO_DIRETA;
   const SERVICE_FEE = parametrosCaixa.taxaServico;
   const cobraTaxaDeServico = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar";
   const taxaPct = cobraTaxaDeServico ? SERVICE_FEE.percent : 0;
@@ -872,7 +878,7 @@ function CashierPdv({
   }, [orders, vendaEmAndamento, acaoEmAndamento]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Escolha da conta, "Pagar vários" e busca (pdvSelecao.js).
-  const { sairDeVarios, selecionarConta, selecionarDelivery, toggleDeliveryMulti, executarBusca } = acoesDeSelecao({
+  const { sairDeVarios, selecionarConta, selecionarMesaLivre, selecionarDelivery, toggleDeliveryMulti, executarBusca } = acoesDeSelecao({
     contasAbertas, contaSelSimples: contaDaListaSimples, orders, mesas: mesasFiltradas, busca: termoBusca, selecionadaKey: chaveSelecionada, deliveryMultiAtivo: pagarVariosAtivo, deliveryIdsEfetivos,
     setFormaSelecionada, setAvisoCliente, setCupomStatusUi, setSelecionadaKey: definirChaveSelecionada, setMesaLivreSel: definirMesaLivreEmFoco, setBufferEntrada: definirValorDigitado,
     setModal: definirJanela, setPainelMobile: definirPainelCelular, setDeliveryMultiAtivo: definirPagarVariosAtivo, setDeliveryIdsSel: definirIdsParaPagarJuntos,
@@ -1114,6 +1120,14 @@ function CashierPdv({
     const balcaoImprimeSozinho = notaCx.balcao === true && impressorasVendaBalcao.length > 0;
     const janelasBalcao = balcaoImprimeSozinho ? abrirJanelasParaImpressoras(impressorasVendaBalcao) : [];
     if (balcaoImprimeSozinho && !janelasBalcao.some(Boolean)) notify("error", "Permita pop-ups para o cupom da Venda Balcão imprimir sozinho. Use o botão Imprimir comprovante ao final.");
+    // Comprovante direto (migration 360): fora da Venda Balcão com impressora própria, o comprovante sai sozinho
+    // — janelas abertas já no clique, uma por impressora "Comprovante (mesa/comanda)" (ou uma só, com o diálogo do sistema).
+    const comprovanteSozinho = comprovanteDireto && !balcaoImprimeSozinho;
+    const destinosDoComprovante = comprovanteSozinho ? impressorasComprovante.map((i) => i.destino) : [];
+    const janelasComprovante = comprovanteSozinho
+      ? (destinosDoComprovante.length ? destinosDoComprovante.map(() => abrirJanelaDeImpressao()) : [abrirJanelaDeImpressao()])
+      : [];
+    if (comprovanteSozinho && !janelasComprovante.some(Boolean)) notify("error", "Permita pop-ups para o comprovante imprimir sozinho. Use o botão Imprimir comprovante ao final.");
     const impressorasAlvoNota = notaCx.balcao === true ? [] : (notaCx.modelo === 55 ? impressorasNfe : impressorasNfce);
     const notaImprimeSozinha = impressorasAlvoNota.length > 0;
     const janelasNotaFiscalAuto = notaImprimeSozinha ? abrirJanelasParaImpressoras(impressorasAlvoNota) : [];
@@ -1121,6 +1135,7 @@ function CashierPdv({
     return {
       contaKey: conta.key, mesaFechada: conta.mesa,
       janelasBalcao, janelasNotaFiscalAuto, impressorasAlvoNota,
+      janelasComprovante, destinosDoComprovante, comprovanteEmUso: false,
       balcaoEmUso: false, notaAutoEmUso: false,
     };
   }
@@ -1128,6 +1143,7 @@ function CashierPdv({
   /** Fim do fechamento (deu certo ou não): nenhuma janela de cupom (balcão ou DANFE) fica em branco. */
   function encerrarSessaoDeFechamento(sessao) {
     if (!sessao.balcaoEmUso) fecharJanelasDeImpressao(sessao.janelasBalcao);
+    if (!sessao.comprovanteEmUso) fecharJanelasDeImpressao(sessao.janelasComprovante);
     if (!sessao.notaAutoEmUso) fecharJanelasDeImpressao(sessao.janelasNotaFiscalAuto);
     fechamentoEmCursoRef.current = false;
     definirVendaEmAndamento(false);
@@ -1246,11 +1262,17 @@ function CashierPdv({
       endereco: enderecoEmLinha(notaCx.entrega ? notaCx.destinatario?.ender : enderecoInformado),
     });
     setSucesso(dadosSucesso);
+    // Guarda o cupom no aparelho para "Recuperar cupom" (Alt+R); só venda realmente gravada.
+    if (vendaGravada) guardarCupomRecente(lojaInfo?.id, dadosSucesso);
     // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do cliente sozinho,
     // na janela já aberta no clique — abrir uma nova aqui seria bloqueada.
     if (balcao && vendaGravada && janelasBalcao.some(Boolean)) {
       sessao.balcaoEmUso = true;
       imprimirComprovante(dadosSucesso, "simplificado", janelasBalcao, impressorasVendaBalcao.map((i) => i.destino));
+    } else if (vendaGravada && sessao.janelasComprovante.some(Boolean)) {
+      // Comprovante direto: sem pergunta; entrega/retirada sai no modelo próprio e o resto no completo.
+      sessao.comprovanteEmUso = true;
+      imprimirComprovante(dadosSucesso, "completo", sessao.janelasComprovante, sessao.destinosDoComprovante);
     }
     // Venda Balcão (ou emissão desligada): não abre modal de SEFAZ — fecha um que tenha sobrado da venda anterior.
     if (emiteNota) {
@@ -1509,6 +1531,16 @@ function CashierPdv({
       dados, variante, lojaInfo, operador: currentUser?.name || "", caixaId: caixaAberto?.id,
     });
     if (!(await enviarCupom({ titulo, html, janela, destinos }))) notify("error", "Permita pop-ups para imprimir na impressora de cupom.");
+  }
+
+  /** "Recuperar cupom": redesenha o cupom da venda guardada, com a hora em que ela foi fechada. */
+  const montarCupomRecuperado = (dados, variante, quando) => comprovanteDaVenda({
+    dados, variante, lojaInfo, operador: currentUser?.name || "", caixaId: caixaAberto?.id, agora: new Date(quando),
+  });
+
+  function reimprimirCupomRecuperado(dados, variante) {
+    imprimirComprovanteAuto(dados, variante);
+    auditar("reimprimir_cupom_recuperado", "comanda", null, { codigo: dados?.codigo ?? null, modelo: variante });
   }
 
   // Chamado pelo botão ou pelas teclas P e C da tela "Pagamento concluído". Havendo impressora
@@ -1876,6 +1908,7 @@ function CashierPdv({
         onAbrirFecharCaixa={abrirFechamentoCaixa}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onAbrirAjuda={() => definirAjudaVisivel(true)}
+        onRecuperarCupom={() => definirJanela("recuperarCupom")}
         operadorCaixaAtual={operadorCaixaAtual}
         lojaInfo={lojaInfo}
         currentUser={currentUser}
@@ -1953,6 +1986,9 @@ function CashierPdv({
             onToggleDeliveryMulti={toggleDeliveryMulti}
             onSelecionarDelivery={selecionarDelivery}
             onSelecionar={(c) => selecionarConta(c, { manterCanal: true })}
+            mesas={mesasFiltradas}
+            mesaLivreKey={mesaLivreEmFoco?.key}
+            onSelecionarMesaLivre={selecionarMesaLivre}
             onPreConta={preContaDaLista}
             onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
             onNovaVendaBalcao={abrirNovaVendaBalcao}
@@ -2190,6 +2226,14 @@ function CashierPdv({
           }}
         />
       )}
+      {janelaAtual === "recuperarCupom" && (
+        <PdvRecuperarCupom
+          vendas={listarCuponsRecentes(lojaInfo?.id)}
+          montar={montarCupomRecuperado}
+          onImprimir={reimprimirCupomRecuperado}
+          onFechar={fecharModal}
+        />
+      )}
       {janelaAtual === "pesar" && contaAtual && (
         <PdvPesarPrato
           contaTitulo={tituloContaPesagem}
@@ -2401,6 +2445,7 @@ function CashierPdv({
       {vendaConcluida && (
         <PdvVendaConcluida
           aoImprimir={(modelo) => imprimirComprovanteAuto(vendaConcluida, modelo)}
+          impressaoDireta={comprovanteDireto}
           aoImprimirNota={imprimirNotaFiscal}
           aoVoltar={() => setSucesso(null)}
           notaJaNaJanela={notaJaMostradaNoModal}

@@ -27,6 +27,7 @@ function acoesDeNavegacao(c) {
     atalhos: () => c.definirAjudaVisivel(true),
     novaComanda: c.abrirNovaComanda,
     pesagemComanda: c.abrirPesagemComanda,
+    recuperarCupom: abrirJanela(c, "recuperarCupom"),
   };
 }
 

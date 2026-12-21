@@ -254,6 +254,7 @@ const secaoImpressao = () => secao("impressao", "Impressão", "Pré-conta, compr
     ["Comprovante (Ctrl+K → 31)", "Comprovante da conta, completo ou simplificado."],
     ["Cupom da cozinha (Ctrl+K → 32)", "Reenvia a produção por setor."],
     ["Reimprimir última NFC-e (Ctrl+K → 33)", "Segunda via do último cupom fiscal desta sessão."],
+    ["Recuperar cupom (Alt+R ou Ctrl+K → 34)", "Lista as últimas vendas fechadas neste aparelho (até 3 dias), mostra o cupom na tela e reimprime a segunda via."],
   ]),
   passos("Impressão automática por setor", [
     "Cadastre a impressora em Operação → Setor Impressoras e faça o teste.",
@@ -288,7 +289,7 @@ const secaoFuncoes = () => secao("funcoes", "Funções e códigos (Ctrl+K)", "Tu
     ["01–09", "Conta: incluir produto (01), buscar (02), transferir (03), separar (04), observações (05), histórico (06), nova comanda (07), juntar mesas (08), pesagem por comanda (09)"],
     ["10–16", "Pagamento: dividir (10), desconto (11), acréscimo (12), taxa de serviço (13), cupom (14), pontos (15), valor parcial (16)"],
     ["20–22", "Cliente e nota: identificar cliente (20), CPF/CNPJ na nota (21), NF-e para empresa (22)"],
-    ["30–33", "Impressão: pré-conta (30), comprovante (31), cupom da cozinha (32), reimprimir NFC-e (33)"],
+    ["30–33", "Impressão: pré-conta (30), comprovante (31), cupom da cozinha (32), reimprimir NFC-e (33), recuperar cupom (34)"],
     ["40–43", "Fiscal: notas emitidas (40), cancelar NFC-e (41), XMLs fiscais (42), cancelar NF-e (43)"],
     ["50–52", "Caixa: fechar conta (50), resumo do turno (51), voltar às mesas (52)"],
     ["90–91", "Ajuda: central de ajuda (90) e lista de atalhos (91)"],

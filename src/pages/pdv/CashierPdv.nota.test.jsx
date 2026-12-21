@@ -511,7 +511,7 @@ describe('PDV: venda sem nota fiscal (recuperação)', () => {
     await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: criarBancoComReservaInstavel(reservaLiberada) })
     expect(filaDeVendasSemNota()).toHaveLength(1) // ficou na fila
     // fecha a janela de pagamento concluído
-    const botaoVoltar = [...contenedor.querySelectorAll('button')].find((botao) => /Voltar ao PDV/.test(botao.textContent || ''))
+    const botaoVoltar = [...contenedor.querySelectorAll('button')].find((botao) => /oltar ao PDV/.test(botao.textContent || ''))
     await act(async () => { botaoVoltar?.click() })
     await aguardar()
     expect(porTestId('vendas-sem-nota')).not.toBeNull()
@@ -582,7 +582,7 @@ describe('PDV: comprovante de entrega com o endereço', () => {
     await act(async () => { botaoFinalizar().click() }) // fecha
     await aguardar(300)
     textoImpresso = ''
-    const botaoImprimir = [...document.querySelectorAll('button')].find((botao) => (botao.textContent || '').trim().startsWith('Imprimir retirada / entrega'))
+    const botaoImprimir = [...document.querySelectorAll('button')].find((botao) => (botao.textContent || '').trim().startsWith('Sim, imprimir retirada / entrega'))
     await act(async () => { botaoImprimir.click() })
     // abrirCupomTermico agora é assíncrono (tenta o ACBrMonitor antes de cair na janela do navegador, ver
     // pdvCuponsTermicos.js); sem esta espera, a leitura de `textoImpresso` corre antes de o fallback escrever o conteúdo.

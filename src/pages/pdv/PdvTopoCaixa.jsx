@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, HelpCircle, LayoutDashboard, LogOut, Settings } from "lucide-react";
+import { ChevronDown, HelpCircle, LayoutDashboard, LogOut, Receipt, Settings } from "lucide-react";
 import NotificationBell from "../../components/NotificationBell";
 import { useOutsideClick } from "../../lib/useOutsideClick";
 
@@ -17,6 +17,7 @@ export default function PdvTopoCaixa({
   agora,
   onAbrirAjuda,
   onAbrirConfiguracoes,
+  onRecuperarCupom,
   onAbrirFecharCaixa,
   onVoltarPainelAdmin,
   onSair,
@@ -80,6 +81,11 @@ export default function PdvTopoCaixa({
           </button>
         )}
         <NotificationBell escuro />
+        {typeof onRecuperarCupom === "function" && (
+          <button type="button" data-testid="recuperar-cupom-topo" onClick={onRecuperarCupom} aria-label="Recuperar cupom de uma venda fechada" title="Recuperar cupom (Alt+R)" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white">
+            <Receipt size={18} aria-hidden="true" />
+          </button>
+        )}
         {typeof onAbrirAjuda === "function" && (
           <button type="button" onClick={onAbrirAjuda} aria-label="Abrir a central de ajuda do PDV" title="Ajuda do PDV (F1)" className="hidden h-10 w-10 shrink-0 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white sm:grid">
             <HelpCircle size={18} aria-hidden="true" />

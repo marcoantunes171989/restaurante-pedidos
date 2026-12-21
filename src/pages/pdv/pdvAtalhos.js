@@ -39,6 +39,7 @@ export const ATALHOS_MODIFICADOS = [
   { combinacao: "ctrl+x", rotulo: "Transferir itens entre mesas/comandas" },
   { combinacao: "ctrl+j", rotulo: "Juntar mesas" },
   { combinacao: "ctrl+g", rotulo: "Abrir gaveta" },
+  { combinacao: "alt+r", rotulo: "Recuperar cupom (ver e reimprimir venda fechada)" },
   { combinacao: "ctrl+e", rotulo: "Estornar pagamento (supervisor)" },
   { combinacao: "ctrl+k", rotulo: "Paleta com todas as funções" },
   { combinacao: "alt+m", rotulo: "Aba Mesas" },

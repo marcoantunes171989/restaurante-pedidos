@@ -82,6 +82,41 @@ describe("PdvListaUnica — busca filtra a lista (seção 5 da V3)", () => {
     expect(el.textContent).not.toContain("Mesa 02");
   });
 
+  describe("salão: mesas disponíveis e ocupadas", () => {
+    const conta = CONTAS[0];
+    const MESAS = [
+      { key: "Mesa 01", label: "Mesa 01", numero: 1, status: "ocupada", conta, capacidade: null, localizacao: "" },
+      { key: "Mesa 02", label: "Mesa 02", numero: 2, status: "livre", conta: null, capacidade: 4, localizacao: "Varanda" },
+      { key: "Mesa 03", label: "Mesa 03", numero: 3, status: "livre", conta: null, capacidade: null, localizacao: "" },
+    ];
+    const clicar = (alvo) => act(async () => alvo.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+
+    it("em Todos, mostra as contas abertas e as mesas disponíveis; abrir uma livre chama onSelecionarMesaLivre", async () => {
+      const onSelecionarMesaLivre = vi.fn();
+      await montar({ busca: "", mesas: MESAS, onSelecionarMesaLivre });
+      expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("2 disponíveis");
+      expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("1 ocupadas");
+      const livres = el.querySelectorAll("[data-testid=lista-mesas-livres] [data-testid=lista-unica-mesa]");
+      expect(livres).toHaveLength(2);
+      await clicar(livres[0]);
+      expect(onSelecionarMesaLivre).toHaveBeenCalledWith(MESAS[1]);
+    });
+
+    it("no filtro Mesas, mostra a grade e separa disponíveis de ocupadas; ocupada abre a conta", async () => {
+      const onSelecionar = vi.fn();
+      await montar({ busca: "", mesas: MESAS, onSelecionar });
+      await clicar(el.querySelector("[data-testid=lista-filtro-mesa]"));
+      expect(el.querySelectorAll("[data-testid=lista-unica-mesa]")).toHaveLength(3);
+      await clicar(el.querySelector("[data-testid=mesas-situacao-livres]"));
+      expect([...el.querySelectorAll("[data-testid=lista-unica-mesa]")].map((m) => m.dataset.status)).toEqual(["livre", "livre"]);
+      await clicar(el.querySelector("[data-testid=mesas-situacao-ocupadas]"));
+      const ocupadas = el.querySelectorAll("[data-testid=lista-unica-mesa]");
+      expect(ocupadas).toHaveLength(1);
+      await clicar(ocupadas[0]);
+      expect(onSelecionar).toHaveBeenCalledWith(conta);
+    });
+  });
+
   it("busca sem nenhuma correspondência não mostra nenhuma conta", async () => {
     await montar({ busca: "xpto-inexistente" });
     expect(el.textContent).not.toContain("Mesa 01");

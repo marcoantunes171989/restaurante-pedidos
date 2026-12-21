@@ -20,7 +20,7 @@ const criarAcao = () => vi.fn()
 const NOMES_DAS_ACOES = [
   'incluirProduto', 'buscar', 'pesagemComanda', 'transferir', 'separar', 'observacoes', 'historico', 'dividir', 'desconto', 'acrescimo',
   'alternarTaxa', 'cupom', 'pontos', 'registrarParcial', 'identificarCliente', 'cpfNaNota', 'nfe', 'preConta', 'comprovante', 'cozinha',
-  'reimprimirNfce', 'notasEmitidas', 'cancelarNfce', 'xmls', 'cancelarNfe', 'fecharConta', 'resumoTurno', 'mesas', 'ajuda', 'atalhos',
+  'reimprimirNfce', 'recuperarCupom', 'notasEmitidas', 'cancelarNfce', 'xmls', 'cancelarNfe', 'fecharConta', 'resumoTurno', 'mesas', 'ajuda', 'atalhos',
 ]
 const criarAcoes = () => Object.fromEntries(NOMES_DAS_ACOES.map((nome) => [nome, criarAcao()]))
 // Estado do PDV com tudo disponível; `alteracoes` desliga ou liga o que o cenário precisa.
@@ -88,8 +88,14 @@ describe('catálogo de funções do PDV', () => {
     expect(nomeDaTaxa({ taxaRemovida: true })).toBe('Taxa de serviço (aplicar)')
   })
 
-  it('as funções novas (reimprimir NFC-e, cancelar NFC-e, XMLs, cancelar NF-e) vêm marcadas', () => {
-    expect(catalogoComEstado().filter((funcao) => funcao.novo).map((funcao) => funcao.codigo)).toEqual(['09', '33', '41', '42', '43'])
+  it('as funções novas (reimprimir NFC-e, recuperar cupom, cancelar NFC-e, XMLs, cancelar NF-e) vêm marcadas', () => {
+    expect(catalogoComEstado().filter((funcao) => funcao.novo).map((funcao) => funcao.codigo)).toEqual(['09', '33', '34', '41', '42', '43'])
+  })
+
+  it('recuperar cupom (34) está sempre disponível, sem exigir conta aberta, com o atalho Alt+R', () => {
+    const funcao = funcaoDoCatalogo('34', { temConta: false })
+    expect(funcao.disponivel).toBe(true)
+    expect(funcao.atalho).toBe('Alt+R')
   })
 
   it('cancelar NF-e só fica disponível com a NF-e habilitada', () => {

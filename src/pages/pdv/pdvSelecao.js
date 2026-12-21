@@ -77,6 +77,15 @@ export function acoesDeSelecao({
     focar(conta.key);
   }
 
+  /** Mesa disponível tocada na lista: abre a ficha da mesa para começar o atendimento. */
+  function selecionarMesaLivre(mesa) {
+    if (!mesa) return;
+    limparEstadoDaContaAnterior();
+    sairDeVarios();
+    setModal(null);
+    focar(null, fichaDaMesa(mesa));
+  }
+
   function selecionarDelivery(pedido) {
     if (deliveryMultiAtivo) {
       setDeliveryIdsSel((ids) => marcarOuDesmarcar(ids, pedido.id));
@@ -106,5 +115,5 @@ export function acoesDeSelecao({
     else if (achado?.mesa) focar(null, fichaDaMesa(achado.mesa));
   }
 
-  return { sairDeVarios, selecionarConta, selecionarDelivery, toggleDeliveryMulti, executarBusca };
+  return { sairDeVarios, selecionarConta, selecionarMesaLivre, selecionarDelivery, toggleDeliveryMulti, executarBusca };
 }

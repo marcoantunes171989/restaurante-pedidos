@@ -29,6 +29,7 @@ import {
   combinaBusca,
   contaCombinaNumero,
   formatCurrency,
+  MESA_STATUS_META,
   tempoAbertoISO,
   textoBuscaConta,
 } from "./pdvHelpers";
@@ -56,6 +57,48 @@ const FILTROS = [
   { id: "balcao", label: "Balcão" },
   { id: "delivery", label: "Delivery" },
 ];
+
+/** Recorte da grade de mesas: todas, só as disponíveis ou só as que têm conta. */
+const SITUACOES_MESA = [
+  { id: "todas", label: "Todas" },
+  { id: "livres", label: "Disponíveis" },
+  { id: "ocupadas", label: "Ocupadas" },
+];
+
+const mesaEstaLivre = (mesa) => mesa.status === "livre";
+
+/**
+ * Ficha de uma mesa na grade: número grande, situação por cor + texto (nunca só cor) e, na
+ * ocupada, o total e o tempo aberto. Toque abre a conta (ocupada) ou a ficha da mesa (disponível).
+ */
+function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
+  const meta = MESA_STATUS_META[mesa.status] || MESA_STATUS_META.ocupada;
+  const livre = mesaEstaLivre(mesa);
+  const apoio = livre
+    ? [mesa.capacidade ? `${mesa.capacidade} lugares` : null, mesa.localizacao || null].filter(Boolean).join(" · ")
+    : [formatCurrency(mesa.conta?.total || 0), tempoAbertoISO(mesa.conta?.aberturaISO, agora)].filter(Boolean).join(" · ");
+  return (
+    <button
+      type="button"
+      onClick={() => onAbrir(mesa)}
+      data-testid="lista-unica-mesa"
+      data-status={mesa.status}
+      aria-pressed={selecionada}
+      aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
+      title={`${mesa.label} · ${meta.label}`}
+      className={`flex min-h-[76px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
+    >
+      <span className="flex items-center justify-between gap-1">
+        <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className={`block truncate rounded px-1 text-[10px] font-semibold ${meta.chip}`}>{meta.curto}</span>
+        {apoio && <span className="mt-0.5 block truncate text-[10px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{apoio}</span>}
+      </span>
+    </button>
+  );
+}
 
 /** Uma linha do card da conta: texto à esquerda e valor/etiqueta à direita. */
 function LinhaDoCard({ children }) {
@@ -85,8 +128,12 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   parciais = [],
   onPreConta,
   blocoIfood,
+  mesas = [],
+  mesaLivreKey = null,
+  onSelecionarMesaLivre,
 }, ref) {
   const [filtro, setFiltro] = useState("todos");
+  const [situacaoMesa, setSituacaoMesa] = useState("todas");
   const buscaInputRef = useRef(null);
   useImperativeHandle(ref, () => ({
     irParaFiltro: (id) => setFiltro(id),
@@ -121,6 +168,29 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         return combinaBusca(textoBuscaConta(x.conta, pedidos), buscaNormalizada) || pedidos.some((o) => pedidoCombinaBuscaCompleta(o, buscaNormalizada));
       })
     : porCategoria;
+
+  // Salão: mesas cadastradas (já filtradas pela busca) com situação. Sem cadastro, a lista fica como era.
+  const temSalao = mesas.length > 0;
+  const mesasLivres = mesas.filter(mesaEstaLivre);
+  const mesasOcupadas = mesas.length - mesasLivres.length;
+  const visaoMesas = temSalao && filtro === "mesa";
+  const mesasDaGrade = situacaoMesa === "livres" ? mesasLivres : situacaoMesa === "ocupadas" ? mesas.filter((m) => !mesaEstaLivre(m)) : mesas;
+  // Em "Todos", as disponíveis aparecem depois das contas abertas, para abrir uma mesa sem trocar de filtro.
+  const livresNoTodos = temSalao && filtro === "todos" ? mesasLivres : [];
+  function abrirMesa(mesa) {
+    if (!mesaEstaLivre(mesa)) return aoClicarConta(mesa.conta, "mesa");
+    onSelecionarMesaLivre?.(mesa);
+  }
+  const grade = (lista) => (
+    <ul className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
+      {lista.map((mesa) => (
+        <li key={mesa.key} className="min-w-0">
+          <FichaDaMesa mesa={mesa} agora={agora} onAbrir={abrirMesa}
+            selecionada={mesaEstaLivre(mesa) ? mesaLivreKey === mesa.key : selecionadaKey === mesa.conta?.key} />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <section data-testid="lista-unica" className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
@@ -178,14 +248,54 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         )}
       </div>
 
+      {temSalao && (filtro === "todos" || filtro === "mesa") && (
+        <div className="flex shrink-0 items-center gap-1.5" data-testid="lista-resumo-salao">
+          {visaoMesas ? (
+            <div className="flex w-full gap-1 rounded-lg bg-[var(--pp-bg)] p-0.5" role="group" aria-label="Situação das mesas">
+              {SITUACOES_MESA.map((s) => {
+                const n = s.id === "livres" ? mesasLivres.length : s.id === "ocupadas" ? mesasOcupadas : mesas.length;
+                const ativo = situacaoMesa === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={ativo}
+                    data-testid={`mesas-situacao-${s.id}`}
+                    onClick={() => setSituacaoMesa(s.id)}
+                    className={`min-h-8 flex-1 rounded-md px-1.5 text-[11px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
+                  >
+                    {s.label} <span className="tabular-nums">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="flex items-center gap-3 px-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#2F9E52]" aria-hidden="true" />{mesasLivres.length} disponíveis</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#F38525]" aria-hidden="true" />{mesasOcupadas} ocupadas</span>
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="group min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
         {/* Pedidos do iFood: ficam fora das contas (não se cobra de novo). Montado sempre, para avisar pedido novo. */}
         {blocoIfood && cloneElement(blocoIfood, { busca, oculto: filtro !== "todos" && filtro !== "delivery" })}
-        {visiveis.length === 0 ? (
+        {visaoMesas ? (
+          mesasDaGrade.length === 0 ? (
+            <div className="grid min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
+              <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
+                {situacaoMesa === "livres" ? "Nenhuma mesa disponível agora." : situacaoMesa === "ocupadas" ? "Nenhuma mesa ocupada agora." : "Nenhuma mesa encontrada."}
+              </p>
+            </div>
+          ) : grade(mesasDaGrade)
+        ) : visiveis.length === 0 && livresNoTodos.length === 0 ? (
           <div className="group-has-[[data-testid=ifood-fluxo]]:hidden grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
             <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
           </div>
         ) : (
+          <>
+          {visiveis.length > 0 && (
           <ul className="space-y-1.5">
             {visiveis.map(({ conta: c, categoria }) => {
               const emMultiDelivery = categoria === "delivery" && deliveryMultiAtivo;
@@ -250,6 +360,16 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               );
             })}
           </ul>
+          )}
+          {livresNoTodos.length > 0 && (
+            <div className={visiveis.length > 0 ? "mt-3" : ""} data-testid="lista-mesas-livres">
+              <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-[#2F9E52]" aria-hidden="true" /> Mesas disponíveis · {livresNoTodos.length}
+              </h3>
+              {grade(livresNoTodos)}
+            </div>
+          )}
+          </>
         )}
       </div>
 

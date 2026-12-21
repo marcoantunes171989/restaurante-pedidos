@@ -113,13 +113,13 @@ describe("PdvVendaConcluida — botões", () => {
     const tela = abrir(vendaDeMesa);
 
     expect(tela.rotulosDosBotoes()).toEqual([
-      "Imprimir comprovante completoP",
+      "Sim, imprimir comprovante completoP",
       "Cupom simplificado do clienteC",
-      "Voltar ao PDV Esc",
+      "Não, voltar ao PDV Esc",
     ]);
-    act(() => tela.botao("Imprimir comprovante completo").click());
+    act(() => tela.botao("Sim, imprimir comprovante completo").click());
     act(() => tela.botao("Cupom simplificado do cliente").click());
-    act(() => tela.botao("Voltar ao PDV").click());
+    act(() => tela.botao("Não, voltar ao PDV").click());
 
     expect(tela.callbacks.aoImprimir.mock.calls).toEqual([["completo"], ["simplificado"]]);
     expect(tela.callbacks.aoVoltar).toHaveBeenCalledTimes(1);
@@ -128,9 +128,9 @@ describe("PdvVendaConcluida — botões", () => {
   it("venda externa (retirada/entrega): só imprime retirada/entrega, sem cupom simplificado", () => {
     const tela = abrir(vendaExterna, { notaJaNaJanela: true });
 
-    expect(tela.rotulosDosBotoes()).toEqual(["Imprimir retirada / entregaP", "Voltar ao PDV Esc"]);
-    act(() => tela.botao("Imprimir retirada / entrega").click());
-    act(() => tela.botao("Voltar ao PDV").click());
+    expect(tela.rotulosDosBotoes()).toEqual(["Sim, imprimir retirada / entregaP", "Não, voltar ao PDV Esc"]);
+    act(() => tela.botao("Sim, imprimir retirada / entrega").click());
+    act(() => tela.botao("Não, voltar ao PDV").click());
 
     expect(tela.callbacks.aoImprimir.mock.calls).toEqual([["entrega"]]);
     expect(tela.callbacks.aoVoltar).toHaveBeenCalledTimes(1);
@@ -139,7 +139,23 @@ describe("PdvVendaConcluida — botões", () => {
   it("o botão principal usa o estilo de imprimir e os secundários o contorno neutro", () => {
     const tela = abrir(vendaDeMesa);
 
-    expect(tela.botao("Imprimir comprovante completo").className).toContain("btn-imprimir");
-    expect(tela.botao("Voltar ao PDV").className).toContain("border-[var(--pp-border)]");
+    expect(tela.botao("Sim, imprimir comprovante completo").className).toContain("btn-imprimir");
+    expect(tela.botao("Não, voltar ao PDV").className).toContain("border-[var(--pp-border)]");
+  });
+
+  it("modo perguntar: pergunta se deseja imprimir (Sim / Não)", () => {
+    const tela = abrir(vendaDeMesa);
+
+    expect(tela.texto()).toContain("Deseja imprimir o comprovante?");
+    expect(tela.rotulosDosBotoes()[0]).toContain("Sim, imprimir");
+  });
+
+  it("impressão direta: não pergunta, avisa que já saiu e deixa só reimprimir", () => {
+    const tela = abrir(vendaDeMesa, { impressaoDireta: true });
+
+    expect(tela.texto()).not.toContain("Deseja imprimir");
+    expect(tela.texto()).toContain("Comprovante enviado para impressão.");
+    expect(tela.rotulosDosBotoes()[0]).toContain("Reimprimir comprovante completo");
+    expect(tela.rotulosDosBotoes().at(-1)).toContain("Voltar ao PDV");
   });
 });

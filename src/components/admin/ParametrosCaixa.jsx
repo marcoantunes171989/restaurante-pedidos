@@ -5,6 +5,7 @@ import {
 } from "../../lib/parametrosCaixa";
 import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
 import ExigirPinSupervisor from "./ExigirPinSupervisor";
+import ImpressaoComprovante from "./ImpressaoComprovante";
 
 // ════════════════════════════════════════════════════════════
 //  Configurações › Parâmetros do caixa — por empresa, gravados no banco (migration 218).
@@ -105,6 +106,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null }) {
   return (
     <div className="space-y-4">
     <ExigirPinSupervisor supabase={supabase} lojaId={lojaId} />
+    <ImpressaoComprovante supabase={supabase} lojaId={lojaId} />
     <form onSubmit={salvar} className="space-y-4" data-testid="parametros-caixa">
       {!estado.definido && (
         <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[var(--pp-laranja)]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>

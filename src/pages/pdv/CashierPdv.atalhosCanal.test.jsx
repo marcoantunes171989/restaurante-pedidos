@@ -65,7 +65,8 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await tecla("m", { altKey: true });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(abaSelecionada("mesa")).toBe(true);
-    expect(el.querySelectorAll('[data-testid="lista-unica-card"]').length).toBe(1);
+    // Filtro Mesas: a conta aparece como ficha na grade do salão (card só nos demais filtros).
+    expect(el.querySelectorAll('[data-testid="lista-unica-mesa"], [data-testid="lista-unica-card"]').length).toBeGreaterThanOrEqual(1);
   });
 
   it("Alt+A volta pra Todos (não existe mais aba \"Em aberto\" separada)", async () => {

@@ -53,8 +53,10 @@ function BotaoSecundario({ onClick, tecla, children }) {
 /**
  * Janela "Pagamento concluído": total, cupom, pontos, quem pagou, a nota fiscal e as impressões.
  * `aoImprimir(modelo)` recebe "entrega", "completo" ou "simplificado".
+ * Parâmetro do caixa (migration 360): sem `impressaoDireta` a janela pergunta "Deseja imprimir o comprovante?" (Sim abre a
+ * prévia, Não volta ao PDV); com `impressaoDireta` o comprovante já saiu sozinho e os botões servem para reimprimir.
  */
-export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNota, aoImprimir, aoVoltar }) {
+export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNota, aoImprimir, aoVoltar, impressaoDireta = false }) {
   const { externo, notaFiscal, pagamentosCupom } = venda;
   const mostraAvisoDaNota = notaFiscal && notaFiscal.estado !== "fora" && !notaJaNaJanela;
   return (
@@ -72,14 +74,17 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
         )}
         {pagamentosCupom?.some((p) => p.pagador) && <QuemPagou pagamentos={pagamentosCupom} />}
         {mostraAvisoDaNota && <AvisoNotaFiscal nota={notaFiscal} onImprimir={aoImprimirNota} />}
-        <div className="mt-5 space-y-2">
+        {impressaoDireta
+          ? <p className="mt-4 text-xs text-[var(--pp-text-muted)]">Comprovante enviado para impressão.</p>
+          : <p className="mt-4 text-sm font-semibold text-[var(--pp-text)]">Deseja imprimir o comprovante?</p>}
+        <div className="mt-3 space-y-2">
           <button
             type="button"
             onClick={() => aoImprimir(externo ? "entrega" : "completo")}
             className={BOTAO_PRINCIPAL}
           >
             <IconImpressora width={16} height={16} />
-            {externo ? "Imprimir retirada / entrega" : "Imprimir comprovante completo"}
+            {impressaoDireta ? "Reimprimir" : "Sim, imprimir"} {externo ? "retirada / entrega" : "comprovante completo"}
             <kbd className="ml-1 rounded border border-white/40 bg-white/15 px-1.5 text-[10px]">P</kbd>
           </button>
           {!externo && (
@@ -88,7 +93,7 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
             </BotaoSecundario>
           )}
           <button type="button" onClick={aoVoltar} className={BOTAO_SECUNDARIO}>
-            Voltar ao PDV <kbd className={`rounded ${TECLA_SECUNDARIA}`}>Esc</kbd>
+            {impressaoDireta ? "Voltar ao PDV" : "Não, voltar ao PDV"} <kbd className={`rounded ${TECLA_SECUNDARIA}`}>Esc</kbd>
           </button>
         </div>
       </div>
