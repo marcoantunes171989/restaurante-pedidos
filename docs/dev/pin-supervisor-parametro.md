@@ -41,7 +41,8 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
 **Situação final (20/12):** publicado pela tela; execução do GitHub `50694691535` com sucesso. Antes houve 3 tentativas:
 uma sem a 357 (escopo `hml` por engano) e uma revertida pela trava de SHA (a `homologacao` mudou no meio). A 357 corrigida
 (escopo `prod` + bloco `-- Rollback:`) entrou na 4ª. Conferido no PROD: coluna e 3 funções criadas, 8 de 8 lojas com
-`exigir_pin_supervisor=false`, sem manutenção. Falta só conferir o cartão logado no PROD e a fita na térmica real.
+`exigir_pin_supervisor=false`, sem manutenção. **Conferido em 20/12:** cartão "PIN de supervisor" visível e desmarcado, logado no PROD; fita do caixa 34 (HML)
+impressa na térmica de 80 mm real, largura OK (48 colunas), "Fechado por" e "não inf." corretos. Nada mais pendente.
 Lição: publicar com a `homologacao` parada durante toda a janela (a execução pode levar até ~35 min para iniciar).
 
 1. A migration 357 vai junto com o código (idempotente; depende da 272, 276 e 304).
@@ -98,6 +99,6 @@ Cozinha em 20/12 com o motivo "Pedido de teste"; o parcial de R$ 3,85 dele já t
 
 ## Brief para a próxima conversa
 
-> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Resta a
-> fita em papel 80 mm real (pendência 2; a prévia em PDF já foi conferida) e conferir o cartão "PIN de supervisor" logado no PROD. Já está tudo em PRODUÇÃO desde 20/12 (`main` = `3086d60a`).
+> Continuar o parâmetro "Exigir PIN de supervisor" (`docs/dev/pin-supervisor-parametro.md`). Não resta
+> nada: fita real (48 colunas OK) e cartão no PROD conferidos em 20/12. Tudo em PRODUÇÃO (`main` = `3086d60a`).
 > Todas as lojas do PROD estão sem PIN por padrão (migration 357 aplicada).
