@@ -29,7 +29,7 @@ import {
   resumoDoCaixa,
   resumoPorFinalizadora,
 } from "../../lib/caixaResumo";
-import { montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
+import { fimDoPeriodoCaixa, montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
@@ -259,9 +259,9 @@ const AVISO_EDICAO_BLOQUEADA = "Comprovante emitido — alteração dos itens at
 const AVISO_SEM_PRODUTO_POR_PESO = "Nenhum produto está marcado como \"Vendido por peso\" no cadastro.";
 
 // Nome da forma de pagamento para comparar: sem espaços nas pontas e em minúsculas.
-/** Registros de auditoria da loja feitos entre a abertura e o fechamento do caixa (datas ISO, comparadas como texto). */
-const registrosDaSessaoDoCaixa = (registros, { lojaId, desde, ate }) => registros.filter(
-  (registro) => registro.lojaId === lojaId && registro.criadoEmISO >= desde && registro.criadoEmISO <= ate,
+/** Registros de auditoria da loja feitos desde a abertura do caixa (datas ISO, comparadas como texto); `ate` é opcional. */
+const registrosDaSessaoDoCaixa = (registros, { lojaId, desde, ate = null }) => registros.filter(
+  (registro) => registro.lojaId === lojaId && registro.criadoEmISO >= desde && (ate == null || registro.criadoEmISO <= ate),
 );
 
 const nomeNormalizadoDaForma = (nome) => String(nome || "").trim().toLowerCase();
@@ -1574,11 +1574,19 @@ function CashierPdv({
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
     const caixaFechado = await fecharCaixa(dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorCaixaAtual?.id ?? null, informados);
     if (!caixaFechado) return;
-    const fechadoEmISO = new Date().toISOString();
     const auditoriaSessao = registrosDaSessaoDoCaixa(auditoria, {
-      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "", ate: fechadoEmISO,
+      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "",
     });
     const notasFiscais = await notasFiscaisParaORelatorio();
+    // Fim do período sem depender do relógio do computador (ver fimDoPeriodoCaixa).
+    const fechadoEmISO = fimDoPeriodoCaixa({
+      abertoEmISO: caixaAberto.abertoEmISO,
+      referenciasISO: [
+        ...auditoriaSessao.map((a) => a.criadoEmISO),
+        ...movimentosFrescos.map((m) => m.criadoEmISO),
+        ...notasFiscais.map((n) => n.criadoEm),
+      ],
+    });
     const relatorio = montarRelatorioFechamento({
       movimentos: movimentosFrescos, valorAbertura: caixaAberto.valorAbertura || 0, formasPagamento: formasAtivas,
       informados, cedulasDinheiro, auditoriaSessao, orders, notasFiscais,

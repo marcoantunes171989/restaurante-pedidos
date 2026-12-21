@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { montarRelatorioFechamento } from "./relatorioFechamentoCaixa";
+import { fimDoPeriodoCaixa, montarRelatorioFechamento } from "./relatorioFechamentoCaixa";
 
 const FORMAS = [{ nome: "Dinheiro" }, { nome: "Pix" }];
 
@@ -154,5 +154,42 @@ describe("montarRelatorioFechamento", () => {
     });
     expect(r.notasFiscaisResumo.emitidas).toBe(2);
     expect(r.notasFiscaisResumo.contingencia).toBe(1);
+  });
+});
+
+describe("fimDoPeriodoCaixa — relógio do computador atrasado em relação ao servidor", () => {
+  // Caso real (HML 21/12/2026): abertura 10:15:31 (servidor), "agora" do navegador 10:15:03 (5 min atrás);
+  // a venda e a NFC-e foram gravadas pelo servidor depois da abertura.
+  const abertoEmISO = "2026-12-21T10:15:31.000Z";
+  const agoraAtrasado = "2026-12-21T10:15:03.000Z";
+
+  it("nunca termina antes da última coisa que o servidor gravou na sessão", () => {
+    const fim = fimDoPeriodoCaixa({
+      abertoEmISO, agoraISO: agoraAtrasado,
+      referenciasISO: ["2026-12-21T10:18:37.254Z", "2026-12-21T10:18:45.383Z", null, "lixo"],
+    });
+    expect(fim).toBe("2026-12-21T10:18:45.383Z");
+  });
+
+  it("nunca termina antes da abertura, mesmo sem nenhuma venda", () => {
+    expect(fimDoPeriodoCaixa({ abertoEmISO, agoraISO: agoraAtrasado })).toBe(abertoEmISO);
+  });
+
+  it("com o relógio certo, vale o agora", () => {
+    const agora = "2026-12-21T10:30:00.000Z";
+    expect(fimDoPeriodoCaixa({ abertoEmISO, agoraISO: agora, referenciasISO: ["2026-12-21T10:18:45.383Z"] })).toBe(agora);
+  });
+
+  it("a fita conta a venda e a NFC-e feitas depois do 'fechamento' do relógio atrasado", () => {
+    const fechadoEmISO = fimDoPeriodoCaixa({ abertoEmISO, agoraISO: agoraAtrasado, referenciasISO: ["2026-12-21T10:18:45.383Z"] });
+    const r = montarRelatorioFechamento({
+      movimentos: [{ tipo: "venda", valor: 16.5, descricao: "Venda Dinheiro · Mesa 91" }],
+      valorAbertura: 0, formasPagamento: FORMAS, informados: { Dinheiro: 16.5 },
+      auditoriaSessao: [{ acao: "finalizar_pagamento", dados: { total: 16.5, subtotal: 15, taxaValor: 1.5, tipoVenda: "mesa" } }],
+      notasFiscais: [{ status: "autorizado", criadoEm: "2026-12-21T10:18:45.383Z" }],
+      abertoEmISO, fechadoEmISO,
+    });
+    expect(r.notasFiscaisResumo.emitidas).toBe(1);
+    expect(r.porTipo.salao).toBe(16.5);
   });
 });

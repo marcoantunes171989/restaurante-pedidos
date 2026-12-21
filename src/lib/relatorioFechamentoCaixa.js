@@ -13,6 +13,22 @@ const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const soma = (lista, pega) => arred(lista.reduce((s, x) => s + (Number(pega(x)) || 0), 0));
 
 /**
+ * Fim do período do caixa para a fita. A abertura, a auditoria, os movimentos e as notas são
+ * gravados com a hora do SERVIDOR; o "agora" vem do relógio do computador. Se o computador estiver
+ * atrasado, o "agora" cai antes da abertura e o filtro por período joga fora a venda e a NFC-e
+ * (fita com vendas por tipo R$ 0,00 e "NFC-e emitidas 0" — HML 21/12/2026). Por isso o fim nunca
+ * é anterior à abertura nem à última coisa que o servidor registrou na sessão.
+ */
+export function fimDoPeriodoCaixa({ abertoEmISO = null, agoraISO = new Date().toISOString(), referenciasISO = [] } = {}) {
+  let maior = NaN;
+  for (const iso of [abertoEmISO, agoraISO, ...referenciasISO]) {
+    const t = iso ? new Date(iso).getTime() : NaN;
+    if (Number.isFinite(t) && !(t <= maior)) maior = t;
+  }
+  return Number.isFinite(maior) ? new Date(maior).toISOString() : agoraISO;
+}
+
+/**
  * @param {object} ctx
  * @param {Array} ctx.movimentos - tab_caixa_mov da sessão (fetchMovimentosCaixa)
  * @param {number} ctx.valorAbertura - fundo de troco
