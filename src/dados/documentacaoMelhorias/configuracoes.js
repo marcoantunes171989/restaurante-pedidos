@@ -2,6 +2,24 @@
 
 export const MELHORIAS_CONFIGURACOES = [
   {
+    id: "painel-integracoes",
+    titulo: "Painel de Integrações: consumo e limites por empresa",
+    data: "2026-12-15",
+    status: "publicado",
+    liberadoEm: "2026-12-15 15:23",
+    versao: "ba2440d0",
+    pedido: "O administrador geral precisa ver quanto cada empresa consome dos serviços integrados (WhatsApp, IA, notas fiscais e outros) e poder pôr limites, para controlar o custo.",
+    implementado: [
+      "Menu Plataforma › Integrações (só para o administrador geral): números por empresa de WhatsApp, respostas da IA, áudio para texto, Copiloto IA, campanhas, notas fiscais, Pix, notificações, iFood e e-mail, com alertas e detalhe de cada empresa.",
+      "Nas integrações que podem ser bloqueadas (IA, áudio, Copiloto e campanhas), dá para gravar um limite por empresa, e o servidor passa a aplicá-lo. Sem resposta do banco, tudo segue liberado.",
+      "O custo é uma estimativa pelos preços cadastrados na própria tela (editáveis), e não a fatura do fornecedor.",
+      "Migration 342 (tabelas de consumo, preços e limites). Na produção ela foi adaptada às tabelas que existem lá e aplicada, com 4 tabelas protegidas e 5 funções.",
+      "Ressalva: tokens, custo, áudio e Copiloto só são medidos depois que a função do WhatsApp (servidor) é publicada, e essa publicação na produção não foi confirmada. Sem ela, esses números ficam zerados.",
+    ],
+    prints: [],
+    fonte: "docs/dev/PAINEL_INTEGRACOES.md",
+  },
+  {
     id: "atualizacao-automatica-versao",
     titulo: "Atualização automática de versão nas telas abertas",
     data: "2026-12-07",
