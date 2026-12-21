@@ -2,6 +2,24 @@
 
 export const MELHORIAS_FINANCEIRO = [
   {
+    id: "convenio-telas-novas",
+    titulo: "Convênios redesenhado: empresas, títulos e relatório de fechamento",
+    data: "2026-12-06",
+    status: "publicado",
+    liberadoEm: "2026-12-06 17:07",
+    versao: "856444a2",
+    pedido: "Refazer as telas de Convênios do Financeiro para ficarem iguais ao modelo aprovado, mais fáceis de usar e com o relatório de fechamento pronto para imprimir.",
+    implementado: [
+      "Quatro abas no topo: Empresas, Clientes vinculados, Títulos e fechamento e Relatório.",
+      "Empresas: o cadastro deixou de ser uma janela. Agora há uma lista com busca e \"+ Nova empresa\" à esquerda e, à direita, o formulário completo com 4 cartões de resumo (usado no ciclo, disponível, a receber e vencido) e os botões Inativar convênio e Salvar empresa no rodapé.",
+      "Títulos e fechamento e Relatório foram reescritos no modelo aprovado, com o relatório de fechamento impresso. As abas filtram só os lançamentos de convênio.",
+      "Novo campo \"bloquear após dias vencido\" por empresa: é a carência real do bloqueio por inadimplência (antes bloqueava no primeiro dia após o vencimento). A opção de imprimir comprovante também passou a ser respeitada no caixa.",
+      "A migration 282 (aditiva) guardou outros campos do formulário para a próxima etapa (CFOP, limite por cliente, desconto, forma de cobrança, extrato mensal e taxa de serviço). Eles ainda não mudam venda nem emissão.",
+    ],
+    prints: [],
+    fonte: "supabase/migrations/282 e commit dbc8473a",
+  },
+  {
     id: "convenio-seguro-por-loja",
     titulo: "Convênio protegido por loja (auditoria de segurança)",
     data: "2026-12-15",
