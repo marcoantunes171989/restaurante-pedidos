@@ -1500,11 +1500,11 @@ export default function RestaurantePedidoApp() {
   });
 
   async function addAccess() {
-    if (!canAccess(currentUser, "admin")) return notify("error", MSG_SEM_PERMISSAO_ADMIN);
+    if (!canAccess(currentUser, "admin")) { return notify("error", MSG_SEM_PERMISSAO_ADMIN); }
     const id = accessForm.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     const rotulo = accessForm.label.trim();
     if (!rotulo || !id) return notify("error", "Informe código e descrição do acesso.");
-    if (accesses.some((a) => a.id === id)) return notify("error", "Já existe um acesso com este código.");
+    if (accesses.some((a) => a.id === id)) { return notify("error", "Já existe um acesso com este código."); }
     const novoAcesso = {
       id,
       label: rotulo,
@@ -3342,7 +3342,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setModalBaixa({ fechamento, data: hojeLocal() });
   }
   async function concluirBaixa() {
-    if (!modalBaixa) return;
+    if (!modalBaixa) { return; }
     const { fechamento, data: dataBaixa } = modalBaixa;
     try {
       await darBaixaFechamentoConvenio(fechamento.id, dataBaixa);
@@ -6760,5 +6760,5 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 }
 
 // ════════════════════════════════════════════════════════════
-//  Admin › Cargos e Perfis: cadastro que serve a várias telas
+//  Admin › Cargos e Perfis: cadastro compartilhado por várias telas
 // ════════════════════════════════════════════════════════════

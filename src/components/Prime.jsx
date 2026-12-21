@@ -208,7 +208,7 @@ const foraDoPadrao = (grupo) => grupo.valor !== (grupo.opcaoPadrao ?? FilterGrou
 
 export function ActiveFiltersSummary({ grupos, onClearAll, className = "" }) {
   const ativos = grupos.filter((grupo) => foraDoPadrao(grupo));
-  if (ativos.length === 0) return null;
+  if (ativos.length === 0) { return null; }
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <span className="text-xs font-semibold text-[#64748B]">

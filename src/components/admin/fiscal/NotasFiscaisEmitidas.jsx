@@ -110,7 +110,7 @@ function mensagemDoResultado(acao, r) {
   const mensagemBase = sefazForaDoAr
     ? "A SEFAZ continua fora do ar. A nota segue guardada."
     : (r.xMotivo || r.erro || "Não foi possível enviar.");
-  // Falhas de validação do servidor (ex.: XML fora do padrão) trazem o campo exato: mostra para dar para corrigir o cadastro.
+  // Quando o servidor recusa na validação (ex.: XML fora do padrão), vem o campo exato; mostramos para permitir corrigir o cadastro.
   const complemento = r.detalhe && !sefazForaDoAr ? ` (${r.detalhe})` : "";
   return { ok: false, texto: `${mensagemBase}${complemento}` };
 }
@@ -322,7 +322,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
     const r = await imprimirNotaFiscal({ documentoId: nota.id, buscar: (corpo) => postarApiFiscal(supabase, corpo) });
     if (!r.ok) setAvisos((v) => ({ ...v, [nota.id]: { ok: false, texto: r.erro } }));
   }
-  // Download direto, sem abrir o painel: busca o XML guardado e salva o arquivo.
+  // Download direto, sem abrir o painel: obtém o XML armazenado e grava o arquivo.
   async function baixarArquivoImediato(nota) {
     const guardarAviso = (aviso) => setAvisos((atuais) => ({ ...atuais, [nota.id]: aviso }));
     const resposta = await buscarXmlDaNota({ documentoId: nota.id, buscar: (corpo) => postarApiFiscal(supabase, corpo) });

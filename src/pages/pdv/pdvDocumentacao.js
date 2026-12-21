@@ -21,7 +21,7 @@ const passos = construtor("passos", "titulo", "itens");
 const lista = construtor("lista", "titulo", "itens");
 const listaSemTitulo = construtor("lista", "itens");
 
-/** Versão da documentação — acompanha a versão da tela do PDV. */
+/** Versão da documentação, que acompanha a versão da tela do PDV. */
 export const PDV_DOC_VERSAO = "2026.12.16";
 export const PDV_DOC_ATUALIZADO_EM = "16/12/2026";
 

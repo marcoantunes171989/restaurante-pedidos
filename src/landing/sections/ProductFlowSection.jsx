@@ -1,4 +1,4 @@
-import { ChefHat, CreditCard, LineChart, QrCode } from "lucide-react";
+import { QrCode, LineChart, CreditCard, ChefHat } from "lucide-react";
 import { CardTitle, LegendaTelaReal, MolduraComputador, Reveal, SectionHeading } from "../ui";
 import { FLUXO_PRODUTO, TELAS } from "../content";
 

@@ -14,7 +14,7 @@ const MEDIDAS = {
  */
 export default function OrderActionButton({ a, variante, compact = false }) {
   const [executando, setExecutando] = useState(false);
-  if (!a) return null;
+  if (!a) { return null; }
   const { classes, icone } = MEDIDAS[compact ? "compacto" : "cheio"];
   const Icone = a.disabled ? Lock : (ICONE_POR_FASE[variante] || Check);
 

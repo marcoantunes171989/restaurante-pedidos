@@ -296,8 +296,8 @@ const estaDigitandoEmCampo = (alvo) => {
 // da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
 // CashierPdv por pdvAtalhos.resolverAtalho.
 export function teclaAbrePaleta(e, atalhoConfiguravel = null) {
-  if (!e) return false;
-  if (e.ctrlKey && String(e.key).toLowerCase() === "k") return true;
+  if (!e) { return false; }
+  if (e.ctrlKey && String(e.key).toLowerCase() === "k") { return true; }
   const foraDeCampoDeTexto = () => !estaDigitandoEmCampo(e.target);
   const semModificador = !e.ctrlKey && !e.metaKey && !e.altKey;
   if (e.key === "*" && semModificador) return foraDeCampoDeTexto();

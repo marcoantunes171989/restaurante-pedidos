@@ -127,7 +127,7 @@ function CampoDeBusca({ capturando, termo, campoRef, aoDigitar, aoTeclar }) {
 export default function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange, onExecutar, onFechar, onBloqueada }) {
   const paleta = usePaletaFuncoes({ aberta, funcoes, onAtalhoChange, onExecutar, onFechar, onBloqueada });
   const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;
-  if (!aberta) return null;
+  if (!aberta) { return null; }
 
   return (
     <div

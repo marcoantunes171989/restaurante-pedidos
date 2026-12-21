@@ -171,7 +171,7 @@ export async function todasAsLinhas(buscar) {
 
 const numeroOuVazio = (v) => (v == null ? "" : Number(v));
 
-/** "Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00". Vazio quando ninguém foi identificado (ou banco sem a 329). */
+/** Exemplo: "Marco: PIX R$ 33,00 + Não informado: Dinheiro R$ 22,00". Fica vazio se ninguém foi identificado (ou se o banco ainda não tem a 329). */
 export function textoDeQuemPagou(pagamentos) {
   if (!pagamentos?.some((p) => p.pagador)) return "";
   const descricao = (p) => `${p.pagador || "Não informado"}: ${p.forma} ${formatCurrency(Number(p.valor) || 0)}`;

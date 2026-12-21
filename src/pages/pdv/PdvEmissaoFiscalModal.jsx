@@ -1,4 +1,4 @@
-// Pacotes externos
+// Dependências de terceiros
 import { useState } from "react";
 
 // Bibliotecas, hooks e componentes compartilhados

@@ -19,7 +19,7 @@ export default function PopupNovidades({ atrasoMs = POPUP_NOVIDADES.atrasoMs }) 
   useFocusTrap(painelRef, aberto);
   useFocoEEsc(aberto, fechar, botaoFecharRef);
 
-  if (!aberto) return null;
+  if (!aberto) { return null; }
 
   return createPortal(
     <CamadasDoAnuncio painelRef={painelRef} onFechar={fechar}>

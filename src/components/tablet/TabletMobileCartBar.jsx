@@ -5,7 +5,7 @@ import { formatCurrency } from "../../App.jsx";
 // tablet em paisagem já têm o painel permanente: ver TabletCartPanel). Some por
 // completo com o carrinho vazio; a ação continua no ícone do cabeçalho.
 export default function TabletMobileCartBar({ totalCartItems, total, onAbrir }) {
-  if (totalCartItems === 0) return null;
+  if (totalCartItems === 0) { return null; }
   const rotuloItens = `${totalCartItems} ${totalCartItems === 1 ? "item" : "itens"}`;
   return (
     <div

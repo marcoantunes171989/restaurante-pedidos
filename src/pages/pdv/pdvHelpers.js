@@ -339,7 +339,7 @@ function cardMaisAntigo(cards) {
 
 /** Há quanto tempo a conta está aberta, em texto ("1h 05min"); sem horário de abertura, null. */
 export function tempoAbertoISO(iso, agora = new Date()) {
-  if (!iso) return null;
+  if (!iso) { return null; }
   const minutosAberta = (agora.getTime() - new Date(iso).getTime()) / 60000;
   return formatarDuracaoMin(Math.max(0, Math.round(minutosAberta)));
 }

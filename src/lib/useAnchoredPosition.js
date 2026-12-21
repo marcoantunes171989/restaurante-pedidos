@@ -56,7 +56,7 @@ export function useAnchoredPosition(anchorRef, ativo, opcoes = {}) {
   }, []);
 
   const recalcularPosicao = useCallback(() => {
-    if (!anchorRef.current) return;
+    if (!anchorRef.current) { return; }
     definirPosicaoPopover(posicionarPopover(anchorRef.current.getBoundingClientRect(), { gap, margin, width }));
   }, [anchorRef, gap, margin, width]);
 

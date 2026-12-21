@@ -111,8 +111,8 @@ function juntarMarcaModelo(brand, model) {
 }
 
 export function formatarMarcaModelo(sessao) {
-  const nomeInformado = (sessao?.deviceName || "").trim();
   const tipo = (sessao?.deviceType || "").trim();
+  const nomeInformado = (sessao?.deviceName || "").trim();
   if (nomeInformado && nomeInformado !== tipo && !NOME_GENERICO.test(nomeInformado)) return nomeInformado;
 
   const { brand, model } = sessao?.userAgent ? extrairMarcaModelo(sessao.userAgent, tipo || "Desktop") : {};
@@ -165,10 +165,10 @@ export function coletarInfoDispositivo(ua = lerUserAgentDoNavegador()) {
 
   return {
     deviceId: obterDeviceIdEstavel(),
-    deviceType,
-    deviceName: juntarMarcaModelo(brand, model) || deviceType,
     deviceBrand: brand || null,
     deviceModel: model || null,
+    deviceType,
+    deviceName: juntarMarcaModelo(brand, model) || deviceType,
     os: nomeDoSistema(plataforma, minusculo),
     browser: NAVEGADORES[plataforma.navegador] || "Outro",
     browserVersion: versaoDoNavegador(texto),

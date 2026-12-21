@@ -1510,7 +1510,7 @@ export default function CashierPdv({
    * impressoras, na mesma ordem das janelas.
    */
   async function imprimirComprovante(dados, variante = "completo", janela = null, destinos = null) {
-    if (!dados) return;
+    if (!dados) { return; }
     const { titulo, html } = comprovanteDaVenda({
       dados, variante, lojaInfo, operador: currentUser?.name || "", caixaId: caixaAberto?.id,
     });

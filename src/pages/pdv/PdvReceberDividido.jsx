@@ -167,7 +167,7 @@ export default function PdvReceberDividido({
     if (!formaSel) return;
     const valor = valorAReceber;
     if (!(valor > 0)) return;
-    // O que identifica esta parte no cupom: os produtos escolhidos ou, sem eles, a fração da conta.
+    // Identificação desta parte no cupom: os produtos escolhidos ou, na falta deles, a fração da conta.
     const divisor = modo === "itemCompartilhado" ? pessoas : 1;
     const escolhidos = MODOS_POR_PRODUTO.includes(modo) ? produtosMarcados.map((it) => ({ key: it.key, divisor })) : [];
     const rotulo = rotuloDoModo({ modo, parteAtual, pessoas, percentual });
@@ -182,7 +182,7 @@ export default function PdvReceberDividido({
     });
     setNomePagador("");
     setValorRecebidoTxt("");
-    if (modo === "porItens" || modo === "porPessoaLancada") setItensSelecionados(new Set());
+    if (modo === "porItens" || modo === "porPessoaLancada") { setItensSelecionados(new Set()); }
     if (modo === "partesIguais") {
       const proxima = partes.findIndex((p, i) => i > parteSelecionada && !p.quitada);
       if (proxima !== -1) setParteSelecionada(proxima);

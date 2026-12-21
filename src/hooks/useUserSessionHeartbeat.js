@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ACCESS_HEARTBEAT_MS } from "../lib/accessControl/constants.js";
 import { escutarSessaoPropria, heartbeatSessaoAcesso, limparSessionToken } from "../lib/accessControl/api.js";
+import { ACCESS_HEARTBEAT_MS } from "../lib/accessControl/constants.js";
 import {
   abrirSessaoDoAparelho,
   deveTrocarDeEmpresa,

@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Check } from "lucide-react";
+import { useState } from "react";
 import { planosPedidoPrime } from "../../config/pricing.js";
 import { linkWhatsappConsultor } from "../../config/contato.js";
 import { IcoPhone, IcoBars, IcoHandshake } from "../../components/upgrade/UpgradeModais.jsx";
@@ -26,7 +26,7 @@ function idInicial(planos) {
 function Marca() {
   const traco = { fill: "none", stroke: "#012E46", strokeWidth: "2.6", strokeLinecap: "round", strokeLinejoin: "round" };
   return (
-    <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" {...traco} aria-hidden="true">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" {...traco}>
       <path d="M20 6 9 17l-5-5" />
     </svg>
   );
@@ -126,7 +126,7 @@ export default function PlanosSection() {
         <SectionHeading {...CABECALHO_DA_SECAO} />
 
         <TrilhaDeSolucoes escolhido={escolhido} onEscolher={setEscolhido} />
-        <p className="mt-2 text-center text-xs font-semibold text-[#F38525] sm:hidden" aria-hidden="true">Deslize para ver as soluções →</p>
+        <p aria-hidden="true" className="mt-2 text-center text-xs font-semibold text-[#F38525] sm:hidden">Deslize para ver as soluções →</p>
         <Reveal className="mt-8 text-center text-sm text-[#012E46]/65">
           Fale com um consultor para entender a configuração mais adequada para o seu negócio.
         </Reveal>

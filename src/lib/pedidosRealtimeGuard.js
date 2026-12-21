@@ -50,10 +50,10 @@ export function criarPedidosRealtimeGuard() {
 
   return {
     executarMutacao,
+    registrarFlush,
     emMutacao: () => estado.alteracoesAbertas > 0,
     snapshotLeitura: () => ({ versao: estado.versao }),
     podeAplicarLeitura,
-    registrarFlush,
   };
 }
 

@@ -1,4 +1,4 @@
-import { Headphones, PlayCircle, Settings2 } from "lucide-react";
+import { Settings2, PlayCircle, Headphones } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
 
 const ETAPAS_DA_IMPLANTACAO = [

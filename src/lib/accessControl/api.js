@@ -256,8 +256,8 @@ function normalizarResultadoAdmissao(data, error) {
 /** Superfície da sessão: a da aba do app; na falta dela, a do caminho recebido; por fim a da janela (ADMIN se nada der certo). */
 export function surfaceDaSessaoAtual(opcoes = {}) {
   const { tab, pathname } = opcoes;
-  if (tab) return surfaceFromAppTab(tab);
-  if (typeof pathname === "string") return surfaceFromPathname(pathname);
+  if (tab) { return surfaceFromAppTab(tab); }
+  if (typeof pathname === "string") { return surfaceFromPathname(pathname); }
   try {
     return surfaceFromPathname(window.location.pathname);
   } catch {
@@ -389,7 +389,7 @@ function anunciarMudancaDeContexto() {
 // sessões. O banco fecha o contexto anterior e abre um novo período no
 // momento exato da escolha.
 export async function trocarContextoSessaoAcesso(lojaId = null) {
-  if (!supabase) return null;
+  if (!supabase) { return null; }
   const tokenAnterior = tokenAtual();
   if (!tokenAnterior) return iniciarSessaoAcesso({ loginMethod: "company_context" });
 
@@ -469,7 +469,7 @@ export async function encerrarSessaoAcesso(opcoes = {}) {
 /** O administrador derruba a sessão de outro usuário (ou a própria) à distância. */
 export async function encerrarSessaoRemota(sessionId) {
   exigirSupabase();
-  if (!sessionId) throw new Error("Sessão inválida");
+  if (!sessionId) { throw new Error("Sessão inválida"); }
   return acaoAdmin("app_sessao_encerrar_remota", { p_session_id: sessionId });
 }
 
@@ -624,7 +624,7 @@ function payloadDeEventos(params) {
     p_desde: ouNull(params.desde),
     p_ate: ouNull(params.ate),
     ...paginacao(params),
-    // Empresa em foco (alertas / Segurança). Detalhe por sessionId ignora no SQL (migration 103).
+    // Empresa em foco (alertas / Segurança); no SQL, o detalhe por sessionId desconsidera isso (migration 103).
     p_loja_id: numeroOuNull(params.lojaId),
   };
 }
@@ -633,7 +633,7 @@ function payloadDeEventos(params) {
 export async function listarEventosAcesso(params = {}) {
   if (!supabase) return { rows: [], total: 0 };
   const { data, error } = await consultarEventos(payloadDeEventos(params), params);
-  if (error) throw error;
+  if (error) { throw error; }
   return comTotal(mapearLinhas(data, CAMPOS_EVENTO, (e) => ({ totalCount: totalDaLinha(e) })));
 }
 
@@ -679,7 +679,7 @@ export async function listarPermanenciaAcesso(params = {}) {
 export async function iniciarPageStay(entrada = {}) {
   const { route, screenKey, screenLabel } = entrada;
   const token = screenKey ? tokenSeHouverCliente() : null;
-  if (!token) return null;
+  if (!token) { return null; }
   const resposta = await rpcBruto("app_page_stay_iniciar", {
     p_session_token: token,
     p_route: ouNull(route),
@@ -693,7 +693,7 @@ export async function iniciarPageStay(entrada = {}) {
 
 /** Fecha o registro de permanência; devolve se o banco confirmou. */
 export async function encerrarPageStay(stayId) {
-  if (!supabase || !stayId) return false;
+  if (!supabase || !stayId) { return false; }
   const resposta = await rpcBruto("app_page_stay_encerrar", { p_stay_id: stayId });
   if (!resposta.error) return !!resposta.data;
   avisar("page stay encerrar", resposta.error);

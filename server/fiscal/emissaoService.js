@@ -117,7 +117,7 @@ export async function processarEmissao(body = {}, deps) {
   const ACOES_DE_EVENTO = ["cancelar", "substituir", "cce"];
   if (ACOES_DE_EVENTO.includes(acao)) return processarEvento(body, deps);
   const conexao = { ca: deps.ca, timeoutMs: deps.timeoutMs, enviar: deps.enviar, endereco: deps.endereco };
-  // Manutenção fiscal (193): corrige campos de nota ainda não autorizada, registra no log e, se pedido, retransmite.
+  // Manutenção fiscal (193): ajusta campos de nota ainda não autorizada, grava no log e, se solicitado, retransmite.
   if (["manutencao_abrir", "manutencao_salvar"].includes(acao)) {
     return processarManutencao(body, deps, (corpo) => processarEmissao(corpo, deps));
   }

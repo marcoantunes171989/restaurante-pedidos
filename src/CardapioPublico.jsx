@@ -93,8 +93,8 @@ import {
 } from "./components/cardapio/CkIcons.jsx";
 
 // ════════════════════════════════════════════════════════════
-//  Cardápio digital PÚBLICO (cliente, externo) — ver + pedir + acompanhar
-//  URL: /cardapio?e=PREFIXO[&mesa=NN][&c=COMANDA]
+//  Cardápio digital PÚBLICO: visão do cliente externo para ver, pedir e acompanhar
+//  Endereço de acesso: /cardapio?e=PREFIXO[&mesa=NN][&c=COMANDA]
 // ════════════════════════════════════════════════════════════
 // Máscara de WhatsApp: 11987654321 → (11) 98765-4321 (progressiva, até 11 dígitos)
 function mascararTelefone(valor) {
@@ -694,9 +694,9 @@ export default function CardapioPublico() {
     return () => clearTimeout(temporizador);
   }, [telDig, modoExterno, loja?.id]);
 
-  // Fidelidade: saldo de pontos do cliente identificado (leitura pública). Só
-  // aparece se a RPC existir (migration 073) e houver saldo. O débito real é
-  // efetivado pelo caixa no fechamento (segurança — identidade é só o telefone).
+  // Fidelidade: busca o saldo de pontos do cliente identificado (leitura pública).
+  // Só é exibido quando a RPC existe (migration 073) e há saldo. O débito de fato
+  // ocorre no fechamento pelo caixa, pois a identidade aqui é apenas o telefone.
   useEffect(() => {
     if (!loja) return;
     let ativo = true;
@@ -708,9 +708,9 @@ export default function CardapioPublico() {
     return () => { ativo = false; clearTimeout(temporizador); };
   }, [telDig, loja?.id]);
 
-  // Fidelidade: regra de pontos vigente (ganho + resgate), leitura pública. Serve
-  // para mostrar ao cliente quantos pontos ele ganha na compra. Tolerante: se a
-  // RPC (migration 074) não existir, fica null e a UI de pontos-a-ganhar some.
+  // Fidelidade: carrega a regra de pontos em vigor (ganho e resgate), via leitura
+  // pública, para informar quantos pontos a compra rende. Se a RPC (migration 074)
+  // não existir o valor fica null e o aviso de pontos a ganhar não é mostrado.
   useEffect(() => {
     if (!loja) return;
     let ativo = true;
@@ -718,10 +718,10 @@ export default function CardapioPublico() {
     return () => { ativo = false; };
   }, [loja?.id]);
 
-  // Mantém a regra de pontos FRESCA enquanto o cliente decide (carrinho/conta):
-  // re-lê ao abrir a gaveta e a cada 60s. O cardápio anônimo não recebe realtime
-  // da tabela de regras, então este refresh replica em (quase) tempo real as
-  // alterações feitas no painel de Fidelidade — afetando os pedidos ainda abertos.
+  // Mantém a regra de pontos ATUALIZADA enquanto o cliente decide (carrinho/conta):
+  // relê ao abrir a gaveta e depois a cada 60s. Como o cardápio anônimo não recebe
+  // realtime da tabela de regras, esse refresh acompanha quase em tempo real o que
+  // for alterado no painel de Fidelidade, valendo também para pedidos em aberto.
   useEffect(() => {
     if (!loja || (aba !== "carrinho" && aba !== "conta")) return;
     let ativo = true;
@@ -732,8 +732,8 @@ export default function CardapioPublico() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, loja?.id]);
 
-  // Cadastra/atualiza o cliente do estabelecimento assim que NOME + TELEFONE
-  // forem informados (sem esperar o pedido) — alimenta o CRM da empresa.
+  // Assim que NOME e TELEFONE são preenchidos, cadastra ou atualiza o cliente da
+  // empresa (sem aguardar o pedido), alimentando o CRM.
   useEffect(() => {
     if (!modoExterno || !loja || telDig.length < 10 || cliente.trim().length < 2) return;
     const temporizador = setTimeout(async () => {
@@ -744,9 +744,9 @@ export default function CardapioPublico() {
     return () => clearTimeout(temporizador);
   }, [telDig, cliente, modoExterno, loja?.id]);
 
-  // Acessibilidade: aplica a escala de texto à raiz do documento (font-size em %),
-  // fazendo os textos em rem crescerem junto. Restaura ao desmontar para não
-  // "vazar" a escala para outras telas do app. Persiste a escolha do cliente.
+  // Acessibilidade: a escala de texto é aplicada na raiz do documento (font-size em %),
+  // de modo que os textos em rem acompanham. Ao desmontar, a escala é desfeita para
+  // não afetar outras telas do app; a escolha do cliente fica salva.
   useEffect(() => {
     const elementoHtml = document.documentElement;
     elementoHtml.style.fontSize = escalaA11y > 1 ? `${Math.round(escalaA11y * 100)}%` : "";
@@ -774,8 +774,8 @@ export default function CardapioPublico() {
   };
 
   const nomeMesaAtual = mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "";
-  // O pedido só deixa de ser acompanhado quando estiver CONCLUÍDO: pago E entregue/retirado.
-  // Enquanto faltar uma das duas, continua aparecendo com o status do estágio atual.
+  // Um pedido só sai do acompanhamento quando está CONCLUÍDO: pago E entregue/retirado.
+  // Faltando qualquer uma das duas condições, ele segue listado no status do estágio atual.
   const pedidoConcluido = (pedido) => pedido.paymentStatus === "paid" && pedido.status === "delivered";
   const pedidosDoCliente = modoExterno
     ? orders.filter((pedido) => telDig && pedido.clienteTelefone === telDig && pedido.status !== "cancelled" && !pedidoConcluido(pedido))
@@ -787,8 +787,8 @@ export default function CardapioPublico() {
   ).filter((pedido) => pedido.status === "cancelled" || pedidoConcluido(pedido));
   // Conversa com a loja pelo WhatsApp, quando ela cadastrou um número válido.
   const urlFalarComLoja = numeroWhatsAppValido(configExterna.whatsappNumero) ? `https://wa.me/${normalizarNumeroWhatsApp(configExterna.whatsappNumero)}` : "";
-  // Notificação do navegador quando um pedido acompanhado fica PRONTO (só se o
-  // cliente ativou em "Notificações e novidades"). Dispara uma vez por pedido.
+  // Aviso do navegador quando um pedido acompanhado fica PRONTO (apenas se o cliente
+  // ligou em "Notificações e novidades"). Dispara uma única vez por pedido.
   const prontoNotificadoRef = useRef(new Set());
   useEffect(() => {
     if (!notifOn || typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -799,11 +799,11 @@ export default function CardapioPublico() {
       }
     }
   }, [pedidosDoCliente, notifOn, loja?.nome, nomeMesaAtual]);
-  // Pesquisa de Satisfação SÓ no fim: quando um pedido feito por este aparelho CONCLUIR
-  // (pago + retirado/entregue). Mostra uma vez por pedido.
-  // Guarda os pedidos pendentes vistos AINDA ATIVOS nesta sessão — só eles podem
-  // abrir a pesquisa ao concluir (evita disparar por um pedido antigo já concluído
-  // carregado do banco ao digitar a comanda). É um ref (não reinicia por re-render).
+  // A Pesquisa de Satisfação só aparece no final: quando um pedido feito neste aparelho
+  // for CONCLUÍDO (pago + retirado/entregue), uma vez por pedido.
+  // Guardamos os pedidos pendentes vistos ainda ATIVOS nesta sessão: só eles podem
+  // abrir a pesquisa ao concluir (assim um pedido antigo, já concluído e carregado do
+  // banco ao digitar a comanda, não dispara nada). Usa ref para não reiniciar a cada render.
   const pesquisasPendentesVistasRef = useRef(new Set());
   useEffect(() => {
     // A pesquisa NÃO deve abrir para um pedido que já chegou concluído (ex.: ao
@@ -834,16 +834,16 @@ export default function CardapioPublico() {
   const taxaEntregaCart = modoExterno && tipoPedido === "entrega" && taxaEntregaCfg > 0 ? taxaEntregaCfg : 0;
   const economiaCarrinho = carrinho.reduce((soma, i) => soma + (Number(i.economiaUnit) || 0) * i.quantity, 0);
   const quantidadeCarrinho = carrinho.reduce((soma, i) => soma + i.quantity, 0);
-  // Fidelidade (incentivo): pontos que o cliente ganha nesta compra e o saldo
-  // atual em R$. Só quando há regra ativa (leitura pública, migration 074).
+  // Fidelidade (incentivo): pontos ganhos nesta compra e saldo atual convertido em R$.
+  // Só calcula quando existe regra ativa (leitura pública, migration 074).
   const valorPorPontoPublico = Number(fidRegraPub?.valorPorPonto) || 0;
   const pontosPorRealPublico = Number(fidRegraPub?.pontosPorReal) || 100;
   // Pontos sobre o total a pagar: o consumo no local (mesa ou pedido externo "local") soma a taxa de serviço.
   const carrinhoComTaxa = !modoExterno || tipoPedido === "local";
   const pontosGanharCart = pontosPor(totalCarrinho + (carrinhoComTaxa ? valorDaTaxa(totalCarrinho, taxaPct) : 0), valorPorPontoPublico);
-  // Pontos da CONTA — considera SOMENTE os pedidos ainda NÃO quitados (os já
-  // pagos já creditaram). Recalcula a cada item adicionado/cancelado/pago e a
-  // cada mudança da regra (fidRegraPub atualiza em tempo real).
+  // Pontos da CONTA: contam APENAS os pedidos ainda NÃO quitados (os pagos já geraram
+  // crédito). É recalculado a cada item incluído/cancelado/pago e sempre que a regra
+  // muda (fidRegraPub é atualizada em tempo real).
   const totalAberto = resumoDosPedidos(pedidosDoCliente.filter((pedido) => pedido.paymentStatus !== "paid"), taxaPct).total;
   const pontosGanharConta = pontosPor(totalAberto, valorPorPontoPublico);
   const clienteComTelefone = telDig.length >= 10;
@@ -867,11 +867,11 @@ export default function CardapioPublico() {
   // seja, o horário de abertura da conta.
   const dataAberturaConta = pedidosDoCliente.length > 0 ? pedidosDoCliente[pedidosDoCliente.length - 1].createdAt : null;
 
-  // Roteamento por setor (cozinha/bar) — para o acompanhamento por setor
+  // Roteamento por setor (cozinha/bar), usado no acompanhamento separado por setor
   const setorIdPorNomeProduto = useMemo(() => { const mapa = {}; produtos.forEach((produto) => { if (produto.setorId != null) mapa[produto.name] = produto.setorId; }); return mapa; }, [produtos]);
   const nomeSetorPorId = useMemo(() => { const mapa = {}; setores.forEach((setor) => { if (setor.id != null) mapa[setor.id] = setor.nome; }); return mapa; }, [setores]);
-  // Setor REAL do item: o setor CADASTRADO vinculado ao produto (mesma regra da operação).
-  // Sem vínculo, cai na heurística por categoria.
+  // Setor REAL do item: o setor cadastrado e ligado ao produto (mesma regra da operação).
+  // Se não houver ligação, usa a heurística pela categoria.
   const nomeSetorDoItem = (it) => {
     const idSetor = setorIdPorNomeProduto[it.name];
     const nomeSetor = idSetor != null ? (nomeSetorPorId[idSetor] || "") : "";
@@ -924,7 +924,7 @@ export default function CardapioPublico() {
       : { t: "success", m: "Itens do pedido adicionados ao carrinho." });
   }
 
-  // Chamados de mesa (garçom/ajuda/limpeza) — só no modo mesa (QR na mesa)
+  // Chamados de mesa (garçom, ajuda, limpeza): disponíveis só no modo mesa (QR na mesa)
   async function chamarAtendimento(tipo, rotuloChamado) {
     if (!loja || chamandoRef.current) return;
     chamandoRef.current = true;
@@ -1135,7 +1135,7 @@ export default function CardapioPublico() {
     }
   }
 
-  // Grava a pesquisa de satisfação (tolerante: falha NÃO impede a finalização).
+  // Salva a pesquisa de satisfação (tolerante: se falhar, a finalização segue normalmente).
   async function gravarPesquisa({ notas, comentario }) {
     if (!survey) return;
     const dadosPesquisa = { pedidoId: survey.pedidoId, lojaId: loja.id, telefone: telDig || "", mesa: survey.mesa, origem: survey.origem, notas, comentario: (comentario || "").trim() };
@@ -1147,7 +1147,7 @@ export default function CardapioPublico() {
     const pesquisasPendentes = lerSetLS(SURVEY_PEND_KEY); pesquisasPendentes.delete(id); salvarSetLS(SURVEY_PEND_KEY, pesquisasPendentes);
     const pesquisasConcluidas = lerSetLS(SURVEY_DONE_KEY); pesquisasConcluidas.add(id); salvarSetLS(SURVEY_DONE_KEY, pesquisasConcluidas);
   }
-  // "Enviar avaliação": grava se houver nota/comentário; senão trata como sem avaliação.
+  // "Enviar avaliação": salva quando há nota ou comentário; do contrário conta como sem avaliação.
   async function encerrarComPesquisa({ notas, comentario }) {
     const temNota = Object.values(notas || {}).some((v) => Number(v) > 0) || (Array.isArray(notas?.etiquetas) && notas.etiquetas.length > 0);
     const comentarioPreenchido = (comentario || "").trim().length > 0;
@@ -1245,13 +1245,13 @@ export default function CardapioPublico() {
     }
   }
 
-  // ── Estados de carregamento/erro ───────────────────────────
-  if (loja === undefined) return <CardapioSkeleton />;
+  // ── Estados de carregamento e de erro ──────────────────────
+  if (loja === undefined) { return <CardapioSkeleton />; }
   if (loja === null) return <CxAvisoTela titulo="Empresa não encontrada">Verifique o link ou o QR Code do cardápio.</CxAvisoTela>;
 
-  // ── Consulta read-only por comanda (QR do relatório) ───────────
-  // Mostra os pedidos/itens vinculados à comanda escaneada. Independe do canal
-  // externo estar habilitado (é consulta, não pedido) — por isso vem antes.
+  // ── Consulta somente leitura por comanda (QR do relatório) ──────
+  // Exibe os pedidos e itens ligados à comanda lida no QR. Não depende de o canal
+  // externo estar habilitado (é consulta, não pedido), por isso fica antes dessa checagem.
   if (consultaComanda) {
     const pedidosDaComanda = orders
       .filter((pedido) => pedido.command === comanda && pedido.status !== "cancelled")
@@ -1262,8 +1262,8 @@ export default function CardapioPublico() {
     // Base dos pontos: o total a pagar; com a conta em aberto, só os pedidos ainda NÃO quitados (os pagos já creditaram).
     const totalAbertoC = resumoDosPedidos(pedidosDaComanda.filter((pedido) => pedido.paymentStatus !== "paid"), taxaPct).total;
     const totalItensDaComanda = pedidosDaComanda.reduce((soma, pedido) => soma + pedido.items.reduce((a, i) => a + (i.quantity || 0), 0), 0);
-    // Agrupa os pedidos por DIA (sem agrupar por comanda) — cada dia vira uma
-    // seção com seu próprio subtotal + taxa, na mesma ordem cronológica.
+    // Agrupa os pedidos por DIA (não por comanda): cada dia forma uma seção com
+    // subtotal e taxa próprios, mantendo a ordem cronológica.
     const diasDaComanda = [];
     for (const pedido of pedidosDaComanda) {
       const chaveDia = diaKeyConsulta(pedido.createdAtISO);
@@ -1355,16 +1355,15 @@ export default function CardapioPublico() {
     );
   }
   if (mesaURL && !mesaUtilizavel) return <CxAvisoTela titulo="QR Code inválido">Esta mesa não foi encontrada ou está inativa. Fale com a equipe do estabelecimento.</CxAvisoTela>;
-  // Nunca libera o cardápio antes de saber se a mesa está ocupada — evita
-  // qualquer flash do cardápio antes do modal de confirmação aparecer.
+  // O cardápio nunca é liberado antes de se saber se a mesa está ocupada, evitando
+  // que ele apareça por um instante antes do modal de confirmação.
   if (mesaURL && mesaHabilitada && situacaoMesa === null) return <CxAvisoTela carregando titulo="Verificando a mesa…" />;
-  // Cliente recusou a confirmação de mesa ocupada — bloqueia e orienta a
-  // escanear o QR certo (não deixa seguir para o cardápio).
+  // Se o cliente negou a confirmação de mesa ocupada, bloqueia e pede para ler o
+  // QR certo (não deixa avançar para o cardápio).
   if (mesaURL && ocupacaoRecusada) return <CxAvisoTela titulo="Confira o QR Code">Escaneie o QR Code afixado na sua mesa para continuar.</CxAvisoTela>;
-  // Confirmação OBRIGATÓRIA de mesa ocupada — status vem sempre do backend
-  // (pub_status_mesa, migration 067), nunca de cache. Só aparece quando
-  // realmente ocupada (nunca para mesa disponível) e bloqueia o cardápio até
-  // o cliente responder.
+  // Confirmação OBRIGATÓRIA de mesa ocupada: o status sempre vem do backend
+  // (pub_status_mesa, migration 067), jamais de cache. Aparece só para mesa de fato
+  // ocupada (nunca para mesa livre) e segura o cardápio até o cliente responder.
   if (mesaURL && situacaoMesa?.ocupada && !ocupacaoConfirmada) {
     const numeroMesaFormatado = String(situacaoMesa.numero ?? mesaURL).padStart(2, "0");
     return (
@@ -1778,17 +1777,17 @@ export default function CardapioPublico() {
         )}
       </div>
 
-      {/* Mensagem */}
+      {/* Mensagem de aviso */}
       {msg && (
         <div className="cx">
           <div role={msg.t === "error" ? "alert" : "status"} aria-live={msg.t === "error" ? "assertive" : "polite"} className={`cx-toast cx-toast--topo ${msg.t === "error" ? "cx-erro" : ""}`} style={{ bottom: alturaAviso }}>{msg.m}</div>
         </div>
       )}
 
-      {/* Pesquisa de Satisfação (na finalização do pedido) */}
+      {/* Pesquisa de Satisfação, exibida ao finalizar o pedido */}
       {survey && <SatisfactionSurvey loja={loja.nome} onEnviar={encerrarComPesquisa} onPular={encerrarSemPesquisa} />}
 
-      {/* Modal de produto (reutilizado) */}
+      {/* Modal de produto (componente reaproveitado) */}
       {detalhe && <CardapioProduto key={detalhe.id} produto={detalhe} grupos={gruposOpcoes} opcoes={opcoes} onFechar={() => setDetalhe(null)} onAdicionar={adicionarItemConfigurado} />}
 
       {/* Confirmações do carrinho: remover item, desfazer combo e limpar tudo */}
@@ -1833,7 +1832,7 @@ export default function CardapioPublico() {
         </CxDialogo>
       )}
 
-      {/* Modal "Ver QR" — QR do link deste cardápio */}
+      {/* Modal "Ver QR": QR do link deste cardápio */}
       {qrModal && (
         <div className="cx cx-dlg-fundo" onClick={() => setQrModal(null)}>
           <div className="cx-dlg cx-dlg--qr" role="dialog" aria-modal="true" aria-label="QR Code do cardápio" onClick={(evento) => evento.stopPropagation()}>

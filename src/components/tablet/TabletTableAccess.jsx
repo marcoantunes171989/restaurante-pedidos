@@ -316,7 +316,7 @@ export default function TabletTableAccess({
   }
 
   async function confirmarManual() {
-    if (!(Number(mesaManual) > 0) || enviandoRef.current) return;
+    if (!(Number(mesaManual) > 0) || enviandoRef.current) { return; }
     enviandoRef.current = true;
     setEnviando(true);
     setErro("");

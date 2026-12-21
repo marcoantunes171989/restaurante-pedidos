@@ -107,7 +107,7 @@ export function hidratarLojaContextoPersistido(user, lojas = [], opcoes = {}) {
 // aconteceria isto: lojaContexto começa null, o efeito apaga a chave e a
 // restauração perde o valor. Devolve true quando o storage mudou.
 export function persistirLojaContextoSePronto({ hydrated, user, lojaId }) {
-  if (!hydrated || !user?.superAdmin) return false;
+  if (!(hydrated && user?.superAdmin)) return false;
   const usuario = paraNumero(user.id);
   const loja = paraNumero(lojaId);
   const guardada = lerLojaContextoPersistido();

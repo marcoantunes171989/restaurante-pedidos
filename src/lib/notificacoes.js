@@ -96,7 +96,7 @@ export function permissaoAtual() {
 
 // ── Service worker + assinatura push ──────────────────────────
 export async function swEstaAtivo() {
-  if (!("serviceWorker" in navigator)) return false;
+  if (!("serviceWorker" in navigator)) { return false; }
   const registro = await navigator.serviceWorker.getRegistration().catch(() => null);
   return Boolean(registro && (registro.active || registro.waiting || registro.installing));
 }
@@ -111,7 +111,7 @@ function aguardarServiceWorker(limiteMs = TEMPO_SW_PADRAO_MS) {
 }
 
 export async function obterAssinaturaAtual() {
-  if (!("serviceWorker" in navigator)) return null;
+  if (!("serviceWorker" in navigator)) { return null; }
   return Promise.resolve()
     .then(() => aguardarServiceWorker())
     .then((registro) => registro.pushManager.getSubscription())
@@ -406,7 +406,7 @@ export function avaliarAtivacao({ cap: capacidades, permissao: permissaoNotifica
 let canalAbas = null;
 
 function canalEntreAbas() {
-  if (typeof BroadcastChannel === "undefined") return null;
+  if (typeof BroadcastChannel === "undefined") { return null; }
   canalAbas ??= new BroadcastChannel(NOME_CANAL_ABAS);
   return canalAbas;
 }

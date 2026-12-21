@@ -42,10 +42,10 @@ function Campo({ id, label, erro, tocado, children }) {
   );
 }
 
-// Ring com opacidade (ring-[var(...)]/20) não funciona em cor arbitrária via
-// CSS var — Tailwind não consegue extrair canais RGB de uma custom property
-// hex pra aplicar a opacidade (o ring saía sem cor nenhuma). Outline direto,
-// mesmo padrão já usado em PwaExperienceDialog.jsx, evita o problema.
+// Anel com opacidade (ring-[var(...)]/20) falha quando a cor vem de uma CSS var
+// arbitrária: o Tailwind não separa canais RGB de uma propriedade hex, então o
+// anel saía sem cor. Usar outline direto contorna isso, como já se faz em
+// PwaExperienceDialog.jsx.
 const INPUT_CLS = "min-h-[44px] w-full rounded-xl border border-[#012E46]/15 bg-white px-3.5 text-sm text-[#012E46] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] focus-visible:border-[var(--pp-primary-hover)]";
 const INPUT_ERRO_CLS = "border-[var(--pp-danger)] focus-visible:border-[var(--pp-danger)] focus-visible:outline-[var(--pp-danger)]";
 
@@ -129,8 +129,8 @@ export function LeadForm({ aberto, onFechar }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="lead-form-titulo"
-          aria-describedby="lead-form-desc"
           onClick={(e) => e.stopPropagation()}
+          aria-describedby="lead-form-desc"
           className="pointer-events-auto flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[22px] border border-[#012E46]/15 bg-white shadow-[0_20px_60px_rgba(28,20,15,0.3)] sm:max-h-[85dvh] sm:w-[480px] sm:max-w-[calc(100vw-48px)] sm:rounded-[22px]"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >

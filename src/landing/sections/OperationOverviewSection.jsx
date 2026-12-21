@@ -1,4 +1,4 @@
-import { LayoutDashboard, MonitorSmartphone, QrCode, Tablet } from "lucide-react";
+import { Tablet, QrCode, MonitorSmartphone, LayoutDashboard } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
 import { VISAO_OPERACAO } from "../content.js";
 

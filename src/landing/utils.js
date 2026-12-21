@@ -13,11 +13,11 @@ function conteinerDeRolagem() {
  * cabeçalho cobriria as primeiras linhas do Hero.
  */
 export function goTo(id) {
-  if (id === "topo") {
-    conteinerDeRolagem().scrollTo({ top: 0, behavior: "smooth" });
+  if (id !== "topo") {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  conteinerDeRolagem().scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /**
@@ -26,5 +26,5 @@ export function goTo(id) {
  */
 export function ehPaginaInicial(pathname) {
   const semBarraFinal = String(pathname || "/").replace(/\/+$/, "") || "/";
-  return semBarraFinal === "/" || semBarraFinal === "/index.html";
+  return ["/", "/index.html"].includes(semBarraFinal);
 }

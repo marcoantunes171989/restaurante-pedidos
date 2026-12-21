@@ -1,4 +1,4 @@
-import { BadgeDollarSign, ChartNoAxesCombined, ChefHat, Tablet, UserRound } from "lucide-react";
+import { UserRound, Tablet, ChefHat, ChartNoAxesCombined, BadgeDollarSign } from "lucide-react";
 import { CardTitle, Reveal, SectionHeading } from "../ui";
 import { EXPERIENCIA_POR_PERFIL } from "../content.js";
 

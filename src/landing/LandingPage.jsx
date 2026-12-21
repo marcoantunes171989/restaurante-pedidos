@@ -90,12 +90,12 @@ const CLASSE_DA_PAGINA = "pp-landing min-h-screen overflow-x-hidden bg-white fon
 
 /** Página institucional do Pedido Prime, aberta na raiz do site. */
 export default function LandingPage({ navigate }) {
-  useLandingAnalytics();
   const entrar = () => irParaLogin(navigate);
+  useLandingAnalytics();
 
   return (
     <div className={CLASSE_DA_PAGINA}>
-      <LandingHeader onEntrar={entrar} transparente />
+      <LandingHeader transparente onEntrar={entrar} />
       <CorpoDaPagina />
       <LandingFooter onEntrar={entrar} />
       <CamadaFlutuante />

@@ -476,6 +476,6 @@ export function solicitarNavegacaoInterna(rotaInformada) {
 
 /** No logout a URL vai para /login, a menos que já esteja nela. */
 export function decidirHistoricoLogout(pathAtual) {
-  if (pathAtual === "/login") return { metodo: "noop" };
-  return { metodo: "replace", path: "/login" };
+  if (pathAtual !== "/login") return { metodo: "replace", path: "/login" };
+  return { metodo: "noop" };
 }

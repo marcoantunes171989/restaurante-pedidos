@@ -41,7 +41,7 @@ const EstacaoImpressaoAuto = ({
   const assumidasRef = useRef(new Set());
 
   useEffect(() => {
-    if (!ativo) return undefined;
+    if (!ativo) { return undefined; }
     const assumidas = assumidasRef.current;
     const pendentes = (impressoes || []).filter((job) => deveImprimirSozinha(job, assumidas));
     if (pendentes.length === 0) return undefined;

@@ -15,7 +15,7 @@ const PRESENCAS_VALIDAS = ["online", "inativo", "offline"];
 
 // Presença da sessão a partir de last_activity_at e do status.
 export function classificarPresenca(sessao, agora = Date.now()) {
-  if (!sessao) return "offline";
+  if (!sessao) { return "offline"; }
   const { presence, status } = sessao;
   const sessaoFechada = status === "closed";
   // A presença calculada pelo banco manda; em sessão fechada vale qualquer valor informado.

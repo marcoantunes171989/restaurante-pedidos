@@ -95,7 +95,7 @@ export function Botao({ children, variant, href, showArrow = false, className = 
 
 // ── Marca e títulos ────────────────────────────────────────
 
-/** Wordmark tipográfico — PEDIDO (branco/petróleo) + PRIME (laranja). */
+/** Marca tipográfica: PEDIDO (branco/petróleo) seguido de PRIME (laranja). */
 const CLASSE_DA_MARCA = "pp-landing-display inline-flex items-baseline gap-2 text-[1.35rem] leading-none tracking-[0.04em]";
 
 export function Wordmark({ escuro = false, className = "" }) {

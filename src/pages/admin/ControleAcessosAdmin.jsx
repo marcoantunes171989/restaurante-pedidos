@@ -595,7 +595,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
   }
 
   async function excluirSessao(sessao, opcoes = {}) {
-    if (!sessao?.id) return;
+    if (!sessao?.id) { return; }
     const falhas = { semFuncao: "Para excluir, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir." };
     await rodar("excluindo", async () => {
       await acessosApi.excluirSessaoAcesso(sessao.id);
