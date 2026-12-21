@@ -7,6 +7,24 @@
 
 export const MELHORIAS_CAIXA_PDV = [
   {
+    id: "pagamento-parcial",
+    titulo: "Pagamento parcial da conta, com a mesa aberta",
+    data: "2026-12-13",
+    status: "publicado",
+    liberadoEm: "2026-12-13 23:51",
+    versao: "354662fc",
+    pedido: "Quando cada pessoa da mesa quer pagar a sua parte antes do fim, receber só uma parte da conta sem fechar a mesa.",
+    implementado: [
+      "No PDV, o botão \"Pagar parte\" (no resumo da venda) deixa marcar itens inteiros, metade, um terço ou tudo, ou digitar um valor. O recebimento entra no caixa na hora e a mesa continua aberta.",
+      "A pré-conta passa a mostrar o total, o que já foi pago (por produto), o que está em aberto (por produto) e o valor em aberto. Também há um botão \"Pré-conta\" no resumo e a impressora na lista de contas.",
+      "Estornar uma parte paga exige o PIN do supervisor, conferido no servidor. Uma trava impede que outra tela quite ou cancele um pedido que tem parcial aberto.",
+      "No fechamento, a conta é encerrada compensando o caixa. Convênio e pontos só valem no fechamento, e a NFC-e sai uma só, com todas as formas de pagamento.",
+      "Ressalva: o documento técnico registra testes automáticos e um ensaio do SQL, mas ainda não registra o teste logado do caso da família no HML.",
+    ],
+    prints: [],
+    fonte: "docs/dev/pagamento-parcial-conta.md",
+  },
+  {
     id: "pin-supervisor-parametro",
     titulo: "PIN de supervisor opcional por empresa",
     data: "2026-12-20",
