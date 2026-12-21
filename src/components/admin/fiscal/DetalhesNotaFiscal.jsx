@@ -131,7 +131,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
       </div>
       {copiado && <p role="status" className={`mt-1 text-[12px] font-semibold ${CLASSE_COR_SUCESSO}`}>{copiado}</p>}
 
-      <div className="mt-2 inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]" role="tablist" aria-label="Detalhes e histórico">
+      <div aria-label="Detalhes e histórico" className="mt-2 inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]" role="tablist">
         <AbaDoPainel id="detalhes" rotulo="Detalhes" ativa={abaSelecionada === "detalhes"} onEscolher={selecionarAba} />
         <AbaDoPainel id="historico" rotulo={`Histórico${sufixoDeEnvios}`} ativa={abaSelecionada === "historico"} onEscolher={selecionarAba} />
       </div>
@@ -154,7 +154,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
       )}
 
       {naAbaHistorico && (
-        <div data-testid="painel-historico" className="mt-2">
+        <div className="mt-2" data-testid="painel-historico">
           <MensagemDoHistorico hist={hist} vazio={historicoPronto && eventosBrutos.length === 0} />
           {historicoPronto && eventosBrutos.length > 0 && (
             <ConteudoDoHistorico filtro={filtroDoHistorico} onEscolherFiltro={definirFiltroDoHistorico} grupo={tentativasAgrupadas} resumo={sumarioDasTentativas} manutencoes={manutencoes} sistema={sistema} linhasPorId={indiceDeLinhas} />

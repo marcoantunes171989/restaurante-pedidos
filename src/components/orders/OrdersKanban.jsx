@@ -43,7 +43,7 @@ export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = 
   return (
     <div>
       {/* Abas: só aparecem no celular */}
-      <div role="tablist" aria-label="Status dos pedidos" className="mb-3 flex gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5 md:hidden">
+      <div aria-label="Status dos pedidos" className="mb-3 flex gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5 md:hidden" role="tablist">
         {colunasConfig.map((coluna) => (
           <AbaDaColuna
             key={coluna.key}

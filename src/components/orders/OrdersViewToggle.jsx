@@ -13,7 +13,7 @@ const CLASSE_BOTAO_MODO =
 
 export default function OrdersViewToggle({ onChange, view }) {
   return (
-    <div role="tablist" aria-label="Modo de visualização" className="flex w-full gap-1 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1 sm:w-auto">
+    <div aria-label="Modo de visualização" className="flex w-full gap-1 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1 sm:w-auto" role="tablist">
       {MODOS.map(({ chave, rotulo, Icone }) => {
         const ativo = view === chave;
         return (

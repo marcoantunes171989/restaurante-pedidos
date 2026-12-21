@@ -15,7 +15,7 @@ export default function OrdersKanbanColumn({ pedidos = [], renderCard, titulo, v
       </div>
 
       {pedidos.length === 0 ? (
-        <OrdersEmptyState variante={variante} titulo={vazio} />
+        <OrdersEmptyState titulo={vazio} variante={variante} />
       ) : (
         <div className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto pr-0.5">
           {pedidos.map((pedido) => renderCard(pedido, variante))}

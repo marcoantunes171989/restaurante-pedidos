@@ -8,10 +8,10 @@ import OperationalMetricCard from "../OperationalMetricCard.jsx";
 export default function CashierSummary({ abertas, aguardando, faturadoHoje, totalReceber }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <OperationalMetricCard title="Aguardando pagamento" value={String(aguardando)} icon={Hourglass} variant="warning" />
-      <OperationalMetricCard title="Contas em aberto" value={String(abertas)} icon={Receipt} variant="info" />
-      <OperationalMetricCard title="Total a receber" value={totalReceber} icon={Wallet} variant="financial" />
-      <OperationalMetricCard title="Faturado hoje" value={faturadoHoje} icon={CalendarCheck} variant="financial" />
+      <OperationalMetricCard icon={Hourglass} title="Aguardando pagamento" value={String(aguardando)} variant="warning" />
+      <OperationalMetricCard icon={Receipt} title="Contas em aberto" value={String(abertas)} variant="info" />
+      <OperationalMetricCard icon={Wallet} title="Total a receber" value={totalReceber} variant="financial" />
+      <OperationalMetricCard icon={CalendarCheck} title="Faturado hoje" value={faturadoHoje} variant="financial" />
     </div>
   );
 }
