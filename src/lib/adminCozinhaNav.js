@@ -156,7 +156,7 @@ export function executarNavegacaoCozinha(veredito, acoes = {}) {
   };
 }
 
-// Mesma decisão do menu e da CommandPalette; só a Cozinha passa por aqui.
+// Usa a mesma decisão do menu e da CommandPalette; apenas a Cozinha passa por aqui.
 export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
   const veredito = decidirAcessoCozinhaAdmin(user, planoCtx);
   return executarNavegacaoCozinha(veredito, acoes);
@@ -166,7 +166,7 @@ export function aoAcionarCozinhaAdmin(user, planoCtx, acoes = {}) {
 /* URL /admin/cozinha                                                  */
 /* ------------------------------------------------------------------ */
 
-// Setor pedido na URL: número quando der, o texto como veio quando não der.
+// Setor informado na URL: vira número se possível; se não, fica o texto original.
 export function parseSetorIdCozinha(search) {
   const bruto = new URLSearchParams(search || "").get("setorId");
   if (!bruto) return null;
@@ -193,7 +193,7 @@ export function resolverRotaAdminCozinha(parametros = {}) {
 /* Busca rápida (Ctrl+K) e menu                                        */
 /* ------------------------------------------------------------------ */
 
-// Filtro da busca rápida: sem diferença de maiúsculas, em rótulo e grupo.
+// Busca rápida: ignora maiúsculas e procura no rótulo e no grupo.
 export function filtrarBuscaTelas(sections, q) {
   const termo = String(q || "").trim().toLowerCase();
   const telas = Array.isArray(sections) ? sections : [];
@@ -219,7 +219,7 @@ export function itensCozinhaDoMenu(menu) {
   return todosOsItens.filter(({ id, label }) => id === ADMIN_COZINHA_NAV.id || /^cozinha$/i.test(label || ""));
 }
 
-// Menu mínimo que os testes percorrem (os grupos relevantes, em ordem).
+// Menu reduzido que os testes percorrem (só os grupos relevantes, na ordem).
 export function menuAdminRelevanteParaTeste() {
   const grupos = new Map([
     ["Visão Geral", ADMIN_VISAO_GERAL_ITENS],

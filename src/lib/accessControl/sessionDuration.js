@@ -13,7 +13,7 @@ const FAIXAS_PRESENCA = [
 
 const PRESENCAS_VALIDAS = ["online", "inativo", "offline"];
 
-// Presença da sessão a partir de last_activity_at e do status.
+// Define a presença da sessão pelo status e por last_activity_at.
 export function classificarPresenca(sessao, agora = Date.now()) {
   if (!sessao) { return "offline"; }
   const { presence, status } = sessao;
@@ -39,7 +39,7 @@ export function formatarDuracao(msOuSeg, opcoes = {}) {
   return minutos ? `${horas}h ${String(minutos).padStart(2, "0")}min` : `${horas}h`;
 }
 
-// Quanto a sessão durou: até a saída, ou até agora se ainda estiver aberta.
+// Duração da sessão: vai até a saída ou, se continuar aberta, até agora.
 export function duracaoSessaoMs(sessao, agora = Date.now()) {
   const inicio = new Date(sessao?.login_at || sessao?.loginAt || 0).getTime();
   if (!inicio) return 0;
@@ -67,7 +67,7 @@ export function formatarTempoRelativo(iso, agora = Date.now()) {
 const HORA = { hour: "2-digit", minute: "2-digit" };
 const DATA_HORA = { day: "2-digit", month: "2-digit", year: "numeric", ...HORA };
 
-// Formata a data no padrão brasileiro; "—" se vazia ou se o navegador não conseguir.
+// Data no formato brasileiro; devolve "—" se vier vazia ou se o navegador falhar.
 function formatarIso(iso, formatar) {
   try {
     return iso ? formatar(new Date(iso)) : "—";

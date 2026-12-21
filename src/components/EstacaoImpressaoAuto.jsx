@@ -37,19 +37,19 @@ const EstacaoImpressaoAuto = ({
   ativo = true,
   onAtualizarStatus = nadaAFazer,
 }) => {
-  // Comandas que esta tela já pegou: cada uma é tentada uma vez só.
+  // Comandas já assumidas por esta tela; cada uma só é tentada uma vez.
   const assumidasRef = useRef(new Set());
 
   useEffect(() => {
     if (!ativo) { return undefined; }
     const assumidas = assumidasRef.current;
     const pendentes = (impressoes || []).filter((job) => deveImprimirSozinha(job, assumidas));
-    if (pendentes.length === 0) return undefined;
+    if (!pendentes.length) { return undefined; }
 
     let cancelado = false;
     (async () => {
       for (const [posicao, job] of pendentes.entries()) {
-        if (cancelado) return;
+        if (cancelado) { return; }
         assumidas.add(job.id);
         if (posicao > 0) await aguardar(PAUSA_ENTRE_COMANDAS_MS);
         await imprimirEAtualizar(job, lojaInfo, onAtualizarStatus);

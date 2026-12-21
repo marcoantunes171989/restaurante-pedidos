@@ -4,11 +4,11 @@ import {
   iniciarPageStay,
 } from "../lib/accessControl/api.js";
 
-/** Espera antes de repetir o registro quando a sessão ainda estava abrindo. */
+/** Tempo de espera antes de tentar de novo, quando a sessão ainda está abrindo. */
 const ESPERA_SESSAO_MS = 900;
 
-// Registra permanência do usuário logado em cada tela (screen_key).
-// Ao trocar de tela, encerra a permanência anterior e abre uma nova.
+// Grava quanto tempo o usuário logado fica em cada tela (screen_key).
+// Ao mudar de tela, fecha o registro anterior e abre outro.
 //
 // @param {object|null} currentUser
 // @param {{ screenKey?: string, screenLabel?: string, route?: string, contextKey?: string|number }} tela
@@ -17,7 +17,7 @@ export function useAccessPageTracking(currentUser, tela = {}) {
   const dadosDaTela = tela || {};
 
   useEffect(() => {
-    if (!currentUser?.id || !dadosDaTela.screenKey) return undefined;
+    if (!currentUser?.id || !dadosDaTela.screenKey) { return undefined; }
 
     let cancelado = false;
     const estado = permanencia.current;
