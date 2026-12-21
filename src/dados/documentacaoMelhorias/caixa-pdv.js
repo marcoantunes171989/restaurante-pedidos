@@ -17,7 +17,9 @@ export const MELHORIAS_CAIXA_PDV = [
       "Textos de \"senha do supervisor\" (descontos, sangria, ajuda e atalhos) só aparecem quando a loja exige.",
       "Fita de fechamento: \"Fechado por\" no lugar de \"Supervisor\" quando não há supervisor; conferida na térmica real de 80 mm (48 colunas).",
     ],
-    prints: [],
+    prints: [
+      { src: "/docs-melhorias/caixa-pdv/pin-supervisor-configuracoes.jpg", legenda: "Configurações › Geral: cartão \"PIN de supervisor\" (padrão desmarcado)." },
+    ],
     fonte: "docs/dev/pin-supervisor-parametro.md",
   },
   {
@@ -32,7 +34,9 @@ export const MELHORIAS_CAIXA_PDV = [
       "Campos de valor do caixa digitados em reais (\"10\" vale R$ 10,00).",
       "Correção: o fechamento gravava o id do usuário onde o banco espera o operador do caixa e era recusado; agora grava o operador correto.",
     ],
-    prints: [],
+    prints: [
+      { src: "/docs-melhorias/caixa-pdv/abertura-eu-mesmo.jpg", legenda: "Abertura do caixa com \"Eu mesmo (nome)\". Visão da gestão: o usuário Caixa não vê \"Operadores de caixa\" nem \"Caixas fechados\"." },
+    ],
     fonte: "docs/dev/pin-supervisor-parametro.md",
   },
   {
