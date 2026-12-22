@@ -57,12 +57,12 @@ export default function AvisoVersaoNova({ intervaloMs } = {}) {
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold text-[#012E46]">Versão nova do sistema</p>
-        <p className="text-[13px] text-[#475569]">Atualize para receber as últimas correções.</p>
+        <p className="text-[14px] text-[#475569]">Atualize para receber as últimas correções.</p>
       </div>
       <button type="button" onClick={() => { const t = Date.now(); setAgora(t); setAdiadoAte(t + ADIAR_MS); }}
-        className="min-h-11 shrink-0 rounded-xl px-3 text-[13px] font-semibold text-[#475569]">Depois</button>
+        className="min-h-11 shrink-0 rounded-xl px-3 text-[14px] font-semibold text-[#475569]">Depois</button>
       <button type="button" onClick={forcarAtualizacaoApp} data-testid="aviso-versao-geral-atualizar"
-        className="min-h-11 shrink-0 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white">Atualizar</button>
+        className="min-h-11 shrink-0 rounded-xl bg-[#012E46] px-4 text-[14px] font-semibold text-white">Atualizar</button>
     </div>
   );
 }
