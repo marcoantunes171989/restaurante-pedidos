@@ -51,6 +51,6 @@ A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 | `h2`/`h3` com `text-xl` | 18 px (subtítulo) | 600 |
 | `h2`/`h3` com `text-2xl` ou `text-3xl` | 24 px (título) | 700 |
 
-Ficam de fora: `h2`/`h3` em maiúsculas, teclas (`button`), o número da mesa do PDV
+Ficam de fora: teclas (`button`), o número da mesa do PDV
 (classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.
 Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).
