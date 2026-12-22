@@ -69,18 +69,20 @@ const mesaEstaLivre = (mesa) => mesa.status === "livre";
 
 /**
  * Ficha de uma mesa na grade. Livre: quadro baixo, só número e lugares (cor verde; a situação e a
- * área seguem no título e no rótulo de acessibilidade), para caber mais mesas. Ocupada: situação
- * escrita, total e tempo aberto. Toque abre a conta (ocupada) ou a ficha da mesa (disponível).
+ * área seguem no título e no rótulo de acessibilidade), para caber mais mesas. Ocupada: mesma
+ * altura, com o tempo aberto ao lado do número e o total embaixo. Só os avisos (conta pedida,
+ * chamando, pago em parte) ganham a situação escrita e um quadro mais alto. Toque abre a conta (ocupada) ou a ficha da mesa (disponível).
  */
 function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
   const meta = MESA_STATUS_META[mesa.status] || MESA_STATUS_META.ocupada;
   const livre = mesaEstaLivre(mesa);
-  // Cada informação numa linha própria: em coluna estreita nada é cortado no meio ("R$ 36,19 · 0…").
-  const linhas = livre
-    ? [mesa.capacidade ? `${mesa.capacidade} lugares` : null, mesa.localizacao || null]
-    : (mesa.conta ? [formatCurrency(mesa.conta.total || 0), tempoAbertoISO(mesa.conta.aberturaISO, agora)] : []);
-  const apoioLinhas = linhas.filter(Boolean);
-  const apoio = apoioLinhas.join(" · ");
+  const aviso = !livre && mesa.status !== "ocupada";
+  const lugares = mesa.capacidade ? `${mesa.capacidade} lugares` : null;
+  const total = !livre && mesa.conta ? formatCurrency(mesa.conta.total || 0) : null;
+  const tempo = !livre && mesa.conta ? tempoAbertoISO(mesa.conta.aberturaISO, agora) : null;
+  const apoio = (livre ? [lugares, mesa.localizacao] : [total, tempo]).filter(Boolean).join(" · ");
+  // Uma informação por linha: em coluna estreita nada é cortado no meio ("R$ 36,19 · 0…").
+  const linha = livre ? lugares : total;
   return (
     <button
       type="button"
@@ -90,17 +92,19 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       aria-pressed={selecionada}
       aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
       title={`${mesa.label} · ${meta.label}${livre && mesa.localizacao ? ` · ${mesa.localizacao}` : ""}`}
-      className={`flex h-full ${livre ? "min-h-[52px] py-1.5" : "min-h-[76px] py-2"} w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
+      className={`flex h-full ${aviso ? "min-h-[76px]" : "min-h-[52px]"} py-1.5 w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
         <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} aria-hidden="true" />
+        {tempo ? (
+          <span className={`min-w-0 truncate text-[10px] font-semibold tabular-nums ${meta.texto}`}>{tempo.replace(/h (\d\d)min$/, "h$1")}</span>
+        ) : (
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} aria-hidden="true" />
+        )}
       </span>
       <span className="min-w-0">
-        {!livre && <span className={`block truncate rounded px-1 text-[10px] font-semibold ${meta.chip}`}>{meta.curto}</span>}
-        {(livre ? apoioLinhas.filter((linha) => linha !== mesa.localizacao) : apoioLinhas).map((linha, i) => (
-          <span key={i} className="mt-0.5 block truncate text-[10px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{linha}</span>
-        ))}
+        {aviso && <span className={`block rounded px-1 text-[10px] font-semibold leading-tight ${meta.chip}`}>{meta.curto}</span>}
+        {linha && <span className={`mt-0.5 block truncate text-[10px] font-semibold tabular-nums ${livre ? "text-[var(--pp-text-muted)]" : meta.texto}`}>{linha}</span>}
       </span>
     </button>
   );
