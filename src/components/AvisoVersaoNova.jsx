@@ -51,18 +51,18 @@ export default function AvisoVersaoNova({ intervaloMs } = {}) {
   }, [adiadoAte]);
   if (!desatualizada || haAvisoProprio || agora < adiadoAte) return null;
   return (
-    <div role="alert" aria-live="polite" data-testid="aviso-versao-geral"
+    <div role="alert" aria-live="polite" data-testid="aviso-versao-geral" title={`Versão ${rodando} → ${publicada}`}
       className="fixed inset-x-0 z-[2147483000] mx-auto flex w-[calc(100%-24px)] max-w-md items-center gap-3 rounded-2xl border border-[var(--pp-border,#E5E7EB)] bg-white px-4 py-3 shadow-[0_8px_24px_rgba(1,46,70,0.18)]"
       style={{ bottom: "calc(12px + env(safe-area-inset-bottom))" }}>
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-[#012E46]">Versão nova do sistema</p>
-        <p className="text-[12px] text-[var(--pp-text-muted,#64748B)]">Atualize para receber as correções ({rodando} → {publicada}).</p>
+        <p className="text-[14px] font-semibold text-[#012E46]">Versão nova do sistema</p>
+        <p className="text-[13px] text-[#475569]">Atualize para receber as últimas correções.</p>
       </div>
       <button type="button" onClick={() => { const t = Date.now(); setAgora(t); setAdiadoAte(t + ADIAR_MS); }}
-        className="min-h-10 shrink-0 rounded-xl px-2 text-[12px] font-semibold text-[var(--pp-text-muted,#64748B)]">Depois</button>
+        className="min-h-11 shrink-0 rounded-xl px-3 text-[13px] font-semibold text-[#475569]">Depois</button>
       <button type="button" onClick={forcarAtualizacaoApp} data-testid="aviso-versao-geral-atualizar"
-        className="min-h-10 shrink-0 rounded-xl bg-[#012E46] px-3 text-[13px] font-semibold text-white">Atualizar</button>
+        className="min-h-11 shrink-0 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white">Atualizar</button>
     </div>
   );
 }
