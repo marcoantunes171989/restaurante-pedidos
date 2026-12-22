@@ -1308,6 +1308,11 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: var(--pp-graphite) !important;
 }
 
+/* Texto sobre foto com véu escuro (vitrine do tablet) continua branco. */
+[data-theme="light"] .tema-claro-area .pp-sobre-foto .text-white {
+  color: #fff !important;
+}
+
 /* Exceção: o botão "Entrar na plataforma" (LoginForm.jsx) mantém texto
    branco de propósito sobre o fundo --login-primary-hover. A classe de
    fundo permanece no DOM em todos os estados (hover e active só somam

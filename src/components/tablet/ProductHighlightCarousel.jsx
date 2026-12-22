@@ -67,7 +67,7 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
       {/* Overlay suave só para garantir leitura do texto sobre a imagem */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "linear-gradient(to top, rgba(33,24,20,0.72), rgba(33,24,20,0.05) 70%, transparent)" }} />
 
-      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+      <div className="pp-sobre-foto absolute inset-x-0 bottom-0 p-5 sm:p-6">
         {p.isFeatured && (
           <span className="mb-2 inline-flex items-center rounded-full bg-[var(--client-primary-hover)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--client-info)]">Destaque</span>
         )}
