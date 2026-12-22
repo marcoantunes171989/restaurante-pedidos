@@ -17,10 +17,11 @@ import {
   imprimirPedidosProducaoPorSetor,
   montarCtxConta,
 } from "./pdvCuponsTermicos";
-import { numeroMesaDe } from "./pdvHelpers";
+import { itemPorPeso, numeroMesaDe } from "./pdvHelpers";
 
 const FORMAS_PADRAO = "PIX · Dinheiro · Débito · Crédito";
-const volumesDe = (itens) => Math.max(1, itens.reduce((total, item) => total + (Number(item.quantity) || 0), 0));
+// Item pesado na balança (quantidade em kg) é um volume só, como na contagem de itens dos cupons.
+const volumesDe = (itens) => Math.max(1, itens.reduce((total, item) => total + (itemPorPeso(item) ? 1 : (Number(item.quantity) || 0)), 0));
 const tipoDaEntrega = (entrega) => (entrega ? "entrega" : "retirada");
 
 /** Tudo o que os cupons de 80mm mostram sobre a conta aberta. `extras` troca qualquer campo. */

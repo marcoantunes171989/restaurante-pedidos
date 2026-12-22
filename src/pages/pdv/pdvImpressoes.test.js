@@ -24,6 +24,15 @@ describe("comprovante da venda", () => {
     expect(gerar().html).toContain("Smash");
   });
 
+  it("na entrega, item pesado na balança conta como 1 volume (não os quilos)", () => {
+    const itens = [{ name: "Smash", quantity: 2, price: 30 }, { name: "Refeição por kg", quantity: 0.532, unidade: "kg", price: 79.9 }];
+    const html = gerar({ externo: true, tipoEntrega: "entrega", itens }).html;
+    expect(html).toMatch(/Volumes<\/span><span>3<\/span>/);
+    expect(html).not.toContain("2.532");
+    // sem item pesado continua somando as unidades
+    expect(gerar({ externo: true, tipoEntrega: "entrega" }).html).toMatch(/Volumes<\/span><span>2<\/span>/);
+  });
+
   it("sem impressora configurada, abre a janela sem esperar nada", () => {
     enviarCupom({ titulo: "t", html: "h" });
     expect(enviados.abrir).toHaveBeenCalledWith("t", "h"); // já no mesmo instante do clique
