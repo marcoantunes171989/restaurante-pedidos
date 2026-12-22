@@ -79,7 +79,8 @@ export default function AberturaDoCaixa({
             {falhaImpressao && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#C81E4A]">O comprovante não saiu. Permita pop-ups e toque em Imprimir.</p>}
           </div>
           {/* Prévia na largura do papel: o mesmo documento que vai para a impressora. */}
-          <div className="mt-3 rounded-xl bg-[var(--pp-bg)] p-2">
+          {/* No celular a moldura avança sobre a margem da janela: a folha de 80mm precisa de ~302px. */}
+          <div className="-mx-4 mt-3 rounded-xl bg-[var(--pp-bg)] p-1 sm:mx-0 sm:p-2">
             <iframe
               title="Comprovante de abertura de caixa"
               data-testid="comprovante-abertura"
