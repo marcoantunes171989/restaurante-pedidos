@@ -123,3 +123,26 @@ describe("Notas emitidas: lista compacta, ambiente e paginação", () => {
     expect(selos).toContain("Produção");
   });
 });
+
+describe("Notas emitidas: notas anteriores às 50 mais recentes", () => {
+  const nota = (i) => ({ ...DOCS[0], id: `n${i}`, numero: 1000 - i, criado_em: new Date(Date.UTC(2026, 10, 20) - i * 60000).toISOString() });
+  const TODAS = Array.from({ length: 63 }, (_, i) => nota(i));
+
+  it("oferece carregar as anteriores, pede a partir da mais antiga e some quando acaba", async () => {
+    const rpc = vi.fn(async (_nome, { p_limite, p_antes }) => ({ data: { ok: true, documentos: TODAS.filter((d) => !p_antes || d.criado_em < p_antes).slice(0, p_limite) }, error: null }));
+    container = document.body.appendChild(document.createElement("div"));
+    root = createRoot(container);
+    await act(async () => root.render(<NotasFiscaisEmitidas supabase={{ rpc }} lojaInfo={{ id: 9, nome: "Burger Station" }} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(q("notas-intervalo").textContent).toBe("Mostrando 1–10 de 50");
+    await clicar(q("notas-carregar-anteriores"));
+    expect(rpc.mock.calls.at(-1)[1].p_antes).toBe(TODAS[49].criado_em);
+    expect(q("notas-intervalo").textContent).toBe("Mostrando 1–10 de 63");
+    expect(q("notas-anteriores")).toBeNull();
+  });
+
+  it("com menos de 50 notas não oferece o botão", async () => {
+    await montar();
+    expect(q("notas-anteriores")).toBeNull();
+  });
+});

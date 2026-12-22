@@ -67,8 +67,8 @@ export const mensagemDeComandaDeOutraLoja = (codigo, prefixoLoja, lojaNome) =>
   `Comanda inválida! Esta comanda (${prefixoDaComanda(codigo)}) não pertence à ${lojaNome || "loja atual"} (${prefixoLoja}). Verifique a comanda do estabelecimento atual.`;
 
 const BORDA_DO_MODAL = {
-  sucesso: "border-emerald-500/40 bg-emerald-500/5",
-  erro: "border-red-500/40 bg-red-500/5",
+  sucesso: "border-emerald-500/40 bg-black",
+  erro: "border-red-500/40 bg-black",
 };
 export const BORDA_PADRAO_DO_MODAL = "border-gold-400/20 bg-black";
 export const bordaDoModal = (status) => BORDA_DO_MODAL[status] || BORDA_PADRAO_DO_MODAL;
