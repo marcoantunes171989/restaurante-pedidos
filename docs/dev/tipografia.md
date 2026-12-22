@@ -33,3 +33,18 @@ tablet e cardápio.
 - Tamanhos próprios de `src/styles/cardapio-premium.css` (classes `cx-*`).
 
 A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
+
+## Tamanhos soltos que a regra global leva para a escala (22/12/2026)
+
+| No código | Vira | Peso |
+|---|---|---|
+| `text-[8px]` a `text-[11.5px]` | 12 px (secundário) | como está |
+| `text-[12.5px]` a `text-[15.5px]` | 14 px (texto) | como está |
+| `text-xl`, `text-[20px]`, `text-[22px]` em número ou texto solto | 24 px (indicador) | 700 |
+| `text-[26px]`, `text-[28px]`, `text-[34px]` | 30 px (total em destaque) | 700 |
+| `h2`/`h3` com `text-xl` | 18 px (subtítulo) | 600 |
+| `h2`/`h3` com `text-2xl` ou `text-3xl` | 24 px (título) | 700 |
+
+Ficam de fora: `h2`/`h3` em maiúsculas, teclas (`button`), o número da mesa do PDV
+(classe `pp-mesa-numero`, 20 px), cupom, site de divulgação e cardápio do cliente (`.cx`).
+Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).

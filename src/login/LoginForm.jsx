@@ -28,7 +28,7 @@ function CartaoEmpresa({ empresa, onTrocar }) {
         <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
       ) : (
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[17px] font-semibold"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[16px] font-semibold"
           style={{ backgroundColor: "#012E46", color: "#FFFFFF" }}
           aria-hidden="true"
         >

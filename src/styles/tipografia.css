@@ -19,6 +19,7 @@
   --pp-fs-tabela: 14px;      --pp-fw-tabela: 400;
   --pp-fs-secundario: 12px;  --pp-fw-secundario: 400; /* também é o mínimo */
   --pp-fs-metrica: 24px;     --pp-fw-metrica: 700;    /* indicadores (24 a 30px) */
+  --pp-fs-metrica-grande: 30px;                        /* total em destaque (checkout) */
 }
 
 @media screen {
@@ -58,6 +59,20 @@
     font-size: var(--pp-fs-secao);
     font-weight: var(--pp-fw-secao);
     line-height: 1.35;
+  }
+
+  /* Títulos com tamanho próprio (text-xl/2xl/3xl) também entram na escala:
+     text-xl vira subtítulo (18 px); text-2xl e text-3xl viram título (24 px). */
+  body :is(h2, h3).text-xl:not(.uppercase, .pp-cupom *, .pp-landing *, .cx *) {
+    font-size: var(--pp-fs-subtitulo);
+    font-weight: var(--pp-fw-subtitulo);
+    line-height: 1.3;
+  }
+
+  body :is(h2, h3):is(.text-2xl, .text-3xl):not(.uppercase, .pp-cupom *, .pp-landing *, .cx *) {
+    font-size: var(--pp-fs-titulo);
+    font-weight: var(--pp-fw-titulo);
+    line-height: 1.25;
   }
 
   /* Sem !important: a regra de 16px no celular (evita zoom no iPhone) vence. */
@@ -109,6 +124,21 @@
   /* Indicadores e métricas. */
   :root body :is(.text-2xl, .text-3xl, .pp-valor-cartao):not(h2, h3, .pp-cupom *, .pp-landing *) {
     font-weight: var(--pp-fw-metrica);
+  }
+
+  /* Números e títulos soltos (20, 22, 26, 28 e 34 px) vão para a escala de indicadores:
+     20 e 22 px viram 24 px; 26, 28 e 34 px viram 30 px; sempre peso 700.
+     Fora: títulos h1-h3 (regras acima), teclas, número de mesa, cupom, site e cardápio. */
+  body :is(.text-xl, .text-\[20px\], .text-\[22px\]):not(h1, h2, h3, button, .pp-mesa-numero, .pp-cupom *, .pp-landing *, .cx *) {
+    font-size: var(--pp-fs-metrica);
+    font-weight: var(--pp-fw-metrica);
+    line-height: 1.2;
+  }
+
+  body :is(.text-\[26px\], .text-\[28px\], .text-\[34px\]):not(h1, h2, h3, button, .pp-cupom *, .pp-landing *, .cx *) {
+    font-size: var(--pp-fs-metrica-grande);
+    font-weight: var(--pp-fw-metrica);
+    line-height: 1.2;
   }
 
   /* No admin todo número grande tem o mesmo tamanho (skill numeros-admin). */

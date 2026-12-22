@@ -2654,10 +2654,10 @@ function EmpresaConvenioDetalhe({ empresa, resumo = RESUMO_CONVENIO_VAZIO, onSal
       </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Usado no ciclo</p><p className="text-[18px] font-semibold text-[#012E46]">{formatCurrency(resumo.usadoCiclo)}</p></div>
-        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Disponível</p><p className="text-[18px] font-semibold text-[#012E46]">{resumo.disponivel == null ? "Sem limite" : formatCurrency(resumo.disponivel)}</p></div>
-        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">A receber (faturado)</p><p className="text-[18px] font-semibold text-amber-700">{formatCurrency(resumo.aReceber)}</p></div>
-        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[18px] font-semibold ${resumo.vencido > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(resumo.vencido)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Usado no ciclo</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(resumo.usadoCiclo)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Disponível</p><p className="text-[20px] font-semibold text-[#012E46]">{resumo.disponivel == null ? "Sem limite" : formatCurrency(resumo.disponivel)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">A receber (faturado)</p><p className="text-[20px] font-semibold text-amber-700">{formatCurrency(resumo.aReceber)}</p></div>
+        <div className="rounded-2xl bg-[var(--pp-bg)] p-3.5"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${resumo.vencido > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(resumo.vencido)}</p></div>
       </div>
       <p className="-mt-3 mb-4 text-[11px] text-[var(--pp-text-muted)]">Valor = consumo do ciclo atual, ainda não faturado.</p>
 

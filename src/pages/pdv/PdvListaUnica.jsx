@@ -95,7 +95,7 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       className={`flex h-full ${aviso ? "min-h-[76px]" : "min-h-[52px]"} py-1.5 w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
-        <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
+        <span className={`pp-mesa-numero text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
         {tempo ? (
           <span className={`min-w-0 truncate text-[10px] font-semibold tabular-nums ${meta.texto}`}>{tempo.replace(/h (\d\d)min$/, "h$1")}</span>
         ) : (
