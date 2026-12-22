@@ -157,6 +157,33 @@ export function validarTextoEvento(acao, texto) {
   return null;
 }
 
+/** Quantas notas a lista lê por vez, e o máximo que o banco devolve em uma chamada. */
+export const NOTAS_POR_LEITURA = 50;
+const MAXIMO_POR_CHAMADA = 200;
+
+/** Lê as `quantas` notas mais recentes, em quantas chamadas forem precisas. `temMais`: pode haver notas mais antigas. */
+export async function lerNotasRecentes(supabase, lojaId, quantas = NOTAS_POR_LEITURA) {
+  const notas = [];
+  let antes = null;
+  let temMais = true;
+  while (temMais && notas.length < quantas) {
+    const limite = Math.min(MAXIMO_POR_CHAMADA, quantas - notas.length);
+    const pagina = await listarDocumentosFiscais(supabase, lojaId, { limite, antes });
+    notas.push(...pagina);
+    temMais = pagina.length === limite;
+    antes = pagina.at(-1)?.criadoEm;
+  }
+  return { notas, temMais };
+}
+
+/** Junta a leitura das mais recentes com as anteriores já carregadas, sem repetir nem perder nenhuma. */
+export function juntarNotas(recentes, carregadas) {
+  if (recentes.length < NOTAS_POR_LEITURA) return recentes; // veio a lista inteira
+  const ids = new Set(recentes.map((n) => n.id));
+  const corte = new Date(recentes.at(-1).criadoEm).getTime();
+  return [...recentes, ...carregadas.filter((n) => !ids.has(n.id) && new Date(n.criadoEm).getTime() <= corte)];
+}
+
 export async function listarDocumentosFiscais(supabase, lojaId, { limite = 50, antes = null } = {}) {
   const { data, error } = await supabase.rpc("app_fiscal_listar_documentos", { p_loja_id: lojaId, p_limite: limite, p_antes: antes });
   if (error) {

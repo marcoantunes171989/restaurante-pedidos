@@ -7,6 +7,7 @@ import {
   SECOES_EM_TABELA,
   tituloDaColuna,
   valorMostrado,
+  valorTravadoLegivel,
 } from "./apoioManutencao";
 
 // Uma célula: campo editável ou, quando travada, só o valor em cinza.
@@ -17,7 +18,7 @@ function CelulaDeCampo({ cel, valor, erro, mudou, onMudar }) {
   if (!cel.editavel) {
     return (
       <div className={`${base} border-transparent bg-[var(--pp-bg)] text-[var(--pp-text-muted)]`} title={DICA_CAMPO_TRAVADO} data-travado="true">
-        {String(cel.valor ?? "") || "—"}
+        {valorTravadoLegivel(cel)}
       </div>
     );
   }

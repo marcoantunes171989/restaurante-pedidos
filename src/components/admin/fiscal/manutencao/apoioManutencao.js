@@ -23,6 +23,21 @@ export function dataHoraBrasil(iso) {
   return iso ? new Date(iso).toLocaleString("pt-BR", OPCOES_DATA_HORA) : "—";
 }
 
+const CAMPO_EM_DINHEIRO = /\.(vUnCom|vProd|vPag)$/;
+const CAMPO_DE_QUANTIDADE = /\.qCom$/;
+
+// Campo travado é só para ler: data e números no formato brasileiro. O valor gravado na nota não muda.
+export function valorTravadoLegivel({ caminho, valor }) {
+  const texto = String(valor ?? "");
+  if (!texto) return "—";
+  if (caminho === "ide.dhEmi") return Number.isNaN(Date.parse(texto)) ? texto : dataHoraBrasil(texto);
+  const dinheiro = CAMPO_EM_DINHEIRO.test(caminho);
+  if ((dinheiro || CAMPO_DE_QUANTIDADE.test(caminho)) && Number.isFinite(Number(texto))) {
+    return Number(texto).toLocaleString("pt-BR", { minimumFractionDigits: dinheiro ? 2 : 0, maximumFractionDigits: 10 });
+  }
+  return texto;
+}
+
 // Na grade de itens o rótulo "CST ICMS" aparece como "CSOSN" (regime Simples Nacional).
 export const tituloDaColuna = (celula) => celula.rotulo.replace(/^CST ICMS$/, "CSOSN");
 

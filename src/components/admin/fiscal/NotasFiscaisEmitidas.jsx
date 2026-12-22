@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History,
 } from "lucide-react";
@@ -16,7 +16,7 @@ import {
 import {
   baixarXml, buscarXmlDaNota, nomeArquivoXml,
 } from "../../../lib/fiscal/xmlNota";
-import { FILTROS_NOTAS, AMBIENTES_NOTAS, POR_PAGINA_NOTAS, filtrarNotas, filtrarPorAmbiente, paginarNotas, situacaoDaNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, pedirEventoFiscal, resumoContingencia, textoPrazo, buscarVendaDaNota, refazerNota, inutilizarNota } from "../../../lib/fiscal/notasFiscais";
+import { FILTROS_NOTAS, AMBIENTES_NOTAS, POR_PAGINA_NOTAS, filtrarNotas, filtrarPorAmbiente, paginarNotas, situacaoDaNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, lerNotasRecentes, juntarNotas, NOTAS_POR_LEITURA, pedirEventoFiscal, resumoContingencia, textoPrazo, buscarVendaDaNota, refazerNota, inutilizarNota } from "../../../lib/fiscal/notasFiscais";
 import { refazerFiscalDaVenda } from "../../../lib/fiscal/vendaFiscal";
 import { emitirReservada } from "../../../lib/fiscal/emissaoPdv";
 import { imprimirNotaFiscal } from "../../../lib/fiscal/imprimirNota";
@@ -232,14 +232,37 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const [tentativas, setTentativas] = useState({}); // id → ações feitas nesta tela (quando, o quê, resultado): o "log" imediato, antes da migration 191
   const anotar = (id, acao, ok, texto) => setTentativas((m) => ({ ...m, [id]: [...(m[id] || []), { quando: new Date().toISOString(), acao, ok, texto }] }));
 
-  const buscar = useCallback(async () => {
-    try { return { notas: await listarDocumentosFiscais(supabase, lojaId) }; } catch (e) { return { erro: e.message }; }
+  // "Carregar notas anteriores": a lista começa pelas mais recentes e cresce a pedido.
+  const [temMais, setTemMais] = useState(false);
+  const [anteriores, setAnteriores] = useState({ carregando: false, erro: "" });
+  const carregadasRef = useRef(0);
+  const lojaRef = useRef(lojaId);
+  useEffect(() => { carregadasRef.current = notas.length; }, [notas]);
+  useEffect(() => { lojaRef.current = lojaId; }, [lojaId]);
+
+  const buscar = useCallback(async (quantas) => {
+    try { return await lerNotasRecentes(supabase, lojaId, quantas); } catch (e) { return { erro: e.message }; }
   }, [supabase, lojaId]);
   const aplicar = useCallback((r) => {
     if (r.erro) setEstado({ carregando: false, erro: r.erro });
-    else { setNotas(r.notas); setEstado({ carregando: false, erro: "" }); }
+    else { setNotas(r.notas); setTemMais(r.temMais); setEstado({ carregando: false, erro: "" }); }
   }, []);
-  const recarregar = useCallback(async () => aplicar(await buscar()), [aplicar, buscar]);
+  // Relê tudo o que está na tela, para uma ação numa nota antiga também aparecer.
+  const recarregar = useCallback(async () => aplicar(await buscar(Math.max(NOTAS_POR_LEITURA, carregadasRef.current))), [aplicar, buscar]);
+
+  async function carregarAnteriores() {
+    setAnteriores({ carregando: true, erro: "" });
+    try {
+      const pagina = await listarDocumentosFiscais(supabase, lojaId, { limite: NOTAS_POR_LEITURA, antes: notas.at(-1)?.criadoEm });
+      if (lojaRef.current === lojaId) {
+        setNotas((atuais) => { const ids = new Set(atuais.map((n) => n.id)); return [...atuais, ...pagina.filter((n) => !ids.has(n.id))]; });
+        setTemMais(pagina.length === NOTAS_POR_LEITURA);
+      }
+      setAnteriores({ carregando: false, erro: "" });
+    } catch (e) {
+      setAnteriores({ carregando: false, erro: e.message });
+    }
+  }
 
   useEffect(() => {
     if (lojaId == null) return undefined;
@@ -256,7 +279,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
     const reler = async () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       const r = await buscar();
-      if (vivo && !r.erro) setNotas(r.notas); // erro passageiro não troca a lista por uma mensagem de erro
+      if (vivo && !r.erro) setNotas((atuais) => juntarNotas(r.notas, atuais)); // erro passageiro não troca a lista por uma mensagem de erro
     };
     const t = setInterval(reler, AUTO_ATUALIZAR_MS);
     document.addEventListener("visibilitychange", reler);
@@ -488,6 +511,15 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
           </ul>
           <Paginacao pag={pag} onPagina={setPagina} onPorPagina={trocarPorPagina} />
         </>
+      )}
+      {temMais && notas.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pp-border)] pt-3" data-testid="notas-anteriores">
+          <p className="text-[12px] text-[var(--pp-text-muted)]">Carregadas as {notas.length} notas mais recentes. Os totais dos filtros contam só essas.</p>
+          <button type="button" className={botaoLeve} disabled={anteriores.carregando} onClick={carregarAnteriores} data-testid="notas-carregar-anteriores">
+            {anteriores.carregando ? "Carregando…" : "Carregar notas anteriores"}
+          </button>
+          {anteriores.erro && <p className="w-full text-[12px] font-semibold text-[#C81E4A]">{anteriores.erro}</p>}
+        </div>
       )}
       {pergunta && <PerguntaEstornoDaNota supabase={supabase} documentoId={pergunta.documentoId} motivo={pergunta.motivo} onFechar={() => setPergunta(null)} />}
     </section>

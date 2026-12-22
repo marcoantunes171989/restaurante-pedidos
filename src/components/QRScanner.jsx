@@ -241,10 +241,13 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
           )}
         </div>
 
-        <div className={`px-5 py-3 text-center text-sm font-semibold transition-all
-          ${barraDeMensagem(status)}`}>
-          {lendo ? "🔍 " + mensagem : mensagem.split("\n")[0]}
-        </div>
+        {/* No erro, o painel acima já mostra a mensagem inteira. */}
+        {status !== "erro" && (
+          <div className={`px-5 py-3 text-center text-sm font-semibold transition-all
+            ${barraDeMensagem(status)}`}>
+            {lendo ? "🔍 " + mensagem : mensagem.split("\n")[0]}
+          </div>
+        )}
 
         {/* Digitação manual só no modo comanda: o login usa um payload codificado. */}
         {!ehLogin && (
