@@ -4470,12 +4470,12 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {KPIS.map((k) => (
           <div key={k.rot} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
+              <p className="text-xs leading-tight font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
               <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
             </div>
           </div>
