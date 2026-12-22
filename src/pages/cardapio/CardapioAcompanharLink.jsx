@@ -48,7 +48,7 @@ export default function CardapioAcompanharLink({ consultar = acompanharPorLink, 
       <div className="cx-corpo" style={{ maxWidth: 520, margin: "0 auto", padding: 16, display: "grid", gap: 12 }}>
         <header style={{ textAlign: "center", paddingTop: 8 }}>
           <p className="cx-cap">{d?.loja?.nome || "Acompanhar pedido"}</p>
-          {d && <h1 className="cx-display" style={{ fontSize: 22, margin: "4px 0 0" }}>{rotuloNumeroPedido({ numero: d.numero, id: d.pedidoId })}</h1>}
+          {d && <h1 className="cx-display" style={{ fontSize: 24, fontWeight: 700, margin: "4px 0 0" }}>{rotuloNumeroPedido({ numero: d.numero, id: d.pedidoId })}</h1>}
         </header>
 
         {erro && <section className="cx-card" role="alert"><p style={{ margin: 0, fontWeight: 600 }}>{erro}</p></section>}
@@ -57,12 +57,12 @@ export default function CardapioAcompanharLink({ consultar = acompanharPorLink, 
         {d && (
           <>
             <section className="cx-card" aria-live="polite" style={{ display: "grid", gap: 10 }}>
-              <p className="cx-display" style={{ fontSize: 20, margin: 0 }} data-testid="titulo-acompanhar">{titulo}</p>
+              <p className="cx-display" style={{ fontSize: 24, fontWeight: 700, margin: 0 }} data-testid="titulo-acompanhar">{titulo}</p>
               {d.entregadorNome && etapa >= 3 && <p className="cx-ck-ajuda" style={{ margin: 0 }}>Entregador: <b>{d.entregadorNome}</b>{d.saiuEm ? ` · saiu às ${hora(d.saiuEm)}` : ""}</p>}
               {etapa >= 0 && (
                 <ol style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 4, listStyle: "none", padding: 0, margin: 0 }} aria-label="Etapas do pedido">
                   {ETAPAS.map(([k, rotulo], i) => (
-                    <li key={k} style={{ textAlign: "center", fontSize: 11, fontWeight: i === etapa ? 700 : 500, color: i <= etapa ? "#012E46" : "#98A2B3" }}>
+                    <li key={k} style={{ textAlign: "center", fontSize: 12, fontWeight: i === etapa ? 700 : 500, color: i <= etapa ? "#012E46" : "#98A2B3" }}>
                       <span style={{ display: "block", height: 6, borderRadius: 6, marginBottom: 4, background: i <= etapa ? "#F38525" : "#E5E7EB" }} />
                       {rotulo}
                     </li>

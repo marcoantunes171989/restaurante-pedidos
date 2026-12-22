@@ -30,7 +30,7 @@ tablet e cardápio.
 - Impressão: as regras são só de tela.
 - Prévia de cupom: classe `pp-cupom` no contêiner.
 - Site de divulgação (`.pp-landing`).
-- Tamanhos próprios de `src/styles/cardapio-premium.css` (classes `cx-*`).
+- (Antes o cardápio do cliente ficava de fora; desde 22/12 `src/styles/cardapio-premium.css` também usa a escala: 12, 14, 16, 18 e 24 px, sem fonte monoespaçada.)
 
 A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 
@@ -46,5 +46,5 @@ A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 | `h2`/`h3` com `text-2xl` ou `text-3xl` | 24 px (título) | 700 |
 
 Ficam de fora: `h2`/`h3` em maiúsculas, teclas (`button`), o número da mesa do PDV
-(classe `pp-mesa-numero`, 20 px), cupom, site de divulgação e cardápio do cliente (`.cx`).
+(classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.
 Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).
