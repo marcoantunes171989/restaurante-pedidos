@@ -94,9 +94,14 @@ describe("PdvListaUnica — busca filtra a lista (seção 5 da V3)", () => {
     it("em Todos, mostra as contas abertas e as mesas disponíveis; abrir uma livre chama onSelecionarMesaLivre", async () => {
       const onSelecionarMesaLivre = vi.fn();
       await montar({ busca: "", mesas: MESAS, onSelecionarMesaLivre });
-      expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("2 disponíveis");
-      expect(el.querySelector("[data-testid=lista-resumo-salao]").textContent).toContain("1 ocupadas");
+      // Sem linha de resumo repetida: o título das livres e o filtro Mesas já trazem os números.
+      expect(el.querySelector("[data-testid=lista-resumo-salao]")).toBeNull();
+      expect(el.querySelector("[data-testid=lista-mesas-livres] h3").textContent).toContain("Mesas disponíveis · 2");
       expect(el.querySelector("[data-testid=lista-filtro-mesa]").textContent).toBe("Mesas 1/3"); // ocupadas/total
+      // Mesa livre: só número e lugares; a situação e a área ficam no título e no rótulo.
+      const livre = el.querySelector("[data-testid=lista-mesas-livres] [data-testid=lista-unica-mesa]");
+      expect(livre.textContent).toBe("024 lugares");
+      expect(livre.title).toBe("Mesa 02 · Disponível · Varanda");
       const livres = el.querySelectorAll("[data-testid=lista-mesas-livres] [data-testid=lista-unica-mesa]");
       expect(livres).toHaveLength(2);
       await clicar(livres[0]);

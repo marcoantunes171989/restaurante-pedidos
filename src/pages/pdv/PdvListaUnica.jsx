@@ -7,14 +7,9 @@ import {
   useState,
 } from "react";
 import {
-  Armchair,
-  Bike,
-  LayoutGrid,
   Plus,
   Printer,
-  ReceiptText,
   Search,
-  Store,
   X,
   Scale,
 } from "lucide-react";
@@ -56,11 +51,11 @@ import {
  * registrado como simplificação consciente (não um dado inventado).
  */
 const FILTROS = [
-  { id: "todos", label: "Todos", icone: LayoutGrid, vazio: "Nenhum pedido em aberto." },
-  { id: "mesa", label: "Mesas", icone: Armchair, vazio: "Nenhuma mesa com conta aberta." },
-  { id: "comanda", label: "Comandas", icone: ReceiptText, vazio: "Nenhuma comanda aberta." },
-  { id: "balcao", label: "Balcão", icone: Store, vazio: "Nenhuma venda de balcão aberta." },
-  { id: "delivery", label: "Delivery", icone: Bike, vazio: "Nenhum delivery em aberto." },
+  { id: "todos", label: "Todos", vazio: "Nenhum pedido em aberto." },
+  { id: "mesa", label: "Mesas", vazio: "Nenhuma mesa com conta aberta." },
+  { id: "comanda", label: "Comandas", vazio: "Nenhuma comanda aberta." },
+  { id: "balcao", label: "Balcão", vazio: "Nenhuma venda de balcão aberta." },
+  { id: "delivery", label: "Delivery", vazio: "Nenhum delivery em aberto." },
 ];
 
 /** Recorte da grade de mesas: todas, só as disponíveis ou só as que têm conta. */
@@ -73,8 +68,9 @@ const SITUACOES_MESA = [
 const mesaEstaLivre = (mesa) => mesa.status === "livre";
 
 /**
- * Ficha de uma mesa na grade: número grande, situação por cor + texto (nunca só cor) e, na
- * ocupada, o total e o tempo aberto. Toque abre a conta (ocupada) ou a ficha da mesa (disponível).
+ * Ficha de uma mesa na grade. Livre: quadro baixo, só número e lugares (cor verde; a situação e a
+ * área seguem no título e no rótulo de acessibilidade), para caber mais mesas. Ocupada: situação
+ * escrita, total e tempo aberto. Toque abre a conta (ocupada) ou a ficha da mesa (disponível).
  */
 function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
   const meta = MESA_STATUS_META[mesa.status] || MESA_STATUS_META.ocupada;
@@ -93,16 +89,16 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       data-status={mesa.status}
       aria-pressed={selecionada}
       aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
-      title={`${mesa.label} · ${meta.label}`}
-      className={`flex h-full min-h-[76px] w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
+      title={`${mesa.label} · ${meta.label}${livre && mesa.localizacao ? ` · ${mesa.localizacao}` : ""}`}
+      className={`flex h-full ${livre ? "min-h-[52px] py-1.5" : "min-h-[76px] py-2"} w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
         <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className={`block truncate rounded px-1 text-[10px] font-semibold ${meta.chip}`}>{meta.curto}</span>
-        {apoioLinhas.map((linha, i) => (
+        {!livre && <span className={`block truncate rounded px-1 text-[10px] font-semibold ${meta.chip}`}>{meta.curto}</span>}
+        {(livre ? apoioLinhas.filter((linha) => linha !== mesa.localizacao) : apoioLinhas).map((linha, i) => (
           <span key={i} className="mt-0.5 block truncate text-[10px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{linha}</span>
         ))}
       </span>
@@ -239,11 +235,10 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </div>
       </form>
 
-      {/* Grade fixa: cada tipo no mesmo lugar, com ícone e quantidade alinhada à direita. */}
-      <div className="grid shrink-0 grid-cols-2 gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
+      {/* Grade fixa (3 colunas; 2 na coluna estreita de 768 a 1023 px): cada tipo no mesmo lugar, com a quantidade alinhada à direita. */}
+      <div className="grid shrink-0 grid-cols-3 gap-1 md:grid-cols-2 lg:grid-cols-3" role="tablist" aria-label="Filtrar pedidos por origem">
         {FILTROS.map((f) => {
           const ativo = filtro === f.id;
-          const Icone = f.icone;
           const mesasComTotal = f.id === "mesa" && temSalao;
           const quantidade = mesasComTotal ? `${mesasOcupadas}/${mesas.length}` : contagens[f.id];
           const temItens = mesasComTotal ? mesasOcupadas > 0 : contagens[f.id] > 0;
@@ -258,13 +253,12 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               data-testid={`lista-filtro-${f.id}`}
               onClick={() => setFiltro(f.id)}
               title={avisos > 0 ? `${descricao} · ${avisos} ${avisos === 1 ? "pediu" : "pediram"} a conta` : descricao}
-              className={`relative flex min-h-10 min-w-0 items-center gap-1 rounded-lg border px-1.5 text-[11px] lg:gap-1.5 lg:px-2.5 lg:text-[12px] font-semibold transition ${f.id === "todos" ? "col-span-2" : ""} ${
+              className={`relative flex min-h-10 min-w-0 items-center gap-1 rounded-lg border px-1.5 text-[11px] lg:text-[12px] font-semibold transition ${f.id === "todos" ? "md:col-span-2 lg:col-span-1" : ""} ${
                 ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] hover:border-[#012E46]"
               }`}
             >
-              <Icone size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{f.label}</span>{" "}
-              <span className={`ml-auto shrink-0 rounded-full px-1 text-[11px] lg:px-1.5 leading-5 tabular-nums ${ativo ? "bg-white/20 text-white" : temItens ? "bg-[var(--pp-bg)] text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{quantidade}</span>
+              <span className={`ml-auto shrink-0 rounded-full px-0.5 text-[11px] leading-5 tabular-nums ${ativo ? "bg-white/20 text-white" : temItens ? "bg-[var(--pp-bg)] text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{quantidade}</span>
               {avisos > 0 && (
                 <span data-testid={`lista-filtro-aviso-${f.id}`} className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-[#E0A100]">
                   <span className="sr-only">, {avisos} {avisos === 1 ? "pediu" : "pediram"} a conta</span>
@@ -294,9 +288,8 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </p>
       )}
 
-      {temSalao && (filtro === "todos" || filtro === "mesa") && (
+      {visaoMesas && (
         <div className="flex shrink-0 items-center gap-1.5" data-testid="lista-resumo-salao">
-          {visaoMesas ? (
             <div className="flex w-full gap-1 rounded-lg bg-[var(--pp-bg)] p-0.5" role="group" aria-label="Situação das mesas">
               {SITUACOES_MESA.map((s) => {
                 const n = s.id === "livres" ? mesasLivres.length : s.id === "ocupadas" ? mesasOcupadas : mesas.length;
@@ -315,12 +308,6 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                 );
               })}
             </div>
-          ) : (
-            <p className="flex items-center gap-3 px-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#2F9E52]" aria-hidden="true" />{mesasLivres.length} disponíveis</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#F38525]" aria-hidden="true" />{mesasOcupadas} ocupadas</span>
-            </p>
-          )}
         </div>
       )}
 
@@ -422,29 +409,32 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
       {/* "Nova comanda" (mockup, 04/12/2026): o mockup só tem este botão de venda
           avulsa no rodapé — "Nova comanda" continua disponível pela paleta de
           funções (Ctrl+K → código 07), sem duplicar espaço com dois botões aqui. */}
-      {typeof onNovaVendaBalcao === "function" && (
-        <button
-          type="button"
-          onClick={onNovaVendaBalcao}
-          title="Nova venda balcão (F4)"
-          data-testid="btn-nova-venda-balcao"
-          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
-        >
-          <Plus size={14} aria-hidden="true" /> Nova venda balcão
-        </button>
-      )}
-      {/* Loja com comida por quilo: atalho para a tela própria de pesagem por comanda. */}
-      {typeof onPesagemComanda === "function" && (
-        <button
-          type="button"
-          onClick={onPesagemComanda}
-          title="Pesagem por comanda (Ctrl+K → 09)"
-          data-testid="btn-pesagem-comanda"
-          className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#012E46] text-[12px] font-semibold text-white transition hover:opacity-95"
-        >
-          <Scale size={14} aria-hidden="true" /> Pesagem por comanda
-        </button>
-      )}
+      {/* Lado a lado para sobrar altura para as mesas; empilhados na coluna estreita. */}
+      <div className="flex shrink-0 gap-1.5 empty:hidden md:flex-col lg:flex-row">
+        {typeof onNovaVendaBalcao === "function" && (
+          <button
+            type="button"
+            onClick={onNovaVendaBalcao}
+            title="Nova venda balcão (F4)"
+            data-testid="btn-nova-venda-balcao"
+            className="flex h-11 min-w-0 flex-1 items-center md:flex-none lg:flex-1 justify-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] text-[12px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+          >
+            <Plus size={14} aria-hidden="true" /> Nova venda balcão
+          </button>
+        )}
+        {/* Loja com comida por quilo: atalho para a tela própria de pesagem por comanda. */}
+        {typeof onPesagemComanda === "function" && (
+          <button
+            type="button"
+            onClick={onPesagemComanda}
+            title="Pesagem por comanda (Ctrl+K → 09)"
+            data-testid="btn-pesagem-comanda"
+            className="flex h-11 min-w-0 flex-1 items-center md:flex-none lg:flex-1 justify-center gap-1.5 rounded-xl bg-[#012E46] text-[12px] font-semibold text-white transition hover:opacity-95"
+          >
+            <Scale size={14} aria-hidden="true" /> Pesagem por comanda
+          </button>
+        )}
+      </div>
     </section>
   );
 });
