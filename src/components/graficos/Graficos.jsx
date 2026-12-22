@@ -214,7 +214,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
   if (!pontos.length) return <Vazio titulo="Nenhuma venda no período." />;
 
   const altura = largura && largura < 480 ? 200 : 260;
-  const margem = { e: 46, d: 10, t: 10, b: 24 };
+  const margem = { e: 56, d: 10, t: 10, b: 24 };
   const w = Math.max(0, largura - margem.e - margem.d);
   const h = altura - margem.t - margem.b;
   const marcas = ticks(Math.max(...pontos.map((p) => Math.max(p.valor, p.anterior || 0))));
@@ -295,11 +295,11 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
               {marcas.map((m) => (
                 <g key={m}>
                   <line x1={margem.e} x2={margem.e + w} y1={y(m)} y2={y(m)} stroke={CORES.grade} />
-                  <text x={margem.e - 6} y={y(m) + 3} textAnchor="end" fontSize="10" fill={CORES.eixo}>{compacto(m)}</text>
+                  <text x={margem.e - 6} y={y(m) + 3} textAnchor="end" fontSize="12" fill={CORES.eixo}>{compacto(m)}</text>
                 </g>
               ))}
               {indicesDeRotulo(n, w).map((i) => (
-                <text key={i} x={x(i)} y={altura - 7} textAnchor={n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="10" fill={CORES.eixo}>{pontos[i].rotulo}</text>
+                <text key={i} x={x(i)} y={altura - 7} textAnchor={n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="12" fill={CORES.eixo}>{pontos[i].rotulo}</text>
               ))}
               {n > 1 && <path d={`${linha} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gid})`} />}
               {linhaAnt && <path d={linhaAnt} fill="none" stroke={CORES.neutro} strokeWidth="2" strokeDasharray="5 4" />}
@@ -337,7 +337,7 @@ export function GraficoColunas({ dados = [], formatar = moeda, formatarEixo = co
 
   if (!dados.length || !dados.some((d) => d.valor > 0)) return <Vazio />;
 
-  const margem = { e: 40, d: 4, t: 10, b: 22 };
+  const margem = { e: 54, d: 4, t: 10, b: 22 };
   const w = Math.max(0, largura - margem.e - margem.d);
   const h = altura - margem.t - margem.b;
   const maior = Math.max(...dados.map((d) => d.valor));
@@ -348,7 +348,7 @@ export function GraficoColunas({ dados = [], formatar = moeda, formatarEixo = co
   const iMaior = dados.findIndex((d) => d.valor === maior);
   const iSel = ativo != null && ativo < dados.length ? ativo : iMaior;
   const sel = dados[iSel];
-  const rotulos = new Set(indicesDeRotulo(dados.length, w, Math.max(30, ...dados.map((d) => d.rotulo.length * 6.5))));
+  const rotulos = new Set(indicesDeRotulo(dados.length, w, Math.max(36, ...dados.map((d) => d.rotulo.length * 7.5))));
 
   return (
     <div>
@@ -358,7 +358,7 @@ export function GraficoColunas({ dados = [], formatar = moeda, formatarEixo = co
             {marcas.map((m) => (
               <g key={m}>
                 <line x1={margem.e} x2={margem.e + w} y1={margem.t + h - (m / topo) * h} y2={margem.t + h - (m / topo) * h} stroke={CORES.grade} />
-                <text x={margem.e - 6} y={margem.t + h - (m / topo) * h + 3} textAnchor="end" fontSize="10" fill={CORES.eixo}>{formatarEixo(m)}</text>
+                <text x={margem.e - 6} y={margem.t + h - (m / topo) * h + 3} textAnchor="end" fontSize="12" fill={CORES.eixo}>{formatarEixo(m)}</text>
               </g>
             ))}
             {dados.map((d, i) => {
@@ -379,7 +379,7 @@ export function GraficoColunas({ dados = [], formatar = moeda, formatarEixo = co
                       initial={semMovimento ? false : { scaleY: 0 }} animate={{ scaleY: 1 }}
                       style={{ transformBox: "fill-box", originY: 1 }} transition={{ duration: 0.45, delay: Math.min(i * 0.015, 0.3) }} />
                   )}
-                  {rotulos.has(i) && <text x={bx + barra / 2} y={altura - 6} textAnchor="middle" fontSize="10" fill={CORES.eixo}>{d.rotulo}</text>}
+                  {rotulos.has(i) && <text x={bx + barra / 2} y={altura - 6} textAnchor="middle" fontSize="12" fill={CORES.eixo}>{d.rotulo}</text>}
                 </g>
               );
             })}

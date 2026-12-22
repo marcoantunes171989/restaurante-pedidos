@@ -143,7 +143,7 @@
 .cx .cx-conds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); text-align: center; }
 .cx .cx-conds > div + div { border-left: 1px solid var(--client-border); }
 .cx .cx-conds { padding: 2px 0; }
-.cx .cx-cond-rot { margin: 0; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--client-text-secondary); }
+.cx .cx-cond-rot { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--client-text-secondary); }
 .cx .cx-cond-val { margin: 2px 0 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--client-navy); }
 .cx .cx-busca {
   display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px;
@@ -321,7 +321,7 @@
   }
   .cx .cx-pedido > .cx-busca, .cx .cx-pedido > :only-child, .cx .cx-pedido--simples > * { grid-column: 1 / -1; }
   .cx .cx-tab { height: 44px; font-size: 14px; }
-  .cx .cx-cond-rot { font-size: 11px; }
+  .cx .cx-cond-rot { font-size: 12px; }
   .cx .cx-cond-val { font-size: 15px; }
   .cx .cx-busca { gap: 10px; height: 46px; padding: 0 16px; border-radius: 12px; }
   .cx .cx-busca input { font-size: 15px; }
