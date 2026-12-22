@@ -843,6 +843,28 @@ export async function imprimirComprovanteConvenio(ctx = {}) {
   return ok1;
 }
 
+// ─── Comprovante de abertura de caixa (documento interno, não fiscal) ──
+export function htmlComprovanteAberturaCaixa(ctx = {}) {
+  const { lojaInfo, caixaNumero, pdvNome, operadorNome, operadorCodigo, usuarioNome, valor, dataHora } = comPadroes(ctx, {
+    lojaInfo: undefined, caixaNumero: "", pdvNome: "", operadorNome: "", operadorCodigo: "", usuarioNome: "", valor: 0, dataHora: new Date(),
+  });
+  const quando = new Date(dataHora);
+  return documento(
+    cabecalhoCupom(lojaInfo, "ABERTURA DE CAIXA", "Documento não fiscal"),
+    linhaValor("Data", esc(quando.toLocaleDateString("pt-BR"))),
+    linhaValor("Hora", esc(quando.toLocaleTimeString("pt-BR"))),
+    caixaNumero ? linhaForte("Caixa", caixaNumero) : "",
+    pdvNome ? linhaValor("PDV", esc(pdvNome)) : "",
+    linhaValor("Operador", esc([operadorCodigo, operadorNome].filter(Boolean).join(" - ") || "—")),
+    usuarioNome ? linhaValor("Usuário", esc(usuarioNome)) : "",
+    sep(),
+    destaqueValor("FUNDO DE TROCO", valor),
+    linhaAssinatura("Assinatura (operador)"),
+    linhaAssinatura("Assinatura (supervisor)"),
+    rodapeCupom({ agradece: false }),
+  );
+}
+
 // ─── 8. Comprovante de sangria de caixa (mockup do usuário, 05/12/2026) ──
 // 2 vias com assinatura: 1ª fica com quem retirou o dinheiro, 2ª fica no
 // caixa (assinada pelo operador e pelo supervisor que autorizou).

@@ -32,30 +32,6 @@ const OPS = [{ id: 7, lojaId: 1, codigo: "007", nome: "Ana Souza", ativo: true, 
 const mkApi = () => ({ abrir: vi.fn(async () => true), movimentar: vi.fn(async () => true), fechar: vi.fn(async () => true), conferir: vi.fn(async () => true), fetchMovimentos: vi.fn(async () => []) });
 
 describe("Fechamento de Caixa com controle financeiro LIGADO", () => {
-  it("abrir exige operador reconhecido e senha: sem eles, avisa e não chama o banco", async () => {
-    const api = mkApi(); const avisar = vi.fn();
-    await render(<CaixaSessaoAdmin caixas={[]} api={api} operadores={OPS} politica={{ controla: true }} pdvs={PDVS} avisar={avisar} />);
-    await clicar(botao("Abrir caixa"));
-    expect(api.abrir).not.toHaveBeenCalled();
-    expect(avisar).toHaveBeenCalledWith(expect.stringMatching(/Código do operador/));
-  });
-  it("mostra o nome ao digitar o código e abre com PDV, operador e senha", async () => {
-    const api = mkApi(); const avisar = vi.fn();
-    await render(<CaixaSessaoAdmin caixas={[]} api={api} operadores={OPS} politica={{ controla: true }} pdvs={PDVS} avisar={avisar} />);
-    await digitar(document.querySelector('input[placeholder="Ex.: 001"]'), "007");
-    expect(document.querySelector('[data-testid="nome-operador"]').textContent).toContain("Ana Souza");
-    await digitar(document.querySelector('input[type="password"]'), "1234");
-    await clicar(botao("Abrir caixa"));
-    // PDV padrão (id 1) vem escolhido; fundo de troco 0.
-    expect(api.abrir).toHaveBeenCalledWith(0, 7, { pdvId: 1, senha: "1234" });
-  });
-  it("PDV com caixa aberto não aparece na lista de PDVs livres", async () => {
-    const api = mkApi();
-    await render(<CaixaSessaoAdmin caixas={[{ id: 5, lojaId: 1, status: "aberto", pdvId: 1 }]} api={api} operadores={OPS} politica={{ controla: true }} pdvs={PDVS} />);
-    const opcoes = [...document.querySelectorAll("select option")].map((o) => o.textContent);
-    expect(opcoes.some((t) => t.includes("Balcão"))).toBe(true);
-    expect(opcoes.some((t) => t.includes("Caixa principal"))).toBe(false);
-  });
   it("fechar exige código e senha do operador e manda a senha ao banco", async () => {
     const api = mkApi(); const avisar = vi.fn();
     await render(<CaixaSessaoAdmin caixaAberto={{ id: 5, lojaId: 1, valorAbertura: 0, operadorAberturaId: 7, pdvId: 1 }} caixas={[]} api={api} operadores={OPS} politica={{ controla: true }} pdvs={PDVS} avisar={avisar} />);

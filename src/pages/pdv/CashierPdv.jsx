@@ -315,6 +315,8 @@ function CashierPdv({
   // e também passa a ser o destino do "F12" do rodapé quando `fecharCaixa` não vem.
   fecharCaixa = null,
   onAbrirFecharCaixa = null,
+  // Janela do App por cima do PDV (abertura do caixa): os atalhos da venda ficam parados.
+  janelaExternaAberta = false,
   // ── Usuário e caixa ──
   registrarMovimentoCaixa = null,
   fetchMovimentosCaixa = null,
@@ -1849,7 +1851,7 @@ function CashierPdv({
     definirItemParaExcluir, definirJanela, definirPainelCelular, definirPaletaVisivel, definirTurnoVisivel, edicaoBloqueada,
     emitirComprovanteMesa, fecharCaixa, fechamentoModal, fitaFechamentoModal, formasComPontos, imprimirComprovanteAuto,
     imprimirCuponsCozinha, imprimirNotaFiscal, imprimirPreConta, irParaFecharSePago, itemFocoKey, itemParaExcluir,
-    itensDaConta, janelaAtual, mesasParaJuntar, notify, onAbrirFecharCaixa, paletaVisivel, passo, patchAjuste,
+    itensDaConta, janelaAtual, janelaExternaAberta, mesasParaJuntar, notify, onAbrirFecharCaixa, paletaVisivel, passo, patchAjuste,
     pagamentosDaConta, pagamentosPorConta, pedidosDaConta, pedirEstornoPagamento, pedirExclusaoItem, preContaPreview,
     prevalidarCupomDigitado, recarregarMovimentosCaixa, registrarPagamentoParcial, sangriaModal,
     selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct, taxaRemovida,

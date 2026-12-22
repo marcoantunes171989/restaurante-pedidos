@@ -62,6 +62,7 @@ const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno come�
   p("Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda."),
   listaSemTitulo([
     "F12: abrir ou fechar o caixa.",
+    "Abertura em 3 passos: Operador, PDV e Valor de abertura. Ao confirmar, sai o comprovante de abertura na impressora de cupom e o PDV mostra “Caixa aberto”.",
     "F11: sangria / suprimento. Só funciona com o caixa aberto.",
     "O fechamento do caixa usa a mesma tela do administrativo (sessão do caixa).",
   ]),

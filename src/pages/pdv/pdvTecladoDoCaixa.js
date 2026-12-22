@@ -16,7 +16,7 @@ const FILTRO_POR_ALT = { "alt+m": "mesa", "alt+d": "delivery", "alt+c": "comanda
 
 /** Há alguma janela por cima da tela que deve "engolir" os atalhos da venda? */
 function haJanelaSobreATela(c) {
-  return !!(c.paletaVisivel || c.ajusteAberto || c.ajudaVisivel || c.itemParaExcluir || c.janelaAtual
+  return !!(c.janelaExternaAberta || c.paletaVisivel || c.ajusteAberto || c.ajudaVisivel || c.itemParaExcluir || c.janelaAtual
     || c.vendaConcluida || c.autorizacaoPendente || c.configPdvAberta
     || c.sangriaModal || c.fechamentoModal || c.fitaFechamentoModal || c.preContaPreview);
 }
@@ -95,6 +95,11 @@ function tratarComJanelaAberta(e, combinacao, c) {
 
 /** Ouvinte único de keydown do caixa. */
 export function tratarTeclaDoCaixa(e, c) {
+  // Assistente de abertura / aviso "Caixa aberto" (App) por cima: o PDV não reage a tecla nenhuma.
+  if (c.janelaExternaAberta) {
+    if (atalhoBloqueiaPadraoDoNavegador(e.key)) e.preventDefault();
+    return;
+  }
   // Paleta de funções: *, Ctrl+K ou a tecla configurada. O F12 é fixo (fechar caixa) e não abre a paleta.
   if (teclaAbrePaleta(e, c.teclaDaPaleta)) {
     e.preventDefault();
