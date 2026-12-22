@@ -58,6 +58,11 @@ describe("Abertura do caixa em 3 passos", () => {
     expect(abrirCaixa).toHaveBeenCalledWith(150, 7, { pdvId: 1, senha: "1234" });
     expect(onCaixaAberto).toHaveBeenCalled();
     expect(document.querySelector('[data-testid="aviso-caixa-aberto"]').textContent).toContain("Caixa aberto");
+    // Sem impressora marcada: prévia na tela e nada vai para a impressora até o clique.
+    expect(enviarCupom).not.toHaveBeenCalled();
+    const previa = document.querySelector('[data-testid="comprovante-abertura"]').getAttribute("srcdoc");
+    expect(previa.toUpperCase()).toContain("FUNDO DE TROCO");
+    await clicar(botao("Imprimir"));
     const cupom = enviarCupom.mock.calls[0][0];
     ["ABERTURA DE CAIXA", "Loja Teste", "Documento não fiscal", "007 - Ana Souza", "01 — Caixa principal", "FUNDO DE TROCO", "150,00", "Assinatura (operador)"]
       .forEach((x) => expect(cupom.html.toUpperCase()).toContain(x.toUpperCase()));

@@ -93,7 +93,7 @@ export default function AssistenteAberturaCaixa({ operadores = [], pdvs = [], ca
               <div className="flex justify-between gap-3"><dt className="text-[#667085]">PDV</dt><dd className="text-right font-semibold text-[#012E46]">{pdv ? `${pdv.codigo} — ${pdv.nome}` : "—"}</dd></div>
             </dl>
             <CampoMoeda modo="reais" rotulo="Valor de abertura (fundo de troco)" value={valor} onChange={setValor} autoFocus />
-            <p className="text-[12px] text-[#667085]">O caixa abre com {formatCurrency(valor || 0)} e o comprovante de abertura é impresso em seguida.</p>
+            <p className="text-[12px] text-[#667085]">O caixa abre com {formatCurrency(valor || 0)} e o comprovante de abertura aparece em seguida para imprimir.</p>
           </div>
         )}
 
