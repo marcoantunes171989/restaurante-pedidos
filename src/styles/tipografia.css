@@ -1,0 +1,125 @@
+/* =====================================================================
+   FONTE GLOBAL DO PEDIDO PRIME (docs/dev/tipografia.md)
+   Único lugar para mudar tamanho e peso: altere as variáveis do :root.
+   Vale em todas as telas do sistema, só na tela (a impressão não muda).
+   De fora: prévia de cupom (.pp-cupom) e site de divulgação (.pp-landing).
+   ===================================================================== */
+
+:root {
+  --pp-fonte: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --pp-fs-titulo: 24px;      --pp-fw-titulo: 700;     /* título principal da página */
+  --pp-fs-subtitulo: 18px;   --pp-fw-subtitulo: 600;
+  --pp-fs-secao: 16px;       --pp-fw-secao: 600;
+  --pp-fs-texto: 14px;       --pp-fw-texto: 400;
+  --pp-fs-campo: 14px;       --pp-fw-campo: 400;      /* formulários */
+  --pp-fs-label: 13px;       --pp-fw-label: 500;
+  --pp-fs-botao: 14px;       --pp-fw-botao: 600;
+  --pp-fs-menu: 14px;        --pp-fw-menu: 500;
+  --pp-fs-tabela: 14px;      --pp-fw-tabela: 400;
+  --pp-fs-secundario: 12px;  --pp-fw-secundario: 400; /* também é o mínimo */
+  --pp-fs-metrica: 24px;     --pp-fw-metrica: 700;    /* indicadores (24 a 30px) */
+}
+
+@media screen {
+  body {
+    font-family: var(--pp-fonte);
+    font-size: var(--pp-fs-texto);
+    font-weight: var(--pp-fw-texto);
+  }
+
+  /* Tamanhos soltos das telas levados para a escala. */
+  body :is(.text-\[8px\], .text-\[8\.5px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]):not(table, th, td, .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-secundario);
+  }
+
+  body :is(.text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14\.5px\], .text-\[15px\], .text-\[15\.5px\]):not(input, select, textarea, label, table, h1, h2, h3, .pp-cupom, .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-texto);
+  }
+
+  /* Negrito pesado fica em 600; 700 é só de título e indicador. */
+  body :is(b, strong, .font-bold, .font-extrabold, .font-black):not(.pp-cupom *, .pp-landing *) {
+    font-weight: 600;
+  }
+
+  body h1:not([class*="text-4xl"], [class*="text-5xl"], .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-titulo);
+    font-weight: var(--pp-fw-titulo);
+    line-height: 1.25;
+  }
+
+  body h2:not(.uppercase, .text-xl, .text-2xl, .text-3xl, .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-subtitulo);
+    font-weight: var(--pp-fw-subtitulo);
+    line-height: 1.3;
+  }
+
+  body h3:not(.uppercase, .text-xl, .text-2xl, .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-secao);
+    font-weight: var(--pp-fw-secao);
+    line-height: 1.35;
+  }
+
+  /* Sem !important: a regra de 16px no celular (evita zoom no iPhone) vence. */
+  input,
+  select,
+  textarea {
+    font-size: var(--pp-fs-campo);
+    font-weight: var(--pp-fw-campo);
+  }
+
+  body label:not(.pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-label);
+    font-weight: var(--pp-fw-label);
+  }
+
+  /* Só botão com cara de botão; cartões e linhas clicáveis mantêm o texto. */
+  body button[class*="px-"]:where([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"]):not(.filter-chip, .pp-controle-livre, [role="option"], [role="switch"], .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-botao);
+    font-weight: var(--pp-fw-botao);
+  }
+
+  body button[class*="px-"]:where([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"]):where([class~="py-0.5"], [class~="py-1"], [class~="py-1.5"]):not(.filter-chip, .pp-controle-livre, [role="option"], [role="switch"], .pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-secundario);
+  }
+
+  body :is(aside, nav) :is(nav, ul) :is(button, a):not(.pp-landing *) {
+    font-size: var(--pp-fs-menu);
+    font-weight: var(--pp-fw-menu);
+  }
+
+  body :is(table, td):not(.pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-tabela);
+  }
+
+  body th:not(.pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-secundario);
+    font-weight: 600;
+  }
+
+  body th :is(button, span, div):not(.pp-cupom *) {
+    font-size: inherit;
+    text-transform: inherit;
+  }
+
+  .pp-admin-module .pp-admin-content th:not(.pp-cupom *) {
+    text-transform: uppercase;
+  }
+
+  /* Indicadores e métricas. */
+  :root body :is(.text-2xl, .text-3xl, .pp-valor-cartao):not(h2, h3, .pp-cupom *, .pp-landing *) {
+    font-weight: var(--pp-fw-metrica);
+  }
+
+  /* No admin todo número grande tem o mesmo tamanho (skill numeros-admin). */
+  .pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl) {
+    font-size: var(--pp-fs-metrica) !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Cartão estreito: o número encolhe até 18px sem encostar na borda. */
+  .pp-admin-module .tema-claro-area .pp-valor-cartao {
+    font-size: clamp(18px, 14cqi, var(--pp-fs-metrica)) !important;
+    line-height: 1.2 !important;
+  }
+}

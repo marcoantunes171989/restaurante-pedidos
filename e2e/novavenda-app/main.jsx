@@ -2,6 +2,7 @@
 // simulada (emulador da Toledo Prix) — sem banco nem login. A venda criada fica em window.__vendaCriada.
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import PdvNovaVenda from "../../src/pages/pdv/PdvNovaVenda.jsx";
 import { salvarConfigBalanca } from "../../src/lib/balanca/conexaoBalanca.js";
 

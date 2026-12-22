@@ -1,6 +1,7 @@
 // Prévia da tela REAL "WhatsApp → Captação ativa" com dados de exemplo (sem banco, sem login, sem envio).
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import CaptacaoFriaAdmin from "../../src/pages/admin/CaptacaoFriaAdmin.jsx";
 
 const seg = (segmento, m, c) => ({ segmento, ...m, ...c });

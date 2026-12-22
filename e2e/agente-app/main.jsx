@@ -1,6 +1,7 @@
 // Prévia da tela REAL "WhatsApp → Agente de vendas" com dados de exemplo (sem banco, sem login, sem enviar nada).
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import AgenteVendasAdmin from "../../src/pages/admin/AgenteVendasAdmin.jsx";
 import { horariosLivres } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 

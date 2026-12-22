@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import { useAtualizacaoCaixa } from "../../src/lib/useAtualizacaoCaixa.js";
 import AvisoVersaoNova, { AvisoVersaoNovaCaixa, AvisoAtualizado } from "../../src/components/AvisoVersaoNova.jsx";
 

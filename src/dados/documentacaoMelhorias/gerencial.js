@@ -17,7 +17,7 @@ export const MELHORIAS_GERENCIAL = [
       "Vale só na tela do painel: impressões e prévia de cupom continuam como estavam. Não houve mudança de banco.",
     ],
     prints: [],
-    fonte: "docs/dev/tipografia-admin.md",
+    fonte: "docs/dev/tipografia.md",
   },
   {
     id: "historico-quem-pagou",

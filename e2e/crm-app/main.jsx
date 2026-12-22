@@ -2,6 +2,7 @@
 // Salvamentos e envios ficam em window.__chamadas. ?cap=desligada|ligada controla a captação.
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import CrmWhatsAppAdmin from "../../src/pages/admin/CrmWhatsAppAdmin.jsx";
 import AtendimentoWhatsAppAdmin from "../../src/pages/admin/AtendimentoWhatsAppAdmin.jsx";
 import { criarFunilDeExemplo } from "./funil-exemplo.js";

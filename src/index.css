@@ -1734,67 +1734,10 @@ h1 {
   }
 }
 
-/* Números do admin: tamanho padrão único (skill numeros-admin). Todo número
-   grande (KPI, total, contagem, %) fica em 24px em todas as telas; xl,
-   20px, 22px, 2xl e 3xl são unificados. Escopo: conteúdo do admin
-   (.pp-admin-module .tema-claro-area); não afeta cardápio do cliente,
-   tablet, PDV, cozinha, login nem splash. */
-.pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl) {
-  font-size: 24px !important;
-  line-height: 1.2 !important;
-}
-
-/* Valor de cartão de indicador: 24px quando cabe; em cartão estreito
-   (celular ou seis por linha) encolhe até 18px sem encostar na borda. O
-   cartão precisa da classe pp-cartao-valor. */
+/* Tamanhos e pesos de fonte: src/styles/tipografia.css. O contêiner abaixo
+   permite ao número do cartão acompanhar a largura (classe pp-valor-cartao). */
 .pp-cartao-valor {
   container-type: inline-size;
-}
-
-.pp-admin-module .tema-claro-area .pp-valor-cartao {
-  font-size: clamp(18px, 14cqi, 24px) !important;
-  line-height: 1.2 !important;
-}
-
-/* Padrão de fontes do admin (docs/dev/tipografia-admin.md): título de tela
-   e números 24 · seção e janela 18 · cartão 16 · texto e tabela 14 ·
-   cabeçalho de tabela e legendas 12 · nada abaixo de 12. Só na tela (a
-   impressão não muda); a prévia de cupom (.pp-cupom) fica de fora. */
-@media screen {
-  .pp-admin-module .pp-admin-content :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]):not(table, th, td, .pp-cupom *) {
-    font-size: 12px;
-  }
-
-  .pp-admin-module .pp-admin-content :is(.text-\[12\.5px\], .text-\[13px\]):not(input, select, textarea, h1, h2, h3, .pp-cupom, .pp-cupom *) {
-    font-size: 14px;
-  }
-
-  .pp-admin-module .pp-admin-content h1:not(.pp-cupom *) {
-    font-size: 24px;
-  }
-
-  .pp-admin-module .pp-admin-content h2:not(.uppercase, .text-xl, .text-2xl, .pp-cupom *) {
-    font-size: 18px;
-  }
-
-  .pp-admin-module .pp-admin-content h3:not(.uppercase, .pp-cupom *) {
-    font-size: 16px;
-  }
-
-  .pp-admin-module .pp-admin-content :is(table, td):not(.pp-cupom *) {
-    font-size: 14px;
-  }
-
-  .pp-admin-module .pp-admin-content th:not(.pp-cupom *) {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-  }
-
-  .pp-admin-module .pp-admin-content th :is(button, span, div):not(.pp-cupom *) {
-    font-size: inherit;
-    text-transform: inherit;
-  }
 }
 
 /* Busca da tela de pedidos: maior, para achar rápido. No celular segue 16px. */
@@ -2257,7 +2200,7 @@ a[class~="bg-[#012E46]"],
 
 [data-theme="light"].pp-admin-module .tema-claro-area .page-title {
   color: #012E46 !important;
-  font-weight: 600;
+  font-weight: var(--pp-fw-titulo);
   letter-spacing: -0.01em;
 }
 

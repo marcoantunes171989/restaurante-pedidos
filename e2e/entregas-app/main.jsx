@@ -3,6 +3,7 @@
 //   ?tela=entregadores  (padrão)  |  ?tela=canais  |  &motorista=1 (usuário logado é entregador)
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
+import "../../src/styles/tipografia.css";
 import EntregadoresAdmin from "../../src/pages/admin/EntregadoresAdmin.jsx";
 import RelatorioControleCanais from "../../src/pages/admin/relatorios/RelatorioControleCanais.jsx";
 import CardapioAcompanharLink from "../../src/pages/cardapio/CardapioAcompanharLink.jsx";

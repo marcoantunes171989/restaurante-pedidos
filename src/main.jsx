@@ -1,6 +1,7 @@
 import { StrictMode as ModoEstrito, Component, Suspense, lazy, useState, useEffect, useCallback } from 'react'
 import * as ReactDOMClient from 'react-dom/client'
 import "./index.css"
+import "./styles/tipografia.css"
 import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
 import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp.js'
