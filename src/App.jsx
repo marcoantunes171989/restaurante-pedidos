@@ -4501,7 +4501,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
           <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
             className="pp-busca-pedidos w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
         </label>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
+        <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
           {[
             { rot: "Status", val: filtro, set: setFiltro, ops: [["em_andamento", "Em andamento"], ["todas", "Todos"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"], ["aguardando_pagamento", "Aguard. pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"]] },
             { rot: "Origem", val: origem, set: setOrigem, ops: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
