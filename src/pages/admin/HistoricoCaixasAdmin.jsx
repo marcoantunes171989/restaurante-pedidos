@@ -35,17 +35,18 @@ export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = []
           <h3 className="border-b border-[#E5E7EB] px-4 py-3 text-sm font-semibold text-[#012E46]">Caixas fechados</h3>
           <div className="hidden grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Período</span><span className="text-right">Esperado</span><span className="text-right">Contado</span><span className="text-right">Diferença</span><span className="text-right">Tesouraria</span></div>
           {fechados.map((c) => (
-            <div key={c.id} className="grid grid-cols-2 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
-              <span className="col-span-2 text-[#111111] sm:col-span-1">
+            <div key={c.id} className="grid grid-cols-3 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+              <span className="col-span-3 text-[#111111] sm:col-span-1">
                 {c.abertoEmISO ? new Date(c.abertoEmISO).toLocaleDateString("pt-BR") : "—"} {c.fechadoEmISO ? `· fechou ${new Date(c.fechadoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
                 {(nomeOperador(c.operadorAberturaId) || nomeOperador(c.operadorFechamentoId)) && (
                   <span className="block text-[12px] text-[#667085]">{[nomeOperador(c.operadorAberturaId) && `abriu: ${nomeOperador(c.operadorAberturaId)}`, nomeOperador(c.operadorFechamentoId) && `fechou: ${nomeOperador(c.operadorFechamentoId)}`].filter(Boolean).join(" · ")}</span>
                 )}
               </span>
-              <span className="text-right tabular-nums text-[#475467]">{c.valorEsperado != null ? formatCurrency(c.valorEsperado) : "—"}</span>
-              <span className="text-right tabular-nums text-[#475467]">{c.valorFechamento != null ? formatCurrency(c.valorFechamento) : "—"}</span>
-              <span className={`text-right font-semibold tabular-nums ${(c.diferenca ?? 0) < 0 ? "text-[#C81E4A]" : (c.diferenca ?? 0) > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>{c.diferenca != null ? formatCurrency(c.diferenca) : "—"}</span>
-              <span className="col-span-2 text-right sm:col-span-1">
+              {/* No celular não há linha de títulos: cada valor leva o próprio nome. */}
+              <span className="tabular-nums text-[#475467] sm:text-right"><span className="block text-[11px] text-[#667085] sm:hidden">Esperado</span>{c.valorEsperado != null ? formatCurrency(c.valorEsperado) : "—"}</span>
+              <span className="text-center tabular-nums text-[#475467] sm:text-right"><span className="block text-[11px] text-[#667085] sm:hidden">Contado</span>{c.valorFechamento != null ? formatCurrency(c.valorFechamento) : "—"}</span>
+              <span className={`text-right font-semibold tabular-nums ${(c.diferenca ?? 0) < 0 ? "text-[#C81E4A]" : (c.diferenca ?? 0) > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}><span className="block text-[11px] font-normal text-[#667085] sm:hidden">Diferença</span>{c.diferenca != null ? formatCurrency(c.diferenca) : "—"}</span>
+              <span className="col-span-3 text-right sm:col-span-1">
                 {c.tesourariaStatus === "conferido" ? (
                   <span className="inline-flex items-center rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[11px] font-semibold text-[#1F7A3D]">Conferido</span>
                 ) : (
