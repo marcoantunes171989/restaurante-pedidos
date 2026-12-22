@@ -67,7 +67,7 @@ export default function PdvTopoCaixa({
         </p>
         <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="flex items-center gap-1.5 text-[11px] font-semibold text-white/70">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
-          <span className="truncate">{situacao}</span>
+          <span className="line-clamp-2 leading-tight">{situacao}</span>
         </p>
       </div>
 
