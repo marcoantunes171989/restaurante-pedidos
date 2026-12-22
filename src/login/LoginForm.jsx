@@ -8,11 +8,11 @@ import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../l
 import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from "../lib/biometriaLogin";
 
 const CLASSE_LINK_ESQUECI =
-  "rounded text-[12.5px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+  "rounded text-[12px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_TROCAR =
-  "shrink-0 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
+  "shrink-0 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_BIOMETRIA =
-  "flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-[#D9DEE5] bg-transparent text-[14.5px] font-semibold text-[#012E46] transition hover:border-[#012E46]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60";
+  "flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-[#D9DEE5] bg-transparent text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60";
 const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
@@ -28,7 +28,7 @@ function CartaoEmpresa({ empresa, onTrocar }) {
         <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
       ) : (
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[16px] font-semibold"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[13px] font-semibold"
           style={{ backgroundColor: "#012E46", color: "#FFFFFF" }}
           aria-hidden="true"
         >
@@ -36,11 +36,11 @@ function CartaoEmpresa({ empresa, onTrocar }) {
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-[#012E46]">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#012E46]">
           <span className="truncate" title={empresa.nome}>{empresa.nome}</span>
           <BadgeCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-label="Empresa verificada" />
         </p>
-        {documento && <p className="mt-0.5 truncate text-[12.5px] tabular-nums text-[#6B7A8B]">{documento}</p>}
+        {documento && <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#6B7A8B]">{documento}</p>}
       </div>
       {onTrocar && (
         <button type="button" onClick={onTrocar} className={CLASSE_BOTAO_TROCAR}>
@@ -54,7 +54,7 @@ function CartaoEmpresa({ empresa, onTrocar }) {
 /** Aviso fixo de servidor fora do ar, antes de tentar entrar. */
 function AvisoServidorOffline() {
   return (
-    <div role="alert" className="mb-5 flex items-start gap-3 rounded-[14px] border border-[var(--login-error)]/20 bg-[#FFF7F3] p-3.5 text-[13.5px]">
+    <div role="alert" className="mb-5 flex items-start gap-3 rounded-[14px] border border-[var(--login-error)]/20 bg-[#FFF7F3] p-3.5 text-[13px]">
       <WifiOff className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--login-error)]" aria-hidden="true" />
       <span className="font-medium text-[var(--login-error)]">{TEXTOS.offline}</span>
     </div>
@@ -65,7 +65,7 @@ function AvisoServidorOffline() {
 function ChaveManterConectado({ ligada, aoAlternar }) {
   return (
     <div className="flex min-h-[40px] items-center justify-between gap-4">
-      <span id="login-lembrar-rotulo" className="text-[13.5px] font-medium text-[#3D4B5A]">{TEXTOS.manterConectado}</span>
+      <span id="login-lembrar-rotulo" className="text-[13px] font-medium text-[#3D4B5A]">{TEXTOS.manterConectado}</span>
       <button
         type="button"
         id="login-lembrar"
@@ -238,7 +238,7 @@ export default function LoginForm({
             )}
           />
           {dicaSenhaAberta && (
-            <p id="login-aviso-senha" className="pp-anim-up mt-2.5 rounded-[12px] border border-[#E8EBF0] bg-[#F7F8FA] p-3 text-[12.5px] leading-5 text-[#5B6B7C]">
+            <p id="login-aviso-senha" className="pp-anim-up mt-2.5 rounded-[12px] border border-[#E8EBF0] bg-[#F7F8FA] p-3 text-[12px] leading-5 text-[#5B6B7C]">
               {TEXTOS.avisoSenha}
             </p>
           )}

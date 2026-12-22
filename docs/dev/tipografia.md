@@ -25,6 +25,12 @@ Para mudar um tamanho ou peso, edite as variáveis em
 Todas as telas do sistema: login, admin, PDV, Central do Caixa, cozinha,
 tablet e cardápio.
 
+## Exceção: tela de login (22/12/2026)
+
+No login (`.pp-login-shell`) o texto, os campos (inclusive no celular), os rótulos
+e os botões usam **13 px**, e o apoio (dicas, erros, rodapé) usa **12 px**. Os
+títulos não mudam.
+
 ## De fora
 
 - Impressão: as regras são só de tela.

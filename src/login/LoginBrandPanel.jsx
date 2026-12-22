@@ -13,7 +13,7 @@ const DESTAQUES = [
 const COR_FUNDO = "#F7F8FA";
 
 const CLASSE_LINHA_MARCA = "flex items-center gap-3";
-const CLASSE_NOME_MARCA = "text-[14px] font-semibold uppercase tracking-[0.2em] text-[#012E46]";
+const CLASSE_NOME_MARCA = "text-[13px] font-semibold uppercase tracking-[0.2em] text-[#012E46]";
 
 /** Logo + nome do produto. */
 function Marca({ tamanho = 44 }) {
@@ -80,11 +80,11 @@ function ColunaDesktop({ sistemaOk }) {
 
         <div className="my-auto max-w-[520px] py-8">
           <Headline className="text-[clamp(2.25rem,1.4rem+2vw,3rem)] leading-[1.1]" />
-          <p className="mt-5 max-w-[440px] text-[15.5px] leading-7 text-[#5B6B7C]">{TEXTO_INSTITUCIONAL.descricao}</p>
+          <p className="mt-5 max-w-[440px] text-[13px] leading-7 text-[#5B6B7C]">{TEXTO_INSTITUCIONAL.descricao}</p>
 
           <ul className="pp-login-cartoes mt-9 flex flex-col gap-4">
             {DESTAQUES.map(({ Icone, titulo }) => (
-              <li key={titulo} className="flex items-center gap-3 text-[14.5px] font-medium text-[#3D4B5A]">
+              <li key={titulo} className="flex items-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
                 <Icone className="h-[18px] w-[18px] shrink-0 text-[#8A97A6]" aria-hidden="true" />
                 {titulo}
               </li>

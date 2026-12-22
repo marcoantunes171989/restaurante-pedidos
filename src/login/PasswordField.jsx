@@ -6,7 +6,7 @@ import { CampoLogin } from "./LoginUi";
 const CLASSE_BOTAO_OLHO =
   "absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#8A97A6] transition hover:bg-[#F0F2F5] hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_ICONE_OLHO = "h-[18px] w-[18px]";
-const CLASSE_AVISO_CAPS = "mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-[#5B6B7C]";
+const CLASSE_AVISO_CAPS = "mt-2 flex items-center gap-1.5 text-[12px] font-medium text-[#5B6B7C]";
 
 /** Botão que alterna entre mostrar e ocultar a senha. */
 function BotaoOlho({ senhaVisivel, aoAlternar }) {

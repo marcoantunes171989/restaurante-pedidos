@@ -41,7 +41,7 @@ function LoginAlert({ id, message }) {
   return (
     <div id={id} role="alert" aria-live="polite" className={`pp-anim-up mb-5 flex items-start gap-3 rounded-[14px] border p-3.5 ${caixa}`}>
       <Icone className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${corTexto}`} aria-hidden="true" />
-      <div className="min-w-0 text-[13.5px] leading-5">
+      <div className="min-w-0 text-[13px] leading-5">
         {titulo && <p className={`font-semibold ${corTexto}`}>{titulo}</p>}
         <p className={titulo ? "text-[#5B6B7C]" : `font-medium ${corTexto}`}>{texto}</p>
       </div>

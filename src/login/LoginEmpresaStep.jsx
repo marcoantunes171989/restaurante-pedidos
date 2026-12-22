@@ -95,7 +95,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
             <button
               key={t} type="button" role="radio" aria-checked={ativo}
               onClick={() => trocarTipo(t)}
-              className={`h-10 rounded-[11px] text-[13.5px] font-semibold uppercase tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#012E46] ${ativo ? "bg-white text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.08),0_2px_8px_rgba(1,46,70,0.06)]" : "bg-transparent text-[#6B7A8B] hover:text-[#012E46]"}`}
+              className={`h-10 rounded-[11px] text-[13px] font-semibold uppercase tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#012E46] ${ativo ? "bg-white text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.08),0_2px_8px_rgba(1,46,70,0.06)]" : "bg-transparent text-[#6B7A8B] hover:text-[#012E46]"}`}
             >
               {t}
             </button>
@@ -123,7 +123,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
         className="tabular-nums tracking-[0.04em]"
       />
 
-      <label className="mt-4 flex min-h-[40px] cursor-pointer select-none items-center gap-3 text-[13.5px] font-medium text-[#3D4B5A]">
+      <label className="mt-4 flex min-h-[40px] cursor-pointer select-none items-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
         <input
           type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)}
           className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"

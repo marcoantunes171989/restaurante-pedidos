@@ -157,7 +157,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
           className="pp-login-main relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain bg-white"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}
         >
-          <p className="absolute right-8 top-6 z-10 hidden gap-1.5 text-[13.5px] text-[#5B6B7C] lg:flex">
+          <p className="absolute right-8 top-6 z-10 hidden gap-1.5 text-[13px] text-[#5B6B7C] lg:flex">
             {FORM.ajuda}
             <LinkSuporte className={CLASSE_LINK_SUPORTE_DESKTOP} />
           </p>
@@ -186,7 +186,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
             </div>
             <div className="w-full max-w-[448px] shrink-0 py-4">
               <RodapeDoLogin onVoltar={sairParaOSite} />
-              <p className="mt-2 text-center text-[12.5px] text-[#6B7A8B] lg:hidden">
+              <p className="mt-2 text-center text-[12px] text-[#6B7A8B] lg:hidden">
                 {FORM.ajuda} <LinkSuporte className={CLASSE_LINK_SUPORTE_CELULAR} />
               </p>
             </div>

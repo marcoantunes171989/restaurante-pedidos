@@ -980,13 +980,13 @@ html.pp-login-travada .pp-login-main::-webkit-scrollbar {
   display: none;
 }
 
-/* Campos do login em 14px também no celular (exceção à regra de 16px do
+/* Campos do login em 13px também no celular (exceção à regra de 16px do
    .pdv-toque): como a tela fica travada sem zoom (maximum-scale=1 mais a
    classe pp-login-travada), o iPhone não amplia ao focar. */
 html.pp-login-travada .pp-login-shell input#login-usuario,
 html.pp-login-travada .pp-login-shell input#login-senha,
 html.pp-login-travada .pp-login-shell input#login-empresa-documento {
-  font-size: 14px !important;
+  font-size: 13px !important;
 }
 
 /* Login em telas baixas: o respiro diminui por degraus de altura para caber

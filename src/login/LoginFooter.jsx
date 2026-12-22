@@ -1,7 +1,7 @@
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { FORM as TEXTOS } from "./content";
 
-const CLASSE_SELO = "flex items-center justify-center gap-1.5 text-[12.5px] text-[#6B7A8B]";
+const CLASSE_SELO = "flex items-center justify-center gap-1.5 text-[12px] text-[#6B7A8B]";
 const CLASSE_VOLTAR =
   "inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 

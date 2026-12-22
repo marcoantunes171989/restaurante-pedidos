@@ -29,6 +29,16 @@
     font-weight: var(--pp-fw-texto);
   }
 
+  /* Login: só 12 px (apoio) e 13 px (texto, campos e botões); o título segue em 24 px. */
+  .pp-login-shell {
+    --pp-fs-texto: 13px;
+    --pp-fs-campo: 13px;
+    --pp-fs-label: 13px;
+    --pp-fs-botao: 13px;
+    --pp-fs-secundario: 12px;
+    font-size: var(--pp-fs-texto);
+  }
+
   /* Tamanhos soltos das telas levados para a escala. */
   body :is(.text-\[8px\], .text-\[8\.5px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]):not(table, th, td, .pp-cupom *, .pp-landing *) {
     font-size: var(--pp-fs-secundario);
