@@ -94,7 +94,7 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       aria-pressed={selecionada}
       aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
       title={`${mesa.label} · ${meta.label}`}
-      className={`flex min-h-[76px] w-full min-w-0 flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
+      className={`flex h-full min-h-[76px] w-full min-w-0 flex-col justify-start gap-1 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46]" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
         <span className={`text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
