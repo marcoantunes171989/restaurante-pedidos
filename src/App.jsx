@@ -1729,7 +1729,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
               >
                 <span className="inline-flex rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-2 text-sm font-semibold text-gold-200">Sistema para restaurantes • Acesso controlado</span>
               </div>
-              <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">Pedido digital completo para restaurante</h1>
+              <h1 className="max-w-4xl font-semibold tracking-tight text-white">Pedido digital completo para restaurante</h1>
               <p className="mt-3 text-sm leading-6 text-slate-300">
                 Usuário logado: <strong className="text-white">{currentUser.name}</strong> • Perfil: {currentUser.role}
               </p>
