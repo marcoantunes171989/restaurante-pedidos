@@ -61,7 +61,7 @@ function AvisoServidorOffline() {
   );
 }
 
-/** Chave (switch) "Manter conectado neste aparelho". */
+/** Chave (switch) "Lembrar usuário e senha". */
 function ChaveManterConectado({ ligada, aoAlternar }) {
   return (
     <div className="flex min-h-[40px] items-center justify-between gap-4">
@@ -85,7 +85,7 @@ function ChaveManterConectado({ ligada, aoAlternar }) {
 // ────────────────────────────────────────────────────────────
 //  Etapa 2 do login: usuário e senha. Este componente só decide QUANDO
 //  chamar login(): valida usuário/senha vazios e e-mail no campo de usuário,
-//  trata "manter conectado" (lembrarLogin.js), biometria e trava de envio
+//  trata "lembrar usuário e senha" (lembrarLogin.js), biometria e trava de envio
 //  duplo.
 // ────────────────────────────────────────────────────────────
 export default function LoginForm({
@@ -102,7 +102,7 @@ export default function LoginForm({
   const [dicaSenhaAberta, setDicaSenhaAberta] = useState(false);
   const [tocado, setTocado] = useState({ usuario: false, senha: false });
   const [jaTentou, setJaTentou] = useState(false);
-  // "Manter conectado" já nasce ligado quando há usuário/senha salvos neste aparelho.
+  // "Lembrar usuário e senha" já nasce ligado quando há usuário/senha salvos neste aparelho.
   const [lembrar, setLembrar] = useState(() => Boolean(lerLoginLembrado()));
   // Ref síncrona contra duplo clique (o estado só muda no próximo render).
   const envioEmAndamento = useRef(false);
