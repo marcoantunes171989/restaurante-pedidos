@@ -53,7 +53,7 @@ const PARES_FORM = [
   ["avisoSenha", "Entre em contato com o administrador do sistema para redefinir sua senha."],
   ["botaoEntrar", "Entrar na plataforma"],
   ["botaoEntrando", "Validando acesso…"],
-  ["manterConectado", "Manter conectado neste aparelho"],
+  ["manterConectado", "Lembrar usuário e senha"],
   ["botaoQr", "Entrar com QR Code"],
   ["seguranca", "Conexão criptografada · Dados protegidos conforme a LGPD"],
   ["segurancaCurta", "Conexão criptografada · LGPD"],

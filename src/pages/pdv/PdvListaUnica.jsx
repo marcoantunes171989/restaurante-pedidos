@@ -7,9 +7,14 @@ import {
   useState,
 } from "react";
 import {
+  Armchair,
+  Bike,
+  LayoutGrid,
   Plus,
   Printer,
+  ReceiptText,
   Search,
+  Store,
   X,
   Scale,
 } from "lucide-react";
@@ -51,11 +56,11 @@ import {
  * registrado como simplificação consciente (não um dado inventado).
  */
 const FILTROS = [
-  { id: "todos", label: "Todos" },
-  { id: "mesa", label: "Mesas" },
-  { id: "comanda", label: "Comandas" },
-  { id: "balcao", label: "Balcão" },
-  { id: "delivery", label: "Delivery" },
+  { id: "todos", label: "Todos", icone: LayoutGrid, vazio: "Nenhum pedido em aberto." },
+  { id: "mesa", label: "Mesas", icone: Armchair, vazio: "Nenhuma mesa com conta aberta." },
+  { id: "comanda", label: "Comandas", icone: ReceiptText, vazio: "Nenhuma comanda aberta." },
+  { id: "balcao", label: "Balcão", icone: Store, vazio: "Nenhuma venda de balcão aberta." },
+  { id: "delivery", label: "Delivery", icone: Bike, vazio: "Nenhum delivery em aberto." },
 ];
 
 /** Recorte da grade de mesas: todas, só as disponíveis ou só as que têm conta. */
@@ -149,6 +154,13 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
     acc[f.id] = f.id === "todos" ? categorizadas.length : categorizadas.filter((x) => x.categoria === f.id).length;
     return acc;
   }, {});
+  // Quantas contas de cada tipo pediram a conta: o filtro avisa sem precisar ser aberto.
+  const pedindoConta = FILTROS.reduce((acc, f) => {
+    acc[f.id] = categorizadas.filter((x) => x.conta.solicitada && (f.id === "todos" || x.categoria === f.id)).length;
+    return acc;
+  }, {});
+  const filtroAtual = FILTROS.find((f) => f.id === filtro) || FILTROS[0];
+  const totalVisivel = (lista) => lista.reduce((s, x) => s + (Number(x.conta.total) || 0), 0);
   function aoClicarConta(c, categoria) {
     if (categoria === "delivery" && deliveryMultiAtivo && typeof onSelecionarDelivery === "function") {
       onSelecionarDelivery(c.pedidos?.[0] || { id: c.pedidosIds?.[0], command: c.comandas?.[0] });
@@ -227,31 +239,60 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </div>
       </form>
 
-      <div className="flex shrink-0 flex-wrap gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
-        {FILTROS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="tab"
-            aria-selected={filtro === f.id}
-            data-testid={`lista-filtro-${f.id}`}
-            onClick={() => setFiltro(f.id)}
-            className={`min-h-8 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${filtro === f.id ? "btn-laranja text-[#012E46]" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}
-          >
-            {f.label} <span className="tabular-nums">{f.id === "mesa" && temSalao ? `${mesasOcupadas}/${mesas.length}` : contagens[f.id]}</span>
-          </button>
-        ))}
-        {filtro === "delivery" && typeof onToggleDeliveryMulti === "function" && (
-          <button
-            type="button"
-            data-testid="btn-pagar-varios"
-            onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
-            className={`ml-auto min-h-8 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${deliveryMultiAtivo ? "btn-laranja text-[#012E46]" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
-          >
-            {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
-          </button>
-        )}
+      {/* Grade fixa: cada tipo no mesmo lugar, com ícone e quantidade alinhada à direita. */}
+      <div className="grid shrink-0 grid-cols-2 gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
+        {FILTROS.map((f) => {
+          const ativo = filtro === f.id;
+          const Icone = f.icone;
+          const mesasComTotal = f.id === "mesa" && temSalao;
+          const quantidade = mesasComTotal ? `${mesasOcupadas}/${mesas.length}` : contagens[f.id];
+          const temItens = mesasComTotal ? mesasOcupadas > 0 : contagens[f.id] > 0;
+          const avisos = pedindoConta[f.id];
+          const descricao = mesasComTotal ? `${mesasOcupadas} de ${mesas.length} mesas ocupadas` : `${f.label}: ${quantidade} em aberto`;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={ativo}
+              data-testid={`lista-filtro-${f.id}`}
+              onClick={() => setFiltro(f.id)}
+              title={avisos > 0 ? `${descricao} · ${avisos} ${avisos === 1 ? "pediu" : "pediram"} a conta` : descricao}
+              className={`relative flex min-h-10 min-w-0 items-center gap-1 rounded-lg border px-1.5 text-[11px] lg:gap-1.5 lg:px-2.5 lg:text-[12px] font-semibold transition ${f.id === "todos" ? "col-span-2" : ""} ${
+                ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] hover:border-[#012E46]"
+              }`}
+            >
+              <Icone size={14} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{f.label}</span>{" "}
+              <span className={`ml-auto shrink-0 rounded-full px-1 text-[11px] lg:px-1.5 leading-5 tabular-nums ${ativo ? "bg-white/20 text-white" : temItens ? "bg-[var(--pp-bg)] text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{quantidade}</span>
+              {avisos > 0 && (
+                <span data-testid={`lista-filtro-aviso-${f.id}`} className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-[#E0A100]">
+                  <span className="sr-only">, {avisos} {avisos === 1 ? "pediu" : "pediram"} a conta</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
+
+      {filtro === "delivery" && typeof onToggleDeliveryMulti === "function" && (
+        <button
+          type="button"
+          data-testid="btn-pagar-varios"
+          onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
+          className={`min-h-9 shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${deliveryMultiAtivo ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
+        >
+          {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
+        </button>
+      )}
+
+      {/* Resumo do que está na lista: quantidade e valor em aberto do tipo escolhido. */}
+      {!visaoMesas && visiveis.length > 0 && (
+        <p className="flex shrink-0 items-center justify-between gap-2 px-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]" data-testid="lista-resumo-filtro">
+          <span className="truncate">{visiveis.length} {visiveis.length === 1 ? "conta aberta" : "contas abertas"}</span>
+          <span className="shrink-0 tabular-nums text-[var(--pp-text)]">{formatCurrency(totalVisivel(visiveis))}</span>
+        </p>
+      )}
 
       {temSalao && (filtro === "todos" || filtro === "mesa") && (
         <div className="flex shrink-0 items-center gap-1.5" data-testid="lista-resumo-salao">
@@ -296,7 +337,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
           ) : grade(mesasDaGrade)
         ) : visiveis.length === 0 && livresNoTodos.length === 0 ? (
           <div className="group-has-[[data-testid=ifood-fluxo]]:hidden grid h-full min-h-[120px] place-items-center rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-6 text-center">
-            <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">Nenhum pedido em aberto nesse filtro.</p>
+            <p className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{buscaNormalizada ? "Nada encontrado para essa busca." : filtroAtual.vazio}</p>
           </div>
         ) : (
           <>

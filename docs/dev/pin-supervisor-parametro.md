@@ -79,7 +79,7 @@ Lição: publicar com a `homologacao` parada durante toda a janela (a execução
 - **Credenciais e PIN são do usuário:** o assistente não digita senha nem PIN. Exceção: um PIN deliberadamente falso
   (ex.: `0000`) para ver a recusa.
 - **Login no Browser pane:** o login do Caixa voltava sempre como Administrador porque a aba guarda um **login
-  lembrado** ("Manter conectado neste aparelho") em `localStorage['pedido-prime:lembrar-login']`, que reentra sozinho
+  lembrado** ("Lembrar usuário e senha") em `localStorage['pedido-prime:lembrar-login']`, que reentra sozinho
   depois do "Sair". Antes de o usuário trocar de usuário, remover **só essa chave** (nunca ler a senha). Conferir depois
   `sessionStorage.pp_sessao_email`.
 - **Token vencido na aba** derruba o login ("Sistema offline", 401): remover `sb-pp-auth-*` do `sessionStorage` e
