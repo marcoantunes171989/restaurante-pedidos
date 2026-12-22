@@ -1030,12 +1030,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   }
 }
 
-@media (max-width: 767px) and (max-height: 700px) {
-  .pp-login-shell .pp-login-header-celular h1 {
-    font-size: 1.4rem;
-  }
-}
-
 /* Celular deitado ou tela muito baixa: sem cabeçalho, formulário direto. */
 @media (max-height: 500px) {
   .pp-login-shell .pp-login-header-celular,
