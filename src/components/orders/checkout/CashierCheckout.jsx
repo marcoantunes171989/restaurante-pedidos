@@ -120,7 +120,7 @@ export default function CashierCheckout({
                   <X aria-hidden="true" size={18} />
                 </button>
               </div>
-              <p className="text-3xl font-semibold tracking-tight text-[var(--op-nav-accent)] md:text-4xl">{titulo}</p>
+              <p className="text-3xl font-semibold tracking-tight text-[var(--op-nav-accent)]">{titulo}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--pp-text-body)]"><Utensils aria-hidden="true" size={13} /> {titulo}</span>
                 {o.customer && <><span aria-hidden="true">·</span><span>{o.customer}</span></>}
