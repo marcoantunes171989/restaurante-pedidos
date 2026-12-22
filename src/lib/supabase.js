@@ -4277,9 +4277,11 @@ export const PAGT_APP_PARA_DB = {
 export const PAGT_DB_PARA_APP = Object.fromEntries(Object.entries(PAGT_APP_PARA_DB).map(([app, db]) => [db, app]))
 
 // ─── Notificações push operacionais (migration 064) ───
-//  tab_notificacoes, tab_push_subscriptions e tab_notificacao_prefs. A RLS já
-//  garante que cada usuário só vê as próprias linhas; por isso estas funções
-//  não filtram por usuário nem por loja no cliente (ver a migration).
+//  tab_notificacoes, tab_push_subscriptions e tab_notificacao_prefs. A RLS deixa o usuário
+//  comum ver só as próprias linhas, mas o SUPER (administrador geral) enxerga as de todos
+//  (policy notificacoes_select_dono). Por isso o sino filtra explicitamente pelo usuário
+//  logado: sem isso o super via as 12 cópias de cada pedido e o "Marcar todas como lidas"
+//  apagava o aviso dos outros usuários.
 function mapNotificacao(linha) {
   const notificacao = {
     id: linha.id, tipo: linha.tipo, pedidoId: linha.pedido_id ?? null,
@@ -4288,8 +4290,26 @@ function mapNotificacao(linha) {
   }
   return notificacao
 }
+// Id (tab_usuarios) de quem está logado, pela função app_usuario_id(). Guardado por sessão para
+// não repetir a chamada a cada recarga do sino (realtime).
+let cacheUsuarioNotificacoes = { chave: null, id: null }
+async function meuUsuarioIdNotificacoes() {
+  let chave = null
+  try {
+    const { data } = await supabase.auth.getSession()
+    chave = data?.session?.user?.id ?? null
+  } catch { /* sem sessão: busca sem cache */ }
+  if (chave && cacheUsuarioNotificacoes.chave === chave) return cacheUsuarioNotificacoes.id
+  const { data, error } = await supabase.rpc('app_usuario_id')
+  if (error) throw error
+  const id = data == null ? null : Number(data)
+  cacheUsuarioNotificacoes = { chave, id }
+  return id
+}
 async function fetchNotificacoes(limite = 30) {
-  const consulta = supabase.from('tab_notificacoes').select('*').order('criado_em', { ascending: false }).limit(limite)
+  const usuarioId = await meuUsuarioIdNotificacoes()
+  if (usuarioId == null) return []
+  const consulta = supabase.from('tab_notificacoes').select('*').eq('usuario_id', usuarioId).order('criado_em', { ascending: false }).limit(limite)
   const data = await resolverConsulta(consulta)
   return (data || []).map(mapNotificacao)
 }
@@ -4298,10 +4318,14 @@ function escutarNotificacoes(onMudanca) {
   return assinarTabela('ch_notificacoes_', 'tab_notificacoes', reload)
 }
 async function marcarNotificacaoLida(id) {
-  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).eq('id', id).is('lido_em', null))
+  const usuarioId = await meuUsuarioIdNotificacoes()
+  if (usuarioId == null) return
+  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).eq('id', id).eq('usuario_id', usuarioId).is('lido_em', null))
 }
 async function marcarTodasNotificacoesLidas() {
-  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).is('lido_em', null))
+  const usuarioId = await meuUsuarioIdNotificacoes()
+  if (usuarioId == null) return
+  await resolverConsulta(supabase.from('tab_notificacoes').update({ lido_em: new Date().toISOString() }).eq('usuario_id', usuarioId).is('lido_em', null))
 }
 
 export async function upsertPushSubscription({ endpoint, p256dh, authChave, plataforma, deviceId, lojaId = null }) {
