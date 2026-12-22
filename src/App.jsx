@@ -4495,19 +4495,19 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       </div>
 
       {/* Barra de filtros */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 xl:flex-row xl:items-center">
-        <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+        <label className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
           <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
             className="pp-busca-pedidos w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
         </label>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
           {[
             { rot: "Status", val: filtro, set: setFiltro, ops: [["em_andamento", "Em andamento"], ["todas", "Todos"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"], ["aguardando_pagamento", "Aguard. pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"]] },
             { rot: "Origem", val: origem, set: setOrigem, ops: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
             { rot: "Ordenação", val: ordenacao, set: setOrdenacao, ops: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
           ].map((s) => (
-            <label key={s.rot} className={selBox}>
+            <label key={s.rot} className={`${selBox} xl:w-48`}>
               <div
                 className="min-w-0 flex-1"
               >
