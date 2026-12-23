@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAVE_LOGIN_RECENTE, EVENTO_LOGIN_RECENTE } from "../lib/appSessaoLogin";
 import BiometriaEnrollDialog from "./BiometriaEnrollDialog";
+import { mensagemErroCadastroBiometria } from "../lib/biometriaLogin";
 
 vi.mock("../lib/biometriaLogin", async (original) => ({
   ...(await original()),
@@ -25,5 +26,13 @@ describe("BiometriaEnrollDialog — convite depois do login", () => {
       window.dispatchEvent(new Event(EVENTO_LOGIN_RECENTE));
     });
     expect(document.querySelector('[role="dialog"]').textContent).toContain("Entrar com biometria");
+  });
+});
+
+describe("mensagem de falha do cadastro", () => {
+  it("diz o motivo e mostra o código", () => {
+    expect(mensagemErroCadastroBiometria({ name: "NotAllowedError" })).toContain("cancelada");
+    expect(mensagemErroCadastroBiometria({ name: "NotReadableError" })).toContain("(código: NotReadableError)");
+    expect(mensagemErroCadastroBiometria(null)).toContain("(código: Desconhecido)");
   });
 });

@@ -11,6 +11,7 @@ import {
   biometriaFoiRecusada,
   marcarBiometriaRecusada,
   registrarBiometria,
+  mensagemErroCadastroBiometria,
 } from "../lib/biometriaLogin";
 import { CHAVE_LOGIN_RECENTE, EVENTO_LOGIN_RECENTE } from "../lib/appSessaoLogin";
 
@@ -78,8 +79,8 @@ export default function BiometriaEnrollDialog() {
     try {
       await registrarBiometria(email);
       setConcluido(true);
-    } catch {
-      setErro("Não foi possível cadastrar a biometria agora. Você pode tentar de novo depois.");
+    } catch (falha) {
+      setErro(mensagemErroCadastroBiometria(falha));
     } finally {
       setCadastrando(false);
     }

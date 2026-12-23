@@ -86,7 +86,10 @@ export async function registrarBiometria(email) {
       rp: { name: "Pedido Prime" },
       user: { id: idUsuario, name: email, displayName: email },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+      // "discouraged": a chave fica presa ao aparelho. Pedir chave residente faz o
+      // Android exigir o gerenciador de senhas do Google, e o cadastro falha sem ele.
+      // Não precisamos dela: confirmarBiometria já informa o id da credencial.
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
       timeout: 60000,
       attestation: "none",
     },
@@ -96,6 +99,17 @@ export async function registrarBiometria(email) {
   try { localStorage.setItem(CHAVE_CREDENCIAL, JSON.stringify({ credentialId, email })); } catch { /* ignore */ }
   try { localStorage.removeItem(CHAVE_RECUSADA); } catch { /* ignore */ }
   return credentialId;
+}
+
+/** Traduz a falha do cadastro; o código no fim permite ao suporte saber a causa. */
+export function mensagemErroCadastroBiometria(erro) {
+  const codigo = erro?.name || "Desconhecido";
+  const texto = codigo === "NotAllowedError"
+    ? "O aparelho não autorizou: a leitura foi cancelada ou o tempo acabou. Tente de novo."
+    : codigo === "SecurityError"
+      ? "Este endereço não permite biometria. Abra o sistema pelo endereço oficial."
+      : "Este aparelho ou navegador não concluiu o cadastro. Abra no Chrome (Android) ou no Safari (iPhone) e confira se o bloqueio de tela com digital ou rosto está ligado.";
+  return `${texto} (código: ${codigo})`;
 }
 
 /** Pede a biometria já cadastrada (prompt nativo). true = reconhecida pelo SO. */
