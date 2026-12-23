@@ -535,6 +535,8 @@ function CashierPdv({
   const valoresDaContaAtual = valoresDaConta({ conta: contaAtual, ajuste: ajusteDaConta, cupom: cupomDaConta, pedidos: pedidosDaConta, taxaPct });
   // Number()/Boolean() avisam o analisador do React que são valores simples; sem eles ele os trata como mutáveis.
   const taxaRemovida = Boolean(valoresDaContaAtual.taxaRemovida);
+  // Na venda balcão a taxa não existe: some a linha e o botão, em vez de mostrar "removida".
+  const taxaPctDaConta = /^balc[aã]o$/i.test(String(contaAtual?.mesa ?? "").trim()) ? 0 : taxaPct;
   const subtotalDaConta = Number(valoresDaContaAtual.subtotal);
   const acrescimoDaConta = Number(valoresDaContaAtual.acrescimo);
   const descontoDaConta = Number(valoresDaContaAtual.descontoManual);
@@ -1821,7 +1823,7 @@ function CashierPdv({
   const prefixoDaLoja = lojaInfo?.prefixo || "";
   // Valores da venda que o resumo e o passo "Fechar" exibem do mesmo jeito.
   const valoresDaVendaProps = {
-    taxaPct, taxaRemovida, acrescimo: acrescimoDaConta, descontoManual: descontoDaConta, descontoCupom,
+    taxaPct: taxaPctDaConta, taxaRemovida, acrescimo: acrescimoDaConta, descontoManual: descontoDaConta, descontoCupom,
     cupomCodigo: cupomDaConta?.codigo || "",
   };
   const resumoDoTurnoProps = { agora, faturamentoDia, ticketMedio, mesasDisponiveis, pagamentoPendente };
@@ -1854,7 +1856,7 @@ function CashierPdv({
     itensDaConta, janelaAtual, janelaExternaAberta, mesasParaJuntar, notify, onAbrirFecharCaixa, paletaVisivel, passo, patchAjuste,
     pagamentosDaConta, pagamentosPorConta, pedidosDaConta, pedirEstornoPagamento, pedirExclusaoItem, preContaPreview,
     prevalidarCupomDigitado, recarregarMovimentosCaixa, registrarPagamentoParcial, sangriaModal,
-    selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct, taxaRemovida,
+    selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct: taxaPctDaConta, taxaRemovida,
     teclaDaPaleta, temProdutoPorPeso, ultimaNota, vendaConcluida,
   };
   // As ações só leem os refs quando o operador aciona uma função, nunca durante o render.
@@ -1876,7 +1878,7 @@ function CashierPdv({
   const funcoesDaPaleta = catalogoFuncoes({
     e: {
       temConta: haContaAberta, externo: !!contaAtual?.externo, contaMulti: !!contaAtual?.multiPagamento, temItensParaSeparar: itensDaConta.length > 0,
-      semRestante: restanteDaConta <= 0.001, taxaRemovida, semTaxa: !(taxaPct > 0), semPontos: !fidelidadeLigada || !formasComPontos.some((f) => f.pontos),
+      semRestante: restanteDaConta <= 0.001, taxaRemovida, semTaxa: !(taxaPctDaConta > 0), semPontos: !fidelidadeLigada || !formasComPontos.some((f) => f.pontos),
       emiteNota: emiteNotaTela, nfeDisponivel: lojaEmiteNfe, temUltimaNota: !!ultimaNota, souAdmin, temProdutoPorPeso,
       pinExigido: pinSupervisorExigido,
     },
