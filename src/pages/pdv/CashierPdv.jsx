@@ -253,6 +253,8 @@ const SEM_CONFIG_FISCAL = Object.freeze({});
 const INTERVALO_RELOGIO_MS = 30000;
 const DURACAO_DESTAQUE_ULTIMO_ITEM_MS = 4000;
 const PRAZO_EMISSAO_NOTA_MS = 90000;
+/** Cronômetro da emissão: devolve os ms passados desde que foi criado. */
+const iniciarCronometro = () => { const inicio = Date.now(); return () => Date.now() - inicio; };
 
 // Código curto do pagamento (últimos 8 dígitos do relógio). Depende de Date.now,
 // por isso só é chamado quando o operador fecha a venda, nunca durante o render.
@@ -1319,10 +1321,14 @@ function CashierPdv({
       impressorasQz: impressorasAlvoNota.map((i) => i.destino),
       extras: extrasDoCupomFiscal(codigoPagamento), segundaViaNaoFiscal: { cliente: { nome: dadosSucesso.cliente || "", telefone: dadosSucesso.telefone || "" } },
     }).then((r) => { if (!r.ok) notify("error", r.erro); else auditar("imprimir_nota_fiscal_auto", "comanda", null, { numero: n.numero ?? null }); });
+    // Tempo de cada etapa (ms desde o início), guardado na auditoria para mostrar onde uma demora aconteceu.
+    const decorrido = iniciarCronometro();
+    const tempos = {};
+    const registrarPasso = (p) => { tempos[`${p.chave}_${p.estado}`] = decorrido(); atualizarPasso(p); };
     // A emissão nunca fica eternamente em "Emitindo…": passou do prazo, a venda segue na fila para emitir de novo (sem duplicar).
     comPrazo(emitirNotaDaVenda({
       supabase, emitente, pedidos: pedidosDaConta, produtos, composicao: info.composicao, pagamento: pagamentoDaVenda(), formas: formasPagamento,
-      config, ctxFiscal: ctxFiscalVenda, ...destino, onPasso: atualizarPasso,
+      config, ctxFiscal: ctxFiscalVenda, ...destino, onPasso: registrarPasso,
     }), PRAZO_EMISSAO_NOTA_MS, () => ({ estado: "erro", titulo: "Nota fiscal pendente", detalhe: "A emissão demorou demais. A venda ficou em \"Venda sem nota fiscal\": use Emitir agora (não duplica a nota)." })).then((n) => {
       // A nota existe (ou o documento está reservado em Notas emitidas): sai da fila. Senão, a venda fica com o motivo.
       if (n.documentoId || ["autorizada", "contingencia", "fora"].includes(n.estado)) removerVendaPendente(lojaIdFila, codigoPagamento);
@@ -1331,7 +1337,7 @@ function CashierPdv({
       atualizarNota(n);
       concluirModal(n);
       if (autorizada(n)) setUltimaNota({ documentoId: n.documentoId, numero: n.numero ?? null });
-      auditar("nota_fiscal_venda", "comanda", null, { mesa: mesaFechada, estado: n.estado, numero: n.numero ?? null });
+      auditar("nota_fiscal_venda", "comanda", null, { mesa: mesaFechada, estado: n.estado, numero: n.numero ?? null, duracaoMs: decorrido(), tempos });
       // Autorizada/contingência: com impressora marcada em Setor Impressoras, sai sozinha na
       // janela já aberta no clique — sem esperar o clique em "Sim, visualizar" do modal.
       if (!janelasNotaFiscalAuto.some(Boolean)) return;

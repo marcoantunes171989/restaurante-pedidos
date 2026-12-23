@@ -228,16 +228,60 @@ export async function emitirNotaDaVenda({
   return emitirReservada({ documentoId: reserva.documentoId, numero: reserva.numero, nfe, postar: (corpo) => postarApiFiscal(supabase, corpo, opts), onPasso });
 }
 
+// Momentos (ms depois do envio) em que o caixa confere se a nota já foi autorizada, e quando ele
+// desiste de esperar. O limite fica abaixo dos 90 s que o PDV dá para a emissão inteira.
+export const CONFERIR_NOTA_EM_MS = Object.freeze([12000, 20000, 30000, 45000, 60000, 75000]);
+export const LIMITE_RESPOSTA_ENVIO_MS = 80000;
+
+// A chamada falhou sem o servidor dizer o que houve com a nota (rede caiu, função estourou o tempo…).
+const semRespostaSobreANota = (r) => !r || (!r.ok && !r.situacao && (!r.code || r.code === "REDE" || /^HTTP_/.test(r.code)));
+
+/**
+ * Pede a emissão sem depender só da resposta dela: se demorar ou se perder, pergunta ao servidor
+ * pela MESMA nota (acao "danfe": só lê; não transmite nem grava nada). A chamada original não é
+ * cancelada, para não perder o aviso de SEFAZ fora do ar, que leva à contingência.
+ */
+function enviarConferindo({ postar, documentoId, numero, nfe, conferirEm, limiteMs }) {
+  return new Promise((resolve) => {
+    let encerrado = false;
+    const relogios = [];
+    const encerrar = (r) => {
+      if (encerrado) return;
+      encerrado = true;
+      relogios.forEach(clearTimeout);
+      resolve(r);
+    };
+    const conferir = async () => {
+      try {
+        const c = await postar({ acao: "danfe", documentoId });
+        // NF-e: o servidor só entrega o DANFE de nota autorizada. NFC-e: o protocolo confirma.
+        if (!c?.ok || !c.danfe || !(nfe || c.danfe.protocolo)) return false;
+        encerrar({ ok: true, situacao: "autorizada", numero: c.danfe.numero ?? numero, protocolo: c.danfe.protocolo?.nProt });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const concluir = async (r) => {
+      if (semRespostaSobreANota(r) && !encerrado && await conferir()) return;
+      encerrar(r);
+    };
+    conferirEm.forEach((ms) => relogios.push(setTimeout(conferir, ms)));
+    relogios.push(setTimeout(() => encerrar({ ok: false, code: "SEM_RESPOSTA", erro: "O servidor não respondeu a tempo. Confira em Notas emitidas antes de tentar de novo." }), limiteMs));
+    Promise.resolve(postar({ acao: "emitir", documentoId })).then(concluir, () => concluir({ ok: false, code: "REDE", erro: "Sem conexão com o servidor." }));
+  });
+}
+
 /**
  * Envia uma nota JÁ reservada (venda do caixa, botão "Emitir agora" ou nova tentativa
  * automática): SEFAZ fora → contingência (NFC-e off-line; NF-e SVC e, se a SVC
  * também estiver fora, EPEC). postar(corpo) = POST na /api/fiscal-emitir.
  */
-export async function emitirReservada({ documentoId, numero, nfe = false, postar, onPasso }) {
+export async function emitirReservada({ documentoId, numero, nfe = false, postar, onPasso, conferirEm = CONFERIR_NOTA_EM_MS, limiteMs = LIMITE_RESPOSTA_ENVIO_MS }) {
   const passo = (p) => { try { onPasso?.({ hora: horaCurta(), ...p }); } catch { /* UI não pode derrubar a emissão */ } };
   const sigla = nfe ? "NF-e" : "NFC-e";
   passo({ chave: "envio", estado: "andamento", titulo: `Enviando a ${sigla} à SEFAZ` });
-  const r = await postar({ acao: "emitir", documentoId });
+  const r = await enviarConferindo({ postar, documentoId, numero, nfe, conferirEm, limiteMs });
   if (r.ok && r.situacao === "autorizada") {
     const detalhe = r.protocolo ? `Protocolo ${r.protocolo}` : undefined;
     passo({ chave: "envio", estado: "ok", titulo: `${sigla} nº ${r.numero ?? numero} autorizada`, detalhe });
