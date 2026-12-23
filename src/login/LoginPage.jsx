@@ -122,7 +122,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   const etapa = empresa || temMensagem ? 2 : 1;
   const sistemaOk = Boolean(dbReady) && Boolean(statusSistema) && !statusSistema.emManutencao;
   const eyebrowCelular = etapa === 1 ? "Área administrativa" : saudacaoDoHorario();
-  const tituloCelular = etapa === 1 ? "Qual é a sua empresa?" : "Bem-vindo de volta";
+  const tituloCelular = etapa === 1 ? "Informe o CNPJ" : "Bem-vindo de volta";
 
   const abrirLeitorQr = () => setLeitorQrAberto(true);
 

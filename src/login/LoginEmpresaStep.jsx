@@ -67,7 +67,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
       <ProgressoEtapas etapa={1} />
       <CabecalhoEtapa
         eyebrow="Área administrativa"
-        titulo="Qual é a sua empresa?"
+        titulo="Informe o CNPJ"
         apoio="Informe o CNPJ cadastrado no Pedido Prime para localizarmos o seu ambiente."
       />
 
