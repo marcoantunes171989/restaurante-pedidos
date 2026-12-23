@@ -10,7 +10,8 @@ vi.mock("../lib/biometriaLogin", async (original) => ({
   ...(await original()),
   biometriaDisponivel: vi.fn(async () => true),
 }));
-vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: () => ({ so: "android", navegador: "chrome" }), ehStandalone: () => false }));
+const plataforma = vi.hoisted(() => ({ so: "android", navegador: "chrome" }));
+vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: () => plataforma, ehStandalone: () => false }));
 
 let root, el;
 afterEach(() => { act(() => root.unmount()); el.remove(); localStorage.clear(); sessionStorage.clear(); });
@@ -30,6 +31,13 @@ describe("BiometriaEnrollDialog — convite depois do login", () => {
 });
 
 describe("mensagem de falha do cadastro", () => {
+  it("no iPhone diz o que conferir", () => {
+    plataforma.so = "ios";
+    const texto = mensagemErroCadastroBiometria({ name: "NotAllowedError" });
+    plataforma.so = "android";
+    expect(texto).toContain("Safari");
+    expect(texto).toContain("código: NotAllowedError");
+  });
   it("diz o motivo e mostra o código", () => {
     expect(mensagemErroCadastroBiometria({ name: "NotAllowedError" })).toContain("cancelada");
     expect(mensagemErroCadastroBiometria({ name: "NotReadableError" })).toContain("(código: NotReadableError");

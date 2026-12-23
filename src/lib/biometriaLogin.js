@@ -108,12 +108,14 @@ export async function registrarBiometria(email) {
 /** Traduz a falha do cadastro; o código no fim permite ao suporte saber a causa. */
 export function mensagemErroCadastroBiometria(erro) {
   const codigo = erro?.name || "Desconhecido";
-  const texto = codigo === "NotAllowedError"
+  const { so, navegador } = detectarPlataforma();
+  const texto = codigo === "NotAllowedError" && so === "ios"
+    ? "O iPhone não autorizou. Confira: Face ID ou Touch ID ligado; em Ajustes, o preenchimento automático com Senhas marcado; site aberto no Safari, fora da aba privativa. Depois toque de novo."
+    : codigo === "NotAllowedError"
     ? "O aparelho não autorizou: a leitura foi cancelada ou o tempo acabou. Tente de novo."
     : codigo === "SecurityError"
       ? "Este endereço não permite biometria. Abra o sistema pelo endereço oficial."
       : "Este aparelho ou navegador não concluiu o cadastro. Abra no Chrome (Android) ou no Safari (iPhone) e confira se o bloqueio de tela com digital ou rosto está ligado.";
-  const { so, navegador } = detectarPlataforma();
   const detalhes = [
     `código: ${codigo}`,
     typeof erro?.segundos === "number" ? `${erro.segundos}s` : "",
