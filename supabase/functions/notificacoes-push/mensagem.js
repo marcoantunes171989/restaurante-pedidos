@@ -7,7 +7,7 @@
 //  QUE tipo de pedido, ONDE (mesa/cliente) e QUANTO vale — sem abrir o app.
 // ════════════════════════════════════════════════════════════
 
-const SEM_TAXA = /^Externo · (Retirada|Entrega)\b/i;
+const SEM_TAXA = /^(Externo · (Retirada|Entrega)\b|Balc[aã]o$)/i;
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -23,7 +23,7 @@ export function classificarPedido(mesa, comanda) {
   return { tipo: "Mesa", externo: false, local };
 }
 
-/** Total cobrado: itens + 10% de serviço, exceto retirada/entrega externa
+/** Total cobrado: itens + 10% de serviço, exceto venda balcão e retirada/entrega externa
  * (mesma regra de src/lib/taxaServico.js / totalComTaxa do App). */
 export function totalDoPedido(itens, mesa) {
   const soma = (Array.isArray(itens) ? itens : []).reduce(

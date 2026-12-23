@@ -21,6 +21,7 @@ describe("totalDoPedido", () => {
   it("soma itens + 10% no salão; sem taxa na retirada/entrega", () => {
     expect(totalDoPedido(itens, "Mesa 5")).toBeCloseTo(77);
     expect(totalDoPedido(itens, "Externo · Retirada")).toBeCloseTo(70);
+    expect(totalDoPedido(itens, "Balcão")).toBeCloseTo(70);
     expect(totalDoPedido(null, "Mesa 1")).toBe(0);
   });
 });
