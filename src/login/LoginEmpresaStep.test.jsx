@@ -59,7 +59,7 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
     montar({ onIdentificada });
     digitar("11222333000181");
     await submeter();
-    expect(el.textContent).toContain("Não encontramos uma empresa com este documento");
+    expect(el.textContent).toContain("Não encontramos uma empresa com este CNPJ");
     expect(onIdentificada).not.toHaveBeenCalled();
   });
 
@@ -83,15 +83,11 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
     expect(onIdentificada).not.toHaveBeenCalled();
   });
 
-  it("seletor CPF troca rótulo, placeholder e máscara (só números)", () => {
+  it("só CNPJ: sem seletor de CPF", () => {
     montar();
-    const cpf = [...el.querySelectorAll('[role="radio"]')].find((b) => b.textContent.trim().toLowerCase() === "cpf");
-    act(() => { cpf.click(); });
-    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CPF do responsável");
-    expect(campo().placeholder).toBe("000.000.000-00");
-    digitar("529982247a25");
-    expect(campo().value).toBe("529.982.247-25");
-    expect(botao().disabled).toBe(false);
+    expect(el.querySelector('[role="radio"]')).toBeNull();
+    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CNPJ da empresa");
+    expect(campo().placeholder).toBe("00.000.000/0000-00");
   });
 
   it("desmarcar 'Lembrar esta empresa' é repassado para quem salva", async () => {

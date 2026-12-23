@@ -2,29 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { Building2 } from "lucide-react";
 import { identificarEmpresaLogin } from "../lib/supabase";
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "../lib/emitenteFiscalService";
-import { mascaraCnpjAlfanumerico, mascaraCpf } from "../lib/masks";
+import { mascaraCnpjAlfanumerico } from "../lib/masks";
 import {
   ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr, DivisorOu,
 } from "./LoginUi";
 
 const MENSAGEM_ERRO = {
-  DOCUMENTO_INVALIDO: "Informe um CNPJ ou CPF válido.",
-  NAO_ENCONTRADA: "Não encontramos uma empresa com este documento.",
+  DOCUMENTO_INVALIDO: "Informe um CNPJ válido.",
+  NAO_ENCONTRADA: "Não encontramos uma empresa com este CNPJ.",
 };
 
-const TIPOS = {
-  cnpj: { rotulo: "CNPJ da empresa", placeholder: "00.000.000/0000-00", tamanho: 14, mascara: mascaraCnpjAlfanumerico },
-  cpf: { rotulo: "CPF do responsável", placeholder: "000.000.000-00", tamanho: 11, mascara: mascaraCpf },
-};
+const TAMANHO_CNPJ = 14;
 
 // ════════════════════════════════════════════════════════════
-//  Etapa 1 do login: identificar a empresa pelo CNPJ/CPF ANTES do usuário
-//  e senha (regra de 06/12/2026). Layout A · Premium Clara: seletor
-//  CNPJ | CPF com máscara durante a digitação, "Lembrar esta empresa" e
-//  QR Code. A busca (identificarEmpresaLogin) não mudou.
+//  Etapa 1 do login: identificar a empresa pelo CNPJ ANTES do usuário
+//  e senha (regra de 06/12/2026). Só CNPJ (pedido de 22/12/2026), com
+//  máscara durante a digitação, "Lembrar esta empresa" e QR Code.
 // ════════════════════════════════════════════════════════════
 export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
-  const [tipo, setTipo] = useState("cnpj");
   const [documento, setDocumento] = useState("");
   const [tocado, setTocado] = useState(false);
   const [lembrar, setLembrar] = useState(true);
@@ -32,26 +27,15 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
   const [erro, setErro] = useState("");
   const campoRef = useRef(null);
 
-  useEffect(() => { campoRef.current?.focus(); }, [tipo]);
+  useEffect(() => { campoRef.current?.focus(); }, []);
 
-  const cfg = TIPOS[tipo];
-  const completo = documento.length === cfg.tamanho;
+  const completo = documento.length === TAMANHO_CNPJ;
   const validacao = completo ? validarDocumentoFiscal(documento) : null;
   const docValido = !!validacao?.valido;
-  const erroCampo = erro || ((tocado && completo && !docValido) ? `${tipo === "cnpj" ? "CNPJ" : "CPF"} inválido. Confira os números.` : "");
-
-  function trocarTipo(novo) {
-    if (novo === tipo) return;
-    setTipo(novo);
-    setDocumento("");
-    setTocado(false);
-    setErro("");
-  }
+  const erroCampo = erro || ((tocado && completo && !docValido) ? "CNPJ inválido. Confira os números." : "");
 
   function aoDigitar(e) {
-    let v = normalizarDocumentoFiscal(e.target.value);
-    if (tipo === "cpf") v = v.replace(/\D/g, "");
-    setDocumento(v.slice(0, cfg.tamanho));
+    setDocumento(normalizarDocumentoFiscal(e.target.value).slice(0, TAMANHO_CNPJ));
     setErro("");
   }
 
@@ -64,7 +48,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
     const r = await identificarEmpresaLogin(documento);
     setBuscando(false);
     if (!r.ok) {
-      setErro(MENSAGEM_ERRO[r.error] || "Não foi possível conferir o documento agora. Tente novamente.");
+      setErro(MENSAGEM_ERRO[r.error] || "Não foi possível conferir o CNPJ agora. Tente novamente.");
       return;
     }
     if (r.empresa.ativo === false) {
@@ -84,41 +68,25 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
       <CabecalhoEtapa
         eyebrow="Área administrativa"
         titulo="Qual é a sua empresa?"
-        apoio="Informe o documento cadastrado no Pedido Prime para localizarmos o seu ambiente."
+        apoio="Informe o CNPJ cadastrado no Pedido Prime para localizarmos o seu ambiente."
       />
-
-      {/* Seletor CNPJ | CPF (controle segmentado) */}
-      <div role="radiogroup" aria-label="Tipo de documento" className="mb-5 grid grid-cols-2 rounded-[14px] bg-[#F0F2F5] p-1">
-        {Object.keys(TIPOS).map((t) => {
-          const ativo = t === tipo;
-          return (
-            <button
-              key={t} type="button" role="radio" aria-checked={ativo}
-              onClick={() => trocarTipo(t)}
-              className={`h-10 rounded-[11px] text-[13px] font-semibold uppercase tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#012E46] ${ativo ? "bg-white text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.08),0_2px_8px_rgba(1,46,70,0.06)]" : "bg-transparent text-[#6B7A8B] hover:text-[#012E46]"}`}
-            >
-              {t}
-            </button>
-          );
-        })}
-      </div>
 
       <CampoLogin
         ref={campoRef}
         id="login-empresa-documento"
         data-testid="login-empresa-documento"
-        label={cfg.rotulo}
+        label="CNPJ da empresa"
         Icone={Building2}
-        inputMode={tipo === "cpf" ? "numeric" : "text"}
+        inputMode="text"
         autoCapitalize="characters"
         spellCheck={false}
-        placeholder={cfg.placeholder}
-        value={cfg.mascara(documento)}
+        placeholder="00.000.000/0000-00"
+        value={mascaraCnpjAlfanumerico(documento)}
         onChange={aoDigitar}
         onBlur={() => setTocado(true)}
         erro={erroCampo}
         valido={docValido && !erro}
-        mensagemValida={docValido && !erro ? "Documento válido. Toque em Continuar." : ""}
+        mensagemValida={docValido && !erro ? "CNPJ válido. Toque em Continuar." : ""}
         ajuda="A máscara é aplicada automaticamente enquanto você digita."
         className="tabular-nums tracking-[0.04em]"
       />
