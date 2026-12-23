@@ -12,9 +12,9 @@ import { detectarPlataforma } from "../lib/pwaDetection";
 import BiometriaOpcao from "./BiometriaOpcao";
 
 const CLASSE_LINK_ESQUECI =
-  "rounded text-[12px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+  "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_TROCAR =
-  "shrink-0 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
+  "shrink-0 rounded-lg px-2 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
