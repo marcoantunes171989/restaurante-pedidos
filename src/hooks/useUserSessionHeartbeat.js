@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import { escutarSessaoPropria, heartbeatSessaoAcesso, limparSessionToken as apagarTokenDaSessao } from "../lib/accessControl/api.js";
 import { ACCESS_HEARTBEAT_MS as INTERVALO_DO_PULSO_MS } from "../lib/accessControl/constants.js";
+import { iniciarAvisoDeSaidaDaSessao } from "../lib/accessControl/avisoSaida.js";
 import { abrirSessaoDoAparelho, deveTrocarDeEmpresa, estadoInicialDoCiclo,
   motivoDaFalhaDeAbertura, motivoDoPulso } from "./sessaoAcesso/cicloDaSessao";
 
@@ -83,6 +84,8 @@ function iniciarCicloDaSessao({ ciclo, callbacks, trackCompanyContext, lojaId })
   const intervalo = setInterval(pulso, INTERVALO_DO_PULSO_MS);
   window.addEventListener("focus", aoFocar);
   document.addEventListener("visibilitychange", aoMudarVisibilidade);
+  // Fechar a aba avisa o servidor (com 5 min de graça: o F5 volta e cancela). Ver avisoSaida.js.
+  const desligarAvisoDeSaida = iniciarAvisoDeSaidaDaSessao();
 
   return function desligar() {
     cancelado = true;
@@ -90,6 +93,7 @@ function iniciarCicloDaSessao({ ciclo, callbacks, trackCompanyContext, lojaId })
     if (pararRealtime) pararRealtime();
     window.removeEventListener("focus", aoFocar);
     document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+    desligarAvisoDeSaida();
   };
 }
 

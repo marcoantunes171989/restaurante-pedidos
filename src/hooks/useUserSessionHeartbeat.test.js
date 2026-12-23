@@ -35,6 +35,12 @@ vi.mock("../lib/accessControl/api.js", () => ({
   escutarSessaoPropria: dubles.escutarSessaoPropria,
 }))
 
+// O aviso de saída tem testes próprios (avisoSaida.test.js); aqui só confere a ligação com o ciclo.
+const avisoDeSaida = vi.hoisted(() => ({ iniciar: vi.fn(), desligar: vi.fn() }))
+vi.mock("../lib/accessControl/avisoSaida.js", () => ({
+  iniciarAvisoDeSaidaDaSessao: (...args) => { avisoDeSaida.iniciar(...args); return avisoDeSaida.desligar },
+}))
+
 const { useUserSessionHeartbeat } = await import("./useUserSessionHeartbeat.js")
 
 // ---------------------------------------------------------------------------
@@ -377,5 +383,27 @@ describe("Heartbeat de sessão: ciclo de vida", () => {
     await aguardarAbertura()
 
     expect(aoRevogar).toHaveBeenCalledWith("blocked")
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Aviso de saída da sessão (fechar a aba): ligado enquanto há usuário logado
+// ---------------------------------------------------------------------------
+describe("Heartbeat de sessão: aviso de saída", () => {
+  it("liga o aviso de saída com o usuário logado e desliga junto com o ciclo", async () => {
+    montarHook({ id: 1 }, {})
+    await aguardarAbertura()
+    expect(avisoDeSaida.iniciar).toHaveBeenCalledTimes(1)
+    expect(avisoDeSaida.desligar).not.toHaveBeenCalled()
+
+    desmontarHook()
+    raiz = null
+    expect(avisoDeSaida.desligar).toHaveBeenCalledTimes(1)
+  })
+
+  it("sem usuário logado não liga o aviso", async () => {
+    montarHook(null, {})
+    await aguardarAbertura()
+    expect(avisoDeSaida.iniciar).not.toHaveBeenCalled()
   })
 })
