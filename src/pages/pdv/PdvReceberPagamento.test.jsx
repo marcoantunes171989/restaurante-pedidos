@@ -45,4 +45,37 @@ describe("PdvReceberPagamento", () => {
     await montar({});
     expect(document.activeElement).not.toBe(el.querySelector('[data-testid="receber-pagamento-valor"]'));
   });
+
+  it("o resumo mostra o que falta, o total e o já pago; quitada, troca o rótulo", async () => {
+    await montar({ totalCobrar: 50, recebido: 20, restante: 30 });
+    const resumo = el.querySelector('[aria-label="Resumo da conta"]').textContent;
+    expect(resumo).toContain("Falta pagar");
+    expect(resumo).toContain("Total da conta");
+    expect(resumo).toContain("Já pago");
+    act(() => root.unmount()); el.remove();
+    await montar({ totalCobrar: 50, recebido: 50, restante: 0 });
+    expect(el.querySelector('[aria-label="Resumo da conta"]').textContent).toContain("Conta quitada");
+  });
+
+  it("cada ação chama a propriedade correspondente", async () => {
+    const acoes = Object.fromEntries(["onSelecionarForma", "onDefinirValor", "onValorTotal", "onConfirmar", "onRemoverPagamento",
+      "onDividir", "onFinalizar", "onDeixarEmAberto", "onImprimirPreConta", "onIdentificarCliente"].map((nome) => [nome, vi.fn()]));
+    const formas = [{ id: 1, nome: "Dinheiro" }, { id: 2, nome: "PIX" }];
+    await montar({ restante: 30, formasPagamento: formas, pagamentos: [{ id: "a", forma: "PIX", valor: 20 }], ...acoes });
+    const clicar = async (texto) => act(async () => {
+      [...el.querySelectorAll("button")].find((b) => b.textContent.includes(texto)).click();
+    });
+    await clicar("PIX");
+    expect(acoes.onSelecionarForma).toHaveBeenCalledWith(formas[1]);
+    await clicar("R$ 100");
+    expect(acoes.onDefinirValor).toHaveBeenCalledWith("10000");
+    for (const [texto, nome] of [["Valor que falta", "onValorTotal"], ["Lançar", "onConfirmar"], ["Dividir conta", "onDividir"],
+      ["Finalizar", "onFinalizar"], ["Guardar pagamento", "onDeixarEmAberto"], ["Imprimir pré-conta", "onImprimirPreConta"],
+      ["Identificar cliente", "onIdentificarCliente"]]) {
+      await clicar(texto);
+      expect(acoes[nome], texto).toHaveBeenCalledTimes(1);
+    }
+    await clicar("estornar");
+    expect(acoes.onRemoverPagamento).toHaveBeenCalledWith("a");
+  });
 });
