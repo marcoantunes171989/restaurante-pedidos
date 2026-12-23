@@ -5,6 +5,7 @@ import ParametrosCaixa from "../../components/admin/ParametrosCaixa";
 import CampoSimNao from "../../components/admin/CampoSimNao";
 import ControleFinanceiroCaixa from "../../components/admin/ControleFinanceiroCaixa";
 import ImpressaoQzTray from "../../components/admin/ImpressaoQzTray";
+import MetaFaturamento from "../../components/admin/MetaFaturamento";
 import { GrupoConfig, LinhaConfig } from "../../components/admin/LayoutConfig";
 import { ehAdministrador } from "../../lib/telasExternasFiscais.js";
 
@@ -12,8 +13,8 @@ const AtalhosCaixaAdmin = lazy(() => import("./AtalhosCaixaAdmin"));
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Parâmetros (abas Geral e Financeiro)
-//  Geral: grupos "Operação do caixa", "Valores da venda" e, só para administrador, o passo a passo
-//  do QZ Tray. Financeiro: atalhos do caixa.
+//  Geral: grupos "Operação do caixa", "Valores da venda", "Metas" e, só para administrador, o passo a
+//  passo do QZ Tray. Financeiro: atalhos do caixa.
 //  Saiu do App.jsx; recebe o cliente `supabase` por prop (só os parâmetros do caixa usam).
 // ════════════════════════════════════════════════════════════
 
@@ -87,10 +88,12 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
       <PageHeader
         icone={<IconConfig />}
         titulo="Parâmetros"
-        descricao="Como o caixa funciona, quanto pode ser cobrado e como imprimir."
+        descricao="Como o caixa funciona, quanto pode ser cobrado, a meta de faturamento e como imprimir."
       />
       <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         financeiro={financeiro} semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
+      <MetaFaturamento key={`meta-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+        podeEditar={ehAdministrador(currentUser)} />
       {ehAdministrador(currentUser) && (
         <GrupoConfig titulo="Impressão automática (QZ Tray)">
           <ImpressaoQzTray />

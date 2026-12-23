@@ -124,3 +124,19 @@ describe("desenho com os dados de exemplo (valores do mockup)", () => {
     expect([v.total, v.pedidos]).toEqual(["R$ 31.907", "852"]);
   });
 });
+
+describe("meta do período", () => {
+  const agora = new Date(2026, 11, 23, 15, 0, 0);
+  const metas = { situacao: "ok", valores: [{ mes: "2026-12", valor: 31000 }] };
+  const montar = (extra) => montarDadosDoDashboard({ periodo: "mes", agora, metas, ...extra });
+
+  it("soma a meta só dos dias já decorridos do período", () => {
+    expect(montar().meta).toBe(23000);
+    expect(montar({ periodo: "hoje" }).meta).toBe(1000);
+  });
+  it("explica quando não há como comparar", () => {
+    expect(montar({ periodo: "tudo" })).toMatchObject({ meta: null, avisos: { meta: "Escolha um período para comparar com a meta." } });
+    expect(montar({ periodo: "30" })).toMatchObject({ meta: null, avisos: { meta: "Há mês sem meta neste período." } });
+    expect(montar({ metas: { situacao: "erro" } }).avisos.meta).toBe("Não foi possível carregar a meta.");
+  });
+});

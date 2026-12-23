@@ -5,6 +5,7 @@ import {
   porFormaPagamento, rankingProdutos, resumoVendas, serieTemporal, totalPedido, vendasPorHoraDoDia,
 } from "../../../lib/relatorios/analiseVendas.js";
 import { filtrarPorAmbiente, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
+import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
 
@@ -240,10 +241,12 @@ const CARTOES_DO_FISCAL = ["notasDia", "notas", "cobertura", "pendencias"];
 /**
  * @param financeiro { situacao: "ok"|"carregando"|"erro", lancamentos }
  * @param fiscal { situacao: "ok"|"carregando"|"erro"|"incompleto", notas, ambiente }
+ * @param metas { situacao: "ok"|"carregando"|"erro", valores: [{ mes: "AAAA-MM", valor }] }
  */
 export function montarDadosDoDashboard({
   orders = [], products = [], periodo = "30", ini = "", fim = "", lojaNome = "",
   financeiro = { situacao: "ok", lancamentos: [] }, fiscal = { situacao: "ok", notas: [], ambiente: "producao" }, agora = new Date(),
+  metas = { situacao: "ok", valores: [] },
 }) {
   const janela = janelaDoPeriodo({ periodo, ini, fim, orders, agora });
   const pedidos = periodo === "tudo" ? orders : pedidosNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim, agora));
@@ -278,6 +281,13 @@ export function montarDadosDoDashboard({
   const lancamentos = temFin ? financeiro.lancamentos.filter(vale) : [];
   const porDocumento = resumoFiscalPeriodo(notas, [], janela);
 
+  // "Tudo" não é um período com começo: não há meta para comparar.
+  const meta = periodo !== "tudo" && metas.situacao === "ok" ? metaDoPeriodo(metas.valores, janela[0], janela[1]) : null;
+  if (periodo === "tudo") avisos.meta = "Escolha um período para comparar com a meta.";
+  else if (metas.situacao === "carregando") avisos.meta = "Carregando a meta…";
+  else if (metas.situacao === "erro") avisos.meta = "Não foi possível carregar a meta.";
+  else if (meta == null && metas.valores.length) avisos.meta = "Há mês sem meta neste período.";
+
   const cobertura = atual.cobertura;
   const notaDoLucro = temFin && cobertura != null && cobertura < 99.95 ? ` Lucro calculado com custo de ${Math.floor(cobertura)}% das vendas.` : "";
   const canais = porCanal(pagos).map((c) => ({ rotulo: c.rotulo, valor: c.valor }));
@@ -291,7 +301,7 @@ export function montarDadosDoDashboard({
     faturamento: atual.faturamento,
     faturamentoAnterior: anteriores.length ? resumoVendas(anteriores, products).faturamento : null,
     qtdPagos: atual.qtdPagos,
-    meta: null, // ainda não existe cadastro de meta por loja
+    meta,
     serie: serie.pontos,
     horas: horasMedias(pagos, diasDaJanela(janela)),
     canais: canais.length ? canais : null,

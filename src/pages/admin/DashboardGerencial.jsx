@@ -4,6 +4,7 @@ import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { ehDominioProducao } from "../../lib/ehDominioProducao.js";
 import { ambienteNfceDaLoja } from "../../lib/fiscal/emissaoPdv.js";
 import { lerNotasDesde } from "../../lib/fiscal/notasFiscais.js";
+import { buscarMetas } from "../../lib/metaFaturamento.js";
 import { PERIODOS } from "../../lib/periodos.js";
 import { fetchLancamentosCompletos, fetchLojaFiscalEmitente } from "../../lib/supabase.js";
 import DashboardGrafico from "./dashboard/DashboardGrafico.jsx";
@@ -14,6 +15,7 @@ import "./dashboard/secoesDoDashboard.css";
 const CARREGANDO = { situacao: "carregando" };
 const SEM_LOJA_FINANCEIRO = { situacao: "ok", lancamentos: [] };
 const SEM_LOJA_FISCAL = { situacao: "ok", notas: [], ambiente: "producao" };
+const SEM_LOJA_METAS = { situacao: "ok", valores: [] };
 
 /** Resultado da busca, só enquanto a chave pedida for a mesma (trocar de loja ou período não mostra dado velho). */
 function useBusca(chave, buscar) {
@@ -69,12 +71,15 @@ export default function DashboardGerencial({ orders = [], products = [], lojaNom
 
   const lancamentos = useBusca(temLoja && temFinanceiro ? `fin:${lojaId}` : "", async () => ({ situacao: "ok", lancamentos: await fetchLancamentosCompletos(lojaId) }));
   const notas = useBusca(temLoja && temFiscal ? `fis:${lojaId}:${desde ? desde.getTime() : "tudo"}` : "", () => buscarNotas(supabase, lojaId, desde));
+  // Banco ainda sem a migration 367 devolve null: o cartão fica como "não cadastrada".
+  const metasLidas = useBusca(temLoja ? `meta:${lojaId}` : "", async () => ({ situacao: "ok", valores: (await buscarMetas(supabase, lojaId)) || [] }));
+  const metas = temLoja ? metasLidas : SEM_LOJA_METAS;
   const financeiro = temLoja && temFinanceiro ? lancamentos : SEM_LOJA_FINANCEIRO;
   const fiscal = temLoja && temFiscal ? notas : SEM_LOJA_FISCAL;
 
   const resumo = useMemo(
-    () => montarDadosDoDashboard({ orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal }),
-    [orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal],
+    () => montarDadosDoDashboard({ orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas }),
+    [orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas],
   );
   const periodos = useMemo(
     () => PERIODOS.map((p) => ({ rotulo: p.rotulo, ativo: p.id === periodo, escolher: () => setPeriodo(p.id) })),
