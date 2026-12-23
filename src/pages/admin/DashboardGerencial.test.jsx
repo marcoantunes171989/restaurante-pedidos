@@ -13,15 +13,15 @@ describe("Dashboard e Análise Gerencial", () => {
     for (const trecho of ["Operação", "Resultado do período", "Faturamento", "Evolução do faturamento", "O que fazer agora", "Produtos que mais faturam", "Repor estoque", "Documentos fiscais"]) {
       expect(texto).toContain(trecho);
     }
-    expect(texto).not.toMatch(/vs\.|Nenhum pedido pendente|Salão livre|Comparativo com o período anterior/);
+    expect(texto).not.toMatch(/vs\.|Nenhum pedido pendente|Salão livre|Antes:/);
   });
 
-  it("a Análise Gerencial traz o comparativo e os blocos gerenciais", () => {
+  it("a Análise Gerencial traz só comparativos", () => {
     const texto = renderToStaticMarkup(<AnaliseGerencial />);
-    expect(texto).toContain("Comparativo com o período anterior");
-    expect(texto).toContain("Período anterior");
-    expect(texto).toContain("O que fazer agora");
-    expect(texto).toContain("Nenhum pedido pendente");
+    for (const trecho of ["comparado com", "Antes:", "Faturamento nos dois períodos", "Produtos em alta", "Produtos em queda", "Canais de venda", "Formas de pagamento"]) {
+      expect(texto).toContain(trecho);
+    }
+    expect(texto).not.toMatch(/O que fazer agora|Em aberto|Mesas abertas|Repor estoque|Financeiro|Documentos fiscais/);
   });
 
   it("a tela nova fica no menu e segue a liberação do Dashboard", () => {

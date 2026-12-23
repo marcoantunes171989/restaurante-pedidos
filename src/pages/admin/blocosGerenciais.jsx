@@ -1,9 +1,7 @@
-// Blocos comuns ao Dashboard e à Análise Gerencial: indicadores com detalhes,
-// pendências e painéis de apoio. Um só lugar, para as duas telas não divergirem.
+// Blocos do Dashboard: indicadores, pendências e painéis de apoio.
 import { Armchair, Banknote, CircleCheck, ClipboardList, Clock, HandCoins, Receipt, ShoppingBag, Wallet, XCircle } from "lucide-react";
 import { Cartao, Composicao, GraficoTendencia, Indicador, LinkCartao, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
 import { CORES } from "../../components/graficos/cores.js";
-import { variacaoPct } from "../../lib/relatorios/analiseVendas.js";
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { decimal, inteiro } from "./indicadoresGerenciais.js";
 
@@ -76,51 +74,28 @@ function ListaDeReposicao({ reposicao }) {
   );
 }
 
-// Os cartões mostram nome e valor. Comparativo, minigráfico e linha de detalhe
-// só entram com comDetalhes (tela Análise Gerencial).
-export function IndicadoresDeOperacao({ indicadores, comDetalhes = false }) {
-  const { atual, anterior, mesas, comparadoA } = indicadores;
-  const extra = (props) => (comDetalhes ? props : {});
+// Os cartões mostram só nome e valor; a comparação fica na Análise Gerencial.
+export function IndicadoresDeOperacao({ indicadores }) {
+  const { atual, mesas } = indicadores;
   return (
     <>
-      <Indicador rotulo="Em aberto" valor={inteiro(atual.emAberto.qtd)} icone={ClipboardList} alerta={atual.emAberto.qtd > 0}
-        {...extra({ detalhe: atual.emAberto.qtd ? `${moeda(atual.emAberto.valor)} a receber` : "Nenhum pedido pendente" })} />
-      <Indicador rotulo="Aguardando pagamento" valor={inteiro(atual.aguardando.qtd)} icone={Wallet} alerta={atual.aguardando.qtd > 0}
-        {...extra({ detalhe: atual.aguardando.qtd ? `${moeda(atual.aguardando.valor)} no caixa` : "Nenhuma conta pedida" })} />
-      <Indicador rotulo="Mesas abertas" valor={inteiro(mesas)} icone={Armchair} {...extra({ detalhe: mesas ? "Neste momento" : "Salão livre" })} />
-      <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados.qtd)} icone={XCircle}
-        {...extra({
-          detalhe: atual.cancelados.qtd ? `${moeda(atual.cancelados.valor)} não vendidos` : "Nenhum no período",
-          variacao: anterior ? variacaoPct(atual.cancelados.qtd, anterior.cancelados.qtd) : null, comparadoA, inverter: true,
-        })} />
+      <Indicador rotulo="Em aberto" valor={inteiro(atual.emAberto.qtd)} icone={ClipboardList} alerta={atual.emAberto.qtd > 0} />
+      <Indicador rotulo="Aguardando pagamento" valor={inteiro(atual.aguardando.qtd)} icone={Wallet} alerta={atual.aguardando.qtd > 0} />
+      <Indicador rotulo="Mesas abertas" valor={inteiro(mesas)} icone={Armchair} />
+      <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados.qtd)} icone={XCircle} />
     </>
   );
 }
 
-export function IndicadoresDeResultado({ indicadores, comDetalhes = false }) {
-  const { atual, extras, comparadoA, delta, serieDe, lucroLiquido } = indicadores;
-  const extra = (props) => (comDetalhes ? props : {});
+export function IndicadoresDeResultado({ indicadores }) {
+  const { atual, extras, lucroLiquido } = indicadores;
   return (
     <>
-      <Indicador rotulo="Faturamento" valor={moeda(atual.faturamento)} icone={Banknote}
-        {...extra({
-          variacao: delta("faturamento"), comparadoA, serie: serieDe((p) => p.valor),
-          detalhe: atual.taxa > 0 ? `Inclui ${moeda(atual.taxa)} de taxa de serviço` : null,
-        })} />
-      <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck}
-        {...extra({
-          variacao: delta("qtdPagos"), comparadoA, serie: serieDe((p) => p.qtd),
-          detalhe: atual.totalPedidos ? `de ${inteiro(atual.totalPedidos)} pedido(s) no período` : null,
-        })} />
-      <Indicador rotulo="Ticket médio" valor={atual.ticket == null ? "—" : moeda(atual.ticket)} icone={Receipt}
-        {...extra({ variacao: delta("ticket"), comparadoA, serie: serieDe((p) => (p.qtd ? p.valor / p.qtd : 0)) })} />
-      <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag}
-        {...extra({
-          variacao: delta("itensPorPedido"), comparadoA,
-          detalhe: atual.itens ? `${inteiro(atual.itens)} item(ns) vendidos` : null,
-        })} />
-      <Indicador rotulo="Lucro líquido" valor={extras.carregando || lucroLiquido == null ? "—" : moeda(lucroLiquido)} icone={HandCoins}
-        {...extra({ detalhe: atual.margem == null ? "Cadastre o custo dos produtos" : "Margem bruta menos despesas pagas" })} />
+      <Indicador rotulo="Faturamento" valor={moeda(atual.faturamento)} icone={Banknote} />
+      <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck} />
+      <Indicador rotulo="Ticket médio" valor={atual.ticket == null ? "—" : moeda(atual.ticket)} icone={Receipt} />
+      <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag} />
+      <Indicador rotulo="Lucro líquido" valor={extras.carregando || lucroLiquido == null ? "—" : moeda(lucroLiquido)} icone={HandCoins} />
     </>
   );
 }

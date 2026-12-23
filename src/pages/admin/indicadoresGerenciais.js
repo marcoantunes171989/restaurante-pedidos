@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { clientesNoPeriodo, mesasAbertasAgora, prioridades } from "../../lib/dashboard/analiseDashboard.js";
-import { abaixoDoMinimo, intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo, rankingProdutos, resumoEstoque, resumoVendas, rotuloComparacao, serieTemporal, variacaoPct } from "../../lib/relatorios/analiseVendas.js";
+import { abaixoDoMinimo, intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo, rankingProdutos, resumoEstoque, resumoVendas, serieTemporal } from "../../lib/relatorios/analiseVendas.js";
 import { resumoFinanceiro } from "../../lib/financeiro.js";
 import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
 import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
@@ -17,8 +17,8 @@ const PERIODO_PADRAO = "hoje";
 const SEM_DATA = "";
 
 // Período, data inicial e final escolhidos no filtro do topo.
-export function useFiltroDePeriodo() {
-  const [periodo, setPeriodo] = useState(PERIODO_PADRAO);
+export function useFiltroDePeriodo(periodoInicial = PERIODO_PADRAO) {
+  const [periodo, setPeriodo] = useState(periodoInicial);
   const [ini, setIni] = useState(SEM_DATA);
   const [fim, setFim] = useState(SEM_DATA);
   return { periodo, setPeriodo, ini, setIni, fim, setFim };
@@ -60,9 +60,6 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
   const identificados = clientesNoPeriodo(filtrados);
   const acoes = prioridades({ atual, anterior, semEstoque: reposicao.length });
 
-  const comparadoA = rotuloComparacao(periodo);
-  const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
-  const serieDe = (campo) => serie.pontos.map(campo);
   const semDados = orders.length === 0;
 
   const estoque = useMemo(() => resumoEstoque(products, atual.pagos), [products, atual.pagos]);
@@ -78,6 +75,6 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
 
   return {
     periodo, dados, extras, temExtras, atual, anterior, serie, topProdutos, reposicao, mesas, identificados, acoes,
-    comparadoA, delta, serieDe, semDados, estoque, financeiro, fiscal, lucroLiquido,
+    semDados, estoque, financeiro, fiscal, lucroLiquido,
   };
 }
