@@ -16,7 +16,7 @@
 //     "outras_despesas" (entra na nota como vOutro) ou "fora_da_nota". Sem
 //     escolha, a venda fica com pendência — o sistema não decide sozinho.
 //   - Taxa de ENTREGA (migration 291): mesma escolha da taxa de serviço, feita pela loja com o
-//     contador ("outras_despesas" ou "fora_da_nota", regras.taxaEntrega). Sem regra, pendência.
+//     contador ("outras_despesas" ou "fora_da_nota", regras.taxaEntrega). Sem escolha, outras despesas.
 //   - Códigos de meio de pagamento (tPag) NÃO estão fixos aqui: vêm do mapa
 //     configurado (fonte oficial: Informe Técnico de meios de pagamento ENCAT).
 //   - Nunca adivinha: produto não encontrado, nome ambíguo, forma sem código
@@ -225,15 +225,11 @@ export function montarVendaFiscal({
     pendencias.push("Taxa de serviço sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota?).");
   }
   const taxaNaNotaC = taxaC > 0 && tratTaxa === "outras_despesas" ? taxaC : 0;
-  // Taxa de entrega (migration 291): segue a regra da loja; sem regra, pendência (nunca entra na nota por conta própria).
+  // Taxa de entrega (migration 291): sem escolha da loja, entra na nota como outras despesas (entrega própria ou por conta
+  // da loja, cobrada à parte, integra a base do ICMS: LC 87/1996, art. 13, § 1º, II, b). "fora_da_nota" só quando marcado.
   const entregaC = paraCentavos(ajustes.taxaEntrega);
-  const tratEntrega = regras?.taxaEntrega;
-  if (entregaC > 0 && !TRATAMENTOS_TAXA.has(tratEntrega)) {
-    pendencias.push("Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Parâmetros › Emissão › Pagamentos e nota, no campo \"Taxa de entrega na nota\").");
-  }
-  const entregaNaNotaC = entregaC > 0 && tratEntrega === "outras_despesas" ? entregaC : 0;
-  const entregaForaC = entregaC > 0 && tratEntrega === "fora_da_nota" ? entregaC : 0;
-  const entregaSemRegraC = entregaC - entregaNaNotaC - entregaForaC;
+  const entregaForaC = entregaC > 0 && regras?.taxaEntrega === "fora_da_nota" ? entregaC : 0;
+  const entregaNaNotaC = entregaC > 0 ? entregaC - entregaForaC : 0;
   const taxaForaC = taxaC > 0 && tratTaxa === "fora_da_nota" ? taxaC : 0;
 
   const bases = itens.map((x) => x._brutoC);
@@ -260,7 +256,7 @@ export function montarVendaFiscal({
 
   // 4) Pagamentos: confere o que o caixa cobrou (inclui os pontos) com a composição.
   const cobradoC = paraCentavos(pagamento?.total);
-  const esperadoC = vNFC + pontosC + taxaForaC + (taxaC > 0 && !TRATAMENTOS_TAXA.has(tratTaxa) ? taxaC : 0) + entregaForaC + entregaSemRegraC;
+  const esperadoC = vNFC + pontosC + taxaForaC + (taxaC > 0 && !TRATAMENTOS_TAXA.has(tratTaxa) ? taxaC : 0) + entregaForaC;
   if (!parcial && itens.length && cobradoC !== esperadoC) {
     pendencias.push(`Total cobrado (R$ ${brl(cobradoC)}) difere da composição da venda (R$ ${brl(esperadoC)}): diferença de R$ ${brl(cobradoC - esperadoC)}.`);
   }
@@ -269,8 +265,7 @@ export function montarVendaFiscal({
   const foraPorPag = ratearCentavos(taxaForaC + entregaForaC, pagosC);
   pagamentos.forEach((p, i) => { p.valorCentavos -= foraPorPag[i]; p.valor = deCentavos(p.valorCentavos); });
   const vPagC = pagamentos.reduce((s, p) => s + p.valorCentavos, 0);
-  // A taxa de entrega sem regra (pendência acima) foi paga, mas não está na nota: não é troco.
-  const trocoCalcC = Math.max(0, vPagC - vNFC - entregaSemRegraC);
+  const trocoCalcC = Math.max(0, vPagC - vNFC);
   if (!parcial && pagamento?.troco != null && pagamento.troco !== "" && paraCentavos(pagamento.troco) !== trocoCalcC) {
     pendencias.push(`Troco informado (R$ ${brl(paraCentavos(pagamento.troco))}) difere de pago − valor da nota (R$ ${brl(trocoCalcC)}).`);
   }

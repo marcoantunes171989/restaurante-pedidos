@@ -13,7 +13,7 @@ export const MELHORIAS_CADASTROS = [
       "O valor da taxa fica guardado no pedido na hora em que ele é criado. Se a loja mudar a taxa depois, os pedidos antigos não mudam.",
       "No cardápio, o carrinho e o fechamento mostram \"Taxa de entrega\" e o total já com ela. O troco precisa cobrir itens mais taxa. O pedido mínimo e os pontos de fidelidade continuam só sobre os itens.",
       "No caixa, a taxa entra no total da conta depois do cupom (o cupom não abate a entrega) e fora da taxa de serviço. Ela fica registrada na venda para os relatórios.",
-      "Em Fiscal › Emissão › Entrega, a loja escolhe como a taxa vai na nota: como outras despesas ou fora da nota. Sem essa regra, a venda com taxa fica com pendência e não emite sozinha.",
+      "Em Fiscal › Emissão › Entrega, a loja escolhe como a taxa vai na nota: como outras despesas ou fora da nota. O padrão é outras despesas: a nota sai mesmo sem ninguém ter escolhido.",
       "Migration 291. O aviso do pedido pelo WhatsApp mostra a taxa acima do total; o robô do WhatsApp depende de uma publicação separada da função, que não confirmei na produção.",
     ],
     prints: [],

@@ -57,20 +57,6 @@ describe("taxa de entrega na composição e na nota fiscal", () => {
     expect(c).toEqual({ subtotal: 30, taxaServico: 0, acrescimo: 0, descontoManual: 0, descontoCupom: 3, taxaEntrega: 5.99, total: 32.99 });
   });
 
-  it("sem regra fiscal da taxa de entrega: vira pendência (não entra na nota por conta própria)", () => {
-    const ajustes = composicaoDaConta({ subtotal: 30, taxaEntrega: 5 });
-    const v = montarVendaFiscal({
-      pedidos: [pedido("P1", "Externo · Entrega", [30], { taxaEntrega: 5 })],
-      produtos: [{ id: 10, name: "X-Burger", lojaId: 7, lojaFiscalRegraId: 50 }],
-      ctxFiscal: { lojaFiscalRegras: [{ id: 50, ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102" }] },
-      formas: [{ id: 2, nome: "PIX", tipo: "pix" }], mapaMeios: { pix: "COD_PIX" },
-      ajustes, pagamento: { total: 35, troco: 0, detalhes: [{ forma: "PIX", valor: 35 }] },
-    });
-    expect(v.apto).toBe(false);
-    expect(v.pendencias).toEqual(["Taxa de entrega sem regra fiscal definida (entra na nota como outras despesas ou fica fora da nota? Defina em Parâmetros › Emissão › Pagamentos e nota, no campo \"Taxa de entrega na nota\")."]);
-    expect(v.totais.vNF).toBe(30);
-  });
-
   const vendaCom = (regras) => montarVendaFiscal({
     pedidos: [pedido("P1", "Externo · Entrega", [30], { taxaEntrega: 5 })],
     produtos: [{ id: 10, name: "X-Burger", lojaId: 7, lojaFiscalRegraId: 50 }],
@@ -79,8 +65,8 @@ describe("taxa de entrega na composição e na nota fiscal", () => {
     ajustes: composicaoDaConta({ subtotal: 30, taxaEntrega: 5 }), pagamento: { total: 35, troco: 0, detalhes: [{ forma: "PIX", valor: 35 }] },
   });
 
-  it("regra 'outras despesas': a taxa entra na nota como vOutro e a venda fica apta", () => {
-    const v = vendaCom({ taxaEntrega: "outras_despesas" });
+  it.each([["sem escolha da loja", {}], ["regra desconhecida", { taxaEntrega: "frete" }], ["regra 'outras despesas'", { taxaEntrega: "outras_despesas" }]])("%s: a taxa entra na nota como vOutro e a venda fica apta", (_nome, regras) => {
+    const v = vendaCom(regras);
     expect(v.pendencias).toEqual([]);
     expect(v.apto).toBe(true);
     expect(v.totais).toMatchObject({ vProd: 30, vOutro: 5, vNF: 35, vPag: 35 });
@@ -92,9 +78,11 @@ describe("taxa de entrega na composição e na nota fiscal", () => {
     expect(v.totais).toMatchObject({ vProd: 30, vOutro: 0, vNF: 30, vPag: 30, taxaEntregaForaDaNota: 5 });
   });
 
-  it("a regra vem da configuração de entrega da loja; valor desconhecido é ignorado", () => {
+  it("a regra vem da configuração de entrega da loja; sem escolha vale outras despesas", () => {
+    expect(normalizarEntregaNfce(null).taxaTratamento).toBe("outras_despesas");
+    expect(normalizarEntregaNfce({ taxaTratamento: "fora_da_nota" }).taxaTratamento).toBe("fora_da_nota");
     expect(normalizarEntregaNfce({ taxaTratamento: "outras_despesas" }).taxaTratamento).toBe("outras_despesas");
-    expect(normalizarEntregaNfce({ taxaTratamento: "frete" }).taxaTratamento).toBe("");
+    expect(normalizarEntregaNfce({ taxaTratamento: "frete" }).taxaTratamento).toBe("outras_despesas");
     expect(configVendaParaSelo({ taxaServicoTratamento: "fora_da_nota", entregaNfce: { taxaTratamento: "outras_despesas" } }).regras)
       .toEqual({ taxaServico: "fora_da_nota", taxaEntrega: "outras_despesas" });
     expect(configVendaParaSelo({}).regras).toEqual({});

@@ -58,15 +58,9 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
         <div>
           <label htmlFor="entrega-taxa" className={rotulo}>Taxa de entrega na nota</label>
           <select id="entrega-taxa" value={x.taxaTratamento} onChange={(e) => muda("taxaTratamento", e.target.value)} className={campo}>
-            <option value="">Não definida (a venda com taxa de entrega fica sem nota)</option>
             {TRATAMENTOS_TAXA_ENTREGA.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
-          <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Defina com o contador. Vale para os pedidos de entrega que cobram taxa no cardápio.</p>
-            {!x.taxaTratamento && (
-              <p className="mt-2 rounded-xl border border-[#F0D9A8] bg-[#FFF6E5] px-3 py-2 text-[12px] font-semibold text-[#8A5300]" data-testid="aviso-taxa-entrega">
-                Falta escolher: enquanto estiver assim, nenhuma venda com taxa de entrega emite nota fiscal.
-              </p>
-            )}
+          <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">O padrão é outras despesas: a taxa cobrada pela entrega da loja faz parte do valor da venda. Só mude para fora da nota com orientação do contador.</p>
         </div>
         <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
           <legend className="px-1 text-[12px] font-semibold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>

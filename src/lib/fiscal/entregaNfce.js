@@ -36,8 +36,8 @@ export function normalizarEntregaNfce(config) {
     // O cardápio público pede o endereço na entrega (migration 207). Desligado por padrão.
     pedirNoCardapio: c.pedirNoCardapio === true,
     // Taxa de entrega na nota (migration 291), decisão da loja com o contador — mesmas opções da taxa de serviço.
-    // Vazio = sem regra: a venda com taxa de entrega fica com pendência e não vira nota.
-    taxaTratamento: TRATAMENTOS_TAXA_ENTREGA.some(([v]) => v === c.taxaTratamento) ? c.taxaTratamento : "",
+    // Sem escolha (ou valor desconhecido) vale "outras_despesas", como na montagem da nota (vendaFiscal.js).
+    taxaTratamento: c.taxaTratamento === "fora_da_nota" ? "fora_da_nota" : "outras_despesas",
     terceiro: Object.fromEntries(Object.keys(TERCEIRO_VAZIO).map((k) => [k, texto(t[k])])),
     marketplaces: (Array.isArray(c.marketplaces) ? c.marketplaces : []).map((m) => ({ nome: texto(m?.nome), cnpj: texto(m?.cnpj), idCadIntTran: texto(m?.idCadIntTran) })),
   };
