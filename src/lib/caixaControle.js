@@ -64,8 +64,21 @@ export function validarOperador({ codigo, nome, senha }, { novo = true } = {}) {
   return { ok: Object.keys(erros).length === 0, erros };
 }
 
-export function validarPdv({ codigo, nome }) {
+export const NUMERO_PDV_MAX = 9999;
+
+/** Próximo número livre da empresa (depois do maior já usado). */
+export function proximoNumeroPdv(pdvs = [], lojaId = null) {
+  const daLoja = (pdvs || []).filter((p) => p && (lojaId == null || p.lojaId == null || String(p.lojaId) === String(lojaId)));
+  return daLoja.reduce((maior, p) => Math.max(maior, Number(p.numero) || 0), 0) + 1;
+}
+
+/** Cadastro de PDV: número (1 a 9999, sem repetir na empresa), código e nome. */
+export function validarPdv({ numero, codigo, nome }, { pdvs = [], id = null } = {}) {
   const erros = {};
+  const n = Number(norm(numero));
+  if (!norm(numero)) erros.numero = "Informe o número.";
+  else if (!Number.isInteger(n) || n < 1 || n > NUMERO_PDV_MAX) erros.numero = `Use um número de 1 a ${NUMERO_PDV_MAX}.`;
+  else if ((pdvs || []).some((p) => String(p.id) !== String(id) && Number(p.numero) === n)) erros.numero = "Já existe um PDV com este número.";
   if (!norm(codigo)) erros.codigo = "Informe o código.";
   if (!norm(nome)) erros.nome = "Informe o nome.";
   return { ok: Object.keys(erros).length === 0, erros };

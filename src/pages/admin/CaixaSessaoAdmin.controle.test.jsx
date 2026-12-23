@@ -90,6 +90,21 @@ describe("Cadastro de PDV", () => {
     expect(api.criar).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("Informe o código.");
   });
+  it("sugere o próximo número, recusa repetido e grava o número", async () => {
+    const api = { criar: vi.fn(async () => ({})), editar: vi.fn(), remover: vi.fn(), definirPadrao: vi.fn(), avisar: vi.fn() };
+    await render(<PdvsCaixaAdmin pdvs={PDVS.map((p) => ({ ...p, numero: p.id }))} api={api} lojaId={1} />);
+    await clicar(botao("+ Cadastrar PDV"));
+    const [numero, codigo, nome] = document.querySelectorAll("input");
+    expect(numero.value).toBe("3");
+    await digitar(codigo, "03"); await digitar(nome, "Delivery");
+    await digitar(numero, "2");
+    await clicar(botao("Salvar"));
+    expect(api.criar).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Já existe um PDV com este número.");
+    await digitar(numero, "7a");
+    await clicar(botao("Salvar"));
+    expect(api.criar).toHaveBeenCalledWith({ numero: 7, codigo: "03", nome: "Delivery" });
+  });
   it("sem controle, não deixa inativar o único PDV ativo", async () => {
     const api = { criar: vi.fn(), editar: vi.fn(), remover: vi.fn(), definirPadrao: vi.fn(), avisar: vi.fn() };
     await render(<PdvsCaixaAdmin pdvs={[PDVS[0]]} politica={{ controla: false }} api={api} lojaId={1} />);

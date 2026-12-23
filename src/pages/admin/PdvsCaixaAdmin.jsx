@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Monitor } from "lucide-react";
 import { PageHeader, PrimeButton, CampoTexto, PrimeModal } from "../../components/Prime";
-import { validarPdv, podeInativarOuExcluirPdv, semControleDeCaixa, pdvPadraoDaLoja } from "../../lib/caixaControle.js";
+import { validarPdv, proximoNumeroPdv, NUMERO_PDV_MAX, podeInativarOuExcluirPdv, semControleDeCaixa, pdvPadraoDaLoja } from "../../lib/caixaControle.js";
 
 // ════════════════════════════════════════════════════════════
-//  Admin — Cadastro de PDV (migration 360)
+//  Admin — Cadastro de PDV (migration 360; número do PDV na 366)
 //  Cada ponto de venda da loja (ex.: Caixa 01, Balcão, Delivery). Com o controle financeiro LIGADO, o caixa
 //  é aberto num PDV; com ele DESLIGADO, o PDV padrão é o usado em toda venda (e é obrigatório ter 1 ativo).
 // ════════════════════════════════════════════════════════════
@@ -12,6 +12,7 @@ const BTN = "rounded-lg border border-[#DDE4E8] bg-white px-2.5 py-1 text-[12px]
 
 export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId = null }) {
   const [editando, setEditando] = useState(null); // null | {} (novo) | pdv
+  const [numero, setNumero] = useState("");
   const [codigo, setCodigo] = useState("");
   const [nome, setNome] = useState("");
   const [erros, setErros] = useState({});
@@ -20,13 +21,15 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
   const padrao = pdvPadraoDaLoja(pdvs, lojaId);
   const ativos = pdvs.filter((p) => p.ativo !== false);
 
-  function abrirForm(p) { setEditando(p || {}); setCodigo(p?.codigo || ""); setNome(p?.nome || ""); setErros({}); }
+  const ordenados = [...pdvs].sort((a, b) => (Number(a.numero) || 0) - (Number(b.numero) || 0));
+
+  function abrirForm(p) { setEditando(p || {}); setNumero(String(p ? p.numero ?? "" : proximoNumeroPdv(pdvs, lojaId))); setCodigo(p?.codigo || ""); setNome(p?.nome || ""); setErros({}); }
   async function salvar() {
-    const v = validarPdv({ codigo, nome });
+    const v = validarPdv({ numero, codigo, nome }, { pdvs, id: editando?.id });
     setErros(v.erros);
     if (!v.ok) return;
     setSalvando(true);
-    const ok = editando?.id ? await api.editar(editando.id, { codigo, nome }) : await api.criar({ codigo, nome });
+    const ok = editando?.id ? await api.editar(editando.id, { numero: Number(numero), codigo, nome }) : await api.criar({ numero: Number(numero), codigo, nome });
     setSalvando(false);
     if (ok) setEditando(null);
   }
@@ -53,10 +56,11 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
       )}
 
       <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-        <div className="hidden grid-cols-[120px_1fr_auto] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Código</span><span>Nome</span><span className="text-right">Ações</span></div>
+        <div className="hidden grid-cols-[80px_120px_1fr_auto] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Número</span><span>Código</span><span>Nome</span><span className="text-right">Ações</span></div>
         {pdvs.length === 0 && <p className="px-4 py-4 text-[13px] text-[#667085]">Nenhum PDV cadastrado ainda.</p>}
-        {pdvs.map((p) => (
-          <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
+        {ordenados.map((p) => (
+          <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[80px_120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
+            <span className="font-semibold tabular-nums text-[#012E46]"><span className="font-normal text-[#667085] sm:hidden">PDV nº </span>{p.numero ?? "—"}</span>
             <span className="font-semibold tabular-nums text-[#012E46]">{p.codigo}</span>
             <span className="min-w-0 truncate text-[#111111]">
               {p.nome}
@@ -80,7 +84,9 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
             <PrimeButton onClick={salvar} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
           </>)}>
           <div className="space-y-3">
-            <CampoTexto rotulo="Código *" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 01" autoFocus />
+            <CampoTexto rotulo="Número do PDV *" value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, String(NUMERO_PDV_MAX).length))} inputMode="numeric" placeholder="Ex.: 1" autoFocus />
+            {erros.numero && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.numero}</p>}
+            <CampoTexto rotulo="Código *" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 01" />
             {erros.codigo && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.codigo}</p>}
             <CampoTexto rotulo="Nome *" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Caixa principal" />
             {erros.nome && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.nome}</p>}

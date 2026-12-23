@@ -1581,7 +1581,7 @@ export async function salvarCaixaPolitica(lojaId, controla) {
   return { lojaId: data.loja_id, controla: data.controla === true };
 }
 function mapPdv(r) {
-  return { id: r.id, lojaId: r.loja_id, codigo: r.codigo, nome: r.nome, ativo: r.ativo !== false, padrao: r.padrao === true, criadoEm: r.criado_em };
+  return { id: r.id, lojaId: r.loja_id, numero: r.numero ?? null, codigo: r.codigo, nome: r.nome, ativo: r.ativo !== false, padrao: r.padrao === true, criadoEm: r.criado_em };
 }
 export async function fetchPdvs(lojaId = null) {
   let q = supabase.from('tab_pdvs').select('*').order('codigo', { ascending: true });
@@ -1590,13 +1590,14 @@ export async function fetchPdvs(lojaId = null) {
   if (error) return [];
   return (data || []).map(mapPdv);
 }
-export async function inserirPdv({ lojaId, codigo, nome }) {
-  const { data, error } = await supabase.from('tab_pdvs').insert([{ loja_id: lojaId, codigo: String(codigo || '').trim(), nome: String(nome || '').trim() }]).select().single();
+export async function inserirPdv({ lojaId, numero, codigo, nome }) {
+  const { data, error } = await supabase.from('tab_pdvs').insert([{ loja_id: lojaId, numero: Number(numero) || null, codigo: String(codigo || '').trim(), nome: String(nome || '').trim() }]).select().single();
   if (error) throw error;
   return mapPdv(data);
 }
-export async function atualizarPdv(id, { codigo, nome, ativo }) {
+export async function atualizarPdv(id, { numero, codigo, nome, ativo }) {
   const patch = {};
+  if (numero !== undefined) patch.numero = Number(numero) || null;
   if (codigo !== undefined) patch.codigo = String(codigo || '').trim();
   if (nome !== undefined) patch.nome = String(nome || '').trim();
   if (ativo !== undefined) patch.ativo = !!ativo;
@@ -1634,6 +1635,7 @@ export function mensagemErroCaixa(e) {
     ['caixa_aberto', 'Feche o caixa aberto antes de desligar o controle financeiro.'],
     ['caixa_nao_controlado', 'Esta empresa não controla abertura/fechamento de caixa.'],
     ['caixa_abertura_imutavel', 'PDV e operador da abertura não podem ser alterados.'],
+    ['tab_pdvs_numero_unico', 'Já existe um PDV com este número.'],
     ['tab_pdvs_codigo_unico', 'Já existe um PDV com este código.'],
     ['tab_operadores_caixa_codigo_unico', 'Já existe um operador com este código.'],
     ['row-level security', 'Somente a gestão pode fazer esta alteração.'],

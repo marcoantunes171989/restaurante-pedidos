@@ -52,9 +52,11 @@ describe("PDVs", () => {
     expect(podeInativarOuExcluirPdv(so[0], { pdvs: so, politica: { controla: true } }).ok).toBe(true);
     expect(podeInativarOuExcluirPdv(PDVS[1], { pdvs: PDVS, politica: { controla: false } }).ok).toBe(true);
   });
-  it("valida código e nome do PDV", () => {
-    expect(validarPdv({ codigo: " ", nome: "" }).erros).toEqual({ codigo: "Informe o código.", nome: "Informe o nome." });
-    expect(validarPdv({ codigo: "01", nome: "Caixa" }).ok).toBe(true);
+  it("valida número, código e nome do PDV", () => {
+    expect(validarPdv({ numero: "1", codigo: " ", nome: "" }).erros).toEqual({ codigo: "Informe o código.", nome: "Informe o nome." });
+    expect(validarPdv({ numero: "1", codigo: "01", nome: "Caixa" }).ok).toBe(true);
+    expect(validarPdv({ numero: "0", codigo: "01", nome: "Caixa" }).erros.numero).toBeTruthy();
+    expect(validarPdv({ numero: "1", codigo: "02", nome: "Balcão" }, { pdvs: [{ id: 9, numero: 1 }] }).erros.numero).toBe("Já existe um PDV com este número.");
   });
 });
 
