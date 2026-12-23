@@ -26,6 +26,7 @@ import { montarContextoPlanoCozinha, resolverRotaAdminCozinha } from "./adminCoz
 import { hidratarLojaContextoPersistido, LOJA_PRINCIPAL_SUPER_ADMIN_ID } from "./lojaContextoStorage";
 import {
   CHAVE_LOGIN_RECENTE,
+  EVENTO_LOGIN_RECENTE,
   CHAVE_RESTORE_ONCE,
   CHAVE_SESSAO_ATIVA,
   CHAVE_SESSAO_EMAIL,
@@ -51,13 +52,18 @@ function gravarMarcasDaAba(email, { loginRecente = false } = {}) {
   try {
     sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
     sessionStorage.setItem(CHAVE_SESSAO_EMAIL, email);
-    if (loginRecente) sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1");
+    if (loginRecente) marcarLoginRecente();
   } catch { /* ignore */ }
 }
 
 /** Empresa escolhida na tela de login difere da do usuário (super admin não tem loja fixa). */
 function empresaDiferenteDaEscolhida(credOk, loginForm) {
   return !credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId;
+}
+
+function marcarLoginRecente() {
+  sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1");
+  window.dispatchEvent(new Event(EVENTO_LOGIN_RECENTE));
 }
 
 export function criarAcoesLogin(ctx) {
@@ -483,7 +489,7 @@ export async function restaurarSessaoDaAba(ctx) {
     limparRedirectPosLogin(); // a restauração não reaproveita o redirect pendente
     if (pousoHomePosLogin) {
       irParaUrlLogin();
-      try { sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1"); } catch { /* ignore */ }
+      try { marcarLoginRecente(); } catch { /* ignore */ }
     }
     aplicarLogin(usuario, { silencioso: true, forcarHome: pousoHomePosLogin });
   };

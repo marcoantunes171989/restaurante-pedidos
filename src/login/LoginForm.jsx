@@ -1,22 +1,32 @@
 import { useRef, useState, useEffect } from "react";
-import { BadgeCheck, Fingerprint, User, WifiOff } from "lucide-react";
+import { BadgeCheck, User, WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO, saudacaoDoHorario, documentoMascaradoCurto } from "./content";
 import { ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
-import { biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria } from "../lib/biometriaLogin";
+import {
+  biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria, limparBiometria, permitirConviteBiometria,
+} from "../lib/biometriaLogin";
+import { detectarPlataforma } from "../lib/pwaDetection";
+import BiometriaOpcao from "./BiometriaOpcao";
 
 const CLASSE_LINK_ESQUECI =
   "rounded text-[12px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_TROCAR =
   "shrink-0 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
-const CLASSE_BOTAO_BIOMETRIA =
-  "flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-[#D9DEE5] bg-transparent text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60";
 const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
 const CLASSE_ISCA = "pointer-events-none absolute h-0 w-0 opacity-0";
+
+/** A biometria só libera o login lembrado do MESMO usuário que a cadastrou. */
+function biometriaCadastrada() {
+  const credencial = lerCredencialBiometrica();
+  const salvo = lerLoginLembrado();
+  if (!credencial || !salvo?.usuario || !salvo?.password) return null;
+  return credencial.email.toLowerCase() === salvo.usuario.toLowerCase() ? credencial : null;
+}
 
 /** Cartão com a empresa identificada na etapa 1 e o botão "Trocar". */
 function CartaoEmpresa({ empresa, onTrocar }) {
@@ -106,8 +116,9 @@ export default function LoginForm({
   const [lembrar, setLembrar] = useState(() => Boolean(lerLoginLembrado()));
   // Ref síncrona contra duplo clique (o estado só muda no próximo render).
   const envioEmAndamento = useRef(false);
-  const [credencialBiometrica] = useState(() => lerCredencialBiometrica());
+  const [credencialBiometrica] = useState(biometriaCadastrada);
   const [biometriaPronta, setBiometriaPronta] = useState(false);
+  const [avisoBiometria, setAvisoBiometria] = useState("");
   const [autenticandoBiometria, setAutenticandoBiometria] = useState(false);
 
   // Mensagem do servidor (credencial inválida, licença etc.) encerra o "Validando…".
@@ -118,21 +129,33 @@ export default function LoginForm({
     }
   }, [message]);
 
+  // Cadastrada: aparece em qualquer aparelho com leitor. Sem cadastro, o
+  // convite "Ativar" só no celular/tablet (mesma regra do diálogo).
   useEffect(() => {
-    if (!credencialBiometrica) return;
+    if (!credencialBiometrica && !["ios", "android"].includes(detectarPlataforma().so)) return;
     biometriaDisponivel().then((disponivel) => {
       if (disponivel) setBiometriaPronta(true);
     });
   }, [credencialBiometrica]);
 
+  function ativarBiometria() {
+    limparBiometria();
+    permitirConviteBiometria();
+    setLembrar(true);
+    setAvisoBiometria("Digite usuário e senha e toque em Entrar. Em seguida pediremos sua digital ou rosto.");
+  }
+
   async function entrarComBiometria() {
     if (!credencialBiometrica || autenticandoBiometria) return;
     setAutenticandoBiometria(true);
+    setAvisoBiometria("");
     try {
       const reconhecida = await confirmarBiometria(credencialBiometrica.credentialId);
-      if (!reconhecida) return;
       const salvo = lerLoginLembrado();
-      if (!salvo?.usuario || !salvo?.password) return;
+      if (!reconhecida || !salvo?.usuario || !salvo?.password) {
+        setAvisoBiometria("Biometria não confirmada. Toque para tentar de novo ou entre com sua senha.");
+        return;
+      }
       setValidando(true);
       login({ usuario: salvo.usuario, password: salvo.password });
     } finally {
@@ -168,7 +191,10 @@ export default function LoginForm({
     setJaTentou(true);
     if (usuarioInvalido || semSenha) return;
     if (lembrar) salvarLoginLembrado(String(loginForm.usuario).trim(), loginForm.password);
-    else limparLoginLembrado();
+    else {
+      limparLoginLembrado();
+      limparBiometria(); // sem senha lembrada a biometria não tem o que liberar
+    }
     setValidando(true);
     envioEmAndamento.current = true;
     login();
@@ -252,9 +278,13 @@ export default function LoginForm({
           {TEXTOS.botaoEntrar}
         </BotaoPrincipal>
         {biometriaPronta && (
-          <button type="button" onClick={entrarComBiometria} disabled={validando || autenticandoBiometria} className={CLASSE_BOTAO_BIOMETRIA}>
-            <Fingerprint className="h-[18px] w-[18px]" aria-hidden="true" /> {autenticandoBiometria ? "Confirmando…" : "Entrar com biometria"}
-          </button>
+          <BiometriaOpcao
+            ativa={Boolean(credencialBiometrica)}
+            confirmando={autenticandoBiometria}
+            desabilitada={validando || autenticandoBiometria}
+            aviso={avisoBiometria}
+            onClick={credencialBiometrica ? entrarComBiometria : ativarBiometria}
+          />
         )}
         {onQrClick && <BotaoQr onClick={onQrClick}>{TEXTOS.botaoQr}</BotaoQr>}
       </div>

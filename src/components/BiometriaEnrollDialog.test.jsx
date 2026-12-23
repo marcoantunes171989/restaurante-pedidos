@@ -1,0 +1,29 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CHAVE_LOGIN_RECENTE, EVENTO_LOGIN_RECENTE } from "../lib/appSessaoLogin";
+import BiometriaEnrollDialog from "./BiometriaEnrollDialog";
+
+vi.mock("../lib/biometriaLogin", async (original) => ({
+  ...(await original()),
+  biometriaDisponivel: vi.fn(async () => true),
+}));
+vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: () => ({ so: "android" }) }));
+
+let root, el;
+afterEach(() => { act(() => root.unmount()); el.remove(); localStorage.clear(); sessionStorage.clear(); });
+
+describe("BiometriaEnrollDialog — convite depois do login", () => {
+  it("aparece quando o login é marcado DEPOIS de o diálogo já estar montado", async () => {
+    localStorage.setItem("pedido-prime:lembrar-login", JSON.stringify({ usuario: "caixa", password: "teste-123" }));
+    el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
+    await act(async () => { root.render(<BiometriaEnrollDialog />); });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => {
+      sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1");
+      window.dispatchEvent(new Event(EVENTO_LOGIN_RECENTE));
+    });
+    expect(document.querySelector('[role="dialog"]').textContent).toContain("Entrar com biometria");
+  });
+});

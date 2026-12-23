@@ -12,8 +12,7 @@ import {
   marcarBiometriaRecusada,
   registrarBiometria,
 } from "../lib/biometriaLogin";
-
-const CHAVE_LOGIN_RECENTE = "pp_login_recente";
+import { CHAVE_LOGIN_RECENTE, EVENTO_LOGIN_RECENTE } from "../lib/appSessaoLogin";
 
 /**
  * Convite para cadastrar login por biometria — aparece uma vez, logo após
@@ -36,6 +35,8 @@ export default function BiometriaEnrollDialog() {
   useFocusTrap(painelRef, visivel);
 
   useEffect(() => {
+    // Roda ao montar e de novo quando o login marca a aba (que acontece depois).
+    const oferecer = () => {
     let recenteMarcado = false;
     try { recenteMarcado = sessionStorage.getItem(CHAVE_LOGIN_RECENTE) === "1"; } catch { /* ignore */ }
     if (!recenteMarcado) return;
@@ -52,6 +53,10 @@ export default function BiometriaEnrollDialog() {
       setEmail(lembrado.usuario); // rótulo da credencial no aparelho (o usuário de acesso)
       setVisivel(true);
     })();
+    };
+    oferecer();
+    window.addEventListener(EVENTO_LOGIN_RECENTE, oferecer);
+    return () => window.removeEventListener(EVENTO_LOGIN_RECENTE, oferecer);
   }, []);
 
   useEffect(() => {
@@ -96,7 +101,7 @@ export default function BiometriaEnrollDialog() {
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] p-4">
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pp-primary-soft)] text-[var(--pp-primary-text)]">
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F2F5] text-[#012E46]">
               <Fingerprint size={19} />
             </span>
             <button type="button" onClick={concluido ? () => setVisivel(false) : recusar} aria-label="Fechar"
@@ -116,7 +121,7 @@ export default function BiometriaEnrollDialog() {
               <>
                 <h3 id="biometria-dialog-titulo" className="text-lg font-semibold leading-snug text-[var(--pp-text)]">Entrar com biometria</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--pp-text-body)]">
-                  Use a digital ou o reconhecimento facial deste aparelho para entrar mais rápido da próxima vez, sem digitar e-mail e senha.
+                  Use a digital ou o reconhecimento facial deste aparelho para entrar mais rápido da próxima vez, sem digitar usuário e senha.
                 </p>
                 {erro && <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger)]/25 bg-[var(--pp-danger-soft)] p-3 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
               </>
@@ -126,7 +131,8 @@ export default function BiometriaEnrollDialog() {
           <div className="flex flex-col gap-2 border-t border-[var(--pp-border)] p-4 sm:flex-row">
             {concluido ? (
               <button type="button" onClick={() => setVisivel(false)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-semibold text-[#012E46]">
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold"
+                style={{ backgroundColor: "#012E46", color: "#FFFFFF" }}>
                 Entendi
               </button>
             ) : (
@@ -136,7 +142,8 @@ export default function BiometriaEnrollDialog() {
                   Não, agora não
                 </button>
                 <button type="button" onClick={confirmar} disabled={cadastrando}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary)] px-5 text-sm font-semibold text-[#012E46] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70 sm:flex-[1.4]">
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-opacity duration-150 disabled:cursor-not-allowed disabled:opacity-70 sm:flex-[1.4]"
+                  style={{ backgroundColor: "#012E46", color: "#FFFFFF" }}>
                   {cadastrando ? "Cadastrando…" : "Sim, cadastrar biometria"}
                 </button>
               </>

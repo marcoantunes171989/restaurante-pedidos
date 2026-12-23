@@ -61,6 +61,11 @@ export function marcarBiometriaRecusada() {
   try { localStorage.setItem(CHAVE_RECUSADA, "1"); } catch { /* ignore */ }
 }
 
+/** A pessoa pediu para ativar: o convite volta mesmo se já tinha sido recusado. */
+export function permitirConviteBiometria() {
+  try { localStorage.removeItem(CHAVE_RECUSADA); } catch { /* ignore */ }
+}
+
 export function limparBiometria() {
   try { localStorage.removeItem(CHAVE_CREDENCIAL); } catch { /* ignore */ }
 }
