@@ -62,7 +62,7 @@ export function planoDeParcelasAGuardar({ parcelas, totalCobrar, jaGravadas }) {
 export function numeroDoCupomInterno(codigoVenda) {
   if (!codigoVenda) return "";
   const texto = String(codigoVenda);
-  return texto.replace(/\D/g, "").slice(-6) || texto;
+  return texto.replace(/\D/g, "").slice(-4) || texto;
 }
 
 /** Dados de controle impressos junto do cupom fiscal; o operador do caixa vale mais que o usuário do painel. */

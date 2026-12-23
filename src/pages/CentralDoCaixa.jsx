@@ -245,7 +245,7 @@ export default function CentralDoCaixa({
   // os 6 últimos dígitos do id como número do cupom interno.
   const extrasDoCupomFiscal = (pedido) => {
     const idDoUsuario = currentUser?.id == null ? "" : String(currentUser.id);
-    const digitosDoId = pedido?.id ? String(pedido.id).replace(/\D/g, "").slice(-6) : "";
+    const digitosDoId = pedido?.id ? String(pedido.id).replace(/\D/g, "").slice(-4) : "";
     return {
       operadorNome: operadorCaixaAtual?.nome || currentUser?.name || "",
       operadorCodigo: operadorCaixaAtual?.codigo || idDoUsuario,

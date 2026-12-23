@@ -171,12 +171,12 @@ describe("fechamento e emissão", () => {
     expect(planoDeParcelasAGuardar({ parcelas, totalCobrar: 10, jaGravadas: [{ valor: 50 }] }).map((p) => p.valor)).toEqual([0, 0, 0]);
   });
   it("cupom interno e extras fiscais", () => {
-    expect(numeroDoCupomInterno("PAG-12345678")).toBe("345678");
+    expect(numeroDoCupomInterno("PAG-12345678")).toBe("5678");
     expect(numeroDoCupomInterno("abc")).toBe("abc");
     expect(numeroDoCupomInterno("")).toBe("");
     expect(numeroDoCupomInterno(undefined)).toBe("");
     expect(extrasDoCupomFiscal({ operadorCaixa: { nome: "Caixa", codigo: "C1" }, usuario: { name: "U", id: 9 }, codigoVenda: "PAG-123456789" }))
-      .toEqual({ pdv: "PDV-CAIXA", operadorNome: "Caixa", operadorCodigo: "C1", numeroCupom: "456789" });
+      .toEqual({ pdv: "PDV-CAIXA", operadorNome: "Caixa", operadorCodigo: "C1", numeroCupom: "6789" });
     expect(extrasDoCupomFiscal({ operadorCaixa: null, usuario: { name: "U", id: 9 }, codigoVenda: null }))
       .toEqual({ pdv: "PDV-CAIXA", operadorNome: "U", operadorCodigo: "9", numeroCupom: "" });
     expect(extrasDoCupomFiscal({ operadorCaixa: null, usuario: null, codigoVenda: undefined }))
