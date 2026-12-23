@@ -19,3 +19,6 @@ Tela `src/pages/admin/DashboardGerencial.jsx` reescrita conforme o mockup: 20 gr
 - Cadastro em Parâmetros › Metas: um valor por mês, por loja (`MetaFaturamento.jsx`, `lib/metaFaturamento.js`).
 - Período: meta do mês ÷ dias do mês, somada nos dias do período até hoje. Mês sem meta no período ou filtro "Tudo": sem meta.
 - Grava administrador/gestor; lê usuário ativo da loja. A 367 ainda não foi aplicada em nenhum banco; sem ela a seção não aparece.
+
+## Fontes e tamanhos de tela
+Segue a fonte global (`src/styles/tipografia.css`); números em destaque com o tamanho de indicador (24px). Três colunas até 1200px de conteúdo viram duas; até 700px, uma. No celular a marca some e seções/períodos deslizam na horizontal.

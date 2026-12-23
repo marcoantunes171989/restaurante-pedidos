@@ -6,41 +6,41 @@ import "./dashboardGrafico.css";
 // Camada visual do Dashboard. Só desenha: recebe em "v" os valores já prontos.
 export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
   return (
-    <div style={{ minHeight: "100%", boxSizing: "border-box", background: "#F6F8FA", fontFamily: "Inter, system-ui, sans-serif", color: "#012E46" }}>
-      <header style={{ background: "#012E46", color: "#fff", padding: "14px 32px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "14px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+    <div style={{ minHeight: "100%", boxSizing: "border-box", background: "#F6F8FA", fontFamily: "var(--pp-fonte)", color: "#012E46" }}>
+      <header className="dg-topo" style={{ background: "#012E46", color: "#fff", padding: "14px 32px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "14px" }}>
+        <div className="dg-marca" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <LogoPP size={42} />
-          <span style={{ fontSize: "17px", fontWeight: "800" }}>
+          <span style={{ fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-titulo)" }}>
             PEDIDO{" "}
             <span style={{ color: "#F38525" }}>PRIME</span>
           </span>
         </div>
-        <nav aria-label="Seções" style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-          <a href="#dg-geral" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", fontSize: "14px", fontWeight: "600", color: "#fff", textDecoration: "none" }}>Visão geral</a>
-          <a href="#dg-gerencial" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", fontSize: "14px", fontWeight: "600", color: "#fff", textDecoration: "none" }}>Gerencial</a>
-          <a href="#dg-financeiro" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", fontSize: "14px", fontWeight: "600", color: "#fff", textDecoration: "none" }}>Financeiro</a>
-          <a href="#dg-fiscal" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", fontSize: "14px", fontWeight: "600", color: "#fff", textDecoration: "none" }}>Fiscal</a>
+        <nav className="dg-secoes" aria-label="Seções" style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+          <a href="#dg-geral" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", whiteSpace: "nowrap", fontSize: "var(--pp-fs-botao)", fontWeight: "var(--pp-fw-botao)", color: "#fff", textDecoration: "none" }}>Visão geral</a>
+          <a href="#dg-gerencial" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", whiteSpace: "nowrap", fontSize: "var(--pp-fs-botao)", fontWeight: "var(--pp-fw-botao)", color: "#fff", textDecoration: "none" }}>Gerencial</a>
+          <a href="#dg-financeiro" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", whiteSpace: "nowrap", fontSize: "var(--pp-fs-botao)", fontWeight: "var(--pp-fw-botao)", color: "#fff", textDecoration: "none" }}>Financeiro</a>
+          <a href="#dg-fiscal" onClick={v.irPara} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 14px", whiteSpace: "nowrap", fontSize: "var(--pp-fs-botao)", fontWeight: "var(--pp-fw-botao)", color: "#fff", textDecoration: "none" }}>Fiscal</a>
         </nav>
-        <div role="group" aria-label="Período" style={{ display: "flex", gap: "4px", background: "#0B3D58", borderRadius: "12px", padding: "4px" }}>
+        <div className="dg-periodos" role="group" aria-label="Período" style={{ display: "flex", gap: "4px", background: "#0B3D58", borderRadius: "12px", padding: "4px" }}>
           {v.periodos.map((p, i) => (
-            <button key={i} onClick={p.pick} aria-pressed={p.on} style={{ font: "inherit", fontSize: "13px", fontWeight: "600", minHeight: "44px", padding: "0 18px", border: "0", borderRadius: "9px", cursor: "pointer", background: p.bg, color: p.fg }}>{p.l}</button>
+            <button key={i} onClick={p.pick} aria-pressed={p.on} style={{ font: "inherit", fontSize: "var(--pp-fs-botao)", fontWeight: "var(--pp-fw-botao)", whiteSpace: "nowrap", minHeight: "44px", padding: "0 16px", border: "0", borderRadius: "9px", cursor: "pointer", background: p.bg, color: p.fg }}>{p.l}</button>
           ))}
         </div>
       </header>
       {abaixoDoTopo}
       <main className="dg-raiz" style={{ maxWidth: "1600px", margin: "0 auto", padding: "24px 32px 28px", boxSizing: "border-box" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "8px", marginBottom: "18px" }}>
-          <h1 id="dg-geral" style={{ margin: "0", fontSize: "24px", fontWeight: "600", letterSpacing: "-.015em" }}>Dashboard</h1>
-          <span className="dg-apoio" style={{ fontSize: "13px" }}>{v.subtitulo}</span>
+          <h1 id="dg-geral" style={{ margin: "0", fontSize: "var(--pp-fs-titulo)", fontWeight: "var(--pp-fw-titulo)", letterSpacing: "-.015em" }}>Dashboard</h1>
+          <span className="dg-apoio">{v.subtitulo}</span>
         </div>
         <div className="dg-grade">
           <section className="dg-cartao dg-8">
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px" }}>
               <div>
                 <h3 className="dg-titulo">{v.tituloSerie}</h3>
-                <p style={{ margin: "6px 0 0", fontSize: "32px", fontWeight: "600", letterSpacing: "-.02em" }}>
+                <p style={{ margin: "6px 0 0", fontSize: "var(--pp-fs-metrica)", fontWeight: "var(--pp-fw-metrica)", letterSpacing: "-.02em" }}>
                   {v.total}{" "}
-                  <span style={{ fontSize: "14px", letterSpacing: "0", color: v.crescCor }}>{v.cresc}</span>
+                  <span style={{ fontSize: "var(--pp-fs-texto)", letterSpacing: "0", color: v.crescCor }}>{v.cresc}</span>
                 </p>
               </div>
               <div style={{ display: "flex", gap: "16px", alignSelf: "flex-start" }}>
@@ -90,7 +90,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 </div>
                 <div style={{ position: "relative", height: "18px", marginTop: "8px" }}>
                   {v.xt.map((t, i) => (
-                    <span key={i} className="dg-apoio" style={{ position: "absolute", left: t.x, transform: "translateX(-50%)" }}>{t.l}</span>
+                    <span key={i} className="dg-apoio dg-data" style={{ position: "absolute", left: t.x, transform: "translateX(-50%)" }}>{t.l}</span>
                   ))}
                 </div>
               </div>
@@ -103,25 +103,25 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             {v.vazio.meta ? <p className="dg-vazio">{v.vazio.meta}</p> : (
               <>
             <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "18px", padding: "12px 0" }}>
-              <div style={{ position: "relative", width: "100%", maxWidth: "300px" }}>
+              <div style={{ position: "relative", width: "100%", maxWidth: "240px" }}>
                 <svg viewBox="0 0 200 112" role="img" aria-label={v.metaAria} style={{ display: "block", width: "100%" }}>
                   <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#1D4C66" strokeWidth="16" strokeLinecap="round" />
                   <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#F38525" strokeWidth="16" strokeLinecap="round" pathLength="100" strokeDasharray={v.metaDash} />
                 </svg>
                 <div style={{ position: "absolute", left: "0", right: "0", bottom: "4px", textAlign: "center" }}>
-                  <span style={{ fontSize: "52px", lineHeight: "1", fontWeight: "600", letterSpacing: "-.03em" }}>{v.metaPct}</span>
+                  <span style={{ fontSize: "var(--pp-fs-metrica)", lineHeight: "1", fontWeight: "var(--pp-fw-metrica)", letterSpacing: "-.03em" }}>{v.metaPct}</span>
                 </div>
               </div>
-              <div style={{ width: "100%", maxWidth: "300px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: "13px", color: "#C9D6DE" }}>
+              <div style={{ width: "100%", maxWidth: "240px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: "var(--pp-fs-label)", color: "#C9D6DE" }}>
                 <span>
                   Realizado
                   <br />
-                  <b style={{ fontSize: "17px", fontWeight: "600", color: "#fff" }}>{v.totalCurto}</b>
+                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.totalCurto}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Meta
                   <br />
-                  <b style={{ fontSize: "17px", fontWeight: "600", color: "#fff" }}>{v.meta}</b>
+                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.meta}</b>
                 </span>
               </div>
             </div>
@@ -129,7 +129,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             )}
           </section>
         </div>
-        <h2 id="dg-gerencial" style={{ margin: "36px 0 14px", fontSize: "19px", fontWeight: "600", letterSpacing: "-.01em" }}>Gerencial</h2>
+        <h2 id="dg-gerencial" style={{ margin: "36px 0 14px", fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-subtitulo)", letterSpacing: "-.01em" }}>Gerencial</h2>
         <div className="dg-grade">
           <section className="dg-cartao dg-5">
             <h3 className="dg-titulo">Vendas por horário</h3>
@@ -161,14 +161,14 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                   ))}
                 </svg>
                 <div style={{ position: "absolute", inset: "0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ fontSize: "24px", fontWeight: "600", letterSpacing: "-.02em" }}>{v.pedidos}</span>
+                  <span style={{ fontSize: "var(--pp-fs-metrica)", fontWeight: "var(--pp-fw-metrica)", letterSpacing: "-.02em" }}>{v.pedidos}</span>
                   <span className="dg-apoio">pedidos</span>
                 </div>
               </div>
               <div style={{ flex: "1", minWidth: "130px", display: "grid", gap: "14px" }}>
                 {v.canais.map((k, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>
+                    <span className="dg-legenda dg-item">
                       <span className="dg-cor" style={{ background: k.cor }} />
                       {k.l}
                     </span>
@@ -194,7 +194,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               {v.kds.map((k, i) => (
                 <div key={i}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                    <span className="dg-legenda dg-item">{k.l}</span>
                     <span className="dg-valor">{k.v}</span>
                   </div>
                   <div style={{ position: "relative", height: "12px", marginTop: "8px", background: "#EEF2F5", borderRadius: "4px" }}>
@@ -252,7 +252,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             <div style={{ flex: "1", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "10px", marginTop: "18px" }}>
               {v.top.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ display: "grid", gridTemplateColumns: "132px minmax(0, 1fr)", gap: "12px", alignItems: "center" }}>
-                  <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                  <span className="dg-legenda dg-item">{k.l}</span>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", paddingRight: "48px" }}>
                     <div style={{ height: "20px", width: k.w, flex: "none", background: k.cor, borderRadius: "0 4px 4px 0" }} />
                     <span className="dg-valor">{k.q}</span>
@@ -337,7 +337,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               {v.cancel.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                    <span className="dg-legenda dg-item">{k.l}</span>
                     <span className="dg-valor">{k.p}</span>
                   </div>
                   <div style={{ height: "10px", marginTop: "6px", background: "#EEF2F5", borderRadius: "4px" }}>
@@ -350,13 +350,13 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             )}
           </section>
         </div>
-        <h2 id="dg-financeiro" style={{ margin: "36px 0 14px", fontSize: "19px", fontWeight: "600", letterSpacing: "-.01em" }}>Financeiro</h2>
+        <h2 id="dg-financeiro" style={{ margin: "36px 0 14px", fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-subtitulo)", letterSpacing: "-.01em" }}>Financeiro</h2>
         <div className="dg-grade">
           <section className="dg-cartao dg-7">
             <h3 className="dg-titulo">Da receita ao lucro</h3>
             {v.vazio.resultado ? <p className="dg-vazio">{v.vazio.resultado}</p> : (
               <>
-            <div role="img" aria-label="Cascata da receita ao lucro" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "18px" }}>
+            <div className="dg-cascata" role="img" aria-label="Cascata da receita ao lucro" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "18px" }}>
               {v.dre.map((w, i) => (
                 <div key={i} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
                   <div style={{ flex: "1", position: "relative", borderBottom: "1px solid #CBD5DF" }}>
@@ -378,7 +378,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               {v.desp.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                    <span className="dg-legenda dg-item">{k.l}</span>
                     <span className="dg-valor">{k.p}</span>
                   </div>
                   <div style={{ height: "10px", marginTop: "6px", background: "#EEF2F5", borderRadius: "4px" }}>
@@ -468,7 +468,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               {v.pagos.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                    <span className="dg-legenda dg-item">{k.l}</span>
                     <span className="dg-valor">{k.p}</span>
                   </div>
                   <div style={{ height: "10px", marginTop: "6px", background: "#EEF2F5", borderRadius: "4px" }}>
@@ -481,7 +481,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             )}
           </section>
         </div>
-        <h2 id="dg-fiscal" style={{ margin: "36px 0 14px", fontSize: "19px", fontWeight: "600", letterSpacing: "-.01em" }}>Fiscal</h2>
+        <h2 id="dg-fiscal" style={{ margin: "36px 0 14px", fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-subtitulo)", letterSpacing: "-.01em" }}>Fiscal</h2>
         <div className="dg-grade">
           <section className="dg-cartao dg-8">
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px" }}>
@@ -510,7 +510,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             </div>
             <div style={{ position: "relative", height: "18px", marginTop: "8px" }}>
               {v.xt.map((t, i) => (
-                <span key={i} className="dg-apoio" style={{ position: "absolute", left: t.x, transform: "translateX(-50%)" }}>{t.l}</span>
+                <span key={i} className="dg-apoio dg-data" style={{ position: "absolute", left: t.x, transform: "translateX(-50%)" }}>{t.l}</span>
               ))}
             </div>
               </>
@@ -521,25 +521,25 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             {v.vazio.notas ? <p className="dg-vazio">{v.vazio.notas}</p> : (
               <>
             <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "18px", padding: "12px 0" }}>
-              <div style={{ position: "relative", width: "100%", maxWidth: "300px" }}>
+              <div style={{ position: "relative", width: "100%", maxWidth: "240px" }}>
                 <svg viewBox="0 0 200 112" role="img" aria-label={v.autAria} style={{ display: "block", width: "100%" }}>
                   <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#1D4C66" strokeWidth="16" strokeLinecap="round" />
                   <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#F38525" strokeWidth="16" strokeLinecap="round" pathLength="100" strokeDasharray={v.autDash} />
                 </svg>
                 <div style={{ position: "absolute", left: "0", right: "0", bottom: "4px", textAlign: "center" }}>
-                  <span style={{ fontSize: "52px", lineHeight: "1", fontWeight: "600", letterSpacing: "-.03em" }}>{v.autPct}</span>
+                  <span style={{ fontSize: "var(--pp-fs-metrica)", lineHeight: "1", fontWeight: "var(--pp-fw-metrica)", letterSpacing: "-.03em" }}>{v.autPct}</span>
                 </div>
               </div>
-              <div style={{ width: "100%", maxWidth: "300px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: "13px", color: "#C9D6DE" }}>
+              <div style={{ width: "100%", maxWidth: "240px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: "var(--pp-fs-label)", color: "#C9D6DE" }}>
                 <span>
                   Autorizadas
                   <br />
-                  <b style={{ fontSize: "17px", fontWeight: "600", color: "#fff" }}>{v.autN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.autN}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Emitidas
                   <br />
-                  <b style={{ fontSize: "17px", fontWeight: "600", color: "#fff" }}>{v.emiN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.emiN}</b>
                 </span>
               </div>
             </div>
@@ -558,14 +558,14 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                   ))}
                 </svg>
                 <div style={{ position: "absolute", inset: "0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ fontSize: "24px", fontWeight: "600", letterSpacing: "-.02em" }}>{v.comNota}</span>
+                  <span style={{ fontSize: "var(--pp-fs-metrica)", fontWeight: "var(--pp-fw-metrica)", letterSpacing: "-.02em" }}>{v.comNota}</span>
                   <span className="dg-apoio">com nota</span>
                 </div>
               </div>
               <div style={{ flex: "1", minWidth: "130px", display: "grid", gap: "14px" }}>
                 {v.cobertura.map((k, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>
+                    <span className="dg-legenda dg-item">
                       <span className="dg-cor" style={{ background: k.cor }} />
                       {k.l}
                     </span>
@@ -616,7 +616,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               {v.resolver.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                    <span className="dg-legenda" style={{ fontSize: "13px" }}>{k.l}</span>
+                    <span className="dg-legenda dg-item">{k.l}</span>
                     <span className="dg-valor">{k.p}</span>
                   </div>
                   <div style={{ height: "10px", marginTop: "6px", background: "#EEF2F5", borderRadius: "4px" }}>
@@ -632,10 +632,10 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
         <p className="dg-apoio" style={{ margin: "20px 0 0", textAlign: "center" }}>{v.rodape}</p>
       </main>
       {v.temTip && createPortal(
-        <div style={{ position: "fixed", fontFamily: "Inter, system-ui, sans-serif", left: v.tx, top: v.ty, transform: `translate(${v.tdx}, -100%)`, pointerEvents: "none", zIndex: 60, background: "#012E46", color: "#fff", border: "1px solid #2B5268", borderRadius: "10px", padding: "8px 12px", fontSize: "12px", fontWeight: "500", whiteSpace: "nowrap", boxShadow: "0 6px 18px rgba(1,46,70,.22)" }}>
+        <div style={{ position: "fixed", fontFamily: "var(--pp-fonte)", left: v.tx, top: v.ty, transform: `translate(${v.tdx}, -100%)`, pointerEvents: "none", zIndex: 60, background: "#012E46", color: "#fff", border: "1px solid #2B5268", borderRadius: "10px", padding: "8px 12px", fontSize: "var(--pp-fs-secundario)", fontWeight: "var(--pp-fw-secundario)", whiteSpace: "nowrap", boxShadow: "0 6px 18px rgba(1,46,70,.22)" }}>
           <span style={{ color: "#C9D6DE" }}>{v.tt}</span>
           <br />
-          <b style={{ fontSize: "14px", fontWeight: "600" }}>{v.tv}</b>
+          <b style={{ fontSize: "var(--pp-fs-texto)", fontWeight: "600" }}>{v.tv}</b>
         </div>,
       document.body,
     )}

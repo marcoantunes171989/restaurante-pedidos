@@ -1,12 +1,33 @@
-.dg-grade{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-.dg-cartao{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:20px;box-sizing:border-box;min-width:0;display:flex;flex-direction:column}
+/* Tamanhos e pesos vêm da fonte global (src/styles/tipografia.css). */
+.dg-grade{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;gap:16px}
+.dg-cartao{container-type:inline-size;background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:20px;box-sizing:border-box;min-width:0;display:flex;flex-direction:column}
 .dg-3{grid-column:span 3}.dg-4{grid-column:span 4}.dg-5{grid-column:span 5}.dg-7{grid-column:span 7}.dg-8{grid-column:span 8}
-.dg-titulo{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}
-.dg-apoio{font-size:12px;font-weight:500;color:#5B6675;font-variant-numeric:tabular-nums}
-.dg-valor{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.dg-legenda{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#475467}
+.dg-cartao .dg-titulo{margin:0;font-size:var(--pp-fs-secao);font-weight:var(--pp-fw-secao);letter-spacing:-.005em}
+.dg-apoio{font-size:var(--pp-fs-secundario);font-weight:var(--pp-fw-secundario);color:#5B6675;font-variant-numeric:tabular-nums}
+.dg-valor{font-size:var(--pp-fs-label);font-weight:600;font-variant-numeric:tabular-nums}
+.dg-legenda{display:inline-flex;align-items:center;gap:6px;font-size:var(--pp-fs-secundario);font-weight:var(--pp-fw-secundario);color:#475467}
+.dg-legenda.dg-item{font-size:var(--pp-fs-texto);min-width:0}
 .dg-cor{width:10px;height:10px;border-radius:3px;flex:none}
-@container (max-width:1000px){.dg-3,.dg-4,.dg-5,.dg-7,.dg-8{grid-column:span 12}}
 .dg-raiz{container-type:inline-size}
-.dg-vazio{margin:auto;padding:24px 12px;text-align:center;font-size:13px;font-weight:500;color:#667085}
+.dg-vazio{margin:auto;padding:24px 12px;text-align:center;font-size:var(--pp-fs-texto);color:#667085}
 .dg-cartao[style] .dg-vazio{color:#C9D6DE}
+
+/* Notebook: três colunas estreitas passam a duas. */
+@container (max-width:1200px){
+  .dg-3,.dg-4,.dg-5{grid-column:span 6}
+  .dg-7,.dg-8,.dg-cartao[style]{grid-column:span 12}
+}
+/* Celular e tablet em pé: um cartão por linha. */
+@container (max-width:700px){
+  .dg-3,.dg-4,.dg-5,.dg-7,.dg-8,.dg-cartao[style]{grid-column:span 12}
+}
+/* Cartão estreito: metade das datas do eixo, para não encavalar. */
+@container (max-width:520px){
+  .dg-data:nth-child(even){display:none}
+}
+/* Cascata em tela muito estreita: valores alternam a altura para não se sobrepor. */
+@container (max-width:340px){
+  .dg-cascata{gap:4px !important;margin-top:32px !important}
+  .dg-cascata .dg-valor{font-size:var(--pp-fs-secundario)}
+  .dg-cascata > div:nth-child(even) .dg-valor{margin-bottom:15px}
+}

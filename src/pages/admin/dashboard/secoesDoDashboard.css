@@ -1,6 +1,15 @@
-/* Ajustes em volta do desenho do mockup (que é copiado sem alteração). */
-.dg-moldura [role="group"][aria-label="Período"]{flex-wrap:wrap}
+/* Ajustes em volta do desenho do Dashboard. */
+.dg-moldura{container-type:inline-size}
 .dg-carregando main{display:none}
+.dg-periodos{flex-wrap:wrap}
+/* Tela estreita: a marca já está no topo do sistema; seções e períodos viram uma linha que desliza. */
+@container (max-width:900px){
+  .dg-topo{padding:10px 16px !important;gap:8px !important}
+  .dg-marca{display:none !important}
+  .dg-secoes,.dg-periodos{flex-wrap:nowrap !important;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .dg-raiz{padding:16px 12px 24px !important}
+  .dg-cartao{padding:16px}
+}
 /* Loja sem o módulo: some o link do topo, o título da seção e a grade dela. */
 .dg-sem-financeiro :is(a[href="#dg-financeiro"],#dg-financeiro,#dg-financeiro+.dg-grade){display:none !important}
 .dg-sem-fiscal :is(a[href="#dg-fiscal"],#dg-fiscal,#dg-fiscal+.dg-grade){display:none !important}
