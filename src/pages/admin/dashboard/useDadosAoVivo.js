@@ -35,7 +35,7 @@ export function useAvisoDeLancamentos(supabase, lojaId) {
   const [vez, setVez] = useState(0);
   useEffect(() => {
     if (!supabase?.channel || lojaId == null) return undefined;
-    const canal = supabase.channel(`dashboard-lancamentos-${lojaId}`)
+    const canal = supabase.channel(`dashboard-lancamentos-${lojaId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "tab_lancamentos" }, () => setVez((v) => v + 1))
       .subscribe();
     return () => { supabase.removeChannel(canal); };
