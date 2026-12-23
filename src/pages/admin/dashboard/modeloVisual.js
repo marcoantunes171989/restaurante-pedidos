@@ -133,7 +133,7 @@ export function montarVisual(d, ui) {
   const tip = ui.tip;
   return {
     vazio, periodos: ui.periodos.map((p) => ({ l: p.rotulo, on: p.ativo, bg: p.ativo ? "#fff" : "transparent", fg: p.ativo ? N : "#fff", pick: p.escolher })),
-    subtitulo: d.loja + " · " + d.intervalo, rodape: d.rodape, irPara: ui.irPara, sair: ui.sair,
+    subtitulo: [d.loja, d.intervalo, d.atualizado].filter(Boolean).join(" · "), rodape: d.rodape, irPara: ui.irPara, sair: ui.sair,
     tituloSerie: "Faturamento por " + (d.granularidade || "dia"), tituloNotas: "Notas emitidas por " + (d.granularidade || "dia"),
     total: rs(T), totalCurto: rs(T), cresc: cresc == null ? "" : (cresc < 0 ? "↓ " : "↑ ") + dec(Math.abs(cresc)), crescCor: cresc < 0 ? R : "#1F7A3D",
     yt: [4, 3, 2, 1, 0].map((k) => ({ l: eixo((teto * k) / 4), y: pc((1 - k / 4) * 100) })),
@@ -148,7 +148,7 @@ export function montarVisual(d, ui) {
     heat: mapa.linhas.map((q) => ({ d: q.dia, cells: q.valores.map((x, h) => ({ cor: corDoCalor(cm ? x / cm : 0), over: over(q.dia + " · " + mapa.horas[h], int(x) + " pedidos em média") })) })),
     top: tops.map((x, i) => ({ l: x.rotulo, q: int(x.qtd), w: pc(parte(x.qtd, tm)), cor: i ? N : L, over: over(x.rotulo, int(x.qtd) + " unidades") })),
     corteX: pc(mx.length ? dentro(mX(d.matriz.corteQtd)) : 50), corteY: pc(mx.length ? dentro(mY(d.matriz.corteMargem)) : 50),
-    matriz: mx.map((x) => ({ l: x.rotulo, x: pc(mX(x.qtd)), y: pc(mY(x.margem)), cor: x.qtd > d.matriz.corteQtd && x.margem > d.matriz.corteMargem ? L : N, over: over(x.rotulo + " · " + int(x.qtd) + " un.", "Margem " + Math.round(x.margem) + "%") })),
+    matriz: mx.map((x, i) => ({ n: i + 1, l: x.rotulo, x: pc(mX(x.qtd)), y: pc(mY(x.margem)), cor: x.qtd > d.matriz.corteQtd && x.margem > d.matriz.corteMargem ? L : N, over: over(x.rotulo + " · " + int(x.qtd) + " un.", "Margem " + Math.round(x.margem) + "%") })),
     cli: pilha(cl, "novos", "recorrentes", int, (x) => x.novos + " novos · " + x.recorrentes + " recorrentes"),
     cancel: lista(d.cancelamentos || [], "qtd", int), dre, desp: lista(d.despesas || [], "valor", rs), fluxo, fluxoY, contas, contasY,
     pagos: pg.map((x) => ({ l: x.rotulo, p: Math.round(parte(x.valor, pt)) + "%", w: pc(parte(x.valor, pm)), over: over(x.rotulo, rs(x.valor)) })),

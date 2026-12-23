@@ -1,45 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { AvisoErro, Carregando } from "../../components/graficos/Graficos.jsx";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
-import { ehDominioProducao } from "../../lib/ehDominioProducao.js";
-import { ambienteNfceDaLoja } from "../../lib/fiscal/emissaoPdv.js";
-import { lerNotasDesde } from "../../lib/fiscal/notasFiscais.js";
 import { buscarMetas } from "../../lib/metaFaturamento.js";
 import { PERIODOS } from "../../lib/periodos.js";
-import { fetchLancamentosCompletos, fetchLojaFiscalEmitente } from "../../lib/supabase.js";
+import { fetchLancamentosCompletos } from "../../lib/supabase.js";
 import DashboardGrafico from "./dashboard/DashboardGrafico.jsx";
 import { janelaDoPeriodo, montarDadosDoDashboard } from "./dashboard/dadosDoDashboard.js";
+import { buscarNotas, useAvisoDeLancamentos, useBusca, useDepoisDeParar, useRelogio } from "./dashboard/useDadosAoVivo.js";
 import { useFiltroDePeriodo } from "./indicadoresGerenciais.js";
 import "./dashboard/secoesDoDashboard.css";
 
-const CARREGANDO = { situacao: "carregando" };
 const SEM_LOJA_FINANCEIRO = { situacao: "ok", lancamentos: [] };
 const SEM_LOJA_FISCAL = { situacao: "ok", notas: [], ambiente: "producao" };
 const SEM_LOJA_METAS = { situacao: "ok", valores: [] };
-
-/** Resultado da busca, só enquanto a chave pedida for a mesma (trocar de loja ou período não mostra dado velho). */
-function useBusca(chave, buscar) {
-  const [resposta, setResposta] = useState({ chave: null });
-  useEffect(() => {
-    if (!chave) return undefined;
-    let vivo = true;
-    buscar()
-      .then((dado) => { if (vivo) setResposta({ chave, dado }); })
-      .catch(() => { if (vivo) setResposta({ chave, dado: { situacao: "erro" } }); });
-    return () => { vivo = false; };
-    // A chave resume tudo o que muda a busca.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave]);
-  return resposta.chave === chave ? resposta.dado : CARREGANDO;
-}
-
-// Em homologação as notas de teste contam; na produção, só as que valem.
-async function buscarNotas(supabase, lojaId, desde) {
-  const emitente = ehDominioProducao() ? null : await fetchLojaFiscalEmitente(lojaId);
-  const ambiente = ambienteNfceDaLoja(emitente) === "homologacao" ? "homologacao" : "producao";
-  const { notas, coberto } = await lerNotasDesde(supabase, lojaId, desde);
-  return { situacao: coberto ? "ok" : "incompleto", notas, ambiente };
-}
 
 const estiloData = { font: "inherit", fontSize: "13px", minHeight: "44px", padding: "0 12px", border: "1px solid #E5E7EB", borderRadius: "10px", background: "#fff", color: "#012E46" };
 
@@ -63,23 +36,34 @@ export default function DashboardGerencial({ orders = [], products = [], lojaNom
   const dados = useDadosVendas();
   const temLoja = !!supabase && lojaId != null;
 
+  // Relógios: o do minuto vira o dia sozinho; os outros pedem releitura do que não chega por aviso.
+  const minuto = useRelogio(60000);
+  const doisMinutos = useRelogio(120000);
+  const cincoMinutos = useRelogio(300000);
+  const vendas = useDepoisDeParar(dados.atualizadoEm?.getTime() ?? 0, 4000);
+  const avisoFinanceiro = useAvisoDeLancamentos(temFinanceiro ? supabase : null, lojaId);
+  const hoje = new Date(minuto).toDateString();
+
   // "Tudo" não tem começo: as notas são lidas até acabar.
   const desde = useMemo(
-    () => (periodo === "tudo" || (periodo === "periodo" && !ini) ? null : janelaDoPeriodo({ periodo, ini, fim })[0]),
-    [periodo, ini, fim],
+    () => (periodo === "tudo" || (periodo === "periodo" && !ini) ? null : janelaDoPeriodo({ periodo, ini, fim, agora: new Date(hoje) })[0]),
+    [periodo, ini, fim, hoje],
   );
 
-  const lancamentos = useBusca(temLoja && temFinanceiro ? `fin:${lojaId}` : "", async () => ({ situacao: "ok", lancamentos: await fetchLancamentosCompletos(lojaId) }));
-  const notas = useBusca(temLoja && temFiscal ? `fis:${lojaId}:${desde ? desde.getTime() : "tudo"}` : "", () => buscarNotas(supabase, lojaId, desde));
+  const lancamentos = useBusca(temLoja && temFinanceiro ? `fin:${lojaId}` : "", `${avisoFinanceiro}:${cincoMinutos}`,
+    async () => ({ situacao: "ok", lancamentos: await fetchLancamentosCompletos(lojaId) }));
+  const notas = useBusca(temLoja && temFiscal ? `fis:${lojaId}:${desde ? desde.getTime() : "tudo"}` : "", `${vendas}:${doisMinutos}`,
+    (anterior) => buscarNotas(supabase, lojaId, desde, anterior));
   // Banco ainda sem a migration 367 devolve null: o cartão fica como "não cadastrada".
-  const metasLidas = useBusca(temLoja ? `meta:${lojaId}` : "", async () => ({ situacao: "ok", valores: (await buscarMetas(supabase, lojaId)) || [] }));
+  const metasLidas = useBusca(temLoja ? `meta:${lojaId}` : "", cincoMinutos, async () => ({ situacao: "ok", valores: (await buscarMetas(supabase, lojaId)) || [] }));
   const metas = temLoja ? metasLidas : SEM_LOJA_METAS;
   const financeiro = temLoja && temFinanceiro ? lancamentos : SEM_LOJA_FINANCEIRO;
   const fiscal = temLoja && temFiscal ? notas : SEM_LOJA_FISCAL;
+  const atualizadoEm = Math.max(dados.atualizadoEm?.getTime() ?? 0, lancamentos.em ?? 0, notas.em ?? 0);
 
   const resumo = useMemo(
-    () => montarDadosDoDashboard({ orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas }),
-    [orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas],
+    () => montarDadosDoDashboard({ orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas, atualizadoEm, agora: new Date(Math.max(minuto, atualizadoEm)) }),
+    [orders, products, periodo, ini, fim, lojaNome, financeiro, fiscal, metas, atualizadoEm, minuto],
   );
   const periodos = useMemo(
     () => PERIODOS.map((p) => ({ rotulo: p.rotulo, ativo: p.id === periodo, escolher: () => setPeriodo(p.id) })),

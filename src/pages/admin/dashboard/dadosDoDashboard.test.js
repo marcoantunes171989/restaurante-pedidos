@@ -3,6 +3,7 @@ import { dadosDeExemplo } from "./dadosDeExemplo.js";
 import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento } from "./dadosDoDashboard.js";
 import { montarVisual } from "./modeloVisual.js";
 import { lerNotasDesde } from "../../../lib/fiscal/notasFiscais.js";
+import { buscarNotas } from "./useDadosAoVivo.js";
 
 const AGORA = new Date(2026, 11, 23, 22, 0); // quarta-feira
 const em = (dia, hora = 12, mes = 11) => new Date(2026, mes, dia, hora).toISOString();
@@ -138,5 +139,24 @@ describe("meta do período", () => {
     expect(montar({ periodo: "tudo" })).toMatchObject({ meta: null, avisos: { meta: "Escolha um período para comparar com a meta." } });
     expect(montar({ periodo: "30" })).toMatchObject({ meta: null, avisos: { meta: "Há mês sem meta neste período." } });
     expect(montar({ metas: { situacao: "erro" } }).avisos.meta).toBe("Não foi possível carregar a meta.");
+  });
+});
+
+describe("atualização ao vivo", () => {
+  const banco = (lista) => ({ rpc: vi.fn(async (_n, p) => ({ data: { documentos: lista.slice(0, p.p_limite) } })) });
+  const linha = (id, status) => ({ id, status, modelo: 65, ambiente: "producao", criado_em: new Date(AGORA - id * 1000).toISOString() });
+
+  it("relê só as notas recentes e troca a que mudou de situação", async () => {
+    const antigas = Array.from({ length: 80 }, (_, i) => ({ id: i + 1, status: "reservado", criadoEm: new Date(AGORA - (i + 1) * 1000).toISOString() }));
+    const supabase = banco([linha(0, "autorizado"), ...antigas.map((n) => linha(n.id, n.id === 1 ? "autorizado" : "reservado"))]);
+    const r = await buscarNotas(supabase, 1, null, { situacao: "ok", ambiente: "producao", notas: antigas });
+    expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    expect(r.notas).toHaveLength(81);
+    expect(r.notas.slice(0, 2).map((n) => n.status)).toEqual(["autorizado", "autorizado"]);
+  });
+
+  it("mostra no subtítulo a hora da última atualização", () => {
+    const d = montar({ atualizadoEm: new Date(2026, 11, 23, 19, 5).getTime() });
+    expect(montarVisual(d, ui).subtitulo).toContain("atualizado às 19:05");
   });
 });

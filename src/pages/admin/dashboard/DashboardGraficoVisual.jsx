@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import { LogoPP } from "../../../components/BrandLogo.jsx";
 import "./dashboardGrafico.css";
@@ -142,7 +141,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                     <span style={{ position: "absolute", left: "0", right: "0", bottom: "0", height: b.h, background: b.cor, borderRadius: "4px 4px 0 0" }} />
                     <span className="dg-valor" style={{ position: "absolute", left: "50%", bottom: b.h, transform: "translate(-50%, -5px)", whiteSpace: "nowrap" }}>{b.topo}</span>
                   </div>
-                  <span className="dg-apoio" style={{ textAlign: "center", marginTop: "8px" }}>{b.l}</span>
+                  <span className={v.horas.length > 9 && v.horas.length <= 16 ? "dg-apoio dg-hora" : "dg-apoio"} style={{ textAlign: "center", marginTop: "8px" }}>{b.l}</span>
                 </div>
               ))}
             </div>
@@ -251,7 +250,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
               <>
             <div style={{ flex: "1", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "10px", marginTop: "18px" }}>
               {v.top.map((k, i) => (
-                <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ display: "grid", gridTemplateColumns: "132px minmax(0, 1fr)", gap: "12px", alignItems: "center" }}>
+                <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ display: "grid", gridTemplateColumns: "minmax(0, 36%) minmax(0, 1fr)", gap: "12px", alignItems: "center" }}>
                   <span className="dg-legenda dg-item">{k.l}</span>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", paddingRight: "48px" }}>
                     <div style={{ height: "20px", width: k.w, flex: "none", background: k.cor, borderRadius: "0 4px 4px 0" }} />
@@ -285,15 +284,17 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 <span style={{ position: "absolute", left: v.corteX, top: "0", bottom: "0", borderLeft: "1px dashed #CBD5DF" }} />
                 <span style={{ position: "absolute", left: "0", right: "0", bottom: v.corteY, borderTop: "1px dashed #CBD5DF" }} />
                 {v.matriz.map((k, i) => (
-                  <Fragment key={i}>
-                  <span onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ position: "absolute", left: k.x, bottom: k.y, transform: "translate(-50%, 50%)", padding: "6px" }}>
-                    <span style={{ display: "block", width: "14px", height: "14px", borderRadius: "50%", background: k.cor }} />
+                  <span key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ position: "absolute", left: k.x, bottom: k.y, transform: "translate(-50%, 50%)", padding: "4px" }}>
+                    <span className="dg-ponto" style={{ background: k.cor }}>{k.n}</span>
                   </span>
-                  <span className="dg-apoio" style={{ position: "absolute", left: k.x, bottom: k.y, transform: "translate(-50%, 26px)", whiteSpace: "nowrap", pointerEvents: "none" }}>{k.l}</span>
-                  </Fragment>
                 ))}
               </div>
               <span className="dg-apoio" style={{ alignSelf: "flex-end", marginTop: "8px" }}>Vendas →</span>
+              <ol className="dg-nomes">
+                {v.matriz.map((k, i) => (
+                  <li key={i} className="dg-legenda"><span className="dg-ponto" style={{ background: k.cor }}>{k.n}</span>{k.l}</li>
+                ))}
+              </ol>
             </div>
               </>
             )}

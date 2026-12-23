@@ -4,7 +4,9 @@
 .dg-3{grid-column:span 3}.dg-4{grid-column:span 4}.dg-5{grid-column:span 5}.dg-7{grid-column:span 7}.dg-8{grid-column:span 8}
 .dg-cartao .dg-titulo{margin:0;font-size:var(--pp-fs-secao);font-weight:var(--pp-fw-secao);letter-spacing:-.005em}
 .dg-apoio{font-size:var(--pp-fs-secundario);font-weight:var(--pp-fw-secundario);color:#5B6675;font-variant-numeric:tabular-nums}
-.dg-valor{font-size:var(--pp-fs-label);font-weight:600;font-variant-numeric:tabular-nums}
+.dg-valor{font-size:var(--pp-fs-label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dg-ponto{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;flex:none;color:#fff;font-size:var(--pp-fs-secundario);font-weight:600}
+.dg-nomes{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px}
 .dg-legenda{display:inline-flex;align-items:center;gap:6px;font-size:var(--pp-fs-secundario);font-weight:var(--pp-fw-secundario);color:#475467}
 .dg-legenda.dg-item{font-size:var(--pp-fs-texto);min-width:0}
 .dg-cor{width:10px;height:10px;border-radius:3px;flex:none}
@@ -20,6 +22,11 @@
 /* Celular e tablet em pé: um cartão por linha. */
 @container (max-width:700px){
   .dg-3,.dg-4,.dg-5,.dg-7,.dg-8,.dg-cartao[style]{grid-column:span 12}
+}
+/* Cartão estreito com muitas horas: uma sim, uma não. */
+@container (max-width:420px){
+  .dg-hora:nth-child(1){overflow:visible}
+  div:nth-child(even) > .dg-hora{visibility:hidden}
 }
 /* Cartão estreito: metade das datas do eixo, para não encavalar. */
 @container (max-width:520px){

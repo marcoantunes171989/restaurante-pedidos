@@ -246,7 +246,7 @@ const CARTOES_DO_FISCAL = ["notasDia", "notas", "cobertura", "pendencias"];
 export function montarDadosDoDashboard({
   orders = [], products = [], periodo = "30", ini = "", fim = "", lojaNome = "",
   financeiro = { situacao: "ok", lancamentos: [] }, fiscal = { situacao: "ok", notas: [], ambiente: "producao" }, agora = new Date(),
-  metas = { situacao: "ok", valores: [] },
+  metas = { situacao: "ok", valores: [] }, atualizadoEm = 0,
 }) {
   const janela = janelaDoPeriodo({ periodo, ini, fim, orders, agora });
   const pedidos = periodo === "tudo" ? orders : pedidosNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim, agora));
@@ -294,6 +294,7 @@ export function montarDadosDoDashboard({
 
   return {
     loja: lojaNome || "Loja selecionada",
+    atualizado: atualizadoEm ? `atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: chaveDia(janela[0]) === chaveDia(janela[1]) ? `${dd(janela[0])}/${janela[0].getFullYear()}` : `${dd(janela[0])} a ${dd(janela[1])}/${janela[1].getFullYear()}`,
     rodape: `Faturamento conta somente pedidos pagos.${notaDoLucro}`,
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
