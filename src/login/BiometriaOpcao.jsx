@@ -8,7 +8,7 @@ export default function BiometriaOpcao({ ativa, confirmando, desabilitada, aviso
   const titulo = ativa ? "Entrar com biometria" : "Ativar biometria";
   const apoio = confirmando
     ? "Confirme no aparelho…"
-    : ativa ? "Toque e use a digital ou o rosto" : "Entre com a digital ou o rosto na próxima vez";
+    : ativa ? "Toque e use a digital ou o rosto" : "Um toque para cadastrar a digital ou o rosto";
 
   return (
     <div>

@@ -6,7 +6,7 @@ import { FORM as TEXTOS, VALIDACAO, saudacaoDoHorario, documentoMascaradoCurto }
 import { ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 import {
-  biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria, limparBiometria, permitirConviteBiometria,
+  biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria, limparBiometria, registrarBiometria, mensagemErroCadastroBiometria,
 } from "../lib/biometriaLogin";
 import { detectarPlataforma } from "../lib/pwaDetection";
 import BiometriaOpcao from "./BiometriaOpcao";
@@ -116,7 +116,7 @@ export default function LoginForm({
   const [lembrar, setLembrar] = useState(() => Boolean(lerLoginLembrado()));
   // Ref síncrona contra duplo clique (o estado só muda no próximo render).
   const envioEmAndamento = useRef(false);
-  const [credencialBiometrica] = useState(biometriaCadastrada);
+  const [credencialBiometrica, setCredencialBiometrica] = useState(biometriaCadastrada);
   const [biometriaPronta, setBiometriaPronta] = useState(false);
   const [avisoBiometria, setAvisoBiometria] = useState("");
   const [autenticandoBiometria, setAutenticandoBiometria] = useState(false);
@@ -138,11 +138,31 @@ export default function LoginForm({
     });
   }, [credencialBiometrica]);
 
-  function ativarBiometria() {
-    limparBiometria();
-    permitirConviteBiometria();
-    setLembrar(true);
-    setAvisoBiometria("Digite usuário e senha e toque em Entrar. Em seguida pediremos sua digital ou rosto.");
+  // Um toque: abre o leitor do aparelho e, cadastrado, já entra. Nada pode ser
+  // aguardado antes de registrarBiometria, senão o iPhone recusa o pedido.
+  async function ativarBiometria() {
+    if (autenticandoBiometria || envioEmAndamento.current) return;
+    setJaTentou(true);
+    if (usuarioInvalido || semSenha) {
+      setAvisoBiometria("Digite usuário e senha e toque em Ativar biometria.");
+      return;
+    }
+    const usuario = String(loginForm.usuario).trim();
+    setAutenticandoBiometria(true);
+    setAvisoBiometria("");
+    try {
+      await registrarBiometria(usuario);
+      salvarLoginLembrado(usuario, loginForm.password);
+      setLembrar(true);
+      setCredencialBiometrica(lerCredencialBiometrica());
+      setValidando(true);
+      envioEmAndamento.current = true;
+      login();
+    } catch (falha) {
+      setAvisoBiometria(mensagemErroCadastroBiometria(falha));
+    } finally {
+      setAutenticandoBiometria(false);
+    }
   }
 
   async function entrarComBiometria() {

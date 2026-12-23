@@ -61,11 +61,6 @@ export function marcarBiometriaRecusada() {
   try { localStorage.setItem(CHAVE_RECUSADA, "1"); } catch { /* ignore */ }
 }
 
-/** A pessoa pediu para ativar: o convite volta mesmo se já tinha sido recusado. */
-export function permitirConviteBiometria() {
-  try { localStorage.removeItem(CHAVE_RECUSADA); } catch { /* ignore */ }
-}
-
 export function limparBiometria() {
   try { localStorage.removeItem(CHAVE_CREDENCIAL); } catch { /* ignore */ }
 }
@@ -90,6 +85,8 @@ export async function registrarBiometria(email) {
       // Android exigir o gerenciador de senhas do Google, e o cadastro falha sem ele.
       // Não precisamos dela: confirmarBiometria já informa o id da credencial.
       authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      // Vai direto ao leitor do próprio aparelho (sem QR Code nem chave USB).
+      hints: ["client-device"],
       timeout: 60000,
       attestation: "none",
     },
