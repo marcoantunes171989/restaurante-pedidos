@@ -76,39 +76,51 @@ function ListaDeReposicao({ reposicao }) {
   );
 }
 
-export function IndicadoresDeOperacao({ indicadores }) {
+// Os cartões mostram nome e valor. Comparativo, minigráfico e linha de detalhe
+// só entram com comDetalhes (tela Análise Gerencial).
+export function IndicadoresDeOperacao({ indicadores, comDetalhes = false }) {
   const { atual, anterior, mesas, comparadoA } = indicadores;
+  const extra = (props) => (comDetalhes ? props : {});
   return (
     <>
       <Indicador rotulo="Em aberto" valor={inteiro(atual.emAberto.qtd)} icone={ClipboardList} alerta={atual.emAberto.qtd > 0}
-        detalhe={atual.emAberto.qtd ? `${moeda(atual.emAberto.valor)} a receber` : "Nenhum pedido pendente"} />
+        {...extra({ detalhe: atual.emAberto.qtd ? `${moeda(atual.emAberto.valor)} a receber` : "Nenhum pedido pendente" })} />
       <Indicador rotulo="Aguardando pagamento" valor={inteiro(atual.aguardando.qtd)} icone={Wallet} alerta={atual.aguardando.qtd > 0}
-        detalhe={atual.aguardando.qtd ? `${moeda(atual.aguardando.valor)} no caixa` : "Nenhuma conta pedida"} />
-      <Indicador rotulo="Mesas abertas" valor={inteiro(mesas)} icone={Armchair} detalhe={mesas ? "Neste momento" : "Salão livre"} />
+        {...extra({ detalhe: atual.aguardando.qtd ? `${moeda(atual.aguardando.valor)} no caixa` : "Nenhuma conta pedida" })} />
+      <Indicador rotulo="Mesas abertas" valor={inteiro(mesas)} icone={Armchair} {...extra({ detalhe: mesas ? "Neste momento" : "Salão livre" })} />
       <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados.qtd)} icone={XCircle}
-        detalhe={atual.cancelados.qtd ? `${moeda(atual.cancelados.valor)} não vendidos` : "Nenhum no período"}
-        variacao={anterior ? variacaoPct(atual.cancelados.qtd, anterior.cancelados.qtd) : null} comparadoA={comparadoA} inverter />
+        {...extra({
+          detalhe: atual.cancelados.qtd ? `${moeda(atual.cancelados.valor)} não vendidos` : "Nenhum no período",
+          variacao: anterior ? variacaoPct(atual.cancelados.qtd, anterior.cancelados.qtd) : null, comparadoA, inverter: true,
+        })} />
     </>
   );
 }
 
-export function IndicadoresDeResultado({ indicadores }) {
+export function IndicadoresDeResultado({ indicadores, comDetalhes = false }) {
   const { atual, extras, comparadoA, delta, serieDe, lucroLiquido } = indicadores;
+  const extra = (props) => (comDetalhes ? props : {});
   return (
     <>
       <Indicador rotulo="Faturamento" valor={moeda(atual.faturamento)} icone={Banknote}
-        variacao={delta("faturamento")} comparadoA={comparadoA} serie={serieDe((p) => p.valor)}
-        detalhe={atual.taxa > 0 ? `Inclui ${moeda(atual.taxa)} de taxa de serviço` : null} />
+        {...extra({
+          variacao: delta("faturamento"), comparadoA, serie: serieDe((p) => p.valor),
+          detalhe: atual.taxa > 0 ? `Inclui ${moeda(atual.taxa)} de taxa de serviço` : null,
+        })} />
       <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck}
-        variacao={delta("qtdPagos")} comparadoA={comparadoA} serie={serieDe((p) => p.qtd)}
-        detalhe={atual.totalPedidos ? `de ${inteiro(atual.totalPedidos)} pedido(s) no período` : null} />
+        {...extra({
+          variacao: delta("qtdPagos"), comparadoA, serie: serieDe((p) => p.qtd),
+          detalhe: atual.totalPedidos ? `de ${inteiro(atual.totalPedidos)} pedido(s) no período` : null,
+        })} />
       <Indicador rotulo="Ticket médio" valor={atual.ticket == null ? "—" : moeda(atual.ticket)} icone={Receipt}
-        variacao={delta("ticket")} comparadoA={comparadoA} serie={serieDe((p) => (p.qtd ? p.valor / p.qtd : 0))} />
+        {...extra({ variacao: delta("ticket"), comparadoA, serie: serieDe((p) => (p.qtd ? p.valor / p.qtd : 0)) })} />
       <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag}
-        variacao={delta("itensPorPedido")} comparadoA={comparadoA}
-        detalhe={atual.itens ? `${inteiro(atual.itens)} item(ns) vendidos` : null} />
-      <Indicador rotulo="Lucro líquido" valor={extras.carregando ? "—" : (lucroLiquido == null ? "—" : moeda(lucroLiquido))} icone={HandCoins}
-        detalhe={atual.margem == null ? "Cadastre o custo dos produtos" : "Margem bruta menos despesas pagas"} />
+        {...extra({
+          variacao: delta("itensPorPedido"), comparadoA,
+          detalhe: atual.itens ? `${inteiro(atual.itens)} item(ns) vendidos` : null,
+        })} />
+      <Indicador rotulo="Lucro líquido" valor={extras.carregando || lucroLiquido == null ? "—" : moeda(lucroLiquido)} icone={HandCoins}
+        {...extra({ detalhe: atual.margem == null ? "Cadastre o custo dos produtos" : "Margem bruta menos despesas pagas" })} />
     </>
   );
 }

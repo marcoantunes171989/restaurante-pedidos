@@ -66,8 +66,8 @@ export default function AnaliseGerencial({ orders = [], products = [], clientes 
           <section>
             <Titulo>Indicadores com detalhes</Titulo>
             <GradeIndicadores colunas={5}>
-              <IndicadoresDeOperacao indicadores={indicadores} />
-              <IndicadoresDeResultado indicadores={indicadores} />
+              <IndicadoresDeOperacao indicadores={indicadores} comDetalhes />
+              <IndicadoresDeResultado indicadores={indicadores} comDetalhes />
             </GradeIndicadores>
           </section>
 
