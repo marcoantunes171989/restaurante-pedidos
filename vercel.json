@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "app/android-biometria": false } },
   "rewrites": [
     {
       "source": "/((?!assets/|api/|.*\\.).*)",
