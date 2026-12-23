@@ -11,9 +11,9 @@ export default function CheckoutKeypad({ onDigito, onLimpar, onApagar, onConfirm
   return (
     <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
       <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Digite o código</h2>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(5.5rem,1fr)] gap-2.5">
         {/* Coluna 1-3 dos números (9 primeiras teclas) + 0 e vírgula na última linha */}
-        <div className="col-span-3 grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2.5">
           {TECLAS.slice(0, 9).map((t) => (
             <button key={t} type="button" onClick={() => onDigito(t)}
               className="grid h-14 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xl font-semibold text-[var(--pp-text)] tabular-nums transition-colors hover:bg-[var(--pp-bg)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
