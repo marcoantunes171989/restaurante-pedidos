@@ -12,6 +12,8 @@
 //  Por isso o cadastro de biometria só faz sentido (e só é oferecido)
 //  quando já existe e-mail/senha lembrados neste aparelho.
 // ════════════════════════════════════════════════════════════
+import { detectarPlataforma, ehStandalone } from "./pwaDetection";
+
 const CHAVE_CREDENCIAL = "pedido-prime:biometria-credencial";
 const CHAVE_RECUSADA = "pedido-prime:biometria-recusada";
 
@@ -75,6 +77,7 @@ export async function registrarBiometria(email) {
   crypto.getRandomValues(desafio);
   const idUsuario = new Uint8Array(16);
   crypto.getRandomValues(idUsuario);
+  const inicio = Date.now();
   const credencial = await navigator.credentials.create({
     publicKey: {
       challenge: desafio,
@@ -90,6 +93,10 @@ export async function registrarBiometria(email) {
       timeout: 60000,
       attestation: "none",
     },
+  }).catch((erro) => {
+    // O tempo separa bloqueio imediato do navegador de cancelamento ou prazo esgotado.
+    try { erro.segundos = Math.round((Date.now() - inicio) / 1000); } catch { /* ignore */ }
+    throw erro;
   });
   if (!credencial) throw new Error("Cadastro de biometria cancelado.");
   const credentialId = paraBase64Url(credencial.rawId);
@@ -106,7 +113,14 @@ export function mensagemErroCadastroBiometria(erro) {
     : codigo === "SecurityError"
       ? "Este endereço não permite biometria. Abra o sistema pelo endereço oficial."
       : "Este aparelho ou navegador não concluiu o cadastro. Abra no Chrome (Android) ou no Safari (iPhone) e confira se o bloqueio de tela com digital ou rosto está ligado.";
-  return `${texto} (código: ${codigo})`;
+  const { so, navegador } = detectarPlataforma();
+  const detalhes = [
+    `código: ${codigo}`,
+    typeof erro?.segundos === "number" ? `${erro.segundos}s` : "",
+    `${so}/${navegador}${ehStandalone() ? "/app" : ""}`,
+    String(erro?.message || "").split(/\. See:|https?:/)[0].slice(0, 120),
+  ].filter(Boolean);
+  return `${texto} (${detalhes.join(" · ")})`;
 }
 
 /** Pede a biometria já cadastrada (prompt nativo). true = reconhecida pelo SO. */

@@ -10,7 +10,7 @@ vi.mock("../lib/biometriaLogin", async (original) => ({
   ...(await original()),
   biometriaDisponivel: vi.fn(async () => true),
 }));
-vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: () => ({ so: "android" }) }));
+vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: () => ({ so: "android", navegador: "chrome" }), ehStandalone: () => false }));
 
 let root, el;
 afterEach(() => { act(() => root.unmount()); el.remove(); localStorage.clear(); sessionStorage.clear(); });
@@ -32,7 +32,9 @@ describe("BiometriaEnrollDialog — convite depois do login", () => {
 describe("mensagem de falha do cadastro", () => {
   it("diz o motivo e mostra o código", () => {
     expect(mensagemErroCadastroBiometria({ name: "NotAllowedError" })).toContain("cancelada");
-    expect(mensagemErroCadastroBiometria({ name: "NotReadableError" })).toContain("(código: NotReadableError)");
-    expect(mensagemErroCadastroBiometria(null)).toContain("(código: Desconhecido)");
+    expect(mensagemErroCadastroBiometria({ name: "NotReadableError" })).toContain("(código: NotReadableError");
+    expect(mensagemErroCadastroBiometria({ name: "NotAllowedError", segundos: 4, message: "Negado. See: https://x" }))
+      .toContain("código: NotAllowedError · 4s · android/chrome · Negado)");
+    expect(mensagemErroCadastroBiometria(null)).toContain("(código: Desconhecido");
   });
 });

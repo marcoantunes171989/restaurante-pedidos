@@ -12,7 +12,7 @@ vi.mock("../lib/biometriaLogin", async (original) => ({
   confirmarBiometria: vi.fn(),
   registrarBiometria: vi.fn(),
 }));
-vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: vi.fn() }));
+vi.mock("../lib/pwaDetection", () => ({ detectarPlataforma: vi.fn(), ehStandalone: () => false }));
 
 const CREDENCIAL = "pedido-prime:biometria-credencial";
 const LEMBRADO = "pedido-prime:lembrar-login";
@@ -90,7 +90,7 @@ describe("LoginForm — opção de biometria", () => {
     digitar("#login-usuario", "caixa");
     digitar("#login-senha", "teste-123");
     await tocar();
-    expect(el.textContent).toContain("(código: NotAllowedError)");
+    expect(el.textContent).toContain("(código: NotAllowedError");
     expect(login).not.toHaveBeenCalled();
     expect(localStorage.getItem(LEMBRADO)).toBeNull();
   });
