@@ -310,6 +310,7 @@ const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin
 const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
 const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
+const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
 const HistoricoDoCliente = React.lazy(() => import("./pages/admin/fidelidade/HistoricoDoCliente.jsx"));
 const CopilotoIA = React.lazy(() => import("./pages/admin/CopilotoIA.jsx"));
@@ -4901,7 +4902,11 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               bloqueada={(id) => !canAccessModule(id === ABA_ATALHOS.id ? "config" : id, planoCtx)} />
           )}
           {(ativo === "dashboard") && (precisaEmpresa ? avisoEmpresa : (
-            <DashboardGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
+            <DashboardGerencial orders={dashboardOrders} products={dashboardProducts}
+              lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null} />
+          ))}
+          {ativo === "analise-gerencial" && (precisaEmpresa ? avisoEmpresa : (
+            <AnaliseGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
               lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
               irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
           ))}

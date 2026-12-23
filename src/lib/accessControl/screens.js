@@ -4,6 +4,7 @@
 /** Rótulos amigáveis das seções do painel administrativo. */
 const LABELS_ADMIN = Object.fromEntries([
   ["dashboard", "Dashboard"],
+  ["analise-gerencial", "Análise Gerencial"],
   ["controle-acessos", "Controle de Acessos"],
   ["products", "Produtos"],
   ["categorias", "Categorias"],

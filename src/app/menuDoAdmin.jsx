@@ -130,6 +130,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSupe
   return [
     grupo("Visão Geral", [
       entrada("dashboard", <IconDashboard />, "Dashboard"),
+      entrada("analise-gerencial", pequeno(TrendingUp), "Análise Gerencial"),
       entrada("copiloto", pequeno(Bot), "Copiloto IA"),
       entrada("relatorios", <IconRelatorios />, "Relatórios"),
     ]),

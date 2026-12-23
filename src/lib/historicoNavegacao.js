@@ -23,7 +23,7 @@ export const EVENTO_NAVEGAR_INTERNA =
 // Seções do painel administrativo, separadas por assunto apenas para leitura.
 const GRUPOS_SECOES_ADMIN = {
   atendimento: [
-    "dashboard", "copiloto", "relatorios", "mesas", "comandas-gestao", "comandas", "chamados",
+    "dashboard", "analise-gerencial", "copiloto", "relatorios", "mesas", "comandas-gestao", "comandas", "chamados",
     "whatsapp", "whatsapp-crm", "whatsapp-captacao", "whatsapp-agente", "whatsapp-config",
   ],
   operacao: [
