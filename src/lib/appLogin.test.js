@@ -796,3 +796,27 @@ describe('restaurarSessaoDaAba contra o efeito original', () => {
     expect(total).toBeGreaterThan(10000)
   })
 })
+
+describe('restauração pós-login — aviso ao convite de biometria', () => {
+  const restaurar = async (marcas) => {
+    sessionStorage.clear()
+    for (const [chave, valor] of Object.entries(marcas)) sessionStorage.setItem(chave, valor)
+    const { ctx } = montarContexto({ auth: true, emailJwt: 'a@x.com', dbReady: true, users: [USERS.admin] })
+    const ouvinte = vi.fn(() => sessionStorage.getItem('pp_login_recente'))
+    window.addEventListener('pp:login-recente', ouvinte)
+    await restaurarSessaoDaAba(ctx)
+    window.removeEventListener('pp:login-recente', ouvinte)
+    return ouvinte
+  }
+
+  it('reload logo após as credenciais: avisa, já com a marca gravada', async () => {
+    const ouvinte = await restaurar({ pp_restore_once: '1', pp_sessao_email: 'a@x.com' })
+    expect(ouvinte).toHaveBeenCalledTimes(1)
+    expect(ouvinte.mock.results[0].value).toBe('1')
+  })
+
+  it('F5 comum: não avisa', async () => {
+    const ouvinte = await restaurar({ pp_sessao_ativa: '1', pp_sessao_email: 'a@x.com' })
+    expect(ouvinte).not.toHaveBeenCalled()
+  })
+})
