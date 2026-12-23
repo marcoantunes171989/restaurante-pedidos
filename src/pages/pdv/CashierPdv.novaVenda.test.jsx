@@ -43,15 +43,18 @@ describe("PDV: +Venda balcão e +Comanda (Etapa 7 — correção da seção 3.2)
     await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(el.querySelector('[data-testid="nova-venda-busca"]')).toBeTruthy();
-    // Escolher o produto só monta o carrinho — nada é criado ainda.
+    // Sem comanda, o produto abre a janela que pede o número; comanda não cadastrada não passa.
     await act(async () => { btnContendo("Burger").click(); });
+    const campo = () => el.querySelector('[data-testid="vincular-comanda"]');
+    const confirmar = () => el.querySelector('[data-testid="vincular-confirmar"]').click();
+    await act(async () => { digitar(campo(), "BUR-000099"); });
+    await act(async () => { confirmar(); });
+    expect(campo()).toBeTruthy();
+    // Escolher o produto só monta o carrinho — nada é criado ainda.
+    await act(async () => { digitar(campo(), "BUR-000001"); });
+    await act(async () => { confirmar(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).not.toHaveBeenCalled();
-    // Sem comanda cadastrada não deixa receber.
-    expect(el.querySelector('[data-testid="nova-venda-receber"]').disabled).toBe(true);
-    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000099"); });
-    expect(el.querySelector('[data-testid="nova-venda-receber"]').disabled).toBe(true);
-    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000001"); });
     await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).toHaveBeenCalledWith(expect.objectContaining({
@@ -101,8 +104,8 @@ describe("Nova venda → Receber abre o pagamento da venda NOVA (achado em HML, 
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    await act(async () => { btnContendo("Burger").click(); });
     await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000001"); });
+    await act(async () => { btnContendo("Burger").click(); });
     await act(async () => { el.querySelector('[data-testid="nova-venda-receber"]').click(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(criarPedidoCaixa).toHaveBeenCalled();

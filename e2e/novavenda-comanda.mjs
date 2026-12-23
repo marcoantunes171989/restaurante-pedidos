@@ -3,7 +3,7 @@
 //
 //  A tela REAL, no Chromium, com a balança simulada (emulador da Toledo Prix):
 //   • comanda ANTES da pesagem (leitor manda só o número → ganha o prefixo da loja);
-//   • comanda DEPOIS da pesagem (aviso "prato sem comanda" → vincula);
+//   • produto sem comanda → janela pede o número antes da balança;
 //   • comanda que já tem conta aberta;
 //   • celular (375), tablet (768) e computador (1366): nada passa da largura da tela,
 //     campo e botões com altura de toque, sem zoom do iPhone ao focar (fonte ≥ 16 px no celular).
@@ -23,7 +23,10 @@ import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const saida = mkdtempSync(join(tmpdir(), "pp-e2e-novavenda-"));
-await build({ root: resolve(aqui, "novavenda-app"), configFile: false, logLevel: "error", plugins: [react()], build: { outDir: saida, emptyOutDir: true } });
+await build({ root: resolve(aqui, "novavenda-app"), configFile: false, logLevel: "error", plugins: [react()],
+  // A balança puxa o cliente do banco, que exige URL e chave: valores de mentira (o teste não acessa banco).
+  define: { "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("https://pedido-prime-preview.invalid"), "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify("teste") },
+  build: { outDir: saida, emptyOutDir: true } });
 
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const servidor = http.createServer(async (req, res) => {
@@ -82,21 +85,23 @@ try {
       await p.close();
     }
 
-    // 2) Comanda DEPOIS da pesagem.
+    // 2) Produto SEM comanda: a janela pede o número antes da balança.
     {
       const p = await ctx.newPage();
       await p.goto(base);
-      await pesar(p);
-      ok(await p.isVisible("[data-testid=nova-venda-aviso-sem-comanda]"), "avisa que o prato está sem comanda");
-      await p.locator("[data-testid=nova-venda-aviso-sem-comanda]").scrollIntoViewIfNeeded();
-      await print(p, `${t.nome}-2-prato-sem-comanda`);
-      await p.click("[data-testid=nova-venda-aviso-sem-comanda] button");
-      ok(await p.evaluate(() => document.activeElement?.dataset?.testid === "nova-venda-comanda"), "\"Informar comanda\" leva ao campo");
-      await p.keyboard.type("HAM-000303");
-      ok(!(await p.isVisible("[data-testid=nova-venda-aviso-sem-comanda]")), "aviso some quando a comanda é lida");
-      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-000303", "prato já pesado passa a mostrar a comanda");
+      await p.click("[data-testid=novavenda-produto-132]");
+      await p.waitForSelector("[data-testid=modal-vincular-comanda]");
+      ok(!(await p.isVisible("[data-testid=painel-simulador]")), "sem comanda a balança não abre");
+      await print(p, `${t.nome}-2-pede-comanda`);
+      await p.fill("[data-testid=vincular-comanda]", "HAM-000303");
+      await p.press("[data-testid=vincular-comanda]", "Enter");
+      await p.waitForSelector("[data-testid=painel-simulador]");
+      await p.fill("[data-testid=peso-simulado]", "0,942");
+      await p.click("[data-testid=sim-colocar]");
+      await p.waitForSelector("[data-testid=modal-pesar-prato]", { state: "detached", timeout: 10000 });
+      ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-000303", "prato entra já vinculado à comanda");
       await p.click("[data-testid=nova-venda-receber]");
-      ok((await p.evaluate(() => window.__vendaCriada?.command)) === "HAM-000303", "venda criada vinculada à comanda informada depois");
+      ok((await p.evaluate(() => window.__vendaCriada?.command)) === "HAM-000303", "venda criada vinculada à comanda informada na janela");
       await p.close();
     }
 

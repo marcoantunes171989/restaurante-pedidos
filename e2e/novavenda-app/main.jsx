@@ -16,7 +16,7 @@ const produtos = [
 const contaAberta = new URLSearchParams(location.search).get("aberta");
 
 createRoot(document.getElementById("root")).render(
-  <PdvNovaVenda products={produtos} prefixoLoja="HAM" lojaId={9} caixaNumero="19" operadorNome="Teste Operador"
+  <PdvNovaVenda products={produtos} prefixoLoja="HAM" lojaId={9} mesas={[{ id: 1, numero: 4, active: true }]} caixaNumero="19" operadorNome="Teste Operador"
     contaDaComanda={(cmd) => (cmd === contaAberta ? { titulo: "Balcão", total: 64.13, mesmaConta: true } : null)}
     onCriar={(venda) => { window.__vendaCriada = venda; }} onFechar={() => {}} />,
 );

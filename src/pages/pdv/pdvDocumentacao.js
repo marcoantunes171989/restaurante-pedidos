@@ -83,11 +83,12 @@ const secaoLocalizar = ({ totalMesas }) => secao("localizar", "Localizar pedidos
 ]);
 
 /** Seção "nova-venda" da ajuda. */
-const secaoNovaVenda = () => secao("nova-venda", "Nova venda (F4)", "Balcão, Retirada, Delivery ou Mesa, com os produtos ao lado.", [
+const secaoNovaVenda = () => secao("nova-venda", "Nova venda (F4)", "Balcão, Delivery ou Mesa, com os produtos ao lado.", [
   passos("Passo a passo", [
     "Toque em Nova venda balcão (F4) ou aperte F4.",
-    "Escolha o tipo: Balcão, Retirada, Delivery ou Mesa.",
-    "Balcão: a comanda do cliente é opcional (Ctrl+M). Mesa: digite o número da mesa. O cliente é sempre opcional (Ctrl+K).",
+    "Escolha o tipo: Balcão (também para quem retira no balcão), Delivery ou Mesa.",
+    "Informe a comanda do cliente (Ctrl+M) antes dos produtos; sem ela, o PDV pede o número ou a leitura do cartão. Depois de conferida, ela só pode ser trocada, não apagada.",
+    "Mesa: informe também o número de uma mesa cadastrada. Delivery: o telefone com DDD é obrigatório; nos outros tipos o cliente é opcional (Ctrl+K).",
     "Procure o produto pelo nome ou código e toque nele. Para várias unidades, digite QTD*código (ex.: 3*46) e Enter.",
     "Se precisar, escreva a observação para a cozinha.",
     "Toque em Enviar à cozinha (Ctrl+S) para abrir o pedido, ou em Receber (F9) para pagar na hora.",

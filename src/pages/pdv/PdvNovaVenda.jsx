@@ -13,7 +13,6 @@ import {
   Scale,
   ScanLine,
   Search,
-  X,
 } from "lucide-react";
 
 // Bibliotecas, hooks e componentes compartilhados
@@ -34,6 +33,7 @@ import {
 } from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
 import PdvPesarPrato from "./PdvPesarPrato";
+import PdvVincularComanda from "./PdvVincularComanda";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Nova venda (F4) — mockup do usuário, 04/12/2026. Tela cheia (não modal),
@@ -51,7 +51,6 @@ import PdvPesarPrato from "./PdvPesarPrato";
 
 const CANAIS = [
   { id: "balcao", label: "Balcão" },
-  { id: "retirada", label: "Retirada" },
   { id: "delivery", label: "Delivery" },
   { id: "mesa", label: "Mesa" },
 ];
@@ -86,7 +85,7 @@ export default function PdvNovaVenda({
   const [canal, setCanal] = useState("balcao");
   const [mesaNumero, setMesaNumero] = useState("");
   const [cliente, setCliente] = useState("");
-  // Comanda do cliente (cartão) na venda balcão: pode ser informada antes ou depois da pesagem.
+  // Comanda do cliente (cartão): obrigatória ANTES de qualquer produto; depois de conferida, só dá para trocar.
   const [comandaDigitada, setComandaDigitada] = useState("");
   const [comandaConferida, setComandaConferida] = useState(false); // Enter/saída do campo/câmera: mostra o erro
   const [cameraAberta, setCameraAberta] = useState(false);
@@ -99,6 +98,8 @@ export default function PdvNovaVenda({
   const [consultaPrecoAberta, setConsultaPrecoAberta] = useState(false);
   // Produto vendido por peso clicado: abre a pesagem (o peso vem só da balança).
   const [pesando, setPesando] = useState(null);
+  // Janela da comanda (e mesa): { produto, quantidade } esperando para entrar, ou { produto: null } para trocar.
+  const [vinculando, setVinculando] = useState(null);
   const buscaRef = useRef(null);
   const clienteRef = useRef(null);
 
@@ -148,6 +149,13 @@ export default function PdvNovaVenda({
 
   function adicionarProduto(produto, quantidade = 1) {
     if (esgotado(produto)) return;
+    if (!podeIncluir) { setVinculando({ produto, quantidade }); return; }
+    usarComanda(comanda);
+    incluirProduto(produto, quantidade);
+  }
+
+  /** Só chamar com comanda (e mesa) já conferidas. */
+  function incluirProduto(produto, quantidade) {
     if (produtoPorPeso(produto)) { setPesando(produto); return; }
     setCarrinho((cur) => {
       const idx = cur.findIndex((l) => l.produto.id === produto.id);
@@ -180,7 +188,24 @@ export default function PdvNovaVenda({
     setPesando(null);
   }
 
+  function confirmarVinculo({ mesa, comanda: codigo }) {
+    const { produto, quantidade } = vinculando;
+    setVinculando(null);
+    if (canal === "mesa") setMesaNumero(mesa);
+    setComandaDigitada(codigo);
+    setComandaConferida(true);
+    if (produto) incluirProduto(produto, quantidade);
+    // Prato por peso: o foco é da pesagem, não da busca atrás dela.
+    if (!produto || !produtoPorPeso(produto)) buscaRef.current?.focus();
+  }
+
+  function trocarComanda() {
+    setVinculando({ produto: null, quantidade: 0 });
+  }
+
   function alterarQuantidadeCarrinho(key, delta) {
+    const linha = carrinho.find((l) => l.key === key);
+    if (delta > 0 && linha && !podeIncluir) { setVinculando({ produto: linha.produto, quantidade: delta }); return; }
     setCarrinho((cur) => cur
       // Prato pesado não muda de quantidade: o "−" só tira a linha.
       .map((l) => (l.key === key ? { ...l, quantidade: l.prato ? (delta < 0 ? 0 : 1) : l.quantidade + delta } : l))
@@ -192,10 +217,9 @@ export default function PdvNovaVenda({
   const qtdItens = carrinho.reduce((s, l) => s + l.quantidade, 0);
   const telefoneCliente = (cliente.match(/\d/g) || []).join("");
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
-  const precisaCliente = canal === "retirada" || canal === "delivery";
-  // Toda venda (balcão, retirada, delivery e mesa) exige uma comanda cadastrada.
-  const usaComanda = true;
-  const comanda = usaComanda ? normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId }) : "";
+  const precisaCliente = canal === "delivery";
+  // Toda venda (balcão, delivery e mesa) exige uma comanda cadastrada.
+  const comanda = normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId });
   const situacaoCmd = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
   const comandaOk = !!comanda && situacaoCmd.ok;
   function usarComanda(texto) {
@@ -205,9 +229,12 @@ export default function PdvNovaVenda({
     return situacaoComanda(cod, { comandas: comandasRegistradas, lojaId, prefixoLoja }).ok;
   }
   const contaExistente = comanda && comandaOk ? (contaDaComanda?.(comanda) || null) : null;
-  const pratosSemComanda = usaComanda && !comanda && carrinho.some((l) => l.prato);
+  // Comanda conferida fica travada: não se apaga, só se troca por outra válida.
+  const comandaTravada = comandaOk && comandaConferida;
   const precisaMesa = canal === "mesa";
   const validacaoMesa = precisaMesa ? validarMesaCadastrada(mesas, mesaNumero) : { ok: true };
+  // Condição para um produto entrar na venda.
+  const podeIncluir = comandaOk && validacaoMesa.ok;
   const podeFinalizar = carrinho.length > 0 && !processando && comandaOk
     && (!precisaCliente || telefoneCliente.length >= 8)
     && validacaoMesa.ok;
@@ -216,7 +243,6 @@ export default function PdvNovaVenda({
     // A venda fica sempre vinculada à comanda cadastrada informada (e entra na mesma conta de outra
     // venda aberta com a mesma comanda — chaveConta). Sem código automático.
     if (canal === "mesa") return { table: `Mesa ${String(Number(mesaNumero) || 0).padStart(2, "0")}`, command: comanda };
-    if (canal === "retirada") return { table: "Externo · Retirada", command: comanda };
     if (canal === "delivery") return { table: "Externo · Entrega", command: comanda };
     return { table: "Balcão", command: comanda };
   }
@@ -237,8 +263,8 @@ export default function PdvNovaVenda({
 
   useEffect(() => {
     const tratarAtalho = (evento) => {
-      // Consulta de preço, pesagem e câmera tratam o próprio Esc/Enter.
-      if (consultaPrecoAberta || pesando || cameraAberta) return;
+      // Consulta de preço, pesagem, câmera e janela da comanda tratam o próprio Esc/Enter.
+      if (consultaPrecoAberta || pesando || cameraAberta || vinculando) return;
       const { key } = evento;
       const nomeDoAlvo = String(evento.target?.tagName || "").toUpperCase();
       const digitando = nomeDoAlvo === "INPUT" || nomeDoAlvo === "TEXTAREA" || nomeDoAlvo === "SELECT";
@@ -253,7 +279,8 @@ export default function PdvNovaVenda({
       if (comCtrl("k")) { evento.preventDefault(); clienteRef.current?.focus(); return; }
       if (comCtrl("m")) {
         evento.preventDefault();
-        setTimeout(() => comandaRef.current?.focus(), 0);
+        if (comandaTravada) trocarComanda();
+        else setTimeout(() => comandaRef.current?.focus(), 0);
         return;
       }
       if (comCtrl("s")) { evento.preventDefault(); finalizar("cozinha"); }
@@ -261,7 +288,7 @@ export default function PdvNovaVenda({
     window.addEventListener("keydown", tratarAtalho);
     return () => window.removeEventListener("keydown", tratarAtalho);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consultaPrecoAberta, pesando, cameraAberta, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
+  }, [consultaPrecoAberta, pesando, cameraAberta, vinculando, comandaTravada, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
 
   const ATALHOS_RODAPE = [
     ["F1", "Atalhos"], ["F2", "Pedidos abertos"], ["F3", "Consultar preço"],
@@ -393,7 +420,7 @@ export default function PdvNovaVenda({
             <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">F4</kbd>
           </div>
 
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
             {CANAIS.map((c) => (
               <button
                 key={c.id}
@@ -423,86 +450,80 @@ export default function PdvNovaVenda({
             <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="nova-venda-erro-mesa">{validacaoMesa.motivo}</p>
           )}
 
-          {usaComanda && (
-            <div className="mt-2" data-testid="nova-venda-bloco-comanda">
-              <label className="block">
-                <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-                  <span>Comanda do cliente <span className="normal-case tracking-normal">(obrigatória<span className="hidden sm:inline"> · antes ou depois de pesar</span>)</span></span>
-                  <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
-                </span>
-                <span className="relative block">
-                  <ScanLine size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
-                  <input
-                    ref={comandaRef}
-                    value={comandaDigitada}
-                    onChange={(evento) => { setComandaDigitada(evento.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); }}
-                    onKeyDown={(evento) => {
-                      // Leitor do cartão termina com Enter: confere no cadastro e volta para a busca de produto.
-                      if (evento.key !== "Enter") return;
-                      evento.preventDefault();
-                      if (comandaDigitada && usarComanda(comandaDigitada)) buscaRef.current?.focus();
-                    }}
-                    onBlur={() => { if (comandaDigitada) usarComanda(comandaDigitada); }}
-                    inputMode="text"
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    enterKeyHint="next"
-                    placeholder={`Leia ou digite: ${String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001`}
-                    aria-invalid={comandaConferida && !comandaOk}
-                    aria-describedby="nova-venda-comanda-ajuda"
-                    data-testid="nova-venda-comanda"
-                    className={`min-h-11 w-full rounded-lg border-2 bg-white py-2 pl-10 pr-20 text-base font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none sm:text-sm ${comandaConferida && !comandaOk ? "border-[var(--pp-danger)]" : "border-[var(--pp-border)] focus:border-[#012E46]"}`}
-                  />
-                  <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {comandaDigitada && (
-                      <button type="button" onClick={() => { setComandaDigitada(""); setComandaConferida(false); comandaRef.current?.focus(); }} aria-label="Tirar a comanda"
-                        className="grid h-9 w-9 place-items-center rounded-lg text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
-                        <X size={16} aria-hidden="true" />
-                      </button>
-                    )}
-                    <button type="button" onClick={() => setCameraAberta(true)} aria-label="Ler a comanda com a câmera" title="Ler QR ou código de barras com a câmera"
-                      data-testid="nova-venda-camera" className="grid h-9 w-9 place-items-center rounded-lg bg-[#012E46] text-white">
-                      <Camera size={16} aria-hidden="true" />
+          <div className="mt-2" data-testid="nova-venda-bloco-comanda">
+            <label className="block">
+              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+                <span>Comanda do cliente <span className="normal-case tracking-normal">(obrigatória<span className="hidden sm:inline"> · antes dos produtos</span>)</span></span>
+                <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
+              </span>
+              <span className="relative block">
+                <ScanLine size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
+                <input
+                  ref={comandaRef}
+                  value={comandaDigitada}
+                  readOnly={comandaTravada}
+                  onChange={(evento) => { setComandaDigitada(evento.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setComandaConferida(false); }}
+                  onKeyDown={(evento) => {
+                    // Leitor do cartão termina com Enter: confere no cadastro e volta para a busca de produto.
+                    if (evento.key !== "Enter") return;
+                    evento.preventDefault();
+                    if (comandaDigitada && usarComanda(comandaDigitada)) buscaRef.current?.focus();
+                  }}
+                  onBlur={() => { if (comandaDigitada) usarComanda(comandaDigitada); }}
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                  placeholder={`Leia ou digite: ${String(prefixoLoja || "CMD").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5) || "CMD"}-000001`}
+                  aria-invalid={comandaConferida && !comandaOk}
+                  aria-describedby="nova-venda-comanda-ajuda"
+                  data-testid="nova-venda-comanda"
+                  className={`min-h-11 w-full rounded-lg border-2 bg-white py-2 pl-10 pr-20 text-base font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none sm:text-sm ${comandaConferida && !comandaOk ? "border-[var(--pp-danger)]" : "border-[var(--pp-border)] focus:border-[#012E46]"} ${comandaTravada ? "!bg-[var(--pp-bg)]" : ""}`}
+                />
+                <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                  {comandaTravada ? (
+                    <button type="button" onClick={trocarComanda} data-testid="nova-venda-trocar-comanda"
+                      className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-xs font-semibold text-[#012E46]">
+                      Trocar
                     </button>
-                  </span>
+                  ) : (
+                  <button type="button" onClick={() => setCameraAberta(true)} aria-label="Ler a comanda com a câmera" title="Ler QR ou código de barras com a câmera"
+                    data-testid="nova-venda-camera" className="grid h-9 w-9 place-items-center rounded-lg bg-[#012E46] text-white">
+                    <Camera size={16} aria-hidden="true" />
+                  </button>
+                  )}
                 </span>
-              </label>
-              <div id="nova-venda-comanda-ajuda" aria-live="polite">
-                {comandaConferida && !comandaOk && (
-                  <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="nova-venda-comanda-erro">{situacaoCmd.texto}</p>
-                )}
-                {comanda && comandaOk && (
-                  <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="nova-venda-comanda-vinculo">
-                    <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-white">{comanda}</span>
-                    {situacaoCmd.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
-                    {contaExistente
-                      ? <span>{contaExistente.mesmaConta ? <>Já tem conta aberta ({formatCurrency(contaExistente.total)}): os itens entram nela.</> : <>Esta comanda está em <b>{contaExistente.titulo}</b>; a venda balcão fica numa conta separada.</>}</span>
-                      : <span>{carrinho.length ? "Itens vinculados a esta comanda." : "Os itens que você lançar ficam nesta comanda."}</span>}
-                  </p>
-                )}
-                {pratosSemComanda && (
-                  <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] py-1.5 pl-3 pr-1.5" data-testid="nova-venda-aviso-sem-comanda">
-                    <p className="min-w-0 flex-1 text-xs font-semibold leading-snug text-[#012E46]">Prato sem comanda. Leia o cartão ou siga sem.</p>
-                    <button type="button" onClick={() => comandaRef.current?.focus()} className="min-h-9 shrink-0 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white">Informar comanda</button>
-                  </div>
-                )}
-              </div>
+              </span>
+            </label>
+            <div id="nova-venda-comanda-ajuda" aria-live="polite">
+              {comandaConferida && !comandaOk && (
+                <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="nova-venda-comanda-erro">{situacaoCmd.texto}</p>
+              )}
+              {comanda && comandaOk && (
+                <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="nova-venda-comanda-vinculo">
+                  <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-white">{comanda}</span>
+                  {situacaoCmd.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
+                  {contaExistente
+                    ? <span>{contaExistente.mesmaConta ? <>Já tem conta aberta ({formatCurrency(contaExistente.total)}): os itens entram nela.</> : <>Esta comanda está em <b>{contaExistente.titulo}</b>; a venda balcão fica numa conta separada.</>}</span>
+                    : <span>{carrinho.length ? "Itens vinculados a esta comanda." : "Os itens que você lançar ficam nesta comanda."}</span>}
+                </p>
+              )}
             </div>
-          )}
+          </div>
 
           <label className="relative mt-2 block">
             <input
               ref={clienteRef}
               value={cliente}
               onChange={(evento) => setCliente(evento.target.value)}
-              placeholder={`Cliente${precisaCliente ? "" : " (opcional)"}: nome ou telefone`}
+              placeholder={precisaCliente ? "Cliente: nome e telefone (obrigatório)" : "Cliente (opcional): nome ou telefone"}
               data-testid="nova-venda-cliente"
               className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 pr-14 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
             />
             <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">Ctrl K</kbd>
           </label>
-          {precisaCliente && telefoneCliente.length > 0 && telefoneCliente.length < 8 && (
-            <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">Informe um telefone com DDD.</p>
+          {precisaCliente && telefoneCliente.length < 8 && (
+            <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" data-testid="nova-venda-aviso-telefone">No delivery o telefone com DDD é obrigatório.</p>
           )}
 
           {/* Lista com altura mínima: avisos acima (comanda) não espremem os itens; em tela baixa a coluna rola. */}
@@ -521,9 +542,7 @@ export default function PdvNovaVenda({
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
-                        {usaComanda && (comanda && comandaOk
-                          ? <span className="block truncate text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
-                          : <span className="block text-[11px] text-[var(--pp-text-muted)]">Sem comanda</span>)}
+                        <span className="block truncate text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
                     </li>
@@ -617,9 +636,23 @@ export default function PdvNovaVenda({
       {consultaPrecoAberta && (
         <PdvConsultaPreco products={products} onFechar={() => setConsultaPrecoAberta(false)} />
       )}
+      {vinculando && (
+        <PdvVincularComanda
+          produtoNome={vinculando.produto?.name || ""}
+          precisaMesa={precisaMesa}
+          mesaInicial={mesaNumero}
+          comandaInicial={vinculando.produto ? comandaDigitada : ""}
+          mesas={mesas}
+          comandasRegistradas={comandasRegistradas}
+          lojaId={lojaId}
+          prefixoLoja={prefixoLoja}
+          onConfirmar={confirmarVinculo}
+          onFechar={() => { setVinculando(null); buscaRef.current?.focus(); }}
+        />
+      )}
       {pesando && (
         <PdvPesarPrato
-          contaTitulo={usaComanda ? (comanda && comandaOk ? `Nova venda · comanda ${comanda}` : "Nova venda balcão (a comanda pode ser informada depois)") : "Nova venda"}
+          contaTitulo={`Nova venda · comanda ${comanda}`}
           lojaId={lojaId}
           products={products}
           produtoFixo={pesando}
