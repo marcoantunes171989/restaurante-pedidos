@@ -8,10 +8,12 @@ import { telaLiberadaNaEmpresa } from "../../lib/plans.js";
 
 
 describe("Dashboard e Análise Gerencial", () => {
-  it("o Dashboard mostra só nome e valor dos indicadores", () => {
+  it("o Dashboard traz os indicadores com detalhes e os blocos gerenciais", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    expect(texto).toContain("Faturamento");
-    expect(texto).not.toMatch(/vs\.|Nenhum pedido pendente|Salão livre|O que fazer agora|Evolução do faturamento/);
+    for (const trecho of ["Operação", "Resultado do período", "Nenhum pedido pendente", "Salão livre", "Evolução do faturamento", "O que fazer agora", "Produtos que mais faturam", "Repor estoque", "Documentos fiscais"]) {
+      expect(texto).toContain(trecho);
+    }
+    expect(texto).not.toContain("Comparativo com o período anterior");
   });
 
   it("a Análise Gerencial traz o comparativo e os blocos gerenciais", () => {

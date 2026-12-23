@@ -4902,8 +4902,9 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               bloqueada={(id) => !canAccessModule(id === ABA_ATALHOS.id ? "config" : id, planoCtx)} />
           )}
           {(ativo === "dashboard") && (precisaEmpresa ? avisoEmpresa : (
-            <DashboardGerencial orders={dashboardOrders} products={dashboardProducts}
-              lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null} />
+            <DashboardGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
+              lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+              irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
           ))}
           {ativo === "analise-gerencial" && (precisaEmpresa ? avisoEmpresa : (
             <AnaliseGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
