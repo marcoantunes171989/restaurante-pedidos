@@ -74,8 +74,26 @@ function chaveSessaoAuthDaAba() {
   }
 }
 
+// RPCs públicas (pub_*) existem para visitante sem login. Numa aba com sessão cujo token de acesso
+// venceu e ainda não foi renovado (aba em segundo plano, tela dormindo), o supabase-js manda esse token
+// vencido e o servidor responde 401: o cardápio público mostrava "Empresa não encontrada". Nesse caso
+// a chamada é repetida uma vez como visitante (chave anônima). Um 401 acontece antes da execução, então
+// repetir também é seguro para as que gravam (pub_criar_pedido etc.).
+const ROTA_RPC_PUBLICA = /\/rest\/v1\/rpc\/pub_[a-z0-9_]+/i
+export async function fetchComRepeticaoAnonimaEm401(entrada, init) {
+  const resposta = await globalThis.fetch(entrada, init)
+  if (resposta.status !== 401) return resposta
+  const url = typeof entrada === 'string' ? entrada : entrada?.url
+  if (!url || !ROTA_RPC_PUBLICA.test(url) || typeof entrada !== 'string') return resposta
+  const cabecalhos = new Headers(init?.headers)
+  if (cabecalhos.get('Authorization') === `Bearer ${chaveAnonima}`) return resposta
+  cabecalhos.set('Authorization', `Bearer ${chaveAnonima}`)
+  return globalThis.fetch(entrada, { ...init, headers: cabecalhos })
+}
+
 export const supabase = criarClienteSupabase(urlSupabase, chaveAnonima, {
   auth: { storage: sessionStorageDaAba, storageKey: chaveSessaoAuthDaAba(), persistSession: true, autoRefreshToken: true },
+  global: { fetch: fetchComRepeticaoAnonimaEm401 },
 })
 
 // Lista lida pela RPC (SECURITY DEFINER), com o SELECT como contingência.
