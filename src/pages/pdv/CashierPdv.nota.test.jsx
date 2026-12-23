@@ -325,7 +325,7 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
   })
 })
 
-// NFC-e: a janela de impressão é aberta no clique de pagar e a nota sai SOZINHA quando a SEFAZ autoriza.
+// NFC-e: nenhuma janela abre sozinha; o operador escolhe no modal se quer visualizar.
 // O QR Code é simulado para não depender da biblioteca real.
 vi.mock('qrcode', () => ({ default: { toDataURL: async () => 'data:image/png;base64,AAAA' } }))
 
@@ -344,7 +344,6 @@ function criarJanelaDeImpressao() {
   const janela = { escritos: [], closed: false, document: { write(html) { janela.escritos.push(html) }, open() {}, close() {} }, close() { janela.closed = true } }
   return janela
 }
-const janelaTemDanfe = (janela) => janela.escritos.join('').includes(TITULO_DO_DANFE)
 
 describe('PDV: o DANFE/cupom só é visualizado sob demanda (não abre sozinho)', () => {
   let janela = null
@@ -409,7 +408,7 @@ describe('PDV: o DANFE/cupom só é visualizado sob demanda (não abre sozinho)'
 })
 
 // O setor Impressoras aceita mais de uma impressora marcada "imprime sozinho" por tipo de documento (não só uma):
-// cada uma marcada recebe a sua própria cópia da NFC-e, automaticamente.
+// cada uma com Destino recebe a sua própria cópia da NFC-e direto pelo QZ Tray.
 describe('PDV: mais de uma impressora marcada para NFC-e', () => {
   const IMPRESSORA_CAIXA_01 = { id: 1, nome: 'Caixa 01', ativo: true, imprimeNfce: true, impressaoAuto: true }
   const IMPRESSORA_CAIXA_02 = { id: 2, nome: 'Caixa 02', ativo: true, imprimeNfce: true, impressaoAuto: true }
@@ -427,43 +426,42 @@ describe('PDV: mais de uma impressora marcada para NFC-e', () => {
   })
   afterEach(() => { vi.restoreAllMocks() })
 
-  it(`2 impressoras marcadas (NFC-e): abrem 2 janelas no clique e as 2 recebem a nota, sem precisar de 'Sim, visualizar'`, async () => {
-    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: buscaAutorizada(), impressoras: [IMPRESSORA_CAIXA_01, IMPRESSORA_CAIXA_02] })
-    // 2 das 3 primeiras janelas são as cópias da NFC-e (a 3ª é a 2ª via "cupom não fiscal").
-    expect(janelasAbertas.length).toBeGreaterThanOrEqual(2)
-    expect(chamadas).toContain('fetch:/api/fiscal-emitir:danfe')
-    const janelasComDanfe = janelasAbertas.filter(janelaTemDanfe)
-    expect(janelasComDanfe).toHaveLength(2)
-    janelasComDanfe.forEach((janela) => { expect(janela.escritos.join('')).toContain('window.print()'); expect(janela.closed).toBe(false) })
-  })
-
-  it('com QZ Tray disponível nesta máquina: sai direto na impressora pelo Destino e a janela aberta no clique nunca é escrita', async () => {
+  const comDestino = (impressora) => ({ ...impressora, destino: `EPSON ${impressora.nome}` })
+  const qzSimulado = async (resposta) => {
     const { imprimirViaQz } = await import('../../lib/fiscal/qzTray.js')
-    imprimirViaQz.mockResolvedValue({ ok: true })
-    const impressoraComDestino = { id: 1, nome: 'Caixa 01', destino: 'EPSON TM-T20 (Caixa 01)', ativo: true, imprimeNfce: true, impressaoAuto: true }
-    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: buscaAutorizada(), impressoras: [impressoraComDestino] })
-    expect(imprimirViaQz).toHaveBeenCalledWith('EPSON TM-T20 (Caixa 01)', expect.any(String), { larguraMm: 80 })
-    expect(janelasAbertas.filter(janelaTemDanfe)).toHaveLength(0) // nunca escrita: quem imprimiu foi o QZ Tray, não a janela
-  })
+    imprimirViaQz.mockReset()
+    imprimirViaQz.mockResolvedValue(resposta)
+    return imprimirViaQz
+  }
 
-  it('uma das 2 impressoras com pop-up bloqueado: a outra ainda imprime normalmente', async () => {
-    let aberturasFeitas = 0
-    vi.spyOn(window, 'open').mockImplementation(() => {
-      aberturasFeitas += 1
-      if (aberturasFeitas === 1) return null; // o navegador bloqueou a 1ª
-      const janela = criarJanelaDeImpressao()
-      janelasAbertas.push(janela)
-      return janela
-    })
+  it('sem Destino (só o navegador): nenhuma janela abre sozinha e o modal pergunta se quer visualizar', async () => {
     await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: buscaAutorizada(), impressoras: [IMPRESSORA_CAIXA_01, IMPRESSORA_CAIXA_02] })
-    expect(janelasAbertas.filter(janelaTemDanfe)).toHaveLength(1)
+    expect(janelasAbertas).toHaveLength(0)
+    expect(chamadas).not.toContain('fetch:/api/fiscal-emitir:danfe')
+    expect(contenedor.textContent).toContain('Deseja visualizar o cupom?')
   })
 
-  it('rejeitada pela SEFAZ: as 2 janelas abertas no clique são fechadas em branco (nenhuma fica pendurada)', async () => {
+  it('com QZ Tray: a nota e a 2ª via saem direto nas impressoras, sem janela na tela', async () => {
+    const qz = await qzSimulado({ ok: true })
+    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: buscaAutorizada(), impressoras: [comDestino(IMPRESSORA_CAIXA_01), comDestino(IMPRESSORA_CAIXA_02)] })
+    expect(janelasAbertas).toHaveLength(0)
+    expect(qz.mock.calls.map((c) => c[0])).toEqual(['EPSON Caixa 01', 'EPSON Caixa 02', 'EPSON Caixa 01']) // 2 cópias e 1 via do estabelecimento
+    expect(qz.mock.calls[2][1]).toContain('NÃO É DOCUMENTO FISCAL')
+  })
+
+  it('QZ Tray sem resposta: continua sem abrir janela', async () => {
+    const qz = await qzSimulado({ ok: false })
+    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: buscaAutorizada(), impressoras: [comDestino(IMPRESSORA_CAIXA_01)] })
+    expect(qz).toHaveBeenCalledTimes(1)
+    expect(janelasAbertas).toHaveLength(0)
+  })
+
+  it('rejeitada pela SEFAZ: nada é impresso nem aberto', async () => {
+    const qz = await qzSimulado({ ok: true })
     const rejeicao = buscaComEmissao({ ok: false, situacao: 'rejeitada', cStat: 373, xMotivo: 'Rejeição: teste' }, DANFE_DE_EXEMPLO)
-    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: rejeicao, impressoras: [IMPRESSORA_CAIXA_01, IMPRESSORA_CAIXA_02] })
-    expect(janelasAbertas.length).toBe(2)
-    janelasAbertas.forEach((janela) => expect(janela.closed).toBe(true))
+    await fecharConta({ emitenteFiscal: emitenteEmHomologacao(), supabase: bancoPadrao(), fetchFn: rejeicao, impressoras: [comDestino(IMPRESSORA_CAIXA_01)] })
+    expect(qz).not.toHaveBeenCalled()
+    expect(janelasAbertas).toHaveLength(0)
   })
 })
 

@@ -144,8 +144,20 @@ async function imprimirCopiasPeloQz(listaQz, html, ehNfe) {
   return saiuPeloQz;
 }
 
+/** 2ª via "cupom não fiscal" direto na impressora QZ, sem abrir janela. */
+async function imprimirSegundaViaPeloQz(destino, danfe, cliente) {
+  try {
+    const html = documentoCupomSemValorFiscal(dadosSegundaViaNaoFiscal(danfe, { cliente }));
+    await imprimirViaQz(destino, html, { larguraMm: LARGURA_CUPOM_MM });
+  } catch {
+    /* a 2ª via é um extra: a nota já saiu */
+  }
+}
+
 /** @returns {Promise<{ok:boolean, erro?:string}>}
  * Parâmetros:
+ * - `semJanela`: impressão automática, sem o operador ter pedido. Só usa `impressorasQz`; nenhuma
+ *   janela é aberta (nem para a 2ª via) e, se a impressora não responder, volta o erro.
  * - `janela` / `janelas`: janelas já abertas no clique. É o caminho padrão (window.print(),
  *   com o diálogo do sistema quando a máquina não está em modo kiosk).
  * - `impressorasQz`: lista alinhada por posição com `janelas`, com o NOME exato da impressora
@@ -172,12 +184,13 @@ export async function imprimirNotaFiscal({
   imprimir = true,
   extras = null,
   segundaViaNaoFiscal = null,
+  semJanela = false,
 } = {}) {
   let { listaJanelas, listaQz } = alinharDestinos(janela, janelas, impressorasQz);
 
   // Nenhuma janela pré-aberta nem impressora QZ: comportamento antigo — abre uma agora (só funciona
   // se esta chamada ainda estiver "no clique"; é o caminho do botão manual "Imprimir nota fiscal").
-  if (!listaJanelas.some(Boolean) && !listaQz.some(Boolean)) {
+  if (!semJanela && !listaJanelas.some(Boolean) && !listaQz.some(Boolean)) {
     const janelaNova = abrir("", "_blank", TAMANHO_JANELA_MANUAL);
     if (!janelaNova) return { ok: false, erro: "Permita pop-ups para imprimir a nota fiscal." };
     listaJanelas = [janelaNova];
@@ -211,6 +224,12 @@ export async function imprimirNotaFiscal({
 
   const html = htmlParaQz({ ehNfe, danfe: resposta.danfe, danfeNfce, qr });
   const saiuPeloQz = await imprimirCopiasPeloQz(listaQz, html, ehNfe);
+  if (semJanela) {
+    const destino = listaQz[saiuPeloQz.indexOf(true)];
+    if (!destino) return { ok: false, erro: "A impressora da nota não respondeu. Use \"Sim, visualizar\" para ver e imprimir." };
+    if (segundaViaNaoFiscal) await imprimirSegundaViaPeloQz(destino, resposta.danfe, segundaViaNaoFiscal.cliente || null);
+    return { ok: true };
+  }
 
   // Cada janela: se a cópia dela já saiu pelo QZ, só fecha (nunca chegou a ser escrita). Senão,
   // cai no caminho de sempre (abre o diálogo de impressão do navegador).
