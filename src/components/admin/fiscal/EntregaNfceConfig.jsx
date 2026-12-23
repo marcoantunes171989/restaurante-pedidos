@@ -62,6 +62,11 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
             {TRATAMENTOS_TAXA_ENTREGA.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
           <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Defina com o contador. Vale para os pedidos de entrega que cobram taxa no cardápio.</p>
+            {!x.taxaTratamento && (
+              <p className="mt-2 rounded-xl border border-[#F0D9A8] bg-[#FFF6E5] px-3 py-2 text-[12px] font-semibold text-[#8A5300]" data-testid="aviso-taxa-entrega">
+                Falta escolher: enquanto estiver assim, nenhuma venda com taxa de entrega emite nota fiscal.
+              </p>
+            )}
         </div>
         <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
           <legend className="px-1 text-[12px] font-semibold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>
