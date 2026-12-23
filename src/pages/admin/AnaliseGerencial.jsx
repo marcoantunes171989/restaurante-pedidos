@@ -104,7 +104,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     { rotulo: "Pedidos pagos", dado: comparar(atual.qtdPagos, antes.qtdPagos), formatar: inteiro },
     { rotulo: "Ticket médio", dado: comparar(atual.ticket, antes.ticket), formatar: moeda },
     { rotulo: "Itens por pedido", dado: comparar(umaCasa(atual.itensPorPedido), umaCasa(antes.itensPorPedido)), formatar: decimal },
-    { rotulo: "Itens vendidos", dado: comparar(atual.itens, antes.itens), formatar: inteiro },
+    { rotulo: "Itens vendidos", dado: comparar(umaCasa(atual.itens), umaCasa(antes.itens)), formatar: decimal },
     { rotulo: "Clientes identificados", dado: comparar(clientesNoPeriodo(pedidos.atual), clientesNoPeriodo(pedidos.anterior)), formatar: inteiro },
     { rotulo: "Cancelados", dado: comparar(atual.cancelados.qtd, antes.cancelados.qtd), formatar: inteiro, inverter: true },
     {
