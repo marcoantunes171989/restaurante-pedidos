@@ -42,7 +42,7 @@ export default function IfoodAdmin({
       const chaveDaForma = `id:${forma.id}`;
       if (!fiscal.mapaMeios[chaveDaForma] && Object.keys(fiscal.mapaMeios).length) {
         await salvarConfigFiscalVenda(supabase, lojaId, { mapaMeios: { ...fiscal.mapaMeios, [chaveDaForma]: "99" }, taxaServicoTratamento: fiscal.taxaServicoTratamento });
-        setMsg('Finalizadora "iFood" pronta. Na nota ela sai como 99 (Outros) — confirme o código com o contador em Configurações fiscais.');
+        setMsg('Finalizadora "iFood" pronta. Na nota ela sai como 99 (Outros) — confirme o código com o contador em Parâmetros fiscais.');
       }
     } catch {
       setMsg('Salvo. Informe o código fiscal da finalizadora "iFood" nas Configurações fiscais antes de emitir a nota.');

@@ -13,7 +13,7 @@ const LABELS_ADMIN = Object.fromEntries([
   ["access", "Permissões"],
   ["link", "Usuário x Acesso"],
   ["auditoria", "Auditoria"],
-  ["config", "Configurações"],
+  ["config", "Parâmetros"],
   ["plano", "Meu Plano"],
   ["minhaempresa", "Minha Empresa"],
   ["lojas", "Empresas"],

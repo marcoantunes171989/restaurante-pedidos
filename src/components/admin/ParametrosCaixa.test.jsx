@@ -25,7 +25,7 @@ const CONFIG = {
 };
 const banco = () => ({ rpc: vi.fn(async (nome, args) => ({ data: nome === "app_parametros_caixa" ? CONFIG : { ...args.p_config, definido: true }, error: null })) });
 
-describe("Configurações › Parâmetros do caixa", () => {
+describe("Parâmetros › Parâmetros do caixa", () => {
   it("carrega os limites da empresa e salva o que foi digitado", async () => {
     const supabase = banco();
     await montar({ supabase });
@@ -37,6 +37,17 @@ describe("Configurações › Parâmetros do caixa", () => {
     expect(args.p_loja_id).toBe(9);
     expect(args.p_config.desconto).toEqual({ percentualMax: 15, valorMax: 50 });
     expect(el.textContent).toContain("Parâmetros salvos");
+  });
+  it("só permite salvar quando há alteração, e Descartar volta ao que estava gravado", async () => {
+    await montar({ supabase: banco() });
+    const salvar = () => el.querySelector('button[type="submit"]');
+    expect(salvar().disabled).toBe(true);
+    await digitar("param-descontoPercentual", "20");
+    expect(salvar().disabled).toBe(false);
+    expect(el.textContent).toContain("Alterações não salvas");
+    await act(async () => [...el.querySelectorAll("button")].find((b) => b.textContent === "Descartar").click());
+    expect(q("param-descontoPercentual").value).toBe("15");
+    expect(salvar().disabled).toBe(true);
   });
   it("não envia percentual acima de 99,99%", async () => {
     const supabase = banco();

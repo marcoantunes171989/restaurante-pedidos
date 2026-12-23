@@ -151,7 +151,7 @@ describe('validação completa antes de emitir', () => {
       venda: { itens: [itemComFiscal({ ncm: '1' })] },
     })
     expect(resultado.ok).toBe(false)
-    expect(resultado.texto).toMatch(/Inscrição Estadual.*NCM.*Corrigir em: Configurações › Dados da Empresa \/ Configurações › Tributação › Produtos\./)
+    expect(resultado.texto).toMatch(/Inscrição Estadual.*NCM.*Corrigir em: Parâmetros › Dados da Empresa \/ Parâmetros › Tributação › Produtos\./)
   })
 
   it('o texto mostra no máximo 4 problemas e conta os demais', () => {

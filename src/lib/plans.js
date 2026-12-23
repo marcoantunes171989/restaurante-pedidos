@@ -25,7 +25,7 @@ export const MODULOS_LABEL = {
   mesas: "Mesas", comandas: "Comandas e QR Code", tablet: "Pedido no Tablet",
   kitchen: "Cozinha", panel: "Painel de Pedidos", cashier: "Caixa / Pagamento",
   products: "Produtos", categorias: "Categorias", cardapioext: "Cardápio Externo",
-  pagamento: "Formas de Pagamento", config: "Configurações", minhaempresa: "Minha Empresa",
+  pagamento: "Formas de Pagamento", config: "Parâmetros", minhaempresa: "Minha Empresa",
   users: "Usuários", cargos: "Cargos / Perfis", access: "Permissões", link: "Usuário x Acesso",
   lojas: "Empresas", licencas: "Licenças de Uso", versoes: "Controle de Versões",
   ifood: "iFood",

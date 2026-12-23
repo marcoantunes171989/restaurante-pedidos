@@ -104,7 +104,7 @@ export default function ConexaoIfood({
           {teste?.itens && (
             <ul className="space-y-1.5" data-testid="teste-ifood">
               {teste.itens.map((i) => <Item key={i.id} {...i} />)}
-              <Item ok={temIntermediador} titulo="iFood cadastrado como intermediador na nota" ajuda="Necessário na nota de entrega: cadastre em Configurações › Emissão › Entrega a domicílio na NFC-e › Vendas por marketplace, com os dados que o contador confirmar." />
+              <Item ok={temIntermediador} titulo="iFood cadastrado como intermediador na nota" ajuda="Necessário na nota de entrega: cadastre em Parâmetros › Emissão › Entrega a domicílio na NFC-e › Vendas por marketplace, com os dados que o contador confirmar." />
             </ul>
           )}
         </Passo>

@@ -117,7 +117,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSupe
     ...(!ehDominioProducao() ? [entrada("ifood", pequeno(ShoppingBag), "iFood")] : []),
   ];
   const administracao = [
-    entrada("config", <IconConfig />, "Configurações"),
+    entrada("config", <IconConfig />, "Parâmetros"),
     entrada("plano", <IconLicencas />, "Meu Plano"),
     // Consulta do que foi pedido e implementado por módulo: só o administrador vê.
     ...(ehAdministrador(currentUser) ? [entrada("documentacao-melhorias", pequeno(BookOpen), "Documentação de melhorias")] : []),

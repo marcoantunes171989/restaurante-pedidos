@@ -88,7 +88,7 @@ const AVISO_CONSULTAR_ANTES = "Use Consultar na SEFAZ: a nota pode já estar aut
 const ANALISE_POR_CODIGO = {
   209: {
     causa: "A Inscrição Estadual do emitente não passa na validação da SEFAZ.",
-    acao: "Conferir a IE em Configurações › Dados da Empresa (precisa ser a IE habilitada para NFC-e, com os dígitos corretos) e reenviar.",
+    acao: "Conferir a IE em Parâmetros › Dados da Empresa (precisa ser a IE habilitada para NFC-e, com os dígitos corretos) e reenviar.",
     quem: "cliente",
   },
   373: {
@@ -108,7 +108,7 @@ const ANALISE_POR_CODIGO = {
   },
   778: {
     causa: "O NCM de um item não existe na tabela da SEFAZ.",
-    acao: "Corrigir o NCM do produto (Configurações › Tributação) ou, só nesta nota, usar Manutenção fiscal; depois reenviar.",
+    acao: "Corrigir o NCM do produto (Parâmetros › Tributação) ou, só nesta nota, usar Manutenção fiscal; depois reenviar.",
     quem: "cliente",
   },
   204: { causa: "A SEFAZ já tem uma nota com este número (duplicidade).", acao: AVISO_CONSULTAR_ANTES, quem: "tecnico" },

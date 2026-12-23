@@ -95,7 +95,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
       {semControle ? (
         <section className="mx-auto w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-5" data-testid="caixa-sem-controle">
           <h3 className="text-[15px] font-semibold text-[#012E46]">Esta empresa não controla o financeiro do caixa</h3>
-          <p className="mt-1 text-[13px] text-[#667085]">Não há abertura nem fechamento de caixa: as vendas usam o PDV padrão{pdvPadraoDaLoja(pdvs) ? <> (<b>{pdvPadraoDaLoja(pdvs).nome}</b>)</> : ""}. Para controlar turno, fundo de troco e conferência, altere em Configurações › Controle financeiro do caixa.</p>
+          <p className="mt-1 text-[13px] text-[#667085]">Não há abertura nem fechamento de caixa: as vendas usam o PDV padrão{pdvPadraoDaLoja(pdvs) ? <> (<b>{pdvPadraoDaLoja(pdvs).nome}</b>)</> : ""}. Para controlar turno, fundo de troco e conferência, altere em Parâmetros › Controle financeiro do caixa.</p>
         </section>
       ) : !caixaAberto ? (
         <section className="mx-auto w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-5">

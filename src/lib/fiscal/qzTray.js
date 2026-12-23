@@ -24,7 +24,7 @@ let segurancaJaConfigurada = false;
 // Nome real já resolvido por busca (nome cadastrado → nome exato do Windows/CUPS), só nesta aba.
 // Evita chamar qz.printers.find() de novo a cada impressão — cada chamada é um pedido "acessar
 // impressoras conectadas" que o QZ Tray trata à parte do pedido de imprimir (dialogo próprio, ver
-// Configurações → QZ Tray), então resolver uma vez só já evita metade dos diálogos repetidos.
+// Parâmetros → QZ Tray), então resolver uma vez só já evita metade dos diálogos repetidos.
 const nomesReaisResolvidos = new Map();
 
 const URL_ASSINATURA_QZ = "/api/access-event?scope=qz-sign";
@@ -39,7 +39,7 @@ const COMANDO_ABRIR_GAVETA = "\x1B\x70\x00\x19\xFA";
  * "Action Required" (Untrusted website) a cada impressão, de modo que nada sai sozinho:
  * alguém precisa clicar em Allow a tempo.
  * Depois que o certificado é confiado, uma vez no primeiro uso da máquina (ver
- * Configurações → QZ Tray), a assinatura dispensa esse diálogo em definitivo. */
+ * Parâmetros → QZ Tray), a assinatura dispensa esse diálogo em definitivo. */
 async function assinarNoServidor(textoParaAssinar) {
   const { data } = (await supabase?.auth?.getSession?.()) || {};
   const token = data?.session?.access_token;
@@ -110,7 +110,7 @@ export async function listarImpressorasDoSistema() {
 /**
  * Procura a impressora no QZ Tray por trecho do nome e traduz as falhas em mensagens claras.
  * Erro de assinatura ou de certificado (o QZ Tray não aceitou a confiança configurada em
- * Configurações → QZ Tray) é bem diferente de impressora inexistente. Mostrar o motivo real
+ * Parâmetros → QZ Tray) é bem diferente de impressora inexistente. Mostrar o motivo real
  * evita mandar o usuário conferir um cadastro que talvez esteja correto.
  */
 async function buscarImpressoraNoQz(nome) {
@@ -119,7 +119,7 @@ async function buscarImpressoraNoQz(nome) {
     .catch((e) => {
       const msg = String(e?.message || e || "");
       if (/sign|certificat|certificado/i.test(msg)) {
-        throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Configurações → QZ Tray.`, { cause: e });
+        throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Parâmetros → QZ Tray.`, { cause: e });
       }
       throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`, { cause: e });
     });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Página do administrativo "Configurações": parâmetros do caixa e passo a passo do QZ Tray.
+// Página do administrativo "Parâmetros": parâmetros do caixa e passo a passo do QZ Tray.
 // Os parâmetros do caixa (banco) e os atalhos têm testes próprios; aqui eles são trocados por marcadores.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,7 +31,7 @@ const clicar = async (b) => act(async () => { b.dispatchEvent(new MouseEvent("cl
 describe("ConfiguracoesAdmin — Configurações (admin)", () => {
   it("Geral mostra os parâmetros do caixa da empresa, sem os atalhos", async () => {
     await montar();
-    expect(document.body.textContent).toContain("Configurações");
+    expect(document.body.textContent).toContain("Parâmetros");
     expect(document.querySelector('[data-testid="parametros-caixa"]').dataset.loja).toBe("9");
     expect(document.querySelector('[data-testid="atalhos-caixa"]')).toBeNull();
     expect(document.querySelector('[role="tablist"]')).toBeNull();

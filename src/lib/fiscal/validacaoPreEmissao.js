@@ -21,12 +21,12 @@ const CRT_MEI = "4";
 /** CRT do Simples Nacional (1 e 2) e do MEI (4): usam CSOSN, igual ao gerador do XML. */
 const CRTS_SIMPLES = ["1", "2", CRT_MEI];
 
-const ONDE_EMPRESA = "Configurações › Dados da Empresa";
-const ONDE_PRODUTO = "Configurações › Tributação › Produtos";
-const ONDE_CERTIFICADO = "Configurações › Emissão › Certificado";
-const ONDE_CSC = "Configurações › Emissão › CSC da NFC-e";
-const ONDE_ENTREGA = "Configurações › Emissão › Entrega a domicílio";
-const ONDE_IBSCBS = "Configurações › Emissão › IBS/CBS do Simples";
+const ONDE_EMPRESA = "Parâmetros › Dados da Empresa";
+const ONDE_PRODUTO = "Parâmetros › Tributação › Produtos";
+const ONDE_CERTIFICADO = "Parâmetros › Emissão › Certificado";
+const ONDE_CSC = "Parâmetros › Emissão › CSC da NFC-e";
+const ONDE_ENTREGA = "Parâmetros › Emissão › Entrega a domicílio";
+const ONDE_IBSCBS = "Parâmetros › Emissão › IBS/CBS do Simples";
 const ONDE_CAIXA = "Caixa";
 
 const CSOSN_VALIDOS = new Set([

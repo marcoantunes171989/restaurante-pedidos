@@ -77,7 +77,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
   if (abas.length < 2 || !abaAtual) return null;
 
   return (
-    <nav aria-label="Configurações" className={CLASSE_NAVEGACAO} data-testid="abas-configuracoes">
+    <nav aria-label="Parâmetros" className={CLASSE_NAVEGACAO} data-testid="abas-configuracoes">
       <div className="relative">
         {podeRolarParaEsquerda && <DegradeDaBorda lado="esquerda" />}
         {podeRolarParaDireita && <DegradeDaBorda lado="direita" />}

@@ -426,7 +426,7 @@ function CashierPdv({
   // ── Atalhos configuráveis (preferências do aparelho, guardadas no localStorage) ──
   // Tecla única que abre a paleta (padrão "f"); *, F12 e Ctrl+K valem sempre.
   const [teclaDaPaleta, definirTeclaDaPaleta] = useState(() => lerAtalhoFuncoes());
-  // Atalhos fixos (F2–F12 e Ctrl+letra) remapeados em Configurações → Financeiro → "Atalhos do Caixa"
+  // Atalhos fixos (F2–F12 e Ctrl+letra) remapeados em Parâmetros → Financeiro → "Atalhos do Caixa"
   // (ver src/lib/pdvAtalhosLayout.js).
   const [atalhosPdvPersonalizados] = useState(() => lerAtalhosPersonalizadosPdv(lojaInfo?.id));
   const [atalhosCtrlPersonalizados] = useState(() => lerAtalhosCtrlPersonalizados(lojaInfo?.id));
@@ -739,7 +739,7 @@ function CashierPdv({
   const definirDadosDaNota = (valor) => setNotaState({ key: chaveDaNota, valor });
   const lojaEmiteNfce = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfceDaLoja(emitenteFiscal);
   const lojaEmiteNfe = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
-  // NFC-e de entrega a domicílio: exige que a loja tenha ligado em Configurações › Emissão (migration 206).
+  // NFC-e de entrega a domicílio: exige que a loja tenha ligado em Parâmetros › Emissão (migration 206).
   const entregaNaLoja = lojaEmiteNfce && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
   // Impressoras marcadas em Setor Impressoras (migration 241, aceita mais de uma por finalidade).
   // Venda Balcão não fala com a SEFAZ: imprime sozinha, uma cópia por impressora marcada, ao fechar a conta.

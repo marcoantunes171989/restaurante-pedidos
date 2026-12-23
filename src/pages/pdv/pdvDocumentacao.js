@@ -281,7 +281,7 @@ const secaoCancelamentos = () => secao("cancelamentos", "Cancelar conta, item e 
     "Cancelar NFC-e (Ctrl+K → 41): só notas dentro do prazo legal (até 30 minutos). Pede o PIN do supervisor, se a empresa exigir.",
     "Notas emitidas, XMLs fiscais e cancelamento de NF-e (40, 42 e 43) são só para o administrador.",
   ]),
-  aviso("O PIN é do supervisor", "Quando a empresa exige o PIN (Configurações › Geral), quem opera o caixa não deve conhecê-lo. O supervisor digita na hora."),
+  aviso("O PIN é do supervisor", "Quando a empresa exige o PIN (Parâmetros › Geral), quem opera o caixa não deve conhecê-lo. O supervisor digita na hora."),
 ]);
 
 /** Seção "funcoes" da ajuda. */
@@ -323,7 +323,7 @@ const secaoAtalhos = () => secao("atalhos", "Atalhos de teclado", "Para quem ope
     ["Alt+L", "Localizar cliente (foca a busca)"],
   ]),
   dica("Na Nova venda", "Ctrl+M foca a comanda do cliente, Ctrl+K foca o cliente e Ctrl+S envia à cozinha."),
-  p("Os atalhos do caixa podem ser personalizados em Administrativo → Configurações → Atalhos do caixa."),
+  p("Os atalhos do caixa podem ser personalizados em Administrativo → Parâmetros → Atalhos do caixa."),
 ]);
 
 /** Seção "situacoes" da ajuda. */

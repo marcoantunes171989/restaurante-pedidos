@@ -127,7 +127,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
 }
 
 /**
- * Tela "Atalhos do Caixa" (Configurações → Atalhos do caixa): mostra o teclado
+ * Tela "Atalhos do Caixa" (Parâmetros → Atalhos do caixa): mostra o teclado
  * padrão do PDV e permite remapear as teclas fixas (F2–F12) e as combinações
  * Ctrl+<letra> de Estornar pagamento / Taxa de serviço. Nunca duplica —
  * escolher uma tecla/combinação já usada TROCA as duas automaticamente (ver

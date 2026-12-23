@@ -18,7 +18,7 @@ const nao = () => el.querySelector('[data-testid="param-pin-nao"]');
 const caixa = sim;
 const clicar = async (alvo = sim) => act(async () => { alvo().click(); await new Promise((r) => setTimeout(r, 10)); });
 
-describe("Configurações › PIN de supervisor", () => {
+describe("Parâmetros › PIN de supervisor", () => {
   it("escolher Sim grava no servidor e só uma opção fica marcada", async () => {
     const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
       ? { data: { exigir: false, temSupervisor: true }, error: null }
@@ -50,7 +50,7 @@ describe("Configurações › PIN de supervisor", () => {
   });
 });
 
-describe("Configurações › PIN obrigatório = Sim sem supervisor", () => {
+describe("Parâmetros › PIN obrigatório = Sim sem supervisor", () => {
   it("avisa que ninguém consegue liberar e permite voltar para Não", async () => {
     const rpc = vi.fn(async (nome) => (nome === "app_pin_supervisor_config"
       ? { data: { exigir: true, temSupervisor: false }, error: null }

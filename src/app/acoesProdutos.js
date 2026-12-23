@@ -159,7 +159,7 @@ export function criarAcoesProdutos(ctx) {
     ctx.notify("success", "Produto atualizado.");
   }
 
-  // Configurações › Tributação › Produtos: informa o "Crédito do Simples (%)" (CSOSN 101) em vários produtos
+  // Parâmetros › Tributação › Produtos: informa o "Crédito do Simples (%)" (CSOSN 101) em vários produtos
   // de uma vez. Mescla no JSONB fiscal de cada produto (não apaga origem, unidade etc.) e relê do banco.
   async function aplicarCreditoSimples(ids = [], percentual) {
     if (semPermissao()) { negar(); return false; }

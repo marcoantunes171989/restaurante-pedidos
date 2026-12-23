@@ -865,7 +865,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // E2: leitura pelas RPCs da 175 (funciona com a ACL fechada do HML); sem a
   // 175 instalada, o emitente cai no caminho antigo e a config vem vazia.
   const [emitenteFiscalCache, setEmitenteFiscalCache] = useState({ lojaId: null, emitente: null, configVenda: null });
-  // O cadastro fiscal era lido UMA vez ao entrar. Se alguém ligava a emissão em homologação depois (Configurações › Emissão),
+  // O cadastro fiscal era lido UMA vez ao entrar. Se alguém ligava a emissão em homologação depois (Parâmetros › Emissão),
   // o caixa continuava achando que a loja estava em simulação e não emitia a nota, só o recibo antigo. Agora relê ao
   // entrar numa tela operacional, ao voltar para a aba do navegador e a cada 60 s.
   useEffect(() => {
@@ -3319,7 +3319,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // filtrar por fechamentoConvenioId (que acabou de ser gravado); os títulos já são
   // conhecidos ali (os mesmos que viraram o fechamento), por isso são passados direto.
   async function emitirNfeFechamento(fechamento, titulosOverride = null) {
-    if (!emitenteFiscal) { setMsg({ tipo: "erro", texto: "Esta empresa não tem dados fiscais cadastrados (Configurações › Dados da Empresa)." }); return; }
+    if (!emitenteFiscal) { setMsg({ tipo: "erro", texto: "Esta empresa não tem dados fiscais cadastrados (Parâmetros › Dados da Empresa)." }); return; }
     const emp = empresas.find((e) => e.id === fechamento.empresaConvenioId);
     if (!emp?.endereco?.xLgr) { setMsg({ tipo: "erro", texto: "Cadastre o endereço completo da empresa (Editar empresa) antes de emitir a NF-e." }); return; }
     setEmitindoNfe(fechamento.id);
@@ -5209,7 +5209,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
 
 
 // ════════════════════════════════════════════════════════════
-//  Tela do admin: Configurações
+//  Tela do admin: Parâmetros
 // ════════════════════════════════════════════════════════════
 // Tela elegante exibida quando o módulo não está incluso no plano contratado.
 function ModuloBloqueado({ slug, liberacoes = [] }) {
@@ -6748,9 +6748,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA FISCAL ══ */}
           {aba === "fiscal" && (<>
-            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Configurações › Tributação.", <>
+            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
               {lojaFiscalRegras.length === 0
-                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Configurações › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
                     <div className="min-w-[220px]"><label className={PP_LBL}>Parâmetro fiscal</label>
                       <select value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
@@ -6772,7 +6772,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             {mais("Dados avançados (para o contador)", "NCM, vínculos, código de barras, unidade, origem e textos da nota.", <>
             {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
-                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Configurações › Cadastros fiscais</b>.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>
@@ -6872,7 +6872,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
               <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>
-              <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Configurações</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
+              <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Parâmetros</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
             </div>
             </>)}
           </>)}

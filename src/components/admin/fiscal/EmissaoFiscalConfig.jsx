@@ -350,7 +350,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
     if (alvo === "produtos" && onIrPara) return onIrPara("produtos:pendentes");
     if (alvo === "empresa") {
       if (onIrTela) return onIrTela("dados-fiscais-empresa", "empresa");
-      return aviso("assist", "erro", "Complete os dados fiscais em Configurações › Dados da Empresa (CNPJ, IE, CRT, endereço e código IBGE) e marque NFC-e/NF-e como habilitada.");
+      return aviso("assist", "erro", "Complete os dados fiscais em Parâmetros › Dados da Empresa (CNPJ, IE, CRT, endereço e código IBGE) e marque NFC-e/NF-e como habilitada.");
     }
     // No assistente, o passo "series" trata sempre da série de HOMOLOGAÇÃO (veja ativacaoFiscal.js).
     if (passo?.id === "series" && passo.modeloSugerido) {

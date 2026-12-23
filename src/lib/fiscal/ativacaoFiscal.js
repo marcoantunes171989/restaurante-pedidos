@@ -65,7 +65,7 @@ function passoEmpresa({ habilitada, pendencias, errosEmpresa }) {
   else if (pendencias.length) detalhe = `Falta: ${pendencias.join(", ")}.`;
   else if (errosEmpresa.length) detalhe = errosEmpresa.map((erro) => erro.msg).join(" ");
   return {
-    id: "empresa", titulo: "Dados fiscais da empresa", alvo: "empresa", acao: "Completar dados", destino: "Configurações › Dados da Empresa",
+    id: "empresa", titulo: "Dados fiscais da empresa", alvo: "empresa", acao: "Completar dados", destino: "Parâmetros › Dados da Empresa",
     ok: habilitada && pendencias.length === 0 && errosEmpresa.length === 0,
     detalhe,
   };
@@ -73,7 +73,7 @@ function passoEmpresa({ habilitada, pendencias, errosEmpresa }) {
 
 function passoCertificado({ situacao, certificadoDeOutroCnpj }) {
   return {
-    id: "certificado", titulo: "Certificado digital A1", alvo: "emissao-cert", acao: "Enviar certificado", destino: "Configurações › Emissão › Certificado", foco: "emissao-pfx",
+    id: "certificado", titulo: "Certificado digital A1", alvo: "emissao-cert", acao: "Enviar certificado", destino: "Parâmetros › Emissão › Certificado", foco: "emissao-pfx",
     ok: (situacao.estado === "ok" || situacao.estado === "vencendo") && !certificadoDeOutroCnpj,
     detalhe: certificadoDeOutroCnpj ? certificadoDeOutroCnpj.msg : situacao.texto,
   };
@@ -84,7 +84,7 @@ function passoCsc({ temNfce, temCscHomologacao }) {
   if (!temNfce) detalhe = "Não se aplica (loja sem NFC-e).";
   else if (temCscHomologacao) detalhe = "Guardado no cofre.";
   return {
-    id: "csc", titulo: "CSC da NFC-e (homologação)", alvo: "emissao-csc", acao: "Cadastrar CSC", destino: "Configurações › Emissão › CSC da NFC-e", foco: "emissao-csc-id",
+    id: "csc", titulo: "CSC da NFC-e (homologação)", alvo: "emissao-csc", acao: "Cadastrar CSC", destino: "Parâmetros › Emissão › CSC da NFC-e", foco: "emissao-csc-id",
     ok: !temNfce || temCscHomologacao,
     detalhe,
   };
@@ -96,7 +96,7 @@ function passoSeries({ temNfce, temNfe, temSerie }) {
   const modeloSugerido = faltaNfce ? MODELO_NFCE : faltaNfe ? MODELO_NFE : null;
   const faltando = [faltaNfce ? "falta a série da NFC-e" : "", faltaNfe ? "falta a série da NF-e" : ""].filter(Boolean).join(" e ");
   return {
-    id: "series", titulo: "Séries e numeração (homologação)", alvo: "emissao-series", acao: "Cadastrar série", destino: "Configurações › Emissão › Séries", foco: "emissao-serie-num", modeloSugerido,
+    id: "series", titulo: "Séries e numeração (homologação)", alvo: "emissao-series", acao: "Cadastrar série", destino: "Parâmetros › Emissão › Séries", foco: "emissao-serie-num", modeloSugerido,
     ok: !faltaNfce && !faltaNfe,
     detalhe: faltando || "Cadastradas.",
   };
@@ -108,7 +108,7 @@ function passoPagamentos({ mapa, taxaOk, formaPendente }) {
     !taxaOk ? "defina com o contador se a taxa de serviço entra na nota" : "",
   ].filter(Boolean).join("; ");
   return {
-    id: "pagamentos", titulo: "Pagamentos e taxa de serviço", alvo: "emissao-pag", acao: "Mapear pagamentos", destino: "Configurações › Emissão › Pagamentos",
+    id: "pagamentos", titulo: "Pagamentos e taxa de serviço", alvo: "emissao-pag", acao: "Mapear pagamentos", destino: "Parâmetros › Emissão › Pagamentos",
     foco: formaPendente ? `emissao-tpag-${formaPendente.id}` : "emissao-taxa",
     ok: mapa.ok && taxaOk,
     detalhe: avisos || "Configurado.",
@@ -125,7 +125,7 @@ function passoProdutos({ semFiscal, ativos }) {
   return {
     id: "produtos", titulo: "Produtos com regra fiscal", alvo: "produtos",
     acao: faltaApenasCreditoDoSimples(semFiscal) ? "Informar crédito do Simples" : "Corrigir produtos",
-    destino: "Configurações › Tributação › Produtos (só os que faltam; o crédito do Simples se informa em lote ali)",
+    destino: "Parâmetros › Tributação › Produtos (só os que faltam; o crédito do Simples se informa em lote ali)",
     ok: ativos > 0 && semFiscal.length === 0,
     detalhe,
     lista: semFiscal.slice(0, LIMITE_PRODUTOS_NA_LISTA),
@@ -138,7 +138,7 @@ function passoTesteDeConexao({ certificado, teste }) {
   else if (teste) detalhe = teste.texto || "O último teste falhou.";
   return {
     id: "teste", titulo: "Teste de conexão com a SEFAZ", alvo: "emissao-cert", acao: certificado ? "Testar conexão" : "Enviar certificado",
-    destino: "Configurações › Emissão › Certificado", foco: certificado ? "emissao-testar-65" : "emissao-pfx",
+    destino: "Parâmetros › Emissão › Certificado", foco: certificado ? "emissao-testar-65" : "emissao-pfx",
     ok: !!teste?.ok,
     detalhe,
   };
@@ -148,7 +148,7 @@ function passoLigar({ ligada, prontos, ambienteLigado }) {
   let detalhe = "Conclua os passos acima antes.";
   if (ligada) detalhe = `Ligada (${ambienteLigado === "producao" ? "produção" : "homologação"}).`;
   else if (prontos) detalhe = "Tudo pronto: pode ligar.";
-  return { id: "ligar", titulo: "Ligar a emissão em homologação", alvo: "ligar", acao: "Ligar", destino: "Configurações › Emissão", ok: ligada, detalhe };
+  return { id: "ligar", titulo: "Ligar a emissão em homologação", alvo: "ligar", acao: "Ligar", destino: "Parâmetros › Emissão", ok: ligada, detalhe };
 }
 
 /**

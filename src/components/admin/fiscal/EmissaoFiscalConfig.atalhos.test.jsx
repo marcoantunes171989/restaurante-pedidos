@@ -60,7 +60,7 @@ describe("Emissão: atalhos do assistente", () => {
     await esperar(400);
     expect(document.activeElement?.id).toBe("emissao-testar-65");
   });
-  it("passo de empresa: leva para Configurações › Dados da Empresa já pedindo para abrir o cadastro", async () => {
+  it("passo de empresa: leva para Parâmetros › Dados da Empresa já pedindo para abrir o cadastro", async () => {
     ctx.incompleto = true;
     const onIrTela = vi.fn();
     await montar({ onIrTela });
