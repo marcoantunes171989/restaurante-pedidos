@@ -19,6 +19,7 @@ import {
 } from "../lib/numeroPedido";
 import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { whatsappAutomaticoApi } from "../lib/whatsappAutomatico";
+import { MOTIVOS_DE_CANCELAMENTO } from "../lib/motivosCancelamento.js";
 import { pedidoAguardandoPagamento } from "./pedidoUtil";
 import { entrarTelaCheia, sairTelaCheia } from "./telaCheia";
 
@@ -581,15 +582,6 @@ export default function CozinhaKds({
     </div>
   );
 }
-
-const MOTIVOS_DE_CANCELAMENTO = [
-  "DESISTÊNCIA",
-  "Erro no pedido",
-  "Item indisponível",
-  "Demora no preparo",
-  "Solicitação do cliente",
-  "Outro",
-];
 
 // Janela de cancelamento: o operador escolhe uma justificativa (ou descreve
 // o motivo em "Outro").

@@ -4904,7 +4904,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {(ativo === "dashboard") && (precisaEmpresa ? avisoEmpresa : (
             <DashboardGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
               lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
-              irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
+              irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio}
+              temFinanceiro={canAccessModule("financeiro", planoCtx)} temFiscal={canAccessModule("notas-fiscais", planoCtx)} />
           ))}
           {ativo === "analise-gerencial" && (precisaEmpresa ? avisoEmpresa : (
             <AnaliseGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}

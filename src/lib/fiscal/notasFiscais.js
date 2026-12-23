@@ -176,6 +176,23 @@ export async function lerNotasRecentes(supabase, lojaId, quantas = NOTAS_POR_LEI
   return { notas, temMais };
 }
 
+/**
+ * Lê as notas da mais nova para a mais antiga até passar de `desde` (null = todas).
+ * `coberto` = false quando o teto foi atingido antes: somar essas notas daria um número errado.
+ */
+export async function lerNotasDesde(supabase, lojaId, desde = null, maximo = 10000) {
+  const notas = [];
+  let antes = null;
+  while (notas.length < maximo) {
+    const pagina = await listarDocumentosFiscais(supabase, lojaId, { limite: MAXIMO_POR_CHAMADA, antes });
+    notas.push(...pagina);
+    if (pagina.length < MAXIMO_POR_CHAMADA) return { notas, coberto: true };
+    antes = pagina.at(-1).criadoEm;
+    if (desde && new Date(antes) < desde) return { notas, coberto: true };
+  }
+  return { notas, coberto: false };
+}
+
 /** Junta a leitura das mais recentes com as anteriores já carregadas, sem repetir nem perder nenhuma. */
 export function juntarNotas(recentes, carregadas) {
   if (recentes.length < NOTAS_POR_LEITURA) return recentes; // veio a lista inteira

@@ -3896,6 +3896,13 @@ export async function fetchLancamentos(lojaId = null) {
     return (data || []).map(dbParaLancamento)
   } catch { return [] }
 }
+/** Todos os lançamentos da loja, em páginas. Diferente de fetchLancamentos: a falha sobe, para a tela avisar. */
+export async function fetchLancamentosCompletos(lojaId) {
+  const consulta = () => supabase.from('tab_lancamentos').select('*').eq('loja_id', lojaId).order('data', { ascending: false }).order('id', { ascending: false })
+  const { data, error } = await lerAte(consulta, 100000)
+  if (error) throw error
+  return (data || []).map(dbParaLancamento)
+}
 export async function inserirLancamento(l) {
   const { data, error } = await supabase.from('tab_lancamentos').insert([lancamentoParaDb(l)]).select().single()
   if (error) throw error

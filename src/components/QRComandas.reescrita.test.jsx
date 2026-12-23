@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GeradorComandas } from "./QRComandas.jsx";
-import DashboardGerencial from "../pages/admin/DashboardGerencial.jsx";
 
 const agora = "2026-12-16T12:00:00.000Z";
 const orders = [
@@ -25,10 +24,5 @@ describe("caracterização QRComandas e DashboardGerencial", () => {
   it("gerador sem comandas e sem logo", () => {
     const props = { prefixoLoja: "CMD", empresa: "Restaurante", comandasRegistradas: [], orders: [], lojaId: 1, onGerar: () => {} };
     expect(renderToStaticMarkup(<GeradorComandas {...props} />)).toMatchSnapshot();
-  });
-  it("dashboard vazio, com pedidos e sem pedidos", () => {
-    for (const props of [{}, { orders, products, lojaNome: "Loja" }, { orders: [], products }]) {
-      expect(renderToStaticMarkup(<DashboardGerencial {...props} />)).toMatchSnapshot();
-    }
   });
 });

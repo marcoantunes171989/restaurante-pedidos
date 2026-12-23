@@ -8,12 +8,18 @@ import { telaLiberadaNaEmpresa } from "../../lib/plans.js";
 
 
 describe("Dashboard e Análise Gerencial", () => {
-  it("o Dashboard traz cartões só com nome e valor, mais os painéis", () => {
+  it("o Dashboard traz as quatro seções e não inventa número sem dados", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    for (const trecho of ["Operação", "Resultado do período", "Faturamento", "Evolução do faturamento", "O que fazer agora", "Produtos que mais faturam", "Repor estoque", "Documentos fiscais"]) {
+    for (const trecho of ["Visão geral", "Gerencial", "Financeiro", "Fiscal", "Faturamento por dia", "Meta não cadastrada.", "Vendas por horário", "Da receita ao lucro", "Tributos ainda não disponíveis."]) {
       expect(texto).toContain(trecho);
     }
-    expect(texto).not.toMatch(/vs\.|Nenhum pedido pendente|Salão livre|Antes:/);
+    expect(texto).not.toMatch(/NaN|O que fazer agora|Repor estoque/);
+  });
+
+  it("loja sem módulo fiscal ou financeiro esconde a seção", () => {
+    const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
+    expect(texto).toContain("dg-sem-financeiro");
+    expect(texto).toContain("dg-sem-fiscal");
   });
 
   it("a Análise Gerencial traz só comparativos", () => {

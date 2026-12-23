@@ -1,0 +1,6 @@
+/* Ajustes em volta do desenho do mockup (que é copiado sem alteração). */
+.dg-moldura [role="group"][aria-label="Período"]{flex-wrap:wrap}
+.dg-carregando main{display:none}
+/* Loja sem o módulo: some o link do topo, o título da seção e a grade dela. */
+.dg-sem-financeiro :is(a[href="#dg-financeiro"],#dg-financeiro,#dg-financeiro+.dg-grade){display:none !important}
+.dg-sem-fiscal :is(a[href="#dg-fiscal"],#dg-fiscal,#dg-fiscal+.dg-grade){display:none !important}
