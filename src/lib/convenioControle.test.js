@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDiasIso, datasDeFechamento, errosDoCadastro, limiteDoConvenio, passaDoLimite, motivoRecusaConvenio,
   pendenciasDaEmpresa, resumoDaEmpresa, situacaoDoCliente, situacaoDaEmpresa,
+  composicaoDasVendas, separarVendasDivididas,
 } from "./convenioControle";
 import { mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
 
@@ -29,8 +30,8 @@ describe("posição da empresa", () => {
     expect(situacaoDaEmpresa(empresa, r)).toBe("perto_limite");
     expect(pendenciasDaEmpresa(empresa, r).map((p) => p.tipo)).toEqual(["vencido", "a_faturar", "perto_limite"]);
   });
-  it("bloqueia só com boleto vencido além da carência, e inativa vem antes de tudo", () => {
-    const lote = (vencimento) => [{ empresaConvenioId: 1, status: "faturado", valorTotal: 10, vencimento, boletoStatus: "emitido" }];
+  it("bloqueia lote vencido além da carência, com ou sem boleto, e inativa vem antes de tudo", () => {
+    const lote = (vencimento) => [{ empresaConvenioId: 1, status: "faturado", valorTotal: 10, vencimento, boletoStatus: "nao_emitido" }];
     expect(resumoDaEmpresa(empresa, [], lote("2026-12-19"), HOJE).bloqueada).toBe(false);
     const r = resumoDaEmpresa(empresa, [], lote("2026-12-17"), HOJE);
     expect(situacaoDaEmpresa(empresa, r)).toBe("bloqueada");
@@ -112,5 +113,30 @@ describe("limite ao escolher Convênio", () => {
     expect(passaDoLimite(de(), 0.2)).toBe(false);
     expect(passaDoLimite(de(), 0.21)).toBe(true);
     expect(passaDoLimite(null, 100)).toBe(false);
+  });
+});
+
+describe("NF-e do lote", () => {
+  const titulos = [
+    { pagamentoId: 1, valor: 90 },
+    { pagamentoId: 2, valor: 60 },
+    { pagamentoId: 3, valor: 20, notaIndividualId: "nota" },
+  ];
+  const pagamentos = [
+    { id: 1, total: "90.00", composicao: { subtotal: 100, descontoManual: 4, descontoCupom: 6 } },
+    { id: 2, total: 100, composicao: { subtotal: 100 } },
+    { id: 3, total: 50, composicao: { subtotal: 50 } },
+  ];
+
+  it("tira do lote a venda dividida sem nota própria", () => {
+    const { inteiras, divididas } = separarVendasDivididas(titulos, pagamentos);
+    expect(divididas.map((t) => t.pagamentoId)).toEqual([2]);
+    expect(inteiras.map((t) => t.pagamentoId)).toEqual([1, 3]);
+  });
+
+  it("soma desconto e cupom para a nota bater com o cobrado", () => {
+    const c = composicaoDasVendas([titulos[0]], pagamentos);
+    expect(c).toMatchObject({ subtotal: 100, descontoManual: 4, descontoCupom: 6, taxaServico: 0 });
+    expect(c.subtotal - c.descontoManual - c.descontoCupom).toBe(90);
   });
 });

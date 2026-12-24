@@ -91,7 +91,7 @@ export default function CashierCheckout({
       : !clienteConta.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada."
       : motivoRecusaConvenio({ cliente: clienteConta, empresa: empresasConvenio.find((e) => e.id === clienteConta.empresaConvenioId), hoje: hojeISO() })
         ? motivoRecusaConvenio({ cliente: clienteConta, empresa: empresasConvenio.find((e) => e.id === clienteConta.empresaConvenioId), hoje: hojeISO() })
-      : empresaBloqueada ? "Empresa com boleto vencido sem pagamento — convênio bloqueado até quitar."
+      : empresaBloqueada ? "Empresa com título vencido sem pagamento — convênio bloqueado até quitar."
       : "")
     : "";
 

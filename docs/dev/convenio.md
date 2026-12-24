@@ -43,7 +43,7 @@ Corrigido:
 
 370 testada no HML em transação desfeita (6 cenários passaram).
 
-Pendente de decisão:
-- NF-e consolidada de venda com desconto, cupom ou pagamento dividido é recusada (definir com o contador).
-- Bloqueio por atraso só vale para lote com boleto emitido.
-- O desconto percentual do cadastro da empresa não é aplicado na venda.
+Decidido em 24/12 (local; 371 ainda não aplicada em HML nem PROD):
+- Todo lote faturado e vencido bloqueia o convênio, com ou sem boleto (371).
+- O campo de desconto saiu do cadastro da empresa (a coluna continua no banco).
+- NF-e do lote leva desconto, cupom e taxas; venda paga em mais de uma forma e sem nota própria fica fora do lote, com aviso, até o contador definir.

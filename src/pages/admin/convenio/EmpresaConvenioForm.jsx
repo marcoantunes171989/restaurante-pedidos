@@ -170,14 +170,11 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
         <CampoMoeda rotulo="Limite da empresa / mês" value={f.limiteCredito} onChange={(v) => set("limiteCredito", v)} placeholder="Sem limite" />
         <CampoMoeda rotulo="Limite padrão por cliente" value={f.limiteClientePadrao} onChange={(v) => set("limiteClientePadrao", v)} placeholder="Sem limite" />
       </div>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div><label className={lbl}>Cobrança</label>
           <select value={f.formaCobranca} onChange={(e) => set("formaCobranca", e.target.value)} className={CAMPO_SELECT_CLS}>
             {FORMAS_COBRANCA_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
-        </div>
-        <div><label className={lbl}>Desconto do convênio</label>
-          <div className="relative"><input type="number" min="0" max="100" step="0.5" value={f.descontoPercentual} onChange={(e) => set("descontoPercentual", Math.max(0, Math.min(100, Number(e.target.value) || 0)))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">%</span></div>
         </div>
         <div><label className={lbl}>Bloquear se vencido há</label>
           <div className="relative"><input type="number" min="0" value={f.bloquearAposDiasVencido} onChange={(e) => set("bloquearAposDiasVencido", Math.max(0, Number(e.target.value) || 0))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">dias</span></div>

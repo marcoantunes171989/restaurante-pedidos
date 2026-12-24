@@ -70,8 +70,8 @@ export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
   const datas = datasDeFechamento(empresa, hoje);
   // Vendas que já deveriam ter entrado num fechamento: ciclo encerrado ou prazo vencido.
   const atrasados = abertos.filter((t) => (datas ? t.data <= datas.ultimo : Boolean(t.vencimento) && t.vencimento < hoje));
-  // Mesma conta de app_convenio_empresa_bloqueada (282).
-  const bloqueada = faturados.some((f) => ["emitido", "vencido"].includes(f.boletoStatus) && f.vencimento
+  // Mesma conta de app_convenio_empresa_bloqueada (371): todo lote faturado e vencido, com ou sem boleto.
+  const bloqueada = faturados.some((f) => f.vencimento
     && addDiasIso(f.vencimento, empresa.bloquearAposDiasVencido || 0) < hoje);
   return {
     usadoCiclo,
@@ -84,6 +84,27 @@ export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
     proximoFechamento: datas?.proximo ?? null,
     bloqueada,
   };
+}
+
+const emCentavos = (v) => Math.round((Number(v) || 0) * 100);
+
+/**
+ * Venda paga parte no convênio e parte em outra forma, ainda sem nota própria: fica fora do lote
+ * até o contador definir como ela entra na NF-e consolidada.
+ */
+export function separarVendasDivididas(titulos, pagamentos) {
+  const total = new Map(pagamentos.map((p) => [p.id, emCentavos(p.total)]));
+  const dividida = (t) => !t.notaIndividualId && total.has(t.pagamentoId) && total.get(t.pagamentoId) !== emCentavos(t.valor);
+  return { inteiras: titulos.filter((t) => !dividida(t)), divididas: titulos.filter(dividida) };
+}
+
+const PARTES_DA_COMPOSICAO = ["subtotal", "taxaServico", "taxaEntrega", "acrescimo", "descontoManual", "descontoCupom"];
+
+/** Soma a composição gravada de cada venda (desconto, cupom, taxas), para a nota bater com o que foi cobrado. */
+export function composicaoDasVendas(titulos, pagamentos) {
+  const porId = new Map(pagamentos.map((p) => [p.id, p.composicao || {}]));
+  return Object.fromEntries(PARTES_DA_COMPOSICAO.map((parte) =>
+    [parte, titulos.reduce((s, t) => s + emCentavos(porId.get(t.pagamentoId)?.[parte]), 0) / 100]));
 }
 
 export const SITUACOES_EMPRESA = {

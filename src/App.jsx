@@ -88,7 +88,7 @@ import { // acesso a dados (Supabase)
   fetchLancamentos, fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
-  fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
+  fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
   fetchVinculosDoCliente, removerVinculoCliente, criarVinculoCliente,
   supabase,
 } from "./lib/supabase.js";
@@ -261,8 +261,7 @@ import {  } from "./lib/formatarDataBR.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
-import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
-import { FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente } from "./lib/convenioControle";
+import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente } from "./lib/convenioControle";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
@@ -2555,7 +2554,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [msg, setMsg] = useState(null);
   const [clientesConv, setClientesConv] = useState([]); // p/ reimprimir 2ª via com o nome do cliente
   const [filtroCliente, setFiltroCliente] = useState(""); // setado pelo link "ver títulos" (aba Clientes vinculados)
-  const [bloqueada, setBloqueada] = useState(false); // empresa com boleto vencido sem pagamento (259)
+  const [bloqueada, setBloqueada] = useState(false); // empresa com lote vencido sem pagamento (259/371)
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
   const [modalBaixa, setModalBaixa] =
@@ -2728,17 +2727,22 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setFechandoLote(true);
     let sucesso = 0;
     const falhas = [];
+    const fora = [];
     for (const g of grupos) {
       try {
-        const fech = await gerarFechamentoConvenio(g.empresaId, g.titulos.map((t) => t.id));
-        if (await emitirNfeFechamento(fech, g.titulos)) sucesso++;
+        const pagamentos = await fetchComposicoesDePagamentos(g.titulos.map((t) => t.pagamentoId));
+        const { inteiras, divididas } = separarVendasDivididas(g.titulos, pagamentos);
+        if (divididas.length) fora.push(`${g.nome}: ${divididas.length} venda(s) paga(s) em mais de uma forma ficaram fora do lote (${formatCurrency(divididas.reduce((s, t) => s + t.valor, 0))}). Emita a nota de cada uma para poder faturar.`);
+        if (!inteiras.length) continue;
+        const fech = await gerarFechamentoConvenio(g.empresaId, inteiras.map((t) => t.id));
+        if (await emitirNfeFechamento(fech, inteiras)) sucesso++;
         else falhas.push(`${g.nome}: lote fechado, mas a NF-e não saiu`);
       } catch (e) { falhas.push(`${g.nome}: ${e?.message || "erro ao fechar/emitir"}`); }
     }
     setGruposSelecionados(new Set());
     recarregarTitulosEFechamentos();
-    if (falhas.length === 0) setMsg({ tipo: "sucesso", texto: `${sucesso} lote(s) fechado(s) e NF-e emitida(s).` });
-    else setMsg({ tipo: "erro", texto: `${sucesso} lote(s) ok. ${falhas.join(" · ")}` });
+    if (falhas.length === 0 && fora.length === 0) setMsg({ tipo: "sucesso", texto: `${sucesso} lote(s) fechado(s) e NF-e emitida(s).` });
+    else setMsg({ tipo: "erro", texto: `${sucesso} lote(s) ok. ${[...falhas, ...fora].join(" · ")}` });
     setFechandoLote(false);
   }
 
@@ -3040,8 +3044,13 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         setMsg({ tipo: "sucesso", texto: "Todas as vendas deste fechamento já têm nota fiscal individual — nada a consolidar. Pode dar baixa direto." });
         return true;
       }
-      const pagamentoIds = semNotaIndividual.map((t) => t.pagamentoId).filter(Boolean);
-      const pedidos = await fetchPedidosDePagamentos(pagamentoIds);
+      const pagamentos = await fetchComposicoesDePagamentos(semNotaIndividual.map((t) => t.pagamentoId));
+      const { inteiras, divididas } = separarVendasDivididas(semNotaIndividual, pagamentos);
+      if (divididas.length) {
+        setMsg({ tipo: "erro", texto: `Este lote tem ${divididas.length} venda(s) paga(s) em mais de uma forma e sem nota própria. Emita a nota de cada uma e tente de novo.` });
+        return false;
+      }
+      const pedidos = await fetchPedidosDePagamentos(inteiras.map((t) => t.pagamentoId).filter(Boolean));
       if (!pedidos.length) {
         setMsg({ tipo: "erro", texto: "Não encontrei os pedidos originais desta venda para montar a nota. Emita manualmente pelo módulo Fiscal, usando o CNPJ e o valor deste fechamento." });
         return false;
@@ -3052,21 +3061,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       let infCpl = `Nota consolidada de convênio referente às vendas: ${refsSemNota.join("; ")}.`;
       if (semNotaIndividual.length > 20) infCpl += ` E mais ${semNotaIndividual.length - 20} venda(s) no mesmo fechamento.`;
       if (refsComNota.length) infCpl += ` Vendas deste fechamento não incluídas aqui por já terem nota fiscal individual: ${refsComNota.join("; ")}.`;
-      // Composição real da venda (mesmo padrão de dadosNotaContaOperacional): recalcula o
-      // subtotal a partir dos itens reais dos pedidos (só os sem nota individual), e a taxa
-      // de serviço pela diferença, pra não ficar zerada nem divergir da composição fiscal.
-      const subtotalC = pedidos.reduce((s, p) => {
-        if (["cancelled", "cancelado", "canceled"].includes(String(p?.status ?? "").toLowerCase())) return s;
-        return s + (p?.items || []).reduce((ss, it) => {
-          const q = Number(it?.quantity ?? it?.quantidade ?? 0);
-          return q > 0 ? ss + Math.round(paraCentavos(it?.price ?? it?.valorUnitario) * q) : ss;
-        }, 0);
-      }, 0);
-      const valorNota = semNotaIndividual.reduce((s, t) => s + t.valor, 0);
-      const taxaServico = deCentavos(Math.max(0, paraCentavos(valorNota) - subtotalC));
+      // Composição gravada em cada venda (desconto, cupom, taxas), somada: a nota bate com o cobrado.
+      const composicao = composicaoDasVendas(inteiras, pagamentos);
+      const valorNota = inteiras.reduce((s, t) => s + t.valor, 0);
       const r = await emitirNotaDaVenda({
         supabase, emitente: emitenteFiscal, pedidos, produtos, formas: formasPagamento,
-        composicao: { subtotal: deCentavos(subtotalC), taxaServico },
+        composicao,
         pagamento: { total: valorNota, troco: 0, detalhes: [{ forma: "Convênio", valor: valorNota }] },
         config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
         destinatario: { documento: emp.documentoTipo === "cpf" ? emp.cpf : emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },

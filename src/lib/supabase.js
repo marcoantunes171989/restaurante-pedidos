@@ -4259,6 +4259,14 @@ export async function emitirBoletoFechamento(fechamento, empresa) {
 // Resolve os PEDIDOS reais (com itens) por trás de um conjunto de pagamentos —
 // usado para montar a NF-e consolidada do convênio reaproveitando o mesmo
 // motor de emissão (emitirNotaDaVenda) que já sabe tributar pedidos de verdade.
+/** Total cobrado e composição de cada venda: é o que a NF-e consolidada do convênio precisa somar. */
+export async function fetchComposicoesDePagamentos(pagamentoIds = []) {
+  const ids = [...new Set((pagamentoIds || []).filter((x) => x != null))];
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('tab_pagamentos').select('id, total, composicao').in('id', ids);
+  if (error) throw error;
+  return data || [];
+}
 export async function fetchPedidosDePagamentos(pagamentoIds = []) {
   const ids = [...new Set((pagamentoIds || []).filter((x) => x != null))];
   if (!ids.length) return [];
