@@ -209,7 +209,7 @@ function OrderCard({
       />
 
       <div
-        className="mb-3 flex items-center justify-between gap-2 pl-2"
+        className="mb-3 flex flex-wrap items-center justify-between gap-2 pl-2"
       >
         <OrderStatusBadge
           variante={variante}

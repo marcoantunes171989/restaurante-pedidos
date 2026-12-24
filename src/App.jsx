@@ -1,4 +1,5 @@
 import { confirmar } from "./lib/confirmar.js";
+import { estiloFonteImpressao } from "./lib/fonteImpressao.js";
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import {
@@ -2795,10 +2796,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de fechamento — ${empNomeHtml}</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de fechamento — ${empNomeHtml}</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
         .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
         .topo .nome { font-weight:700; font-size:14px; }
         .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
@@ -2953,10 +2954,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de convênio</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de convênio</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
         .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
         .topo .nome { font-weight:700; font-size:14px; }
         .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
@@ -3880,11 +3881,11 @@ async function abrirPDFComanda(g, opts = {}) {
       <div class="ph"><b>${esc(rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
       ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
     </div>`).join("");
-  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
+  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#2B2320; margin:0; }
+    body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#2B2320; margin:0; }
     .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid ${LARANJA}; padding-bottom:12px; }
     .brand { font-size:20px; font-weight:800; } .brand b{ color:${LARANJA}; }
     .brand .sub{ display:block; font-size:11px; font-weight:600; color:#8A7D73; margin-top:2px; }
@@ -5010,7 +5011,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const COMO = [
     { n: 1, cor: LARANJA, Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
     { n: 2, cor: PETROLEO, Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
-    { n: 3, cor: "#5E8C31", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
+    { n: 3, cor: "#3F6420", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
   ];
   const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
 

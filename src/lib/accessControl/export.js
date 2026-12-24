@@ -1,4 +1,5 @@
 import { rotuloDispositivo, mascararIp, formatarMarcaModelo, formatarLocalizacao } from "./deviceInfo.js";
+import { estiloFonteImpressao } from "../fonteImpressao.js";
 import { rotuloEventoAcesso } from "./constants.js";
 import { formatarDataHora, formatarDuracao, classificarPresenca, duracaoSessaoMs } from "./sessionDuration.js";
 
@@ -120,7 +121,7 @@ export const exportarEventosExcel = (eventos = []) => baixarCsv(COLUNAS_EVENTO_C
 const ESTILO_PDF = [
   "",
   "    @page { size: A4 landscape; margin: 12mm; } * { box-sizing: border-box; }",
-  "    body { font-family: 'Segoe UI', Arial, sans-serif; color:#012E46; margin:0; }",
+  "    body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#012E46; margin:0; }",
   "    h1 { font-size: 18px; margin: 0 0 4px; color:#012E46; }",
   "    p.sub { color:#6B7280; font-size: 11px; margin: 0 0 14px; }",
   "    table { width: 100%; border-collapse: collapse; font-size: 11px; }",
@@ -135,7 +136,7 @@ function montarHtmlPdf({ titulo, subtitulo, colunas, linhas, vazio }) {
   const cabecalho = colunas.map(([nome]) => `<th>${nome}</th>`).join("");
   const celulas = (linha) => colunas.map(([, valor]) => `<td>${escHtml(valor(linha))}</td>`).join("");
   const corpo = linhas.map((linha) => `<tr>${celulas(linha)}</tr>`).join("");
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${escHtml(titulo)}</title>
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>${escHtml(titulo)}</title>
   <style>${ESTILO_PDF}</style></head><body>
     <h1>${escHtml(titulo)}</h1>
     <p class="sub">${escHtml(subtitulo)}</p>

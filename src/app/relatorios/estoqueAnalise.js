@@ -1,6 +1,7 @@
 // Cálculos do relatório de estoque, derivados das vendas do período: saída por
 // produto, cobertura, giro, valor parado e as exportações (CSV e PDF).
 import { formatCurrency } from "../../lib/formatCurrency.js";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { intervaloPeriodo, mapaDeProdutos, situacaoEstoque } from "../../lib/relatorios/analiseVendas.js";
 import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
@@ -110,7 +111,7 @@ export function htmlDoEstoque(lista, nomeDaLoja, valorTotal) {
   const css = [
     "@page { size: A4; margin: 14mm; }",
     "* { box-sizing: border-box; }",
-    "body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
+    "body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
     "h1 { font-size: 18px; margin-bottom: 4px; }",
     "p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
     "table { width: 100%; border-collapse: collapse; font-size: 10px; }",
@@ -119,7 +120,7 @@ export function htmlDoEstoque(lista, nomeDaLoja, valorTotal) {
     "td.r, th.r { text-align: right; }",
   ].join("\n      ");
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Estoque — ${empresa}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Estoque — ${empresa}</title>`,
     "    <style>",
     `      ${css}`,
     "    </style></head><body>",

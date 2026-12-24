@@ -335,7 +335,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   }
 
   const totalDoItem = (produto.price + totalAdicionais + totalOpcoes) * quantidade;
-  const corTextoTotal = statusEnvio === "erro" ? "text-white/80" : "text-white/90";
+  const corTextoTotal = statusEnvio === "erro" ? "text-white" : "text-[#012E46]";
   const aoFalhaDaImagem = () => {
     if (imagemSrc !== fallbackImage) {
       setImagemSrc(fallbackImage);
@@ -628,10 +628,10 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
                     : "btn-laranja bg-[var(--client-primary-hover)] hover:bg-[var(--client-primary)]"
                 } disabled:opacity-50 shadow-lg shadow-[var(--client-primary)]/20`}
               >
-                <span className="flex min-w-0 items-center gap-1.5 truncate">
+                <span className="flex min-w-0 items-center gap-1.5 text-left leading-tight">
                   {statusEnvio === "enviando" && <IconeCarregando />}
                   {statusEnvio === "sucesso" && <IconeCheck width={16} height={16} />}
-                  <span className="truncate">{textoDoBotao(indisponivel, statusEnvio, podeAdicionar)}</span>
+                  <span className="pp-cabe">{textoDoBotao(indisponivel, statusEnvio, podeAdicionar)}</span>
                 </span>
                 <span className={`shrink-0 whitespace-nowrap ${corTextoTotal}`}>{formatCurrency(totalDoItem)}</span>
               </button>

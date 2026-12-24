@@ -33,7 +33,7 @@ function CartaoEmpresa({ empresa, onTrocar }) {
   const documento = documentoMascaradoCurto(empresa.documento);
   const inicial = (empresa.nome || "?").trim().charAt(0).toUpperCase();
   return (
-    <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-white p-3.5">
+    <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-white p-3.5 max-sm:gap-2 max-sm:p-3">
       {empresa.logoUrl ? (
         <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
       ) : (
@@ -47,10 +47,10 @@ function CartaoEmpresa({ empresa, onTrocar }) {
       )}
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#012E46]">
-          <span className="truncate" title={empresa.nome}>{empresa.nome}</span>
+          <span className="min-w-0 pp-cabe" title={empresa.nome}>{empresa.nome}</span>
           <BadgeCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-label="Empresa verificada" />
         </p>
-        {documento && <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#6B7A8B]">{documento}</p>}
+        {documento && <p className="mt-0.5 pp-cabe text-[12px] max-sm:tracking-tight tabular-nums text-[#6B7A8B]">{documento}</p>}
       </div>
       {onTrocar && (
         <button type="button" onClick={onTrocar} className={CLASSE_BOTAO_TROCAR}>

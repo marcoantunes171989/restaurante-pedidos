@@ -18,7 +18,7 @@ export function FaixaDoAndamento({ orderStage, statusConta, tomConta, aoAbrir })
             <span key={i} className={`h-1.5 w-3.5 rounded-full bg-current ${i <= orderStage ? "" : "opacity-25"}`} />
           ))}
         </span>
-        <span className="truncate text-xs font-semibold">{status}</span>
+        <span className="pp-cabe text-xs font-semibold">{status}</span>
       </span>
       <ChevronRight aria-hidden="true" size={15} className="shrink-0" />
     </button>
