@@ -35,26 +35,35 @@ export const formatarTelefone = (tel) => {
 
 export const formatarCnpj = (c) => String(c || "").replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
 
-// 1ª mensagem: cada cliente recebe uma combinação própria (abertura + pergunta do segmento + sistema + convite).
+// 1ª mensagem, curta: cada cliente recebe uma combinação própria (abertura + pergunta do segmento + quem é e convite + saída).
 // {aqui} vira "aí na Pizzaria X" quando a abertura usa o nome da pessoa.
 const PERGUNTAS_SEGMENTO = [
   [/pizz/, ["Sexta e sábado à noite, como vocês dão conta de tanto pedido no WhatsApp {aqui}?", "Os pedidos de pizza {aqui} chegam mais pelo WhatsApp, pelo telefone ou no balcão?", "Quando a noite aperta {aqui}, quem fica respondendo o WhatsApp?"]],
-  [/hamburg|burg|lanch|pastel/, ["Na hora do movimento {aqui}, quem responde o WhatsApp enquanto a chapa está cheia?", "Hoje os pedidos do balcão, das mesas e do WhatsApp {aqui} caem no mesmo lugar ou cada um vai para um canto?", "Como vocês organizam os pedidos {aqui} quando a casa enche?"]],
+  [/hamburg|burg|lanch|pastel/, ["Na hora do movimento {aqui}, quem responde o WhatsApp enquanto a chapa está cheia?", "Os pedidos do balcão, das mesas e do WhatsApp {aqui} caem todos no mesmo lugar?", "Como vocês organizam os pedidos {aqui} quando a casa enche?"]],
   [/marmit|restaurante|self/, ["Na hora do almoço {aqui}, como vocês dão conta das mesas e do WhatsApp ao mesmo tempo?", "Como o pedido da mesa chega na cozinha {aqui}: no papel, no grito ou por sistema?", "Como vocês fecham o caixa {aqui} no fim do dia: caderno, planilha ou sistema?"]],
   [/\bbar\b|chope|espet|boteco/, ["Com a casa cheia {aqui}, como vocês controlam as mesas e as comandas?", "Na hora de fechar a conta {aqui}, dá para dividir rapidinho ou vira confusão?", "Hoje as comandas {aqui} são no papel ou já usam algum sistema?"]],
-  [/caf|padar|sorvet|acai|confeit/, ["Nos dias mais corridos {aqui}, como vocês organizam o balcão e as encomendas do WhatsApp?", "As encomendas {aqui} ficam anotadas no caderno, no WhatsApp ou em algum sistema?", "Como vocês controlam pedidos e estoque {aqui} hoje?"]],
+  [/caf|padar|sorvet|acai|confeit/, ["Nos dias corridos {aqui}, como vocês organizam o balcão e o WhatsApp?", "As encomendas {aqui} ficam anotadas no caderno, no WhatsApp ou em algum sistema?", "Como vocês controlam pedidos e estoque {aqui} hoje?"]],
 ];
-const PERGUNTAS_GERAIS = ["Hoje vocês controlam pedidos, mesas e caixa {aqui} em um sistema só ou cada coisa fica em um lugar?", "Quem responde o WhatsApp {aqui} quando o movimento aperta?", "O que mais dá trabalho no dia a dia {aqui}: os pedidos, o caixa ou o estoque?"];
+const PERGUNTAS_GERAIS = ["Vocês controlam pedidos, mesas e caixa {aqui} em um sistema só?", "Quem responde o WhatsApp {aqui} quando o movimento aperta?", "O que mais dá trabalho no dia a dia {aqui}: os pedidos, o caixa ou o estoque?"];
 const SOBRE = [
+  "Sou o Marco Antônio, do Pedido Prime: WhatsApp com IA, mesas e caixa em um só sistema. Quer ver funcionando?",
+  "Sou o Marco Antônio, do Pedido Prime: a IA atende no WhatsApp e o pedido vai direto para a cozinha. Posso te mostrar?",
+  "Aqui é o Marco Antônio, do Pedido Prime, sistema para WhatsApp, mesas e caixa. Topa conhecer?",
+];
+// Avisar aqui quem responde deixa o robô seguir a conversa sem precisar se apresentar depois.
+export const avisaAssistente = (texto) => /assistente virtual/i.test(texto || "");
+const SAIDAS = [
+  "Meu assistente virtual responde por aqui. Sem interesse? Me avisa e não escrevo mais.",
+  "Quem responde é meu assistente virtual. Se não quiser, é só avisar que não escrevo mais.",
+  "Quem responde é meu assistente virtual. Se não for a hora, avisa e não escrevo mais.",
+];
+// Modelos longos, usados até 24/12/2026: o cartão que ainda guarda um deles recebe o texto curto.
+const SOBRE_ANTIGOS = [
   "Sou o Marco Antônio, do Pedido Prime. É um sistema que junta WhatsApp com atendente de IA, delivery, balcão, mesas, cozinha, caixa e nota fiscal no mesmo lugar.",
   "Aqui é o Marco Antônio, do Pedido Prime. Nosso sistema atende no WhatsApp com IA, anota o pedido, manda para a cozinha e já registra no caixa.",
   "Meu nome é Marco Antônio e trabalho com o Pedido Prime, um sistema completo para quem vende comida: pedidos, mesas, cozinha, estoque, caixa e nota fiscal, com IA respondendo no WhatsApp.",
 ];
-const CONVITES = ["Posso te mostrar funcionando, online e sem compromisso?", "Quer ver funcionando em uma apresentação online?", "Topa conhecer em uma apresentação online?"];
-// Avisar aqui quem responde deixa o robô seguir a conversa sem precisar se apresentar depois.
-const QUEM_RESPONDE = ["Pode responder por aqui: meu assistente virtual te atende na hora e eu entro quando precisar.", "É só responder: meu assistente virtual já conversa com você e eu acompanho por aqui.", "Me responde por aqui mesmo. Meu assistente virtual adianta a conversa e eu entro quando precisar."];
-export const avisaAssistente = (texto) => /assistente virtual/i.test(texto || "");
-const SAIDAS = ["Se não for o momento, é só me avisar que não escrevo mais.", "Se não tiver interesse, me avisa e não escrevo mais.", "Se não fizer sentido para vocês, é só me dizer que não escrevo mais."];
+const CONVITES_ANTIGOS = ["Posso te mostrar funcionando, online e sem compromisso?", "Quer ver funcionando em uma apresentação online?", "Topa conhecer em uma apresentação online?"];
 const MASCULINO = /^(bar|restaurante|cafe|boteco|bistro|emporio|espetinho|espeto|acougue|quiosque|trailer|disk|rei|recanto|rancho|buteco|cantinho|ponto|mercado|self)\b/;
 const FEMININO = /^(pizzaria|lanchonete|hamburgueria|marmitaria|padaria|cafeteria|sorveteria|churrascaria|cantina|pastelaria|choperia|espetaria|casa|adega|doceria|confeitaria|esfiharia|esfiha|acaiteria|petiscaria|panificadora|rotisseria|temakeria|cozinha)\b/;
 const artigo = (nome) => (MASCULINO.test(sem(nome)) ? "o" : FEMININO.test(sem(nome)) ? "a" : "");
@@ -75,15 +84,15 @@ export function primeiraMensagem({ nome, estabelecimento, segmento, telefone, de
     `${oi}${n % 2 ? " 😊" : ""}`,
     `${fato ? `Vi que ${fato}. ` : ""}${um(perguntas, 1).replace("{aqui}", aqui)}`,
     um(SOBRE, 3),
-    um(CONVITES, 9),
-    `${um(QUEM_RESPONDE, 81)} ${um(SAIDAS, 27)}`,
+    um(SAIDAS, 9),
   ].join("\n\n");
 }
 /** Texto guardado no cartão, a não ser que seja o modelo automático antigo. */
 export const mensagemPronta = (lead) => {
   const guardada = lead.mensagem_inicial;
   // Modelos automáticos antigos são refeitos; texto escrito à mão fica como está.
-  const antiga = /consultor de automação comercial (aqui )?de Guararapes/.test(guardada || "") || (SOBRE.some((t) => guardada?.includes(t)) && !avisaAssistente(guardada));
+  const antiga = /consultor de automação comercial (aqui )?de Guararapes/.test(guardada || "")
+    || (SOBRE_ANTIGOS.some((t) => guardada?.includes(t)) && (!avisaAssistente(guardada) || CONVITES_ANTIGOS.some((t) => guardada.includes(t))));
   return guardada && !antiga ? guardada : primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
 };
 const ROTULOS_DADOS = [["cargo", "Cargo"], ["decisor", "Quem decide"], ["pedidos_dia", "Pedidos por dia"], ["funcionarios", "Equipe"], ["dificuldade", "Dificuldade"], ["horario_funcionamento", "Funcionamento"], ["nota_fiscal", "Nota fiscal"], ["equipamentos", "Equipamentos"], ["prazo", "Quando quer resolver"], ["observacoes", "Observações"]];
@@ -104,7 +113,7 @@ export const retornoPronto = (lead) => (lead.estado === "contatado" && lead.moti
 export function dadosColhidos(lead) {
   const p = lead.perfil || {};
   const simNao = (v) => (v === true ? "Sim" : v === false ? "Não" : null);
-  return [["Contato", lead.nome], ["Mesas", lead.mesas ?? p.mesas_texto], ["Pedidos por link", lead.canais], ["Delivery", simNao(p.delivery)], ["iFood", simNao(p.ifood)], ["Usa hoje", lead.sistema_atual],
+  return [["Contato", lead.nome], ["Veio por", p.canal], ["Mesas", lead.mesas ?? p.mesas_texto], ["Pedidos por link", lead.canais], ["Delivery", simNao(p.delivery)], ["iFood", simNao(p.ifood)], ["Usa hoje", lead.sistema_atual],
     ...ROTULOS_DADOS.map(([k, r]) => [r, p[k]])].filter(([, v]) => v != null && v !== "");
 }
 

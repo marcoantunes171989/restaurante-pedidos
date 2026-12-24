@@ -1,0 +1,34 @@
+// Link e QR Code de vendas do Pedido Prime — regras PURAS (a tela usa as mesmas).
+// A pessoa toca no link e manda a frase pronta: como foi ela quem escreveu, entra no funil autorizada
+// e o robô responde na hora, sem cair no atendimento de pedidos da loja.
+import { nomeAmigavel, proximaPergunta } from "./agenteVendas.js";
+
+export const CANAIS_LINK = ["Instagram", "Panfleto", "Cartão de visita", "Anúncio", "Site", "Indicação"];
+export const FRASE_LINK = "Oi! Quero conhecer o Pedido Prime.";
+export const textoDoLink = (canal) => (CANAIS_LINK.includes(canal) ? `${FRASE_LINK} (${canal})` : FRASE_LINK);
+/** `numero` com ou sem 55. "" se não houver número conectado. */
+export function linkDeVendas(numero, canal) {
+  const d = String(numero || "").replace(/\D/g, "");
+  if (d.length < 10) return "";
+  return `https://wa.me/${d.length <= 11 ? `55${d}` : d}?text=${encodeURIComponent(textoDoLink(canal)).replace(/[!()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`; // sem isso, alguns aplicativos cortam o ")" final
+}
+
+const sem = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const PEDIDO = /\b(quero|queria|gostaria de)\s+(muito\s+)?(conhecer|saber (mais )?(sobre|do))\s+(o\s+)?pedido\s*prime\b/;
+/** null se não veio pelo link; senão { canal, so }: `so` = a mensagem é só a frase do link. */
+export function lerPedidoDoLink(texto) {
+  const t = sem(texto).replace(/\s+/g, " ").trim();
+  if (!PEDIDO.test(t)) return null;
+  const canal = CANAIS_LINK.find((c) => t.includes(`(${sem(c)})`)) || null;
+  const resto = t.replace(PEDIDO, " ").replace(/\([^)]*\)/g, " ").replace(/\b(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem)\b/g, " ").replace(/[^a-z0-9]/g, "");
+  return { canal, so: !resto };
+}
+
+/** 1ª resposta a quem veio pelo link: curta e direta. Devolve { texto, estado }. */
+export function boasVindasDoLink(lead) {
+  const pessoa = String(lead.nome || "").trim().split(/\s+/)[0];
+  const oi = `Oi${pessoa ? `, ${pessoa}` : ""}! Sou o assistente virtual do Marco Antônio. 😊`;
+  const casa = nomeAmigavel(lead.estabelecimento);
+  if (proximaPergunta(lead) === "nome") return { texto: `${oi} Qual é o nome do seu estabelecimento?`, estado: "nome" };
+  return { texto: `${oi} ${casa ? `Que bom falar com a equipe de ${casa}! ` : ""}Quer ver o sistema funcionando, online?`, estado: "apresentado" };
+}

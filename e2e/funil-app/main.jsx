@@ -37,7 +37,7 @@ const api = {
   iniciar: async (_l, id, t) => { leads.find((x) => x.id === id).estado = "contatado"; conversas.unshift(c(100 + id, id, t, 0)); mensagens[100 + id] = [["saida", "atendente", t]]; },
   atendimentoLoja: async (_l, v) => { loja = v; },
   demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },
-  painel: async () => ({ whatsapp: { status: "conectado", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
+  painel: async () => ({ whatsapp: { status: "conectado", numero: "5518999990000", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
   adicionar: async (_l, itens) => { itens.forEach((i) => leads.push({ ...i, id: ++seq, estado: "para_contatar", mensagem_inicial: i.mensagem })); return { incluidos: itens.length }; },
   editar: async (_l, id, d) => { leads.find((x) => x.id === id).nome = d.nome; },
   mover: async (_l, id, e) => { leads.find((x) => x.id === id).estado = e; },
