@@ -4,7 +4,7 @@
 
 import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
-  horarioDeContatoFrio,
+  horarioDeContatoFrio, iaConduz, transcrever,
 } from "./agenteVendas.js";
 
 export const FALHA_ENVIO = "Não foi possível enviar (o número pode não ter WhatsApp)";
@@ -16,7 +16,7 @@ const ETAPA_CRM = {
   agendado: "interessado", humano: "interessado", realizado: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
 };
 
-export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, pausaAte, roboPausado }) {
+export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, conversar = null, pausaAte, roboPausado }) {
   /** Configuração do agente da loja, ou null se desligado (ou sem a migration 334). */
   async function lerConfigAgente(lojaId) {
     const { data } = await db.from("tab_agente_config").select("ativo, config").eq("loja_id", lojaId).maybeSingle();
@@ -118,13 +118,20 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     }
     if (!lead.nome && nome) lead.nome = nome;
 
+    // No funil a IA conduz a conversa; se ela falhar, valem as perguntas fixas.
+    let ia = null;
+    if (conversar && config.numero_loja_id && config.sobre_produto && iaConduz(lead, texto)) {
+      const { data: msgs } = await db.from("tab_whatsapp_mensagem").select("direcao, origem, texto, criado_em").eq("conversa_id", conversa.id)
+        .gte("criado_em", new Date(new Date(lead.contatado_em || 0).getTime() - 60_000).toISOString()).order("criado_em", { ascending: false }).limit(40);
+      ia = await conversar({ sobreProduto: config.sobre_produto, lead, historico: transcrever((msgs || []).reverse()), texto }).catch((e) => { console.error("IA do funil falhou:", e?.message); return null; });
+    }
     let duvida = null;
-    if (responderDuvida && config.sobre_produto && ehPergunta(texto)
+    if (!ia && responderDuvida && config.sobre_produto && ehPergunta(texto)
       && !["a_contatar", "humano", "encerrado"].includes(lead.estado)) {
       duvida = await responderDuvida(texto, config.sobre_produto).catch(() => null);
     }
 
-    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida });
+    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia });
     let r = await pensar();
     if (r.ignorar) return { acao: "resposta_automatica" };
     if (r.cancelar) await cancelarAgenda(lead.id);

@@ -11,7 +11,7 @@ const leads = [
   l(2, "para_contatar", "Lanches Modelo", "Lanchonete", "Guararapes"),
   l(3, "contatado", "Café Amostra", "Cafeteria", "Birigui"),
   l(4, "apresentado", "Bar Fictício", "Bar", "Araçatuba"),
-  l(5, "mesas", "Cantina Demo", "Restaurante", "Valparaíso"),
+  l(5, "mesas", "Cantina Demo", "Restaurante", "Valparaíso", { nome: "Rita", mesas: 12, sistema_atual: "Caderno", perfil: { cargo: "Dona", dificuldade: "Pedido do WhatsApp se perde no almoço", delivery: true } }),
   l(6, "agendado", "Burger Teste", "Hamburgueria", "Guararapes"),
   l(7, "humano", "Espetaria Demo", "Bar", "Birigui", { motivo_equipe: "Perguntou o preço" }),
 ];
@@ -34,7 +34,7 @@ const api = {
   demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },
   painel: async () => ({ whatsapp: { status: "conectado", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
   adicionar: async (_l, itens) => { itens.forEach((i) => leads.push({ ...i, id: ++seq, estado: "para_contatar", mensagem_inicial: i.mensagem })); return { incluidos: itens.length }; },
-  editar: async (_l, id, d) => { leads.find((x) => x.id === id).mensagem_inicial = d.mensagem; },
+  editar: async (_l, id, d) => { leads.find((x) => x.id === id).nome = d.nome; },
   mover: async (_l, id, e) => { leads.find((x) => x.id === id).estado = e; },
   configSalvar: async (_l, c) => { config = c; },
 };

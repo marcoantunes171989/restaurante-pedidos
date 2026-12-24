@@ -303,4 +303,21 @@ describe("funil no mesmo número da loja modelo", () => {
     expect((await agente.iniciar({ cfg, lojaId: 1, leadId: 1, texto: "Olá", agora: AGORA })).erro).toContain("Não foi possível enviar");
     expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "para_contatar", contatado_em: null });
   });
+
+  it("a IA conduz com o histórico da conversa; se ela cair, seguem as perguntas fixas", async () => {
+    const db = bancoFalso({ tab_whatsapp_mensagem: [{ conversa_id: 7, direcao: "entrada", origem: "cliente", texto: "é no caderno", criado_em: "2026-12-14T10:59:00-03:00" }],
+      tab_agente_lead: [{ id: 1, loja_id: 1, telefone: "18999990001", estado: "contatado", origem: "pesquisa", estabelecimento: "Bar X", contatado_em: "2026-12-14T10:00:00-03:00", perfil: {} }] });
+    const ditos = []; const pedidos = []; let cai = false;
+    const agente = criarAgente({ db, enviar: async (_c, _v, t) => { ditos.push(t); }, conversaDe: async () => conversa, registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false,
+      conversar: async (p) => { pedidos.push(p); if (cai) throw new Error("fora"); return { resposta: "Caderno dá trabalho! Quem cuida disso aí?", acao: "continuar", campos: { sistema_atual: "caderno" }, perfil: {} }; } });
+    const config = { loja_id: 1, numero_loja_id: 1, sobre_produto: "PDV", ativo: true };
+    const falarCom = (texto) => agente.aoReceber({ cfg, config, conversa, telefone: "18999990001", texto, agora: AGORA });
+    await falarCom("é no caderno");
+    expect(pedidos[0].historico).toBe("Cliente: é no caderno");
+    expect(ditos[0]).toContain("Quem cuida disso aí?");
+    expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ sistema_atual: "caderno", perfil: { trocas: 1 } });
+    cai = true;
+    await falarCom("Guararapes");
+    expect(ditos.at(-1)).toContain("segmento");
+  });
 });

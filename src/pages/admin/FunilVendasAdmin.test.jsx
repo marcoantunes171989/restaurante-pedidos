@@ -61,6 +61,19 @@ describe("funil de vendas", () => {
     expect(container.textContent).toContain("Primeira mensagem enviada");
     expect(document.querySelector('[aria-label="Mensagem"]').value).toBe("");
   });
+  it("o nome do contato e o botão mudam o texto; o nome fica no cartão", async () => {
+    await montar();
+    await clicar(botao("Pizzaria Exemplo"));
+    await digitar("Nome do contato", "Ana");
+    const texto = () => document.querySelector('[aria-label="Primeira mensagem"]').value;
+    expect(texto()).toMatch(/^Oi, Ana, tudo bem/);
+    await act(async () => { document.querySelector('[aria-label="Nome do contato"]').dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+    expect(api.editar).toHaveBeenCalledWith(5, 1, { nome: "Ana" });
+    const antes = texto();
+    await clicar(botao("Gerar outro texto"));
+    expect(texto()).not.toBe(antes);
+    expect(api.iniciar).not.toHaveBeenCalled();
+  });
   it("sem WhatsApp conectado não envia; dá para mandar pelo celular e marcar", async () => {
     api.painel = vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [], whatsapp: { status: "desconectado" } }));
     await montar();

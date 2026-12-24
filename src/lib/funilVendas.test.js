@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLUNAS, colunaDoEstado, ehFixo, lerLista, limparTelefone, linkWhatsApp, primeiraMensagem } from "./funilVendas";
+import { COLUNAS, colunaDoEstado, ehFixo, lerLista, limparTelefone, linkWhatsApp, mensagemPronta, primeiraMensagem } from "./funilVendas";
 import { ESTADOS } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 describe("funil de vendas", () => {
@@ -10,14 +10,29 @@ describe("funil de vendas", () => {
     }
     expect(colunaDoEstado("contatado")).toBe("contatado");
   });
-  it("a 1ª mensagem usa o fato do negócio, a cidade certa e sempre dá saída", () => {
-    const m = primeiraMensagem({ estabelecimento: "Pizzaria Exemplo", cidade: "Guararapes", segmento: "Pizzaria", destaque: "Vi que vocês têm 45 sabores." });
-    expect(m).toContain("aqui de Guararapes. Vi que vocês têm 45 sabores. No Pedido Prime, um atendente com IA");
-    expect(m).toContain("não escrevo mais");
-    const fora = primeiraMensagem({ nome: "Ana", estabelecimento: "Bar X", cidade: "Araçatuba" });
-    expect(fora).toMatch(/^Olá, Ana! Sou o Marco Antônio, consultor de automação comercial de Guararapes\./);
-    expect(fora).not.toContain("Vi que");
-    expect(fora).toContain("QR Code");
+  it("a 1ª mensagem é própria de cada cliente, trata pelo nome, pergunta algo e sempre dá saída", () => {
+    const m = primeiraMensagem({ estabelecimento: "PIZZARIA EXEMPLO LTDA", segmento: "Pizzaria", telefone: "18999990001", destaque: "Vi que vocês têm 45 sabores." });
+    expect(m).toMatch(/^Oi, pessoal da Pizzaria Exemplo, tudo bem\?/);
+    expect(m).toContain("Vi que vocês têm 45 sabores. ");
+    expect(m).not.toContain("Guararapes");
+    const ana = primeiraMensagem({ nome: "Ana Paula", estabelecimento: "Bar X", telefone: "18999990002" });
+    expect(ana).toMatch(/^Oi, Ana, tudo bem\?/);
+    expect(ana).toContain("aí no Bar X");
+    const textos = new Set();
+    for (let i = 0; i < 40; i += 1) {
+      const t = primeiraMensagem({ estabelecimento: "Lanchonete Y", segmento: "lanchonete", telefone: `189999900${10 + i}` });
+      expect(t).toContain("Marco Antônio"); expect(t).toContain("não escrevo mais"); expect(t).not.toMatch(/undefined|\{/);
+      textos.add(t);
+    }
+    expect(textos.size).toBeGreaterThan(8);
+    const l = { estabelecimento: "Lanchonete Y", segmento: "lanchonete", telefone: "18999990010" };
+    expect(primeiraMensagem(l)).toBe(primeiraMensagem(l));
+    expect(primeiraMensagem(l, 1)).not.toBe(primeiraMensagem(l));
+  });
+  it("troca só o modelo automático antigo; texto escrito à mão fica", () => {
+    const l = { estabelecimento: "Bar X", telefone: "18999990002" };
+    expect(mensagemPronta({ ...l, mensagem_inicial: "Olá! Sou o Marco Antônio, consultor de automação comercial de Guararapes. Posso..." })).toBe(primeiraMensagem(l));
+    expect(mensagemPronta({ ...l, mensagem_inicial: "Meu texto" })).toBe("Meu texto");
   });
   it("lê lista com e sem cabeçalho, avisa erro e repetido", () => {
     const r = lerLista("Pizzaria A; (18) 99999-0001; Araçatuba; Pizzaria; fazem entrega\nBar B; +55 18 99999-0002\nSem telefone; 123\nOutra; 18999990001");

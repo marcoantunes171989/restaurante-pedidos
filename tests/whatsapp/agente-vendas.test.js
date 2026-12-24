@@ -261,3 +261,40 @@ describe("1º contato da captação (lista fria)", () => {
     }
   });
 });
+
+describe("conversa conduzida pela IA", async () => {
+  const { lerConversaIA, iaConduz, decidir: agir, promptConversa } = await import("../../supabase/functions/whatsapp-evolution/agenteVendas.js");
+  const lead = { estado: "apresentado", origem: "pesquisa", nome: "Ana", estabelecimento: "Bar X", ultima_resposta_em: "2026-12-14T10:00:00Z", perfil: { jid: "5@lid" } };
+  const agora = new Date("2026-12-14T11:00:00-03:00");
+  const ia = (o) => lerConversaIA(JSON.stringify({ resposta: "Entendi!", acao: "continuar", dados: {}, ...o }));
+  const falar = (texto, o, extra = {}) => agir({ lead: { ...lead, ...extra }, texto, config: {}, agora, ia: ia(o) });
+
+  it("anota o que o cliente contou sem perder o que já estava no cartão", () => {
+    const r = falar("sou a dona, temos 12 mesas", { resposta: "Doze mesas dá movimento! Como vocês anotam os pedidos?", dados: { cargo: "dona", mesas: 12, delivery: true, invento: "x" } });
+    expect(r.respostas).toEqual(["Doze mesas dá movimento! Como vocês anotam os pedidos?"]);
+    expect(r.campos).toMatchObject({ mesas: 12, perfil: { jid: "5@lid", cargo: "dona", delivery: true, trocas: 1 } });
+    expect(r.campos.perfil.invento).toBeUndefined();
+  });
+  it("quem oferece horário é o sistema; quem quer fechar ou pergunta preço vai para o Marco", () => {
+    const h = falar("quero ver", { resposta: "Boa! Vamos marcar.", acao: "horarios" });
+    expect(h.campos.estado).toBe("horario"); expect(h.respostas[0]).toContain("*1.*");
+    const f = falar("quero contratar", { acao: "fechar" });
+    expect(f).toMatchObject({ equipe: "Quer fechar negócio", campos: { estado: "humano", perfil: { quer_fechar: true } } });
+    expect(falar("quanto custa", { acao: "marco" }).campos.estado).toBe("humano");
+    expect(falar("ok", {}, { perfil: { trocas: 15 } }).campos.estado).toBe("horario");
+  });
+  it("descarta resposta com preço, que se passa pelo Marco ou fora do formato", () => {
+    for (const resposta of ["Custa R$ 199", "São 150 reais por mês", "Tem 20% de desconto", "Aqui é o Marco, tudo bem?", "Não sou robô, pode confiar"]) expect(ia({ resposta })).toBeNull();
+    for (const bruto of ["", "oi", "{quebrado", '{"resposta":"x","acao":"apagar"}']) expect(lerConversaIA(bruto)).toBeNull();
+  });
+  it("parar e recusa são do código; frase do dia a dia não é recusa", () => {
+    for (const t of ["parar", "não tenho interesse", "não me mande mais mensagem", "quero falar com um atendente"]) expect(iaConduz(lead, t)).toBe(false);
+    for (const t of ["não quero mais perder pedido", "sou atendente", "preciso parar de usar papel", "me tira uma dúvida", "não mandamos nota", "nosso horário de funcionamento é das 18 às 23"]) expect([t, iaConduz(lead, t)]).toEqual([t, true]);
+    expect(agir({ lead, texto: "não tenho interesse", config: {}, agora, ia: ia({}) }).campos.estado).toBe("encerrado");
+    expect(iaConduz({ ...lead, estado: "humano" }, "oi")).toBe(false);
+  });
+  it("na 1ª resposta o robô diz que é assistente", () => {
+    expect(falar("no caderno", {}, { estado: "contatado" }).respostas[0]).toContain("assistente virtual do Marco Antônio");
+    expect(promptConversa("PDV", lead)).toContain("Nunca diga que é o Marco");
+  });
+});

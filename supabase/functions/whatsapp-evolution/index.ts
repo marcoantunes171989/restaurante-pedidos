@@ -65,7 +65,7 @@ import { criarAgente } from "./agente.js";
 import { criarCampanhas } from "./campanha.js";
 import { criarSefazAvisos } from "./sefazAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
-import { promptDuvida, limparDuvida, variantesTelefone } from "./agenteVendas.js";
+import { promptDuvida, limparDuvida, promptConversa, lerConversaIA, variantesTelefone } from "./agenteVendas.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -414,7 +414,19 @@ async function responderDuvida(texto: string, sobreProduto: string) {
   if (r.stop_reason !== "end_turn") return null;
   return limparDuvida((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
-const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
+// Conversa do funil: a IA escreve e anota; as decisões que têm efeito ficam em agenteVendas.js.
+async function conversarVenda({ sobreProduto, lead, historico, texto }: { sobreProduto: string; lead: any; historico: string; texto: string }) {
+  if (!ANTHROPIC_API_KEY) return null;
+  const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages.create({
+    model: MODELO_IA, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low" }, system: promptConversa(sobreProduto, lead),
+    messages: [{ role: "user", content: `<conversa>\n${historico}\n</conversa>\n<mensagem_do_cliente>\n${String(texto).slice(0, 1500)}\n</mensagem_do_cliente>` }],
+  });
+  await registrarConsumo(admin, { servico: "ia_whatsapp", operacao: "agente_vendas", modelo: r.model || MODELO_IA, usage: r.usage });
+  if (r.stop_reason !== "end_turn") return null;
+  return lerConversaIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+}
+const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
 const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
 

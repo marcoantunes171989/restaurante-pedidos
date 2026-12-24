@@ -3,7 +3,7 @@ import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
-import { DESTINOS, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarTelefone, linkWhatsApp, primeiraMensagem } from "../../lib/funilVendas";
+import { DESTINOS, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarTelefone, linkWhatsApp, mensagemPronta, primeiraMensagem, dadosColhidos } from "../../lib/funilVendas";
 import { atendenteAssumiu } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -18,7 +18,10 @@ const comVoce = (l, c) => l.estado === "humano" || atendenteAssumiu(c);
 
 function Chat({ lead, conversa, lojaId, api, conectado, roboLigado, enviadasHoje, intervaloMs, onVoltar, onMudou }) {
   const primeira = ehPrimeira(lead);
-  const pronta = () => lead.mensagem_inicial || primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
+  const pronta = () => mensagemPronta(lead);
+  const [contato, setContato] = useState(lead.nome || "");
+  const versao = useRef(0);
+  const gerar = (nome) => setTexto(primeiraMensagem({ ...lead, nome, destaque: lead.perfil?.destaque }, versao.current));
   const [texto, setTexto] = useState(() => (primeira ? pronta() : ""));
   const [mensagens, setMensagens] = useState([]);
   const [ocupado, setOcupado] = useState(false);
@@ -75,7 +78,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, roboLigado, enviadasHoje
     if (estado === "para_contatar") setTexto(pronta()); else if (primeira) setTexto("");
   }, "Etapa alterada.");
   const coluna = colunaDoEstado(lead.estado);
-  const dados = [lead.nome, lead.mesas && `${lead.mesas} mesas`, lead.canais, lead.sistema_atual && `Usa hoje: ${lead.sistema_atual}`].filter(Boolean).join(" · ");
+  const dados = primeira ? [] : dadosColhidos(lead);
 
   return (
     <section aria-label={`Conversa com ${nomeDe(lead)}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -85,7 +88,6 @@ function Chat({ lead, conversa, lojaId, api, conectado, roboLigado, enviadasHoje
           <div className="min-w-0 flex-1">
             <h2 className="break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(lead)}</h2>
             <p className="text-xs text-[var(--pp-text-muted)]">{[lead.segmento, lead.cidade, formatarTelefone(lead.telefone)].filter(Boolean).join(" · ")}</p>
-            {dados && <p className="text-xs text-[var(--pp-text-muted)]">{dados}</p>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -102,6 +104,12 @@ function Chat({ lead, conversa, lojaId, api, conectado, roboLigado, enviadasHoje
           </select>
           {!primeira && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => executar(() => api.demonstracao(lojaId, lead.id, demo ? 0 : 60), demo ? "Demonstração encerrada." : "Demonstração liberada por 1 hora.")}>{demo ? "Encerrar demonstração" : "Liberar demonstração por 1 hora"}</PrimeButton>}
         </div>
+        {dados.length > 0 && (
+          <details className="text-xs text-[var(--pp-text-body)]">
+            <summary className="flex min-h-[32px] cursor-pointer items-center font-semibold text-[#012E46]">Informações colhidas ({dados.length})</summary>
+            <dl className="grid max-h-40 grid-cols-[auto_1fr] gap-x-3 gap-y-1 overflow-y-auto">{dados.flatMap(([k, v]) => [<dt key={k} className="text-[var(--pp-text-muted)]">{k}</dt>, <dd key={`${k}-v`} className="break-words">{v}</dd>])}</dl>
+          </details>
+        )}
         {demo && <p className="text-xs font-semibold text-[#3F6420]">Demonstração até {horaLocal(new Date(lead.perfil.demo_ate))}: quem responde é o robô de pedidos da loja.</p>}
         {lead.motivo_equipe && <p className="text-xs font-semibold text-[#8A4B12]">{lead.motivo_equipe}</p>}
       </header>
@@ -114,7 +122,15 @@ function Chat({ lead, conversa, lojaId, api, conectado, roboLigado, enviadasHoje
       <div className="flex flex-col gap-2 border-t border-[var(--pp-border)] p-3">
         <AvisoCrm aviso={aviso} />
         {primeira && ehFixo(lead.telefone) && <p className="text-xs font-semibold text-[#8A4B12]">Telefone fixo: pode não ter WhatsApp. Prefira ligar.</p>}
-        <textarea className={`${CRM_TEXTAREA} min-h-[44px] resize-none`} rows={primeira ? 6 : 2} maxLength={primeira ? 1500 : 4000} aria-label={primeira ? "Primeira mensagem" : "Mensagem"}
+        {primeira && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input className={`${campo} !w-52`} aria-label="Nome do contato" placeholder="Nome do contato, se souber" maxLength={60} value={contato}
+              onChange={(e) => { setContato(e.target.value); gerar(e.target.value); }}
+              onBlur={() => { if (contato.trim() !== (lead.nome || "")) api.editar(lojaId, lead.id, { nome: contato }).then(onMudou).catch(() => setAviso({ tipo: "erro", texto: "O nome não foi salvo no cartão." })); }} />
+            <PrimeButton variante="ghost" disabled={ocupado} onClick={() => { versao.current += 1; gerar(contato); }}>Gerar outro texto</PrimeButton>
+          </div>
+        )}
+        <textarea className={`${CRM_TEXTAREA} min-h-[44px] resize-none`} rows={primeira ? 9 : 2} maxLength={primeira ? 1500 : 4000} aria-label={primeira ? "Primeira mensagem" : "Mensagem"}
           placeholder="Escreva a resposta…" value={texto} onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (!primeira && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }} />
         <div className="flex flex-wrap items-center gap-2">

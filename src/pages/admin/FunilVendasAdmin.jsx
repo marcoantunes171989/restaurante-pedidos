@@ -67,7 +67,7 @@ function Botao({ titulo, ligado, dica, ocupado, onMudar }) {
 }
 
 function Captar({ ocupado, onAdicionar }) {
-  const vazio = { estabelecimento: "", telefone: "", cidade: "", segmento: "", destaque: "" };
+  const vazio = { estabelecimento: "", telefone: "", cidade: "", segmento: "", destaque: "", nome: "" };
   const [modo, setModo] = useState("um");
   const [f, setF] = useState(vazio);
   const [lista, setLista] = useState("");
@@ -93,14 +93,15 @@ function Captar({ ocupado, onAdicionar }) {
             <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Segmento</span>
               <select className={campo} aria-label="Segmento" value={f.segmento} onChange={muda("segmento")}><option value="">Escolha</option>{SEGMENTOS.map((s) => <option key={s}>{s}</option>)}</select></label>
           </div>
+          <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Nome do contato (opcional)</span><input className={campo} aria-label="Nome do contato" value={f.nome} onChange={muda("nome")} maxLength={60} /></label>
           <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Algo que você viu no negócio (opcional)</span><input className={campo} aria-label="Destaque" placeholder="Ex.: vocês têm mais de 45 sabores e fazem entrega" value={f.destaque} onChange={muda("destaque")} maxLength={200} /></label>
-          {pronto && <div><span className={CRM_ROTULO}>Mensagem que será preparada</span><p data-testid="previa-mensagem" className="mt-1 rounded-2xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{primeiraMensagem(f)}</p></div>}
+          {pronto && <div><span className={CRM_ROTULO}>Mensagem que será preparada</span><p data-testid="previa-mensagem" className="mt-1 rounded-2xl bg-[rgba(1,46,70,0.06)] whitespace-pre-line px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{primeiraMensagem(f)}</p></div>}
           <div className="flex justify-end"><PrimeButton type="submit" disabled={!pronto || ocupado}><Plus className="h-4 w-4" aria-hidden="true" />Colocar no funil</PrimeButton></div>
         </form>
       ) : (
         <section className={`${cartao} flex flex-col gap-3`} aria-label="Incluir lista">
-          <p className="text-[13px] text-[var(--pp-text-body)]">Uma linha por cliente, nesta ordem: <strong>estabelecimento; telefone; cidade; segmento; o que você viu</strong>. Os dois últimos são opcionais.</p>
-          <textarea className={CRM_TEXTAREA} rows={7} aria-label="Lista de clientes" placeholder="Pizzaria Exemplo; 18 99999-0000; Araçatuba; Pizzaria; vocês têm rodízio às quintas" value={lista} onChange={(e) => setLista(e.target.value)} />
+          <p className="text-[13px] text-[var(--pp-text-body)]">Uma linha por cliente, nesta ordem: <strong>estabelecimento; telefone; cidade; segmento; o que você viu; nome do contato</strong>. Os três últimos são opcionais.</p>
+          <textarea className={CRM_TEXTAREA} rows={7} aria-label="Lista de clientes" placeholder="Pizzaria Exemplo; 18 99999-0000; Araçatuba; Pizzaria; vocês têm rodízio às quintas; Ana" value={lista} onChange={(e) => setLista(e.target.value)} />
           <label className="text-[13px] font-semibold text-[var(--pp-text-body)]">Ou escolha um arquivo CSV <input type="file" accept=".csv,.txt" className="mt-1 block text-[13px] font-normal" onChange={lerArquivo} /></label>
           {erros.length > 0 && <ul role="alert" className="rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs text-[#8A4B12]">{erros.slice(0, 5).map((e) => <li key={e}>{e}</li>)}{erros.length > 5 && <li>e mais {erros.length - 5}</li>}</ul>}
           <div className="flex justify-end"><PrimeButton disabled={!itens.length || itens.length > 100 || ocupado} onClick={importar}>{itens.length > 100 ? "Máximo de 100 por vez" : `Colocar ${itens.length || ""} no funil`}</PrimeButton></div>

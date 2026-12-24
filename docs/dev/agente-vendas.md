@@ -121,3 +121,10 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - Depois da 1ª mensagem o robô continua. Qualquer outra resposta da pessoa pausa o robô só naquele cliente; "Robô" devolve.
 - Atendimento e contador do menu escondem, para o super admin, quem já foi iniciado no funil (`idsDoFunil`, mesma regra de `donoDaConversa`). Em demonstração, o cliente volta a aparecer no Atendimento.
 - Sem migration nova. Publicar o site e a Edge Function `whatsapp-evolution`.
+
+## Conversa conduzida pela IA (funil)
+
+- `promptConversa` + `lerConversaIA` (`agenteVendas.js`): a IA escreve a resposta, anota os dados (`perfil.cargo`, `dificuldade`, `pedidos_dia`...) e sugere uma ação. Só vale no funil (`numero_loja_id`) e com o texto do produto preenchido.
+- Ficam no código: PARAR, recusa, pedido por uma pessoa, resposta automática, escolha e oferta de horários, preço (vai para o Marco) e "quer fechar" (vai para o Marco com os dados). Depois de 16 trocas, oferece horários.
+- Resposta com preço, ou dizendo ser o Marco ou uma pessoa, é descartada. IA fora do ar: voltam as perguntas fixas.
+- 1ª mensagem: `primeiraMensagem` combina abertura, pergunta do segmento, apresentação e convite por cliente; "Gerar outro texto" troca a combinação.

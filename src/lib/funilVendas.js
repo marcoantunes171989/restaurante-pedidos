@@ -31,37 +31,68 @@ export const formatarTelefone = (tel) => {
   return t ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : String(tel || "");
 };
 
-const GANCHOS = [
-  [/pizz/, "No Pedido Prime, um atendente com IA tira dúvidas do cardápio e anota o pedido pelo WhatsApp da pizzaria."],
-  [/hamburg|burg|lanch|pastel/, "O Pedido Prime junta delivery, balcão, mesas e caixa em um só sistema, com atendente de IA no WhatsApp."],
-  [/marmit|restaurante|self/, "O Pedido Prime recebe os pedidos do WhatsApp e das mesas e manda tudo direto para a cozinha."],
-  [/\bbar\b|chope|espet/, "O Pedido Prime controla mesas e comandas, e o cliente pode pedir pelo QR Code sem chamar o garçom."],
-  [/caf|padar|sorvet|acai/, "O Pedido Prime organiza balcão, mesas e encomendas pelo WhatsApp em um só sistema."],
+// 1ª mensagem: cada cliente recebe uma combinação própria (abertura + pergunta do segmento + sistema + convite).
+// {aqui} vira "aí na Pizzaria X" quando a abertura usa o nome da pessoa.
+const PERGUNTAS_SEGMENTO = [
+  [/pizz/, ["Sexta e sábado à noite, como vocês dão conta de tanto pedido no WhatsApp {aqui}?", "Os pedidos de pizza {aqui} chegam mais pelo WhatsApp, pelo telefone ou no balcão?", "Quando a noite aperta {aqui}, quem fica respondendo o WhatsApp?"]],
+  [/hamburg|burg|lanch|pastel/, ["Na hora do movimento {aqui}, quem responde o WhatsApp enquanto a chapa está cheia?", "Hoje os pedidos do balcão, das mesas e do WhatsApp {aqui} caem no mesmo lugar ou cada um vai para um canto?", "Como vocês organizam os pedidos {aqui} quando a casa enche?"]],
+  [/marmit|restaurante|self/, ["Na hora do almoço {aqui}, como vocês dão conta das mesas e do WhatsApp ao mesmo tempo?", "Como o pedido da mesa chega na cozinha {aqui}: no papel, no grito ou por sistema?", "Como vocês fecham o caixa {aqui} no fim do dia: caderno, planilha ou sistema?"]],
+  [/\bbar\b|chope|espet|boteco/, ["Com a casa cheia {aqui}, como vocês controlam as mesas e as comandas?", "Na hora de fechar a conta {aqui}, dá para dividir rapidinho ou vira confusão?", "Hoje as comandas {aqui} são no papel ou já usam algum sistema?"]],
+  [/caf|padar|sorvet|acai|confeit/, ["Nos dias mais corridos {aqui}, como vocês organizam o balcão e as encomendas do WhatsApp?", "As encomendas {aqui} ficam anotadas no caderno, no WhatsApp ou em algum sistema?", "Como vocês controlam pedidos e estoque {aqui} hoje?"]],
 ];
-const GANCHO_GERAL = "O Pedido Prime junta pedidos do WhatsApp, mesas, cozinha, caixa e nota fiscal em um só sistema.";
+const PERGUNTAS_GERAIS = ["Hoje vocês controlam pedidos, mesas e caixa {aqui} em um sistema só ou cada coisa fica em um lugar?", "Quem responde o WhatsApp {aqui} quando o movimento aperta?", "O que mais dá trabalho no dia a dia {aqui}: os pedidos, o caixa ou o estoque?"];
+const SOBRE = [
+  "Sou o Marco Antônio, do Pedido Prime. É um sistema que junta WhatsApp com atendente de IA, delivery, balcão, mesas, cozinha, caixa e nota fiscal no mesmo lugar.",
+  "Aqui é o Marco Antônio, do Pedido Prime. Nosso sistema atende no WhatsApp com IA, anota o pedido, manda para a cozinha e já registra no caixa.",
+  "Meu nome é Marco Antônio e trabalho com o Pedido Prime, um sistema completo para quem vende comida: pedidos, mesas, cozinha, estoque, caixa e nota fiscal, com IA respondendo no WhatsApp.",
+];
+const CONVITES = ["Posso te mostrar funcionando, online e sem compromisso?", "Quer ver funcionando em uma apresentação online?", "Topa conhecer em uma apresentação online?"];
+const SAIDAS = ["Se não for o momento, é só me avisar que não escrevo mais.", "Se não tiver interesse, me avisa e não escrevo mais.", "Se não fizer sentido para vocês, é só me dizer que não escrevo mais."];
+const MASCULINO = /^(bar|restaurante|cafe|boteco|bistro|emporio|espetinho|espeto|acougue|quiosque|trailer|disk|rei|recanto|rancho|buteco|cantinho|ponto|mercado|self)\b/;
+const FEMININO = /^(pizzaria|lanchonete|hamburgueria|marmitaria|padaria|cafeteria|sorveteria|churrascaria|cantina|pastelaria|choperia|espetaria|casa|adega|doceria|confeitaria|esfiharia|esfiha|acaiteria|petiscaria|panificadora|rotisseria|temakeria|cozinha)\b/;
+const artigo = (nome) => (MASCULINO.test(sem(nome)) ? "o" : FEMININO.test(sem(nome)) ? "a" : "");
+const semente = (s) => [...String(s || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** 1ª mensagem, para a pessoa revisar e enviar. `destaque`: um fato do negócio ("vocês têm mais de 45 sabores"). */
-export function primeiraMensagem({ nome, estabelecimento, cidade, segmento, destaque }) {
-  const oi = nome ? `Olá, ${String(nome).trim()}!` : `Olá, pessoal da ${nomeAmigavel(estabelecimento)}!`;
-  const local = sem(cidade).trim() === "guararapes" ? "aqui de Guararapes" : "de Guararapes";
+/** 1ª mensagem, para a pessoa revisar e enviar. `destaque`: um fato do negócio. `versao`: pede outro texto para o mesmo cliente. */
+export function primeiraMensagem({ nome, estabelecimento, segmento, telefone, destaque }, versao = 0) {
+  const casa = nomeAmigavel(estabelecimento);
+  const pessoa = String(nome || "").trim().split(/\s+/)[0];
+  const n = semente(`${limparTelefone(telefone)}${casa}`);
+  const um = (lista, passo) => lista[(Math.floor(n / passo) + versao) % lista.length];
+  const art = artigo(casa);
+  const aqui = pessoa && casa ? (art ? `aí n${art} ${casa}` : "aí") : "aí";
+  const oi = pessoa ? `Oi, ${pessoa}, tudo bem?` : casa ? `Oi, ${art ? `pessoal d${art}` : "equipe"} ${casa}, tudo bem?` : "Oi, pessoal, tudo bem?";
   const fato = String(destaque || "").trim().replace(/[.!]+$/, "").replace(/^vi que\s+/i, "");
-  const gancho = GANCHOS.find(([re]) => re.test(sem(`${segmento || ""} ${estabelecimento || ""}`)))?.[1] || GANCHO_GERAL;
+  const perguntas = PERGUNTAS_SEGMENTO.find(([re]) => re.test(sem(`${segmento || ""} ${estabelecimento || ""}`)))?.[1] || PERGUNTAS_GERAIS;
   return [
-    `${oi} Sou o Marco Antônio, consultor de automação comercial ${local}.`,
-    fato ? `Vi que ${fato}.` : "",
-    gancho,
-    "Posso te mostrar em uma apresentação online? Se não tiver interesse, é só avisar que não escrevo mais.",
-  ].filter(Boolean).join(" ");
+    `${oi}${n % 2 ? " 😊" : ""}`,
+    `${fato ? `Vi que ${fato}. ` : ""}${um(perguntas, 1).replace("{aqui}", aqui)}`,
+    um(SOBRE, 3),
+    `${um(CONVITES, 9)} ${um(SAIDAS, 27)}`,
+  ].join("\n\n");
+}
+/** Texto guardado no cartão, a não ser que seja o modelo automático antigo. */
+export const mensagemPronta = (lead) => {
+  const guardada = lead.mensagem_inicial;
+  return guardada && !/consultor de automação comercial (aqui )?de Guararapes/.test(guardada) ? guardada : primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
+};
+const ROTULOS_DADOS = [["cargo", "Cargo"], ["decisor", "Quem decide"], ["pedidos_dia", "Pedidos por dia"], ["funcionarios", "Equipe"], ["dificuldade", "Dificuldade"], ["horario_funcionamento", "Funcionamento"], ["nota_fiscal", "Nota fiscal"], ["equipamentos", "Equipamentos"], ["prazo", "Quando quer resolver"], ["observacoes", "Observações"]];
+/** O que o robô já descobriu, para mostrar na conversa: [rótulo, valor]. */
+export function dadosColhidos(lead) {
+  const p = lead.perfil || {};
+  const simNao = (v) => (v === true ? "Sim" : v === false ? "Não" : null);
+  return [["Contato", lead.nome], ["Mesas", lead.mesas ?? p.mesas_texto], ["Pedidos por link", lead.canais], ["Delivery", simNao(p.delivery)], ["iFood", simNao(p.ifood)], ["Usa hoje", lead.sistema_atual],
+    ...ROTULOS_DADOS.map(([k, r]) => [r, p[k]])].filter(([, v]) => v != null && v !== "");
 }
 
 export const linkWhatsApp = (telefone, texto) => `https://wa.me/55${limparTelefone(telefone)}?text=${encodeURIComponent(texto || "")}`;
 
-const CABECALHO = { estabelecimento: /estabelec|empresa|^nome$|loja/, telefone: /telefone|whats|celular|fone/, cidade: /cidade|munic/, segmento: /segment|tipo/, destaque: /destaque|observ|fato/ };
-const ORDEM = ["estabelecimento", "telefone", "cidade", "segmento", "destaque"];
+const CABECALHO = { estabelecimento: /estabelec|empresa|^nome$|loja/, telefone: /telefone|whats|celular|fone/, cidade: /cidade|munic/, segmento: /segment|tipo/, destaque: /destaque|observ|fato/, nome: /contato|respons|dono/ };
+const ORDEM = ["estabelecimento", "telefone", "cidade", "segmento", "destaque", "nome"];
 
 /**
  * Lista colada ou CSV, uma linha por cliente, separada por ";" ou tabulação:
- * estabelecimento; telefone; cidade; segmento; destaque. A 1ª linha pode ser o cabeçalho.
+ * estabelecimento; telefone; cidade; segmento; destaque; nome do contato. A 1ª linha pode ser o cabeçalho.
  */
 export function lerLista(texto) {
   const linhas = String(texto || "").replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
