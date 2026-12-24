@@ -47,7 +47,7 @@ const PERGUNTAS_SEGMENTO = [
 const PERGUNTAS_GERAIS = ["Vocês controlam pedidos, mesas e caixa {aqui} em um sistema só?", "Quem responde o WhatsApp {aqui} quando o movimento aperta?", "O que mais dá trabalho no dia a dia {aqui}: os pedidos, o caixa ou o estoque?"];
 const SOBRE = [
   "Sou o Marco Antônio, do Pedido Prime: WhatsApp com IA, mesas e caixa em um só sistema. Quer ver funcionando?",
-  "Sou o Marco Antônio, do Pedido Prime: a IA atende no WhatsApp e o pedido vai direto para a cozinha. Posso te mostrar?",
+  "Sou o Marco Antônio, do Pedido Prime: a IA atende no WhatsApp e o pedido já vai para a cozinha. Quer ver?",
   "Aqui é o Marco Antônio, do Pedido Prime, sistema para WhatsApp, mesas e caixa. Topa conhecer?",
 ];
 // Avisar aqui quem responde deixa o robô seguir a conversa sem precisar se apresentar depois.
