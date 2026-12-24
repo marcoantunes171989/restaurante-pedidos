@@ -106,6 +106,7 @@ export async function vendasDaNota(supabase, documentoId) {
 const BLOQUEIOS = {
   venda_ja_estornada: () => "Esta venda já foi estornada.",
   pedido_nao_consta_como_pago: () => "Um pedido desta venda não consta mais como pago. Confira o pedido antes de estornar.",
+  convenio_titulo_ja_faturado: () => "Esta venda está em um lote de convênio já fechado ou pago. Cancele a NF-e do lote antes de estornar.",
   venda_com_nota_ativa: (detalhe) => `A venda tem nota fiscal ativa${detalhe ? `: ${detalhe}` : ""}. Cancele ou descarte a nota antes, no menu Fiscal.`,
   abra_o_caixa_para_estornar: () => "Há dinheiro a devolver: abra o caixa antes de estornar.",
   venda_nao_encontrada: () => "Venda não encontrada ou sem permissão para estornar.",

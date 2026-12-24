@@ -29,3 +29,21 @@ No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente
 ## Título de convênio no Financeiro (23/12)
 
 Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma em "Receitas manuais" (a venda já está em "Vendas (pedidos)") e fica só para consulta ("pelo Convênio"). Migration 369 recusa update/delete direto no banco. Em HML (68df706e, 369 aplicada), telas e trava testadas em 23/12 (alterar e excluir recusados; faturar e baixa passam); migrations 368 e 369 aplicadas em PROD em 23/12 (também 366 e 367; 364 e 365 são só HML), falta o código.
+
+## Revisão de 24/12/2026 (local; 370 ainda não aplicada em HML nem PROD)
+
+Corrigido:
+- Estorno de venda em convênio cancela o título; título em lote ou pago recusa o estorno (370).
+- Nota autorizada é ligada ao título por qualquer caminho de emissão; nota cancelada desliga; NF-e de lote sem pagamento e sem boleto cancela o lote e reabre as vendas (370).
+- Data do título no fuso de São Paulo (370).
+- Telas do Convênio leem todos os lançamentos em páginas e ignoram título cancelado.
+- "Fechar lote e emitir NF-e" só anuncia sucesso quando a nota sai.
+- Convênio de pessoa física envia o CPF na NF-e e no boleto.
+- Relatório não afirma mais um desconto que a venda não aplica.
+
+370 testada no HML em transação desfeita (6 cenários passaram).
+
+Pendente de decisão:
+- NF-e consolidada de venda com desconto, cupom ou pagamento dividido é recusada (definir com o contador).
+- Bloqueio por atraso só vale para lote com boleto emitido.
+- O desconto percentual do cadastro da empresa não é aplicado na venda.

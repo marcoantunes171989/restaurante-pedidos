@@ -4248,7 +4248,7 @@ export async function emitirBoletoFechamento(fechamento, empresa) {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({
       acao: 'boleto_convenio',
-      fechamentoId: fechamento.id, empresaDocumento: empresa.cnpj, empresaNome: empresa.razaoSocial,
+      fechamentoId: fechamento.id, empresaDocumento: empresa.documentoTipo === "cpf" ? empresa.cpf : empresa.cnpj, empresaNome: empresa.razaoSocial,
       empresaEndereco: empresa.endereco || null, valor: fechamento.valorTotal, vencimento: fechamento.vencimento,
     }),
   });

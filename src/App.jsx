@@ -85,7 +85,7 @@ import { // acesso a dados (Supabase)
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos,
   criarUsuarioNoBanco,
-  fetchLancamentos, inserirLancamento, atualizarLancamento, excluirLancamento,
+  fetchLancamentos, fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
@@ -2052,7 +2052,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
             ))}
           </div>
         )}
-        <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Lançamentos e contas a pagar/receber não fazem parte do módulo atual.</p>
+        <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Contas a pagar e a receber ficam nas telas próprias do Financeiro.</p>
       </div>
 
       {/* Programa de Pontos — espelha a regra atual da Fidelidade em tempo real */}
@@ -2623,7 +2623,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // Títulos/fechamentos de TODA a loja — a lista de empresas (consumo do ciclo) e o
   // Relatório agregam daqui; a empresa selecionada só filtra client-side (useMemo acima).
   const recarregarTitulosEFechamentos = useCallback(() => {
-    fetchLancamentos(lojaId).then(setTodosTitulos).catch(() => {});
+    fetchLancamentosCompletos(lojaId).then((l) => setTodosTitulos(l.filter((t) => t.status !== "cancelado"))).catch(() => setMsg({ tipo: "erro", texto: "Não foi possível carregar os títulos do convênio. Recarregue a página." }));
     fetchFechamentosConvenio(null).then((l) => setTodosFechamentos(l.filter((f) => empresas.some((e) => e.id === f.empresaConvenioId)))).catch(() => {});
   }, [lojaId, empresas]);
   useEffect(() => { if (empresas.length > 0) recarregarTitulosEFechamentos(); }, [empresas.length, lojaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2731,8 +2731,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     for (const g of grupos) {
       try {
         const fech = await gerarFechamentoConvenio(g.empresaId, g.titulos.map((t) => t.id));
-        await emitirNfeFechamento(fech, g.titulos);
-        sucesso++;
+        if (await emitirNfeFechamento(fech, g.titulos)) sucesso++;
+        else falhas.push(`${g.nome}: lote fechado, mas a NF-e não saiu`);
       } catch (e) { falhas.push(`${g.nome}: ${e?.message || "erro ao fechar/emitir"}`); }
     }
     setGruposSelecionados(new Set());
@@ -2776,8 +2776,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     const totalAFaturar = titulosDaEmpresa.reduce((s, t) => s + t.valor, 0);
     const totalVendas = titulosDaEmpresa.length;
-    const desconto = emp?.descontoPercentual || 0;
-    const valorDesconto = desconto > 0 ? (totalAFaturar / (1 - desconto / 100)) - totalAFaturar : 0;
 
     const nomeEstabelecimento = escHtml(emitenteFiscal?.nomeFantasia || emitenteFiscal?.razaoSocial || lojaInfo?.nome || "Estabelecimento");
     const cnpjEstabelecimento = escHtml(formatarDoc(lojaInfo?.documento || ""));
@@ -2837,7 +2835,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       <div class="resumo"><table>
         <tr><td>Clientes</td><td class="r">${gruposPorCliente.length}</td></tr>
         <tr><td>Vendas</td><td class="r">${totalVendas}</td></tr>
-        ${desconto > 0 ? `<tr><td>Desconto do convênio (${desconto}%) já aplicado</td><td class="r">${valorDesconto.toFixed(2).replace(".", ",")}</td></tr>` : ""}
         <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totalAFaturar)}</td></tr>
       </table></div>
       <p class="nota">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
@@ -2895,9 +2892,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
       const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
       const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
-      const desconto = emp?.descontoPercentual || 0;
       const totalBloco = bloco.titulos.reduce((s, t) => s + t.valor, 0);
-      const valorDesconto = desconto > 0 ? (totalBloco / (1 - desconto / 100)) - totalBloco : 0;
 
       const linhaVenda = (t) => {
         const itens = itensPorTitulo[t.id] || [];
@@ -2944,7 +2939,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         <div class="resumo"><table>
           <tr><td>Clientes</td><td class="r">${totalClientes}</td></tr>
           <tr><td>Vendas</td><td class="r">${bloco.titulos.length}</td></tr>
-          ${desconto > 0 ? `<tr><td>Desconto do convênio (${desconto}%) já aplicado</td><td class="r">${valorDesconto.toFixed(2).replace(".", ",")}</td></tr>` : ""}
           <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totalBloco)}</td></tr>
         </table></div>
         <p class="nota">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
@@ -3044,13 +3038,13 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       const refsComNota = comNotaIndividual.slice(0, 20).map((t) => `${t.descricao} em ${dataBr(t.data)} (já com nota fiscal individual)`);
       if (!semNotaIndividual.length) {
         setMsg({ tipo: "sucesso", texto: "Todas as vendas deste fechamento já têm nota fiscal individual — nada a consolidar. Pode dar baixa direto." });
-        return;
+        return true;
       }
       const pagamentoIds = semNotaIndividual.map((t) => t.pagamentoId).filter(Boolean);
       const pedidos = await fetchPedidosDePagamentos(pagamentoIds);
       if (!pedidos.length) {
         setMsg({ tipo: "erro", texto: "Não encontrei os pedidos originais desta venda para montar a nota. Emita manualmente pelo módulo Fiscal, usando o CNPJ e o valor deste fechamento." });
-        return;
+        return false;
       }
       // Dados adicionais (infCpl): referencia pedido/mesa + data de cada venda incluída, e
       // também as vendas que já têm nota individual (fora da consolidada, só pra rastreio).
@@ -3075,7 +3069,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         composicao: { subtotal: deCentavos(subtotalC), taxaServico },
         pagamento: { total: valorNota, troco: 0, detalhes: [{ forma: "Convênio", valor: valorNota }] },
         config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
-        destinatario: { documento: emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
+        destinatario: { documento: emp.documentoTipo === "cpf" ? emp.cpf : emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {
         await vincularDocumentoFiscalFechamento(fechamento.id, r.documentoId);
@@ -3088,13 +3082,16 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         } else {
           setMsg({ tipo: "sucesso", texto: "NF-e consolidada emitida." });
         }
+        return true;
       } else {
         setMsg({ tipo: "erro", texto: r?.detalhe || r?.titulo || "Não foi possível emitir a NF-e." });
       }
     } catch (e) {
       setMsg({ tipo: "erro", texto: e?.message || "Erro ao emitir a NF-e consolidada." });
+    } finally {
+      setEmitindoNfe(null);
     }
-    setEmitindoNfe(null);
+    return false;
   }
   // Boleto do fechamento (259) — NÃO dá baixa (decisão do usuário): só gera o boleto e
   // guarda o link/linha digitável. A baixa acontece quando o boleto é pago de verdade,
@@ -3242,7 +3239,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
                           </span>
                         </div>
-                        <p className="mt-2 text-[12px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} de {resumoCli.limite != null ? formatCurrency(resumoCli.limite) : "sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
+                        <p className="mt-2 text-[12px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
                         <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
                         <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="mt-2 text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
                       </button>
@@ -3267,7 +3264,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             </td>
                             <td className="px-3 py-2.5 text-[var(--pp-text)]">{c.matriculaConvenio || "—"}</td>
                             <td className="px-3 py-2.5">
-                              <p className="text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} de {resumoCli.limite != null ? formatCurrency(resumoCli.limite) : "sem limite"}</p>
+                              <p className="text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"}</p>
                               <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
                             </td>
                             <td className="px-3 py-2.5 text-[var(--pp-text)]">{resumoCli.compras}</td>

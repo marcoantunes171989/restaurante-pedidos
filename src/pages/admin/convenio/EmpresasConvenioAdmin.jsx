@@ -8,7 +8,7 @@ import { formatarDoc } from "../../../lib/formatarDoc.js";
 import { hojeISO } from "../../../lib/periodos.js";
 import {
   atualizarEmpresaConvenio, escutarEmpresasConvenio, fetchClientes, fetchEmpresasConvenio,
-  fetchFechamentosConvenio, fetchLancamentos, inserirEmpresaConvenio,
+  fetchFechamentosConvenio, fetchLancamentosCompletos, inserirEmpresaConvenio,
 } from "../../../lib/supabase";
 import { SITUACOES_EMPRESA, VAZIO_EMPRESA_CONVENIO, resumoDaEmpresa, situacaoDaEmpresa } from "../../../lib/convenioControle";
 import EmpresaConvenioForm from "./EmpresaConvenioForm";
@@ -36,7 +36,7 @@ export function BarraDeLimite({ resumo }) {
   return (
     <>
       <p className="text-[var(--pp-text)]">
-        {formatCurrency(resumo.usadoCiclo)} de {resumo.limite != null ? formatCurrency(resumo.limite) : "sem limite"}
+        {formatCurrency(resumo.usadoCiclo)} {resumo.limite != null ? `de ${formatCurrency(resumo.limite)}` : "usados · sem limite"}
       </p>
       {resumo.limite != null && (
         <div className="mt-1 h-1.5 w-full max-w-[9rem] overflow-hidden rounded-full bg-[var(--pp-bg)]">
@@ -63,7 +63,7 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
   const [msg, setMsg] = useState(null);
 
   const carregarValores = useCallback(() => {
-    fetchLancamentos(lojaId).then(setTitulos).catch(() => {});
+    fetchLancamentosCompletos(lojaId).then((l) => setTitulos(l.filter((t) => t.status !== "cancelado"))).catch(() => {});
     fetchFechamentosConvenio(null).then(setFechamentos).catch(() => {});
     fetchClientes().then(setClientes).catch(() => {});
   }, [lojaId]);
