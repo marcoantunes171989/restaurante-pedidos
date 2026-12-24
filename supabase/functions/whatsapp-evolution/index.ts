@@ -63,6 +63,7 @@ import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
+import { lerRetornoIA, promptRetorno } from "./retornoFunil.js";
 import { criarCampanhas } from "./campanha.js";
 import { criarSefazAvisos } from "./sefazAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
@@ -427,9 +428,21 @@ async function conversarVenda({ sobreProduto, lead, historico, texto }: { sobreP
   if (r.stop_reason !== "end_turn") return null;
   return lerConversaIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
+// Retorno a quem já conversou e parou de responder: a IA escreve a partir da conversa; se falhar, sai o texto fixo.
+async function escreverRetorno({ sobreProduto, lead, n, historico }: { sobreProduto: string; lead: any; n: number; historico: string }) {
+  if (!ANTHROPIC_API_KEY) return null;
+  const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages.create({
+    model: MODELO_IA, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low" }, system: promptRetorno(sobreProduto, lead, n),
+    messages: [{ role: "user", content: `<conversa>\n${historico}\n</conversa>` }],
+  });
+  await registrarConsumo(admin, { servico: "ia_whatsapp", operacao: "agente_vendas", modelo: r.model || MODELO_IA, usage: r.usage });
+  if (r.stop_reason !== "end_turn") return null;
+  return lerRetornoIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+}
 // Reunião no Google Meet pela agenda de quem apresenta. Sem os dois segredos, o funil funciona sem link automático.
 const reunioes = criarReunioes({ url: Deno.env.get("GOOGLE_REUNIAO_URL") || "", chave: Deno.env.get("GOOGLE_REUNIAO_CHAVE") || "" });
-const agente = criarAgente({ reunioes, db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, pausaAte, roboPausado });
+const agente = criarAgente({ reunioes, db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, escreverRetorno, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
 const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
 

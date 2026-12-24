@@ -1,14 +1,16 @@
 // Funil de vendas simplificado: colunas, 1ª mensagem e leitura da lista. Sem rede e sem banco.
 import { nomeAmigavel, variantesTelefone } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
+import { encerradoPorSilencio, situacaoRetorno, textoRetorno, RETORNO_MANUAL } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 export const COLUNAS = [
-  { id: "para_contatar", titulo: "Para contatar", dica: "Toque para enviar a mensagem", quem: "voce", estados: ["para_contatar", "a_contatar"] },
-  { id: "contatado", titulo: "Contato enviado", dica: "Aguardando resposta", quem: "voce", estados: ["contatado"] },
-  { id: "apresentado", titulo: "Cliente respondeu", dica: "Conversa iniciada", quem: "robo", estados: ["apresentado", "parado"] },
-  { id: "horario", titulo: "Interessado", dica: "Perguntas e horário", quem: "robo", estados: ["nome", "cidade", "segmento", "mesas", "canais", "sistema", "horario"] },
-  { id: "agendado", titulo: "Apresentação marcada", dica: "Com data e hora", quem: "robo", estados: ["agendado"] },
-  { id: "humano", titulo: "Precisa de você", dica: "O robô não responde", quem: "voce", estados: ["humano"] },
-  { id: "proposta", titulo: "Proposta", dica: "Depois da apresentação", quem: "voce", estados: ["realizado", "proposta"] },
+  { id: "para_contatar", titulo: "Novos contatos", dica: "Envie a primeira mensagem", quem: "voce", estados: ["para_contatar", "a_contatar"] },
+  { id: "contatado", titulo: "Aguardando resposta", dica: "Mensagem enviada", quem: "robo", estados: ["contatado"] },
+  { id: "apresentado", titulo: "Em conversa", dica: "O robô está conversando", quem: "robo", estados: ["apresentado", "parado"] },
+  { id: "horario", titulo: "Interessados", dica: "Perguntas e horário", quem: "robo", estados: ["nome", "cidade", "segmento", "mesas", "canais", "sistema", "horario"] },
+  { id: "agendado", titulo: "Apresentação marcada", dica: "O robô envia o lembrete", quem: "robo", estados: ["agendado"] },
+  { id: "humano", titulo: "Sua vez", dica: "Assuma a conversa", quem: "voce", estados: ["humano"] },
+  { id: "proposta", titulo: "Em negociação", dica: "Proposta e fechamento", quem: "voce", estados: ["realizado", "proposta"] },
+  { id: "encerrado", titulo: "Sem interesse", dica: "Recusou ou não respondeu", quem: "fim", estados: ["encerrado"] },
 ];
 /** Colunas para onde dá para mover à mão ("agendado" depende da agenda). */
 export const DESTINOS = COLUNAS.filter((c) => c.id !== "agendado");
@@ -86,6 +88,16 @@ const ROTULOS_DADOS = [["cargo", "Cargo"], ["decisor", "Quem decide"], ["pedidos
 export const FORMAS_DE_AUTORIZAR = ["Ligação", "Visita", "Indicação aceita pela pessoa", "A pessoa pediu contato"];
 /** Autorizou e está esperando o envio automático. */
 export const naFila = (lead) => Boolean(lead.estado === "para_contatar" && lead.consentimento_em && lead.proxima_acao_em);
+const diaMes = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+/** Linha do cartão sobre o retorno, ou "" (não está na sequência, ou o retorno está desligado). */
+export function rotuloRetorno(lead, ativo) {
+  const s = ativo && situacaoRetorno(lead);
+  if (!s) return "";
+  if (!s.automatico) return s.quando ? `Lembrar você em ${diaMes(s.quando)}` : `Encerra em ${diaMes(s.fim)}`;
+  return s.quando ? `Retorno ${s.feitos + 1} de ${s.total} em ${diaMes(s.quando)}` : `Encerra em ${diaMes(s.fim)}`;
+}
+/** Texto pronto para quem não autorizou: sai só no clique. "" se não for a hora. */
+export const retornoPronto = (lead) => (lead.estado === "contatado" && lead.motivo_equipe === RETORNO_MANUAL ? textoRetorno(lead, 0) : "");
 /** O que o robô já descobriu, para mostrar na conversa: [rótulo, valor]. */
 export function dadosColhidos(lead) {
   const p = lead.perfil || {};
@@ -132,7 +144,7 @@ const variantes = (tel) => { const t = limparTelefone(tel); return t ? variantes
 const ehDoLead = (lead, c) => Boolean((lead.perfil?.jid && c.jid === lead.perfil.jid)
   || variantes(lead.telefone).includes(limparTelefone(c.telefone)));
 export const emDemonstracao = (lead, agora = new Date()) => Boolean(lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora);
-export const foiIniciado = (lead) => !["para_contatar", "a_contatar", "encerrado"].includes(lead.estado);
+export const foiIniciado = (lead) => encerradoPorSilencio(lead) || !["para_contatar", "a_contatar", "encerrado"].includes(lead.estado);
 
 /** Conversa do cliente: primeiro pelo endereço guardado; sem ele, pelo telefone (a mais recente). */
 export function conversaDoCliente(lead, conversas) {

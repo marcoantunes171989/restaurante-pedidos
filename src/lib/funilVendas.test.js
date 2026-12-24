@@ -3,10 +3,10 @@ import { COLUNAS, colunaDoEstado, ehFixo, lerLista, limparTelefone, linkWhatsApp
 import { ESTADOS } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 describe("funil de vendas", () => {
-  it("toda situação do agente cai em uma coluna só (menos sem interesse)", () => {
+  it("toda situação do agente cai em uma coluna só (inclusive sem interesse)", () => {
     for (const { id } of ESTADOS) {
       const n = COLUNAS.filter((c) => c.estados.includes(id)).length;
-      expect([id, n]).toEqual([id, id === "encerrado" ? 0 : 1]);
+      expect([id, n]).toEqual([id, 1]);
     }
     expect(colunaDoEstado("contatado")).toBe("contatado");
   });

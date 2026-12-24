@@ -9,13 +9,15 @@ const l = (id, estado, estabelecimento, segmento, cidade, extra = {}) => ({ id, 
 const leads = [
   l(1, "para_contatar", "Pizzaria Exemplo", "Pizzaria", "Araçatuba", { perfil: { destaque: "vocês têm rodízio às quintas" } }),
   l(2, "para_contatar", "Lanches Modelo", "Lanchonete", "Guararapes"),
-  l(3, "contatado", "Café Amostra", "Cafeteria", "Birigui"),
+  l(3, "contatado", "Café Amostra", "Cafeteria", "Birigui", { contatado_em: new Date(Date.now() - 3 * 864e5).toISOString(), consentimento_em: "2026-12-01T12:00:00Z", followups: 1, perfil: { retorno_em: new Date(Date.now() - 864e5).toISOString() } }),
+  l(8, "contatado", "Pastelaria Ensaio", "Lanchonete", "Guararapes", { contatado_em: new Date(Date.now() - 3 * 864e5).toISOString(), motivo_equipe: "Hora do retorno: o texto está pronto", followups: 1, perfil: { retorno_em: new Date(Date.now() - 864e5).toISOString(), retorno_manual: true } }),
+  l(9, "encerrado", "Sorveteria Amostra", "Sorveteria ou açaí", "Birigui", { motivo_equipe: "Sem retorno em 3 meses" }),
   l(4, "apresentado", "Bar Fictício", "Bar", "Araçatuba"),
   l(5, "mesas", "Cantina Demo", "Restaurante", "Valparaíso", { nome: "Rita", mesas: 12, sistema_atual: "Caderno", perfil: { cargo: "Dona", dificuldade: "Pedido do WhatsApp se perde no almoço", delivery: true } }),
   l(6, "agendado", "Burger Teste", "Hamburgueria", "Guararapes"),
   l(7, "humano", "Espetaria Demo", "Bar", "Birigui", { motivo_equipe: "Perguntou o preço" }),
 ];
-let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 1, ativo: true };
+let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 1, ativo: true, retorno_ativo: true };
 let loja = false;
 const agora = Date.now();
 const c = (id, lead, previa, min, extra = {}) => ({ id, jid: `551899999000${lead}@s.whatsapp.net`, telefone: `551899999000${lead}`, ultima_previa: previa, ultima_msg_em: new Date(agora - min * 60000).toISOString(), nao_lidas: 0, ...extra });

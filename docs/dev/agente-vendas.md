@@ -144,3 +144,15 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - Cliente escolheu o horário: `reuniao.js` cria a reunião, o link vai na confirmação e nos lembretes e fica em `perfil.reuniao`. Cancelou ou remarcou pela conversa: o evento é apagado.
 - Sem segredos ou com o Google fora do ar, a apresentação fica marcada e aparece "Falta enviar o link da reunião"; o botão "Criar reunião e enviar o link" resolve.
 - Limite: mudar a etapa pela tela não apaga o evento do Google.
+
+## Retorno a quem parou de responder (24/12/2026) — migration 375
+
+- Regras puras em `retornoFunil.js` (a tela usa as mesmas); banco e envio em `agente.js` (`retornos`). Chave `retorno_ativo`, nasce desligada.
+- Sequência por dias de silêncio: 2, 5, 10, 20, 35, 50, 65 e 80. No dia 90, `encerrado` com o motivo "Sem retorno em 3 meses" (sem marcar `nao_contatar`). Se a pessoa escrever depois, a conversa do funil recomeça.
+- Envio automático só para quem autorizou (`consentimento_em`) ou já respondeu. Para os outros, um lembrete no cartão com o texto pronto, que sai só no clique. **Não abrir essa regra:** insistir com quem não autorizou é spam e põe o número em risco.
+- Dia útil, 9h às 17h, até 20 por dia, no intervalo do envio automático. Um envio por execução. Três falhas no dia pausam.
+- Segura o envio: conversa assumida, mensagem do cliente sem resposta, qualquer mensagem nos últimos 2 dias, demonstração liberada.
+- Substitui, no funil, as 2 retomadas automáticas antigas (24 h e 48 h): com a chave desligada, não sai retorno nenhum.
+- A IA escreve o retorno de quem já conversou; com preço, ou se passando por pessoa, vale o texto fixo.
+- Ordem: publicar a função, aplicar a 375, publicar o site, ligar a chave.
+- Colunas: Novos contatos, Aguardando resposta, Em conversa, Interessados, Apresentação marcada, Sua vez, Em negociação e Sem interesse. Celular: blocos para escolher a etapa; tablet 2 colunas, notebook 4, a partir de 1800 px 8.
