@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Filter, Plus } from "lucide-react";
+import { Archive, BellRing, CalendarCheck, Clock, Filter, Handshake, MessagesSquare, Plus, Star, UserPlus } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import ConversasFunil from "./ConversasFunil";
 import { funilVendasApi } from "../../lib/funilVendasApi";
 import {
-  COLUNAS, SEGMENTOS, colunaDoEstado, formatarTelefone, lerLista, naFila, limparTelefone, primeiraMensagem,
+  COLUNAS, SEGMENTOS, colunaDoEstado, formatarTelefone, lerLista, naFila, limparTelefone, primeiraMensagem, rotuloRetorno,
 } from "../../lib/funilVendas";
 import { horaLocal, nomeAmigavel, rotuloHorario, sanearConfig } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -19,37 +19,74 @@ const nomeDe = (l) => nomeAmigavel(l.estabelecimento) || l.nome || formatarTelef
 const demoAte = (l) => (l.perfil?.demo_ate && new Date(l.perfil.demo_ate) > new Date() ? horaLocal(new Date(l.perfil.demo_ate)) : null);
 const ATUALIZAR_MS = 20_000; // os cartões andam sozinhos quando o robô conversa
 
-function Quadro({ leads, agenda, onAbrir, onCaptar }) {
+const ICONES = { para_contatar: UserPlus, contatado: Clock, apresentado: MessagesSquare, horario: Star, agendado: CalendarCheck, humano: BellRing, proposta: Handshake, encerrado: Archive };
+// Laranja no topo: a etapa depende de você. Cinza: fim do funil.
+const TOPO = { voce: "bg-[#012E46] border-[#F38525]", robo: "bg-[#012E46] border-[#5B7F93]", fim: "bg-[#4A5560] border-[#8B959E]" };
+const LEGENDA = [["voce", "Depende de você"], ["robo", "O robô cuida"], ["fim", "Encerrados"]];
+
+function CartaoCliente({ l, agenda, retornoAtivo, onAbrir }) {
+  const reuniao = agenda.find((a) => a.lead_id === l.id && ["marcado", "confirmado"].includes(a.status));
+  const retorno = rotuloRetorno(l, retornoAtivo);
+  return (
+    <button type="button" onClick={() => onAbrir(l.id)} className="min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
+      <span className="block break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)}</span>
+      <span className="block text-xs text-[var(--pp-text-muted)]">{[l.segmento, l.cidade].filter(Boolean).join(" · ") || formatarTelefone(l.telefone)}</span>
+      {reuniao && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{rotuloHorario(reuniao.inicio)}</span>}
+      {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
+      {retorno && <span className="mt-1 block text-xs text-[var(--pp-text-body)]">{retorno}</span>}
+      {l.motivo_equipe && <span className={`mt-1 block text-xs font-semibold ${l.estado === "encerrado" ? "text-[var(--pp-text-muted)]" : "text-[#8A4B12]"}`}>{l.motivo_equipe}</span>}
+    </button>
+  );
+}
+
+// Celular: as etapas viram blocos com a contagem e a lista é da etapa escolhida. Tablet: 2 colunas; notebook: 4; tela larga: 8.
+function Quadro({ leads, agenda, retornoAtivo, onAbrir, onCaptar }) {
+  const por = Object.fromEntries(COLUNAS.map((c) => [c.id, leads.filter((l) => colunaDoEstado(l.estado) === c.id)]));
+  const [etapa, setEtapa] = useState(() => (por.humano.length ? "humano" : COLUNAS.find((c) => por[c.id].length)?.id || "para_contatar"));
   if (!leads.length) {
     return <EmptyState icone={<Filter />} titulo="Seu funil está vazio" dica="Comece incluindo os estabelecimentos que você quer visitar ou chamar."
       acao={<PrimeButton onClick={onCaptar}>Captar clientes</PrimeButton>} />;
   }
   return (
-    <div className="flex snap-x gap-3 overflow-x-auto pb-3" aria-label="Quadro do funil">
-      {COLUNAS.map((c) => {
-        const itens = leads.filter((l) => colunaDoEstado(l.estado) === c.id);
-        return (
-          <section key={c.id} aria-label={c.titulo} className="flex w-[15.5rem] shrink-0 snap-start flex-col gap-2 rounded-2xl bg-[rgba(1,46,70,0.04)] p-2.5">
-            <header className="px-1">
-              <h2 className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[var(--pp-text)]">{c.titulo}<span className="tabular-nums text-[var(--pp-text-muted)]">{itens.length}</span></h2>
-              <p className="text-xs text-[var(--pp-text-muted)]"><span className={`font-semibold ${c.quem === "voce" ? "text-[#8A4B12]" : "text-[#3F6420]"}`}>{c.quem === "voce" ? "Você" : "Robô"}</span> · {c.dica}</p>
-            </header>
-            {itens.map((l) => {
-              const reuniao = agenda.find((a) => a.lead_id === l.id && ["marcado", "confirmado"].includes(a.status));
-              return (
-                <button key={l.id} type="button" onClick={() => onAbrir(l.id)} className="min-h-[44px] rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46]">
-                  <span className="block text-[13px] font-semibold text-[var(--pp-text)]">{nomeDe(l)}</span>
-                  <span className="block text-xs text-[var(--pp-text-muted)]">{[l.segmento, l.cidade].filter(Boolean).join(" · ") || formatarTelefone(l.telefone)}</span>
-                  {reuniao && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{rotuloHorario(reuniao.inicio)}</span>}
-                  {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
-                  {l.motivo_equipe && <span className="mt-1 block text-xs font-semibold text-[#8A4B12]">{l.motivo_equipe}</span>}
-                </button>
-              );
-            })}
-            {!itens.length && <p className="rounded-xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum cliente</p>}
-          </section>
-        );
-      })}
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Escolher etapa" className="grid grid-cols-2 gap-2 sm:hidden">
+        {COLUNAS.map((c) => {
+          const Icone = ICONES[c.id];
+          const aberta = etapa === c.id;
+          return (
+            <button key={c.id} type="button" aria-pressed={aberta} aria-label={`${c.titulo}: ${por[c.id].length}`} onClick={() => setEtapa(c.id)}
+              className={`flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-[13px] font-semibold leading-tight transition ${aberta ? "border-[#012E46] bg-[#012E46] !text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
+              <Icone className={`h-4 w-4 shrink-0 ${aberta ? "text-white" : c.quem === "voce" ? "text-[#8A4B12]" : "text-[#012E46]"}`} aria-hidden="true" />
+              <span className="min-w-0 flex-1">{c.titulo}</span>
+              <span className="tabular-nums">{por[c.id].length}</span>
+            </button>
+          );
+        })}
+      </div>
+      <ul className="hidden flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--pp-text-muted)] sm:flex" aria-label="Legenda das cores">
+        {LEGENDA.map(([q, r]) => <li key={q} className="flex items-center gap-1.5"><span className={`h-1 w-5 rounded-full border-t-4 ${TOPO[q]}`} aria-hidden="true" />{r}</li>)}
+      </ul>
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4 min-[1800px]:grid-cols-8" aria-label="Quadro do funil">
+        {COLUNAS.map((c) => {
+          const Icone = ICONES[c.id];
+          const itens = por[c.id];
+          return (
+            <section key={c.id} aria-label={c.titulo} className={`min-w-0 flex-col overflow-hidden rounded-2xl bg-[rgba(1,46,70,0.05)] ${etapa === c.id ? "flex" : "hidden sm:flex"}`}>
+              <header className={`border-b-4 px-3 py-2.5 min-[1800px]:min-h-[5.5rem] ${TOPO[c.quem]}`}>
+                <h3 className="flex items-start gap-2 font-semibold leading-tight !text-white">
+                  <Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{c.titulo}</span>
+                  <span className="rounded-full bg-[rgba(255,255,255,0.2)] px-2 text-xs leading-5 tabular-nums">{itens.length}</span>
+                </h3>
+                <p className="mt-1 text-xs leading-snug !text-[#E3ECF1]">{c.dica}</p>
+              </header>
+              <div className="flex flex-col gap-2 p-2 sm:max-h-[26rem] sm:overflow-y-auto min-[1800px]:max-h-[calc(100dvh-14rem)]">
+                {itens.map((l) => <CartaoCliente key={l.id} l={l} agenda={agenda} retornoAtivo={retornoAtivo} onAbrir={onAbrir} />)}
+                {!itens.length && <p className="rounded-xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum cliente</p>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -134,7 +171,7 @@ function Ajustes({ inicial, ocupado, onSalvar }) {
       </div>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Link ou local da apresentação</span><input className={campo} value={c.local} onChange={(e) => setC((v) => ({ ...v, local: e.target.value }))} maxLength={300} /></label>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>O que o robô sabe do Pedido Prime</span><textarea className={CRM_TEXTAREA} rows={9} value={c.sobre_produto} onChange={(e) => setC((v) => ({ ...v, sobre_produto: e.target.value }))} maxLength={6000} /></label>
-      <p className="text-xs text-[var(--pp-text-muted)]">Pergunta que não estiver neste texto, como preço, vai para "Precisa de você".</p>
+      <p className="text-xs text-[var(--pp-text-muted)]">Pergunta que não estiver neste texto, como preço, vai para "Sua vez".</p>
       <div className="flex justify-end"><PrimeButton type="submit" disabled={ocupado}>Salvar configuração</PrimeButton></div>
     </form>
   );
@@ -148,6 +185,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
   const [ocupado, setOcupado] = useState(false);
   const [aberto, setAberto] = useState(null);
   const [versao, setVersao] = useState(0);
+  const [robosAbertos, setRobosAbertos] = useState(false);
   const recarregar = useCallback(() => setVersao((n) => n + 1), []);
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === "visible") recarregar(); }, ATUALIZAR_MS);
@@ -196,22 +234,34 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
   return (
     <main className="flex flex-col gap-3" data-testid="funil-vendas">
       <PageHeader icone={<Filter />} titulo="Funil de vendas" descricao="Capte os clientes, envie a primeira mensagem e acompanhe as conversas até a proposta." />
-      <section className={`${cartao} divide-y divide-[var(--pp-border)] !py-2`} aria-label="Robôs deste número">
-        {zap?.status !== "conectado" && <p role="status" className="py-2 text-xs font-semibold text-[#8A4B12]">O WhatsApp desta empresa não está conectado. Conecte em WhatsApp → Configurações.</p>}
+      {zap?.status !== "conectado" && <p role="status" className="px-1 text-xs font-semibold text-[#8A4B12]">O WhatsApp desta empresa não está conectado. Conecte em WhatsApp → Configurações.</p>}
+      {config.retorno_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A4B12]">Retorno automático pausado: {config.retorno_pausa_motivo}</p>}
+      {config.auto_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A4B12]">Envio automático pausado: {config.auto_pausa_motivo}</p>}
+      <details open={robosAbertos} onToggle={(e) => setRobosAbertos(e.currentTarget.open)} className={`${cartao} !py-1`} aria-label="Robôs deste número">
+        <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-[13px]">
+          <span className="font-semibold text-[var(--pp-text)]">Robôs e envios</span>
+          {[["Loja", zap?.robo_ativo === true], ["Funil", roboFunil], ["1ª mensagem", config.auto_ativo], ["Retorno", config.retorno_ativo]].map(([r, on]) => (
+            <span key={r} className="flex items-center gap-1.5 text-xs text-[var(--pp-text-body)]"><span className={`h-2 w-2 rounded-full ${on ? "bg-[#5E8C31]" : "bg-[#8B959E]"}`} aria-hidden="true" />{r}: {on ? "ligado" : "desligado"}</span>
+          ))}
+          <span className="ml-auto text-xs font-semibold text-[#012E46] underline">{robosAbertos ? "Recolher" : "Alterar"}</span>
+        </summary>
+        <div className="divide-y divide-[var(--pp-border)] border-t border-[var(--pp-border)]">
         <Botao titulo="Atendimento da loja" ligado={zap?.robo_ativo === true} ocupado={ocupado} dica="Responde pedidos de quem não está no funil. Ligue para demonstrar."
           onMudar={() => executar(() => api.atendimentoLoja(lojaId, !zap?.robo_ativo), zap?.robo_ativo ? "Atendimento da loja desligado." : "Atendimento da loja ligado.")} />
         <Botao titulo="Robô do funil" ligado={roboFunil} ocupado={ocupado} dica="Responde só a quem você já enviou a primeira mensagem."
           onMudar={() => salvarConfig({ ...config, ativo: !roboFunil }, roboFunil ? "Robô do funil desligado." : "Robô do funil ligado.")} />
         <Botao titulo="Envio automático" ligado={config.auto_ativo} ocupado={ocupado} dica={`Só para quem autorizou o contato. Dias úteis, das 9h às 17h, até ${config.auto_limite_dia} por dia. Na fila: ${leads.filter(naFila).length}.${roboFunil ? "" : " Precisa do robô do funil ligado."}`}
           onMudar={() => salvarConfig({ ...config, auto_ativo: !config.auto_ativo }, config.auto_ativo ? "Envio automático desligado." : "Envio automático ligado.")} />
-        {config.auto_pausa_motivo && <p role="alert" className="py-2 text-xs font-semibold text-[#8A4B12]">Envio automático pausado: {config.auto_pausa_motivo}</p>}
-      </section>
+        <Botao titulo="Retorno automático" ligado={config.retorno_ativo} ocupado={ocupado} dica={`Quem autorizou ou já respondeu e ficou em silêncio recebe até 8 mensagens em 3 meses, em dias úteis das 9h às 17h. Sem retorno, vai para Sem interesse. Quem não autorizou só aparece como lembrete para você.${roboFunil ? "" : " Precisa do robô do funil ligado."}`}
+          onMudar={() => salvarConfig({ ...config, retorno_ativo: !config.retorno_ativo }, config.retorno_ativo ? "Retorno automático desligado." : "Retorno automático ligado.")} />
+        </div>
+      </details>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções do funil">
         {[["funil", "Funil"], ["conversas", "Conversas"], ["captar", "Captar clientes"], ["config", "Configuração"]].map(([id, rotulo]) => <FilterChip key={id} role="tab" selected={aba === id} label={rotulo} onClick={() => { setAba(id); setAviso(null); }} />)}
       </div>
       <AvisoCrm aviso={aviso} />
-      {aba === "funil" && <Quadro leads={leads.filter((l) => l.estado !== "encerrado")} agenda={dados.agenda || []} onAbrir={(id) => { setAberto(id); setAba("conversas"); }} onCaptar={() => setAba("captar")} />}
-      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads.filter((l) => l.estado !== "encerrado")} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} autoLigado={config.auto_ativo && roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
+      {aba === "funil" && <Quadro leads={leads} agenda={dados.agenda || []} retornoAtivo={config.retorno_ativo && roboFunil} onAbrir={(id) => { setAberto(id); setAba("conversas"); }} onCaptar={() => setAba("captar")} />}
+      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} autoLigado={config.auto_ativo && roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
       {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
     </main>

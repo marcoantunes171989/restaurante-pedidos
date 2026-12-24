@@ -1,6 +1,7 @@
 // agente.js (banco + envio) com um banco em memória: conversa completa, retomada, lembrete e opt-out.
 import { describe, expect, it } from "vitest";
 import { criarAgente } from "../../supabase/functions/whatsapp-evolution/agente.js";
+import { lerRetornoIA } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 const data = (v) => (typeof v === "string" && /^\d{4}-/.test(v) ? new Date(v).getTime() : v);
 function bancoFalso(inicial = {}) {
@@ -352,6 +353,89 @@ describe("funil no mesmo número da loja modelo", () => {
       for (const n of [0, 1, 2, 3]) await m.agente.rotina(min(n));
       expect(m.enviados).toHaveLength(0);
       expect(m.db.tabelas.tab_agente_config[0].config).toMatchObject({ auto_ativo: false, auto_pausa_motivo: expect.stringContaining("3 envios") });
+    });
+  });
+
+  describe("retorno a quem parou de responder", () => {
+    const ini = "2026-12-14T10:00:00-03:00"; // segunda
+    const dia = (n, h = 10) => new Date(new Date(ini).getTime() + n * 86400_000 + (h - 10) * 3600_000 + 60_000);
+    const ON = { retorno_ativo: true };
+    const autorizado = (id, extra = {}) => cartao(id, "contatado", `1899999000${id}`, { contatado_em: ini, consentimento_em: ini, atualizado_em: ini, ...extra });
+    const correr = async (m, ate) => { const dias = []; for (let d = 0; d <= ate; d += 1) if ((await m.agente.rotina(dia(d))).enviados) dias.push(d); return dias; };
+
+    it("quem autorizou recebe no máximo 8 mensagens diferentes em 3 meses e vai para Sem interesse", async () => {
+      const m = montarFunil([autorizado(1)], ON);
+      const dias = await correr(m, 95);
+      expect(dias).toHaveLength(8);
+      expect(dias[0]).toBe(2);
+      expect(dias.at(-1)).toBeLessThan(90);
+      expect(new Set(m.enviados.map((e) => e.texto)).size).toBe(8);
+      expect(m.enviados.at(-1).texto).toContain("última mensagem");
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "encerrado", motivo_equipe: "Sem retorno em 3 meses" });
+      expect(m.db.tabelas.tab_whatsapp_crm_contato[0].nao_contatar).toBeUndefined();
+      // Escreveu depois de encerrado: volta para o funil, não para a loja.
+      expect(await chega(m, "sim, quero ver", { telefone: "18999990001" })).toBe("mesas");
+    });
+    it("quem não autorizou nem respondeu nunca recebe sozinho: um lembrete e, no fim, Sem interesse", async () => {
+      const m = montarFunil([autorizado(1, { consentimento_em: null })], ON);
+      expect(await correr(m, 10)).toEqual([]);
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "contatado", motivo_equipe: "Hora do retorno: o texto está pronto", followups: 1 });
+      expect(await correr(m, 95)).toEqual([]);
+      expect(m.enviados).toHaveLength(0);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("encerrado");
+    });
+    it("desligado, fora do horário, com o robô desligado ou com quem recusou, nada sai", async () => {
+      expect(await correr(montarFunil([autorizado(1)]), 20)).toEqual([]);
+      const m = montarFunil([autorizado(1)], ON);
+      expect(await m.agente.rotina(dia(2, 8))).toEqual({ enviados: 0 });
+      expect(await m.agente.rotina(dia(2, 18))).toEqual({ enviados: 0 });
+      expect(await m.agente.rotina(dia(5))).toEqual({ enviados: 0 }); // sábado
+      m.db.tabelas.tab_captacao_bloqueio = [{ telefone: "18999990001" }];
+      expect(await correr(m, 20)).toEqual([]);
+      expect(m.enviados).toHaveLength(0);
+    });
+    it("um por vez, com intervalo e até 20 por dia", async () => {
+      const m = montarFunil(Array.from({ length: 25 }, (_, i) => autorizado(i + 1, { telefone: `189999900${10 + i}`, contatado_em: "2026-12-14T08:00:00-03:00" })), ON);
+      const as = (min) => new Date(dia(2, 9).getTime() + min * 60_000);
+      await m.agente.rotina(as(0)); await m.agente.rotina(as(5));
+      expect(m.enviados).toHaveLength(1);
+      for (let t = 10; t < 470; t += 10) await m.agente.rotina(as(t));
+      expect(m.enviados).toHaveLength(20);
+      expect(new Set(m.enviados.map((e) => e.para)).size).toBe(20);
+    });
+    it("resposta recomeça a contagem; mensagem do cliente sem resposta ou conversa recente seguram o envio", async () => {
+      const m = montarFunil([autorizado(1, { estado: "mesas", consentimento_em: null, ultima_resposta_em: dia(7).toISOString(), followups: 2, perfil: { retorno_em: dia(6).toISOString() } })], ON);
+      expect(await m.agente.rotina(dia(8))).toEqual({ enviados: 0 });
+      m.db.tabelas.tab_whatsapp_mensagem = [{ conversa_id: 9, direcao: "saida", origem: "atendente", texto: "oi", criado_em: dia(8).toISOString() }];
+      expect(await m.agente.rotina(dia(9))).toEqual({ enviados: 0 }); // o Marco falou ontem
+      m.db.tabelas.tab_whatsapp_mensagem = [{ conversa_id: 9, direcao: "entrada", origem: "cliente", texto: "e o caixa, como fica?", criado_em: dia(7).toISOString() }];
+      expect(await m.agente.rotina(dia(10))).toEqual({ enviados: 0 });
+      expect(m.db.tabelas.tab_agente_lead[0].motivo_equipe).toContain("sem resposta");
+      m.db.tabelas.tab_whatsapp_mensagem = [{ conversa_id: 9, direcao: "saida", origem: "robo", texto: "São quantas mesas?", criado_em: dia(7).toISOString() }];
+      expect(await m.agente.rotina(dia(10))).toEqual({ enviados: 1 });
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ followups: 1, estado: "mesas", motivo_equipe: null });
+    });
+    it("não mexe com quem marcou, está com o Marco, em proposta ou desmarcou", async () => {
+      const m = montarFunil(["agendado", "humano", "proposta", "realizado", "encerrado", "parado", "para_contatar"].map((e, i) => autorizado(i + 1, { estado: e })), ON);
+      expect(await correr(m, 95)).toEqual([]);
+      expect(m.db.tabelas.tab_agente_lead.map((l) => l.estado)).toEqual(["agendado", "humano", "proposta", "realizado", "encerrado", "parado", "para_contatar"]);
+    });
+    it("robô parado por semanas não despeja as mensagens atrasadas", async () => {
+      const m = montarFunil([autorizado(1)], ON);
+      const dias = [];
+      for (let d = 60; d < 80; d += 1) if ((await m.agente.rotina(dia(d))).enviados) dias.push(d);
+      expect(dias.length).toBeLessThanOrEqual(4);
+      expect(dias.every((d, i) => !i || d - dias[i - 1] >= 3)).toBe(true);
+    });
+    it("três falhas no dia pausam; o texto da IA com preço é trocado pelo fixo", async () => {
+      const db = bancoFalso({ tab_agente_config: [{ loja_id: 9, ativo: true, config: { numero_loja_id: 9, ...ON } }], tab_whatsapp_config: [cfgLoja], tab_agente_lead: [1, 2, 3, 4].map((i) => autorizado(i)) });
+      const agente = criarAgente({ db, enviar: async () => { throw new Error("fora"); }, conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
+      for (const n of [0, 11, 22, 33]) await agente.rotina(new Date(dia(2).getTime() + n * 60_000));
+      expect(db.tabelas.tab_agente_config[0].config).toMatchObject({ retorno_ativo: false, retorno_pausa_motivo: expect.stringContaining("3 envios") });
+      expect(db.tabelas.tab_agente_lead.filter((l) => l.motivo_equipe)).toHaveLength(3);
+      expect(lerRetornoIA("Oi! Sai por R$ 99 por mês, quer?")).toBeNull();
+      expect(lerRetornoIA("Oi, aqui é o Marco, tudo bem?")).toBeNull();
+      expect(lerRetornoIA('"Oi, Ana! O caderno ainda dá trabalho no almoço?"')).toBe("Oi, Ana! O caderno ainda dá trabalho no almoço?");
     });
   });
 });

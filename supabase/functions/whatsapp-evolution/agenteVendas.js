@@ -20,8 +20,8 @@ const DESLOCAMENTO = "-03:00";
 
 
 export const ESTADOS = [
-  { id: "para_contatar", rotulo: "Para contatar" },
-  { id: "contatado", rotulo: "Contato enviado" },
+  { id: "para_contatar", rotulo: "Novo contato" },
+  { id: "contatado", rotulo: "Aguardando resposta" },
   { id: "a_contatar", rotulo: "Aguardando 1º contato" },
   { id: "apresentado", rotulo: "Apresentado" },
   { id: "nome", rotulo: "Perguntando o restaurante" },
@@ -65,6 +65,9 @@ export const CONFIG_PADRAO = {
   auto_limite_dia: 15,
   auto_intervalo_min: 10,
   auto_pausa_motivo: "",
+  // Retorno a quem parou de responder (retornoFunil.js, migration 375): nasce desligado.
+  retorno_ativo: false,
+  retorno_pausa_motivo: "",
   // Funil dividindo o número com o atendimento de pedidos: id da empresa dona do WhatsApp (pode ser a própria).
   numero_loja_id: null,
 };
@@ -101,6 +104,8 @@ export function sanearConfig(c = {}) {
     auto_limite_dia: inteiro(c.auto_limite_dia, 1, 15, P.auto_limite_dia),
     auto_intervalo_min: inteiro(c.auto_intervalo_min, 10, 120, P.auto_intervalo_min),
     auto_pausa_motivo: c.auto_ativo === true ? "" : String(c.auto_pausa_motivo ?? "").slice(0, 200),
+    retorno_ativo: c.retorno_ativo === true,
+    retorno_pausa_motivo: c.retorno_ativo === true ? "" : String(c.retorno_pausa_motivo ?? "").slice(0, 200),
     frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),
   };
 }
@@ -738,6 +743,7 @@ export function transcrever(mensagens) {
 
 const FALA_PRECO = /r\$|\b\d+([.,]\d+)? ?(reais|por mes|\/mes|%)|\b(desconto|gratis|gratuit[oa]|mensalidade de)\b/;
 const SE_PASSA_POR_GENTE = /\b(sou|aqui e|me chamo) (o |a )?(marco|(uma )?pessoa|humano)\b|\bnao sou (um )?(robo|assistente|bot)\b/;
+export const temPrecoOuSePassaPorGente = (texto) => { const s = sem(texto); return FALA_PRECO.test(s) || SE_PASSA_POR_GENTE.test(s); };
 /** Lê e confere o que a IA devolveu. null = não usar. */
 export function lerConversaIA(bruto) {
   const m = /\{[\s\S]*\}/.exec(String(bruto || ""));
@@ -746,8 +752,7 @@ export function lerConversaIA(bruto) {
   const acao = ACOES_IA.includes(j?.acao) ? j.acao : null;
   const resposta = typeof j?.resposta === "string" ? j.resposta.trim().slice(0, 700) : "";
   if (!acao || (acao === "continuar" && !resposta)) return null;
-  const s = sem(resposta);
-  if (FALA_PRECO.test(s) || SE_PASSA_POR_GENTE.test(s)) return null;
+  if (temPrecoOuSePassaPorGente(resposta)) return null;
   const d = j.dados && typeof j.dados === "object" && !Array.isArray(j.dados) ? j.dados : {};
   const texto = (v, max) => (["string", "number"].includes(typeof v) ? String(v).replace(/\s+/g, " ").trim().slice(0, max) : "");
   const campos = {}; const perfil = {};

@@ -44,9 +44,33 @@ const digitar = (rotulo, valor) => act(async () => {
 describe("funil de vendas", () => {
   it("mostra cada cliente na sua coluna", async () => {
     await montar();
-    expect(container.querySelector('[aria-label="Para contatar"]').textContent).toContain("Pizzaria Exemplo");
-    expect(container.querySelector('[aria-label="Precisa de você"]').textContent).toContain("Perguntou o preço");
-    expect(container.textContent).not.toContain("Não Aparece");
+    expect(container.querySelector('section[aria-label="Novos contatos"]').textContent).toContain("Pizzaria Exemplo");
+    expect(container.querySelector('section[aria-label="Sua vez"]').textContent).toContain("Perguntou o preço");
+    expect(container.querySelector('section[aria-label="Sem interesse"]').textContent).toContain("Não Aparece");
+  });
+  it("no celular a etapa escolhida é a que aparece", async () => {
+    await montar();
+    const etapa = (n) => container.querySelector(`section[aria-label="${n}"]`).className;
+    expect(etapa("Sua vez")).not.toContain("hidden sm:flex"); // começa no que depende de você
+    await clicar(container.querySelector('button[aria-label="Novos contatos: 1"]'));
+    expect(etapa("Sua vez")).toContain("hidden sm:flex");
+    expect(etapa("Novos contatos")).not.toContain("hidden sm:flex");
+  });
+  it("retorno de quem não autorizou: texto pronto, só sai no clique e o robô continua", async () => {
+    leads[1] = { ...leads[1], estado: "contatado", contatado_em: "2026-12-20T12:00:00Z", motivo_equipe: "Hora do retorno: o texto está pronto" };
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    expect(document.querySelector('[aria-label="Mensagem"]').value).toContain("assistente virtual do Marco Antônio");
+    expect(api.enviar).not.toHaveBeenCalled();
+    await clicar(botao("Enviar"));
+    expect(api.enviar).toHaveBeenCalledTimes(1);
+    expect(api.mover).toHaveBeenCalledWith(5, 2, "contatado");
+    expect(api.devolver).toHaveBeenCalledWith(5, 70);
+  });
+  it("liga o retorno automático, que nasce desligado", async () => {
+    await montar();
+    await clicar(document.querySelector('[aria-label="Ligar retorno automático"]'));
+    expect(api.configSalvar).toHaveBeenCalledWith(5, expect.objectContaining({ retorno_ativo: true }));
   });
   it("a primeira mensagem vem pronta, pode ser editada e só sai no clique, uma vez", async () => {
     await montar();
