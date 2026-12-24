@@ -182,6 +182,40 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return data?.[0] || conversaDe(lojaId, `55${lead.telefone}@s.whatsapp.net`, `55${lead.telefone}`, lead.nome || "");
   }
 
+  /**
+   * 1ª mensagem enviada pela tela do funil: só com o clique da pessoa, um cliente por vez.
+   * Devolve { conversa_id } ou { erro }. Depois dela o robô do funil continua, então a conversa não é pausada.
+   */
+  async function iniciar({ cfg, lojaId, leadId, texto, agora = new Date() }) {
+    const msg = String(texto || "").trim();
+    if (!msg) return { erro: "Escreva a mensagem." };
+    if (msg.length > 1500) return { erro: "A primeira mensagem pode ter até 1500 letras." };
+    const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", leadId).eq("loja_id", lojaId).maybeSingle();
+    if (!lead) return { erro: "Cliente não encontrado." };
+    if (!["para_contatar", "a_contatar"].includes(lead.estado)) return { erro: "Este cliente já recebeu a primeira mensagem." };
+    const { data: recusou } = await db.from("tab_captacao_bloqueio").select("telefone").in("telefone", variantesTelefone(lead.telefone)).limit(1);
+    if (recusou?.length || await bloqueado(lojaId, lead.telefone)) return { erro: "Este cliente pediu para não receber contato." };
+    // Trava atômica: dois cliques nunca mandam duas mensagens. O texto fica gravado antes do envio porque é por ele
+    // que o eco do WhatsApp reconhece o cliente quando o telefone vem escondido (aoIniciar).
+    const { data: travou } = await db.from("tab_agente_lead").update({
+      estado: "contatado", contatado_em: agora.toISOString(), mensagem_inicial: msg, proxima_acao_em: null, motivo_equipe: null, atualizado_em: agora.toISOString(),
+    }).eq("id", lead.id).eq("estado", lead.estado).select("id").maybeSingle();
+    if (!travou) return { erro: "Este cliente já recebeu a primeira mensagem." };
+    let conversa = null;
+    try {
+      conversa = await conversaDoLead(cfg.loja_id, lead);
+      // Sem reenvio automático: se falhar, quem decide tentar de novo é a pessoa.
+      await enviar(cfg, conversa, msg, "atendente", null, { semReenvio: true });
+    } catch (e) {
+      console.error("1ª mensagem do funil falhou:", lead.id, e?.message);
+      await gravarLead(lead.id, { estado: lead.estado, contatado_em: lead.contatado_em || null }, agora);
+      if (conversa) await registrarMensagem({ loja_id: cfg.loja_id, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "⚠ A mensagem acima não foi enviada" });
+      return { erro: "Não foi possível enviar. Confira no celular se a mensagem saiu antes de tentar de novo; o número pode não ter WhatsApp." };
+    }
+    await db.from("tab_whatsapp_conversa").update({ humano_ate: null, nao_lidas: 0, precisa_equipe: false }).eq("id", conversa.id);
+    return { conversa_id: conversa.id };
+  }
+
   async function lembretes(cfg, config, agora) {
     const { data } = await db.from("tab_agente_agendamento").select("*").eq("loja_id", config.loja_id).in("status", ABERTOS)
       .gt("inicio", agora.toISOString()).lte("inicio", new Date(agora.getTime() + 24 * 3600_000).toISOString());
@@ -317,5 +351,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar };
+  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar, iniciar };
 }

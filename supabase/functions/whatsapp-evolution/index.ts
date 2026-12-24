@@ -1610,6 +1610,15 @@ async function painel(req: Request, body: Record<string, any>) {
       if (conversa.status_atendimento === "aberta") await admin.from("tab_whatsapp_conversa").update({ status_atendimento: "em_atendimento" }).eq("id", conversa.id);
       return json({ ok: true, conversa_id: conversa.id });
     }
+    case "funil_iniciar": {
+      // Funil de vendas: 1ª mensagem pela tela, sempre por clique. Só o administrador geral usa o funil.
+      const { data: superAdmin } = await comoUsuario.rpc("app_is_super");
+      if (superAdmin !== true) return json({ error: "Só o administrador geral usa o funil de vendas." }, 403);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const r = await agente.iniciar({ cfg, lojaId, leadId: Number(body.lead_id), texto: body.texto });
+      return "erro" in r ? json({ error: r.erro }, 400) : json({ ok: true, conversa_id: r.conversa_id });
+    }
     case "assumir":
     case "devolver": {
       const conversa = await conversaDaLoja(body.conversa_id);

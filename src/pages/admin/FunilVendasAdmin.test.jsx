@@ -8,17 +8,24 @@ import FunilVendasAdmin from "./FunilVendasAdmin";
 import { montarMenuDoAdmin } from "../../app/menuDoAdmin.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-let root; let container; let api; let leads;
+let root; let container; let api; let leads; let conversas;
 beforeEach(() => {
+  conversas = [
+    { id: 70, jid: "5518999990002@s.whatsapp.net", telefone: "5518999990002", nao_lidas: 2, ultima_previa: "Quanto custa?", ultima_msg_em: "2026-12-24T12:00:00Z" },
+    { id: 71, jid: "5518988880000@s.whatsapp.net", telefone: "5518988880000", nao_lidas: 1, ultima_previa: "quero um lanche", ultima_msg_em: "2026-12-24T12:01:00Z" },
+  ];
   leads = [
     { id: 1, estado: "para_contatar", estabelecimento: "Pizzaria Exemplo", cidade: "Araçatuba", segmento: "Pizzaria", telefone: "18999990001", mensagem_inicial: "Texto pronto" },
     { id: 2, estado: "humano", estabelecimento: "Bar Modelo", telefone: "18999990002", motivo_equipe: "Perguntou o preço" },
     { id: 3, estado: "encerrado", estabelecimento: "Não Aparece", telefone: "18999990003" },
   ];
   api = {
-    painel: vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [] })),
+    painel: vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [], whatsapp: { status: "conectado" } })),
     adicionar: vi.fn(async (_l, i) => ({ incluidos: i.length, repetidos: 1, bloqueados: 0, invalidos: 0 })),
     editar: vi.fn(async () => null), mover: vi.fn(async () => null), configSalvar: vi.fn(async () => null),
+    conversas: vi.fn(async () => conversas), mensagens: vi.fn(async () => [{ id: 1, direcao: "entrada", origem: "cliente", texto: "Quanto custa?", criado_em: "2026-12-24T12:00:00Z" }]),
+    iniciar: vi.fn(async () => { leads[0] = { ...leads[0], estado: "contatado" }; }), enviar: vi.fn(async () => ({ conversa_id: 70 })),
+    assumir: vi.fn(async () => null), devolver: vi.fn(async () => null), devolverLead: vi.fn(async () => null), marcarLida: vi.fn(async () => null),
   };
 });
 afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
@@ -41,13 +48,42 @@ describe("funil de vendas", () => {
     expect(container.querySelector('[aria-label="Precisa de você"]').textContent).toContain("Perguntou o preço");
     expect(container.textContent).not.toContain("Não Aparece");
   });
-  it("abre o WhatsApp com a mensagem e só anda quando a pessoa diz que enviou", async () => {
+  it("a primeira mensagem vem pronta, pode ser editada e só sai no clique, uma vez", async () => {
     await montar();
     await clicar(botao("Pizzaria Exemplo"));
-    expect([...document.querySelectorAll("a")].find((a) => a.textContent.includes("Abrir no WhatsApp")).href).toBe("https://wa.me/5518999990001?text=Texto%20pronto");
-    expect(api.mover).not.toHaveBeenCalled();
+    expect(document.querySelector('[aria-label="Primeira mensagem"]').value).toBe("Texto pronto");
+    expect(api.iniciar).not.toHaveBeenCalled();
+    await digitar("Primeira mensagem", "Texto revisado");
+    const enviar = botao("Enviar primeira mensagem");
+    await act(async () => { enviar.click(); enviar.click(); });
+    expect(api.iniciar).toHaveBeenCalledTimes(1);
+    expect(api.iniciar).toHaveBeenCalledWith(5, 1, "Texto revisado");
+    expect(container.textContent).toContain("Primeira mensagem enviada");
+    expect(document.querySelector('[aria-label="Mensagem"]').value).toBe("");
+  });
+  it("sem WhatsApp conectado não envia; dá para mandar pelo celular e marcar", async () => {
+    api.painel = vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [], whatsapp: { status: "desconectado" } }));
+    await montar();
+    await clicar(botao("Pizzaria Exemplo"));
+    expect(botao("Enviar primeira mensagem").disabled).toBe(true);
+    expect([...document.querySelectorAll("a")].find((a) => a.textContent.includes("Enviar pelo celular")).href).toBe("https://wa.me/5518999990001?text=Texto%20pronto");
     await clicar(botao("Já enviei"));
     expect(api.mover).toHaveBeenCalledWith(5, 1, "contatado");
+  });
+  it("a aba Conversas mostra só o funil, responde e devolve ao robô", async () => {
+    await montar();
+    await clicar(botao("Conversas"));
+    await act(async () => { await new Promise((r) => { setTimeout(r, 10); }); });
+    expect(container.textContent).toContain("Quanto custa?");
+    expect(container.textContent).not.toContain("quero um lanche");
+    await clicar(botao("Bar Modelo"));
+    expect(api.marcarLida).toHaveBeenCalledWith(5, 70);
+    await digitar("Mensagem", "Te explico na apresentação");
+    await clicar(botao("Enviar"));
+    expect(api.enviar).toHaveBeenCalledWith(5, { conversaId: 70, texto: "Te explico na apresentação" });
+    await clicar([...document.querySelectorAll('[aria-label="Quem responde este cliente"] button')][0]);
+    expect(api.devolver).toHaveBeenCalledWith(5, 70);
+    expect(api.devolverLead).toHaveBeenCalledWith(5, 2);
   });
   it("inclui um cliente já com a mensagem pronta", async () => {
     await montar();
@@ -87,7 +123,7 @@ describe("funil de vendas", () => {
     await clicar(botao("Bar Modelo"));
     await clicar(botao("Liberar demonstração por 1 hora"));
     expect(api.demonstracao).toHaveBeenCalledWith(5, 2, 60);
-    expect(container.querySelector('[aria-label="Precisa de você"]').textContent).toContain("Demonstração até");
+    expect(container.textContent).toContain("Demonstração até");
     await clicar(botao("Encerrar demonstração"));
     expect(api.demonstracao).toHaveBeenLastCalledWith(5, 2, 0);
   });

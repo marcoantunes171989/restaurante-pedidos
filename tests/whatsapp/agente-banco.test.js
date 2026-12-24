@@ -280,4 +280,27 @@ describe("funil no mesmo número da loja modelo", () => {
     expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: "18999990001", jid: "a@s.whatsapp.net", texto: "Olá!", agora: AGORA })).toBe(true);
     expect(await chega(m, "sim", { telefone: "18999990001" })).toBe("mesas");
   });
+
+  it("1ª mensagem pela tela: envia uma vez, o robô continua e quem recusou não recebe", async () => {
+    const m = montarFunil([cartao(1, "para_contatar", "18999990001"), cartao(2, "para_contatar", "18999990002")], {});
+    const cfgLoja = { loja_id: LOJA, status: "conectado" };
+    const enviar = (leadId) => m.agente.iniciar({ cfg: cfgLoja, lojaId: LOJA, leadId, texto: ` ${MSG} `, agora: AGORA });
+    const [a, b] = await Promise.all([enviar(1), enviar(1)]);
+    expect([a, b].filter((r) => r.conversa_id)).toHaveLength(1);
+    expect(m.enviados).toEqual([expect.objectContaining({ texto: MSG })]);
+    expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "contatado", mensagem_inicial: MSG });
+    // O WhatsApp devolve o eco com o telefone escondido: continua sendo o mesmo cliente.
+    expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: null, jid: "555@lid", texto: MSG, agora: AGORA })).toBe(true);
+    expect(await chega(m, "sim", { jid: "555@lid" })).toBe("mesas");
+    m.db.tabelas.tab_captacao_bloqueio = [{ telefone: "18999990002" }];
+    expect((await enviar(2)).erro).toContain("não receber contato");
+    expect((await enviar(99)).erro).toContain("não encontrado");
+  });
+
+  it("1ª mensagem que falha volta o cartão para Para contatar", async () => {
+    const db = bancoFalso({ tab_agente_lead: [{ id: 1, loja_id: 1, telefone: "18999990001", estado: "para_contatar" }] });
+    const agente = criarAgente({ db, enviar: async () => { throw new Error("fora"); }, conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
+    expect((await agente.iniciar({ cfg, lojaId: 1, leadId: 1, texto: "Olá", agora: AGORA })).erro).toContain("Não foi possível enviar");
+    expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "para_contatar", contatado_em: null });
+  });
 });

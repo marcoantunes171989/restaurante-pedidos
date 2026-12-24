@@ -33,3 +33,17 @@ describe("funil de vendas", () => {
     expect(linkWhatsApp("18999990001", "Olá, tudo?")).toBe("https://wa.me/5518999990001?text=Ol%C3%A1%2C%20tudo%3F");
   });
 });
+
+describe("separação das conversas", () => {
+  it("tira do Atendimento só quem foi iniciado e não está em demonstração", async () => {
+    const { idsDoFunil, conversaDoCliente } = await import("./funilVendas");
+    const c = [{ id: 1, telefone: "551899990001", ultima_msg_em: "1" }, { id: 2, jid: "9@lid", telefone: null, ultima_msg_em: "2" }, { id: 3, telefone: "5518999990003" }, { id: 4, telefone: "5518999990004" }, { id: 5, telefone: null, jid: "x@lid" }];
+    const agora = new Date("2026-12-24T12:00:00Z");
+    const leads = [
+      { estado: "contatado", telefone: "18999990001", perfil: { jid: "9@lid" } }, { estado: "para_contatar", telefone: "18999990003" },
+      { estado: "horario", telefone: "18999990004", perfil: { demo_ate: "2026-12-24T12:30:00Z" } },
+    ];
+    expect([...idsDoFunil(leads, c, agora)]).toEqual([1, 2]);
+    expect(conversaDoCliente(leads[0], c).id).toBe(2);
+  });
+});

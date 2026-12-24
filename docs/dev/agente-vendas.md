@@ -113,3 +113,11 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - Função `email-lead` (Resend). Segredos: `RESEND_API_KEY` e `EMAIL_REMETENTE` (domínio verificado no Resend).
 - Publicar: rodar a 338, `supabase functions deploy email-lead --no-verify-jwt`, enviar o front.
 - Sem os segredos nada é enviado e o formulário continua igual.
+
+## Conversas do funil (aba "Conversas")
+
+- `ConversasFunil.jsx`: lista e chat só de quem está no funil. Atualiza a cada 5 s com a aba visível.
+- 1ª mensagem: vem pronta e sai por clique, um cliente por vez (ação `funil_iniciar`, só super admin → `agente.iniciar`). Trava atômica contra envio duplo, respeita quem recusou contato, sem reenvio automático. Falhou: o cartão volta para "Para contatar".
+- Depois da 1ª mensagem o robô continua. Qualquer outra resposta da pessoa pausa o robô só naquele cliente; "Robô" devolve.
+- Atendimento e contador do menu escondem, para o super admin, quem já foi iniciado no funil (`idsDoFunil`, mesma regra de `donoDaConversa`). Em demonstração, o cliente volta a aparecer no Atendimento.
+- Sem migration nova. Publicar o site e a Edge Function `whatsapp-evolution`.

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import {
-  whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
+  whatsappAutomaticoApi, formatarNumeroWhats, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
 import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
 import { esperaEmMinutos, foraDaMeta, textoEspera } from "../../lib/alertaEspera";
+import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
+import { idsDoFunil } from "../../lib/funilVendas";
 import NotasInternas from "../../components/admin/NotasInternas";
 import { AlertTriangle, ArrowLeft, Bot, Check, ClipboardList, Clock, Eye, Info, Link2, Map as Mapa, MapPin, Megaphone, MessageCircle, Plus, SatelliteDish, Search, Settings, Smartphone, Timer, User, Zap } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
@@ -79,26 +81,6 @@ const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATA
 
 function Avatar({ c, tamanho = "h-10 w-10 text-xs" }) {
   return <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-[#FFFFFF] ${tamanho}`} style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>;
-}
-
-function Bolha({ m }) {
-  const entrada = m.direcao === "entrada";
-  if (m.origem === "sistema") {
-    return <p className="mx-auto my-1 max-w-[90%] rounded-full bg-[rgba(1,46,70,0.06)] px-3 py-1 text-center text-[11px] text-[var(--pp-text-muted)]">{m.texto}</p>;
-  }
-  const atendente = !entrada && m.origem === "atendente";
-  const cor = entrada ? "bg-white border border-[var(--pp-border)] text-[var(--pp-text)] rounded-tl-sm"
-    : atendente ? "pp-fill-petroleo rounded-tr-sm"
-    : "bg-[#E3EEF3] text-[var(--pp-text)] rounded-tr-sm";
-  return (
-    <div className={`flex ${entrada ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-[0_1px_1px_rgba(1,46,70,0.05)] sm:max-w-[75%] ${cor}`}>
-        {!entrada && <p className={`mb-0.5 text-[11px] font-semibold ${atendente ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ROTULO_ORIGEM[m.origem] || m.origem}{m.pedido_id ? ` · pedido ${m.pedido_id}` : ""}</p>}
-        <p className="whitespace-pre-line break-words text-sm leading-[1.45]">{m.texto}</p>
-        <p className={`mt-0.5 text-right text-[11px] ${atendente ? "text-white/60" : "text-[var(--pp-text-muted)]"}`}>{hora(m.criado_em)}</p>
-      </div>
-    </div>
-  );
 }
 
 /** Estado vazio centralizado na coluna (conversa não aberta, lista sem itens...). */
@@ -279,7 +261,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
   );
 }
 
-export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "" }) {
+export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "", separarFunil = false }) {
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
@@ -303,15 +285,23 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const areaRef = useRef(null);
   const vivo = useRef(true);
 
+  const funilRef = useRef({ em: 0, leads: [] });
+
   const sel = conversas.find((c) => c.id === selId) || null;
 
   const recarregarConversas = useCallback(async () => {
+    // Quem está no funil de vendas é acompanhado lá (relido a cada 30 s; só o super admin tem funil).
+    if (separarFunil && Date.now() - funilRef.current.em > 30_000) {
+      const leads = await Promise.resolve(api.leadsDoFunil?.(lojaId)).catch(() => null);
+      funilRef.current = { em: Date.now(), leads: leads || funilRef.current.leads };
+    }
     const lista = await api.conversas(lojaId);
     if (!vivo.current) return;
     const proprio = String(cfg?.numero_conectado || "");
-    setConversas(lista.filter((c) => !proprio || c.telefone !== proprio));
+    const noFunil = idsDoFunil(funilRef.current.leads, lista);
+    setConversas(lista.filter((c) => !noFunil.has(c.id) && (!proprio || c.telefone !== proprio)));
     setListaCarregada(true);
-  }, [api, lojaId, cfg?.numero_conectado]);
+  }, [api, lojaId, cfg?.numero_conectado, separarFunil]);
 
   useEffect(() => {
     vivo.current = true;
@@ -608,7 +598,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                 {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
                 {mensagensComDia.map((m) => (m.separador
                   ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-semibold capitalize text-[var(--pp-text-muted)] shadow-sm">{m.rotulo}</p>
-                  : <Bolha key={m.id} m={m} />))}
+                  : <BolhaWhatsapp key={m.id} m={m} />))}
                 <div ref={fimRef} />
               </div>
 

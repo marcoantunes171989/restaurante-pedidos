@@ -82,8 +82,8 @@ function gruposDoSuperAdmin() {
 // Empresa usada só para vender o Pedido Prime (não é restaurante): menu só com o WhatsApp.
 export const PREFIXO_EMPRESA_DE_VENDAS = "PPV";
 
-// naoLidasWhatsapp / foraDaMetaWhatsapp: contadores nos itens do WhatsApp. prefixoLoja: empresa em foco.
-export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null, prefixoLoja = null }) {
+// naoLidasWhatsapp / naoLidasFunil / foraDaMetaWhatsapp: contadores nos itens do WhatsApp. prefixoLoja: empresa em foco.
+export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null, prefixoLoja = null }) {
   const semControleDeCaixa = caixaPolitica?.controla === false;
   // O funil de vendas só existe no banco de homologação (migrations 334/340/372).
   const soNaHomologacaoDoSuperAdmin = !ehDominioProducao() && isSuperAdmin;
@@ -92,7 +92,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSupe
     entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
     // Captação ativa e Agente de vendas deram lugar ao funil simplificado; o CRM segue para os restaurantes.
     ...(empresaDeVendas ? [] : [entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" })]),
-    ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas")] : []),
+    ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas", { badge: naoLidasFunil })] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),
   ];
   if (empresaDeVendas) return [grupo("WhatsApp", whatsapp)];

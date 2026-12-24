@@ -20,5 +20,15 @@ export const funilVendasApi = {
   demonstracao: (lojaId, leadId, minutos) => rpc("app_funil_demonstracao", { p_loja_id: lojaId, p_lead_id: leadId, p_minutos: minutos }),
   /** Liga ou desliga só o robô de pedidos da loja; as outras configurações do WhatsApp não mudam. */
   atendimentoLoja: (lojaId, ligado) => whatsappAutomaticoApi.salvar(lojaId, { robo_ativo: ligado }),
+  // ── Conversas do funil ──
+  /** Único envio de 1ª mensagem: por clique, um cliente por vez. */
+  iniciar: (lojaId, leadId, texto) => whatsappAutomaticoApi.funilIniciar(lojaId, leadId, texto),
+  devolverLead: (lojaId, leadId) => rpc("app_agente_lead_acao", { p_loja_id: lojaId, p_lead_id: leadId, p_acao: "devolver" }),
+  conversas: (lojaId) => whatsappAutomaticoApi.conversas(lojaId),
+  mensagens: (conversaId) => whatsappAutomaticoApi.mensagensDaConversa(conversaId),
+  enviar: (lojaId, dados) => whatsappAutomaticoApi.enviar(lojaId, dados),
+  assumir: (lojaId, conversaId) => whatsappAutomaticoApi.assumir(lojaId, conversaId),
+  devolver: (lojaId, conversaId) => whatsappAutomaticoApi.devolver(lojaId, conversaId),
+  marcarLida: (lojaId, conversaId) => whatsappAutomaticoApi.marcarLida(lojaId, conversaId),
   configSalvar: (lojaId, config) => rpc("app_agente_config_salvar", { p_loja_id: lojaId, p_config: config }),
 };

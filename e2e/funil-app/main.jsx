@@ -17,7 +17,19 @@ const leads = [
 ];
 let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 1, ativo: true };
 let loja = false;
+const agora = Date.now();
+const c = (id, lead, previa, min, extra = {}) => ({ id, jid: `551899999000${lead}@s.whatsapp.net`, telefone: `551899999000${lead}`, ultima_previa: previa, ultima_msg_em: new Date(agora - min * 60000).toISOString(), nao_lidas: 0, ...extra });
+const conversas = [c(105, 5, "São 12 mesas", 2, { nao_lidas: 1 }), c(107, 7, "Quanto custa por mês?", 14, { nao_lidas: 1 }), c(103, 3, "Olá, pessoal do Café Amostra!", 40), c(106, 6, "Combinado, terça às 10h", 90)];
+const mensagens = { 105: [["saida", "atendente", "Olá, pessoal da Cantina Demo! Sou o Marco Antônio. Posso te mostrar em uma apresentação online?"], ["entrada", "cliente", "Pode sim"], ["saida", "robo", "Que bom! Sou o assistente virtual do Marco Antônio. Quantas mesas vocês têm?"], ["entrada", "cliente", "São 12 mesas"]], 107: [["entrada", "cliente", "Quanto custa por mês?"], ["saida", "robo", "Já avisei o Marco Antônio, ele responde por aqui."]] };
 const api = {
+  conversas: async () => conversas.map((x) => ({ ...x })),
+  mensagens: async (id) => (mensagens[id] || []).map(([direcao, origem, texto], i) => ({ id: i, direcao, origem, texto, criado_em: new Date(agora).toISOString() })),
+  marcarLida: async (_l, id) => { conversas.find((x) => x.id === id).nao_lidas = 0; },
+  enviar: async (_l, d) => { (mensagens[d.conversaId] ||= []).push(["saida", "atendente", d.texto]); conversas.find((x) => x.id === d.conversaId).humano_ate = new Date(agora + 3.6e6).toISOString(); return { conversa_id: d.conversaId }; },
+  assumir: async (_l, id) => { conversas.find((x) => x.id === id).humano_ate = new Date(agora + 3.6e6).toISOString(); },
+  devolver: async (_l, id) => { conversas.find((x) => x.id === id).humano_ate = null; },
+  devolverLead: async (_l, id) => { leads.find((x) => x.id === id).estado = "horario"; },
+  iniciar: async (_l, id, t) => { leads.find((x) => x.id === id).estado = "contatado"; conversas.unshift(c(100 + id, id, t, 0)); mensagens[100 + id] = [["saida", "atendente", t]]; },
   atendimentoLoja: async (_l, v) => { loja = v; },
   demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },
   painel: async () => ({ whatsapp: { status: "conectado", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
