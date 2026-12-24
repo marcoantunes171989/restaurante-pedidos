@@ -1,0 +1,58 @@
+/* =====================================================================
+   CONTRASTE DO TEXTO (docs/dev/tipografia.md)
+   Laranja, verde e cinza da marca não alcançam 4,5:1 como TEXTO sobre fundo claro. Aqui só a
+   letra escurece: ícones, botões, fundos e bordas seguem na cor da marca. Sobre fundo escuro
+   nada muda. Para desfazer, retire o import em src/main.jsx.
+   ===================================================================== */
+:root {
+  --pp-laranja-texto: #A84A05; /* 5,8:1 no branco */
+  --pp-verde-texto: #1F7A3D;   /* 5,4:1 */
+  --pp-cinza-texto: #5B6577;   /* 5,9:1 */
+  --pp-dica-texto: #667085;    /* 5,0:1 */
+}
+
+@media screen {
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-\[var\(--pp-laranja\)\], .text-\[var\(--client-warning\)\], .text-\[var\(--client-primary-active\)\], .text-\[var\(--client-primary-hover\)\], [style^="color: rgb(243, 133, 37)"], [style*="; color: rgb(243, 133, 37)"]):not(svg, .pp-marca) {
+    color: var(--pp-laranja-texto) !important;
+  }
+
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-\[\#2F9E52\], .text-\[\#5E8C31\], .text-\[var\(--pp-success\)\], .text-\[var\(--client-success\)\], [style^="color: rgb(47, 158, 82)"], [style*="; color: rgb(47, 158, 82)"], [style^="color: rgb(94, 140, 49)"], [style*="; color: rgb(94, 140, 49)"]):not(svg) {
+    color: var(--pp-verde-texto) !important;
+  }
+
+  /* O ícone ao lado do texto continua na cor da marca. */
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-\[var\(--pp-laranja\)\], .text-\[var\(--client-warning\)\], .text-\[var\(--client-primary-active\)\], .text-\[var\(--client-primary-hover\)\], [style^="color: rgb(243, 133, 37)"], [style*="; color: rgb(243, 133, 37)"]) > svg {
+    color: var(--pp-laranja);
+  }
+
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-\[\#2F9E52\], .text-\[\#5E8C31\], .text-\[var\(--pp-success\)\], .text-\[var\(--client-success\)\], [style^="color: rgb(47, 158, 82)"], [style*="; color: rgb(47, 158, 82)"], [style^="color: rgb(94, 140, 49)"], [style*="; color: rgb(94, 140, 49)"]) > svg {
+    color: #2F9E52;
+  }
+
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-\[\#667085\], .text-\[\#7B8794\], .text-\[\#6B7A8B\], .text-\[\#98A2B3\], .text-\[\#94A3B8\], .text-slate-400, .text-gray-400, [style^="color: rgb(138, 125, 115)"], [style*="; color: rgb(138, 125, 115)"], [style^="color: rgb(100, 116, 139)"], [style*="; color: rgb(100, 116, 139)"]):not(svg) {
+    color: var(--pp-cinza-texto) !important;
+  }
+
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(input, textarea)::placeholder {
+    color: var(--pp-dica-texto) !important;
+    opacity: 1;
+  }
+
+  /* Fundo laranja leva letra azul-petróleo; fundo azul-petróleo leva letra branca. */
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) :is(.text-white, .dg-ponto):is([style*="background: rgb(243, 133, 37)"], [style*="background-color: rgb(243, 133, 37)"]) {
+    color: var(--pp-petroleo) !important;
+  }
+
+  [data-theme="light"] .tema-claro-area .text-white:is([style*="background: rgb(1, 46, 70)"], [style*="background-color: rgb(1, 46, 70)"], [style*="background: rgb(63, 100, 32)"]) {
+    color: #FFFFFF !important;
+  }
+
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) .pp-mesa-ocupada [class*="text-white/"] {
+    color: var(--pp-petroleo) !important;
+  }
+
+  /* Etiqueta verde com letra branca. */
+  :is(.tema-claro-area, .pdv-tema, .pp-modal-painel) [class~="bg-[#2F9E52]"][class~="text-white"] {
+    background-color: var(--pp-verde-texto);
+  }
+}

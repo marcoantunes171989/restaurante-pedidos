@@ -83,3 +83,19 @@ Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-displ
 de categoria 18 px no celular e 20 px a partir de 640 px; nome de produto e subseção 16 px;
 texto e botões 14 px; rótulos 13 px; apoio 12 px. A descrição do produto na lista mostra até
 3 linhas; o texto completo aparece ao abrir o produto.
+
+## Contraste (Etapa 6, 24/12/2026)
+
+Texto precisa de 4,5:1 com o fundo (3:1 a partir de 24 px). `src/styles/contraste.css` escurece
+só a letra; ícone, botão, fundo e borda seguem na cor da marca.
+
+| Texto sobre fundo claro | Cor |
+|---|---|
+| Laranja (aviso, destaque) | `#A84A05` (`--pp-laranja-texto`) |
+| Verde (situação) | `#1F7A3D` (`--pp-verde-texto`) |
+| Cinza de apoio | `#5B6577` (`--pp-text-muted`) |
+| Dica do campo | `#667085` (`--pp-dica-texto`) |
+| Marrom do tablet | `#71655E` (`--client-text-muted`) |
+
+Sobre fundo laranja a letra é azul-petróleo; sobre azul-petróleo, branca. A marca "PRIME" em
+laranja sobre fundo escuro leva a classe `pp-marca` e não muda.

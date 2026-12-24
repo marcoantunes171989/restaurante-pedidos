@@ -11,7 +11,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
           <LogoPP size={42} />
           <span style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-titulo)" }}>
             PEDIDO{" "}
-            <span style={{ color: "#F38525" }}>PRIME</span>
+            <span className="pp-marca" style={{ color: "#F38525" }}>PRIME</span>
           </span>
         </div>
         <nav className="dg-secoes" aria-label="Seções" style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>

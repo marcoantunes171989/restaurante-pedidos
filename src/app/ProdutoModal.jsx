@@ -335,7 +335,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   }
 
   const totalDoItem = (produto.price + totalAdicionais + totalOpcoes) * quantidade;
-  const corTextoTotal = statusEnvio === "erro" ? "text-white/80" : "text-white/90";
+  const corTextoTotal = statusEnvio === "erro" ? "text-white" : "text-[#012E46]";
   const aoFalhaDaImagem = () => {
     if (imagemSrc !== fallbackImage) {
       setImagemSrc(fallbackImage);

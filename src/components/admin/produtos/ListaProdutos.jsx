@@ -85,7 +85,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
       <div className={fileira} role="group" aria-label="Situação">
         {situacoes.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === situacao.id} className={chip(s.id === situacao.id)} onClick={() => mudar({ situacao: s.id })} data-testid={`situacao-${s.id}`}>
-            {s.rotulo} <span className="tabular-nums opacity-70">{s.total}</span>
+            {s.rotulo} <span className="tabular-nums">{s.total}</span>
           </button>
         ))}
       </div>

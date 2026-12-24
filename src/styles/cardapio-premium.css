@@ -714,7 +714,7 @@
 }
 .cx .cx-etapa-nome { font-size: 14px; font-weight: 600; color: var(--client-text-secondary); white-space: nowrap; }
 .cx .cx-etapa-linha { flex: 1; min-width: 8px; height: 1px; margin-left: 4px; background: var(--client-border-strong); }
-.cx .cx-etapas .cx-atual .cx-etapa-num { border: 2px solid var(--client-copper); color: var(--client-copper); font-weight: 600; }
+.cx .cx-etapas .cx-atual .cx-etapa-num { border: 2px solid var(--client-copper); color: var(--client-copper-text); font-weight: 600; }
 .cx .cx-etapas .cx-feita .cx-etapa-num { border-color: var(--client-navy); background: var(--client-navy); color: var(--client-on-navy); }
 .cx .cx-etapas .cx-atual .cx-etapa-nome, .cx .cx-etapas .cx-feita .cx-etapa-nome { color: var(--client-text-primary); }
 .cx .cx-corpo--ck { gap: 16px; }

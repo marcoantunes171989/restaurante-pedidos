@@ -91,7 +91,7 @@ function Cadastro({ lojaInfo, usuarios, produtos, formasPagamento, categoriasDb,
         {abas.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
             className={`min-h-10 rounded-lg px-3.5 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[#667085] hover:text-[#012E46]"}`}>
-            {a.rotulo} <span className="tabular-nums opacity-70">{a.itens.length}</span>
+            {a.rotulo} <span className="tabular-nums">{a.itens.length}</span>
           </button>
         ))}
       </div>
