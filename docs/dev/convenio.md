@@ -25,3 +25,7 @@ os limites não valem.
 ## Aviso de limite na escolha do Convênio (23/12)
 
 No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente ou empresa), aparece o disponível; lançar acima dele é recusado na tela. Em HML (2d865586), conferido na tela em 23/12; falta PROD. A Central do Caixa antiga não tem esse aviso (o banco continua recusando no fim).
+
+## Título de convênio no Financeiro (23/12)
+
+Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma em "Receitas manuais" (a venda já está em "Vendas (pedidos)") e fica só para consulta ("pelo Convênio"). Migration 369 recusa update/delete direto no banco. Local; falta HML e PROD.

@@ -262,7 +262,7 @@ import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
-import { FORMAS_COBRANCA_CONVENIO, situacaoDoCliente } from "./lib/convenioControle";
+import { FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente } from "./lib/convenioControle";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
@@ -2237,7 +2237,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const hoje = hojeLocal();
   // Lançamento de nota fiscal (documentoFiscalId) aparece na lista, mas não soma de novo: a mesma venda já entra em "Vendas (pedidos)".
   const ativos = lista.filter((l) => l.status !== "cancelado" && !l.documentoFiscalId);
-  const receitasPagas = ativos.filter((l) => l.tipo === "receita" && l.status === "pago").reduce((s, l) => s + l.valor, 0);
+  // Título de convênio pago também não soma: a venda dele já está em "Vendas (pedidos)".
+  const receitasPagas = ativos.filter((l) => l.tipo === "receita" && l.status === "pago" && !ehTituloDeConvenio(l)).reduce((s, l) => s + l.valor, 0);
   const despesasPagas = ativos.filter((l) => l.tipo === "despesa" && l.status === "pago").reduce((s, l) => s + l.valor, 0);
   const aReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
   const aPagar = ativos.filter((l) => l.tipo === "despesa" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
@@ -2255,7 +2256,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   // Receitas × Despesas por mês (últimos 6) — para o gráfico
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
-  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
+  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehTituloDeConvenio(l)).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
   pedidosPagos.forEach((o) => { const k = (o.createdAtISO || "").slice(0, 7); if (mesMap[k]) mesMap[k].rec += orderTotal(o); });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
@@ -2368,6 +2369,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
                         <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-[10px] font-semibold text-[#3F6420]">venda automática</span>
                       ) : l.documentoFiscalId ? (
                         <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">nota fiscal</span>
+                      ) : ehTituloDeConvenio(l) ? (
+                        <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">pelo Convênio</span>
                       ) : (<>
                         {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">Baixar</button>}
                         <button onClick={() => setModalAberto({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>

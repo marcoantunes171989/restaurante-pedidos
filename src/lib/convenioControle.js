@@ -161,6 +161,12 @@ export function limiteDoConvenio({ cliente, empresa, titulos, jaNaConta = 0 }) {
 /** O valor não cabe no que sobra do limite? Sem limite conhecido, cabe. */
 export const passaDoLimite = (limite, valor) => Boolean(limite) && centavos(valor) > centavos(limite.disponivel);
 
+/**
+ * Título de venda em convênio. A venda já conta em "Vendas (pedidos)", então não soma de
+ * novo no financeiro; e só muda pela tela Convênio (o banco também recusa, migration 369).
+ */
+export const ehTituloDeConvenio = (l) => Boolean(l?.empresaConvenioId || l?.fechamentoConvenioId);
+
 /** Erros do cadastro de empresa conveniada, por campo. Vazio = pode salvar. */
 export function errosDoCadastro(empresa, outras = []) {
   const erros = {};
