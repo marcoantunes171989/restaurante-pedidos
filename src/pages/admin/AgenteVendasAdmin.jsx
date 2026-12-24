@@ -377,7 +377,7 @@ export default function AgenteVendasAdmin({ lojaId, lojaNome = "", onConfigurarW
       )}
       {aba === "leads" && <Leads leads={leads} ocupado={ocupado} onAdicionar={(d) => executar(() => api.leadAdicionar(lojaId, d), "Adicionado. O agente fará o primeiro contato.")} onAcao={acaoLead} />}
       {aba === "testar" && <Simulador config={config} />}
-      {aba === "config" && <Configuracao key={versao} inicial={config} ocupado={ocupado} onSalvar={(c) => salvar(c, "Ajustes salvos.")} onSincronizar={() => setSincronizando(true)} />}
+      {aba === "config" && <Configuracao key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvar(c, "Ajustes salvos.")} onSincronizar={() => setSincronizando(true)} />}
       {sincronizando && <SincronizarCaptacao lojaId={lojaId} api={api} onFechar={() => setSincronizando(false)} onFeito={recarregar} />}
     </main>
   );

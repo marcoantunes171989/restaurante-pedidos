@@ -102,6 +102,18 @@ describe("tela do agente de vendas", () => {
     expect(api.configSalvar).toHaveBeenLastCalledWith(1, expect.objectContaining({ horarios: ["09:00", "10:00", "14:00"] }));
   });
 
+  it("depois de salvar, os ajustes continuam na tela", async () => {
+    const api = apiFalsa();
+    let salvo = {};
+    api.configSalvar = vi.fn(async (_l, c) => { salvo = c; });
+    api.painel = vi.fn(async () => ({ config: salvo, whatsapp: null, leads: [], agenda: [] }));
+    await montar(api);
+    await clicar(botao("Ajustes"));
+    await clicar(botao("09:00"));
+    await clicar(botao("Salvar ajustes"));
+    expect(botao("09:00").getAttribute("aria-pressed") ?? botao("09:00").getAttribute("aria-selected")).toBe("true");
+  });
+
   it("o simulador conduz a conversa sem gravar nada", async () => {
     const api = apiFalsa();
     await montar(api);
