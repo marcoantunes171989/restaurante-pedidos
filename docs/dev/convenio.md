@@ -24,4 +24,4 @@ os limites não valem.
 
 ## Aviso de limite na escolha do Convênio (23/12)
 
-No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente ou empresa), aparece o disponível; lançar acima dele é recusado na tela. Local, falta HML. A Central do Caixa antiga não tem esse aviso (o banco continua recusando no fim).
+No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente ou empresa), aparece o disponível; lançar acima dele é recusado na tela. Em HML (2d865586), conferido na tela em 23/12; falta PROD. A Central do Caixa antiga não tem esse aviso (o banco continua recusando no fim).
