@@ -76,12 +76,12 @@ function Quadro({ leads, agenda, retornoAtivo, onAbrir, onCaptar }) {
             <section key={c.id} aria-label={c.titulo} className={`min-w-0 flex-col overflow-hidden rounded-2xl bg-[rgba(1,46,70,0.05)] ${etapa === c.id ? "flex" : "hidden sm:flex"}`}>
               <header className={`border-b-4 px-3 py-2.5 min-[1800px]:min-h-[5.5rem] ${TOPO[c.quem]}`}>
                 <h4 className="flex items-start gap-2 font-semibold leading-tight !text-white">
-                  <Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{c.titulo}</span>
+                  <Icone className="mt-0.5 h-4 w-4 shrink-0 sm:hidden xl:block" aria-hidden="true" /><span className="min-w-0 flex-1">{c.titulo}</span>
                   <span className="rounded-full bg-[rgba(255,255,255,0.2)] px-2 text-xs leading-5 tabular-nums">{itens.length}</span>
                 </h4>
                 <p className="mt-1 text-xs leading-snug !text-[#E3ECF1]">{c.dica}</p>
               </header>
-              <div className="flex flex-col gap-2 p-2 sm:max-h-[26rem] sm:overflow-y-auto min-[1800px]:max-h-[calc(100dvh-14rem)]">
+              <div className="flex flex-col gap-2 p-2 [&>*]:shrink-0 sm:max-h-[26rem] sm:overflow-y-auto min-[1800px]:max-h-[calc(100dvh-14rem)]">
                 {itens.map((l) => <CartaoCliente key={l.id} l={l} agenda={agenda} retornoAtivo={retornoAtivo} onAbrir={onAbrir} />)}
                 {!itens.length && <p className="rounded-xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum cliente</p>}
               </div>
