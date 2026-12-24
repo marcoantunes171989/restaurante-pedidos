@@ -32,6 +32,8 @@ Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma e
 
 ## Revisão de 24/12/2026 (em PROD: 13f23bf6 + 370)
 
+As decisões abaixo (commit ffa2c667 + 371) estão em HML; falta PROD.
+
 Corrigido:
 - Estorno de venda em convênio cancela o título; título em lote ou pago recusa o estorno (370).
 - Nota autorizada é ligada ao título por qualquer caminho de emissão; nota cancelada desliga; NF-e de lote sem pagamento e sem boleto cancela o lote e reabre as vendas (370).
@@ -43,7 +45,7 @@ Corrigido:
 
 370 testada no HML em transação desfeita (6 cenários passaram).
 
-Decidido em 24/12 (local; 371 ainda não aplicada em HML nem PROD):
+Decidido em 24/12 (371 aplicada em HML; falta PROD):
 - Todo lote faturado e vencido bloqueia o convênio, com ou sem boleto (371).
 - O campo de desconto saiu do cadastro da empresa (a coluna continua no banco).
 - NF-e do lote leva desconto, cupom e taxas; venda paga em mais de uma forma e sem nota própria fica fora do lote, com aviso, até o contador definir.
