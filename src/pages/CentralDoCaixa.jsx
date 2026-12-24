@@ -547,6 +547,7 @@ export default function CentralDoCaixa({
 
       {contaCheckout && (
         <CashierCheckout
+          empresasConvenio={empresasConvenio}
           o={contaCheckout}
           totalCom={totalCom}
           taxaPercentual={taxaDe ? taxaDe(contaCheckout) : null}

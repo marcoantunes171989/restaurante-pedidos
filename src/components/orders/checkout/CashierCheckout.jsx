@@ -6,6 +6,8 @@ import { empresaConvenioBloqueada } from "../../../lib/supabase";
 import { usePagamentoConta } from "./usePagamentoConta";
 import { taxaEntregaDoPedido } from "../../../lib/parametrosCaixa";
 import { pontosPor, reaisDosPontos } from "../../../lib/fidelidade";
+import { motivoRecusaConvenio } from "../../../lib/convenioControle";
+import { hojeISO } from "../../../lib/periodos.js";
 import CheckoutTopBar from "./CheckoutTopBar";
 import CheckoutQuickLookup from "./CheckoutQuickLookup";
 import CheckoutItemsTable from "./CheckoutItemsTable";
@@ -29,7 +31,7 @@ export default function CashierCheckout({
   o, totalCom, opcoes = [], usuarioNome = "", nivelAcesso = "", lojaInfo,
   indicadores, haTxt = () => "", onFecharConta, fechando = false, onFechar, fidCaixa = null,
   taxaPercentual = null, // taxa de serviço da empresa para esta conta
-  clientes = [], formasConvenioNomes = null, // migration 258: exige cliente vinculado a convênio
+  clientes = [], empresasConvenio = [], formasConvenioNomes = null, // migration 258: exige cliente vinculado a convênio
   telasExternas = [], // mesma regra do PDV principal — telas fiscais externas, só administrador
 }) {
   const total = totalCom(o);
@@ -87,6 +89,8 @@ export default function CashierCheckout({
   const avisoConvenio = temParcelaConvenio
     ? (!clienteConta ? "Identifique o cliente desta conta para usar Convênio."
       : !clienteConta.empresaConvenioId ? "Este cliente não está vinculado a uma empresa conveniada."
+      : motivoRecusaConvenio({ cliente: clienteConta, empresa: empresasConvenio.find((e) => e.id === clienteConta.empresaConvenioId), hoje: hojeISO() })
+        ? motivoRecusaConvenio({ cliente: clienteConta, empresa: empresasConvenio.find((e) => e.id === clienteConta.empresaConvenioId), hoje: hojeISO() })
       : empresaBloqueada ? "Empresa com boleto vencido sem pagamento — convênio bloqueado até quitar."
       : "")
     : "";

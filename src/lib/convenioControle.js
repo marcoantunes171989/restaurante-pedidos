@@ -1,0 +1,143 @@
+// Regras de controle do Convênio: situação de cada empresa, valores do ciclo e
+// motivos que impedem uma venda. As mesmas recusas de venda existem no banco
+// (migration 368); aqui servem para avisar antes e para montar as telas.
+import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "./emitenteFiscalService";
+
+export const CONDICOES_VENCIMENTO_CONVENIO = [
+  { id: "dia_fixo", label: "Dia fixo do mês" },
+  { id: "prazo_dias", label: "Prazo em dias corridos (a partir da venda)" },
+];
+export const FORMAS_COBRANCA_CONVENIO = [
+  { id: "boleto", label: "Boleto" },
+  { id: "pix", label: "Pix" },
+  { id: "manual", label: "Manual (combinado fora do sistema)" },
+];
+export const IDENTIFICACAO_PDV_CONVENIO = [
+  { id: "telefone", label: "Telefone do cliente" },
+  { id: "cpf_pin", label: "CPF + PIN do cliente" },
+];
+export const VAZIO_EMPRESA_CONVENIO = {
+  razaoSocial: "",
+  nomeFantasia: "",
+  documentoTipo: "cnpj",
+  cnpj: "",
+  cpf: "",
+  ie: "",
+  contatoNome: "",
+  contatoTelefone: "",
+  condicaoVencimento: "dia_fixo", diaFechamento: 10, prazoDias: 30, limiteCredito: "", ativo: true,
+  endereco: null, // { CEP, xLgr, nro, xCpl, xBairro, xMun, UF, cMun, fone } — mesmo formato do destinatário da NF-e
+  emailNfe: "", naturezaCfopPadrao: "", limiteClientePadrao: "", formaCobranca: "boleto",
+  descontoPercentual: 0, bloquearAposDiasVencido: 0, identificacaoPdv: "telefone",
+  imprimirComprovante: true, enviarExtratoMensal: false, aceitarTaxaServico: false,
+};
+
+/** A partir desta fração do limite a empresa (ou o cliente) aparece como "perto do limite". */
+export const FRACAO_PERTO_DO_LIMITE = 0.9;
+
+const somar = (lista, campo) => lista.reduce((total, item) => total + (Number(item[campo]) || 0), 0);
+const doisDigitos = (n) => String(n).padStart(2, "0");
+const isoDe = (ano, mesBaseZero, dia) => {
+  const d = new Date(ano, mesBaseZero, dia);
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+};
+
+export function addDiasIso(iso, dias) {
+  const [ano, mes, dia] = String(iso).split("-").map(Number);
+  return isoDe(ano, mes - 1, dia + (Number(dias) || 0));
+}
+
+/** Título ainda não incluído em nenhum fechamento (é o que consome o limite). */
+export const tituloEmAberto = (t) => t.status === "pendente" && !t.fechamentoConvenioId;
+
+/** Último e próximo dia de fechamento de uma empresa com "dia fixo"; null nas demais. */
+export function datasDeFechamento(empresa, hoje) {
+  if (empresa.condicaoVencimento === "prazo_dias" || !empresa.diaFechamento) return null;
+  const [ano, mes, dia] = hoje.split("-").map(Number);
+  const jaPassou = dia > empresa.diaFechamento;
+  return {
+    ultimo: isoDe(ano, mes - (jaPassou ? 1 : 2), empresa.diaFechamento),
+    proximo: isoDe(ano, mes - (jaPassou ? 0 : 1), empresa.diaFechamento),
+  };
+}
+
+/** Valores de controle de uma empresa conveniada na data `hoje` (AAAA-MM-DD). */
+export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
+  const abertos = titulos.filter((t) => t.empresaConvenioId === empresa.id && tituloEmAberto(t));
+  const faturados = fechamentos.filter((f) => f.empresaConvenioId === empresa.id && f.status === "faturado");
+  const usadoCiclo = somar(abertos, "valor");
+  const limite = empresa.limiteCredito != null && empresa.limiteCredito !== "" ? Number(empresa.limiteCredito) : null;
+  const datas = datasDeFechamento(empresa, hoje);
+  // Vendas que já deveriam ter entrado num fechamento: ciclo encerrado ou prazo vencido.
+  const atrasados = abertos.filter((t) => (datas ? t.data <= datas.ultimo : Boolean(t.vencimento) && t.vencimento < hoje));
+  // Mesma conta de app_convenio_empresa_bloqueada (282).
+  const bloqueada = faturados.some((f) => ["emitido", "vencido"].includes(f.boletoStatus) && f.vencimento
+    && addDiasIso(f.vencimento, empresa.bloquearAposDiasVencido || 0) < hoje);
+  return {
+    usadoCiclo,
+    limite,
+    disponivel: limite != null ? Math.max(0, limite - usadoCiclo) : null,
+    percentualUsado: limite ? Math.round((usadoCiclo / limite) * 100) : null,
+    aReceber: somar(faturados, "valorTotal"),
+    vencido: somar(faturados.filter((f) => f.vencimento && f.vencimento < hoje), "valorTotal"),
+    aFaturarAtrasado: somar(atrasados, "valor"),
+    proximoFechamento: datas?.proximo ?? null,
+    bloqueada,
+  };
+}
+
+export const SITUACOES_EMPRESA = {
+  ativa: { rotulo: "Ativa", classe: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
+  perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]" },
+  sem_limite: { rotulo: "Limite esgotado", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
+  bloqueada: { rotulo: "Bloqueada · título vencido", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
+  inativa: { rotulo: "Inativa", classe: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
+};
+
+export function situacaoDaEmpresa(empresa, resumo) {
+  if (empresa.ativo === false) return "inativa";
+  if (resumo.bloqueada) return "bloqueada";
+  if (resumo.limite != null && resumo.usadoCiclo >= resumo.limite) return "sem_limite";
+  if (resumo.limite && resumo.usadoCiclo / resumo.limite >= FRACAO_PERTO_DO_LIMITE) return "perto_limite";
+  return "ativa";
+}
+
+/** Pendências que pedem uma ação do financeiro, da mais urgente para a menos. */
+export function pendenciasDaEmpresa(empresa, resumo) {
+  const situacao = situacaoDaEmpresa(empresa, resumo);
+  const lista = [];
+  if (resumo.vencido > 0) lista.push({ tipo: "vencido", valor: resumo.vencido });
+  if (resumo.aFaturarAtrasado > 0) lista.push({ tipo: "a_faturar", valor: resumo.aFaturarAtrasado });
+  if (situacao === "sem_limite" || situacao === "perto_limite") lista.push({ tipo: situacao, valor: resumo.usadoCiclo });
+  return lista;
+}
+
+/**
+ * Por que este cliente não pode comprar no convênio agora (além de não ter vínculo).
+ * Devolve a mensagem para o operador, ou null se nada impede.
+ */
+export function motivoRecusaConvenio({ cliente, empresa, hoje }) {
+  if (!cliente?.empresaConvenioId) return null;
+  if (empresa && empresa.ativo === false) return "Convênio desta empresa está inativo.";
+  if (cliente.bloqueadoConvenio) {
+    return `Cliente bloqueado no convênio${cliente.motivoBloqueioConvenio ? ` (${cliente.motivoBloqueioConvenio})` : ""}.`;
+  }
+  if (cliente.validadeVinculoConvenio && cliente.validadeVinculoConvenio < hoje) return "Vínculo deste cliente com o convênio está vencido.";
+  return null;
+}
+
+/** Erros do cadastro de empresa conveniada, por campo. Vazio = pode salvar. */
+export function errosDoCadastro(empresa, outras = []) {
+  const erros = {};
+  const pessoaFisica = empresa.documentoTipo === "cpf";
+  const campo = pessoaFisica ? "cpf" : "cnpj";
+  const documento = normalizarDocumentoFiscal(empresa[campo]);
+  if (!String(empresa.razaoSocial || "").trim()) erros.razaoSocial = pessoaFisica ? "Informe o nome." : "Informe a razão social.";
+  if (documento.length !== (pessoaFisica ? 11 : 14) || !validarDocumentoFiscal(documento).valido) {
+    erros[campo] = pessoaFisica ? "CPF inválido." : "CNPJ inválido.";
+  } else {
+    const repetida = outras.find((o) => o.id !== empresa.id && normalizarDocumentoFiscal(o.documentoTipo === "cpf" ? o.cpf : o.cnpj) === documento);
+    if (repetida) erros[campo] = `Já cadastrado em "${repetida.razaoSocial}".`;
+  }
+  return erros;
+}

@@ -208,6 +208,7 @@ import {
 import {
   alterarDaConta,
   avisoDoConvenio,
+  recusaDoConvenio,
   daConta,
   dadosDoAutorizador,
   dinheiroAposSangria,
@@ -222,6 +223,7 @@ import {
   numerosDeMesasOcupadas,
   pontosAGanhar,
 } from "./pdvPainelCaixa";
+import { hojeISO } from "../../lib/periodos.js";
 import {
   comprovanteDaVenda,
   contextoDoCupom,
@@ -695,7 +697,8 @@ function CashierPdv({
   const avisoConvenioPdv = avisoDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes });
   // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
   // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
-  const mensagemClientePdv = mensagemClienteDoCaixa({ avisoConvenio: avisoConvenioPdv, avisoCliente, conta: contaAtual, clienteIdentificado });
+  const recusaConvenioPdv = recusaDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO() });
+  const mensagemClientePdv = mensagemClienteDoCaixa({ recusaConvenio: recusaConvenioPdv, avisoConvenio: avisoConvenioPdv, avisoCliente, conta: contaAtual, clienteIdentificado });
 
   // Pagamento dividido: cada OK vira uma parcela e o painel cobra só o restante.
   // Os parciais gravados no banco (migration 324) valem em qualquer aparelho e somam com as
@@ -2136,7 +2139,7 @@ function CashierPdv({
               emiteNota={emiteNotaTela}
               dividirDesabilitado={!contaAtual || restanteDaConta <= 0.001}
               cpfNota={dadosDaNota.documento || ""}
-              confirmarDesabilitado={!contaAtual || valorACobrar <= 0 || restanteDaConta <= 0.001 || !!avisoConvenioPdv}
+              confirmarDesabilitado={!contaAtual || valorACobrar <= 0 || restanteDaConta <= 0.001 || !!avisoConvenioPdv || !!recusaConvenioPdv}
               cliente={contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null}
               caixaNumero={numeroCaixaTela}
               bufferEntrada={valorDigitado}

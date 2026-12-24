@@ -2,6 +2,7 @@
 // indicadores do painel e pequenos ajudantes de estado por conta.
 
 // Bibliotecas, hooks e componentes compartilhados
+import { motivoRecusaConvenio } from "../../lib/convenioControle";
 import {
   reaisDosPontos,
   pontosDaVenda,
@@ -83,8 +84,17 @@ export function avisoDoConvenio({ forma, telefone, clientes }) {
   return cliente?.empresaConvenioId ? null : "Este cliente não está vinculado a uma empresa conveniada.";
 }
 
+/** Cliente vinculado que não pode comprar no convênio (bloqueado, vínculo vencido, empresa inativa). */
+export function recusaDoConvenio({ forma, telefone, clientes, empresas = [], hoje }) {
+  if (forma?.tipo !== "convenio" || !telefone) return null;
+  const cliente = clientes.find((c) => soDigitos(c.telefone) === telefone);
+  const empresa = empresas.find((e) => e.id === cliente?.empresaConvenioId);
+  return motivoRecusaConvenio({ cliente, empresa, hoje });
+}
+
 /** Mensagem sob o campo de cliente no pagamento (convênio > aviso da tela > cliente não identificado). */
-export function mensagemClienteDoCaixa({ avisoConvenio, avisoCliente, conta, clienteIdentificado }) {
+export function mensagemClienteDoCaixa({ avisoConvenio, recusaConvenio, avisoCliente, conta, clienteIdentificado }) {
+  if (recusaConvenio) return { texto: recusaConvenio, tom: "text-[var(--pp-warning-text)]" };
   if (avisoConvenio) return { texto: avisoConvenio, tom: "text-[var(--pp-warning-text)]", acao: "convenio" };
   if (avisoCliente) return avisoCliente;
   if (conta && !clienteIdentificado) {

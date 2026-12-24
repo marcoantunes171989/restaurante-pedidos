@@ -1,5 +1,5 @@
 import { createClient as criarClienteSupabase } from '@supabase/supabase-js'
-import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb } from './emitenteFiscalService'
+import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb, normalizarDocumentoFiscal } from './emitenteFiscalService'
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { criarLeitorPedidos } from './pedidosIncremental'
@@ -4103,7 +4103,7 @@ function empresaConvenioParaDb(e) {
   const porPrazo = e.condicaoVencimento === 'prazo_dias'
   return {
     loja_id: e.lojaId ?? null, razao_social: e.razaoSocial, nome_fantasia: e.nomeFantasia || null,
-    documento_tipo: pessoaFisica ? 'cpf' : 'cnpj', cnpj: pessoaFisica ? null : soDigitos(e.cnpj),
+    documento_tipo: pessoaFisica ? 'cpf' : 'cnpj', cnpj: pessoaFisica ? null : normalizarDocumentoFiscal(e.cnpj),
     cpf: pessoaFisica ? soDigitos(e.cpf) : null, ie: e.ie || null,
     endereco: e.endereco || null,
     contato_nome: e.contatoNome || null, contato_telefone: e.contatoTelefone || null,

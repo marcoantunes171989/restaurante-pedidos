@@ -26,6 +26,8 @@ const LABELS_ADMIN = Object.fromEntries([
   ["lancamentos", "Lançamentos"],
   ["contas-receber", "Contas a Receber"],
   ["contas-pagar", "Contas a Pagar"],
+  ["convenio-empresas", "Empresas Convênio"],
+  ["convenio", "Convênio"],
   ["caixa", "Fechamento de Caixa"],
   ["caixa-historico", "Histórico de Caixas"],
   ["caixa-pdvs", "Cadastro de PDV"],

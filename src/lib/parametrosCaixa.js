@@ -155,6 +155,15 @@ export function formularioDosParametros(p = PARAMETROS_PADRAO) {
 
 const reais = (d) => `R$ ${String(d || "0").replace(".", ",")}`;
 const RECUSAS = [
+  // Convênio (migrations 258, 259 e 368).
+  ["convenio_sem_cliente", () => "Identifique o cliente desta conta para usar Convênio."],
+  ["convenio_sem_empresa", () => "Este cliente não está vinculado a uma empresa conveniada."],
+  ["convenio_bloqueado_inadimplencia", () => "Empresa com título vencido sem pagamento — convênio bloqueado até quitar."],
+  ["convenio_empresa_inativa", () => "Convênio desta empresa está inativo."],
+  ["convenio_cliente_bloqueado", () => "Cliente bloqueado no convênio."],
+  ["convenio_vinculo_vencido", () => "Vínculo deste cliente com o convênio está vencido."],
+  ["convenio_limite_cliente", (d) => `Venda passa do limite do cliente no convênio. Disponível: ${reais(d)}.`],
+  ["convenio_limite_empresa", (d) => `Venda passa do limite da empresa no convênio. Disponível: ${reais(d)}.`],
   ["desconto_acima_do_limite", (d) => `Desconto acima do limite da empresa. Máximo nesta conta: ${reais(d)}.`],
   ["acrescimo_acima_do_limite", (d) => `Acréscimo acima do limite da empresa. Máximo nesta conta: ${reais(d)}.`],
   ["motivo_do_ajuste_obrigatorio", () => "Informe o motivo do desconto ou do acréscimo."],
