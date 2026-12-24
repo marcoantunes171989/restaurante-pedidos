@@ -314,7 +314,7 @@ describe("funil no mesmo número da loja modelo", () => {
     const falarCom = (texto) => agente.aoReceber({ cfg, config, conversa, telefone: "18999990001", texto, agora: AGORA });
     await falarCom("é no caderno");
     expect(pedidos[0].historico).toBe("Cliente: é no caderno");
-    expect(ditos[0]).toContain("Quem cuida disso aí?");
+    expect(ditos.slice(0, 2).join(" ")).toMatch(/assistente virtual.*Quem cuida disso aí\?/);
     expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ sistema_atual: "caderno", perfil: { trocas: 1 } });
     cai = true;
     await falarCom("Guararapes");

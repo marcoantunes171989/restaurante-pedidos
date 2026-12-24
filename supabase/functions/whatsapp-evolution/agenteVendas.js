@@ -357,7 +357,7 @@ export function textoRetomada(lead, opcoes = []) {
 const textoEquipe = (nome) => `Certo${comNome(nome)}! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂`;
 const textoFechar = (nome) => `Que notícia boa${comNome(nome)}! 🎉 Já deixei tudo o que você me contou anotado. O Marco Antônio continua com você por aqui para passar os valores e fazer a contratação.`;
 /** 1ª fala do robô depois da mensagem que o Marco enviou: diz que é assistente, não se passa por ele. */
-export const textoAssistente = (nome) => `Oi${comNome(nome)}! Aqui é o assistente virtual do Marco Antônio. 😊 Ele me pediu para continuar nossa conversa.`;
+export const textoAssistente = (nome) => `Oi${comNome(nome)}, tudo bem? Sou o assistente virtual do Marco Antônio. 😊`;
 const textoOrigemPesquisa = () => "O número está público na internet, nos dados de contato do estabelecimento. 🙂 Se preferir não receber nada, é só responder *PARAR*.\n\nSe quiser conhecer, posso te mostrar em uma apresentação online?";
 const textoEncerrado = (nome) => `Sem problema${comNome(nome)}, obrigado pela atenção! 🙂 Não vou insistir. Se um dia quiser conhecer, é só chamar.`;
 const textoDepois = (nome) => `Combinado${comNome(nome)}! Volto a falar com você daqui a uns dias. 🙂`;
@@ -379,8 +379,9 @@ export function decidir(args) {
   const r = decidirEtapa({ ...args, lead: { ...lead, estado: "apresentado" } });
   if (r.ignorar) return r;
   r.campos.estado ||= "apresentado";
-  if (r.respostas.length && r.campos.estado !== "encerrado") {
-    r.respostas[0] = `${textoAssistente(lead.nome)}\n\n${r.respostas[0].replace(/^Oi! Tudo bem\? 😊 /, "")}`;
+  if (r.respostas.length && r.campos.estado !== "encerrado" && !SE_IDENTIFICA.test(r.respostas.join(" "))) {
+    r.respostas[0] = r.respostas[0].replace(/^Oi! Tudo bem\? 😊 /, "");
+    r.respostas.unshift(textoAssistente(lead.nome));
   }
   return r;
 }
@@ -457,7 +458,9 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
     if (ia.acao === "horarios" || trocas >= MAX_TROCAS) { oferecer(ia.acao === "horarios" && ia.resposta ? ia.resposta : "Acho que vale a pena você ver funcionando. 🙂 Qual horário fica melhor?"); return r; }
     // Guarda a pergunta que falta: se a IA sair do ar, a conversa continua dali.
     ir(proximaPergunta(d) || "sistema");
-    falar(ia.resposta);
+    const blocos = ia.resposta.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+    falar(blocos[0]);
+    if (blocos.length > 1) falar(blocos.slice(1).join("\n"));
     return r;
   }
 
@@ -663,7 +666,11 @@ export function iaConduz(lead, texto) {
     && !(lead.estado === "horario" && (escolherHorario(texto, lead.opcoes || []) || OUTRO_HORARIO.test(t)));
 }
 
-export function promptConversa(sobreProduto, lead) {
+const saudacaoDaHora = (agora) => { const h = Number(horaLocal(agora).slice(0, 2)); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
+const SE_IDENTIFICA = /assistente virtual/i;
+
+export function promptConversa(sobreProduto, lead, agora = new Date()) {
+  const primeira = lead.estado === "contatado";
   const sabe = Object.fromEntries(Object.entries({
     nome: lead.nome, estabelecimento: lead.estabelecimento, cidade: lead.cidade, segmento: lead.segmento, mesas: lead.mesas, canais: lead.canais, sistema_atual: lead.sistema_atual,
     ...Object.fromEntries([...TEXTOS_PERFIL, "delivery", "ifood"].map((k) => [k, lead.perfil?.[k]])),
@@ -673,14 +680,19 @@ export function promptConversa(sobreProduto, lead) {
 SEU OBJETIVO, nesta ordem: entender o negócio, mostrar como o Pedido Prime resolve o que a pessoa contou e levar para o próximo passo: contratar ou marcar uma apresentação online.
 
 COMO CONVERSAR
-- Escreva como uma pessoa simpática e segura no WhatsApp: frases curtas, português do dia a dia, no máximo 3 frases e 350 letras. No máximo um emoji, e nem sempre.
+- Escreva como uma pessoa simpática e segura no WhatsApp: frases curtas, português do dia a dia, no máximo 3 frases e 300 letras. No máximo um emoji, e nem sempre.
 - Reaja primeiro ao que a pessoa acabou de dizer, com algo específico. Nada de "Anotado!" ou "Perfeito!" em toda mensagem.
 - Faça UMA pergunta por vez, nunca em lista. Não repita o que já se sabe nem o que já foi perguntado e ficou sem resposta duas vezes.
 - Use o nome da pessoa de vez em quando, não em toda mensagem. O nome já sabido pode ter vindo do perfil do WhatsApp: se parecer nome de empresa ou apelido, pergunte com quem você fala.
 - Quando ela contar uma dificuldade, ligue a uma função que exista em <produto>.
-- Não cumprimente nem se apresente: o sistema já faz isso.
+- Nunca abra com frase de formulário, como "Para eu entender melhor", "Para prosseguir", "Preciso de algumas informações". Vá direto ao assunto, como quem conversa no balcão.
+- Se a resposta tiver duas ideias, separe em dois blocos curtos com uma linha em branco: viram duas mensagens, como gente faz. Nunca mais que dois.
+- Varie o jeito de começar. Não repita palavras de abertura que você já usou na conversa.
+${primeira ? `- ESTA É A SUA PRIMEIRA FALA. Num bloco só de uma frase, cumprimente de volta do jeito que a pessoa cumprimentou (se ela não cumprimentou, use "${saudacaoDaHora(agora)}") e diga com leveza que você é o assistente virtual do Marco Antônio. Escreva "assistente virtual". Cumprimente uma vez só. Não diga que ele "pediu para continuar a conversa".
+- No segundo bloco: se a pessoa só cumprimentou, retome com outras palavras a pergunta que o Marco fez na primeira mensagem, de um jeito fácil de responder. Se ela já respondeu, comente a resposta e siga dali. Não pergunte o cargo nesta fala.
+  Exemplo de tom (não copie): "Bom dia, Ana! Tudo certo? Sou o assistente virtual do Marco Antônio 😊" / "Fiquei curioso com uma coisa: quando a casa enche, o WhatsApp fica com alguém fixo ou responde quem estiver livre?"` : "- Vocês já se cumprimentaram: não cumprimente de novo nem se reapresente."}
 
-O QUE DESCOBRIR, conforme a conversa permitir: nome, cargo (dono, gerente, atendente), se é ela quem decide, quantas mesas, se faz delivery e por onde chegam os pedidos, que sistema usa hoje, o que mais atrapalha, quantos pedidos por dia, tamanho da equipe, se emite nota fiscal, equipamentos (computador, impressora, tablet), para quando pretende resolver. Comece por nome, cargo e mesas. Se a pessoa estiver com pressa ou quiser ver o sistema, não insista em perguntas.
+O QUE DESCOBRIR, conforme a conversa permitir: nome, cargo (dono, gerente, atendente), se é ela quem decide, quantas mesas, se faz delivery e por onde chegam os pedidos, que sistema usa hoje, o que mais atrapalha, quantos pedidos por dia, tamanho da equipe, se emite nota fiscal, equipamentos (computador, impressora, tablet), para quando pretende resolver. Comece pelo dia a dia e pela dificuldade; o cargo e as mesas entram logo depois, puxando do que ela disse ("E você cuida de tudo aí ou tem mais gente na gestão?", "São quantas mesas para dar conta?"). Se a pessoa estiver com pressa ou quiser ver o sistema, não insista em perguntas.
 
 LIMITES
 - Fale do produto só o que está em <produto>. Não invente função, prazo, cliente, resultado, promoção nem condição.

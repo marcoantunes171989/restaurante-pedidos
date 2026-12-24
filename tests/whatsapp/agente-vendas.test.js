@@ -186,8 +186,8 @@ describe("continuação da mensagem do Marco", () => {
       const r = decidir({ lead, texto: oi, config });
       expect(r.equipe).toBeNull();
       expect(r.campos.estado).toBe("apresentado");
-      expect(r.respostas[0]).toMatch(/^Oi, Ana! Aqui é o assistente virtual do Marco Antônio/);
-      expect(r.respostas[0]).toContain("Posso te mostrar");
+      expect(r.respostas[0]).toMatch(/^Oi, Ana, tudo bem\? Sou o assistente virtual do Marco Antônio/);
+      expect(r.respostas[1]).toContain("Posso te mostrar");
     }
   });
   it("quem recusa não recebe apresentação do assistente e não é mais chamado", () => {
@@ -296,5 +296,15 @@ describe("conversa conduzida pela IA", async () => {
   it("na 1ª resposta o robô diz que é assistente", () => {
     expect(falar("no caderno", {}, { estado: "contatado" }).respostas[0]).toContain("assistente virtual do Marco Antônio");
     expect(promptConversa("PDV", lead)).toContain("Nunca diga que é o Marco");
+  });
+  it("primeira fala: um cumprimento só, em duas mensagens, e a identificação nunca falta", () => {
+    const novo = { ...lead, estado: "contatado" };
+    const natural = falar("Bom dia", { resposta: "Bom dia, Ana! Sou o assistente virtual do Marco Antônio 😊\n\nQuando a casa enche, quem fica no WhatsApp?" }, { estado: "contatado" });
+    expect(natural.respostas).toEqual(["Bom dia, Ana! Sou o assistente virtual do Marco Antônio 😊", "Quando a casa enche, quem fica no WhatsApp?"]);
+    const esqueceu = falar("Bom dia", { resposta: "Quem fica no WhatsApp?" }, { estado: "contatado" });
+    expect(esqueceu.respostas).toEqual(["Oi, Ana, tudo bem? Sou o assistente virtual do Marco Antônio. 😊", "Quem fica no WhatsApp?"]);
+    expect(falar("ok", { resposta: "a\n\nb\n\nc" }).respostas).toEqual(["a", "b\nc"]);
+    expect(promptConversa("PDV", novo, new Date("2026-12-24T15:00:00-03:00"))).toContain('use "Boa tarde"');
+    expect(promptConversa("PDV", lead)).toContain("não cumprimente de novo");
   });
 });
