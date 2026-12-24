@@ -1,6 +1,6 @@
 # Convênio — controle (23/12/2026)
 
-Branch `feat/convenio-controle`. **Em HML** (código f31a29fa e migration 368, conferidos em 23/12). Falta testar venda recusada e PROD.
+Branch `feat/convenio-controle`. **Em HML** (código f31a29fa e migration 368, conferidos em 23/12). Recusa por limite do cliente testada no caixa em 23/12. Falta testar as demais recusas e PROD.
 
 ## Telas
 - **Financeiro › Empresas Convênio** (`convenio-empresas`): cadastro, busca, filtros por
@@ -19,5 +19,5 @@ estourar. Sem a 368, o PDV avisa bloqueio, validade e inatividade, mas o banco n
 os limites não valem.
 
 ## Ordem para publicar
-1. Testar em HML uma venda de cada recusa (368 já aplicada).
+1. Testar em HML as outras recusas (bloqueado, vencido, empresa inativa, limite da empresa); o limite do cliente já passou.
 2. Publicar em PROD (migration antes ou junto do código).
