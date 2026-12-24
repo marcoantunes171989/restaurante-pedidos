@@ -28,4 +28,4 @@ No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente
 
 ## Título de convênio no Financeiro (23/12)
 
-Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma em "Receitas manuais" (a venda já está em "Vendas (pedidos)") e fica só para consulta ("pelo Convênio"). Migration 369 recusa update/delete direto no banco. Em HML (68df706e, 369 aplicada), telas conferidas em 23/12; falta rodar o teste da trava e PROD.
+Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma em "Receitas manuais" (a venda já está em "Vendas (pedidos)") e fica só para consulta ("pelo Convênio"). Migration 369 recusa update/delete direto no banco. Em HML (68df706e, 369 aplicada), telas e trava testadas em 23/12 (alterar e excluir recusados; faturar e baixa passam); falta PROD.
