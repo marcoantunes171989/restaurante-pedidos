@@ -33,12 +33,12 @@ describe("texto de apresentação próprio", () => {
 
 describe("caminho completo até marcar", () => {
   it("apresenta, pergunta o perfil, oferece horários e marca o escolhido", () => {
-    const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "2"]);
+    const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "o segundo"]);
     expect(passos[0].respostas[0]).toContain("Pedido Prime");
     expect(lead).toMatchObject({ estado: "agendado", estabelecimento: "Cantina da Nona", cidade: "Prudente", sistema_atual: "no papel", segmento: "lanchonete", mesas: 15, canais: "externo e interno" });
     expect(passos[7].campos.opcoes).toHaveLength(3);
     expect(ultimo.agendar).toBe(passos[7].campos.opcoes[1]);
-    expect(ultimo.respostas[0]).toContain(rotuloHorario(ultimo.agendar));
+    expect(ultimo.respostas[0]).toContain("segunda, 14/12, às 16h");
     expect(ultimo.campos.proxima_acao_em).toBeNull();
   });
   it("saudação junto da resposta não vira o nome do restaurante", () => {
@@ -246,7 +246,7 @@ describe("1º contato da captação (lista fria)", () => {
     expect(falar("Sim, pode mandar").respostas[0]).toContain("*mesas*");
     expect(falar("20").respostas[0]).toContain("20 mesas");
     falar("os dois");
-    expect(falar("papel").respostas[0]).toContain("1.");
+    expect(falar("papel").respostas[0]).toContain("Consigo ");
     expect(lead).toMatchObject({ estado: "horario", mesas: 20, canais: "externo e interno" });
   });
   it("ignora resposta automática do estabelecimento", () => {
@@ -276,8 +276,10 @@ describe("conversa conduzida pela IA", async () => {
     expect(r.campos.perfil.invento).toBeUndefined();
   });
   it("quem oferece horário é o sistema; quem quer fechar ou pergunta preço vai para o Marco", () => {
-    const h = falar("quero ver", { resposta: "Boa! Vamos marcar.", acao: "horarios" });
-    expect(h.campos.estado).toBe("horario"); expect(h.respostas[0]).toContain("*1.*");
+    const h = falar("quero ver", { resposta: "Boa! Vamos marcar.", acao: "horarios", pediu_para_ver: true });
+    expect(h.campos.estado).toBe("horario"); expect(h.respostas[0]).toMatch(/Consigo .* às \d+h/);
+    const cedo = falar("12 mesas", { resposta: "Imagino a correria!", acao: "horarios" });
+    expect(cedo.campos.opcoes).toBeUndefined(); expect(cedo.respostas[0]).toContain("Quer ver como ficaria aí?");
     const f = falar("quero contratar", { acao: "fechar" });
     expect(f).toMatchObject({ equipe: "Quer fechar negócio", campos: { estado: "humano", perfil: { quer_fechar: true } } });
     expect(falar("quanto custa", { acao: "marco" }).campos.estado).toBe("humano");
@@ -306,5 +308,13 @@ describe("conversa conduzida pela IA", async () => {
     expect(promptConversa("PDV", { ...lead, ...avisou })).toContain("Não se apresente");
     expect(promptConversa("PDV", { ...lead, estado: "contatado" }, new Date("2026-12-24T15:00:00-03:00"))).toMatch(/"Boa tarde"[\s\S]*Escreva "assistente virtual"/);
     expect(promptConversa("PDV", lead)).toContain("Se perguntarem, confirme"); // perguntou se é robô: diz a verdade
+  });
+  it("oferta falada: agrupa por dia e entende a resposta em palavras", async () => {
+    const { textoHorarios, escolherHorario } = await import("../../supabase/functions/whatsapp-evolution/agenteVendas.js");
+    const o = ["2026-12-28T09:00:00-03:00", "2026-12-28T10:00:00-03:00", "2026-12-29T09:00:00-03:00"];
+    expect(textoHorarios(o, "Boa!")).toBe("Boa!\n\nConsigo segunda (28/12) às 9h ou às 10h, ou terça (29/12) às 9h. Qual fica melhor para você? Se nenhum servir, me fala que vejo outros.");
+    for (const [t, i2] of [["segunda às 10", 1], ["segunda 10", 1], ["10", 1], ["10h", 1], ["terça", 2], ["pode ser na terça", 2], ["2", 1], ["28/12 às 9h", 0], ["o primeiro", 0]]) expect([t, escolherHorario(t, o)]).toEqual([t, o[i2]]);
+    for (const t of ["9", "segunda", "às 9h", "pode ser"]) expect([t, escolherHorario(t, o)]).toEqual([t, null]);
+    expect(escolherHorario("2", ["2026-12-28T13:00:00-03:00", "2026-12-28T15:00:00-03:00", "2026-12-29T14:00:00-03:00"])).toBe("2026-12-29T14:00:00-03:00");
   });
 });

@@ -1,5 +1,5 @@
 // agente.js (banco + envio) com um banco em memória: conversa completa, retomada, lembrete e opt-out.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { criarAgente } from "../../supabase/functions/whatsapp-evolution/agente.js";
 
 const data = (v) => (typeof v === "string" && /^\d{4}-/.test(v) ? new Date(v).getTime() : v);
@@ -352,6 +352,53 @@ describe("funil no mesmo número da loja modelo", () => {
       for (const n of [0, 1, 2, 3]) await m.agente.rotina(min(n));
       expect(m.enviados).toHaveLength(0);
       expect(m.db.tabelas.tab_agente_config[0].config).toMatchObject({ auto_ativo: false, auto_pausa_motivo: expect.stringContaining("3 envios") });
+    });
+  });
+
+  describe("reunião no Google Meet", () => {
+    const INICIO = "2026-12-15T12:00:00.000Z";
+    const LINK = "https://meet.google.com/abc-defg-hij";
+    const comReuniao = (criar) => {
+      const db = bancoFalso({ tab_agente_lead: [cartao(1, "horario", "18999990001", { nome: "Ana", opcoes: [INICIO], perfil: { cargo: "dona" } })] });
+      const ditos = []; const cancelados = [];
+      const agente = criarAgente({ db, enviar: async (_c, _v, t) => { ditos.push(t); }, conversaDe: async () => conversa, registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false,
+        reunioes: { ligado: true, criar, cancelar: async (e) => { cancelados.push(e); } } });
+      const config = { loja_id: VENDAS, numero_loja_id: LOJA, ativo: true, duracao_min: 50, dias: [1, 2, 3, 4, 5], horarios: ["09:00", "10:00"], antecedencia_h: 3 };
+      const falarCom = (texto) => agente.aoReceber({ cfg: cfgLoja, config, conversa, telefone: "18999990001", texto, agora: AGORA });
+      return { db, agente, ditos, cancelados, falarCom, lead: () => db.tabelas.tab_agente_lead[0] };
+    };
+    it("marca, manda o link com o horário e apaga da agenda se o cliente cancelar", async () => {
+      const criar = vi.fn(async ({ inicio }) => ({ link: LINK, evento: "ev1", inicio }));
+      const m = comReuniao(criar);
+      await m.falarCom("9h");
+      expect(criar).toHaveBeenCalledWith(expect.objectContaining({ inicio: INICIO, minutos: 50 }));
+      expect(m.ditos).toHaveLength(1);
+      expect(m.ditos[0]).toContain(LINK); expect(m.ditos[0]).toContain("às 9h");
+      expect(m.lead().perfil).toMatchObject({ cargo: "dona", reuniao: { evento: "ev1" } });
+      await m.falarCom("cancelar");
+      expect(m.cancelados).toEqual(["ev1"]);
+      expect(m.lead().perfil).toEqual({ cargo: "dona" });
+    });
+    it("Google fora do ar: a apresentação fica marcada e o Marco é avisado; pela tela dá para mandar depois", async () => {
+      let fora = true;
+      const m = comReuniao(async ({ inicio }) => { if (fora) throw new Error("fora"); return { link: LINK, evento: "ev2", inicio }; });
+      m.db.tabelas.tab_whatsapp_conversa = [{ id: conversa.id }];
+      await m.falarCom("9h");
+      expect(m.lead().estado).toBe("agendado");
+      expect(m.ditos[0]).toContain("Marcado"); expect(m.ditos[0]).not.toContain("meet.google");
+      expect(m.db.tabelas.tab_whatsapp_conversa[0].precisa_equipe_motivo).toContain("Falta enviar o link");
+      expect((await m.agente.enviarLink({ cfg: cfgLoja, lojaId: VENDAS, leadId: 1, agora: AGORA })).erro).toContain("não criou");
+      fora = false;
+      expect(await m.agente.enviarLink({ cfg: cfgLoja, lojaId: VENDAS, leadId: 1, agora: AGORA })).toEqual({ link: LINK });
+      expect(m.ditos.at(-1)).toContain(LINK);
+    });
+    it("só chama o Google com endereço e chave certos, e recusa link estranho", async () => {
+      const { criarReunioes } = await import("../../supabase/functions/whatsapp-evolution/reuniao.js");
+      const buscar = vi.fn(async () => ({ json: async () => ({ ok: true, link: "https://golpe.example/x", evento: "e" }) }));
+      expect(await criarReunioes({ url: "", chave: "x", buscar }).criar({})).toBeNull();
+      expect(await criarReunioes({ url: "https://outro.site/exec", chave: "x", buscar }).criar({})).toBeNull();
+      expect(buscar).not.toHaveBeenCalled();
+      await expect(criarReunioes({ url: "https://script.google.com/macros/s/A/exec", chave: "x", buscar }).criar({ inicio: INICIO })).rejects.toThrow("link inválido");
     });
   });
 });

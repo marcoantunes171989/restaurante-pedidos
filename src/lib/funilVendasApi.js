@@ -23,6 +23,8 @@ export const funilVendasApi = {
   // ── Conversas do funil ──
   /** Único envio de 1ª mensagem: por clique, um cliente por vez. */
   iniciar: (lojaId, leadId, texto) => whatsappAutomaticoApi.funilIniciar(lojaId, leadId, texto),
+  /** Cria a reunião no Google Meet (se faltar) e manda o link ao cliente. */
+  enviarLink: (lojaId, leadId) => whatsappAutomaticoApi.funilLink(lojaId, leadId),
   /** como = null tira da fila do envio automático. */
   autorizar: (lojaId, leadId, como, mensagem) => rpc("app_funil_autorizar", { p_loja_id: lojaId, p_lead_id: leadId, p_como: como, p_mensagem: mensagem }),
   devolverLead: (lojaId, leadId) => rpc("app_agente_lead_acao", { p_loja_id: lojaId, p_lead_id: leadId, p_acao: "devolver" }),
