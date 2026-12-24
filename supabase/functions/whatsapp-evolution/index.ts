@@ -552,10 +552,14 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
 
   // FUNIL NO MESMO NÚMERO: quem o Marco iniciou no funil fala só com o agente de vendas; o robô da loja
   // não responde a essa pessoa. Todos os outros seguem o atendimento normal, abaixo.
-  const venda = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  // Funil e atendimento têm botões independentes. Na demonstração liberada, o robô de pedidos atende essa
+  // pessoa mesmo com o atendimento desligado ou pausado.
+  const contatoDoFunil = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  const demo = Boolean(contatoDoFunil?.demo) && pedidoOptOut !== "parar";
+  const venda = demo ? null : contatoDoFunil;
   if (venda) {
     const sair = pedidoOptOut === "parar";
-    if (!sair && (!venda.config.ativo || !cfg.robo_ativo || roboPausado(conversa, agora))) return json({ ok: true, funil: "silencioso" });
+    if (!sair && (!venda.config.ativo || roboPausado(conversa, agora))) return json({ ok: true, funil: "silencioso" });
     const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
     if (junto === null) return json({ ok: true, agrupado: true });
     // Relê: outra mensagem pode ter mudado a etapa enquanto esperava.
@@ -618,7 +622,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     }
   }
 
-  if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
+  if (!demo && (!cfg.robo_ativo || roboPausado(conversa, agora))) return json({ ok: true, silencioso: true });
 
   // AGENTE DE VENDAS (migration 334): conduz o possível cliente até marcar a apresentação.
   // Ligado, ele assume a linha (no lugar da captação simples e do robô de cardápio), a qualquer hora.
@@ -690,7 +694,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Conversa recarregada: outro processamento pode ter salvo histórico/nome nesse meio tempo.
   const { data: conversaAtual } = await admin.from("tab_whatsapp_conversa").select("*").eq("id", conversa.id).maybeSingle();
   if (conversaAtual) Object.assign(conversa, conversaAtual);
-  if (roboPausado(conversa, new Date())) return json({ ok: true, silencioso: true });
+  if (!demo && roboPausado(conversa, new Date())) return json({ ok: true, silencioso: true });
   if (!ultimaSaida) primeiraConversa = true; // nunca respondemos esta conversa
 
   const loja = await lerLoja(lojaId);
@@ -1342,6 +1346,8 @@ async function lembretesInatividade() {
           .eq("conversa_id", conversa.id).eq("direcao", direcao).neq("origem", "sistema").order("id", { ascending: false }).limit(1).maybeSingle()).data;
         const [ultimaSaida, ultimaEntrada] = await Promise.all([ultima("saida"), ultima("entrada")]);
         if (!deveLembrar({ conversa, ultimaSaida, ultimaEntrada, agora, minutos }).lembrar) continue;
+        // Cliente do funil não recebe "ainda quer pedir?": quem retoma é o agente de vendas.
+        if (await agente.donoDaConversa({ lojaId: cfg.loja_id, telefone: chaveTelefone(conversa.telefone), jid: conversa.jid })) continue;
         // Trava atômica: duas execuções do cron nunca mandam dois lembretes.
         const { data: travou } = await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: new Date().toISOString() })
           .eq("id", conversa.id).is("lembrete_enviado_em", null).select("id").maybeSingle();

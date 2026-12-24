@@ -22,14 +22,14 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const { data } = await db.from("tab_agente_config").select("ativo, config").eq("loja_id", lojaId).maybeSingle();
     return data?.ativo ? { ...sanearConfig({ ...data.config, ativo: true }), loja_id: lojaId } : null;
   }
-  /** O agente assume o número DESTA empresa? (não, se o funil dela usa o número de outra) */
+  /** O agente assume o número inteiro desta empresa? Não, se o funil divide o número com o atendimento de pedidos. */
   async function configDe(lojaId) {
     const c = await lerConfigAgente(lojaId);
-    return c && (!c.numero_loja_id || c.numero_loja_id === lojaId) ? c : null;
+    return c && !c.numero_loja_id ? c : null;
   }
-  // ── número compartilhado: o WhatsApp de uma loja também atende o funil de outra empresa ──
+  // ── número compartilhado: o mesmo WhatsApp atende pedidos da loja e o funil de vendas ──
   async function funisDoNumero(lojaDoNumero) {
-    const { data } = await db.from("tab_agente_config").select("loja_id, ativo, config").neq("loja_id", lojaDoNumero);
+    const { data } = await db.from("tab_agente_config").select("loja_id, ativo, config");
     return (data || []).map((c) => ({ ...sanearConfig({ ...c.config, ativo: c.ativo }), loja_id: c.loja_id }))
       .filter((c) => c.numero_loja_id === lojaDoNumero);
   }
@@ -40,13 +40,17 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return data?.[0] || null;
   }
   /**
-   * De quem é esta conversa? Devolve { config, lead } se a pessoa está no funil e já foi iniciada pelo Marco;
-   * null = segue o atendimento normal da loja. "Para contatar" ainda não foi iniciada: a loja atende.
+   * De quem é esta conversa? Devolve { config, lead, demo } se a pessoa está no funil e já foi iniciada pelo Marco;
+   * null = segue o atendimento normal da loja. Quem ainda não foi iniciado é atendido pela loja.
+   * demo = demonstração liberada: até perfil.demo_ate, quem responde é o robô de pedidos.
    */
-  async function donoDaConversa({ lojaId, telefone, jid }) {
+  async function donoDaConversa({ lojaId, telefone, jid, agora = new Date() }) {
     for (const config of await funisDoNumero(lojaId)) {
       const lead = await acharNoFunil(config.loja_id, telefone, jid);
-      if (lead && !["para_contatar", "encerrado"].includes(lead.estado)) return { config, lead };
+      if (!lead || lead.estado === "encerrado") continue;
+      const demo = Boolean(lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora);
+      const naoIniciado = lead.estado === "para_contatar" || (lead.estado === "a_contatar" && lead.origem === "captacao");
+      if (demo || !naoIniciado) return { config, lead, demo };
     }
     return null;
   }
@@ -59,16 +63,16 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     for (const { loja_id: vendas } of await funisDoNumero(lojaId)) {
       let lead = await acharNoFunil(vendas, telefone, jid);
       if (!lead && !telefone) {
-        const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", vendas).in("estado", ["para_contatar", "contatado"]);
+        const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", vendas).in("estado", ["para_contatar", "a_contatar", "contatado"]);
         const iguais = (data || []).filter((l) => l.mensagem_inicial && semEspacos(l.mensagem_inicial) === semEspacos(texto));
         if (iguais.length === 1) [lead] = iguais;
       }
       if (!lead) continue;
       const recente = lead.contatado_em && agora.getTime() - new Date(lead.contatado_em).getTime() < 15 * 60_000;
-      const primeira = lead.estado === "para_contatar" || (lead.estado === "contatado" && !lead.perfil?.jid && recente)
+      const primeira = ["para_contatar", "a_contatar"].includes(lead.estado) || (lead.estado === "contatado" && !lead.perfil?.jid && recente)
         || (lead.estado === "contatado" && semEspacos(lead.mensagem_inicial) === semEspacos(texto));
       if (!primeira) return false;
-      await gravarLead(lead.id, { estado: "contatado", contatado_em: lead.contatado_em || agora.toISOString(), perfil: { ...lead.perfil, jid } }, agora);
+      await gravarLead(lead.id, { estado: "contatado", proxima_acao_em: null, contatado_em: lead.contatado_em || agora.toISOString(), perfil: { ...lead.perfil, jid } }, agora);
       return true;
     }
     return false;
@@ -303,7 +307,8 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
         const config = await lerConfigAgente(lojaId);
         if (!config) continue;
         const { data: cfg } = await db.from("tab_whatsapp_config").select("*").eq("loja_id", config.numero_loja_id || lojaId).maybeSingle();
-        if (!cfg || cfg.status !== "conectado" || !cfg.robo_ativo) continue;
+        // Dividindo o número, o funil não depende do botão do atendimento de pedidos.
+        if (!cfg || cfg.status !== "conectado" || (!cfg.robo_ativo && !config.numero_loja_id)) continue;
         enviados += await lembretes(cfg, config, agora);
         enviados += await iniciativas(cfg, config, agora);
         enviados += await contatoFrio(cfg, config, agora);

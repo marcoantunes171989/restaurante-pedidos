@@ -6,7 +6,7 @@ import { funilVendasApi } from "../../lib/funilVendasApi";
 import {
   COLUNAS, DESTINOS, SEGMENTOS, colunaDoEstado, ehFixo, formatarTelefone, lerLista, limparTelefone, linkWhatsApp, primeiraMensagem,
 } from "../../lib/funilVendas";
-import { rotuloHorario, sanearConfig } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
+import { horaLocal, nomeAmigavel, rotuloHorario, sanearConfig } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // Funil de vendas do Pedido Prime (menu WhatsApp → Funil de vendas, só super admin).
 // O 1º contato é sempre manual: a tela prepara o texto e abre o WhatsApp; quem envia é a pessoa.
@@ -14,7 +14,9 @@ import { rotuloHorario, sanearConfig } from "../../../supabase/functions/whatsap
 const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4";
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const HORAS = Array.from({ length: 13 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
-const nomeDe = (l) => l.estabelecimento || l.nome || formatarTelefone(l.telefone);
+const nomeDe = (l) => nomeAmigavel(l.estabelecimento) || l.nome || formatarTelefone(l.telefone);
+const demoAte = (l) => (l.perfil?.demo_ate && new Date(l.perfil.demo_ate) > new Date() ? horaLocal(new Date(l.perfil.demo_ate)) : null);
+const ATUALIZAR_MS = 20_000; // os cartões andam sozinhos quando o robô conversa
 
 function Quadro({ leads, agenda, onAbrir, onCaptar }) {
   if (!leads.length) {
@@ -38,6 +40,7 @@ function Quadro({ leads, agenda, onAbrir, onCaptar }) {
                   <span className="block text-[13px] font-semibold text-[var(--pp-text)]">{nomeDe(l)}</span>
                   <span className="block text-xs text-[var(--pp-text-muted)]">{[l.segmento, l.cidade].filter(Boolean).join(" · ") || formatarTelefone(l.telefone)}</span>
                   {reuniao && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{rotuloHorario(reuniao.inicio)}</span>}
+                  {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
                   {l.motivo_equipe && <span className="mt-1 block text-xs font-semibold text-[#8A4B12]">{l.motivo_equipe}</span>}
                 </button>
               );
@@ -50,7 +53,19 @@ function Quadro({ leads, agenda, onAbrir, onCaptar }) {
   );
 }
 
-function Ficha({ lead, ocupado, onFechar, onMover, onSalvarMensagem }) {
+function Botao({ titulo, ligado, dica, ocupado, onMudar }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}: <span className={ligado ? "text-[#3F6420]" : "text-[var(--pp-text-muted)]"}>{ligado ? "ligado" : "desligado"}</span></p>
+        <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
+      </div>
+      <PrimeButton variante={ligado ? "ghost" : "blue"} disabled={ocupado} aria-label={`${ligado ? "Desligar" : "Ligar"} ${titulo.toLowerCase()}`} onClick={onMudar}>{ligado ? "Desligar" : "Ligar"}</PrimeButton>
+    </div>
+  );
+}
+
+function Ficha({ lead, ocupado, onFechar, onMover, onSalvarMensagem, onDemonstracao }) {
   const [texto, setTexto] = useState(lead.mensagem_inicial || primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque }));
   const [abriu, setAbriu] = useState(false);
   const coluna = colunaDoEstado(lead.estado);
@@ -76,6 +91,13 @@ function Ficha({ lead, ocupado, onFechar, onMover, onSalvarMensagem }) {
             {[["Contato", lead.nome], ["Mesas", lead.mesas], ["Pedidos por link", lead.canais], ["Controla hoje", lead.sistema_atual], ["Mensagem enviada", lead.mensagem_inicial]]
               .filter(([, v]) => v != null && v !== "").map(([k, v]) => [<dt key={k} className="text-[var(--pp-text-muted)]">{k}</dt>, <dd key={`${k}v`} className="whitespace-pre-wrap text-[var(--pp-text)]">{v}</dd>])}
           </dl>
+        )}
+        {!primeiro && (
+          <div className="rounded-2xl border border-[var(--pp-border)] p-3">
+            <p className="text-[13px] font-semibold text-[var(--pp-text)]">{demoAte(lead) ? `Demonstração liberada até ${demoAte(lead)}` : "Demonstração de pedidos"}</p>
+            <p className="mb-2 mt-0.5 text-xs text-[var(--pp-text-muted)]">{demoAte(lead) ? "Este cliente está falando com o robô de pedidos da loja. Depois volta sozinho para o funil." : "O cliente faz um pedido de teste pelo WhatsApp e quem responde é o robô de pedidos da loja, mesmo com o atendimento desligado."}</p>
+            <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onDemonstracao(demoAte(lead) ? 0 : 60)}>{demoAte(lead) ? "Encerrar demonstração" : "Liberar demonstração por 1 hora"}</PrimeButton>
+          </div>
         )}
         <div>
           <span className={CRM_ROTULO}>Mover para</span>
@@ -133,18 +155,12 @@ function Captar({ ocupado, onAdicionar }) {
   );
 }
 
-function Ajustes({ inicial, ocupado, onSalvar, empresas }) {
+function Ajustes({ inicial, ocupado, onSalvar }) {
   const [c, setC] = useState(inicial);
   const alternar = (k, v) => setC((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   const horas = [...new Set([...HORAS, ...inicial.horarios])].sort();
   return (
     <form aria-label="Configuração do funil" className={`${cartao} flex flex-col gap-4`} onSubmit={(e) => { e.preventDefault(); onSalvar(sanearConfig(c)); }}>
-      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>WhatsApp usado pelo funil</span>
-        <select className={campo} aria-label="WhatsApp usado pelo funil" value={c.numero_loja_id || ""} onChange={(e) => setC((v) => ({ ...v, numero_loja_id: Number(e.target.value) || null }))}>
-          <option value="">Número desta empresa</option>
-          {empresas.map((l) => <option key={l.id} value={l.id}>Número de {l.nome}</option>)}
-        </select></label>
-      {c.numero_loja_id && <p className="text-xs text-[var(--pp-text-muted)]">No mesmo número, o robô de vendas responde só a quem você já iniciou no funil. Os demais seguem com o atendimento da loja.</p>}
       <div><span className={CRM_ROTULO}>Dias de apresentação</span><div className="mt-1 flex flex-wrap gap-2">{DIAS.map((r, d) => <FilterChip key={r} size="sm" selected={c.dias.includes(d)} label={r} onClick={() => alternar("dias", d)} />)}</div></div>
       <div><span className={CRM_ROTULO}>Horários de início</span><div className="mt-1 flex flex-wrap gap-2">{horas.map((h) => <FilterChip key={h} size="sm" selected={c.horarios.includes(h)} label={h} onClick={() => alternar("horarios", h)} />)}</div></div>
       <label className="flex max-w-[12rem] flex-col gap-1"><span className={CRM_ROTULO}>Duração (minutos)</span><input type="number" min={10} max={240} className={campo} value={c.duracao_min} onChange={(e) => setC((v) => ({ ...v, duracao_min: e.target.value }))} /></label>
@@ -156,7 +172,7 @@ function Ajustes({ inicial, ocupado, onSalvar, empresas }) {
   );
 }
 
-export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVendasApi }) {
+export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState(null);
@@ -165,6 +181,10 @@ export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVen
   const [aberto, setAberto] = useState(null);
   const [versao, setVersao] = useState(0);
   const recarregar = useCallback(() => setVersao((n) => n + 1), []);
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") recarregar(); }, ATUALIZAR_MS);
+    return () => clearInterval(t);
+  }, [recarregar]);
 
   useEffect(() => {
     let vivo = true;
@@ -193,8 +213,10 @@ export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVen
 
   const config = sanearConfig(dados.config);
   const leads = dados.leads || [];
-  const outras = empresas.filter((l) => l.id !== lojaId);
-  const donaDoNumero = outras.find((l) => l.id === config.numero_loja_id);
+  const zap = dados.whatsapp;
+  // O funil sempre divide o número com o atendimento da própria empresa: só fala com quem foi iniciado aqui.
+  const salvarConfig = (c, ok) => executar(() => api.configSalvar(lojaId, { ...c, numero_loja_id: lojaId }), ok);
+  const roboFunil = config.ativo && config.numero_loja_id === lojaId;
   const lead = leads.find((l) => l.id === aberto);
   const mover = async (estado) => { if (await executar(() => api.mover(lojaId, lead.id, estado), "Cartão movido.")) setAberto(null); };
   const adicionar = async (itens) => {
@@ -208,12 +230,12 @@ export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVen
   return (
     <main className="flex flex-col gap-3" data-testid="funil-vendas">
       <PageHeader icone={<Filter />} titulo="Funil de vendas" descricao="Capte os clientes, envie a primeira mensagem e acompanhe até a proposta." />
-      <section className={`${cartao} flex flex-wrap items-center justify-between gap-3`} aria-label="Robô de vendas">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[var(--pp-text)]">Robô de vendas {config.ativo ? "ligado" : "desligado"}</p>
-          <p className="text-xs text-[var(--pp-text-muted)]">{!config.ativo ? "Ninguém do funil recebe resposta automática." : donaDoNumero ? `Usa o número de ${donaDoNumero.nome} e responde só a quem você já iniciou.` : "Usa o número desta empresa."}</p>
-        </div>
-        <PrimeButton variante={config.ativo ? "ghost" : "blue"} disabled={ocupado} onClick={() => executar(() => api.configSalvar(lojaId, { ...config, ativo: !config.ativo }), config.ativo ? "Robô de vendas desligado." : "Robô de vendas ligado.")}>{config.ativo ? "Desligar robô" : "Ligar robô"}</PrimeButton>
+      <section className={`${cartao} divide-y divide-[var(--pp-border)] !py-2`} aria-label="Robôs deste número">
+        {zap?.status !== "conectado" && <p role="status" className="py-2 text-xs font-semibold text-[#8A4B12]">O WhatsApp desta empresa não está conectado. Conecte em WhatsApp → Configurações.</p>}
+        <Botao titulo="Atendimento da loja" ligado={zap?.robo_ativo === true} ocupado={ocupado} dica="Responde pedidos de quem não está no funil. Ligue para demonstrar."
+          onMudar={() => executar(() => api.atendimentoLoja(lojaId, !zap?.robo_ativo), zap?.robo_ativo ? "Atendimento da loja desligado." : "Atendimento da loja ligado.")} />
+        <Botao titulo="Robô do funil" ligado={roboFunil} ocupado={ocupado} dica="Responde só a quem você já enviou a primeira mensagem."
+          onMudar={() => salvarConfig({ ...config, ativo: !roboFunil }, roboFunil ? "Robô do funil desligado." : "Robô do funil ligado.")} />
       </section>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções do funil">
         {[["funil", "Funil"], ["captar", "Captar clientes"], ["config", "Configuração"]].map(([id, rotulo]) => <FilterChip key={id} role="tab" selected={aba === id} label={rotulo} onClick={() => setAba(id)} />)}
@@ -221,8 +243,8 @@ export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVen
       <AvisoCrm aviso={aviso} />
       {aba === "funil" && <Quadro leads={leads.filter((l) => l.estado !== "encerrado")} agenda={dados.agenda || []} onAbrir={setAberto} onCaptar={() => setAba("captar")} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
-      {aba === "config" && <Ajustes key={JSON.stringify(config)} empresas={outras} inicial={config} ocupado={ocupado} onSalvar={(c) => executar(() => api.configSalvar(lojaId, c), "Configuração salva.")} />}
-      {lead && <Ficha key={lead.id} lead={lead} ocupado={ocupado} onFechar={() => setAberto(null)} onMover={mover} onSalvarMensagem={(m) => api.editar(lojaId, lead.id, { mensagem: m }).catch(() => setAviso({ tipo: "erro", texto: "A mensagem abriu no WhatsApp, mas o texto não foi salvo no cartão." }))} />}
+      {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
+      {lead && <Ficha key={lead.id} lead={lead} ocupado={ocupado} onFechar={() => setAberto(null)} onMover={mover} onDemonstracao={(min) => executar(() => api.demonstracao(lojaId, lead.id, min), min ? "Demonstração liberada por 1 hora." : "Demonstração encerrada.")} onSalvarMensagem={(m) => api.editar(lojaId, lead.id, { mensagem: m }).catch(() => setAviso({ tipo: "erro", texto: "A mensagem abriu no WhatsApp, mas o texto não foi salvo no cartão." }))} />}
     </main>
   );
 }

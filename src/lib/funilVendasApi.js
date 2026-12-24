@@ -1,10 +1,11 @@
 import { supabase } from "./supabase";
+import { whatsappAutomaticoApi } from "./whatsappAutomatico";
 
-// RPCs do funil de vendas (migrations 334 e 372). Nenhuma envia mensagem ao cliente.
+// RPCs do funil de vendas (migrations 334, 372 e 373). Nenhuma envia mensagem ao cliente.
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
@@ -15,5 +16,9 @@ export const funilVendasApi = {
   adicionar: (lojaId, itens) => rpc("app_funil_adicionar", { p_loja_id: lojaId, p_itens: itens }),
   editar: (lojaId, leadId, dados) => rpc("app_funil_editar", { p_loja_id: lojaId, p_lead_id: leadId, p_dados: dados }),
   mover: (lojaId, leadId, estado) => rpc("app_funil_mover", { p_loja_id: lojaId, p_lead_id: leadId, p_estado: estado }),
+  /** minutos = 0 encerra a demonstração. */
+  demonstracao: (lojaId, leadId, minutos) => rpc("app_funil_demonstracao", { p_loja_id: lojaId, p_lead_id: leadId, p_minutos: minutos }),
+  /** Liga ou desliga só o robô de pedidos da loja; as outras configurações do WhatsApp não mudam. */
+  atendimentoLoja: (lojaId, ligado) => whatsappAutomaticoApi.salvar(lojaId, { robo_ativo: ligado }),
   configSalvar: (lojaId, config) => rpc("app_agente_config_salvar", { p_loja_id: lojaId, p_config: config }),
 };

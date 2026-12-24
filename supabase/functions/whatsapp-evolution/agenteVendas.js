@@ -60,7 +60,7 @@ export const CONFIG_PADRAO = {
   frio_intervalo_min: 5,
   apresentacao_frio: "",
   frio_pausa_motivo: "",
-  // Funil no número de OUTRA empresa (ex.: a loja modelo): id da empresa dona do WhatsApp.
+  // Funil dividindo o número com o atendimento de pedidos: id da empresa dona do WhatsApp (pode ser a própria).
   numero_loja_id: null,
 };
 

@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
 const montar = async () => {
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-  await act(async () => { root.render(<FunilVendasAdmin lojaId={5} empresas={[{ id: 5, nome: "Vendas" }, { id: 9, nome: "Burger Station" }]} api={api} />); });
+  await act(async () => { root.render(<FunilVendasAdmin lojaId={5} api={api} />); });
 };
 const botao = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(t));
 const clicar = (el) => act(async () => { el.click(); });
@@ -67,18 +67,29 @@ describe("funil de vendas", () => {
     await clicar(botao("Colocar 2 no funil"));
     expect(api.adicionar.mock.calls[0][1]).toHaveLength(2);
   });
-  it("escolhe o número da loja modelo e liga o robô de vendas", async () => {
-    let salvo = {};
-    api.configSalvar = vi.fn(async (_l, c) => { salvo = c; });
-    api.painel = vi.fn(async () => ({ config: salvo, leads: [], agenda: [] }));
+  it("os dois robôs têm botões independentes no mesmo número", async () => {
+    let config = {}; let loja = true;
+    api.painel = vi.fn(async () => ({ config, leads: [], agenda: [], whatsapp: { status: "conectado", robo_ativo: loja } }));
+    api.configSalvar = vi.fn(async (_l, c) => { config = c; });
+    api.atendimentoLoja = vi.fn(async (_l, v) => { loja = v; });
     await montar();
-    await clicar(botao("Configuração"));
-    await digitar("WhatsApp usado pelo funil", "9");
-    await clicar(botao("Salvar configuração"));
-    expect(salvo).toMatchObject({ numero_loja_id: 9, ativo: false });
-    await clicar(botao("Ligar robô"));
-    expect(salvo).toMatchObject({ numero_loja_id: 9, ativo: true });
-    expect(container.textContent).toContain("Usa o número de Burger Station e responde só a quem você já iniciou");
+    await clicar(document.querySelector('[aria-label="Ligar robô do funil"]'));
+    expect(config).toMatchObject({ ativo: true, numero_loja_id: 5 }); // sempre dividindo o número: não toma os pedidos
+    expect(api.atendimentoLoja).not.toHaveBeenCalled();
+    await clicar(document.querySelector('[aria-label="Desligar atendimento da loja"]'));
+    expect(api.atendimentoLoja).toHaveBeenCalledWith(5, false);
+    expect(config.ativo).toBe(true);
+    expect(document.querySelector('[aria-label="Ligar atendimento da loja"]')).not.toBeNull();
+  });
+  it("libera e encerra a demonstração de um cliente", async () => {
+    api.demonstracao = vi.fn(async (_l, id, min) => { leads.find((l) => l.id === id).perfil = min ? { demo_ate: new Date(Date.now() + min * 60_000).toISOString() } : {}; });
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    await clicar(botao("Liberar demonstração por 1 hora"));
+    expect(api.demonstracao).toHaveBeenCalledWith(5, 2, 60);
+    expect(container.querySelector('[aria-label="Precisa de você"]').textContent).toContain("Demonstração até");
+    await clicar(botao("Encerrar demonstração"));
+    expect(api.demonstracao).toHaveBeenLastCalledWith(5, 2, 0);
   });
   it("a empresa de vendas vê só o WhatsApp; os restaurantes mantêm o menu completo", () => {
     const itens = (p) => montarMenuDoAdmin(p).flatMap((g) => g.itens).map((i) => i.id);

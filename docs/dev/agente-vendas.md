@@ -28,12 +28,16 @@ Na empresa de vendas (PPV) o menu tem só o WhatsApp: **Atendimento, Funil de ve
 o menu completo, com CRM. Captação ativa e Agente de vendas saíram do menu de todos; as telas continuam no código e abrem só pelo endereço, até o funil novo ser validado.
 O 1º contato é sempre manual: `FunilVendasAdmin.jsx` prepara o texto e abre o WhatsApp; "Já enviei" move o cartão.
 Cartão novo nasce sem `proxima_acao_em`, então a rotina do agente não envia nada para ele.
-**Etapa 2 — funil no mesmo número da loja modelo:** em Funil → Configuração, "WhatsApp usado pelo funil" aponta para a
-empresa dona do número (`numero_loja_id` na config). O número fica conectado **só** nela. A cada mensagem,
-`donoDaConversa` decide: pessoa do funil já iniciada → agente de vendas; todos os outros → robô da loja.
-A 1ª mensagem do Marco pelo celular marca `contatado` (`aoIniciar`), sem pausar o robô, e guarda o `jid` para
-reconhecer a pessoa quando o WhatsApp esconde o telefone. O 1º contato nunca sai sozinho nesse modo.
-Exige publicar a função `whatsapp-evolution`; não há migration.
+**Funil no mesmo número do atendimento de pedidos (centralizado na Burger Station).** O número é conectado uma vez só.
+A cada mensagem, `donoDaConversa` decide: pessoa do funil já iniciada → agente de vendas; todos os outros → robô da loja.
+- Dois botões independentes na tela do funil: **Atendimento da loja** (`tab_whatsapp_config.robo_ativo`) e **Robô do funil**
+  (`tab_agente_config.ativo`). A tela sempre grava `numero_loja_id` = a própria empresa, então o agente nunca toma os pedidos.
+- **Liberar demonstração** (migration 373): até `perfil.demo_ate`, o robô de pedidos atende aquele cliente mesmo com o
+  atendimento desligado ou pausado. Depois ele volta ao funil na etapa em que estava.
+- A 1ª mensagem do Marco pelo celular marca `contatado` (`aoIniciar`), sem pausar o robô, e guarda o `jid` para
+  reconhecer a pessoa quando o WhatsApp esconde o telefone. O 1º contato nunca sai sozinho nesse modo.
+- Cliente do funil não recebe o lembrete de inatividade da loja.
+Exige publicar a função `whatsapp-evolution`.
 
 ## Decisão de desenho
 Fluxo por regras (não um agente de IA solto): o agente nunca inventa preço, função ou horário e funciona sem chave de IA.

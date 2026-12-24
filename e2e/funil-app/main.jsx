@@ -15,12 +15,15 @@ const leads = [
   l(6, "agendado", "Burger Teste", "Hamburgueria", "Guararapes"),
   l(7, "humano", "Espetaria Demo", "Bar", "Birigui", { motivo_equipe: "Perguntou o preço" }),
 ];
-let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 9, ativo: true };
+let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 1, ativo: true };
+let loja = false;
 const api = {
-  painel: async () => ({ config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
+  atendimentoLoja: async (_l, v) => { loja = v; },
+  demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },
+  painel: async () => ({ whatsapp: { status: "conectado", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
   adicionar: async (_l, itens) => { itens.forEach((i) => leads.push({ ...i, id: ++seq, estado: "para_contatar", mensagem_inicial: i.mensagem })); return { incluidos: itens.length }; },
   editar: async (_l, id, d) => { leads.find((x) => x.id === id).mensagem_inicial = d.mensagem; },
   mover: async (_l, id, e) => { leads.find((x) => x.id === id).estado = e; },
   configSalvar: async (_l, c) => { config = c; },
 };
-createRoot(document.getElementById("root")).render(<div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><FunilVendasAdmin lojaId={1} empresas={[{ id: 9, nome: "Burger Station" }]} api={api} /></div>);
+createRoot(document.getElementById("root")).render(<div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><FunilVendasAdmin lojaId={1} api={api} /></div>);

@@ -173,7 +173,7 @@ describe("1º contato da captação no banco", () => {
 });
 
 describe("funil no mesmo número da loja modelo", () => {
-  const LOJA = 9; const VENDAS = 12; // 9 = dona do WhatsApp (Burger Station), 12 = empresa de vendas
+  const LOJA = 9; const VENDAS = 9; // funil centralizado na dona do WhatsApp (Burger Station)
   const cfgLoja = { loja_id: LOJA, status: "conectado", robo_ativo: true };
   const MSG = "Olá, pessoal da Pizzaria Exemplo! Sou o Marco Antônio. Posso te mostrar?";
   const cartao = (id, estado, telefone, extra = {}) => ({ id, loja_id: VENDAS, estado, telefone, origem: "pesquisa", estabelecimento: `Pizzaria ${id}`, cidade: "Araçatuba", segmento: "Pizzaria", mesas: null, canais: null, sistema_atual: null, nome: null, opcoes: [], followups: 0, perfil: {}, proxima_acao_em: null, ...extra });
@@ -252,9 +252,32 @@ describe("funil no mesmo número da loja modelo", () => {
   });
 
   it("funil desligado ou sem ligação com a loja não muda nada no atendimento", async () => {
-    const m = montar({ tab_agente_config: [{ loja_id: VENDAS, ativo: true, config: {} }], tab_agente_lead: [cartao(1, "contatado", "18999990001")] });
+    const m = montar({ tab_agente_config: [{ loja_id: 12, ativo: true, config: {} }], tab_agente_lead: [{ ...cartao(1, "contatado", "18999990001"), loja_id: 12 }] });
     expect(await chega(m, "sim", { telefone: "18999990001" })).toBe("loja");
-    expect(await m.agente.configDe(VENDAS)).not.toBeNull();
-    expect(await montarFunil([]).agente.configDe(VENDAS)).toBeNull(); // o número próprio dela deixa de ser do agente
+    expect(await m.agente.configDe(12)).not.toBeNull(); // número só de vendas (modo antigo)
+    expect(await montarFunil([]).agente.configDe(VENDAS)).toBeNull(); // dividindo o número, o agente nunca toma os pedidos
+  });
+
+  it("demonstração liberada: a loja atende até a hora e depois o funil retoma de onde parou", async () => {
+    const ate = (min) => ({ demo_ate: new Date(AGORA.getTime() + min * 60_000).toISOString() });
+    const m = montarFunil([cartao(1, "agendado", "18999990001", { perfil: ate(60) }), cartao(2, "horario", "18999990002", { perfil: ate(-1) })]);
+    const dono = (telefone) => m.agente.donoDaConversa({ lojaId: LOJA, telefone, jid: "x", agora: AGORA });
+    expect((await dono("18999990001")).demo).toBe(true);
+    expect((await dono("18999990002")).demo).toBe(false);
+  });
+
+  it("com o atendimento da loja desligado, a rotina do funil continua", async () => {
+    const m = montarFunil([cartao(1, "agendado", "18999990001")]);
+    m.db.tabelas.tab_whatsapp_config[0].robo_ativo = false;
+    m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-14T11:40:00-03:00", criado_em: "2026-12-14T08:00:00-03:00", lembrete_hora_em: null, lembrete_vespera_em: null }];
+    expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 1 });
+  });
+
+  it("contato antigo da lista de CNPJ só entra na conversa depois que o Marco escreve", async () => {
+    const m = montarFunil([cartao(1, "a_contatar", "18999990001", { origem: "captacao", proxima_acao_em: "2026-12-14T09:00:00-03:00", liberado_em: "2026-12-14T08:00:00Z" })], { frio_ativo: true });
+    expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 0 });
+    expect(await chega(m, "quero uma pizza", { telefone: "18999990001" })).toBe("loja");
+    expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: "18999990001", jid: "a@s.whatsapp.net", texto: "Olá!", agora: AGORA })).toBe(true);
+    expect(await chega(m, "sim", { telefone: "18999990001" })).toBe("mesas");
   });
 });

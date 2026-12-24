@@ -1,4 +1,5 @@
 // Funil de vendas simplificado: colunas, 1ª mensagem e leitura da lista. Sem rede e sem banco.
+import { nomeAmigavel } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 export const COLUNAS = [
   { id: "para_contatar", titulo: "Para contatar", dica: "Revise e envie a mensagem", quem: "voce", estados: ["para_contatar", "a_contatar"] },
@@ -41,7 +42,7 @@ const GANCHO_GERAL = "O Pedido Prime junta pedidos do WhatsApp, mesas, cozinha, 
 
 /** 1ª mensagem, para a pessoa revisar e enviar. `destaque`: um fato do negócio ("vocês têm mais de 45 sabores"). */
 export function primeiraMensagem({ nome, estabelecimento, cidade, segmento, destaque }) {
-  const oi = nome ? `Olá, ${String(nome).trim()}!` : `Olá, pessoal da ${String(estabelecimento || "").trim()}!`;
+  const oi = nome ? `Olá, ${String(nome).trim()}!` : `Olá, pessoal da ${nomeAmigavel(estabelecimento)}!`;
   const local = sem(cidade).trim() === "guararapes" ? "aqui de Guararapes" : "de Guararapes";
   const fato = String(destaque || "").trim().replace(/[.!]+$/, "").replace(/^vi que\s+/i, "");
   const gancho = GANCHOS.find(([re]) => re.test(sem(`${segmento || ""} ${estabelecimento || ""}`)))?.[1] || GANCHO_GERAL;
