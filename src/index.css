@@ -444,7 +444,7 @@ body.pp-scroll-locked {
   /* Texto */
   --pp-text: #2B2320;
   --pp-text-body: #5B4F47;
-  --pp-text-muted: #8A7D73;
+  --pp-text-muted: #5B6577;
 
   /* Status do fluxo de pedidos: usar SÓ para status de pedido (recebido,
      preparo, pronto, cancelado), com a mesma semântica nas três
@@ -492,7 +492,7 @@ body.pp-scroll-locked {
   --client-border-strong: #D5C6BB;
   --client-surface: #FFFDFC;
   --client-surface-secondary: #F3ECE6;
-  --client-text-muted: #948780;
+  --client-text-muted: #71655E;
 
   --client-text-primary: #211814;
   --client-text-secondary: #6F625B;
@@ -557,7 +557,7 @@ body.pp-scroll-locked {
   --client-border-strong: #CBD5DF;
 
   --client-copper: #F38525;
-  --client-copper-text: #F38525;
+  --client-copper-text: #A84A05;
   --client-divider: #E8EDF2;
   --client-error: #B4234D;
   --client-error-border: #E8AEC1;
@@ -575,11 +575,11 @@ body.pp-scroll-locked {
   --client-open: #5EE08F;
   --client-points-soft: #FCEFE1;
   --client-preparing-soft: #FFF1D9;
-  --client-preparing-text: #F38525;
+  --client-preparing-text: #A84A05;
   --client-primary: #012E46;
   --client-primary-active: #012E46;
   --client-primary-hover: #012E46;
-  --client-promo-price: #F38525;
+  --client-promo-price: #A84A05;
   --client-seal-border: #E8C3A0;
   --client-search: #F1F4F8;
   --client-shadow-add: 0 2px 8px rgba(1, 46, 70, 0.18);
@@ -592,7 +592,7 @@ body.pp-scroll-locked {
   --client-surface: #FFFFFF;
   --client-surface-secondary: #EAF0F5;
   --client-text-label: #3B4A5A;
-  --client-text-muted: #8FA1B3;
+  --client-text-muted: #5B6577;
 
   --client-text-primary: #14202C;
   --client-text-secondary: #596877;
@@ -771,7 +771,7 @@ body.pp-scroll-locked {
   --pp-surface: #FFFFFF;
   --pp-text: #1F2933;
   --pp-text-body: #52606D;
-  --pp-text-muted: #7B8794;
+  --pp-text-muted: #5B6577;
 }
 
 /* Fundo sólido de ação (.btn-laranja ou bg-[#F38525] inline) vira petróleo
@@ -1337,7 +1337,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 
 [data-theme="light"] .tema-claro-area .text-slate-600 {
-  color: #A8A29E !important;
+  color: #5B6577 !important;
 }
 
 /* Títulos principais. */
@@ -1476,7 +1476,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 /* Placeholder mais escuro sobre fundo claro. */
 [data-theme="light"] .tema-claro-area .placeholder\:text-slate-600::placeholder {
-  color: #94A3B8 !important;
+  color: #667085 !important;
 }
 
 /* Botões sólidos coloridos mantêm o texto branco. */
@@ -1685,7 +1685,7 @@ h1 {
 }
 
 .pp-admin-module .pp-admin-content :where(input, textarea)::placeholder {
-  color: #94a3b8 !important;
+  color: #667085 !important;
   opacity: 1;
 }
 
@@ -2193,7 +2193,7 @@ a[class~="bg-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area {
   --pp-text: #1F2933;
   --pp-text-body: #475467;
-  --pp-text-muted: #667085;
+  --pp-text-muted: #5B6577;
   --pp-border: #E5E7EB;
 }
 

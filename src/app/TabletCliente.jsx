@@ -64,16 +64,16 @@ function FaixaDeOfertas({ promocoes, resumoDesconto, aoClicar }) {
               key={promo.id}
               type="button"
               onClick={() => aoClicar(promo)}
-              className="group flex min-w-[210px] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
+              className="group flex min-w-[210px] max-w-[min(20rem,85vw)] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white">
                 <Icone aria-hidden="true" size={18} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{promo.nome}</p>
-                <p className="truncate text-xs font-semibold text-[var(--client-offer-hover)]">{resumoDesconto(promo)}</p>
+                <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{promo.nome}</p>
+                <p className="pp-cabe text-xs font-semibold text-[var(--client-offer-hover)]">{resumoDesconto(promo)}</p>
                 {validade && (
-                  <p className="truncate text-[10px] font-semibold text-[var(--client-text-muted)]">{validade}</p>
+                  <p className="pp-cabe text-[10px] font-semibold text-[var(--client-text-muted)]">{validade}</p>
                 )}
               </div>
               <ChevronRight
@@ -102,7 +102,7 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
             <Gift aria-hidden="true" size={17} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--client-text-primary)]">{combo.promo.nome}</p>
+            <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{combo.promo.nome}</p>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p>
           </div>
         </div>

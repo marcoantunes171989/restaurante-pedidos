@@ -1,6 +1,7 @@
 // Cupons em que um produto foi vendido no período, com impressão do relatório
 // (bobina de 80 mm ou A4) e acesso ao cupom não fiscal de cada venda.
 import { useState } from "react";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import PainelDetalhe from "../../components/ModalCentral.jsx";
 import { BRANCO_CSS, GRADIENTE_PETROLEO, PETROLEO } from "../../lib/estilosAdmin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -25,7 +26,7 @@ const mesaEComanda = (o, separador) => [rotuloMesa(o.table), rotuloComanda(o.com
 // Cada linha do estilo A4 reúne uma ou mais regras [seletor, declarações].
 const LINHAS_DO_ESTILO_A4 = [
   [["@page", "size:A4;margin:14mm"], ["*", "margin:0;padding:0;box-sizing:border-box"]],
-  [["body", "font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"]],
+  [["body", "font-family: 'Inter', 'Segoe UI', Arial, sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"]],
   [[".doc", "max-width:720px;margin:0 auto"]],
   [[".top", `display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px`]],
   [[".logo", `width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800`]],
@@ -70,7 +71,7 @@ function documentoA4(nome, cupons, lojaInfo, totais) {
   }).join("");
   const cartao = (rotulo, valor, estilo = "") => `<div class="card"><div class="l">${rotulo}</div><div class="v"${estilo}>${valor}</div></div>`;
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório — ${produto}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório — ${produto}</title>`,
     "<style>",
     estiloA4(),
     "</style></head><body>",

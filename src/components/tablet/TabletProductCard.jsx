@@ -137,7 +137,7 @@ export default function TabletProductCard({ item, onAbrir, onRemover, promo, eti
             <Star aria-hidden="true" size={10} /> Mais vendido
           </span>
         )}
-        <h3 title={item.name} className="pp-titulo-item line-clamp-2 text-sm font-semibold leading-tight text-[var(--client-text-primary)] sm:text-base">{item.name}</h3>
+        <h3 title={item.name} className="pp-titulo-item pp-cabe text-sm font-semibold leading-tight text-[var(--client-text-primary)] sm:text-base">{item.name}</h3>
         {item.description && (
           <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--client-text-secondary)] sm:line-clamp-3">{item.description}</p>
         )}

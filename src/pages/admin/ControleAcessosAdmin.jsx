@@ -1,4 +1,5 @@
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
@@ -92,7 +93,7 @@ const escaparHtml = (texto) => texto.replace(/</g, "&lt;");
 
 const ESTILO_IMPRESSAO_PERMANENCIA = [
   "@page{size:A4 landscape;margin:12mm}",
-  "body{font-family:Segoe UI,Arial,sans-serif;color:#012E46}",
+  "body{font-family: 'Inter', 'Segoe UI', Arial, sans-serif;color:#012E46}",
   "table{width:100%;border-collapse:collapse;font-size:11px}",
   "th{text-align:left;font-size:9px;color:#6B7280;border-bottom:2px solid #D1D5DB;padding:6px 8px}",
   "td{padding:7px 8px;border-bottom:1px solid #F3F4F6}",
@@ -103,7 +104,7 @@ function htmlPermanencia(dados, { empresa, agrupar }) {
   const cabecalho = ["Item", "Tempo", "Visitas", "Usuários", "Detalhe"].map((h) => `<th>${h}</th>`).join("");
   const celulasDe = (r) => [escaparHtml(r.rotulo || "—"), formatarDuracao(r.tempoMs), r.visitas, r.usuarios, escaparHtml(r.detalhe || "—")];
   const linhas = dados.map((r) => `<tr>${celulasDe(r).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência</title>
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Permanência</title>
     <style>${ESTILO_IMPRESSAO_PERMANENCIA}</style></head><body>
     <h1>Permanência de acesso — ${escaparHtml(empresa)}</h1>
     <p>Agrupado por ${agrupar} · ${dados.length} item(ns)</p>

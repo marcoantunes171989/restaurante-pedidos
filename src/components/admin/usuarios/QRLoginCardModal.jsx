@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
 import { gerarLoginQRTexto } from "../../../lib/loginQr";
 
 // Cartão de QR de login (gerar / imprimir), aberto em Usuário × Acesso.
@@ -49,9 +50,9 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
     const w = window.open("", "_blank", "width=420,height=640");
     if (!w) return;
     const imgHtml = imgUrl ? `<img src="${esc(imgUrl)}" alt="" style="width:84px;height:84px;border-radius:18px;object-fit:cover;border:1px solid #e2e8f0" />` : "";
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR de login — ${esc(usuario.name)}</title>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8">${estiloFonteImpressao()}<title>QR de login — ${esc(usuario.name)}</title>
       <style>
-        *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+        *{box-sizing:border-box;font-family: 'Inter', 'Segoe UI', Arial, sans-serif}
         body{margin:0;padding:24px;color:#0f172a;display:flex;justify-content:center}
         .card{width:340px;border:1px solid #e2e8f0;border-radius:22px;padding:24px;text-align:center}
         .top{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:14px}
