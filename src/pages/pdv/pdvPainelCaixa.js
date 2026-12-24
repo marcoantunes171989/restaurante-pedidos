@@ -2,7 +2,8 @@
 // indicadores do painel e pequenos ajudantes de estado por conta.
 
 // Bibliotecas, hooks e componentes compartilhados
-import { motivoRecusaConvenio } from "../../lib/convenioControle";
+import { motivoRecusaConvenio, passaDoLimite } from "../../lib/convenioControle";
+import { formatCurrency } from "./pdvHelpers";
 import {
   reaisDosPontos,
   pontosDaVenda,
@@ -92,10 +93,19 @@ export function recusaDoConvenio({ forma, telefone, clientes, empresas = [], hoj
   return motivoRecusaConvenio({ cliente, empresa, hoje });
 }
 
+/** Aviso de limite ao escolher Convênio: só quando o que falta pagar não cabe no disponível. */
+export function avisoDeLimiteDoConvenio({ limite, restante }) {
+  if (restante <= 0.001 || !passaDoLimite(limite, restante)) return null;
+  const quem = limite.quem === "empresa" ? "da empresa" : "do cliente";
+  const resto = limite.disponivel > 0 ? "Lance até esse valor e o resto em outra forma." : "Use outra forma de pagamento.";
+  return `Limite ${quem} no convênio: disponível ${formatCurrency(limite.disponivel)}. ${resto}`;
+}
+
 /** Mensagem sob o campo de cliente no pagamento (convênio > aviso da tela > cliente não identificado). */
-export function mensagemClienteDoCaixa({ avisoConvenio, recusaConvenio, avisoCliente, conta, clienteIdentificado }) {
+export function mensagemClienteDoCaixa({ avisoConvenio, recusaConvenio, avisoLimite, avisoCliente, conta, clienteIdentificado }) {
   if (recusaConvenio) return { texto: recusaConvenio, tom: "text-[var(--pp-warning-text)]" };
   if (avisoConvenio) return { texto: avisoConvenio, tom: "text-[var(--pp-warning-text)]", acao: "convenio" };
+  if (avisoLimite) return { texto: avisoLimite, tom: "text-[var(--pp-warning-text)]" };
   if (avisoCliente) return avisoCliente;
   if (conta && !clienteIdentificado) {
     return { texto: "Cliente não identificado — sem pontos nesta compra", tom: "text-[var(--pp-text-muted)]" };

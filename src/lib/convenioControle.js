@@ -137,6 +137,30 @@ export function motivoRecusaConvenio({ cliente, empresa, hoje }) {
   return null;
 }
 
+const centavos = (v) => Math.round((Number(v) || 0) * 100);
+const temLimite = (v) => v != null && v !== "";
+
+/**
+ * Quanto ainda cabe no convênio para este cliente, pela mesma conta do banco (368):
+ * o menor entre o que sobra do limite do cliente e do limite da empresa.
+ * `titulos` = títulos em aberto da empresa; `jaNaConta` = convênio já lançado nesta venda.
+ * Devolve { disponivel, quem } ou null quando não há limite (ou ainda não se sabe o usado).
+ */
+export function limiteDoConvenio({ cliente, empresa, titulos, jaNaConta = 0 }) {
+  if (!cliente?.empresaConvenioId || !empresa || !titulos) return null;
+  const sobra = (limite, lista) => centavos(limite) - lista.reduce((t, x) => t + centavos(x.valor), 0) - centavos(jaNaConta);
+  const tetos = [];
+  const doCliente = temLimite(cliente.limiteCicloConvenio) ? cliente.limiteCicloConvenio : empresa.limiteClientePadrao;
+  if (temLimite(doCliente)) tetos.push({ quem: "cliente", sobra: sobra(doCliente, titulos.filter((t) => t.clienteId === cliente.id)) });
+  if (temLimite(empresa.limiteCredito)) tetos.push({ quem: "empresa", sobra: sobra(empresa.limiteCredito, titulos) });
+  if (!tetos.length) return null;
+  const menor = tetos.reduce((a, b) => (b.sobra < a.sobra ? b : a));
+  return { quem: menor.quem, disponivel: Math.max(0, menor.sobra) / 100 };
+}
+
+/** O valor não cabe no que sobra do limite? Sem limite conhecido, cabe. */
+export const passaDoLimite = (limite, valor) => Boolean(limite) && centavos(valor) > centavos(limite.disponivel);
+
 /** Erros do cadastro de empresa conveniada, por campo. Vazio = pode salvar. */
 export function errosDoCadastro(empresa, outras = []) {
   const erros = {};

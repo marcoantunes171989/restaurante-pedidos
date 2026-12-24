@@ -62,6 +62,7 @@ export function avisoDoLancamento({ parcela, aplicado, pontos, falta }) {
 export function acoesDeLancamento({
   conta, formaAtual, restante, digitado, pontosDisponiveis, aceitaTroco, pontosPorReal, telefone,
   setFormaSelecionada, setPainelMobile, setBufferEntrada, setPagamentosPorConta, notify, auditar,
+  recusarValor = () => null,
 }) {
   const emPontos = !!formaAtual?.pontos;
   const teto = () => tetoDoLancamento({ emPontos, restante, pontosDisponiveis });
@@ -83,8 +84,9 @@ export function acoesDeLancamento({
 
   function registrarPagamentoParcial() {
     const lancamento = montarParcela({ conta, forma: formaAtual, restante, digitado, pontosDisponiveis, aceitaTroco, pontosPorReal });
-    if (lancamento.erro) {
-      notify("error", lancamento.erro);
+    const erro = lancamento.erro || recusarValor(lancamento.aplicado);
+    if (erro) {
+      notify("error", erro);
       return;
     }
     const { parcela, aplicado, pontos } = lancamento;

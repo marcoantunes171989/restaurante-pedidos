@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  addDiasIso, datasDeFechamento, errosDoCadastro, motivoRecusaConvenio,
+  addDiasIso, datasDeFechamento, errosDoCadastro, limiteDoConvenio, passaDoLimite, motivoRecusaConvenio,
   pendenciasDaEmpresa, resumoDaEmpresa, situacaoDoCliente, situacaoDaEmpresa,
 } from "./convenioControle";
 import { mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
@@ -87,5 +87,30 @@ describe("situação do cliente na lista", () => {
     expect(situacaoDoCliente({ bloqueadoConvenio: true, validadeVinculoConvenio: "2026-01-01" }, cheio, hoje)).toBe("bloqueado");
     expect(situacaoDoCliente({ validadeVinculoConvenio: "2026-01-01" }, cheio, hoje)).toBe("vencido");
     expect(situacaoDoCliente({}, cheio, hoje)).toBe("perto_limite");
+  });
+});
+
+describe("limite ao escolher Convênio", () => {
+  const cliente = { id: 19, empresaConvenioId: 1, limiteCicloConvenio: 27 };
+  const titulos = [{ clienteId: 19, valor: 26.8 }, { clienteId: 7, valor: 47.38 }];
+  const de = (extra = {}) => limiteDoConvenio({ cliente, empresa: { id: 1, limiteCredito: 5000 }, titulos, ...extra });
+
+  it("usa o menor entre o que sobra do cliente e o que sobra da empresa", () => {
+    expect(de()).toEqual({ quem: "cliente", disponivel: 0.2 });
+    expect(de({ cliente: { ...cliente, limiteCicloConvenio: null }, empresa: { id: 1, limiteCredito: 75 } })).toEqual({ quem: "empresa", disponivel: 0.82 });
+  });
+
+  it("vale o limite padrão do cliente, desconta o já lançado e não fica negativo", () => {
+    expect(de({ cliente: { id: 19, empresaConvenioId: 1 }, empresa: { id: 1, limiteClientePadrao: 30 } })).toEqual({ quem: "cliente", disponivel: 3.2 });
+    expect(de({ jaNaConta: 0.2 }).disponivel).toBe(0);
+    expect(de({ jaNaConta: 9 }).disponivel).toBe(0);
+  });
+
+  it("sem limite, ou sem saber o usado, não avisa; o valor exato do disponível passa", () => {
+    expect(de({ cliente: { id: 19, empresaConvenioId: 1 }, empresa: { id: 1 } })).toBeNull();
+    expect(de({ titulos: null })).toBeNull();
+    expect(passaDoLimite(de(), 0.2)).toBe(false);
+    expect(passaDoLimite(de(), 0.21)).toBe(true);
+    expect(passaDoLimite(null, 100)).toBe(false);
   });
 });

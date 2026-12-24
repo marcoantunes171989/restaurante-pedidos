@@ -3903,6 +3903,14 @@ export async function fetchLancamentosCompletos(lojaId) {
   if (error) throw error
   return (data || []).map(dbParaLancamento)
 }
+/** Vendas em convênio ainda sem fechamento: é o que consome o limite da empresa e de cada cliente. */
+export async function fetchTitulosAbertosDoConvenio(empresaId) {
+  const consulta = () => supabase.from('tab_lancamentos').select('cliente_id, valor').eq('empresa_convenio_id', empresaId)
+    .eq('status', 'pendente').is('fechamento_convenio_id', null).order('id')
+  const { data, error } = await lerAte(consulta, 100000)
+  if (error) throw error
+  return (data || []).map((r) => ({ clienteId: r.cliente_id, valor: Number(r.valor) || 0 }))
+}
 export async function inserirLancamento(l) {
   const { data, error } = await supabase.from('tab_lancamentos').insert([lancamentoParaDb(l)]).select().single()
   if (error) throw error

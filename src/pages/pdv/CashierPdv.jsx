@@ -207,6 +207,7 @@ import {
 } from "./useEstadoDoCaixa";
 import {
   alterarDaConta,
+  avisoDeLimiteDoConvenio,
   avisoDoConvenio,
   recusaDoConvenio,
   daConta,
@@ -223,6 +224,8 @@ import {
   numerosDeMesasOcupadas,
   pontosAGanhar,
 } from "./pdvPainelCaixa";
+import { limiteDoConvenio, passaDoLimite } from "../../lib/convenioControle";
+import { useTitulosAbertosDoConvenio } from "../../lib/useTitulosAbertosDoConvenio";
 import { hojeISO } from "../../lib/periodos.js";
 import {
   comprovanteDaVenda,
@@ -698,7 +701,6 @@ function CashierPdv({
   // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
   // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
   const recusaConvenioPdv = recusaDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO() });
-  const mensagemClientePdv = mensagemClienteDoCaixa({ recusaConvenio: recusaConvenioPdv, avisoConvenio: avisoConvenioPdv, avisoCliente, conta: contaAtual, clienteIdentificado });
 
   // Pagamento dividido: cada OK vira uma parcela e o painel cobra só o restante.
   // Os parciais gravados no banco (migration 324) valem em qualquer aparelho e somam com as
@@ -716,6 +718,21 @@ function CashierPdv({
     recebido: totalRecebido, pontosUsados: pontosJaUsados, restante: restanteDaConta, troco: trocoDaConta,
   } = somaDosPagamentos(pagamentosDaConta, valorACobrar);
   const trocoLiberado = formaPermiteTroco(formaEscolhida);
+  // Limite do convênio: avisa já na escolha da forma, com a mesma conta que o banco faz ao fechar.
+  const clienteDoConvenio = formaEscolhida?.tipo === "convenio" && telefoneConta
+    ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta) : null;
+  const titulosDoConvenio = useTitulosAbertosDoConvenio(clienteDoConvenio?.empresaConvenioId ?? null, contaAtual?.key);
+  const limiteConvenio = limiteDoConvenio({
+    cliente: clienteDoConvenio,
+    empresa: empresasConvenio.find((e) => e.id === clienteDoConvenio?.empresaConvenioId),
+    titulos: titulosDoConvenio,
+    jaNaConta: pagamentosDaConta.filter((p) => formasConvenioNomes.has(nomeNormalizadoDaForma(p.forma))).reduce((t, p) => t + (Number(p.valor) || 0), 0),
+  });
+  const mensagemClientePdv = mensagemClienteDoCaixa({
+    recusaConvenio: recusaConvenioPdv, avisoConvenio: avisoConvenioPdv,
+    avisoLimite: avisoDeLimiteDoConvenio({ limite: limiteConvenio, restante: restanteDaConta }),
+    avisoCliente, conta: contaAtual, clienteIdentificado,
+  });
   const pontosDisponiveisReais = Math.max(0, emCentavos(pontosEmReais) - emCentavos(pontosJaUsados)) / 100;
 
   // Etapa 1c: selo "Nota fiscal" da conta (só prévia; fica null quando a loja não emite nota).
@@ -897,6 +914,8 @@ function CashierPdv({
     conta: contaAtual, formaAtual: formaEscolhida, restante: restanteDaConta, digitado: valorDigitado, pontosDisponiveis: pontosDisponiveisReais,
     aceitaTroco: trocoLiberado, pontosPorReal, telefone: telefoneConta,
     setFormaSelecionada, setPainelMobile: definirPainelCelular, setBufferEntrada: definirValorDigitado, setPagamentosPorConta, notify, auditar,
+    recusarValor: (valor) => (passaDoLimite(limiteConvenio, valor)
+      ? `Valor passa do limite no convênio. Disponível: ${formatCurrency(limiteConvenio.disponivel)}.` : null),
   });
 
   // ───────────────────────────────────────────────────────────────────────

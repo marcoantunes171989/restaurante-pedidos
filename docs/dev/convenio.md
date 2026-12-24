@@ -21,3 +21,7 @@ os limites não valem.
 ## Ordem para publicar
 1. Recusas testadas em HML (cliente bloqueado, vínculo vencido, empresa inativa, limite do cliente e limite da empresa). A lista de clientes passou a mostrar "Vencido" (em HML 4b9822e0, conferido na tela em 23/12).
 2. Publicar em PROD (migration antes ou junto do código).
+
+## Aviso de limite na escolha do Convênio (23/12)
+
+No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente ou empresa), aparece o disponível; lançar acima dele é recusado na tela. Local, falta HML. A Central do Caixa antiga não tem esse aviso (o banco continua recusando no fim).
