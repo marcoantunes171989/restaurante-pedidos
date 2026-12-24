@@ -54,8 +54,8 @@ const SOBRE = [
 export const avisaAssistente = (texto) => /assistente virtual/i.test(texto || "");
 const SAIDAS = [
   "Meu assistente virtual responde por aqui. Sem interesse? Me avisa e não escrevo mais.",
-  "Quem responde é meu assistente virtual. Se não quiser, é só avisar que não escrevo mais.",
-  "Quem responde é meu assistente virtual. Se não for a hora, avisa e não escrevo mais.",
+  "Meu assistente virtual te responde. Se não quiser, é só avisar que não escrevo mais.",
+  "Quem responde é meu assistente virtual. Sem interesse? Avisa que não escrevo mais.",
 ];
 // Modelos longos, usados até 24/12/2026: o cartão que ainda guarda um deles recebe o texto curto.
 const SOBRE_ANTIGOS = [
