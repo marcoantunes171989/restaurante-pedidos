@@ -2,6 +2,7 @@
 // comparativo com o período anterior, temas dos comentários e insights.
 // As respostas já chegam carregadas; nada aqui consulta o banco.
 import { itemCombinaBusca } from "../../lib/buscaPedido";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
 import { chaveDia, intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 
@@ -237,10 +238,10 @@ export function csvDaSatisfacao(lista) {
 export function htmlDaSatisfacao({ comentarios, empresa, totalRespostas, mediaGeral, nps }) {
   const linhas = comentarios.map((q) => `<tr><td>${q.criadoEmISO ? new Date(q.criadoEmISO).toLocaleString("pt-BR") : "—"}</td><td>${mediaNotasValidas(q.notas)?.toFixed(1) ?? "—"}</td><td>${rotuloDoCanal(q.origem)}</td><td>${(q.comentario || "").replace(/</g, "&lt;")}</td></tr>`).join("");
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Satisfação — ${empresa}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Satisfação — ${empresa}</title>`,
     "    <style>",
     "      @page { size: A4; margin: 14mm; } * { box-sizing: border-box; }",
-    "      body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
+    "      body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
     "      h1 { font-size: 18px; margin-bottom: 4px; } p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
     "      table { width: 100%; border-collapse: collapse; font-size: 11px; }",
     "      th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }",

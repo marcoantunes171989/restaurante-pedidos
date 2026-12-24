@@ -34,10 +34,10 @@ títulos não mudam.
 
 ## De fora
 
-- Impressão: as regras são só de tela.
+- Impressão: tamanhos não mudam. Os relatórios usam a Inter embutida por `estiloFonteImpressao()`
+  (`src/lib/fonteImpressao.js`); DANFE e cupom térmico ficam como estão.
 - Prévia de cupom: classe `pp-cupom` no contêiner.
 - Site de divulgação (`.pp-landing`).
-- (Antes o cardápio do cliente ficava de fora; desde 22/12 `src/styles/cardapio-premium.css` também usa a escala: 12, 14, 16, 18 e 24 px, sem fonte monoespaçada.)
 
 A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 
@@ -76,3 +76,10 @@ Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-displ
   botão desce; o texto não some.
 - Grade com muitas colunas só a partir de `2xl`: com o menu lateral aberto, 1024 a 1366 px é estreito.
 - Gráficos do Dashboard: em cartão de até 460 px os rótulos do eixo alternam de altura (`dg-escada`).
+
+### Cardápio do cliente (Etapa 5, 24/12/2026)
+
+`src/styles/cardapio-premium.css` tem regras próprias, na mesma escala: título de seção e
+de categoria 18 px no celular e 20 px a partir de 640 px; nome de produto e subseção 16 px;
+texto e botões 14 px; rótulos 13 px; apoio 12 px. A descrição do produto na lista mostra até
+3 linhas; o texto completo aparece ao abrir o produto.

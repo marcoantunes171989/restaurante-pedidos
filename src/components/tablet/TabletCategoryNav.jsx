@@ -27,7 +27,7 @@ export function TabletCategorySidebar({ categoriaAtiva, categorias, iconeCategor
             >
               {selecionada && <span aria-hidden="true" className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-[var(--client-primary)]" />}
               <span aria-hidden="true" className="text-base leading-none">{iconeCategoria(categoria)}</span>
-              <span className="truncate">{rotuloDaCategoria(categoria)}</span>
+              <span className="min-w-0 pp-cabe">{rotuloDaCategoria(categoria)}</span>
             </button>
           );
         })}

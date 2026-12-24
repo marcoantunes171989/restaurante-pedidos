@@ -38,13 +38,13 @@ function MarcaDaLoja({ logoUrl, nome }) {
 
 function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+    <div className="flex min-w-0 flex-1 items-center gap-2.5 max-[359px]:basis-full">
       <MarcaDaLoja logoUrl={lojaInfo?.logoUrl} nome={nomeExibido} />
       <div
         className="min-w-0"
       >
-        <p className="truncate text-sm font-semibold leading-none text-[var(--client-text-primary)]">{nomeExibido}</p>
-        <p className="mt-1 truncate text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--client-text-muted)]">Pedido Prime</p>
+        <p className="pp-cabe text-sm font-semibold leading-tight text-[var(--client-text-primary)]">{nomeExibido}</p>
+        <p className="mt-1 pp-cabe text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--client-text-muted)]">Pedido Prime</p>
       </div>
     </div>
   );
@@ -123,7 +123,7 @@ export default function TabletMenuHeader({
       className="shrink-0 border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 sm:px-5"
     >
       <div
-        className="flex items-center gap-2.5 sm:gap-3"
+        className="flex items-center gap-2.5 max-[359px]:flex-wrap max-[359px]:justify-between sm:gap-3"
       >
         <IdentidadeDaLoja lojaInfo={lojaInfo} nomeLoja={nomeExibido} />
         <MesaEmDestaque mesaAtual={mesaAtual} tableNumber={tableNumber} dadosCompletos={dadosCompletos} />

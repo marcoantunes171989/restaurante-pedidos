@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { estiloFonteImpressao } from "../lib/fonteImpressao.js";
 import { ListPlus } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
@@ -85,11 +86,11 @@ function montarHtmlDeImpressao(comandas, opcoes) {
   const cartoes = comandas.map((c) => htmlDoCartao(c, { nomeEmpresa, chamada, logoTag, instrucaoTag })).join("");
   const regraDePagina = termica ? `@page{size:${larguraMm}mm auto;margin:4mm}` : `@page{size:A4;margin:8mm}`;
   const ladoDoQr = termica ? 130 : 150;
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>${estiloFonteImpressao()}
   <title>Comandas — ${escaparHtml(nomeEmpresa)}</title>
   <style>
     ${regraDePagina}*{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#012E46;background:#fff}
+    body{font-family: 'Inter', 'Segoe UI', Arial, sans-serif;color:#012E46;background:#fff}
     .grade{display:grid;grid-template-columns:repeat(${colunasDaGrade},1fr);gap:${compacto ? 6 : 8}px}
     .card{position:relative;border:1.5px dashed #cbd5e1;border-radius:14px;padding:${padding}px 10px ${padding - 2}px;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
     .card::before{content:"";position:absolute;top:0;left:0;right:0;background:#012E46;height:6px}

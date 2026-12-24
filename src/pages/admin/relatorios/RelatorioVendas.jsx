@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
 import { Download, Package, Printer, Search, Share2, Star, Tag } from "lucide-react";
 import {
   BarraDeAcoes,
@@ -100,10 +101,10 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
     }</tbody></table>`;
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { avisar("Libere os pop-ups para imprimir."); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de Vendas — ${empresa}</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de Vendas — ${empresa}</title>
       <style>
         @page { size: A4; margin: 14mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
         h1 { font-size:18px; margin:0; color:#012E46; border-bottom:3px solid #012E46; padding-bottom:8px; }
         h2 { font-size:14px; margin:18px 0 6px; } p { font-size:11px; color:#475569; }
         table { width:100%; border-collapse:collapse; font-size:11px; }

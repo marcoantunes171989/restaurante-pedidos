@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { estiloFonteImpressao } from "../lib/fonteImpressao.js";
 import LojaCadastroModal from "../components/admin/loja/LojaCadastroModal";
 import { IconCardapio } from "../components/PrimeIcons";
 import { FilterChip, PageHeader, PrimeButton } from "../components/Prime";
@@ -84,8 +85,8 @@ function imprimirQrDasMesas({ mesas, qrPorMesa, nomeLoja }) {
         <p class="h">📷 Aponte a câmera e faça seu pedido</p>
         <p class="s">Peça e acompanhe pelo seu celular</p>
       </div>`).join("");
-  janela.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR das mesas — ${nomeLoja || ""}</title>
-      <style>*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}body{margin:0;padding:16px;color:#0f172a}
+  janela.document.write(`<!doctype html><html><head><meta charset="utf-8">${estiloFonteImpressao()}<title>QR das mesas — ${nomeLoja || ""}</title>
+      <style>*{box-sizing:border-box;font-family: 'Inter', 'Segoe UI', Arial, sans-serif}body{margin:0;padding:16px;color:#0f172a}
       .grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
       .card{width:300px;border:2px solid #e2e8f0;border-radius:22px;padding:20px;text-align:center;page-break-inside:avoid}
       .t{font-size:12px;font-weight:800;color:#475569;letter-spacing:.1em}.m{font-size:26px;font-weight:900;margin:4px 0 2px}

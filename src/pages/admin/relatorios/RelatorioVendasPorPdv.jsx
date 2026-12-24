@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
 import { Banknote, Download, Monitor, Printer, Receipt, Trophy } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, GradeIndicadores, Indicador, Vazio } from "../../../components/graficos/Graficos.jsx";
 import { CORES } from "../../../components/graficos/cores.js";
@@ -45,10 +46,10 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
       || `<tr><td colspan="7">Nenhum PDV no período.</td></tr>`;
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { avisar("Libere os pop-ups para gerar o PDF."); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Vendas por PDV — ${empresa}</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Vendas por PDV — ${empresa}</title>
       <style>
         @page { size: A4 landscape; margin: 14mm; } * { box-sizing: border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }
         h1 { font-size:18px; margin:0; color:#012E46; border-bottom:3px solid #012E46; padding-bottom:8px; }
         p { font-size:11px; color:#475569; margin:6px 0; }
         table { width:100%; border-collapse:collapse; font-size:11px; margin-top:10px; }

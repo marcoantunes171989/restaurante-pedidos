@@ -11,7 +11,7 @@
 import { Loader2 as IconeCarregando } from "lucide-react";
 
 const CLASSE_BASE_DO_CARD =
-  "group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
+  "pp-cartao-valor group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
 const CLASSE_DO_CARD_CLICAVEL =
   "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]";
 
@@ -61,7 +61,7 @@ function ChipDoIcone({ estilo, carregando, Icone }) {
 
 function ValorDaMetrica({ carregando, valor }) {
   if (carregando) return <div className="h-7 w-16 animate-pulse rounded-md bg-[var(--pp-bg)]" aria-hidden="true" />;
-  return <p className="font-display truncate text-[clamp(1.25rem,4vw,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</p>;
+  return <p className="font-display whitespace-nowrap text-[clamp(1rem,16cqi,1.75rem)] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</p>;
 }
 export default function OperationalMetricCard({
   value,
@@ -76,7 +76,7 @@ export default function OperationalMetricCard({
   const temAcaoDeClique = typeof aoClicar === "function";
   const Tag = temAcaoDeClique ? "button" : "div";
   const classes = `${CLASSE_BASE_DO_CARD} ${estilo.borda} ${temAcaoDeClique ? CLASSE_DO_CARD_CLICAVEL : ""}`;
-  const rotuloDaMetrica = <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)]">{title}</p>;
+  const rotuloDaMetrica = <p className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-[var(--pp-text-muted)] max-[359px]:tracking-tight">{title}</p>;
   return (
     <Tag
       type={temAcaoDeClique ? "button" : undefined}
