@@ -169,4 +169,50 @@
     font-size: clamp(18px, 14cqi, var(--pp-fs-metrica)) !important;
     line-height: 1.2 !important;
   }
+
+  /* Barra de topo de tela cheia (PDV): mesmo tamanho do h2, não o do título de página. */
+  body h1.pp-titulo-barra {
+    font-size: var(--pp-fs-subtitulo);
+    font-weight: var(--pp-fw-subtitulo);
+    line-height: 1.25;
+  }
+
+  /* Texto que sempre aparece inteiro: em vez de cortar com "…" (truncate),
+     quebra a linha quando não cabe, sem partir palavra. Use no lugar de `truncate`. */
+  .pp-cabe {
+    min-width: min-content;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  :is(h1, h2, h3).pp-cabe {
+    text-wrap: balance;
+  }
+
+  /* Complemento de um texto curto: some quando a caixa é estreita. */
+  .pp-caixa-complemento {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 380px) {
+    .pp-complemento {
+      display: none;
+    }
+  }
+}
+
+/* Celular: h2 em 18 px (o h1 segue em 24 px). A dica do campo fica em 14 px (o campo
+   segue em 16 px, que evita o zoom do iPhone) e termina em "…" se não couber. */
+@media screen and (max-width: 640px) {
+  :root {
+    --pp-fs-subtitulo: 18px;
+  }
+
+  input::placeholder {
+    font-size: 14px;
+  }
+
+  input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
 }

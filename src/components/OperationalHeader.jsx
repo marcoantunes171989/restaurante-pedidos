@@ -32,7 +32,7 @@ function ChipDeConexao({ online, rotuloOnline, reduzMovimento }) {
 function LinhaDeContexto({ lojaInfo, usuarioNome, nivelAcesso }) {
   return (
     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--pp-text-body)]">
-      <span className="max-w-full truncate">{lojaInfo?.nome || "Operação da loja"}</span>
+      <span className="max-w-full pp-cabe">{lojaInfo?.nome || "Operação da loja"}</span>
       {SEPARADOR}
       <span>{usuarioNome || "Operador"}</span>
       {nivelAcesso && (

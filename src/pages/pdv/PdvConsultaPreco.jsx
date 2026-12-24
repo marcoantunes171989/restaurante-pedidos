@@ -140,10 +140,10 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
+                  <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">
                     Cód. {String(atual.id).padStart(4, "0")}{atual.category ? ` · ${atual.category}` : ""}
                   </p>
-                  <h3 className="pp-titulo-item truncate text-base font-semibold text-[var(--pp-text)]">{atual.name}</h3>
+                  <h3 className="pp-titulo-item pp-cabe text-base font-semibold text-[var(--pp-text)]">{atual.name}</h3>
                   <p className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(precoDe(atual))}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {estoqueTexto(atual) && (
@@ -172,7 +172,7 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
                     onClick={() => setSelecionado(lista.indexOf(p))}
                     className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-[#FFF7EF]"
                   >
-                    <span className="min-w-0 truncate text-sm font-semibold text-[var(--pp-text)]">
+                    <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">
                       {p.name} <span className="font-normal text-[var(--pp-text-muted)]">· {String(p.id).padStart(4, "0")}</span>
                     </span>
                     <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}</span>

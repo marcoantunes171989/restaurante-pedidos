@@ -97,14 +97,14 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       <span className="flex items-center justify-between gap-1">
         <span className={`pp-mesa-numero text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
         {tempo ? (
-          <span className={`min-w-0 truncate text-[10px] font-semibold tabular-nums ${meta.texto}`}>{tempo.replace(/h (\d\d)min$/, "h$1")}</span>
+          <span className={`pp-cabe text-[10px] font-semibold tabular-nums ${meta.texto}`}>{tempo.replace(/h (\d\d)min$/, "h$1")}</span>
         ) : (
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0">
         {aviso && <span className={`block rounded px-1 text-[10px] font-semibold leading-tight ${meta.chip}`}>{meta.curto}</span>}
-        {linha && <span className={`mt-0.5 block truncate text-[10px] font-semibold tabular-nums ${livre ? "text-[var(--pp-text-muted)]" : meta.texto}`}>{linha}</span>}
+        {linha && <span className={`mt-0.5 block pp-cabe text-[10px] font-semibold tabular-nums ${livre ? "text-[var(--pp-text-muted)]" : meta.texto}`}>{linha}</span>}
       </span>
     </button>
   );
@@ -261,7 +261,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                 ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] hover:border-[#012E46]"
               }`}
             >
-              <span className="truncate">{f.label}</span>{" "}
+              <span className="pp-cabe">{f.label}</span>{" "}
               <span className={`ml-auto shrink-0 rounded-full px-0.5 text-[11px] leading-5 tabular-nums ${ativo ? "bg-white/20 text-white" : temItens ? "bg-[var(--pp-bg)] text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{quantidade}</span>
               {avisos > 0 && (
                 <span data-testid={`lista-filtro-aviso-${f.id}`} className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-[#E0A100]">
@@ -287,7 +287,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
       {/* Resumo do que está na lista: quantidade e valor em aberto do tipo escolhido. */}
       {!visaoMesas && visiveis.length > 0 && (
         <p className="flex shrink-0 items-center justify-between gap-2 px-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]" data-testid="lista-resumo-filtro">
-          <span className="truncate">{visiveis.length} {visiveis.length === 1 ? "conta aberta" : "contas abertas"}</span>
+          <span className="pp-cabe">{visiveis.length} {visiveis.length === 1 ? "conta aberta" : "contas abertas"}</span>
           <span className="shrink-0 tabular-nums text-[var(--pp-text)]">{formatCurrency(totalVisivel(visiveis))}</span>
         </p>
       )}
@@ -305,7 +305,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                     aria-pressed={ativo}
                     data-testid={`mesas-situacao-${s.id}`}
                     onClick={() => setSituacaoMesa(s.id)}
-                    className={`flex min-h-8 flex-1 flex-col items-center justify-center gap-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition lg:flex-row lg:gap-1 ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
+                    className={`flex min-h-8 flex-1 flex-col items-center justify-center gap-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition md:max-lg:px-0.5 lg:flex-row lg:gap-1 ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
                   >
                     <span>{s.label}</span> <span className="tabular-nums">{n}</span>
                   </button>
@@ -368,11 +368,11 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                     }`}
                   >
                     <LinhaDoCard>
-                      <span className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</span>
+                      <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</span>
                       <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(c.total || 0)}</span>
                     </LinhaDoCard>
                     <LinhaDoCard>
-                      <span className="truncate text-[10px] font-semibold text-[var(--pp-text-muted)]">{detalhe}</span>
+                      <span className="pp-cabe text-[10px] font-semibold text-[var(--pp-text-muted)]">{detalhe}</span>
                       {c.solicitada && (
                         <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]" style={{ background: "#FBEFC4" }}>Pediu a conta</span>
                       )}

@@ -379,7 +379,7 @@ export default function PdvReceberPagamento({
         >
           ← Voltar <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">Esc</kbd>
         </button>
-        <h2 className="min-w-0 truncate text-sm font-semibold sm:text-base">
+        <h2 className="pp-cabe text-sm font-semibold sm:text-base">
           Receber pagamento{mesa ? ` · ${mesa}` : ""}
         </h2>
         <div className="flex items-center gap-3">

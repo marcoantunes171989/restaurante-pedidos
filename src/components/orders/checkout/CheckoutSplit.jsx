@@ -33,7 +33,7 @@ export default function CheckoutSplit({ total, pessoas, onPessoas }) {
         })}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:max-lg:grid-cols-2">
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Pessoas</p>
           <div className="flex flex-col gap-2">
@@ -54,7 +54,7 @@ export default function CheckoutSplit({ total, pessoas, onPessoas }) {
 
         <div className="flex flex-col justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Valor por pessoa</p>
-          <p className="mt-1 inline-flex items-center justify-center gap-1.5 text-2xl font-semibold tabular-nums text-[var(--op-nav-accent)]">
+          <p className="mt-1 inline-flex flex-wrap items-center justify-center gap-1.5 text-2xl font-semibold tabular-nums text-[var(--op-nav-accent)]">
             <Users aria-hidden="true" size={18} /> {formatCurrency(valorPorPessoa)}
           </p>
           <p className="text-[11px] text-[var(--pp-text-muted)]">por pessoa</p>

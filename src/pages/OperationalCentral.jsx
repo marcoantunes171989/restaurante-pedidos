@@ -86,7 +86,7 @@ function CartaoDeModulo({ modulo, aoAbrir }) {
             <span className="rounded-full bg-[var(--op-nav-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">{modulo.count}</span>
           )}
         </span>
-        {modulo.desc && <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">{modulo.desc}</span>}
+        {modulo.desc && <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">{modulo.desc}</span>}
       </span>
       <ChevronRight
         aria-hidden="true"

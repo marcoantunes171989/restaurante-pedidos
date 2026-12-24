@@ -50,7 +50,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
           </div>
         )}
         <LogoPP size={34} />
-        <p className="truncate text-lg font-semibold tracking-tight">
+        <p className="pp-cabe text-lg font-semibold leading-tight tracking-tight">
           <span className="text-[var(--op-nav-accent)]">Pedido Prime</span> <span className="text-[var(--pp-primary)]">PDV</span>
         </p>
       </div>
@@ -83,8 +83,8 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--op-nav-accent)] text-sm font-semibold text-white">{inicial}</span>
           <div className="hidden min-w-0 leading-tight sm:block">
-            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{usuarioNome || "Operador"}</p>
-            <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{nivelAcesso || "Atendente"}</p>
+            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{usuarioNome || "Operador"}</p>
+            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{nivelAcesso || "Atendente"}</p>
           </div>
         </div>
         <button type="button" onClick={onFechar} aria-label="Fechar PDV e voltar à lista" title="Voltar à lista"

@@ -359,7 +359,7 @@ export default function OperacaoMobileView({ fiscalVendaPdv = null, orders = [],
     <div className="mx-auto w-full max-w-md px-4 pt-4 sm:max-w-2xl sm:px-6 lg:max-w-4xl">
       <div className="mb-4 flex items-center gap-3 rounded-3xl border border-[#E5E7EB] bg-white p-4 shadow-[0_8px_24px_rgba(16,24,40,.06)]">
         <OperationalBrandLogo />
-        <div className="min-w-0 flex-1"><p className="page-title text-base font-semibold text-[#182230]">{titulo}</p><p className="truncate text-xs text-[#667085]">{lojaInfo?.nome || "Operação da loja"}{usuarioNome ? ` · ${usuarioNome}` : ""}</p></div>
+        <div className="min-w-0 flex-1"><p className="page-title text-base font-semibold text-[#182230]">{titulo}</p><p className="pp-cabe text-xs text-[#667085]">{lojaInfo?.nome || "Operação da loja"}{usuarioNome ? ` · ${usuarioNome}` : ""}</p></div>
         {onFechar && <button onClick={onFechar} className="min-h-[44px] shrink-0 rounded-2xl border border-[#FDA4AF] bg-[#FFF1F2] px-3.5 text-xs font-semibold text-[#B42318] transition hover:bg-[#FEE2E2]">✕ Sair</button>}
       </div>
 

@@ -154,7 +154,7 @@ export default function PdvIncluirNaConta({
                 className="flex min-h-14 w-full items-center justify-between gap-3 bg-white px-3 py-2.5 text-left transition hover:bg-[#FFF7EF] active:bg-[var(--pp-primary-soft)]"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
+                  <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                   <span className="text-xs font-semibold text-[var(--pp-text-muted)]">
                     {p.category}{produtoTemOpcoes(p, grupos) ? `${p.category ? " · " : ""}com opções` : ""}
                   </span>
@@ -180,7 +180,7 @@ export default function PdvIncluirNaConta({
             {carrinho.map((l) => (
               <li key={l.key} className="flex items-start gap-2 px-3 py-2" data-testid="lancamento-linha">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{l.item.name}</p>
+                  <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.item.name}</p>
                   {detalhesDoItem(l.item) && <p className="text-[11px] text-[var(--pp-text-muted)]">{detalhesDoItem(l.item)}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

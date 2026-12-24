@@ -13,7 +13,7 @@ function LinhaResumo({ icone: Icone, texto }) {
   return (
     <div className="flex items-center gap-2 text-xs text-[var(--pp-text-body)]">
       <Icone aria-hidden="true" size={13} className="shrink-0 text-[var(--pp-text-muted)]" />
-      <span className="min-w-0 truncate">{texto}</span>
+      <span className="pp-cabe">{texto}</span>
     </div>
   );
 }

@@ -58,6 +58,12 @@ Nome de produto, número de pedido e coluna de quadro não são título de seç�
 a classe `pp-titulo-item` (16 px). Título de página feito com `h2` usa `text-2xl`
 (24 px); em tela nova, prefira `h1`.
 
+No celular (até 640 px) o `h2` cai para 18 px. Barra de topo de tela cheia do PDV usa
+`h1` com a classe `pp-titulo-barra` (mesmo tamanho do `h2`).
+
+Texto não pode sumir: no lugar de `truncate`, use `pp-cabe` (quebra a linha sem partir
+palavra). `truncate` só quando o texto completo aparece em outro lugar da mesma tela.
+
 Ficam de fora: teclas (`button`), o número da mesa do PDV
 (classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.
 Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).

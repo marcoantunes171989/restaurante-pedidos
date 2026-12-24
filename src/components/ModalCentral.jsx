@@ -99,10 +99,10 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
             {icone}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight text-[#012E46]">{titulo}</h2>
+                <h2 className="pp-cabe text-lg font-semibold tracking-tight text-[#012E46]">{titulo}</h2>
                 {badges}
               </div>
-              {subtitulo && <p className="mt-0.5 truncate text-[13px] text-[#667085]">{subtitulo}</p>}
+              {subtitulo && <p className="mt-0.5 pp-cabe text-[13px] text-[#667085]">{subtitulo}</p>}
             </div>
             <button type="button" data-fechar onClick={() => fecharRef.current?.()} title="Fechar" aria-label="Fechar"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] transition hover:bg-[#F2F4F7] hover:text-[#012E46]">
