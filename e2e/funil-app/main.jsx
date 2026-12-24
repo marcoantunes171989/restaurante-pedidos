@@ -29,6 +29,7 @@ const api = {
   assumir: async (_l, id) => { conversas.find((x) => x.id === id).humano_ate = new Date(agora + 3.6e6).toISOString(); },
   devolver: async (_l, id) => { conversas.find((x) => x.id === id).humano_ate = null; },
   devolverLead: async (_l, id) => { leads.find((x) => x.id === id).estado = "horario"; },
+  autorizar: async (_l, id, como, m) => { const x = leads.find((y) => y.id === id); Object.assign(x, { consentimento_como: como, consentimento_em: como, proxima_acao_em: como, mensagem_inicial: m || x.mensagem_inicial }); },
   iniciar: async (_l, id, t) => { leads.find((x) => x.id === id).estado = "contatado"; conversas.unshift(c(100 + id, id, t, 0)); mensagens[100 + id] = [["saida", "atendente", t]]; },
   atendimentoLoja: async (_l, v) => { loja = v; },
   demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },

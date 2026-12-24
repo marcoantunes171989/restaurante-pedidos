@@ -5,7 +5,7 @@ import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA } from "../../co
 import ConversasFunil from "./ConversasFunil";
 import { funilVendasApi } from "../../lib/funilVendasApi";
 import {
-  COLUNAS, SEGMENTOS, colunaDoEstado, formatarTelefone, lerLista, limparTelefone, primeiraMensagem,
+  COLUNAS, SEGMENTOS, colunaDoEstado, formatarTelefone, lerLista, naFila, limparTelefone, primeiraMensagem,
 } from "../../lib/funilVendas";
 import { horaLocal, nomeAmigavel, rotuloHorario, sanearConfig } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -128,6 +128,10 @@ function Ajustes({ inicial, ocupado, onSalvar }) {
       <div><span className={CRM_ROTULO}>Dias de apresentação</span><div className="mt-1 flex flex-wrap gap-2">{DIAS.map((r, d) => <FilterChip key={r} size="sm" selected={c.dias.includes(d)} label={r} onClick={() => alternar("dias", d)} />)}</div></div>
       <div><span className={CRM_ROTULO}>Horários de início</span><div className="mt-1 flex flex-wrap gap-2">{horas.map((h) => <FilterChip key={h} size="sm" selected={c.horarios.includes(h)} label={h} onClick={() => alternar("horarios", h)} />)}</div></div>
       <label className="flex max-w-[12rem] flex-col gap-1"><span className={CRM_ROTULO}>Duração (minutos)</span><input type="number" min={10} max={240} className={campo} value={c.duracao_min} onChange={(e) => setC((v) => ({ ...v, duracao_min: e.target.value }))} /></label>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex max-w-[14rem] flex-col gap-1"><span className={CRM_ROTULO}>Envios automáticos por dia (até 15)</span><input type="number" min={1} max={15} className={campo} value={c.auto_limite_dia} onChange={(e) => setC((v) => ({ ...v, auto_limite_dia: e.target.value }))} /></label>
+        <label className="flex max-w-[14rem] flex-col gap-1"><span className={CRM_ROTULO}>Minutos entre um e outro (mínimo 10)</span><input type="number" min={10} max={120} className={campo} value={c.auto_intervalo_min} onChange={(e) => setC((v) => ({ ...v, auto_intervalo_min: e.target.value }))} /></label>
+      </div>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Link ou local da apresentação</span><input className={campo} value={c.local} onChange={(e) => setC((v) => ({ ...v, local: e.target.value }))} maxLength={300} /></label>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>O que o robô sabe do Pedido Prime</span><textarea className={CRM_TEXTAREA} rows={9} value={c.sobre_produto} onChange={(e) => setC((v) => ({ ...v, sobre_produto: e.target.value }))} maxLength={6000} /></label>
       <p className="text-xs text-[var(--pp-text-muted)]">Pergunta que não estiver neste texto, como preço, vai para "Precisa de você".</p>
@@ -198,13 +202,16 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
           onMudar={() => executar(() => api.atendimentoLoja(lojaId, !zap?.robo_ativo), zap?.robo_ativo ? "Atendimento da loja desligado." : "Atendimento da loja ligado.")} />
         <Botao titulo="Robô do funil" ligado={roboFunil} ocupado={ocupado} dica="Responde só a quem você já enviou a primeira mensagem."
           onMudar={() => salvarConfig({ ...config, ativo: !roboFunil }, roboFunil ? "Robô do funil desligado." : "Robô do funil ligado.")} />
+        <Botao titulo="Envio automático" ligado={config.auto_ativo} ocupado={ocupado} dica={`Só para quem autorizou o contato. Dias úteis, das 9h às 17h, até ${config.auto_limite_dia} por dia. Na fila: ${leads.filter(naFila).length}.${roboFunil ? "" : " Precisa do robô do funil ligado."}`}
+          onMudar={() => salvarConfig({ ...config, auto_ativo: !config.auto_ativo }, config.auto_ativo ? "Envio automático desligado." : "Envio automático ligado.")} />
+        {config.auto_pausa_motivo && <p role="alert" className="py-2 text-xs font-semibold text-[#8A4B12]">Envio automático pausado: {config.auto_pausa_motivo}</p>}
       </section>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções do funil">
         {[["funil", "Funil"], ["conversas", "Conversas"], ["captar", "Captar clientes"], ["config", "Configuração"]].map(([id, rotulo]) => <FilterChip key={id} role="tab" selected={aba === id} label={rotulo} onClick={() => { setAba(id); setAviso(null); }} />)}
       </div>
       <AvisoCrm aviso={aviso} />
       {aba === "funil" && <Quadro leads={leads.filter((l) => l.estado !== "encerrado")} agenda={dados.agenda || []} onAbrir={(id) => { setAberto(id); setAba("conversas"); }} onCaptar={() => setAba("captar")} />}
-      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads.filter((l) => l.estado !== "encerrado")} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
+      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads.filter((l) => l.estado !== "encerrado")} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} autoLigado={config.auto_ativo && roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
       {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
     </main>

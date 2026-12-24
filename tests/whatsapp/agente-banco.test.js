@@ -320,4 +320,38 @@ describe("funil no mesmo número da loja modelo", () => {
     await falarCom("Guararapes");
     expect(ditos.at(-1)).toContain("segmento");
   });
+
+  describe("envio automático a quem autorizou", () => {
+    const naFila = (id, extra = {}) => cartao(id, "para_contatar", `1899999000${id}`, { mensagem_inicial: `Texto ${id}`, consentimento_em: "2026-12-14T09:00:00-03:00", consentimento_como: "Ligação", proxima_acao_em: "2026-12-14T09:00:00-03:00", ...extra });
+    const min = (n) => new Date(AGORA.getTime() + n * 60_000);
+    it("só sai ligado, um por vez, no intervalo e até o limite do dia", async () => {
+      const desligado = montarFunil([naFila(1)]);
+      expect(await desligado.agente.rotina(AGORA)).toEqual({ enviados: 0 });
+      expect(desligado.db.tabelas.tab_agente_lead[0].proxima_acao_em).not.toBeNull(); // continua na fila
+      const m = montarFunil([naFila(1), naFila(2), naFila(3)], { auto_ativo: true, auto_limite_dia: 2 });
+      expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 1 });
+      expect(await m.agente.rotina(min(5))).toEqual({ enviados: 0 });
+      expect(await m.agente.rotina(min(11))).toEqual({ enviados: 1 });
+      expect(await m.agente.rotina(min(30))).toEqual({ enviados: 0 });
+      expect(m.enviados.map((e) => e.texto)).toEqual(["Texto 1", "Texto 2"]);
+      expect(m.db.tabelas.tab_agente_lead.map((l) => l.estado)).toEqual(["contatado", "contatado", "para_contatar"]);
+    });
+    it("nunca envia sem autorização, fora do horário, em feriado ou a quem recusou", async () => {
+      const m = montarFunil([naFila(1, { consentimento_em: null }), naFila(2, { proxima_acao_em: null }), naFila(3, { estado: "a_contatar", origem: "captacao" })], { auto_ativo: true });
+      expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 0 });
+      const f = montarFunil([naFila(1)], { auto_ativo: true });
+      for (const q of ["2026-12-14T08:30:00-03:00", "2026-12-14T17:05:00-03:00", "2026-12-19T10:00:00-03:00", "2026-12-25T10:00:00-03:00"]) expect(await f.agente.rotina(new Date(q))).toEqual({ enviados: 0 });
+      f.db.tabelas.tab_captacao_bloqueio = [{ telefone: "18999990001" }];
+      expect(await f.agente.rotina(AGORA)).toEqual({ enviados: 0 });
+      expect(f.enviados).toHaveLength(0);
+      expect(f.db.tabelas.tab_agente_lead[0]).toMatchObject({ proxima_acao_em: null, motivo_equipe: expect.stringContaining("falhou") });
+    });
+    it("três falhas no dia pausam o envio", async () => {
+      const m = montarFunil([naFila(1), naFila(2), naFila(3), naFila(4)], { auto_ativo: true });
+      m.db.tabelas.tab_captacao_bloqueio = [1, 2, 3].map((n) => ({ telefone: `1899999000${n}` }));
+      for (const n of [0, 1, 2, 3]) await m.agente.rotina(min(n));
+      expect(m.enviados).toHaveLength(0);
+      expect(m.db.tabelas.tab_agente_config[0].config).toMatchObject({ auto_ativo: false, auto_pausa_motivo: expect.stringContaining("3 envios") });
+    });
+  });
 });

@@ -128,3 +128,10 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - Ficam no código: PARAR, recusa, pedido por uma pessoa, resposta automática, escolha e oferta de horários, preço (vai para o Marco) e "quer fechar" (vai para o Marco com os dados). Depois de 16 trocas, oferece horários.
 - Resposta com preço, ou dizendo ser o Marco ou uma pessoa, é descartada. IA fora do ar: voltam as perguntas fixas.
 - 1ª mensagem: `primeiraMensagem` combina abertura, pergunta do segmento, apresentação e convite por cliente; "Gerar outro texto" troca a combinação.
+
+## Envio automático da 1ª mensagem (só quem autorizou)
+
+- No chat do cartão a pessoa informa como o cliente autorizou; `app_funil_autorizar` (migration 374) registra e põe na fila (`proxima_acao_em`).
+- `contatoAutorizado` (`agente.js`): exige `auto_ativo` e o robô do funil ligado, dia útil das 9h às 17h, até 15 por dia (contando os envios no clique) e no mínimo 10 minutos entre eles. Usa `iniciar`, com a mesma trava e o mesmo bloqueio de quem recusou.
+- Falhou: sai da fila e avisa no cartão. Três falhas no dia pausam. Lista de CNPJ sem autorização nunca entra.
+- Ordem: publicar a função, aplicar a 374, publicar o site.

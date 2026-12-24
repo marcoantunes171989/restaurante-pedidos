@@ -74,6 +74,19 @@ describe("funil de vendas", () => {
     expect(texto()).not.toBe(antes);
     expect(api.iniciar).not.toHaveBeenCalled();
   });
+  it("só entra na fila automática quem autorizou, e dá para tirar", async () => {
+    api.autorizar = vi.fn(async (_l, _id, como) => { leads[0] = { ...leads[0], consentimento_como: como, consentimento_em: como && "2026-12-24", proxima_acao_em: como && "2026-12-24" }; });
+    await montar();
+    await clicar(botao("Pizzaria Exemplo"));
+    expect(botao("Enviar automaticamente")).toBeUndefined();
+    await digitar("Como autorizou o contato", "Ligação");
+    await clicar(botao("Enviar automaticamente"));
+    expect(api.autorizar).toHaveBeenCalledWith(5, 1, "Ligação", "Texto pronto");
+    expect(container.textContent).toContain("Na fila do envio automático · autorizou: Ligação");
+    await clicar(botao("Tirar da fila"));
+    expect(api.autorizar).toHaveBeenLastCalledWith(5, 1, null, null);
+    expect(api.iniciar).not.toHaveBeenCalled();
+  });
   it("robô desligado aparece em vermelho nas conversas e liga dali mesmo", async () => {
     await montar();
     await clicar(botao("Conversas"));

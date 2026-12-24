@@ -9,6 +9,8 @@ import {
 
 export const FALHA_ENVIO = "Não foi possível enviar (o número pode não ter WhatsApp)";
 
+export const FALHA_AUTO = "O envio automático falhou. Confira o número e envie por aqui.";
+
 const ABERTOS = ["marcado", "confirmado"];
 const ETAPA_CRM = {
   apresentado: "apresentacao", nome: "interessado", cidade: "interessado", sistema: "interessado", horario: "interessado",
@@ -308,9 +310,35 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return 0;
   }
 
+  /** 1ª mensagem automática: só quem autorizou e foi posto na fila pela tela (migration 374), um por vez. */
+  async function contatoAutorizado(cfg, config, agora) {
+    if (!config.numero_loja_id || !config.auto_ativo || !horarioDeContatoFrio(agora)) return 0;
+    const lojaId = config.loja_id;
+    const inicioDoDia = new Date(`${diaLocal(agora)}T00:00:00-03:00`).toISOString();
+    // Contam também as primeiras mensagens enviadas no clique: o limite é do número, não do robô.
+    const { data: hoje } = await db.from("tab_agente_lead").select("contatado_em").eq("loja_id", lojaId).gte("contatado_em", inicioDoDia);
+    if ((hoje?.length || 0) >= config.auto_limite_dia) return 0;
+    const ultimo = Math.max(0, ...(hoje || []).map((l) => new Date(l.contatado_em).getTime()));
+    if (agora.getTime() - ultimo < config.auto_intervalo_min * 60_000) return 0;
+    const { data: fila } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).eq("estado", "para_contatar")
+      .lte("proxima_acao_em", agora.toISOString()).order("proxima_acao_em").limit(5);
+    const lead = (fila || []).find((l) => l.consentimento_em && l.mensagem_inicial);
+    if (!lead) return 0;
+    const r = await iniciar({ cfg, lojaId, leadId: lead.id, texto: lead.mensagem_inicial, agora });
+    if (!r.erro) return 1;
+    // Não tenta de novo sozinho: sai da fila e aparece no cartão.
+    await gravarLead(lead.id, { proxima_acao_em: null, motivo_equipe: FALHA_AUTO }, agora);
+    const { data: falhas } = await db.from("tab_agente_lead").select("id").eq("loja_id", lojaId).eq("motivo_equipe", FALHA_AUTO).gte("atualizado_em", inicioDoDia);
+    if ((falhas?.length || 0) >= 3) {
+      const { data } = await db.from("tab_agente_config").select("config").eq("loja_id", lojaId).maybeSingle();
+      await db.from("tab_agente_config").update({ config: { ...data?.config, auto_ativo: false, auto_pausa_motivo: "3 envios falharam hoje. Confira a conexão do WhatsApp." } }).eq("loja_id", lojaId);
+    }
+    return 0;
+  }
+
   async function iniciativas(cfg, config, agora) {
     const base = () => db.from("tab_agente_lead").select("*").eq("loja_id", config.loja_id).lte("proxima_acao_em", agora.toISOString());
-    const { data: conversando } = await base().neq("estado", "a_contatar").order("proxima_acao_em").limit(20);
+    const { data: conversando } = await base().neq("estado", "a_contatar").neq("estado", "para_contatar").order("proxima_acao_em").limit(20);
     // No número compartilhado o 1º contato é sempre do Marco.
     const { data: novos } = config.numero_loja_id ? { data: [] } : await base().eq("estado", "a_contatar").neq("origem", "captacao").order("proxima_acao_em").limit(20);
     const vencidos = [...(conversando || []), ...(novos || [])];
@@ -353,6 +381,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
         enviados += await lembretes(cfg, config, agora);
         enviados += await iniciativas(cfg, config, agora);
         enviados += await contatoFrio(cfg, config, agora);
+        enviados += await contatoAutorizado(cfg, config, agora);
       } catch (e) { console.error("agente de vendas falhou:", lojaId, e?.message); }
     }
     return { enviados };

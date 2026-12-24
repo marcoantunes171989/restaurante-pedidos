@@ -5,7 +5,7 @@ import { whatsappAutomaticoApi } from "./whatsappAutomatico";
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
@@ -23,6 +23,8 @@ export const funilVendasApi = {
   // ── Conversas do funil ──
   /** Único envio de 1ª mensagem: por clique, um cliente por vez. */
   iniciar: (lojaId, leadId, texto) => whatsappAutomaticoApi.funilIniciar(lojaId, leadId, texto),
+  /** como = null tira da fila do envio automático. */
+  autorizar: (lojaId, leadId, como, mensagem) => rpc("app_funil_autorizar", { p_loja_id: lojaId, p_lead_id: leadId, p_como: como, p_mensagem: mensagem }),
   devolverLead: (lojaId, leadId) => rpc("app_agente_lead_acao", { p_loja_id: lojaId, p_lead_id: leadId, p_acao: "devolver" }),
   conversas: (lojaId) => whatsappAutomaticoApi.conversas(lojaId),
   mensagens: (conversaId) => whatsappAutomaticoApi.mensagensDaConversa(conversaId),

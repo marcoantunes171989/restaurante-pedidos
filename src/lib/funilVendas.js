@@ -77,6 +77,9 @@ export const mensagemPronta = (lead) => {
   return guardada && !/consultor de automação comercial (aqui )?de Guararapes/.test(guardada) ? guardada : primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
 };
 const ROTULOS_DADOS = [["cargo", "Cargo"], ["decisor", "Quem decide"], ["pedidos_dia", "Pedidos por dia"], ["funcionarios", "Equipe"], ["dificuldade", "Dificuldade"], ["horario_funcionamento", "Funcionamento"], ["nota_fiscal", "Nota fiscal"], ["equipamentos", "Equipamentos"], ["prazo", "Quando quer resolver"], ["observacoes", "Observações"]];
+export const FORMAS_DE_AUTORIZAR = ["Ligação", "Visita", "Indicação aceita pela pessoa", "A pessoa pediu contato"];
+/** Autorizou e está esperando o envio automático. */
+export const naFila = (lead) => Boolean(lead.estado === "para_contatar" && lead.consentimento_em && lead.proxima_acao_em);
 /** O que o robô já descobriu, para mostrar na conversa: [rótulo, valor]. */
 export function dadosColhidos(lead) {
   const p = lead.perfil || {};

@@ -60,6 +60,11 @@ export const CONFIG_PADRAO = {
   frio_intervalo_min: 5,
   apresentacao_frio: "",
   frio_pausa_motivo: "",
+  // Envio automático da 1ª mensagem do funil, só para quem autorizou (migration 374): nasce desligado.
+  auto_ativo: false,
+  auto_limite_dia: 15,
+  auto_intervalo_min: 10,
+  auto_pausa_motivo: "",
   // Funil dividindo o número com o atendimento de pedidos: id da empresa dona do WhatsApp (pode ser a própria).
   numero_loja_id: null,
 };
@@ -92,6 +97,10 @@ export function sanearConfig(c = {}) {
     frio_limite_dia: inteiro(c.frio_limite_dia, 0, 20, P.frio_limite_dia),
     frio_intervalo_min: inteiro(c.frio_intervalo_min, 2, 60, P.frio_intervalo_min),
     apresentacao_frio: String(c.apresentacao_frio ?? "").trim().slice(0, 900),
+    auto_ativo: c.auto_ativo === true,
+    auto_limite_dia: inteiro(c.auto_limite_dia, 1, 15, P.auto_limite_dia),
+    auto_intervalo_min: inteiro(c.auto_intervalo_min, 10, 120, P.auto_intervalo_min),
+    auto_pausa_motivo: c.auto_ativo === true ? "" : String(c.auto_pausa_motivo ?? "").slice(0, 200),
     frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),
   };
 }
