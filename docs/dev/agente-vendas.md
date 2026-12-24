@@ -15,8 +15,13 @@ Branch `feat/crm-agente-captacao`. Estado em 15/12/2026: **em HML** (334, 335, 3
 ## O que faz
 apresentação → estabelecimento → cidade → segmento → mesas → pedidos por link (externo/interno) → como controla hoje → 3 horários → marcado →
 lembrete na véspera e 1 h antes. Pula o que já se sabe (inclusive o que o cliente conta sem ser perguntado).
-Entende remarcar, cancelar, outro horário, pedir pessoa e PARAR. Retoma quem parou de responder (até 2 vezes, seg–sáb 9h–19h).
+Entende remarcar, cancelar, outro horário, pedir pessoa e PARAR. Retoma quem parou de responder (até 2 vezes, seg–sex 9h–19h, fora de feriado nacional).
 Sem resposta para uma pergunta, ou sem horário que sirva, passa para a equipe e fica calado naquela conversa.
+
+## Tela (simplificada em 24/12/2026)
+Abas: **Início** (passo a passo do que falta, conversas que precisam de uma pessoa, agenda), **Clientes**, **Testar** e
+**Ajustes** (dias, horários, link e texto do produto; o resto, inclusive a lista fria, em "Opções avançadas").
+Ligar pede confirmação de que o número é só de vendas, porque o robô de cardápio para de atender nele.
 
 ## Decisão de desenho
 Fluxo por regras (não um agente de IA solto): o agente nunca inventa preço, função ou horário e funciona sem chave de IA.
@@ -46,7 +51,7 @@ Em 15/12/2026 o dono do projeto pediu o 1º contato para os contatos da captaç�
 **Riscos que continuam valendo:** a Evolution não é a API oficial (denúncias podem bloquear o número, o mesmo usado
 em outras rotinas) e o contato é sem autorização prévia (LGPD: legítimo interesse; validar com advogado).
 
-- **Sincronizar** (Funil de vendas ou Agente de vendas → Possíveis clientes): coloca na fila e cria o cartão. Não envia.
+- **Sincronizar** (Funil de vendas ou Agente de vendas → Ajustes → Opções avançadas): coloca na fila e cria o cartão. Não envia.
   "Tirar da fila" desfaz quem ainda não recebeu nada.
 - **Envio**: só com "Enviar o 1º contato" ligado na Configuração (nasce desligado). Seg–sex 9h–17h, um por vez,
   10/dia (máx. 20), intervalo de 5 min, sem retomada de quem não responde.

@@ -9,7 +9,7 @@ const [h1, h2] = horariosLivres({ config: {} });
 const lead = (id, estado, estabelecimento, nome, extra = {}) => ({ id, estado, estabelecimento, nome, cidade: "Presidente Prudente", telefone: `1899999000${id}`, ...extra });
 const dados = {
   config: { ativo: false },
-  whatsapp: { status: "conectado", robo_ativo: true },
+  whatsapp: { status: "conectado", robo_ativo: false, numero: "(18) 90000-0000" },
   leads: [
     lead(1, "agendado", "Cantina da Nona", "Ana", { sistema_atual: "papel" }),
     lead(2, "horario", "Burger Top", "Bruno", { sistema_atual: "outro sistema" }),
@@ -34,5 +34,5 @@ const api = {
 };
 
 createRoot(document.getElementById("root")).render(
-  <div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><AgenteVendasAdmin lojaId={1} api={api} /></div>,
+  <div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><AgenteVendasAdmin lojaId={1} lojaNome="Pedido Prime Vendas" onConfigurarWhatsApp={() => {}} api={api} /></div>,
 );

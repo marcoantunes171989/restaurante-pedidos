@@ -102,6 +102,25 @@ export function rotuloHorario(iso) {
   return `${semana}, ${fmt({ day: "2-digit", month: "2-digit" }).format(d)} às ${horaLocal(d)}`;
 }
 
+const FERIADOS_FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+/** Feriado nacional ("AAAA-MM-DD"), com a Sexta-feira Santa calculada pela Páscoa. */
+export function ehFeriadoNacional(dia) {
+  if (FERIADOS_FIXOS.includes(dia.slice(5))) return true;
+  const ano = Number(dia.slice(0, 4));
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  const pascoa = Date.UTC(ano, Math.floor(n / 31) - 1, (n % 31) + 1);
+  return dia === new Date(pascoa - 2 * 86400_000).toISOString().slice(0, 10);
+}
+/** Segunda a sexta, fora de feriado nacional. */
+export const ehDiaUtil = (dia) => {
+  const semana = new Date(`${dia}T12:00:00${DESLOCAMENTO}`).getUTCDay();
+  return semana >= 1 && semana <= 5 && !ehFeriadoNacional(dia);
+};
+
 /** Instantes (ISO) livres a partir de agora, respeitando antecedência e os já ocupados. */
 export function horariosLivres({ config, ocupados = [], agora = new Date(), limite = 60 }) {
   const c = sanearConfig(config);
@@ -111,7 +130,7 @@ export function horariosLivres({ config, ocupados = [], agora = new Date(), limi
   for (let i = 0; i <= c.dias_a_frente && livres.length < limite; i += 1) {
     const dia = diaLocal(new Date(agora.getTime() + i * 86400_000));
     const semana = new Date(`${dia}T12:00:00${DESLOCAMENTO}`).getUTCDay();
-    if (!c.dias.includes(semana)) continue;
+    if (!c.dias.includes(semana) || ehFeriadoNacional(dia)) continue;
     for (const h of c.horarios) {
       const t = new Date(`${dia}T${h}:00${DESLOCAMENTO}`).getTime();
       if (t < minimo || ocup.some((o) => Math.abs(o - t) < c.duracao_min * 60_000)) continue;
@@ -310,7 +329,7 @@ const RECEBI = {
   canais: () => "Perfeito!",
 };
 
-export function textoHorarios(opcoes, abertura = "Vamos marcar uma apresentação rápida, de uns 30 minutos?") {
+export function textoHorarios(opcoes, abertura = "Vamos marcar uma apresentação online?") {
   if (!opcoes.length) return "Vou pedir para alguém da equipe combinar o melhor horário com você por aqui. 🙂";
   const lista = opcoes.map((iso, i) => `*${i + 1}.* ${rotuloHorario(iso)}`).join("\n");
   return `${abertura}\n\n${lista}\n\nResponda com o *número* do horário, ou *OUTRO* para ver mais opções.`;
@@ -325,7 +344,7 @@ export function textoRetomada(lead, opcoes = []) {
   const n = comNome(lead.nome);
   if (lead.estado === "horario") return textoHorarios(opcoes, `Oi${n}! Separei estes horários para te mostrar o Pedido Prime:`);
   if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${perguntaDoEstado(lead.estado, lead)}`;
-  return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime em poucos minutos — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
+  return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime numa apresentação online — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
 }
 const textoEquipe = (nome) => `Certo${comNome(nome)}! Já chamei uma pessoa da equipe para continuar com você. 🙂`;
 const textoEncerrado = (nome) => `Sem problema${comNome(nome)}, obrigado pela atenção! 🙂 Não vou insistir. Se um dia quiser conhecer, é só chamar.`;
@@ -502,16 +521,14 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
 // ── iniciativa do agente (cron) ──────────────────────────────
 /** Só fala por iniciativa própria de segunda a sábado, das 9h às 19h (Brasília). */
 export function horarioDeEnvio(agora = new Date()) {
-  const semana = new Date(`${diaLocal(agora)}T12:00:00${DESLOCAMENTO}`).getUTCDay();
   const h = Number(horaLocal(agora).slice(0, 2));
-  return semana !== 0 && h >= 9 && h < 19;
+  return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 19;
 }
 
 /** 1º contato frio: só dia útil, das 9h às 17h (Brasília). */
 export function horarioDeContatoFrio(agora = new Date()) {
-  const semana = new Date(`${diaLocal(agora)}T12:00:00${DESLOCAMENTO}`).getUTCDay();
   const h = Number(horaLocal(agora).slice(0, 2));
-  return semana >= 1 && semana <= 5 && h >= 9 && h < 17;
+  return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 17;
 }
 
 /**

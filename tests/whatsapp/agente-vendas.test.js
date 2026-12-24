@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   decidir, proximaAcao, lembreteDevido, horariosLivres, sugerirHorarios, escolherHorario, sanearConfig,
-  horarioDeEnvio, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
+  horarioDeEnvio, ehFeriadoNacional, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
   detectarMesas, detectarCanais, textoPrimeiroContatoFrio,
 } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -114,6 +114,18 @@ describe("agenda", () => {
     expect(horariosLivres({ config, agora: AGORA, ocupados: [livres[0]] })).not.toContain(livres[0]);
     expect(sugerirHorarios({ config, agora: AGORA }).map(rotuloHorario)).toEqual(
       ["segunda, 14/12 às 14:00", "segunda, 14/12 às 16:00", "terça, 15/12 às 10:00"]);
+  });
+  it("não oferece horário nem toma iniciativa em feriado nacional", () => {
+    const c = { ...config, dias: [1, 2, 3, 4, 5], horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, dias_a_frente: 14 };
+    const livres = horariosLivres({ config: c, agora: new Date("2026-12-24T08:00:00-03:00") }).map(rotuloHorario);
+    expect(livres.some((l) => l.includes("24/12"))).toBe(true);
+    expect(livres.some((l) => l.includes("28/12"))).toBe(true);
+    expect(livres.some((l) => l.includes("25/12") || l.includes("01/01"))).toBe(false);
+    expect(["2026-04-03", "2027-03-26", "2028-04-14"].every(ehFeriadoNacional)).toBe(true); // Sexta-feira Santa
+    expect(ehFeriadoNacional("2027-03-25")).toBe(false);
+    expect(horarioDeEnvio(new Date("2026-12-25T10:00:00-03:00"))).toBe(false);
+    expect(horarioDeEnvio(new Date("2026-12-26T10:00:00-03:00"))).toBe(false); // sábado
+    expect(horarioDeEnvio(new Date("2026-12-28T10:00:00-03:00"))).toBe(true);
   });
   it("entende número, ordinal, dia e hora", () => {
     const o = sugerirHorarios({ config, agora: AGORA });
