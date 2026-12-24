@@ -52,7 +52,7 @@ function CartaoPromocao({ promocao: p, vigente, nomesProdutos, nomeCategoria, ao
         {(p.dataInicio || p.dataFim) && <li>📅 {formatarData(p.dataInicio)} → {formatarData(p.dataFim)}</li>}
         {(p.horaInicio || p.horaFim) && <li>⏰ {horaCurta(p.horaInicio) || "—"} às {horaCurta(p.horaFim) || "—"}</li>}
         {temDias && <li>🗓️ {p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", ")}</li>}
-        {nomesProdutos.length > 0 && <li className="truncate">🍽️ {nomesProdutos.join(", ")}</li>}
+        {nomesProdutos.length > 0 && <li className="pp-cabe">🍽️ {nomesProdutos.join(", ")}</li>}
         {nomeCategoria && <li>📂 {nomeCategoria}</li>}
         <li>{canais || "Oculta no cardápio e no tablet"}</li>
       </ul>

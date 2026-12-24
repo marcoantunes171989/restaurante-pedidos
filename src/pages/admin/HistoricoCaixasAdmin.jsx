@@ -35,7 +35,7 @@ export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = []
           <h3 className="border-b border-[#E5E7EB] px-4 py-3 text-sm font-semibold text-[#012E46]">Caixas fechados</h3>
           <div className="hidden grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Período</span><span className="text-right">Esperado</span><span className="text-right">Contado</span><span className="text-right">Diferença</span><span className="text-right">Tesouraria</span></div>
           {fechados.map((c) => (
-            <div key={c.id} className="grid grid-cols-3 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+            <div key={c.id} className="grid grid-cols-3 items-center gap-x-1.5 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] max-[360px]:px-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
               <span className="col-span-3 text-[#111111] sm:col-span-1">
                 {c.abertoEmISO ? new Date(c.abertoEmISO).toLocaleDateString("pt-BR") : "—"} {c.fechadoEmISO ? `· fechou ${new Date(c.fechadoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
                 {(nomeOperador(c.operadorAberturaId) || nomeOperador(c.operadorFechamentoId)) && (

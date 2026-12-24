@@ -89,8 +89,8 @@ function CartaoCupom({ cupom: c, onEditar, onAlternar, onExcluir }) {
     <article className={`flex flex-col rounded-[1.5rem] border bg-white p-5 ${CLASSE_SOMBRA_CARTAO} transition hover:-translate-y-0.5 hover:shadow-md ${c.ativo && !esgotado ? "border-[rgba(1,46,70,0.35)]" : "border-[var(--pp-border)] opacity-75"}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
-          <p className="truncate text-xs text-[var(--pp-text-muted)]">{c.descricao || "Sem descrição"}</p>
+          <p className="pp-cabe font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
+          <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{c.descricao || "Sem descrição"}</p>
         </div>
         <span className="shrink-0 rounded-lg bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-laranja)]">
           {c.tipo === "valor" ? formatCurrency(c.valor) : `${c.valor}%`}

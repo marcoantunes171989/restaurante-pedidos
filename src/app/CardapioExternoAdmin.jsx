@@ -404,7 +404,7 @@ function CartaoModoDeUso({ modo, ativo, aoEditar }) {
             <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Configurado no Cadastro da Empresa.</p>
           </div>
         </div>
-        <button type="button" onClick={aoEditar} className={CLASSE_BOTAO_PETROLEO}>✏️ Alterar no Cadastro da Empresa</button>
+        <button type="button" onClick={aoEditar} className={`${CLASSE_BOTAO_PETROLEO} max-w-full`}>✏️ Alterar no Cadastro da Empresa</button>
       </div>
       {/* Aviso conforme o modo (derivado do mesmo campo) */}
       {!ativo && (

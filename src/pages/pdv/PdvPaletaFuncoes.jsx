@@ -90,8 +90,8 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
     >
       <span className="grid h-7 w-9 place-items-center rounded-lg bg-[#012E46] text-[13px] font-semibold tabular-nums text-white">{funcao.codigo}</span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{funcao.nome}</span>
-        <span className="block truncate text-xs text-[var(--pp-text-muted)]">{funcao.disponivel ? funcao.descricao : funcao.bloqueio}{mostraAtalho ? ` · tecla ${funcao.atalho}` : ""}</span>
+        <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{funcao.nome}</span>
+        <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{funcao.disponivel ? funcao.descricao : funcao.bloqueio}{mostraAtalho ? ` · tecla ${funcao.atalho}` : ""}</span>
       </span>
       {funcao.novo
         ? <span className="rounded-md bg-[#FEF1E3] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#8A5200]">novo</span>

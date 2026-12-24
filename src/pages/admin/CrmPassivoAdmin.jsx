@@ -36,7 +36,7 @@ function SeloStatus({ status }) {
 function Barra({ rotulo, n, max }) {
   return (
     <li className="flex items-center gap-2 text-xs">
-      <span className="w-28 shrink-0 truncate text-[var(--pp-text-body)]">{rotulo}</span>
+      <span className="w-28 shrink-0 pp-cabe text-[var(--pp-text-body)]">{rotulo}</span>
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true"><span className="block h-full rounded-full bg-[#012E46]" style={{ width: `${max ? Math.max(n ? 5 : 0, (n / max) * 100) : 0}%` }} /></span>
       <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-[var(--pp-text)]">{n}</span>
     </li>
@@ -84,10 +84,10 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
                   <input type="checkbox" checked={aberto(d)} onChange={(e) => definir(d, e.target.checked ? FAIXA_PADRAO : null)} className="h-5 w-5" aria-label={`${nome} aberto`} /> {nome}
                 </label>
                 {aberto(d) ? (
-                  <span className="flex items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
-                    <input type="time" value={faixa(d)[0]} onChange={(e) => e.target.value && definir(d, [e.target.value, faixa(d)[1]])} aria-label={`${nome}: abre`} className={`${campo} w-[7.5rem]`} />
+                  <span className="flex max-w-full items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
+                    <input type="time" value={faixa(d)[0]} onChange={(e) => e.target.value && definir(d, [e.target.value, faixa(d)[1]])} aria-label={`${nome}: abre`} className={`${campo} w-[7.5rem] min-w-0`} />
                     às
-                    <input type="time" value={faixa(d)[1]} onChange={(e) => e.target.value && definir(d, [faixa(d)[0], e.target.value])} aria-label={`${nome}: fecha`} className={`${campo} w-[7.5rem]`} />
+                    <input type="time" value={faixa(d)[1]} onChange={(e) => e.target.value && definir(d, [faixa(d)[0], e.target.value])} aria-label={`${nome}: fecha`} className={`${campo} w-[7.5rem] min-w-0`} />
                   </span>
                 ) : <span className="text-xs text-[var(--pp-text-muted)]">Fechado</span>}
               </li>
@@ -212,7 +212,7 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span className={`text-sm font-semibold ${p.nota <= 3 ? "text-[#C81E4A]" : "text-[#3F6420]"}`} aria-label={`Nota ${p.nota}`}>{estrelas(p.nota)}</span>
-                            <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{p.cliente || formatarNumeroWhats(`55${p.telefone}`)}</span>
+                            <span className="pp-cabe text-xs font-semibold text-[var(--pp-text)]">{p.cliente || formatarNumeroWhats(`55${p.telefone}`)}</span>
                             <span className="text-[11px] text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
                           </span>
                           {p.comentario && <span className="mt-0.5 block break-words text-xs leading-5 text-[var(--pp-text-body)]">“{p.comentario}”</span>}
@@ -240,7 +240,7 @@ function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onAbrirAtendimento,
     <div className={naJanela ? "space-y-4" : "space-y-4 p-4"} data-testid="passivo-painel">
       {!naJanela && <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</p>
+          <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(c.telefone)}</p>
         </div>
       </div>}
@@ -467,13 +467,13 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
                 className={`flex min-h-[44px] w-full items-start justify-between gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.conversa_id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
+                    <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
                     <SeloStatus status={c.m.status} />
                     {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
                     {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#3B5B7A]"><Moon className="mr-1 inline h-3 w-3" aria-hidden="true" />Fora do horário</span>}
                     {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#8A4A10]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</span>}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>
+                  <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>
                   <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(c.telefone)} · {c.m.humanoNaConversa ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</> : c.m.robo ? <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô/IA</> : "sem resposta"}{c.responsavel_nome ? ` · resp.: ${c.responsavel_nome}` : ""}
                   </span>
@@ -494,7 +494,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
         </aside>
       </div>
 
-      <section className="grid gap-3 lg:grid-cols-3" aria-label="Análise do atendimento">
+      <section className="grid gap-3 xl:grid-cols-3" aria-label="Análise do atendimento">
         <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Por motivo</p>
           <ul className="mt-2 space-y-1.5">
@@ -510,7 +510,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
               <table className="mt-2 w-full text-left text-xs">
                 <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="pb-1 font-semibold">Atendente</th><th className="pb-1 text-right font-semibold">Conv.</th><th className="pb-1 text-right font-semibold">Resolv.</th><th className="pb-1 text-right font-semibold">Resposta</th></tr></thead>
                 <tbody>{resumo.porAtendente.map((a) => (
-                  <tr key={a.nome} className="border-t border-[var(--pp-border)]"><td className="max-w-[7rem] truncate py-1.5 font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="py-1.5 text-right tabular-nums">{a.conversas}</td><td className="py-1.5 text-right tabular-nums">{a.resolvidas}</td><td className="py-1.5 text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
+                  <tr key={a.nome} className="border-t border-[var(--pp-border)]"><td className="max-w-[7rem] pp-cabe py-1.5 font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="py-1.5 text-right tabular-nums">{a.conversas}</td><td className="py-1.5 text-right tabular-nums">{a.resolvidas}</td><td className="py-1.5 text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
                 ))}</tbody>
               </table>
             )}

@@ -61,7 +61,7 @@ export default function ControleConvenio({ empresas, titulos, fechamentos, clien
           {linhas.map(({ e, resumo, situacao }) => (
             <div key={e.id} className="grid gap-2 rounded-xl border border-[var(--pp-border)] p-3 text-[12px] sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
+                <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
                 <SeloSituacao situacao={situacao} />
               </div>
               <div><BarraDeLimite resumo={resumo} /></div>

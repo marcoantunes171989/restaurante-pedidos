@@ -105,7 +105,7 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
                     <div key={v.codigo} className="flex items-center gap-2 text-[12px]">
                       <span className="rounded bg-[rgba(1, 46, 70,0.08)] px-1.5 py-0.5 font-semibold text-[#012E46]">{v.codigo}</span>
                       <span className="rounded bg-[rgba(243, 133, 37,0.1)] px-1.5 py-0.5 font-semibold text-[#F38525]">{v.tipo}</span>
-                      <span className="min-w-0 flex-1 truncate text-[var(--pp-text-body)]">{v.descricao}</span>
+                      <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-body)]">{v.descricao}</span>
                     </div>
                   ))}
                 </div>

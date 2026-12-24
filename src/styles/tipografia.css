@@ -9,14 +9,16 @@
   --pp-fonte: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
   --pp-fs-titulo: 24px;      --pp-fw-titulo: 700;     /* título principal da página */
-  --pp-fs-subtitulo: 18px;   --pp-fw-subtitulo: 600;
-  --pp-fs-secao: 16px;       --pp-fw-secao: 600;
+  --pp-fs-subtitulo: 20px;   --pp-fw-subtitulo: 600;  /* h2 */
+  --pp-fs-secao: 18px;       --pp-fw-secao: 600;      /* h3 */
+  --pp-fs-item: 16px;        --pp-fw-item: 600;       /* h4 e nome de item (.pp-titulo-item) */
   --pp-fs-texto: 14px;       --pp-fw-texto: 400;
   --pp-fs-campo: 14px;       --pp-fw-campo: 400;      /* formulários */
   --pp-fs-label: 13px;       --pp-fw-label: 500;
   --pp-fs-botao: 14px;       --pp-fw-botao: 600;
   --pp-fs-menu: 14px;        --pp-fw-menu: 500;
   --pp-fs-tabela: 14px;      --pp-fw-tabela: 400;
+  --pp-fs-tabela-cab: 13px;  --pp-fw-tabela-cab: 600; /* cabeçalho (th) */
   --pp-fs-secundario: 12px;  --pp-fw-secundario: 400; /* também é o mínimo */
   --pp-fs-metrica: 24px;     --pp-fw-metrica: 700;    /* indicadores (24 a 30px) */
   --pp-fs-metrica-grande: 30px;                        /* total em destaque (checkout) */
@@ -44,7 +46,7 @@
     font-size: var(--pp-fs-secundario);
   }
 
-  body :is(.text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14\.5px\], .text-\[15px\], .text-\[15\.5px\]):not(input, select, textarea, label, table, h1, h2, h3, .pp-cupom, .pp-cupom *, .pp-landing *) {
+  body :is(.text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14\.5px\], .text-\[15px\], .text-\[15\.5px\]):not(input, select, textarea, label, table, h1, h2, h3, h4, .pp-cupom, .pp-cupom *, .pp-landing *) {
     font-size: var(--pp-fs-texto);
   }
 
@@ -59,25 +61,29 @@
     line-height: 1.25;
   }
 
-  body h2:not(.uppercase, .text-xl, .text-2xl, .text-3xl, .pp-cupom *, .pp-landing *) {
+  /* Título escrito com até 12 px (text-xs, 10.5, 11 e 12) é rótulo: fica no
+     tamanho de apoio. O título do pop-up do site (.pp-landing-display) também fica de fora. */
+  body h2:not(.text-2xl, .text-3xl, .text-xs, .text-\[10\.5px\], .text-\[11px\], .text-\[12px\], .pp-titulo-item, .pp-landing-display, .pp-cupom *, .pp-landing *) {
     font-size: var(--pp-fs-subtitulo);
     font-weight: var(--pp-fw-subtitulo);
     line-height: 1.3;
   }
 
-  body h3:not(.uppercase, .text-xl, .text-2xl, .pp-cupom *, .pp-landing *) {
+  body h3:not(.text-2xl, .text-3xl, .text-xs, .text-\[10\.5px\], .text-\[11px\], .text-\[12px\], .pp-titulo-item, .pp-cupom *, .pp-landing *) {
     font-size: var(--pp-fs-secao);
     font-weight: var(--pp-fw-secao);
     line-height: 1.35;
   }
 
-  /* Títulos com tamanho próprio (text-xl/2xl/3xl) também entram na escala:
-     text-xl vira subtítulo (18 px); text-2xl e text-3xl viram título (24 px). */
-  body :is(h2, h3).text-xl:not(.pp-cupom *, .pp-landing *, .cx *) {
-    font-size: var(--pp-fs-subtitulo);
-    font-weight: var(--pp-fw-subtitulo);
-    line-height: 1.3;
+  /* h4 e nome de item: produto, pedido ou coluna do quadro (não é título de seção). */
+  body h4:not(.text-xs, .text-\[10\.5px\], .text-\[11px\], .text-\[12px\], .pp-cupom *, .pp-landing *),
+  body .pp-titulo-item:not(.pp-cupom *, .pp-landing *) {
+    font-size: var(--pp-fs-item);
+    font-weight: var(--pp-fw-item);
+    line-height: 1.35;
   }
+
+  /* Título de página escrito como h2/h3 com text-2xl ou text-3xl fica em 24 px. */
 
   body :is(h2, h3):is(.text-2xl, .text-3xl):not(.pp-cupom *, .pp-landing *, .cx *) {
     font-size: var(--pp-fs-titulo);
@@ -118,8 +124,8 @@
   }
 
   body th:not(.pp-cupom *, .pp-landing *) {
-    font-size: var(--pp-fs-secundario);
-    font-weight: 600;
+    font-size: var(--pp-fs-tabela-cab);
+    font-weight: var(--pp-fw-tabela-cab);
   }
 
   body th :is(button, span, div):not(.pp-cupom *) {
@@ -151,8 +157,9 @@
     line-height: 1.2;
   }
 
-  /* No admin todo número grande tem o mesmo tamanho (skill numeros-admin). */
-  .pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl) {
+  /* No admin todo número grande tem o mesmo tamanho (skill numeros-admin).
+     Títulos (h2 a h4) seguem as regras próprias acima. */
+  .pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl):where(:not(h2, h3, h4)) {
     font-size: var(--pp-fs-metrica) !important;
     line-height: 1.2 !important;
   }
@@ -161,5 +168,56 @@
   .pp-admin-module .tema-claro-area .pp-valor-cartao {
     font-size: clamp(18px, 14cqi, var(--pp-fs-metrica)) !important;
     line-height: 1.2 !important;
+  }
+
+  /* Barra de topo de tela cheia (PDV): mesmo tamanho do h2, não o do título de página. */
+  body h1.pp-titulo-barra {
+    font-size: var(--pp-fs-subtitulo);
+    font-weight: var(--pp-fw-subtitulo);
+    line-height: 1.25;
+  }
+
+  /* Texto que sempre aparece inteiro: em vez de cortar com "…" (truncate),
+     quebra a linha quando não cabe, sem partir palavra. Use no lugar de `truncate`. */
+  .pp-cabe {
+    min-width: min-content;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* Palavra sem espaço maior que a linha (e-mail, chave da nota, nome de arquivo) quebra. */
+  body :is(.tema-claro-area, .pp-modal-painel) {
+    overflow-wrap: break-word;
+  }
+
+  :is(h1, h2, h3).pp-cabe {
+    text-wrap: balance;
+  }
+
+  /* Complemento de um texto curto: some quando a caixa é estreita. */
+  .pp-caixa-complemento {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 380px) {
+    .pp-complemento {
+      display: none;
+    }
+  }
+}
+
+/* Celular: h2 em 18 px (o h1 segue em 24 px). A dica do campo fica em 14 px (o campo
+   segue em 16 px, que evita o zoom do iPhone) e termina em "…" se não couber. */
+@media screen and (max-width: 640px) {
+  :root {
+    --pp-fs-subtitulo: 18px;
+  }
+
+  input::placeholder {
+    font-size: 14px;
+  }
+
+  input:placeholder-shown {
+    text-overflow: ellipsis;
   }
 }

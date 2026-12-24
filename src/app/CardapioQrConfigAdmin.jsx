@@ -43,8 +43,8 @@ function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
         <div className="flex min-w-0 items-center gap-3">
           <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-[var(--pp-text)]">{p.name}</p>
-            <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
+            <p className="pp-cabe font-semibold text-[var(--pp-text)]">{p.name}</p>
+            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
             <div className="mt-1 flex flex-wrap gap-1">
               {removeIngredientes && <Etiqueta cor={COR_INGREDIENTES}>remove ingredientes</Etiqueta>}
               {temAdicionais && <Etiqueta cor={COR_ADICIONAIS}>adicionais</Etiqueta>}

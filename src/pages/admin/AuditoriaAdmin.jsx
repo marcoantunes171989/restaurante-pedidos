@@ -238,7 +238,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
               </ul>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[var(--pp-text-muted)]" data-testid="auditoria-pagina">{primeiro}–{ultimo} de {ordenados.length} eventos{kpis.criticas > 0 && <> · <b className="font-semibold text-[#C81E4A]">{kpis.criticas} crítico(s)</b></>}</p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select aria-label="Eventos por página" value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className={`${CAMPO_SELECT_CLS} !w-auto`}>
                     {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} por página</option>)}
                   </select>

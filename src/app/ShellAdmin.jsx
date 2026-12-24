@@ -41,7 +41,7 @@ function BuscaRapidaDoMenu({ aoAbrir }) {
         className={`group ${CAMPO_MENU} border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]`}
       >
         <span className={CAMPO_MENU_ICONE}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg></span>
-        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-white/80">Buscar telas</span>
+        <span className="min-w-0 flex-1 pp-cabe text-[14px] font-medium text-white/80">Buscar telas</span>
         <span className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
       </button>
     </div>

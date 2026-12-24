@@ -121,7 +121,7 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
     <div
       role="listitem"
       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-      className={`flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+      className={`flex items-start gap-2 border-b max-lg:flex-wrap max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
     >
       {podeEditar && !item.porPeso ? (
         <div className="flex shrink-0 items-center gap-0.5">
@@ -138,15 +138,15 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
       ) : (
         <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.rotuloQtd}</span>
       )}
-      {/* No tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
-      <div className="min-w-0 flex-1 pt-0.5 md:max-lg:order-first md:max-lg:basis-full">
-        <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
+      {/* No celular e no tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
+      <div className="min-w-0 flex-1 pt-0.5 max-lg:order-first max-lg:basis-full">
+        <p className="pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
         {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(item.unit)} {item.porPeso ? "/kg" : "un."}</p>}
         {item.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{item.observation}</p>}
         {item.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {item.removed.join(", ")}</p>}
         {item.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
       </div>
-      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center">{formatCurrency(item.total)}</span>
+      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] max-lg:ml-auto max-lg:self-center">{formatCurrency(item.total)}</span>
       {podeEditar && aoEditar && !item.porPeso && (
         <button type="button" onClick={() => aoEditar(item.orderId, item.index)} aria-label="Editar opções do item" title="Editar opções do item"
           className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
@@ -178,7 +178,7 @@ function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados })
         className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
       >
         <Search size={14} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">Adicionar item: código, nome ou leitor de código de barras</span>
+        <span className="pp-caixa-complemento min-w-0 flex-1">Adicionar item<span className="pp-complemento">: código, nome ou leitor de código de barras</span></span>
       </button>
       <span className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
         Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
@@ -250,7 +250,7 @@ export default function PdvVendaCentro({
     <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
       <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-xl font-semibold uppercase leading-none tracking-tight text-[#012E46]">
+          <h2 className="pp-cabe text-xl font-semibold uppercase tracking-tight text-[#012E46]">
             {titulo}
           </h2>
           {conta.solicitada && (
@@ -269,7 +269,7 @@ export default function PdvVendaCentro({
             </button>
           )}
         </div>
-        <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>
+        <p className="mt-0.5 pp-cabe text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>
 
         {/* Cliente (mockup 04/12/2026 não tem linha fixa "Cliente: Não identificado"):
             identificado → nome em destaque discreto, ligado à fidelidade (seção 3.3
@@ -278,7 +278,7 @@ export default function PdvVendaCentro({
         {(conta.cliente || conta.telefone) && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px]">
             <UserRound size={11} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
-            <span className="truncate font-semibold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
+            <span className="pp-cabe font-semibold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
             {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === "function" && (
               <button type="button" onClick={onEditarCliente} className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]">
@@ -363,7 +363,7 @@ export default function PdvVendaCentro({
               <div key={g.orderId} role="group" aria-label={cab || "Pedido"}>
                 {agrupar && (
                   <div className="flex items-center justify-between gap-2 bg-[var(--pp-bg)] px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
-                    <span className="min-w-0 truncate">
+                    <span className="pp-cabe">
                       {cab}
                       {!clienteIgual ? <span className="ml-1 text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
                     </span>
@@ -399,7 +399,7 @@ export default function PdvVendaCentro({
               <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70">
                 <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-semibold text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                  <p className="pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
                   <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
                 </div>
                 <span className="shrink-0 text-right text-[11px] font-semibold tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
@@ -410,7 +410,7 @@ export default function PdvVendaCentro({
       </div>
 
       <div className="hidden shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5 md:block">
-        <p className="truncate text-[10px] text-[var(--pp-text-muted)]">
+        <p className="pp-cabe text-[10px] text-[var(--pp-text-muted)]">
           ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item{exigePin ? " (pede senha do supervisor)" : ""}
         </p>
       </div>

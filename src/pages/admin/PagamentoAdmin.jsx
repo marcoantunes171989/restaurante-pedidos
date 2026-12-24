@@ -138,13 +138,13 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
             const Icone = ICONE_TIPO[f.tipo] || Wallet;
             return (
               <li key={f.id} data-testid="forma-linha"
-                className={`flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 transition hover:border-[#012E46]/30 ${ativa ? "" : "bg-[#F7F9FA]"}`}>
+                className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 transition hover:border-[#012E46]/30 ${ativa ? "" : "bg-[#F7F9FA]"}`}>
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ativa ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[#8798A1]"}`}>
                   <Icone className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{f.nome}</p>
-                  <p className="truncate text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
+                <div className="min-w-0 flex-[1_1_8rem]">
+                  <p className={`pp-cabe text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{f.nome}</p>
+                  <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
                 </div>
                 <Chave ligada={ativa} rotulo={`${ativa ? "Desativar" : "Ativar"} ${f.nome}`} onClick={() => toggleFormaPagamento(f.id)} />
                 <button type="button" onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"

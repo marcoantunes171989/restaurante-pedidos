@@ -109,7 +109,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#012E46]" style={{ color: "#FFFFFF" }}><Bot className="h-5 w-5" aria-hidden="true" /></span>
             <div className="min-w-0">
               <h1 className="page-title text-xl font-semibold tracking-tight text-[#012E46]">Copiloto IA</h1>
-              <p className="truncate text-xs text-[var(--pp-text-muted)]" data-testid="copiloto-loja">Respostas com os dados de <b className="font-semibold text-[#012E46]">{lojaNome || "sua loja"}</b></p>
+              <p className="pp-cabe text-xs text-[var(--pp-text-muted)]" data-testid="copiloto-loja">Respostas com os dados de <b className="font-semibold text-[#012E46]">{lojaNome || "sua loja"}</b></p>
             </div>
           </div>
           <SituacaoDados dados={dados} />

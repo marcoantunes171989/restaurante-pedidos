@@ -541,8 +541,8 @@ export default function PdvNovaVenda({
                       </button>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
-                        <span className="block truncate text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
+                        <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
+                        <span className="block pp-cabe text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
                     </li>
@@ -558,7 +558,7 @@ export default function PdvNovaVenda({
                     <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, 1)} aria-label="Aumentar quantidade" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
                       <Plus size={14} aria-hidden="true" />
                     </button>
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
+                    <span className="min-w-0 flex-1 pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
                     <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(preco * l.quantidade)}</span>
                   </li>
                 );
@@ -618,12 +618,12 @@ export default function PdvNovaVenda({
       <div
         role="toolbar"
         aria-label="Atalhos da nova venda"
-        className="hidden h-12 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 sm:flex"
+        className="hidden min-h-12 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 sm:flex sm:max-lg:grid sm:max-lg:grid-cols-6"
       >
         {ATALHOS_RODAPE.map(([tecla, rotulo]) => (
           <div key={tecla} className="flex min-h-11 min-w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-center leading-none text-[var(--pp-text-body)]">
             <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
-            <span className="truncate text-[10px] font-semibold">{rotulo}</span>
+            <span className="whitespace-nowrap text-[10px] font-semibold">{rotulo}</span>
           </div>
         ))}
       </div>

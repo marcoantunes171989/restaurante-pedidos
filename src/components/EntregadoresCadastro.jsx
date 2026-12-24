@@ -76,9 +76,9 @@ export default function EntregadoresCadastro({ lojaId = null, semTitulo = false,
       ) : (
         <ul className="divide-y divide-[var(--pp-border)] rounded-2xl border border-[var(--pp-border)] bg-white">
           {lista.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
               <div className="min-w-0">
-                <p className={`truncate text-sm font-semibold ${e.ativo ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)] line-through"}`}>{e.nome}</p>
+                <p className={`pp-cabe text-sm font-semibold ${e.ativo ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)] line-through"}`}>{e.nome}</p>
                 {e.telefone && <p className="text-xs text-[var(--pp-text-muted)]">{mascaraTelefone(e.telefone)}</p>}
               </div>
               {usuarios && (

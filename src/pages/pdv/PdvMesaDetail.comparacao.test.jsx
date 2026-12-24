@@ -72,7 +72,7 @@ function FichaDaMesaLivre({ mesa }) {
         <div
           className='flex items-center justify-between gap-2'
         >
-          <h2 className='truncate text-[15px] font-semibold tracking-tight text-[var(--pp-text)]'>{mesa.label}</h2>
+          <h2 className='pp-cabe text-[15px] font-semibold tracking-tight text-[var(--pp-text)]'>{mesa.label}</h2>
           <span className='shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1F7A3D]'>Disponível</span>
         </div>
         <p className='mt-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]'>Livre para receber um novo cliente</p>
@@ -112,7 +112,7 @@ function LinhaDaFicha({ Icone, titulo, conteudo }) {
         {Icone && <Icone size={11} aria-hidden='true' />}
         {titulo}
       </span>
-      <span className='truncate text-[11px] font-semibold text-[var(--pp-text)]'>{conteudo}</span>
+      <span className='pp-cabe text-[11px] font-semibold text-[var(--pp-text)]'>{conteudo}</span>
     </div>
   )
 }

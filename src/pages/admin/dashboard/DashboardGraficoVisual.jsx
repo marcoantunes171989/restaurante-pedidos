@@ -9,7 +9,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
       <header className="dg-topo" style={{ background: "#012E46", color: "#fff", padding: "14px 32px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "14px" }}>
         <div className="dg-marca" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <LogoPP size={42} />
-          <span style={{ fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-titulo)" }}>
+          <span style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-titulo)" }}>
             PEDIDO{" "}
             <span style={{ color: "#F38525" }}>PRIME</span>
           </span>
@@ -115,12 +115,12 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 <span>
                   Realizado
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.totalCurto}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.totalCurto}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Meta
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.meta}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.meta}</b>
                 </span>
               </div>
             </div>
@@ -315,7 +315,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             </div>
             {v.vazio.clientes ? <p className="dg-vazio">{v.vazio.clientes}</p> : (
               <>
-            <div role="img" aria-label="Colunas empilhadas de clientes novos e recorrentes" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "12px", marginTop: "18px" }}>
+            <div className="dg-escada" role="img" aria-label="Colunas empilhadas de clientes novos e recorrentes" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "12px", marginTop: "18px" }}>
               {v.cli.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
                   <div style={{ flex: "1", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "2px", borderBottom: "1px solid #CBD5DF" }}>
@@ -357,7 +357,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             <h3 className="dg-titulo">Da receita ao lucro</h3>
             {v.vazio.resultado ? <p className="dg-vazio">{v.vazio.resultado}</p> : (
               <>
-            <div className="dg-cascata" role="img" aria-label="Cascata da receita ao lucro" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "18px" }}>
+            <div className="dg-cascata dg-escada" role="img" aria-label="Cascata da receita ao lucro" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "18px" }}>
               {v.dre.map((w, i) => (
                 <div key={i} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
                   <div style={{ flex: "1", position: "relative", borderBottom: "1px solid #CBD5DF" }}>
@@ -407,7 +407,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             </div>
             {v.vazio.fluxo ? <p className="dg-vazio">{v.vazio.fluxo}</p> : (
               <>
-            <div role="img" aria-label="Colunas de entradas e saídas de caixa" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "22px" }}>
+            <div className="dg-escada" role="img" aria-label="Colunas de entradas e saídas de caixa" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "22px" }}>
               <div style={{ width: "42px", flex: "none", position: "relative", marginBottom: "23px" }}>
                 {v.fluxoY.map((t, i) => (
                   <span key={i} className="dg-apoio" style={{ position: "absolute", right: "0", top: t.y, transform: "translateY(-50%)", whiteSpace: "nowrap" }}>{t.l}</span>
@@ -442,7 +442,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             </div>
             {v.vazio.contas ? <p className="dg-vazio">{v.vazio.contas}</p> : (
               <>
-            <div role="img" aria-label="Colunas de contas a receber e a pagar por vencimento" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "22px" }}>
+            <div className="dg-escada" role="img" aria-label="Colunas de contas a receber e a pagar por vencimento" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "10px", marginTop: "22px" }}>
               <div style={{ width: "42px", flex: "none", position: "relative", marginBottom: "23px" }}>
                 {v.contasY.map((t, i) => (
                   <span key={i} className="dg-apoio" style={{ position: "absolute", right: "0", top: t.y, transform: "translateY(-50%)", whiteSpace: "nowrap" }}>{t.l}</span>
@@ -535,12 +535,12 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 <span>
                   Autorizadas
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.autN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.autN}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Emitidas
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.emiN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.emiN}</b>
                 </span>
               </div>
             </div>
@@ -594,7 +594,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
             </div>
             {v.vazio.tributos ? <p className="dg-vazio">{v.vazio.tributos}</p> : (
               <>
-            <div role="img" aria-label="Colunas empilhadas de tributos aproximados" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "12px", marginTop: "18px" }}>
+            <div className="dg-escada" role="img" aria-label="Colunas empilhadas de tributos aproximados" style={{ flex: "1", minHeight: "220px", display: "flex", gap: "12px", marginTop: "18px" }}>
               {v.trib.map((k, i) => (
                 <div key={i} onMouseEnter={k.over} onMouseMove={k.over} onMouseLeave={v.sair} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
                   <div style={{ flex: "1", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "2px", borderBottom: "1px solid #CBD5DF" }}>

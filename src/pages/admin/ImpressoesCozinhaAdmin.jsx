@@ -262,7 +262,7 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
               <span className="rounded-full bg-[rgba(200,30,74,0.12)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C81E4A]">
                 Intervenção</span>
             )}
-            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">
+            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">
               {fila.setorNome} · #{fila.pedidoId}
             </p>
           </div>
@@ -271,7 +271,7 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
             {fila.impressoraNome ? ` · Imp.: ${fila.impressoraNome}` : " · Sem impressora"}
             {fila.origem ? ` · Origem: ${fila.origem}` : ""}
           </p>
-          <p className={`mt-1 truncate ${TEXTO_APOIO_PEQUENO}`}>{resumoDosItens || "Sem itens"}</p>
+          <p className={`mt-1 pp-cabe ${TEXTO_APOIO_PEQUENO}`}>{resumoDosItens || "Sem itens"}</p>
           {fila.erroMsg && (
             <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#C81E4A]">
               <XCircle

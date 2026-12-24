@@ -472,7 +472,7 @@ function LojaCadastroModal({
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <div>
                           <span className={LBL}>Ambiente</span>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
                             {AMBIENTES_NFCE.map((a) => {
                               const bloq = a.valor === "producao" ? PRODUCAO_BLOQUEADA : (a.valor === "homologacao" && !homologLiberada);
                               const sel = (form.nfceAmbiente || "simulacao") === a.valor;

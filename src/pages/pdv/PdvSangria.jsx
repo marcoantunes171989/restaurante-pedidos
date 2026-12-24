@@ -211,7 +211,7 @@ export default function PdvSangria({
             disabled={!pode || processando}
             data-testid="sangria-confirmar"
             style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
+            className="flex min-h-11 flex-wrap items-center justify-center gap-x-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
           >
             {processando ? "Confirmando…" : "Confirmar sangria"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">Enter</kbd>
           </button>

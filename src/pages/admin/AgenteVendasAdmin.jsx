@@ -40,7 +40,7 @@ function Passos({ passos, onIr, ocupado }) {
       <ol className="mt-2 flex flex-col divide-y divide-[var(--pp-border)]">
         {passos.map((p, i) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
               <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? "bg-[#5E8C31] text-white" : i === atual ? "bg-[#012E46] text-white" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{p.feito ? "✓" : i + 1}</span>
               <div className="min-w-0">
                 <p className={`text-[13px] font-semibold ${p.feito ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-text)]"}`}>{p.titulo}{p.feito && <span className="sr-only"> (pronto)</span>}</p>

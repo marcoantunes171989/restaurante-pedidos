@@ -314,13 +314,13 @@ export default function CozinhaKds({
         />
 
         {/* Topo: onde vai + número, cronômetro e cancelar */}
-        <header className="flex items-start justify-between gap-2 py-2.5 pl-4 pr-2">
-          <div className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 py-2.5 pl-4 pr-2">
+          <div className="min-w-0 flex-[1_1_9rem]">
             <div className="flex items-start gap-1.5 text-[#012E46]">
               <span className="mt-0.5 shrink-0">
                 <IconeDoAtendimento tipo={tipo} />
               </span>
-              <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
+              <h3 className="pp-titulo-item min-w-0 break-words text-[15px] font-semibold leading-snug">
                 {titulo}
                 {numeroCurto && (
                   <span className="block whitespace-nowrap text-[13px] font-medium tabular-nums text-[#012E46]/70">
@@ -330,7 +330,7 @@ export default function CozinhaKds({
               </h3>
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words text-[12px] text-[#52606D]">
-              <span className="whitespace-nowrap">{rotuloComandaOuContato(pedido)}</span>
+              <span className="pp-cabe">{rotuloComandaOuContato(pedido)}</span>
               {pedidoDoWhatsapp(pedido) && <SeloWhatsapp />}
               {pedido.origem === "ifood" && <SeloIfood />}
               {novo && (
@@ -340,7 +340,7 @@ export default function CozinhaKds({
               )}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {minutos != null && (
               <span
                 title={`Entrou às ${pedido.createdAt || ""}`}
@@ -519,11 +519,11 @@ export default function CozinhaKds({
                   role="tab"
                   aria-selected={ativo}
                   onClick={() => setColunaMobile(key)}
-                  className={`flex min-h-[40px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}
+                  className={`flex min-h-[40px] flex-col items-center justify-center gap-x-1 whitespace-nowrap min-[360px]:flex-row rounded-xl px-0.5 text-[13px] font-semibold transition ${ativo ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}
                 >
                   {label}
                   <span
-                    className={`min-w-[1.25rem] rounded-full px-1.5 text-[11px] tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}
+                    className={`min-w-[1.25rem] rounded-full px-1 text-[11px] min-[360px]:px-1.5 tabular-nums ${ativo ? "bg-white/15" : "bg-[#012E46]/[0.07]"}`}
                   >
                     {colunas[key]?.length || 0}
                   </span>

@@ -50,7 +50,7 @@ function RankingEmBarras({ title, rows = [] }) {
         {rows.slice(0, 7).map((row, i) => (
           <div key={row.label}>
             <div className="mb-1 flex justify-between gap-3 text-xs">
-              <span className="truncate font-medium text-[var(--pp-text-body)]">{row.label}</span>
+              <span className="pp-cabe font-medium text-[var(--pp-text-body)]">{row.label}</span>
               <strong className="font-semibold text-[#012E46]">{formatarNumero(row.value)}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F4]">
@@ -320,8 +320,8 @@ function LandingAnalyticsAdmin() {
           <h3 className={TITULO}>Acessos recentes</h3>
           <p className="text-xs text-[var(--pp-text-muted)]">Atualiza sozinho a cada 10s</p>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_180px_180px_160px_auto]">
-          <label className="relative sm:col-span-2 lg:col-span-1">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_180px_180px_160px_auto]">
+          <label className="relative sm:col-span-2 xl:col-span-1">
             <span className="sr-only">Buscar em todos os dados</span>
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
             <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar IP, cidade, aparelho, navegador" className={`${CAMPO} !pl-10`} />

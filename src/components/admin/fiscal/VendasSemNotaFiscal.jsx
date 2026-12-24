@@ -81,7 +81,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
             return (
               <li key={v.id} className="rounded-xl border border-[var(--pp-border)] p-3" data-testid="venda-balcao">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="min-w-0 flex-1 basis-52">
+                  <div className="min-w-0 flex-[1_1_12rem] basis-52">
                     <p className="text-[13px] font-semibold text-[var(--pp-text)]">{v.mesa || "Pedido"}{v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}
                       {v.tipo && <span className="ml-1 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{v.tipo === "balcao" ? ROTULO_TIPO.balcao : `${ROTULO_TIPO[v.tipo]} não emitida`}</span>}
                       {v.tentativa > 0 && <span className="ml-1 rounded-md bg-[#FEF3E2] px-1.5 py-0.5 text-[10px] font-semibold text-[#8A5200]">número anterior descartado</span>}</p>

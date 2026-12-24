@@ -34,7 +34,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
-          <h2 className="min-w-0 truncate text-base font-semibold text-[var(--pp-text)]">Pré-conta</h2>
+          <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">Pré-conta</h2>
           <button
             type="button"
             onClick={onFechar}

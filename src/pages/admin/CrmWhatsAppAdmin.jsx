@@ -44,7 +44,7 @@ function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
     <button type="button" role="tab" aria-selected={ativo} title={etapa.dica} onClick={onClick}
       className={`min-h-[64px] rounded-2xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[11px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
+        <span className="pp-cabe text-[11px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{n}</span>
       </span>
       <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true">
@@ -176,7 +176,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
       {!naJanela && <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
+          <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{formatarNumeroWhats(telefoneWhats(c.telefone))}</p>
         </div>
       </div>}
@@ -374,7 +374,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         </div>
       </header>
 
-      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${etapasVisiveis.length > 4 ? "lg:grid-cols-8" : ""}`} role="tablist" aria-label="Etapas do funil">
+      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${etapasVisiveis.length > 4 ? "2xl:grid-cols-8" : ""}`} role="tablist" aria-label="Etapas do funil">
         {etapasVisiveis.map((e) => (
           <CartaoEtapa key={e.id} etapa={e} n={resumo.porEtapa[e.id] || 0} total={doFunil.length} ativo={etapa === e.id}
             onClick={() => { setEtapa(etapa === e.id ? "todas" : e.id); setSoAbordar(false); }} />
@@ -410,11 +410,11 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
                 <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
+                    <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
                     <SeloEtapa etapa={c.etapa} />
                     {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">Não contatar</span>}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-[var(--pp-text-muted)]">
+                  <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(telefoneWhats(c.telefone))}
                     {c.pedidos_qtd > 0 ? ` · ${c.pedidos_qtd} pedido(s) · ${brl(c.pedidos_total)}` : ""}
                     {c.ultima_msg_em ? ` · msg ${haQuanto(c.ultima_msg_em)}` : ""}

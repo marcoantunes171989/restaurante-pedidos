@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 const ETAPAS = ["Produtos", "Pagamento", "Fechar"];
 
-const CLASSE_BOTAO = "flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60";
+const CLASSE_BOTAO = "flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 min-[480px]:flex-row min-[480px]:gap-2 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60";
 const CLASSE_BOLA = "grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold";
 
 function aparenciaDaEtapa(atual, concluida) {
@@ -39,7 +39,7 @@ function BotaoDaEtapa({ id, rotulo, atual, concluida, travada, onEscolher }) {
 // que o total está coberto.
 export default function PdvPassos({ onPasso, passo = 0, maxPasso = 2, desabilitado = false }) {
   return (
-    <nav aria-label="Passos da conta" className="flex gap-1.5" data-testid="passos-pdv">
+    <nav aria-label="Passos da conta" className="flex min-w-0 max-w-[560px] flex-1 gap-1.5" data-testid="passos-pdv">
       {ETAPAS.map((rotulo, id) => (
         <BotaoDaEtapa
           key={id}

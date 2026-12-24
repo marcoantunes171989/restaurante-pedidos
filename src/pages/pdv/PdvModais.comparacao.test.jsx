@@ -339,7 +339,7 @@ function JanelaIncluirProduto({
               <span
                 className='min-w-0'
               >
-                <span className='block truncate text-sm font-semibold text-[var(--pp-text)]'>{produto.name}</span>
+                <span className='block pp-cabe text-sm font-semibold text-[var(--pp-text)]'>{produto.name}</span>
                 {produto.category && <span className='text-xs font-semibold text-[var(--pp-text-muted)]'>{produto.category}</span>}
               </span>
               <span className='shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-primary-text)]'>{formatCurrency(precoDoProduto(produto))}</span>
@@ -446,7 +446,7 @@ function GradeDeMesasDestino({ opcoes, destino, onEscolher, semMesas }) {
     <>
       <LegendaDasMesas temLivre={opcoes.some((opcao) => !opcao.ocupada)} temOcupada={opcoes.some((opcao) => opcao.ocupada)} />
       <div
-        className='grid grid-cols-4 gap-1.5 sm:grid-cols-6'
+        className='grid grid-cols-3 gap-1.5 min-[400px]:grid-cols-4 sm:grid-cols-6'
       >
         {opcoes.map(({ n, ocupada, label }) => (
           <button key={n} type='button' onClick={() => onEscolher(label)}
@@ -606,7 +606,7 @@ function LinhaDoItemParaSeparar({ item, marcado, onAlternar }) {
       <span className={`grid h-8 w-8 place-items-center rounded-lg text-xs font-semibold ${classeDaQuantidade}`}>
         {item.quantity}x
       </span>
-      <span className='min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]'>{item.name}</span>
+      <span className='min-w-0 flex-1 pp-cabe text-sm font-semibold text-[var(--pp-text)]'>{item.name}</span>
       <span className='text-sm font-semibold tabular-nums text-[var(--pp-text)]'>{formatCurrency(valorDaLinha(item))}</span>
     </button>
   )
@@ -656,7 +656,7 @@ function JanelaSepararItens({ itens = [], mesas = [], mesaAtual, mesasOcupadas =
         >
           {itensEscolhidos.map((item) => (
             <li key={item.key} className='flex justify-between gap-2 text-xs font-semibold text-[var(--pp-text)]'>
-              <span className='truncate'>{item.quantity}x {item.name}</span>
+              <span className='pp-cabe'>{item.quantity}x {item.name}</span>
               <span className='shrink-0 tabular-nums'>{formatCurrency(valorDaLinha(item))}</span>
             </li>
           ))}

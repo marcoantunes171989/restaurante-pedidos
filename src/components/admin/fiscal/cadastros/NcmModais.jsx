@@ -28,7 +28,7 @@ export function VinculosNcmModal({ acao, itens = [], feitos = 0, onFechar }) {
             {produtos.map((p) => (
               <div key={p.id} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5">
                 <img src={p.imageUrl || fallbackImage} alt="" className="h-7 w-7 shrink-0 rounded-lg object-cover" />
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
+                <span className="min-w-0 flex-1 pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
                 <span className="shrink-0 rounded-full bg-[#012E46]/[0.06] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)]">{p.category || "—"}</span>
               </div>
             ))}

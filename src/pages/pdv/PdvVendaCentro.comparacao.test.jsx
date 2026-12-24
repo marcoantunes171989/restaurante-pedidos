@@ -105,7 +105,7 @@ describe('PdvVendaCentro: versão nova × antiga', () => {
 // Classes de estilo repetidas da referência (mesmas strings do componente original).
 const CLASSE_BOTAO_AUXILIAR = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7'
 const CLASSE_BOTAO_REMOVER = 'grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7'
-const CLASSE_LINHA_BASE = 'flex items-start gap-2 border-b md:max-lg:flex-wrap md:max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors'
+const CLASSE_LINHA_BASE = 'flex items-start gap-2 border-b max-lg:flex-wrap max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors'
 const CLASSE_LINHA_EM_FOCO = 'bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]'
 const CLASSE_LINHA_DESTACADA = 'bg-[var(--pp-primary-soft)]'
 const CLASSE_BOTAO_CANCELAR_CONTA = 'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]'
@@ -210,7 +210,7 @@ function Antiga({
           className='flex items-center justify-between gap-2'
         >
           <h2
-            className='truncate text-xl font-semibold uppercase leading-none tracking-tight text-[#012E46]'
+            className='pp-cabe text-xl font-semibold uppercase tracking-tight text-[#012E46]'
           >
             {titulo}
           </h2>
@@ -222,7 +222,7 @@ function Antiga({
             </span>
           )}
         </div>
-        <p className='mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]'>{subtitulo}</p>
+        <p className='mt-0.5 pp-cabe text-[11px] font-semibold text-[var(--pp-text-muted)]'>{subtitulo}</p>
 
         {/* Cliente identificado: nome em destaque discreto; sem identificação, a ação fica no botão "Cliente" abaixo. */}
         {(conta.cliente || conta.telefone) && (
@@ -230,7 +230,7 @@ function Antiga({
             className='mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px]'
           >
             <UserRound size={11} aria-hidden='true' className='shrink-0 text-[var(--pp-text-muted)]' />
-            <span className='truncate font-semibold text-[var(--pp-text)]'>{conta.cliente || 'Cliente identificado'}</span>
+            <span className='pp-cabe font-semibold text-[var(--pp-text)]'>{conta.cliente || 'Cliente identificado'}</span>
             {conta.telefone && <span className='font-semibold tabular-nums text-[var(--pp-text-muted)]'>· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === 'function' && (
               <button type='button' onClick={onEditarCliente} className='inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]'>
@@ -293,7 +293,7 @@ function Antiga({
               className='flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]'
             >
               <Search size={14} aria-hidden='true' className='shrink-0' />
-              <span className='truncate'>Adicionar item: código, nome ou leitor de código de barras</span>
+              <span className='pp-caixa-complemento min-w-0 flex-1'>Adicionar item<span className='pp-complemento'>: código, nome ou leitor de código de barras</span></span>
             </button>
             <span
               className='hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]'
@@ -345,7 +345,7 @@ function Antiga({
                     className='flex items-center justify-between gap-2 bg-[var(--pp-bg)] px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]'
                   >
                     <span
-                      className='min-w-0 truncate'
+                      className='pp-cabe'
                     >
                       {cabecalho}
                       {!clienteIgual ? <span className='ml-1 text-[var(--pp-text-muted)]'>· {grupo.cliente}</span> : null}
@@ -379,15 +379,15 @@ function Antiga({
                       )}
                       {/* No tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
                       <div
-                        className='min-w-0 flex-1 pt-0.5 md:max-lg:order-first md:max-lg:basis-full'
+                        className='min-w-0 flex-1 pt-0.5 max-lg:order-first max-lg:basis-full'
                       >
-                        <p className='line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text)]' title={item.name}>{item.name}</p>
+                        <p className='pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text)]' title={item.name}>{item.name}</p>
                         {mostraUnitario && <p className='text-[10px] tabular-nums text-[var(--pp-text-muted)]'>{formatCurrency(item.unit)} {item.porPeso ? '/kg' : 'un.'}</p>}
                         {item.observation && <p className='text-[10px] text-[var(--pp-text-muted)]'>{item.observation}</p>}
                         {item.removed?.length > 0 && <p className='text-[10px] text-[var(--pp-text-muted)]'>Sem: {item.removed.join(', ')}</p>}
                         {item.extrasList?.length > 0 && <p className='text-[10px] text-[var(--pp-text-muted)]'>Extra: {item.extrasList.join(', ')}</p>}
                       </div>
-                      <span className='shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] md:max-lg:ml-auto md:max-lg:self-center'>{formatCurrency(item.total)}</span>
+                      <span className='shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] max-lg:ml-auto max-lg:self-center'>{formatCurrency(item.total)}</span>
                       {podeEditar && (
                         <button type='button' onClick={() => onRemoverItem?.(item.orderId, item.index)} aria-label='Remover item' className={CLASSE_BOTAO_REMOVER}>
                           <Trash2 size={13} aria-hidden='true' />
@@ -415,7 +415,7 @@ function Antiga({
                 <div
                   className='min-w-0 flex-1'
                 >
-                  <p className='line-clamp-2 break-words text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through'>{cancelado.name}</p>
+                  <p className='pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through'>{cancelado.name}</p>
                   <p className='text-[9px] font-semibold text-[var(--pp-text-muted)]'>Cancelado{cancelado.autorizadoPor ? ` — autorizado por ${cancelado.autorizadoPor}` : ''}</p>
                 </div>
                 <span className='shrink-0 text-right text-[11px] font-semibold tabular-nums text-[var(--pp-text-muted)] line-through'>{formatCurrency((Number(cancelado.price) || 0) * (Number(cancelado.quantity) || 0))}</span>
@@ -429,7 +429,7 @@ function Antiga({
         className='hidden shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5 md:block'
       >
         <p
-          className='truncate text-[10px] text-[var(--pp-text-muted)]'
+          className='pp-cabe text-[10px] text-[var(--pp-text-muted)]'
         >
           ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item (pede senha do supervisor)
         </p>

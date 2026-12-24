@@ -105,7 +105,7 @@ export default function PdvPagamentoParcial({
       <div role="dialog" aria-modal="true" aria-label="Pagamento parcial" data-testid="modal-pagamento-parcial" className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">Pagamento parcial · {titulo}</h2>
+            <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">Pagamento parcial · {titulo}</h2>
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">A mesa continua aberta com o que sobrar.</p>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
@@ -123,7 +123,7 @@ export default function PdvPagamentoParcial({
               return (
                 <div key={l.key} data-testid="parcial-item" className={`rounded-lg border px-3 py-2 ${q > 0 ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)]"}`}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate text-[13px] font-semibold text-[var(--pp-text)]">{l.nome}</span>
+                    <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{l.nome}</span>
                     <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.valorAberto)}</span>
                   </div>
                   <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">

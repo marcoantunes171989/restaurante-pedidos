@@ -104,7 +104,7 @@ function CabecalhoDoRelatorio({ aba, periodo, aoMudarPeriodo, ini, aoMudarIni, f
   return (
     <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <div className="min-w-0">
-        <h2 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-dash-navy">
+        <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
           <span className={ICONE_LARANJA_9}><IconRelatorios /></span>
           {titulo}
         </h2>

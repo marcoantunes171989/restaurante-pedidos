@@ -121,7 +121,7 @@ export default function PdvFechamentoCaixa({
     >
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 bg-[#012E46] px-3 py-2.5 text-white sm:px-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-[15px] font-semibold">Fechamento de caixa</h1>
+          <h1 className="pp-titulo-barra text-[15px] font-semibold">Fechamento de caixa</h1>
           <kbd className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">F12</kbd>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90" title="Vendas bloqueadas até encerrar ou fechar esta tela">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F38525]" aria-hidden="true" /> Conferência cega
@@ -166,12 +166,12 @@ export default function PdvFechamentoCaixa({
                     type="button"
                     onClick={() => selecionar(forma)}
                     data-testid={`fechamento-finalizadora-${forma}`}
-                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[13px] font-semibold transition ${
+                    className={`flex min-h-11 flex-wrap items-center gap-x-2 rounded-lg border px-2.5 py-1 text-left text-[13px] font-semibold transition ${
                       ativa ? "border-[#012E46] bg-[#012E46] text-white" : jaInformada ? "border-[var(--pp-success)]/40 bg-[var(--pp-success)]/10 text-[var(--pp-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
                     }`}
                   >
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] ${ativa ? "bg-white/20" : "bg-[var(--pp-bg)]"}`}>{i + 1}</span>
-                    <span className="min-w-0 truncate">{forma}</span>
+                    <span className="pp-cabe">{forma}</span>
                     {!jaInformada && (
                       <span className={`ml-auto shrink-0 text-[10px] font-semibold ${ativa ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ehObrigatoria(forma) ? "obrigatório" : "opcional"}</span>
                     )}

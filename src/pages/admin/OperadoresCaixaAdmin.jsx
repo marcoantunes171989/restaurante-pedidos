@@ -42,7 +42,7 @@ export default function OperadoresCaixaAdmin({ operadores = [], api }) {
         {operadores.map((o) => (
           <div key={o.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[120px_1fr_140px_auto]" data-testid={`operador-${o.id}`}>
             <span className="font-semibold tabular-nums text-[#012E46]">{o.codigo}</span>
-            <span className="min-w-0 truncate text-[#111111]">{o.nome}{!o.ativo && <span className="ml-2 text-[11px] text-[#667085]">(inativo)</span>}</span>
+            <span className="pp-cabe text-[#111111]">{o.nome}{!o.ativo && <span className="ml-2 text-[11px] text-[#667085]">(inativo)</span>}</span>
             <span className={o.temSenha ? "text-[#1F7A3D]" : "font-semibold text-[#B45309]"}>{o.temSenha ? "Cadastrada" : "Pendente — defina"}</span>
             <span className="flex flex-wrap justify-end gap-1.5">
               <button type="button" className={BTN} onClick={() => abrirForm(o)}>Editar</button>

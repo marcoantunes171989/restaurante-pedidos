@@ -105,8 +105,8 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
       >
         <span className={CAMPO_MENU_ICONE}>{empresaAtual ? <IconEmpresa /> : <Globo />}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
-          <p className="truncate text-[12px] font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
+          <p className="pp-cabe text-[14px] font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
+          <p className="pp-cabe text-[12px] font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
         </div>
         <SetaParaBaixo className={`h-3 w-3 shrink-0 text-white/75 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} />
       </button>
@@ -118,13 +118,13 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
             {lojas.length > 6 && <BuscaEmpresaMenu texto={busca} aoDigitar={setBusca} />}
             <div className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1">
               <OpcaoMenuEmpresa marcada={valor == null} aoEscolher={() => escolher(null)} icone={<Globo />}>
-                <span className="flex-1 truncate">Visão geral (todas)</span>
+                <span className="flex-1 pp-cabe">Visão geral (todas)</span>
               </OpcaoMenuEmpresa>
               {visiveis.map((l) => (
                 <OpcaoMenuEmpresa key={l.id} marcada={valor === l.id} aoEscolher={() => escolher(l.id)} icone={<IconEmpresa />}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{l.nome}</span>
-                    <span className="block truncate text-[8.5px] text-white/55">
+                    <span className="block pp-cabe">{l.nome}</span>
+                    <span className="block pp-cabe text-[8.5px] text-white/55">
                       {l.prefixo}
                       {l.active === false ? " • inativa" : ""}
                     </span>
@@ -163,7 +163,7 @@ export function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
         className={`${SELETOR_EMPRESA_BASE} ${aberta ? SELETOR_EMPRESA_ABERTO : SELETOR_EMPRESA_FECHADO}`}
       >
         <span className={SELETOR_EMPRESA_ICONE}><IconEmpresa /></span>
-        <span className={`min-w-0 flex-1 truncate text-sm ${classeTexto}`}>
+        <span className={`min-w-0 flex-1 pp-cabe text-sm ${classeTexto}`}>
           {escolhida ? `${escolhida.nome} (${escolhida.prefixo})` : "Selecione a empresa…"}
         </span>
         <SetaParaBaixo className={`${SETA_SELETOR_BASE} ${aberta ? "rotate-180" : ""}`} />
@@ -183,7 +183,7 @@ export function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
                   onClick={() => selecionar(l.id)}
                   className={`${SELETOR_EMPRESA_OPCAO_BASE} ${marcada ? OPCAO_PETROLEO_MARCADA : OPCAO_PETROLEO_LIVRE}`}
                 >
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="min-w-0 flex-1 pp-cabe">
                     {l.nome} <span className={marcada ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span>
                   </span>
                   {marcada && <span className="shrink-0" aria-hidden="true">✓</span>}

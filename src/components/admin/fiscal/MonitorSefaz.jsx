@@ -187,7 +187,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
 
       <div className={`grid grid-cols-2 gap-px overflow-hidden bg-[var(--pp-border)] sm:grid-cols-4 ${CARTAO}`} data-testid="monitor-totais">
         {["operando", "instavel", "indisponivel", "sem_dados"].map((s) => (
-          <div key={s} className="bg-white px-4 py-3">
+          <div key={s} className="bg-white px-3 py-3 sm:px-4">
             <p className={`text-[20px] font-semibold leading-tight ${totais[s] && s !== "operando" ? TOM[s].texto : "text-[var(--pp-text)]"}`}>{totais[s]}</p>
             <p className="text-[12px] text-[var(--pp-text-muted)]">UFs · {STATUS[s].rotulo.toLowerCase()}</p>
           </div>
@@ -203,7 +203,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
           </label>
         </div>
         {visiveis.length === 0 && <p className="mt-2 text-[13px] text-[#1F7A3D]">Todos os estados operando.</p>}
-        <ul className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9">
+        <ul className="mt-2 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9">
           {visiveis.map((l) => (
             <li key={l.uf}>
               <button type="button" onClick={() => setUfAberta(ufAberta === l.uf ? null : l.uf)} aria-expanded={ufAberta === l.uf} data-testid={`uf-${l.uf}`}
@@ -213,7 +213,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                   <span className="text-[15px] font-semibold text-[var(--pp-text)]">{l.uf}</span>
                   {l.contingencia ? <Siren size={14} className="text-[#C81E4A]" aria-hidden="true" /> : <span className={`h-2.5 w-2.5 rounded-full ${TOM[l.status].ponto}`} aria-hidden="true" />}
                 </span>
-                <span className={`block truncate text-[11px] font-semibold ${TOM[l.status].texto}`}>{STATUS[l.status].rotulo}</span>
+                <span className={`block pp-cabe text-[11px] font-semibold ${TOM[l.status].texto}`}>{STATUS[l.status].rotulo}</span>
               </button>
             </li>
           ))}
@@ -264,7 +264,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
               <li key={a.autorizador} className="flex items-center justify-between gap-3 py-1.5">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[var(--pp-text)]">{nomeAutorizador(a.autorizador)}</p>
-                  <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{a.autorizador.startsWith("SVC-") ? "Contingência da NF-e" : a.ufs.join(", ")}</p>
+                  <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{a.autorizador.startsWith("SVC-") ? "Contingência da NF-e" : a.ufs.join(", ")}</p>
                 </div>
                 <Selo status={a.status} />
               </li>
@@ -287,7 +287,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto">
               {historico.map((h, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 text-[12px]">
-                  <span className="min-w-0 truncate text-[var(--pp-text)]">{diaHora(h.em)} · {nomeDoc(h.modelo)} · {nomeAutorizador(h.autorizador)}</span>
+                  <span className="pp-cabe text-[var(--pp-text)]">{diaHora(h.em)} · {nomeDoc(h.modelo)} · {nomeAutorizador(h.autorizador)}</span>
                   <Selo status={h.status} />
                 </li>
               ))}
