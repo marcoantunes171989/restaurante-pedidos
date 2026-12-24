@@ -20,6 +20,8 @@ const DESLOCAMENTO = "-03:00";
 
 
 export const ESTADOS = [
+  { id: "para_contatar", rotulo: "Para contatar" },
+  { id: "contatado", rotulo: "Contato enviado" },
   { id: "a_contatar", rotulo: "Aguardando 1º contato" },
   { id: "apresentado", rotulo: "Apresentado" },
   { id: "nome", rotulo: "Perguntando o restaurante" },
@@ -32,6 +34,7 @@ export const ESTADOS = [
   { id: "agendado", rotulo: "Apresentação marcada" },
   { id: "humano", rotulo: "Com a equipe" },
   { id: "realizado", rotulo: "Apresentação feita" },
+  { id: "proposta", rotulo: "Proposta" },
   { id: "encerrado", rotulo: "Sem interesse" },
   { id: "parado", rotulo: "Voltar depois" },
 ];
@@ -57,6 +60,8 @@ export const CONFIG_PADRAO = {
   frio_intervalo_min: 5,
   apresentacao_frio: "",
   frio_pausa_motivo: "",
+  // Funil no número de OUTRA empresa (ex.: a loja modelo): id da empresa dona do WhatsApp.
+  numero_loja_id: null,
 };
 
 const inteiro = (v, min, max, padrao) => {
@@ -71,6 +76,7 @@ export function sanearConfig(c = {}) {
     .filter((h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h)).sort().slice(0, 16);
   return {
     ativo: c.ativo === true,
+    numero_loja_id: Number.isInteger(Number(c.numero_loja_id)) && Number(c.numero_loja_id) > 0 ? Number(c.numero_loja_id) : null,
     dias: dias.length ? dias : P.dias,
     horarios: horarios.length ? horarios : P.horarios,
     duracao_min: inteiro(c.duracao_min, 10, 240, P.duracao_min),
@@ -161,7 +167,7 @@ export function sugerirHorarios({ config, ocupados, agora, depoisDe = null }) {
 const sem = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const limpo = (s) => sem(s).replace(/[^a-z0-9\s:/?]/g, " ").replace(/\s+/g, " ").trim();
 
-const SAUDACAO = /^(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem\??|e ai)$/;
+const SAUDACAO = /^(?:(?:oi+|ola|opa|bom dia|boa tarde|boa noite|tudo (?:bem|bom|certo)|e ai|como vai|marco)(?:[\s?]+|$))+$/;
 const PEDE_PESSOA = /\b(atendente|humano|falar com (alguem|uma pessoa|voces|um consultor)|me liga|pode me ligar)\b/;
 const CANCELAR = /\b(cancela|cancelar|desmarca|desmarcar|nao quero mais|nao vou (poder|conseguir)|nao consigo (ir|participar))\b/;
 const REMARCAR = /\b(remarcar|remarca|reagendar|reagenda|outro (dia|horario)|mudar (o )?(dia|horario)|trocar (o )?(dia|horario))\b/;
@@ -346,7 +352,10 @@ export function textoRetomada(lead, opcoes = []) {
   if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${perguntaDoEstado(lead.estado, lead)}`;
   return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime numa apresentação online — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
 }
-const textoEquipe = (nome) => `Certo${comNome(nome)}! Já chamei uma pessoa da equipe para continuar com você. 🙂`;
+const textoEquipe = (nome) => `Certo${comNome(nome)}! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂`;
+/** 1ª fala do robô depois da mensagem que o Marco enviou: diz que é assistente, não se passa por ele. */
+export const textoAssistente = (nome) => `Oi${comNome(nome)}! Aqui é o assistente virtual do Marco Antônio. 😊 Ele me pediu para continuar nossa conversa.`;
+const textoOrigemPesquisa = () => "O número está público na internet, nos dados de contato do estabelecimento. 🙂 Se preferir não receber nada, é só responder *PARAR*.\n\nSe quiser conhecer, posso te mostrar em uma apresentação online?";
 const textoEncerrado = (nome) => `Sem problema${comNome(nome)}, obrigado pela atenção! 🙂 Não vou insistir. Se um dia quiser conhecer, é só chamar.`;
 const textoDepois = (nome) => `Combinado${comNome(nome)}! Volto a falar com você daqui a uns dias. 🙂`;
 const textoCancelado = (nome) => `Tudo bem${comNome(nome)}, cancelei a apresentação. Quando quiser marcar de novo, é só escrever *remarcar*.`;
@@ -360,7 +369,20 @@ const emHoras = (agora, h) => new Date(agora.getTime() + h * 3600_000).toISOStri
  *  duvida: resposta já pronta (IA) para a pergunta do cliente, ou null se não souber.
  * Devolve { campos, respostas[], equipe, agendar, cancelar, perdido, naoContatar }.
  */
-export function decidir({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null }) {
+export function decidir(args) {
+  const { lead } = args;
+  if (lead?.estado !== "contatado") return decidirEtapa(args);
+  // 1ª resposta à mensagem do Marco: segue como "apresentado", mas o robô se identifica antes.
+  const r = decidirEtapa({ ...args, lead: { ...lead, estado: "apresentado" } });
+  if (r.ignorar) return r;
+  r.campos.estado ||= "apresentado";
+  if (r.respostas.length && r.campos.estado !== "encerrado") {
+    r.respostas[0] = `${textoAssistente(lead.nome)}\n\n${r.respostas[0].replace(/^Oi! Tudo bem\? 😊 /, "")}`;
+  }
+  return r;
+}
+
+function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null }) {
   const c = sanearConfig(config);
   const estado = lead?.estado || "a_contatar";
   const n = lead?.nome || null;
@@ -391,15 +413,16 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
     falar(textoPrimeiroContato(n, c.apresentacao));
     return r;
   }
-  if (estado === "humano") return r; // a equipe está conversando
-  const frio = lead?.origem === "captacao";
+  if (["humano", "realizado", "proposta"].includes(estado) && lead?.origem === "pesquisa") return r; // agora é com o Marco
+  if (estado === "humano" || estado === "proposta") return r; // a equipe está conversando
+  const frio = lead?.origem === "captacao" || lead?.origem === "pesquisa";
   if (frio && ehRespostaAutomatica(texto) && !RECUSA.test(t)) return { ...r, campos: {}, ignorar: true };
   if (frio && HOSTIL.test(t)) {
     ir("encerrado", null); r.naoContatar = true; r.cancelar = estado === "agendado"; r.perdido = "Pediu para não receber contato";
     falar("Desculpe o incômodo! Não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*.");
     return r;
   }
-  if (frio && ORIGEM_NUMERO.test(t)) { falar(textoOrigem()); return r; }
+  if (frio && ORIGEM_NUMERO.test(t)) { falar(lead.origem === "pesquisa" ? textoOrigemPesquisa() : textoOrigem()); return r; }
   if (!t) { if (perguntaDoEstado(estado, lead)) falar(perguntaDoEstado(estado, lead)); return r; }
   if (PEDE_PESSOA.test(t)) { chamar("Possível cliente pediu para falar com uma pessoa"); return r; }
 
@@ -425,7 +448,7 @@ export function decidir({ lead, texto, config, ocupados = [], agora = new Date()
   if (Object.keys(achado.perfil).length) r.campos.perfil = perfil;
   const sabido = () => ({ ...lead, ...r.campos, perfil: r.campos.perfil || perfil });
   // Vai para a próxima pergunta que falta; sem nenhuma, oferece horários.
-  const seguir = (abertura, abrindoHorarios = "Perfeito, anotei! Vamos marcar uma apresentação rápida?") => {
+  const seguir = (abertura, abrindoHorarios = "Perfeito, anotei! Vamos marcar uma apresentação online?") => {
     const d = sabido();
     const falta = proximaPergunta(d);
     if (!falta) return oferecer(abrindoHorarios);

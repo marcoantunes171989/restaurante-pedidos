@@ -15,7 +15,7 @@ const leads = [
   l(6, "agendado", "Burger Teste", "Hamburgueria", "Guararapes"),
   l(7, "humano", "Espetaria Demo", "Bar", "Birigui", { motivo_equipe: "Perguntou o preço" }),
 ];
-let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50 };
+let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 9, ativo: true };
 const api = {
   painel: async () => ({ config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
   adicionar: async (_l, itens) => { itens.forEach((i) => leads.push({ ...i, id: ++seq, estado: "para_contatar", mensagem_inicial: i.mensagem })); return { incluidos: itens.length }; },
@@ -23,4 +23,4 @@ const api = {
   mover: async (_l, id, e) => { leads.find((x) => x.id === id).estado = e; },
   configSalvar: async (_l, c) => { config = c; },
 };
-createRoot(document.getElementById("root")).render(<div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><FunilVendasAdmin lojaId={1} api={api} /></div>);
+createRoot(document.getElementById("root")).render(<div className="pp-admin-module min-h-screen bg-white p-3 sm:p-6"><FunilVendasAdmin lojaId={1} empresas={[{ id: 9, nome: "Burger Station" }]} api={api} /></div>);

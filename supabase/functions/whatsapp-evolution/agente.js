@@ -18,9 +18,60 @@ const ETAPA_CRM = {
 
 export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, pausaAte, roboPausado }) {
   /** Configuração do agente da loja, ou null se desligado (ou sem a migration 334). */
-  async function configDe(lojaId) {
+  async function lerConfigAgente(lojaId) {
     const { data } = await db.from("tab_agente_config").select("ativo, config").eq("loja_id", lojaId).maybeSingle();
-    return data?.ativo ? sanearConfig({ ...data.config, ativo: true }) : null;
+    return data?.ativo ? { ...sanearConfig({ ...data.config, ativo: true }), loja_id: lojaId } : null;
+  }
+  /** O agente assume o número DESTA empresa? (não, se o funil dela usa o número de outra) */
+  async function configDe(lojaId) {
+    const c = await lerConfigAgente(lojaId);
+    return c && (!c.numero_loja_id || c.numero_loja_id === lojaId) ? c : null;
+  }
+  // ── número compartilhado: o WhatsApp de uma loja também atende o funil de outra empresa ──
+  async function funisDoNumero(lojaDoNumero) {
+    const { data } = await db.from("tab_agente_config").select("loja_id, ativo, config").neq("loja_id", lojaDoNumero);
+    return (data || []).map((c) => ({ ...sanearConfig({ ...c.config, ativo: c.ativo }), loja_id: c.loja_id }))
+      .filter((c) => c.numero_loja_id === lojaDoNumero);
+  }
+  async function acharNoFunil(lojaId, telefone, jid) {
+    if (telefone) { const l = await acharLead(lojaId, telefone); if (l) return l; }
+    if (!jid) return null;
+    const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).eq("perfil->>jid", jid).limit(1);
+    return data?.[0] || null;
+  }
+  /**
+   * De quem é esta conversa? Devolve { config, lead } se a pessoa está no funil e já foi iniciada pelo Marco;
+   * null = segue o atendimento normal da loja. "Para contatar" ainda não foi iniciada: a loja atende.
+   */
+  async function donoDaConversa({ lojaId, telefone, jid }) {
+    for (const config of await funisDoNumero(lojaId)) {
+      const lead = await acharNoFunil(config.loja_id, telefone, jid);
+      if (lead && !["para_contatar", "encerrado"].includes(lead.estado)) return { config, lead };
+    }
+    return null;
+  }
+  const semEspacos = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  /**
+   * O Marco escreveu pelo celular. Se é a 1ª mensagem para alguém do funil, marca "contato enviado" e guarda o
+   * endereço da conversa (o WhatsApp às vezes esconde o telefone). Devolve true: o robô não precisa se calar.
+   */
+  async function aoIniciar({ lojaId, telefone, jid, texto, agora = new Date() }) {
+    for (const { loja_id: vendas } of await funisDoNumero(lojaId)) {
+      let lead = await acharNoFunil(vendas, telefone, jid);
+      if (!lead && !telefone) {
+        const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", vendas).in("estado", ["para_contatar", "contatado"]);
+        const iguais = (data || []).filter((l) => l.mensagem_inicial && semEspacos(l.mensagem_inicial) === semEspacos(texto));
+        if (iguais.length === 1) [lead] = iguais;
+      }
+      if (!lead) continue;
+      const recente = lead.contatado_em && agora.getTime() - new Date(lead.contatado_em).getTime() < 15 * 60_000;
+      const primeira = lead.estado === "para_contatar" || (lead.estado === "contatado" && !lead.perfil?.jid && recente)
+        || (lead.estado === "contatado" && semEspacos(lead.mensagem_inicial) === semEspacos(texto));
+      if (!primeira) return false;
+      await gravarLead(lead.id, { estado: "contatado", contatado_em: lead.contatado_em || agora.toISOString(), perfil: { ...lead.perfil, jid } }, agora);
+      return true;
+    }
+    return false;
   }
   async function ocupados(lojaId, agora) {
     const { data } = await db.from("tab_agente_agendamento").select("inicio").eq("loja_id", lojaId)
@@ -47,10 +98,11 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
   const cancelarAgenda = (leadId) => db.from("tab_agente_agendamento").update({ status: "cancelado" }).eq("lead_id", leadId).in("status", ABERTOS);
 
   /** Mensagem do possível cliente. `telefone` = DDD + número (sem 55). */
-  async function aoReceber({ cfg, config, conversa, telefone, nome, texto, agora = new Date() }) {
-    const lojaId = cfg.loja_id;
+  async function aoReceber({ cfg, config, conversa, telefone: tel, nome, texto, lead: leadDoFunil = null, agora = new Date() }) {
+    const lojaId = config.loja_id || cfg.loja_id; // dona do funil (pode não ser a dona do número)
+    const telefone = tel || leadDoFunil?.telefone;
     if (await bloqueado(lojaId, telefone)) return { acao: "bloqueado" };
-    let lead = await acharLead(lojaId, telefone);
+    let lead = leadDoFunil || await acharLead(lojaId, telefone);
     if (!lead) {
       const { data, error } = await db.from("tab_agente_lead").insert({
         loja_id: lojaId, telefone, nome: nome || null, origem: "whatsapp",
@@ -98,7 +150,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       await db.from("tab_whatsapp_conversa").update({
         humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: r.equipe, precisa_equipe_em: agora.toISOString(),
       }).eq("id", conversa.id);
-      await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⚠ Verificar com a equipe: ${r.equipe}` });
+      await registrarMensagem({ loja_id: cfg.loja_id, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⚠ Verificar com a equipe: ${r.equipe}` });
     }
     // Avisa a equipe no Atendimento, sem calar o agente (ele ainda confirma e lembra).
     if (r.agendar) {
@@ -120,13 +172,14 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
   }
 
   async function conversaDoLead(lojaId, lead) {
+    if (lead.perfil?.jid) return conversaDe(lojaId, lead.perfil.jid, "", "");
     const { data } = await db.from("tab_whatsapp_conversa").select("*").eq("loja_id", lojaId)
       .in("telefone", variantesTelefone(lead.telefone).map((t) => `55${t}`)).order("ultima_msg_em", { ascending: false }).limit(1);
     return data?.[0] || conversaDe(lojaId, `55${lead.telefone}@s.whatsapp.net`, `55${lead.telefone}`, lead.nome || "");
   }
 
   async function lembretes(cfg, config, agora) {
-    const { data } = await db.from("tab_agente_agendamento").select("*").eq("loja_id", cfg.loja_id).in("status", ABERTOS)
+    const { data } = await db.from("tab_agente_agendamento").select("*").eq("loja_id", config.loja_id).in("status", ABERTOS)
       .gt("inicio", agora.toISOString()).lte("inicio", new Date(agora.getTime() + 24 * 3600_000).toISOString());
     let enviados = 0;
     for (const ag of data || []) {
@@ -138,7 +191,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
         .eq("id", ag.id).is(coluna, null).select("id").maybeSingle();
       if (!travou) continue;
       const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", ag.lead_id).maybeSingle();
-      if (!lead || (await bloqueado(cfg.loja_id, lead.telefone))) continue;
+      if (!lead || (await bloqueado(config.loja_id, lead.telefone))) continue;
       await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, config.local), "robo");
       enviados += 1;
     }
@@ -161,7 +214,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
 
   /** 1º contato da captação: desligado por padrão, um por vez, com teto, intervalo e disjuntor. */
   async function contatoFrio(cfg, config, agora) {
-    if (!config.frio_ativo || !horarioDeContatoFrio(agora)) return 0;
+    if (config.numero_loja_id || !config.frio_ativo || !horarioDeContatoFrio(agora)) return 0;
     const lojaId = cfg.loja_id;
     const { data: feitos } = await db.from("tab_agente_lead").select("estado, apresentado_em, motivo_equipe, atualizado_em")
       .eq("loja_id", lojaId).eq("origem", "captacao").neq("estado", "a_contatar");
@@ -211,28 +264,29 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
   }
 
   async function iniciativas(cfg, config, agora) {
-    const base = () => db.from("tab_agente_lead").select("*").eq("loja_id", cfg.loja_id).lte("proxima_acao_em", agora.toISOString());
+    const base = () => db.from("tab_agente_lead").select("*").eq("loja_id", config.loja_id).lte("proxima_acao_em", agora.toISOString());
     const { data: conversando } = await base().neq("estado", "a_contatar").order("proxima_acao_em").limit(20);
-    const { data: novos } = await base().eq("estado", "a_contatar").neq("origem", "captacao").order("proxima_acao_em").limit(20);
+    // No número compartilhado o 1º contato é sempre do Marco.
+    const { data: novos } = config.numero_loja_id ? { data: [] } : await base().eq("estado", "a_contatar").neq("origem", "captacao").order("proxima_acao_em").limit(20);
     const vencidos = [...(conversando || []), ...(novos || [])];
     if (!vencidos.length) return 0;
     // 1º contato: teto por dia (e um por execução, para não disparar em rajada).
-    const { count } = await db.from("tab_agente_lead").select("id", { count: "exact", head: true }).eq("loja_id", cfg.loja_id)
+    const { count } = await db.from("tab_agente_lead").select("id", { count: "exact", head: true }).eq("loja_id", config.loja_id)
       .neq("origem", "whatsapp").neq("origem", "captacao").gte("apresentado_em", `${diaLocal(agora)}T00:00:00-03:00`);
     let podeApresentar = (count || 0) < config.limite_contato_dia;
-    const livres = await ocupados(cfg.loja_id, agora);
+    const livres = await ocupados(config.loja_id, agora);
     let enviados = 0;
     for (const lead of vencidos) {
       const acao = proximaAcao({ lead, config, ocupados: livres, agora });
       if (!acao || (acao.primeiroContato && !podeApresentar)) continue;
       const { data: travou } = await db.from("tab_agente_lead").update({ ...acao.campos, atualizado_em: agora.toISOString() })
         .eq("id", lead.id).eq("proxima_acao_em", lead.proxima_acao_em).select("id").maybeSingle();
-      if (!travou || !acao.texto || (await bloqueado(cfg.loja_id, lead.telefone))) continue;
+      if (!travou || !acao.texto || (await bloqueado(config.loja_id, lead.telefone))) continue;
       const conversa = await conversaDoLead(cfg.loja_id, lead);
       if (roboPausado(conversa, agora)) continue; // alguém da equipe está conversando
       if (acao.primeiroContato) {
         podeApresentar = false;
-        await marcarCrm(cfg.loja_id, lead.telefone, "apresentado", agora, { captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
+        await marcarCrm(config.loja_id, lead.telefone, "apresentado", agora, { captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
       }
       await enviar(cfg, conversa, acao.texto, "robo");
       enviados += 1;
@@ -246,10 +300,10 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     let enviados = 0;
     for (const { loja_id: lojaId } of lojas || []) {
       try {
-        const { data: cfg } = await db.from("tab_whatsapp_config").select("*").eq("loja_id", lojaId).maybeSingle();
-        if (!cfg || cfg.status !== "conectado" || !cfg.robo_ativo) continue;
-        const config = await configDe(lojaId);
+        const config = await lerConfigAgente(lojaId);
         if (!config) continue;
+        const { data: cfg } = await db.from("tab_whatsapp_config").select("*").eq("loja_id", config.numero_loja_id || lojaId).maybeSingle();
+        if (!cfg || cfg.status !== "conectado" || !cfg.robo_ativo) continue;
         enviados += await lembretes(cfg, config, agora);
         enviados += await iniciativas(cfg, config, agora);
         enviados += await contatoFrio(cfg, config, agora);
@@ -258,5 +312,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina };
+  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar };
 }

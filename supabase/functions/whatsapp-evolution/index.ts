@@ -429,6 +429,24 @@ const sefazAvisos = criarSefazAvisos({
 // mensagem já registrada que ficou sem resposta.
 type OpcoesEvento = { recuperacao?: boolean; soRegistrar?: boolean; existente?: { id: number; texto: string } | null };
 
+// Mensagens seguidas ("Oi" + "quero conhecer"): espera um instante e junta. null = quem responde é a mais nova.
+// deno-lint-ignore no-explicit-any
+async function juntarSeguidas(conversa: any, novaId: number, texto: string, cfg: any, agora: Date, opts: OpcoesEvento): Promise<string | null> {
+  if (opts.recuperacao) return texto;
+  await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
+  const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", novaId).limit(1).maybeSingle();
+  if (maisNova) return null;
+  const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", novaId).order("id", { ascending: false }).limit(1).maybeSingle();
+  const { data: antes } = await admin.from("tab_whatsapp_mensagem").select("texto")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", novaId).gt("id", ultimaSaida?.id || 0)
+    .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
+  const partes = (antes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((x: string) => x && !/^\[.*\]$/.test(x));
+  return [...partes, texto].join("\n");
+}
+
+
 // Processa um evento da Evolution: webhook ao vivo OU mensagem recuperada.
 // deno-lint-ignore no-explicit-any
 async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: any, opts: OpcoesEvento = {}) {
@@ -470,6 +488,11 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       return json({ ok: true, eco: true });
     }
     await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "atendente", texto: ev.texto, evolution_id: ev.id || null });
+    // 1ª mensagem do Marco para alguém do funil de vendas: o robô continua dali, então não pausa.
+    if (await agente.aoIniciar({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid, texto: ev.texto })) {
+      await admin.from("tab_whatsapp_conversa").update({ humano_ate: null, ultima_msg_em: new Date().toISOString(), precisa_equipe: false }).eq("id", conversa.id);
+      return json({ ok: true, funil: "contatado" });
+    }
     await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), ultima_msg_em: new Date().toISOString(), precisa_equipe: false }).eq("id", conversa.id);
     return json({ ok: true, atendente: true });
   }
@@ -526,6 +549,22 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // CRM: o cliente pediu para não receber mais contato ("PARAR") ou voltou a querer ("VOLTAR").
   // Vale mesmo com atendente humano na conversa; a confirmação só sai se o robô estiver livre.
   const pedidoOptOut = !opts.recuperacao && texto ? detectarOptOut(texto) : null;
+
+  // FUNIL NO MESMO NÚMERO: quem o Marco iniciou no funil fala só com o agente de vendas; o robô da loja
+  // não responde a essa pessoa. Todos os outros seguem o atendimento normal, abaixo.
+  const venda = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  if (venda) {
+    const sair = pedidoOptOut === "parar";
+    if (!sair && (!venda.config.ativo || !cfg.robo_ativo || roboPausado(conversa, agora))) return json({ ok: true, funil: "silencioso" });
+    const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
+    if (junto === null) return json({ ok: true, agrupado: true });
+    // Relê: outra mensagem pode ter mudado a etapa enquanto esperava.
+    const atual = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+    if (!atual) return json({ ok: true, funil: "encerrado" });
+    const r = await agente.aoReceber({ cfg, config: atual.config, lead: atual.lead, conversa, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
+    return json({ ok: true, funil: r.acao });
+  }
+
   const chaveCrm = pedidoOptOut ? chaveTelefone(ev.telefone) : null;
   if (pedidoOptOut && chaveCrm) {
     const bloqueado = await naoContatar(lojaId, chaveCrm);
@@ -587,21 +626,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   if (configAgente) {
     const chave = chaveTelefone(ev.telefone);
     if (!chave) return json({ ok: true, silencioso: true });
-    let junto = texto;
-    if (!opts.recuperacao) {
-      // Mensagens seguidas ("Oi" + "quero conhecer"): espera um instante e responde uma vez.
-      await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
-      const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
-        .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
-      if (maisNova) return json({ ok: true, agrupado: true });
-      const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
-        .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", nova.id).order("id", { ascending: false }).limit(1).maybeSingle();
-      const { data: antes } = await admin.from("tab_whatsapp_mensagem").select("texto")
-        .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", nova.id).gt("id", ultimaSaida?.id || 0)
-        .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
-      const partes = (antes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((t: string) => t && !/^\[.*\]$/.test(t));
-      junto = [...partes, texto].join("\n");
-    }
+    const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
+    if (junto === null) return json({ ok: true, agrupado: true });
     const r = await agente.aoReceber({ cfg, config: configAgente, conversa, telefone: chave, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
     return json({ ok: true, agente: r.acao });
   }

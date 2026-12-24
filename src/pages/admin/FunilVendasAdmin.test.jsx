@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root?.unmount()); container?.remove(); root = null; });
 const montar = async () => {
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-  await act(async () => { root.render(<FunilVendasAdmin lojaId={5} api={api} />); });
+  await act(async () => { root.render(<FunilVendasAdmin lojaId={5} empresas={[{ id: 5, nome: "Vendas" }, { id: 9, nome: "Burger Station" }]} api={api} />); });
 };
 const botao = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(t));
 const clicar = (el) => act(async () => { el.click(); });
@@ -66,6 +66,19 @@ describe("funil de vendas", () => {
     expect(container.querySelector('[role="alert"]').textContent).toContain("sem fone");
     await clicar(botao("Colocar 2 no funil"));
     expect(api.adicionar.mock.calls[0][1]).toHaveLength(2);
+  });
+  it("escolhe o número da loja modelo e liga o robô de vendas", async () => {
+    let salvo = {};
+    api.configSalvar = vi.fn(async (_l, c) => { salvo = c; });
+    api.painel = vi.fn(async () => ({ config: salvo, leads: [], agenda: [] }));
+    await montar();
+    await clicar(botao("Configuração"));
+    await digitar("WhatsApp usado pelo funil", "9");
+    await clicar(botao("Salvar configuração"));
+    expect(salvo).toMatchObject({ numero_loja_id: 9, ativo: false });
+    await clicar(botao("Ligar robô"));
+    expect(salvo).toMatchObject({ numero_loja_id: 9, ativo: true });
+    expect(container.textContent).toContain("Usa o número de Burger Station e responde só a quem você já iniciou");
   });
   it("a empresa de vendas vê só o WhatsApp; os restaurantes mantêm o menu completo", () => {
     const itens = (p) => montarMenuDoAdmin(p).flatMap((g) => g.itens).map((i) => i.id);

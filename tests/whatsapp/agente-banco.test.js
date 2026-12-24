@@ -15,7 +15,7 @@ function bancoFalso(inicial = {}) {
       insert: (v) => { acao = "insert"; carga = v; return q; },
       update: (v) => { acao = "update"; carga = v; return q; },
       upsert: (v, o) => { acao = "upsert"; carga = { v, chaves: o.onConflict.split(",") }; return q; },
-      eq: (k, v) => { filtros.push((l) => data(l[k]) === data(v)); return q; },
+      eq: (k, v) => { const [c, j] = k.split("->>"); filtros.push((l) => (j ? l[c]?.[j] === v : data(l[k]) === data(v))); return q; },
       neq: (k, v) => { filtros.push((l) => l[k] !== v); return q; },
       is: (k) => { filtros.push((l) => l[k] == null); return q; },
       in: (k, v) => { filtros.push((l) => v.includes(l[k])); return q; },
@@ -169,5 +169,92 @@ describe("1º contato da captação no banco", () => {
     expect(await falar(agente, "Agradecemos o seu contato!", lead.telefone)).toEqual({ acao: "resposta_automatica" });
     expect(enviados).toHaveLength(0);
     expect(db.tabelas.tab_agente_lead[0].estado).toBe("apresentado");
+  });
+});
+
+describe("funil no mesmo número da loja modelo", () => {
+  const LOJA = 9; const VENDAS = 12; // 9 = dona do WhatsApp (Burger Station), 12 = empresa de vendas
+  const cfgLoja = { loja_id: LOJA, status: "conectado", robo_ativo: true };
+  const MSG = "Olá, pessoal da Pizzaria Exemplo! Sou o Marco Antônio. Posso te mostrar?";
+  const cartao = (id, estado, telefone, extra = {}) => ({ id, loja_id: VENDAS, estado, telefone, origem: "pesquisa", estabelecimento: `Pizzaria ${id}`, cidade: "Araçatuba", segmento: "Pizzaria", mesas: null, canais: null, sistema_atual: null, nome: null, opcoes: [], followups: 0, perfil: {}, proxima_acao_em: null, ...extra });
+  const montarFunil = (leads, config = {}) => montar({
+    tab_agente_config: [{ loja_id: VENDAS, ativo: true, config: { numero_loja_id: LOJA, horarios: ["09:00", "10:00"], duracao_min: 50, ...config } }],
+    tab_whatsapp_config: [cfgLoja], tab_agente_lead: leads,
+  });
+  const chega = async ({ agente }, texto, { telefone = null, jid = "x@s.whatsapp.net" } = {}) => {
+    const dono = await agente.donoDaConversa({ lojaId: LOJA, telefone, jid });
+    if (!dono) return "loja";
+    return (await agente.aoReceber({ cfg: cfgLoja, config: dono.config, lead: dono.lead, conversa, nome: "", texto, agora: AGORA })).acao;
+  };
+
+  it("só quem já foi iniciado no funil fala com o agente; os outros ficam com a loja", async () => {
+    const m = montarFunil([cartao(1, "contatado", "18999990001"), cartao(2, "para_contatar", "18999990002"), cartao(3, "encerrado", "18999990003")]);
+    expect(await chega(m, "quero um x-burger", { telefone: "18988887777" })).toBe("loja");
+    expect(await chega(m, "tem pizza?", { telefone: "18999990002" })).toBe("loja");
+    expect(await chega(m, "oi", { telefone: "18999990003" })).toBe("loja");
+    expect(m.enviados).toHaveLength(0);
+    expect(await chega(m, "sim", { telefone: "18999990001" })).toBe("mesas"); // nome, cidade e segmento já conhecidos
+  });
+
+  it("segue a ordem até marcar, identifica-se como assistente uma vez e não mistura dois clientes", async () => {
+    const m = montarFunil([cartao(1, "contatado", "18999990001", { nome: "Ana" }), cartao(2, "contatado", "18999990002")]);
+    const a = { telefone: "18999990001" }; const b = { telefone: "18999990002" };
+    await chega(m, "sim, quero ver", a); await chega(m, "oi", b);
+    await chega(m, "10 mesas", a); await chega(m, "pode", b);
+    await chega(m, "os dois", a); await chega(m, "só delivery", b);
+    await chega(m, "papel", a);
+    expect(await chega(m, "1", a)).toBe("agendado");
+    const [l1, l2] = m.db.tabelas.tab_agente_lead;
+    expect(l1).toMatchObject({ estado: "agendado", mesas: 10, canais: "externo e interno", sistema_atual: "papel" });
+    expect(l2).toMatchObject({ estado: "canais", mesas: 0 });
+    expect(m.enviados.filter((e) => e.texto.includes("assistente virtual do Marco Antônio"))).toHaveLength(2);
+    expect(m.db.tabelas.tab_agente_agendamento).toEqual([expect.objectContaining({ loja_id: VENDAS, lead_id: 1, duracao_min: 50 })]);
+  });
+
+  it("a mensagem do Marco marca o contato, mesmo quando o WhatsApp esconde o telefone", async () => {
+    const m = montarFunil([cartao(1, "para_contatar", "18999990001", { mensagem_inicial: MSG }), cartao(2, "para_contatar", "18999990002", { mensagem_inicial: "outra" })]);
+    expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: null, jid: "777@lid", texto: "oi mãe", agora: AGORA })).toBe(false);
+    expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: null, jid: "555@lid", texto: `${MSG} `, agora: AGORA })).toBe(true);
+    expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "contatado", perfil: { jid: "555@lid" } });
+    expect(await chega(m, "sim", { jid: "555@lid" })).toBe("mesas");
+    expect(await chega(m, "sim", { jid: "777@lid" })).toBe("loja");
+    // Depois disso, se o Marco escrever, é ele assumindo a conversa.
+    expect(await m.agente.aoIniciar({ lojaId: LOJA, telefone: null, jid: "555@lid", texto: "deixa comigo", agora: AGORA })).toBe(false);
+  });
+
+  it("chama o Marco e se cala; PARAR encerra e devolve a pessoa à loja", async () => {
+    const m = montarFunil([cartao(1, "contatado", "18999990001"), cartao(2, "contatado", "18999990002"), cartao(3, "proposta", "18999990003")]);
+    await chega(m, "quanto custa?", { telefone: "18999990001" });
+    expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "humano" });
+    expect(m.enviados.at(-1).texto).toContain("Já avisei o Marco Antônio");
+    const n = m.enviados.length;
+    await chega(m, "e aí?", { telefone: "18999990001" }); await chega(m, "recebi", { telefone: "18999990003" });
+    expect(m.enviados).toHaveLength(n);
+    await chega(m, "parar", { telefone: "18999990002" });
+    expect(m.db.tabelas.tab_agente_lead[1]).toMatchObject({ estado: "encerrado" });
+    expect(await chega(m, "oi", { telefone: "18999990002" })).toBe("loja");
+  });
+
+  it("resposta automática do estabelecimento não gera conversa entre robôs", async () => {
+    const m = montarFunil([cartao(1, "contatado", "18999990001")]);
+    expect(await chega(m, "Olá! A Pizzaria agradece seu contato. Faça seu pedido pelo link.", { telefone: "18999990001" })).toBe("resposta_automatica");
+    expect(m.enviados).toHaveLength(0);
+    expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("contatado");
+  });
+
+  it("a rotina lembra pelo número da loja, mas nunca faz o 1º contato", async () => {
+    const m = montarFunil([
+      cartao(1, "agendado", "18999990001"), cartao(2, "a_contatar", "18999990002", { origem: "site", consentimento_em: "2026-12-14T08:00:00Z", proxima_acao_em: "2026-12-14T09:00:00-03:00" }),
+    ]);
+    m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-14T11:40:00-03:00", criado_em: "2026-12-14T08:00:00-03:00", lembrete_hora_em: null, lembrete_vespera_em: null }];
+    expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 1 });
+    expect(m.enviados[0].texto).toContain("daqui a pouco");
+  });
+
+  it("funil desligado ou sem ligação com a loja não muda nada no atendimento", async () => {
+    const m = montar({ tab_agente_config: [{ loja_id: VENDAS, ativo: true, config: {} }], tab_agente_lead: [cartao(1, "contatado", "18999990001")] });
+    expect(await chega(m, "sim", { telefone: "18999990001" })).toBe("loja");
+    expect(await m.agente.configDe(VENDAS)).not.toBeNull();
+    expect(await montarFunil([]).agente.configDe(VENDAS)).toBeNull(); // o número próprio dela deixa de ser do agente
   });
 });

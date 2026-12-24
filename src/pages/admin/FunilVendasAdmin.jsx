@@ -133,12 +133,18 @@ function Captar({ ocupado, onAdicionar }) {
   );
 }
 
-function Ajustes({ inicial, ocupado, onSalvar }) {
+function Ajustes({ inicial, ocupado, onSalvar, empresas }) {
   const [c, setC] = useState(inicial);
   const alternar = (k, v) => setC((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   const horas = [...new Set([...HORAS, ...inicial.horarios])].sort();
   return (
     <form aria-label="Configuração do funil" className={`${cartao} flex flex-col gap-4`} onSubmit={(e) => { e.preventDefault(); onSalvar(sanearConfig(c)); }}>
+      <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>WhatsApp usado pelo funil</span>
+        <select className={campo} aria-label="WhatsApp usado pelo funil" value={c.numero_loja_id || ""} onChange={(e) => setC((v) => ({ ...v, numero_loja_id: Number(e.target.value) || null }))}>
+          <option value="">Número desta empresa</option>
+          {empresas.map((l) => <option key={l.id} value={l.id}>Número de {l.nome}</option>)}
+        </select></label>
+      {c.numero_loja_id && <p className="text-xs text-[var(--pp-text-muted)]">No mesmo número, o robô de vendas responde só a quem você já iniciou no funil. Os demais seguem com o atendimento da loja.</p>}
       <div><span className={CRM_ROTULO}>Dias de apresentação</span><div className="mt-1 flex flex-wrap gap-2">{DIAS.map((r, d) => <FilterChip key={r} size="sm" selected={c.dias.includes(d)} label={r} onClick={() => alternar("dias", d)} />)}</div></div>
       <div><span className={CRM_ROTULO}>Horários de início</span><div className="mt-1 flex flex-wrap gap-2">{horas.map((h) => <FilterChip key={h} size="sm" selected={c.horarios.includes(h)} label={h} onClick={() => alternar("horarios", h)} />)}</div></div>
       <label className="flex max-w-[12rem] flex-col gap-1"><span className={CRM_ROTULO}>Duração (minutos)</span><input type="number" min={10} max={240} className={campo} value={c.duracao_min} onChange={(e) => setC((v) => ({ ...v, duracao_min: e.target.value }))} /></label>
@@ -150,7 +156,7 @@ function Ajustes({ inicial, ocupado, onSalvar }) {
   );
 }
 
-export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
+export default function FunilVendasAdmin({ lojaId, empresas = [], api = funilVendasApi }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState(null);
@@ -187,6 +193,8 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
 
   const config = sanearConfig(dados.config);
   const leads = dados.leads || [];
+  const outras = empresas.filter((l) => l.id !== lojaId);
+  const donaDoNumero = outras.find((l) => l.id === config.numero_loja_id);
   const lead = leads.find((l) => l.id === aberto);
   const mover = async (estado) => { if (await executar(() => api.mover(lojaId, lead.id, estado), "Cartão movido.")) setAberto(null); };
   const adicionar = async (itens) => {
@@ -200,13 +208,20 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
   return (
     <main className="flex flex-col gap-3" data-testid="funil-vendas">
       <PageHeader icone={<Filter />} titulo="Funil de vendas" descricao="Capte os clientes, envie a primeira mensagem e acompanhe até a proposta." />
+      <section className={`${cartao} flex flex-wrap items-center justify-between gap-3`} aria-label="Robô de vendas">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-[var(--pp-text)]">Robô de vendas {config.ativo ? "ligado" : "desligado"}</p>
+          <p className="text-xs text-[var(--pp-text-muted)]">{!config.ativo ? "Ninguém do funil recebe resposta automática." : donaDoNumero ? `Usa o número de ${donaDoNumero.nome} e responde só a quem você já iniciou.` : "Usa o número desta empresa."}</p>
+        </div>
+        <PrimeButton variante={config.ativo ? "ghost" : "blue"} disabled={ocupado} onClick={() => executar(() => api.configSalvar(lojaId, { ...config, ativo: !config.ativo }), config.ativo ? "Robô de vendas desligado." : "Robô de vendas ligado.")}>{config.ativo ? "Desligar robô" : "Ligar robô"}</PrimeButton>
+      </section>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções do funil">
         {[["funil", "Funil"], ["captar", "Captar clientes"], ["config", "Configuração"]].map(([id, rotulo]) => <FilterChip key={id} role="tab" selected={aba === id} label={rotulo} onClick={() => setAba(id)} />)}
       </div>
       <AvisoCrm aviso={aviso} />
       {aba === "funil" && <Quadro leads={leads.filter((l) => l.estado !== "encerrado")} agenda={dados.agenda || []} onAbrir={setAberto} onCaptar={() => setAba("captar")} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
-      {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => executar(() => api.configSalvar(lojaId, c), "Configuração salva.")} />}
+      {aba === "config" && <Ajustes key={JSON.stringify(config)} empresas={outras} inicial={config} ocupado={ocupado} onSalvar={(c) => executar(() => api.configSalvar(lojaId, c), "Configuração salva.")} />}
       {lead && <Ficha key={lead.id} lead={lead} ocupado={ocupado} onFechar={() => setAberto(null)} onMover={mover} onSalvarMensagem={(m) => api.editar(lojaId, lead.id, { mensagem: m }).catch(() => setAviso({ tipo: "erro", texto: "A mensagem abriu no WhatsApp, mas o texto não foi salvo no cartão." }))} />}
     </main>
   );

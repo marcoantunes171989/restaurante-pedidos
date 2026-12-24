@@ -179,6 +179,24 @@ describe("apoio", () => {
   });
 });
 
+describe("continuação da mensagem do Marco", () => {
+  const lead = { estado: "contatado", origem: "pesquisa", nome: "Ana", estabelecimento: "Pizzaria X", cidade: "Birigui", segmento: "Pizzaria", mesas: null, opcoes: [], perfil: {}, followups: 0 };
+  it("cumprimento não vira dúvida e o robô se identifica", () => {
+    for (const oi of ["oi tudo bem?", "Bom dia, tudo bom?", "Oi Marco"]) {
+      const r = decidir({ lead, texto: oi, config });
+      expect(r.equipe).toBeNull();
+      expect(r.campos.estado).toBe("apresentado");
+      expect(r.respostas[0]).toMatch(/^Oi, Ana! Aqui é o assistente virtual do Marco Antônio/);
+      expect(r.respostas[0]).toContain("Posso te mostrar");
+    }
+  });
+  it("quem recusa não recebe apresentação do assistente e não é mais chamado", () => {
+    const r = decidir({ lead, texto: "não tenho interesse", config });
+    expect(r).toMatchObject({ naoContatar: true, campos: { estado: "encerrado" } });
+    expect(r.respostas[0]).not.toContain("assistente");
+  });
+});
+
 describe("perfil colhido na conversa", () => {
   it("pula o que o cliente já contou e anota o segmento pelo nome", () => {
     const { lead } = conversar(["oi", "sim", "Pizzaria Bella", "Prudente, temos 12 mesas e delivery"]);
