@@ -262,7 +262,7 @@ import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { paraCentavos, deCentavos } from "./lib/fiscal/vendaFiscal";
-import { FORMAS_COBRANCA_CONVENIO } from "./lib/convenioControle";
+import { FORMAS_COBRANCA_CONVENIO, situacaoDoCliente } from "./lib/convenioControle";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
@@ -2539,7 +2539,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [clienteSelecionado, setClienteSelecionado] = useState(null); // aba Clientes vinculados — cliente em edição no modal "Vincular cliente"
   const [vincularClienteAberto, setVincularClienteAberto] = useState(false); // controla o modal, independente de clienteSelecionado (que também serve pro "novo")
   const [buscaCliente, setBuscaCliente] = useState("");
-  const [filtroSituacaoCliente, setFiltroSituacaoCliente] = useState("todos"); // todos | ativo | perto_limite | bloqueado
+  const [filtroSituacaoCliente, setFiltroSituacaoCliente] = useState("todos"); // todos | ativo | perto_limite | vencido | bloqueado
   const [bloqueandoCliente, setBloqueandoCliente] = useState(false);
   const [empresaSelecionada, setEmpresaSelecionada] = useState(null); // empresa em foco (aba Clientes)
   // Todos os títulos/fechamentos de convênio da loja — a lista de empresas, o Relatório e a
@@ -2642,12 +2642,6 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     const limite = cliente.limiteCicloConvenio ?? empresa?.limiteClientePadrao ?? null;
     return { usadoCiclo, limite, compras: titulosCliente.length };
   }
-  function situacaoCliente(cliente, resumoCli) {
-    if (cliente.bloqueadoConvenio) return "bloqueado";
-    if (resumoCli.limite && resumoCli.usadoCiclo / resumoCli.limite >= 0.9) return "perto_limite";
-    return "ativo";
-  }
-
   const hoje = hojeLocal();
   const clientesDaEmpresa = clientesConv.filter((c) => c.empresaConvenioId === empresaSelecionada?.id);
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
@@ -3203,6 +3197,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   <option value="todos">Todos</option>
                   <option value="ativo">Ativo</option>
                   <option value="perto_limite">Perto do limite</option>
+                  <option value="vencido">Vencido</option>
                   <option value="bloqueado">Bloqueado</option>
                 </select>
               </div>
@@ -3213,7 +3208,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             ) : (() => {
               const termo = buscaCliente.trim().toLowerCase();
               const linhas = clientesDaEmpresa
-                .map((c) => ({ c, resumoCli: calcResumoCliente(c, empresaSelecionada), situacao: situacaoCliente(c, calcResumoCliente(c, empresaSelecionada)) }))
+                .map((c) => ({ c, resumoCli: calcResumoCliente(c, empresaSelecionada), situacao: situacaoDoCliente(c, calcResumoCliente(c, empresaSelecionada), hoje) }))
                 .filter(({ c }) => !termo || `${c.nome} ${c.documento} ${c.matriculaConvenio}`.toLowerCase().includes(termo))
                 .filter(({ situacao }) => filtroSituacaoCliente === "todos" || situacao === filtroSituacaoCliente);
               if (clientesDaEmpresa.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>;
@@ -3221,16 +3216,17 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               const SITUACAO_BADGE = {
                 ativo: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
                 perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
+                vencido: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
                 bloqueado: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
               };
-              const SITUACAO_LABEL = { ativo: "Ativo", perto_limite: "Perto do limite", bloqueado: "Bloqueado" };
+              const SITUACAO_LABEL = { ativo: "Ativo", perto_limite: "Perto do limite", vencido: "Vencido", bloqueado: "Bloqueado" };
               return (
                 <>
                 {/* Celular: cartões (a tabela de 6 colunas não cabe confortavelmente numa tela pequena) */}
                 <div className="space-y-2 sm:hidden">
                   {linhas.map(({ c, resumoCli, situacao }) => {
                     const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                    const corBarra = situacao === "bloqueado" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+                    const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                     return (
                       <button key={c.id} type="button" onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
                         className={`block w-full rounded-2xl border p-3.5 text-left transition ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
@@ -3258,7 +3254,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <tbody className="divide-y divide-[var(--pp-border)]">
                       {linhas.map(({ c, resumoCli, situacao }) => {
                         const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                        const corBarra = situacao === "bloqueado" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+                        const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                         return (
                           <tr key={c.id} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
                             className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : "hover:bg-[var(--pp-bg)]"}`}>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   addDiasIso, datasDeFechamento, errosDoCadastro, motivoRecusaConvenio,
-  pendenciasDaEmpresa, resumoDaEmpresa, situacaoDaEmpresa,
+  pendenciasDaEmpresa, resumoDaEmpresa, situacaoDoCliente, situacaoDaEmpresa,
 } from "./convenioControle";
 import { mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
 
@@ -69,5 +69,23 @@ describe("cadastro da empresa", () => {
     const outras = [{ id: 9, razaoSocial: "Já existe", documentoTipo: "cnpj", cnpj: base.cnpj }];
     expect(errosDoCadastro(base, outras).cnpj).toBe('Já cadastrado em "Já existe".');
     expect(errosDoCadastro({ ...base, id: 9 }, outras)).toEqual({});
+  });
+});
+
+describe("situação do cliente na lista", () => {
+  const hoje = "2026-12-23";
+  const resumo = { usadoCiclo: 0, limite: null };
+
+  it("mostra vencido quando a validade já passou, e no próprio dia ainda é ativo", () => {
+    expect(situacaoDoCliente({ validadeVinculoConvenio: "2026-12-22" }, resumo, hoje)).toBe("vencido");
+    expect(situacaoDoCliente({ validadeVinculoConvenio: hoje }, resumo, hoje)).toBe("ativo");
+    expect(situacaoDoCliente({ validadeVinculoConvenio: null }, resumo, hoje)).toBe("ativo");
+  });
+
+  it("bloqueado vem antes de vencido, e vencido antes de perto do limite", () => {
+    const cheio = { usadoCiclo: 95, limite: 100 };
+    expect(situacaoDoCliente({ bloqueadoConvenio: true, validadeVinculoConvenio: "2026-01-01" }, cheio, hoje)).toBe("bloqueado");
+    expect(situacaoDoCliente({ validadeVinculoConvenio: "2026-01-01" }, cheio, hoje)).toBe("vencido");
+    expect(situacaoDoCliente({}, cheio, hoje)).toBe("perto_limite");
   });
 });

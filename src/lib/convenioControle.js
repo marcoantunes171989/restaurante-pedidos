@@ -112,6 +112,17 @@ export function pendenciasDaEmpresa(empresa, resumo) {
   return lista;
 }
 
+/** Vínculo com data de validade anterior a `hoje` (no próprio dia ainda vale). */
+export const vinculoVencido = (cliente, hoje) => Boolean(cliente.validadeVinculoConvenio) && cliente.validadeVinculoConvenio < hoje;
+
+/** Situação do cliente na lista de vinculados. `resumo` = { usadoCiclo, limite }. */
+export function situacaoDoCliente(cliente, resumo, hoje) {
+  if (cliente.bloqueadoConvenio) return "bloqueado";
+  if (vinculoVencido(cliente, hoje)) return "vencido";
+  if (resumo.limite && resumo.usadoCiclo / resumo.limite >= FRACAO_PERTO_DO_LIMITE) return "perto_limite";
+  return "ativo";
+}
+
 /**
  * Por que este cliente não pode comprar no convênio agora (além de não ter vínculo).
  * Devolve a mensagem para o operador, ou null se nada impede.
@@ -122,7 +133,7 @@ export function motivoRecusaConvenio({ cliente, empresa, hoje }) {
   if (cliente.bloqueadoConvenio) {
     return `Cliente bloqueado no convênio${cliente.motivoBloqueioConvenio ? ` (${cliente.motivoBloqueioConvenio})` : ""}.`;
   }
-  if (cliente.validadeVinculoConvenio && cliente.validadeVinculoConvenio < hoje) return "Vínculo deste cliente com o convênio está vencido.";
+  if (vinculoVencido(cliente, hoje)) return "Vínculo deste cliente com o convênio está vencido.";
   return null;
 }
 
