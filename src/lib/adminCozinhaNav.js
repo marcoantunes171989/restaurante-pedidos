@@ -47,6 +47,7 @@ export const ADMIN_VISAO_GERAL_ITENS = itensDoMenu([
 // O WhatsApp da loja tem grupo próprio no menu lateral.
 export const ADMIN_WHATSAPP_ITENS = itensDoMenu([
   ["whatsapp", "Atendimento"],
+  ["whatsapp-crm", "CRM"],
   ["whatsapp-config", "Configurações"],
 ]);
 

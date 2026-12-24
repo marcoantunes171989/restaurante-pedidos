@@ -152,6 +152,7 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
+import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
@@ -4460,7 +4461,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
   const planoCtx = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
   // Menu por contexto: grupos, ícones e o que cada perfil enxerga ficam em app/menuDoAdmin.jsx.
-  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, isSuperAdmin, currentUser, caixaPolitica });
+  const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
+  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica, prefixoLoja: lojaInfo?.prefixo });
   // A Cozinha ("kitchen") é uma aba operacional (/admin/cozinha) e não faz parte das seções do AdminView.
   const todosOsItens = menu.flatMap((grupo) => grupo.itens);
   const itensValidos = todosOsItens.map((item) => item.id).filter((idDoItem) => idDoItem !== ADMIN_COZINHA_NAV.id);

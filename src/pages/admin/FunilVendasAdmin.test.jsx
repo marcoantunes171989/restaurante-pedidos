@@ -67,9 +67,12 @@ describe("funil de vendas", () => {
     await clicar(botao("Colocar 2 no funil"));
     expect(api.adicionar.mock.calls[0][1]).toHaveLength(2);
   });
-  it("o menu do WhatsApp tem só Atendimento, Funil de vendas e Configurações", () => {
-    const itens = (p) => montarMenuDoAdmin(p).find((g) => g.itens.some((i) => i.id === "whatsapp")).itens.map((i) => i.id);
-    expect(itens({ isSuperAdmin: true })).toEqual(["whatsapp", "whatsapp-funil", "whatsapp-config"]);
-    expect(itens({ isSuperAdmin: false })).toEqual(["whatsapp", "whatsapp-config"]);
+  it("a empresa de vendas vê só o WhatsApp; os restaurantes mantêm o menu completo", () => {
+    const itens = (p) => montarMenuDoAdmin(p).flatMap((g) => g.itens).map((i) => i.id);
+    expect(itens({ isSuperAdmin: true, prefixoLoja: "PPV" })).toEqual(["whatsapp", "whatsapp-funil", "whatsapp-config"]);
+    const restaurante = itens({ isSuperAdmin: true, prefixoLoja: "HAM" });
+    expect(restaurante).toEqual(expect.arrayContaining(["whatsapp-crm", "products", "mesas", "caixa"]));
+    expect(restaurante).not.toContain("whatsapp-agente");
+    expect(restaurante).not.toContain("whatsapp-captacao");
   });
 });

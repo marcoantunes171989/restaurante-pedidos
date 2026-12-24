@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  370 — Funil de vendas simplificado: captar, 1ª mensagem pronta e envio manual
+--  372 — Funil de vendas simplificado: captar, 1ª mensagem pronta e envio manual
 --
 --  Escopo-release: hml
 --
@@ -27,7 +27,7 @@ do $$
 begin
   if not exists (select 1 from information_schema.columns
                   where table_schema = 'public' and table_name = 'tab_agente_lead' and column_name = 'perfil') then
-    raise exception 'precheck 370: rode as migrations 334 e 340 antes.';
+    raise exception 'precheck 372: rode as migrations 334 e 340 antes.';
   end if;
 end $$;
 

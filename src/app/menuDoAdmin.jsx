@@ -1,7 +1,7 @@
 // Definição do menu lateral do painel administrativo: grupos, telas, ícones e
 // quais itens aparecem para cada perfil. Ids e permissões ficam em
 // lib/modulos; aqui só se decide a ordem e o que mostrar.
-import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Filter, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv } from "lucide-react";
+import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Filter, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
 import {
   IconCardapio, IconCargos, IconCategorias, IconConfig, IconCozinha, IconCrm, IconDashboard, IconEmpresa, IconEmpresas, IconImpressora,
   IconLicencas, IconLink, IconMesas, IconPagamento, IconPermissoes, IconProdutos, IconPromocao, IconQr, IconRelatorios, IconUsuarios, IconVersoes,
@@ -79,17 +79,23 @@ function gruposDoSuperAdmin() {
   return [grupo("Acessos", acessos), grupo("Plataforma", plataforma)];
 }
 
-// naoLidasWhatsapp: contador no item Atendimento.
-export function montarMenuDoAdmin({ naoLidasWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null }) {
+// Empresa usada só para vender o Pedido Prime (não é restaurante): menu só com o WhatsApp.
+export const PREFIXO_EMPRESA_DE_VENDAS = "PPV";
+
+// naoLidasWhatsapp / foraDaMetaWhatsapp: contadores nos itens do WhatsApp. prefixoLoja: empresa em foco.
+export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null, prefixoLoja = null }) {
   const semControleDeCaixa = caixaPolitica?.controla === false;
-  // O funil de vendas só existe no banco de homologação (migrations 334/340/370).
+  // O funil de vendas só existe no banco de homologação (migrations 334/340/372).
   const soNaHomologacaoDoSuperAdmin = !ehDominioProducao() && isSuperAdmin;
+  const empresaDeVendas = prefixoLoja === PREFIXO_EMPRESA_DE_VENDAS;
   const whatsapp = [
     entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
-    // CRM, Captação ativa e Agente de vendas deram lugar ao funil simplificado (24/12/2026).
+    // Captação ativa e Agente de vendas deram lugar ao funil simplificado; o CRM segue para os restaurantes.
+    ...(empresaDeVendas ? [] : [entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" })]),
     ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas")] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),
   ];
+  if (empresaDeVendas) return [grupo("WhatsApp", whatsapp)];
   // "Operação Mobile" e "Acessos Operacionais" saíram do menu: as rotas seguem
   // existindo (/operacional é o app do celular do garçom e do entregador).
   const operacao = [

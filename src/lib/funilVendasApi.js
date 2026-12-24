@@ -1,10 +1,10 @@
 import { supabase } from "./supabase";
 
-// RPCs do funil de vendas (migrations 334 e 370). Nenhuma envia mensagem ao cliente.
+// RPCs do funil de vendas (migrations 334 e 372). Nenhuma envia mensagem ao cliente.
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome.startsWith("app_funil") ? "370" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
