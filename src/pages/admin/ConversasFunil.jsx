@@ -128,6 +128,12 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
             <dl className="grid max-h-40 grid-cols-[auto_1fr] gap-x-3 gap-y-1 overflow-y-auto">{dados.flatMap(([k, v]) => [<dt key={k} className="text-[var(--pp-text-muted)]">{k}</dt>, <dd key={`${k}-v`} className="break-words">{v}</dd>])}</dl>
           </details>
         )}
+        {lead.estado === "agendado" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {lead.perfil?.reuniao?.link && <a href={lead.perfil.reuniao.link} target="_blank" rel="noreferrer" className={LINK}>Entrar na reunião</a>}
+            <PrimeButton variante="ghost" disabled={ocupado || !conectado} onClick={() => executar(() => api.enviarLink(lojaId, lead.id), "Link da reunião enviado ao cliente.")}>{lead.perfil?.reuniao?.link ? "Enviar o link de novo" : "Criar reunião e enviar o link"}</PrimeButton>
+          </div>
+        )}
         {demo && <p className="text-xs font-semibold text-[#3F6420]">Demonstração até {horaLocal(new Date(lead.perfil.demo_ate))}: quem responde é o robô de pedidos da loja.</p>}
         {lead.motivo_equipe && <p className="text-xs font-semibold text-[#8A4B12]">{lead.motivo_equipe}</p>}
       </header>

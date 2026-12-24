@@ -53,6 +53,7 @@ import {
   juntarPreferencia, juntarTermo, textoMemoriaCliente, textoVocabulario, textoSugestoes,
   diferencaItens, mudancaFeitaPeloWhatsapp, textoPedidoAlterado,
 } from "./memoria.js";
+import { criarReunioes } from "./reuniao.js";
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
@@ -439,7 +440,9 @@ async function escreverRetorno({ sobreProduto, lead, n, historico }: { sobreProd
   if (r.stop_reason !== "end_turn") return null;
   return lerRetornoIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
-const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, escreverRetorno, pausaAte, roboPausado });
+// Reunião no Google Meet pela agenda de quem apresenta. Sem os dois segredos, o funil funciona sem link automático.
+const reunioes = criarReunioes({ url: Deno.env.get("GOOGLE_REUNIAO_URL") || "", chave: Deno.env.get("GOOGLE_REUNIAO_CHAVE") || "" });
+const agente = criarAgente({ reunioes, db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, escreverRetorno, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
 const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
 
@@ -1643,6 +1646,14 @@ async function painel(req: Request, body: Record<string, any>) {
       if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
       const r = await agente.iniciar({ cfg, lojaId, leadId: Number(body.lead_id), texto: body.texto });
       return "erro" in r ? json({ error: r.erro }, 400) : json({ ok: true, conversa_id: r.conversa_id });
+    }
+    case "funil_link": {
+      const { data: superAdmin } = await comoUsuario.rpc("app_is_super");
+      if (superAdmin !== true) return json({ error: "Só o administrador geral usa o funil de vendas." }, 403);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const r = await agente.enviarLink({ cfg, lojaId, leadId: Number(body.lead_id) });
+      return "erro" in r ? json({ error: r.erro }, 400) : json({ ok: true, link: r.link });
     }
     case "assumir":
     case "devolver": {

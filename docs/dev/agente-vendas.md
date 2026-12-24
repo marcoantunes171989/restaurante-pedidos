@@ -138,6 +138,13 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 
 - Um turno, uma mensagem. A 1ª mensagem avisa que o assistente virtual responde; por isso o robô não se apresenta depois. Se o texto foi editado sem esse aviso, ele se apresenta na primeira resposta. Se perguntarem se é robô, ele confirma.
 
+## Reunião no Google Meet
+
+- `scripts/google-reuniao/Codigo.gs` roda na conta Google de quem apresenta (App da Web) e cria o evento com link do Meet na agenda dele. A função chama com `GOOGLE_REUNIAO_URL` e `GOOGLE_REUNIAO_CHAVE` (segredos do Supabase, nunca no repositório).
+- Cliente escolheu o horário: `reuniao.js` cria a reunião, o link vai na confirmação e nos lembretes e fica em `perfil.reuniao`. Cancelou ou remarcou pela conversa: o evento é apagado.
+- Sem segredos ou com o Google fora do ar, a apresentação fica marcada e aparece "Falta enviar o link da reunião"; o botão "Criar reunião e enviar o link" resolve.
+- Limite: mudar a etapa pela tela não apaga o evento do Google.
+
 ## Retorno a quem parou de responder (24/12/2026) — migration 375
 
 - Regras puras em `retornoFunil.js` (a tela usa as mesmas); banco e envio em `agente.js` (`retornos`). Chave `retorno_ativo`, nasce desligada.

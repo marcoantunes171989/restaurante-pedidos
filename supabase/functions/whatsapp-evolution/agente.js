@@ -4,7 +4,7 @@
 
 import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
-  horarioDeContatoFrio, iaConduz, transcrever, ehRespostaAutomatica,
+  horarioDeContatoFrio, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
 } from "./agenteVendas.js";
 import {
   acaoRetorno, encerradoPorSilencio, situacaoRetorno, CLIENTE_ESPERANDO, FALHA_RETORNO, RETORNAVEIS, RETORNOS_POR_DIA,
@@ -21,7 +21,7 @@ const ETAPA_CRM = {
   agendado: "interessado", humano: "interessado", realizado: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
 };
 
-export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, conversar = null, escreverRetorno = null, pausaAte, roboPausado }) {
+export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, conversar = null, reunioes = null, escreverRetorno = null, pausaAte, roboPausado }) {
   /** Configuração do agente da loja, ou null se desligado (ou sem a migration 334). */
   async function lerConfigAgente(lojaId) {
     const { data } = await db.from("tab_agente_config").select("ativo, config").eq("loja_id", lojaId).maybeSingle();
@@ -105,6 +105,36 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       { loja_id: lojaId, telefone, funil: "captacao", etapa_manual: etapa, ...extra, atualizado_em: agora.toISOString() }, { onConflict: "loja_id,telefone" });
   }
   const cancelarAgenda = (leadId) => db.from("tab_agente_agendamento").update({ status: "cancelado" }).eq("lead_id", leadId).in("status", ABERTOS);
+  /** Reunião do Google Meet guardada no cartão (perfil.reuniao). Falha na agenda nunca derruba a conversa. */
+  const criarReuniao = (lead, inicio, minutos) => Promise.resolve(reunioes?.criar({
+    inicio, minutos, titulo: `Pedido Prime: apresentação para ${lead.estabelecimento || lead.nome || "cliente"}`,
+    descricao: [lead.nome && `Contato: ${lead.nome}`, `WhatsApp: ${lead.telefone}`, lead.mesas != null && `Mesas: ${lead.mesas}`, lead.sistema_atual && `Usa hoje: ${lead.sistema_atual}`, lead.perfil?.dificuldade && `Dificuldade: ${lead.perfil.dificuldade}`].filter(Boolean).join("\n"),
+  }) ?? null).catch((e) => { console.error("Reunião não criada:", lead.id, e?.message); return null; });
+  const apagarReuniao = async (lead) => {
+    if (!lead?.perfil?.reuniao?.evento) return;
+    await Promise.resolve(reunioes?.cancelar(lead.perfil.reuniao.evento)).catch((e) => console.error("Reunião não apagada:", lead.id, e?.message));
+  };
+  const linkDe = (lead, inicio) => {
+    const r = lead?.perfil?.reuniao;
+    return r?.link && new Date(r.inicio).getTime() === new Date(inicio).getTime() ? r.link : null;
+  };
+  /** Pela tela: cria o link de uma apresentação já marcada e manda ao cliente. */
+  async function enviarLink({ cfg, lojaId, leadId, agora = new Date() }) {
+    const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", leadId).eq("loja_id", lojaId).maybeSingle();
+    const { data: ag } = await db.from("tab_agente_agendamento").select("*").eq("lead_id", leadId).eq("loja_id", lojaId).in("status", ABERTOS).gt("inicio", agora.toISOString()).limit(1).maybeSingle();
+    if (!lead || !ag) return { erro: "Este cliente não tem apresentação marcada." };
+    if (await bloqueado(lojaId, lead.telefone)) return { erro: "Este cliente pediu para não receber contato." };
+    let link = linkDe(lead, ag.inicio);
+    if (!link) {
+      if (!reunioes?.ligado) return { erro: "A agenda do Google ainda não foi ligada ao sistema." };
+      const reuniao = await criarReuniao(lead, ag.inicio, ag.duracao_min);
+      if (!reuniao) return { erro: "O Google não criou a reunião. Tente de novo em instantes." };
+      await gravarLead(lead.id, { perfil: { ...lead.perfil, reuniao } }, agora);
+      link = reuniao.link;
+    }
+    await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLinkReuniao(lead.nome, ag.inicio, link), "robo");
+    return { link };
+  }
 
   /** Mensagem do possível cliente. `telefone` = DDD + número (sem 55). */
   async function aoReceber({ cfg, config, conversa, telefone: tel, nome, texto, lead: leadDoFunil = null, agora = new Date() }) {
@@ -142,7 +172,12 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia });
     let r = await pensar();
     if (r.ignorar) return { acao: "resposta_automatica" };
-    if (r.cancelar) await cancelarAgenda(lead.id);
+    if (r.cancelar) {
+      await cancelarAgenda(lead.id);
+      await apagarReuniao(lead);
+      const { reuniao: _antiga, ...perfil } = lead.perfil || {};
+      r.campos.perfil = perfil;
+    }
     if (r.agendar) {
       await cancelarAgenda(lead.id);
       const { error } = await db.from("tab_agente_agendamento").insert(
@@ -150,6 +185,15 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       // Outra pessoa pegou o horário no mesmo instante: oferece outros.
       if (error) r = await pensar();
       if (r.agendar && error) return { acao: "falha_agenda" };
+    }
+    let semLink = false;
+    if (r.agendar) {
+      const reuniao = await criarReuniao({ ...lead, ...r.campos }, r.agendar, config.duracao_min);
+      semLink = !reuniao;
+      if (reuniao) {
+        r.campos.perfil = { ...(r.campos.perfil || lead.perfil), reuniao };
+        r.respostas = [textoMarcado(lead.nome, r.agendar, reuniao.link, config.duracao_min)];
+      }
     }
     const { confirmar, ...campos } = r.campos;
     if (reaberto) campos.estado ||= "apresentado";
@@ -175,7 +219,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     // Avisa a equipe no Atendimento, sem calar o agente (ele ainda confirma e lembra).
     if (r.agendar) {
       await db.from("tab_whatsapp_conversa").update({
-        precisa_equipe: true, precisa_equipe_motivo: `Apresentação marcada: ${rotuloHorario(r.agendar)}`, precisa_equipe_em: agora.toISOString(),
+        precisa_equipe: true, precisa_equipe_motivo: `Apresentação marcada: ${rotuloHorario(r.agendar)}${semLink ? ". Falta enviar o link da reunião" : ""}`, precisa_equipe_em: agora.toISOString(),
       }).eq("id", conversa.id);
     }
     for (const resposta of r.respostas) await enviar(cfg, conversa, resposta, "robo");
@@ -187,6 +231,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const lead = await acharLead(lojaId, telefone);
     if (!lead) return;
     await cancelarAgenda(lead.id);
+    await apagarReuniao(lead);
     await gravarLead(lead.id, { estado: "encerrado", proxima_acao_em: null }, agora);
     await marcarCrm(lojaId, lead.telefone, "encerrado", agora);
   }
@@ -246,7 +291,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       if (!travou) continue;
       const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", ag.lead_id).maybeSingle();
       if (!lead || (await bloqueado(config.loja_id, lead.telefone))) continue;
-      await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, config.local), "robo");
+      await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, linkDe(lead, ag.inicio) || config.local), "robo");
       enviados += 1;
     }
     return enviados;
@@ -466,5 +511,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar, iniciar };
+  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar, iniciar, enviarLink };
 }

@@ -57,6 +57,7 @@ export const whatsappAutomaticoApi = {
   teste: (lojaId, numero) => chamar("teste", lojaId, { numero }),
   // ── Atendimento (caixa de entrada) ──
   enviar: (lojaId, { conversaId, numero, nome, texto }) => chamar("enviar", lojaId, { conversa_id: conversaId ?? null, numero, nome, texto }),
+  funilLink: (lojaId, leadId) => chamar("funil_link", lojaId, { lead_id: leadId }),
   funilIniciar: (lojaId, leadId, texto) => chamar("funil_iniciar", lojaId, { lead_id: leadId, texto }),
   assumir: (lojaId, conversaId) => chamar("assumir", lojaId, { conversa_id: conversaId }),
   devolver: (lojaId, conversaId) => chamar("devolver", lojaId, { conversa_id: conversaId }),
