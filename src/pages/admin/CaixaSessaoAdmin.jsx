@@ -147,7 +147,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
                 {[...movimentos].reverse().map((m) => (
                   <div key={m.id} className="flex items-center gap-3 border-t border-[#F2F4F7] px-4 py-2 text-[13px] first:border-t-0">
                     <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
-                    <span className="min-w-0 flex-1 truncate text-[#667085]">{m.descricao || "—"}</span>
+                    <span className="min-w-0 flex-1 pp-cabe text-[#667085]">{m.descricao || "—"}</span>
                     <span className={`font-semibold tabular-nums ${saiDoCaixa(m) ? "text-[#B45309]" : "text-[#111111]"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
                   </div>
                 ))}
@@ -223,10 +223,10 @@ const CAIXA_BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 roun
 
 function MetricaCaixa({ rotulo, valor, sub = null, cor = "text-[#012E46]" }) {
   return (
-    <div className="min-w-0 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-[#667085]">{rotulo}</p>
-      <p className={`mt-1 truncate text-xl font-semibold tabular-nums ${cor}`}>{valor}</p>
-      {sub && <p className="mt-0.5 truncate text-[12px] text-[#667085]">{sub}</p>}
+    <div className="pp-cartao-valor min-w-0 px-4 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-widest max-sm:tracking-normal text-[#667085]">{rotulo}</p>
+      <p className={`pp-valor-cartao mt-1 text-xl font-semibold tabular-nums ${cor}`}>{valor}</p>
+      {sub && <p className="mt-0.5 pp-cabe text-[12px] text-[#667085]">{sub}</p>}
     </div>
   );
 }
@@ -269,7 +269,7 @@ function OperadoresCaixaModal({ operadores = [], api, onFechar }) {
           {operadores.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] px-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[#111111]">{o.nome} {!o.ativo && <span className="text-[11px] font-normal text-[#667085]">(inativo)</span>}</p>
+                <p className="pp-cabe text-[13px] font-semibold text-[#111111]">{o.nome} {!o.ativo && <span className="text-[11px] font-normal text-[#667085]">(inativo)</span>}</p>
                 <p className="text-[12px] text-[#667085]">Código {o.codigo}</p>
               </div>
               <div className="flex shrink-0 gap-1.5">

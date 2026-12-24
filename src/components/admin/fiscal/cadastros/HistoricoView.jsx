@@ -59,7 +59,7 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
                   <div className="mt-3 space-y-1.5">
                     {g.itens.map((l) => (
                       <div key={l.id} className={`flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 ${l.revertido ? "opacity-60" : ""}`}>
-                        <span className="min-w-[120px] flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{l.produtoNome}</span>
+                        <span className="min-w-[120px] flex-1 pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{l.produtoNome}</span>
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pp-text-body)]">
                           <span className="text-[var(--pp-text-muted)]">{CAMPO_ROT[l.campo] || l.campo}:</span>
                           <span className="text-[#C81E4A] line-through">{rotulo(l.campo, l.valorAnterior)}</span>

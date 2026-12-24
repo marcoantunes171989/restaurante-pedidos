@@ -159,7 +159,7 @@
 
   /* No admin todo número grande tem o mesmo tamanho (skill numeros-admin).
      Títulos (h2 a h4) seguem as regras próprias acima. */
-  .pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl):not(h2, h3, h4) {
+  .pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\], .text-\[22px\], .text-2xl, .text-3xl):where(:not(h2, h3, h4)) {
     font-size: var(--pp-fs-metrica) !important;
     line-height: 1.2 !important;
   }
@@ -182,6 +182,11 @@
   .pp-cabe {
     min-width: min-content;
     white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* Palavra sem espaço maior que a linha (e-mail, chave da nota, nome de arquivo) quebra. */
+  body :is(.tema-claro-area, .pp-modal-painel) {
     overflow-wrap: break-word;
   }
 

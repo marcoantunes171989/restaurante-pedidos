@@ -212,7 +212,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-[#012E46]">{formatCurrency(p.valor)}</p>
                   </div>
-                  <dl className="mt-2 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
+                  <dl className="mt-2 grid grid-cols-2 gap-2 min-[440px]:grid-cols-4">
                     <Dado rotulo="Qtd">{inteiro(p.qtd)}</Dado>
                     <Dado rotulo="Parte">{pct(p.participacao)}</Dado>
                     <Dado rotulo="Preço">{formatCurrency(p.precoMedio)}</Dado>

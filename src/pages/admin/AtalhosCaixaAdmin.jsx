@@ -45,7 +45,7 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
       style={ativa ? { background: PETROLEO, color: "#fff", borderColor: PETROLEO } : { background: "#F9FAFB", color: "#111111" }}
     >
       <span>{children}</span>
-      {legenda && <span className="mt-0.5 max-w-full truncate px-0.5 text-[8px] font-semibold leading-none" style={{ color: ativa ? "#F38525" : "#6B7280" }}>{legenda}</span>}
+      {legenda && <span className="mt-0.5 max-w-full pp-cabe px-0.5 text-[8px] font-semibold leading-none" style={{ color: ativa ? "#F38525" : "#6B7280" }}>{legenda}</span>}
     </Tag>
   );
 }
@@ -242,7 +242,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
               <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden truncate text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
+                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{acao.teclaPadrao}</span>}
@@ -271,7 +271,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
               <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden truncate text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
+                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{rotuloTeclaCtrl(acao.teclaPadrao)}</span>}
@@ -293,7 +293,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
           {ATALHOS_FIXOS_REFERENCIA.map((a) => (
             <div key={a.tecla} className="flex items-center gap-2">
               <StatusBadge tipo="neutro">{a.tecla}</StatusBadge>
-              <span className="truncate text-[#374151]">{a.label}</span>
+              <span className="pp-cabe text-[#374151]">{a.label}</span>
             </div>
           ))}
         </div>

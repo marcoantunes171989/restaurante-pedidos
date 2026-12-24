@@ -21,7 +21,7 @@ const botao = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-
 // Ícone de cada seção — só decorativo, a chave é o MESMO `s.id` que já vem
 // de secoesDadosFiscais (lib/fiscal/dadosEmpresaFiscal.js).
 const ICONE_SECAO = { empresa: Building2, regime: Landmark, endereco: MapPin, documentos: Receipt };
-const CLASSE_CABECALHO_DA_SECAO = "flex items-center justify-between gap-2";
+const CLASSE_CABECALHO_DA_SECAO = "flex flex-wrap items-center justify-between gap-2";
 
 /**
  * @param {object} p
@@ -98,7 +98,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
           return (
             <section key={s.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={s.titulo}>
               <div className={CLASSE_CABECALHO_DA_SECAO}>
-                <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]">
+                <h3 className="flex min-w-0 flex-[1_1_12rem] flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><Icone size={16} /></span>
                   {s.titulo}
                   {faltaNaSecao > 0 && <span className="rounded-full bg-[#FEF3E2] px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-laranja)]">{faltaNaSecao} faltando</span>}

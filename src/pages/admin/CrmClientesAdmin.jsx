@@ -41,7 +41,7 @@ const SELO = {
   neutro: "border-[#E5E7EB] bg-[#F7F9FA] text-[#475467]",
 };
 const CARTAO = "rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wide text-[#667085]";
+const ROTULO = "text-[11px] font-semibold uppercase tracking-wide text-[#667085] max-sm:tracking-normal";
 const COLUNAS = "xl:grid xl:grid-cols-[2.25rem_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,0.7fr)_4.5rem_6.5rem_7rem_1rem] xl:items-center xl:gap-3";
 
 function formatarTelefone(t) {
@@ -70,10 +70,10 @@ function Selos({ tags }) {
 
 function Numero({ rotulo, valor, apoio }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="pp-cartao-valor min-w-0 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
       <p className={ROTULO}>{rotulo}</p>
-      <p className="mt-1 truncate text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
-      {apoio && <p className="truncate text-xs text-[#667085]">{apoio}</p>}
+      <p className="pp-valor-cartao mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
+      {apoio && <p className="pp-cabe text-xs text-[#667085]">{apoio}</p>}
     </div>
   );
 }
@@ -357,8 +357,8 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
                         <span className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-48">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-sm font-semibold uppercase text-white">{inicial(c.nome)}</span>
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-[#1F2933]">{c.nome}</span>
-                            <span className="block truncate text-xs text-[#667085]">{formatarTelefone(c.telefone)}</span>
+                            <span className="block pp-cabe text-sm font-semibold text-[#1F2933]">{c.nome}</span>
+                            <span className="block pp-cabe text-xs text-[#667085]">{formatarTelefone(c.telefone)}</span>
                           </span>
                         </span>
                         <span className="flex min-w-0 flex-wrap gap-1"><Selos tags={tagsDo(c)} /></span>
@@ -405,7 +405,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
           <div className="space-y-4">
             <section className={CARTAO}>
               <h2 className="text-base font-semibold text-[#012E46]">Retenção</h2>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                 <Numero rotulo="Entre pedidos" valor={tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} dias` : "—"} apoio="tempo médio" />
                 <Numero rotulo="Novos" valor={contagem.novo} apoio="1 pedido no período" />
                 <Numero rotulo="Recuperáveis" valor={recuperaveis} apoio="inativos que já voltaram" />
@@ -424,7 +424,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
                     className="flex w-full items-center gap-3 rounded-xl border border-[rgba(243,133,37,0.45)] bg-[var(--pp-destaque-soft)] p-3 text-left">
                     <span className="min-w-0 flex-1">
                       <span className={`block ${ROTULO}`}>{d.rotulo}</span>
-                      <span className="block truncate text-sm font-semibold text-[#012E46]">{d.c.nome}</span>
+                      <span className="block pp-cabe text-sm font-semibold text-[#012E46]">{d.c.nome}</span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-sm font-semibold tabular-nums text-[#012E46]">{d.v}</span>
@@ -638,7 +638,7 @@ function CampanhaModal({ lojaId, api, clientes = [], rotuloSegmento = "Todos", o
               return (
                 <div key={chaveCliente(c)} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] px-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#1F2933]">{c.nome || "Cliente"}</p>
+                    <p className="pp-cabe text-sm font-semibold text-[#1F2933]">{c.nome || "Cliente"}</p>
                     <p className="text-xs text-[#667085]">{telMasc(c.telefone)} · {c.qtd} pedido(s)</p>
                   </div>
                   <button type="button" onClick={() => abrirWhats(c)}

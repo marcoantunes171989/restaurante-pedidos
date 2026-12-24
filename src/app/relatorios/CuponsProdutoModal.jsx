@@ -136,8 +136,8 @@ function CartaoDoCupom({ o, nome, aoAbrir }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{identificacaoPedido(o)}</p>
-        <p className="truncate text-sm text-[var(--pp-text)]">{o.customer || "-"} • {dataDoCupom(o)}</p>
+        <p className="pp-cabe text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{identificacaoPedido(o)}</p>
+        <p className="pp-cabe text-sm text-[var(--pp-text)]">{o.customer || "-"} • {dataDoCupom(o)}</p>
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold text-[var(--pp-text)]">{qtd} un</p>

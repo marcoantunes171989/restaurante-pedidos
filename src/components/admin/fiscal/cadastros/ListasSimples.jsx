@@ -93,7 +93,7 @@ export function FiscalCfopLista({ cfop, api, usoDe }) {
       emptyDica="Cadastre os CFOPs usados nas vendas (ex.: 5.102, 6.102). Requer a migration 082 aplicada no Supabase."
       nomeDe={(x) => x.codigo} rotuloUso="produto"
       renderResumo={(x) => (<>
-        {x.descricao && <span className="truncate">{x.descricao}</span>}
+        {x.descricao && <span className="pp-cabe">{x.descricao}</span>}
         {x.tipo && <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">{x.tipo}</span>}
         {x.operacao && <span>{x.operacao}</span>}
       </>)}
@@ -110,7 +110,7 @@ export function FiscalCestLista({ cest, api, usoDe }) {
       novoRotulo="Cadastrar CEST" emptyTitulo="Nenhum CEST cadastrado"
       emptyDica="Cadastre os CESTs dos produtos sujeitos a ST. Requer a migration 082 aplicada no Supabase."
       nomeDe={(x) => x.codigo} rotuloUso="produto"
-      renderResumo={(x) => (x.descricao ? <span className="truncate">{x.descricao}</span> : <span className="text-[var(--pp-text-muted)]">Sem descrição</span>)}
+      renderResumo={(x) => (x.descricao ? <span className="pp-cabe">{x.descricao}</span> : <span className="text-[var(--pp-text-muted)]">Sem descrição</span>)}
       renderModal={(item, onFechar) => <CestModal cest={item} api={capi} onFechar={onFechar} />} />
   );
 }

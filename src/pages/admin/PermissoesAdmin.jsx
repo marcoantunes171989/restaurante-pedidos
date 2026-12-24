@@ -107,7 +107,7 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
                   <li key={a.id} data-testid="permissao-linha" className="flex items-center gap-3 px-3 py-2.5">
                     <span aria-hidden="true" className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46] sm:flex"><KeyRound size={16} /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{a.label}</p>
+                      <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{a.label}</p>
                       <p className="break-words text-xs text-[var(--pp-text-muted)]">
                         <span className="font-mono text-[#012E46]">{a.id}</span>{a.desc ? ` · ${a.desc}` : ""}
                       </p>

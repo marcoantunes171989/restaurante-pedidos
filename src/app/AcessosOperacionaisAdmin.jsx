@@ -40,7 +40,7 @@ function LinhaUsuario({ usuario, aoMarcarTotal, aoMarcarModulo, aoRestaurar }) {
               <p className={NOME_USUARIO}>{usuario.name}</p>
               {!usuario.active && <span className={SELO_INATIVO}>Inativo</span>}
             </div>
-            <p className="truncate text-[11px] text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
+            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

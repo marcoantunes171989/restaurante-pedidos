@@ -8,7 +8,7 @@ export function GradeDeFatos({ fatos, grade = "grid grid-cols-2 gap-2.5", fundo 
       {fatos.map(([rotulo, valor]) => (
         <div key={rotulo} className={`rounded-xl border border-[var(--pp-border)] ${fundo} p-3`}>
           <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
-          <p className="mt-0.5 truncate text-sm font-semibold text-[var(--pp-text)]" title={valorComDica ? valor : undefined}>{valor}</p>
+          <p className="mt-0.5 pp-cabe text-sm font-semibold text-[var(--pp-text)]" title={valorComDica ? valor : undefined}>{valor}</p>
         </div>
       ))}
     </div>

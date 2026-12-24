@@ -26,7 +26,7 @@ function CartaoDeFato({ rotulo, valor }) {
   return (
     <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
       <p className="text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{rotulo}</p>
-      <p className="mt-0.5 truncate text-xs font-semibold text-[#0D1B2A]">{valor}</p>
+      <p className="mt-0.5 pp-cabe text-xs font-semibold text-[#0D1B2A]">{valor}</p>
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function ItemComandaDetalheE({ item }) {
     <div className="rounded-xl border border-[#E2E8F0]">
       <button type="button" onClick={() => temDetalhe && setAberto((v) => !v)}
         className={`grid w-full grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-3 py-2.5 text-left text-xs sm:grid-cols-[1fr_60px_70px_80px_90px] ${temDetalhe ? "cursor-pointer hover:bg-[#F8FAFC]" : "cursor-default"}`}>
-        <span className="min-w-0 truncate font-semibold text-[#0D1B2A]">{seta}{item.name}</span>
+        <span className="pp-cabe font-semibold text-[#0D1B2A]">{seta}{item.name}</span>
         <span className="hidden text-right text-[#64748B] sm:block">{item.quantity}x</span>
         <span className="hidden text-right text-[#64748B] sm:block">{formatCurrency(item.price)}</span>
         <span className="text-right font-semibold text-[#0D1B2A]">{formatCurrency(item.price * item.quantity)}</span>
@@ -175,8 +175,8 @@ export function ModalDetalheComanda({
             <div key={titulo} className="rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-sm">
               <span className="text-sm" aria-hidden="true">{icone}</span>
               <p className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{titulo}</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[#0D1B2A]" title={valor}>{valor}</p>
-              <p className="mt-0.5 truncate text-[10px] text-[#94A3B8]" title={desc}>{desc}</p>
+              <p className="mt-0.5 pp-cabe text-sm font-semibold text-[#0D1B2A]" title={valor}>{valor}</p>
+              <p className="mt-0.5 pp-cabe text-[10px] text-[#94A3B8]" title={desc}>{desc}</p>
             </div>
           ))}
         </div>

@@ -178,8 +178,8 @@ export default function PdvIncluirNaConta({
         ) : (
           <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white">
             {carrinho.map((l) => (
-              <li key={l.key} className="flex items-start gap-2 px-3 py-2" data-testid="lancamento-linha">
-                <div className="min-w-0 flex-1">
+              <li key={l.key} className="flex flex-wrap items-start justify-end gap-2 px-3 py-2" data-testid="lancamento-linha">
+                <div className="min-w-0 flex-[1_1_8rem]">
                   <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.item.name}</p>
                   {detalhesDoItem(l.item) && <p className="text-[11px] text-[var(--pp-text-muted)]">{detalhesDoItem(l.item)}</p>}
                 </div>

@@ -94,7 +94,7 @@ export default function IfoodAdmin({
       {avisoNota}
       {config?.merchantId && !config.confirmado && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F38525] bg-[#FFF4E5] p-3 text-[13px] text-[#012E46]">
-          <p className="min-w-0 flex-1">
+          <p className="min-w-0 flex-[1_1_12rem]">
             <span className="font-semibold">A ligação do ID {config.merchantId} aguarda confirmação.</span>{" "}
             {dados.superAdmin ? "Confirme só depois de conferir que o ID é mesmo desta empresa." : "O suporte do Pedido Prime precisa confirmar; até lá os pedidos do iFood não chegam."}
           </p>

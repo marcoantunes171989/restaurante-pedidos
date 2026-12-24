@@ -23,7 +23,7 @@ function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[13px] font-semibold text-[#012E46]">{iniciais(u.name)}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[var(--pp-text)]">
-            <span className="min-w-0 truncate">{u.name}</span>
+            <span className="pp-cabe">{u.name}</span>
             {u.superAdmin && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">ADMIN GERAL</span>}
           </p>
           <p className="break-words text-xs text-[var(--pp-text-muted)]">

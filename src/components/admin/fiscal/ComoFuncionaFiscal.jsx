@@ -13,7 +13,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
   return (
     <div className="space-y-3" data-testid="como-funciona-fiscal">
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-[#F3F7F9] px-4 py-3">
-        <p className="min-w-0 flex-1 text-[13px] text-[var(--pp-text-body)]">
+        <p className="min-w-0 flex-[1_1_12rem] text-[13px] text-[var(--pp-text-body)]">
           <b className="text-[var(--pp-text)]">Em dúvida do que fazer agora?</b> O <b>Painel Fiscal</b> mostra, em ordem, o que ainda falta para emitir nota.
         </p>
         <button type="button" className={botaoLeve} onClick={() => onIr("painel-fiscal")}>Abrir {rotuloDaTela("painel-fiscal")}</button>
@@ -33,7 +33,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
                 <li key={p.id} className="rounded-xl border border-[var(--pp-border)] px-3 py-2">
                   <div className="flex flex-wrap items-start gap-2">
                     <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-[12px] font-semibold text-white">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_12rem]">
                       <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.titulo}</p>
                       <p className="text-[12px] text-[var(--pp-text-muted)]">{p.texto}</p>
                     </div>

@@ -134,7 +134,7 @@ function BlocoSerie({ ambiente, series, formulario, onMudar, onSalvar, enviando 
 function CampoCodigoPagamento({ forma, chave, valor, onMudar }) {
   return (
     <div className="flex items-end gap-2">
-      <label htmlFor={`emissao-tpag-${forma.id}`} className="min-w-0 flex-1 truncate pb-2 text-[13px] font-semibold text-[var(--pp-text-body)]">{forma.nome}</label>
+      <label htmlFor={`emissao-tpag-${forma.id}`} className="min-w-0 flex-1 pp-cabe pb-2 text-[13px] font-semibold text-[var(--pp-text-body)]">{forma.nome}</label>
       <input id={`emissao-tpag-${forma.id}`} inputMode="numeric" placeholder="00" value={valor}
         onChange={(e) => onMudar((m) => ({ ...m, [chave]: soDigitos(e.target.value, 2) }))}
         className={`${CLASSE_CAMPO.replace("w-full", "w-20")} shrink-0 text-center tabular-nums`} />

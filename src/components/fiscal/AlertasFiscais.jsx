@@ -14,7 +14,7 @@ export default function AlertasFiscais({ alertas = [], onIr = null }) {
       {alertas.map((a) => (
         <div key={a.id} className={`flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2.5 text-[13px] font-semibold ${TOM[a.nivel]}`}>
           <span aria-hidden="true">{a.nivel === "erro" ? "⛔" : "⚠"}</span>
-          <span className="min-w-0 flex-1">{a.texto}</span>
+          <span className="min-w-0 flex-[1_1_12rem]">{a.texto}</span>
           {onIr && (
             <button type="button" onClick={() => onIr(a.destino)} className="min-h-9 rounded-xl border border-current bg-white px-3 text-[12px] font-semibold">
               {a.destino === "emissao" ? "Abrir Emissão" : "Ver notas"}

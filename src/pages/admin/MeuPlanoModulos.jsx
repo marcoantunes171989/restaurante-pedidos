@@ -73,7 +73,7 @@ function CartaoModulo({ s, gerenciar, adquirir }) {
           return (
             <li key={t.id} data-liberada={t.liberada ? "sim" : "nao"} className={`flex items-center gap-2 text-[13px] ${t.liberada ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>
               {t.liberada ? <Check size={14} className="shrink-0 text-[#3F6420]" aria-label="liberada" /> : <Lock size={13} className="shrink-0" aria-label="bloqueada" />}
-              <span className="min-w-0 flex-1 truncate">{t.nome}</span>
+              <span className="min-w-0 flex-1 pp-cabe">{t.nome}</span>
               {estado && <Selo tom={estado.tom}>{estado.texto}</Selo>}
             </li>
           );

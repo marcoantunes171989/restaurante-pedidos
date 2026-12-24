@@ -61,7 +61,7 @@ function Painel({ titulo, apoio, novo = null, onNovo, placeholder, lista, total,
   return (
     <section className={CARTAO}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <h2 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[var(--pp-text-muted)]">{apoio}</p>
         </div>

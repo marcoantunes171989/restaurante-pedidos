@@ -41,7 +41,7 @@ export function Cartao({ titulo, descricao = null, acao = null, children, classN
       className={cx("flex min-w-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5", className)}>
       {titulo && (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <h3 id={id} className="page-title text-[15px] font-semibold leading-snug text-[#012E46]">{titulo}</h3>
             {descricao && <p className="mt-0.5 text-xs leading-snug text-[#667085]">{descricao}</p>}
           </div>
@@ -122,7 +122,7 @@ export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comp
   return (
     <article className={cx("pp-cartao-valor flex min-w-0 flex-col gap-1 rounded-2xl border bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4", alerta ? "border-[#F38525]" : "border-[#E5E7EB]")}>
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[#667085]">{rotulo}</p>
+        <p className="pp-cabe text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[#667085] max-sm:tracking-normal">{rotulo}</p>
         {Icone && <Icone className="hidden h-4 w-4 shrink-0 text-[#012E46] min-[360px]:block" aria-hidden="true" />}
       </div>
       <p className="pp-valor-cartao font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
@@ -255,8 +255,8 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
       </div>
 
       {tabela ? (
-        <div className="max-h-[260px] overflow-y-auto rounded-xl border border-[#E5E7EB]">
-          <table className="w-full table-fixed border-collapse text-xs">
+        <div className="max-h-[260px] overflow-auto rounded-xl border border-[#E5E7EB]">
+          <table className="w-full min-w-[360px] table-fixed border-collapse text-xs">
             <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] uppercase tracking-wide text-[#667085]">
               <tr>
                 <th className="px-2 py-2 text-left">Quando</th>
@@ -576,7 +576,7 @@ export function Paginador({ pagina, total, porPagina, onMudar, rotulo = "item(ns
 export function Dado({ rotulo, children }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#667085]">{rotulo}</dt>
+      <dt className="text-[10px] font-semibold uppercase tracking-normal text-[#667085]">{rotulo}</dt>
       <dd className="text-[13px] font-semibold text-[#1F2933] [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );

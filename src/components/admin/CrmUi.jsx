@@ -17,10 +17,10 @@ export function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = fals
   const Tag = onClick ? "button" : "div";
   return (
     <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
-      className={`min-h-[44px] ${naGrade ? "min-w-0" : "min-w-[9.5rem] shrink-0 sm:min-w-0"} rounded-2xl border px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${TONS[tom]} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
+      className={`min-h-[44px] ${naGrade ? "pp-cartao-valor min-w-0" : "min-w-[9.5rem] shrink-0 sm:min-w-0"} rounded-2xl border px-3.5 py-2.5 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${TONS[tom]} ${onClick ? "hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)]" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
       <span className="block text-[11px] font-semibold leading-tight text-[var(--pp-text-muted)]">{rotulo}</span>
       <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-        <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{valor}</span>
+        <span className={`${naGrade ? "pp-valor-cartao" : "text-[20px]"} font-semibold leading-none tabular-nums text-[var(--pp-text)]`}>{valor}</span>
         {detalhe && <span className="text-[11px] font-medium text-[var(--pp-text-muted)]">{detalhe}</span>}
       </span>
     </Tag>

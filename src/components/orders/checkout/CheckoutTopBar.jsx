@@ -24,7 +24,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
   const inicial = (usuarioNome || "Operador").trim().charAt(0).toUpperCase() || "O";
 
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-3 md:px-6">
+    <header className="flex shrink-0 items-center gap-3 md:max-lg:flex-wrap border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-3 md:px-6">
       {/* Marca */}
       <div className="flex min-w-0 items-center gap-2.5">
         {telasExternas.length > 0 && (

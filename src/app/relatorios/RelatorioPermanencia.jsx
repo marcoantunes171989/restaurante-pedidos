@@ -118,7 +118,7 @@ function ListaEmCartoes({ itens, ordenacao, aoOrdenar, aoAbrir }) {
                 </span>
                 <BadgeEstoque status={c.status} />
               </span>
-              <dl className="mt-2 grid grid-cols-3 gap-2">
+              <dl className="mt-2 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
                 <Dado rotulo="Permanência">{formatarDuracaoMin(c.minutos)}</Dado>
                 <Dado rotulo="Valor">{formatCurrency(c.valor)}</Dado>
                 <Dado rotulo="Itens">{c.itens}</Dado>

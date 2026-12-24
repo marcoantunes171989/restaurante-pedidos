@@ -60,7 +60,7 @@ function Botao({ titulo, ligado, dica, ocupado, onMudar }) {
   const nome = titulo.toLowerCase();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-2">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_12rem]">
         <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}: <span className={ligado ? "text-[#3F6420]" : "text-[var(--pp-text-muted)]"}>{ligado ? "ligado" : "desligado"}</span></p>
         <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
       </div>
@@ -110,7 +110,7 @@ function Captar({ ocupado, onAdicionar }) {
         <section className={`${cartao} flex flex-col gap-3`} aria-label="Incluir lista">
           <p className="text-[13px] text-[var(--pp-text-body)]">Uma linha por cliente, nesta ordem: <strong>estabelecimento; telefone; cidade; segmento; o que você viu; nome do contato</strong>. Os três últimos são opcionais.</p>
           <textarea className={CRM_TEXTAREA} rows={7} aria-label="Lista de clientes" placeholder="Pizzaria Exemplo; 18 99999-0000; Araçatuba; Pizzaria; vocês têm rodízio às quintas; Ana" value={lista} onChange={(e) => setLista(e.target.value)} />
-          <label className="text-[13px] font-semibold text-[var(--pp-text-body)]">Ou escolha um arquivo CSV <input type="file" accept=".csv,.txt" className="mt-1 block text-[13px] font-normal" onChange={lerArquivo} /></label>
+          <label className="text-[13px] font-semibold text-[var(--pp-text-body)]">Ou escolha um arquivo CSV <input type="file" accept=".csv,.txt" className="mt-1 block w-full max-w-full text-[13px] font-normal" onChange={lerArquivo} /></label>
           {erros.length > 0 && <ul role="alert" className="rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs text-[#8A4B12]">{erros.slice(0, 5).map((e) => <li key={e}>{e}</li>)}{erros.length > 5 && <li>e mais {erros.length - 5}</li>}</ul>}
           <div className="flex justify-end"><PrimeButton disabled={!itens.length || itens.length > 100 || ocupado} onClick={importar}>{itens.length > 100 ? "Máximo de 100 por vez" : `Colocar ${itens.length || ""} no funil`}</PrimeButton></div>
         </section>

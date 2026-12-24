@@ -67,3 +67,12 @@ palavra). `truncate` só quando o texto completo aparece em outro lugar da mesma
 Ficam de fora: teclas (`button`), o número da mesa do PDV
 (classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.
 Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).
+
+### Retaguarda (Etapa 4, 24/12/2026)
+
+- Cartão de indicador: `pp-cartao-valor` no cartão e `pp-valor-cartao` no número. O valor fica entre
+  18 e 24 px conforme a largura do cartão e nunca parte ao meio.
+- Linha com texto e botões: `flex-wrap` no pai e `min-w-0 flex-[1_1_10rem]` no texto. Sem espaço, o
+  botão desce; o texto não some.
+- Grade com muitas colunas só a partir de `2xl`: com o menu lateral aberto, 1024 a 1366 px é estreito.
+- Gráficos do Dashboard: em cartão de até 460 px os rótulos do eixo alternam de altura (`dg-escada`).

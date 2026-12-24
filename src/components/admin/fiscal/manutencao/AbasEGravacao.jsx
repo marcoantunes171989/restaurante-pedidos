@@ -57,12 +57,12 @@ export function ResultadoDaGravacao({ resultado }) {
 export function EscolhaDeAba({ aba, onEscolher }) {
   return (
     <div
-      className="inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]"
+      className="inline-flex max-w-full flex-wrap overflow-hidden rounded-xl border border-[var(--pp-border)]"
       role="group"
       aria-label="Seções da manutenção"
     >
       {ABAS_DA_MANUTENCAO.map(([id, rotulo]) => (
-        <button key={id} type="button" aria-pressed={aba === id} onClick={() => onEscolher(id)} className={`px-3 py-1.5 text-[12px] font-semibold ${aba === id ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
+        <button key={id} type="button" aria-pressed={aba === id} onClick={() => onEscolher(id)} className={`px-3 py-1.5 text-[12px] font-semibold max-[360px]:px-2 ${aba === id ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
       ))}
     </div>
   );

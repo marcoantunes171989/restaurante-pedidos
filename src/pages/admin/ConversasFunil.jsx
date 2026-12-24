@@ -227,7 +227,7 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
     <div className="flex flex-col gap-3">
     {!roboLigado && (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.06)] px-4 py-3">
-        <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#C81E4A]">Robô do funil desligado: ninguém está respondendo os clientes.</p>
+        <p className="min-w-0 flex-[1_1_12rem] text-[13px] font-semibold text-[#C81E4A]">Robô do funil desligado: ninguém está respondendo os clientes.</p>
         <PrimeButton disabled={ocupado} onClick={onLigarRobo}>Ligar robô</PrimeButton>
       </div>
     )}

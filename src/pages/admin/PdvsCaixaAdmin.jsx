@@ -62,7 +62,7 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
           <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[80px_120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
             <span className="font-semibold tabular-nums text-[#012E46]"><span className="font-normal text-[#667085] sm:hidden">PDV nº </span>{p.numero ?? "—"}</span>
             <span className="font-semibold tabular-nums text-[#012E46]">{p.codigo}</span>
-            <span className="min-w-0 truncate text-[#111111]">
+            <span className="pp-cabe text-[#111111]">
               {p.nome}
               {padrao?.id === p.id && <span className="ml-2 rounded-full bg-[#012E46]/[0.08] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Padrão</span>}
               {!p.ativo && <span className="ml-2 text-[11px] text-[#667085]">(inativo)</span>}

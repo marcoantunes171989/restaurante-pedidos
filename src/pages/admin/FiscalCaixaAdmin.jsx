@@ -168,7 +168,7 @@ function AutorizadorFormModal({ modo, autorizador, lojaInfo, isSuperAdmin, lojas
                 {lojas.map((l) => (
                   <Opcao key={l.id} selecionada={String(form.lojaId) === String(l.id)} onClick={() => { patch("lojaId", l.id); marcar("lojaId"); }}>
                     <Building2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate text-sm font-semibold">{l.nome}</span>
+                    <span className="pp-cabe text-sm font-semibold">{l.nome}</span>
                   </Opcao>
                 ))}
               </div>
@@ -415,8 +415,8 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
                   <IconeCargo nome={a.cargo} className="h-[18px] w-[18px]" />
                 </span>
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className={`truncate text-sm font-semibold ${a.ativo ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{a.nome}</p>
-                  <p className="truncate text-xs text-[var(--pp-text-muted)]">{rotuloCargo(a.cargo)}{a.ativo ? "" : " · inativo"}</p>
+                  <p className={`pp-cabe text-sm font-semibold ${a.ativo ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{a.nome}</p>
+                  <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{rotuloCargo(a.cargo)}{a.ativo ? "" : " · inativo"}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <Credencial ligada={a.temPin} icone={KeyRound}>{a.temPin ? "PIN definido" : "Sem PIN"}</Credencial>

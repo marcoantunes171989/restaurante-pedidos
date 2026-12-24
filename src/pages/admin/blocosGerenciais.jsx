@@ -62,7 +62,7 @@ function ListaDeReposicao({ reposicao }) {
         const zerado = emEstoque(produto) <= 0;
         return (
           <li key={produto.id ?? produto.name} className="flex items-center justify-between gap-3 py-1.5 text-[13px]">
-            <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]">{produto.name}</span>
+            <span className="pp-cabe font-semibold text-[var(--pp-text)]">{produto.name}</span>
             <span className="shrink-0 font-semibold" style={{ color: zerado ? "#C81E4A" : "#F38525" }}>
               {zerado ? "Zerado" : `${produto.estoque} un.`}
             </span>

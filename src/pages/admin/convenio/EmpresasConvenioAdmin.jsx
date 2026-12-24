@@ -18,9 +18,9 @@ const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4";
 
 function Indicador({ rotulo, valor, cor = "text-[#012E46]" }) {
   return (
-    <div className={CARTAO}>
+    <div className={`${CARTAO} pp-cartao-valor`}>
       <p className="text-[11px] text-[var(--pp-text-muted)]">{rotulo}</p>
-      <p className={`text-[24px] font-semibold ${cor}`}>{valor}</p>
+      <p className={`pp-valor-cartao text-[24px] font-semibold ${cor}`}>{valor}</p>
     </div>
   );
 }
@@ -138,7 +138,7 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
       </div>
       {msg && <div role="status" className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
         <Indicador rotulo="Empresas ativas" valor={linhas.filter((l) => l.e.ativo !== false).length} />
         <Indicador rotulo="Usado, a faturar" valor={formatCurrency(total("usadoCiclo"))} />
         <Indicador rotulo="Faturado a receber" valor={formatCurrency(total("aReceber"))} />
@@ -167,7 +167,7 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
             {visiveis.map(({ e, resumo, situacao, clientes: qtd }) => (
               <button key={e.id} type="button" onClick={() => setEmEdicao(e)} className={`block w-full text-left ${CARTAO}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 truncate text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
+                  <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
                   <SeloSituacao situacao={situacao} />
                 </div>
                 <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{documentoDe(e)} · {qtd} cliente{qtd === 1 ? "" : "s"} · {vencimentoDe(e)}</p>
