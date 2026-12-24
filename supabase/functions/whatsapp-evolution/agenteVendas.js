@@ -388,9 +388,8 @@ export function decidir(args) {
   const r = decidirEtapa({ ...args, lead: { ...lead, estado: "apresentado" } });
   if (r.ignorar) return r;
   r.campos.estado ||= "apresentado";
-  if (r.respostas.length && r.campos.estado !== "encerrado" && !SE_IDENTIFICA.test(r.respostas.join(" "))) {
-    r.respostas[0] = r.respostas[0].replace(/^Oi! Tudo bem\? 😊 /, "");
-    r.respostas.unshift(textoAssistente(lead.nome));
+  if (r.respostas.length && r.campos.estado !== "encerrado" && !jaAvisou(lead) && !SE_IDENTIFICA.test(r.respostas.join(" "))) {
+    r.respostas[0] = `${textoAssistente(lead.nome)}\n${r.respostas[0].replace(/^Oi! Tudo bem\? 😊 /, "")}`;
   }
   return r;
 }
@@ -467,9 +466,8 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
     if (ia.acao === "horarios" || trocas >= MAX_TROCAS) { oferecer(ia.acao === "horarios" && ia.resposta ? ia.resposta : "Acho que vale a pena você ver funcionando. 🙂 Qual horário fica melhor?"); return r; }
     // Guarda a pergunta que falta: se a IA sair do ar, a conversa continua dali.
     ir(proximaPergunta(d) || "sistema");
-    const blocos = ia.resposta.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
-    falar(blocos[0]);
-    if (blocos.length > 1) falar(blocos.slice(1).join("\n"));
+    // Um turno, uma mensagem: dois balões seguidos pareciam mensagem duplicada.
+    falar(ia.resposta.replace(/\s*\n\s*/g, " "));
     return r;
   }
 
@@ -677,6 +675,8 @@ export function iaConduz(lead, texto) {
 
 const saudacaoDaHora = (agora) => { const h = Number(horaLocal(agora).slice(0, 2)); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
 const SE_IDENTIFICA = /assistente virtual/i;
+/** A 1ª mensagem já avisou que o assistente virtual responde: o robô segue a conversa sem se apresentar. */
+const jaAvisou = (lead) => SE_IDENTIFICA.test(lead?.mensagem_inicial || "");
 
 export function promptConversa(sobreProduto, lead, agora = new Date()) {
   const primeira = lead.estado === "contatado";
@@ -689,17 +689,19 @@ export function promptConversa(sobreProduto, lead, agora = new Date()) {
 SEU OBJETIVO, nesta ordem: entender o negócio, mostrar como o Pedido Prime resolve o que a pessoa contou e levar para o próximo passo: contratar ou marcar uma apresentação online.
 
 COMO CONVERSAR
-- Escreva como uma pessoa simpática e segura no WhatsApp: frases curtas, português do dia a dia, no máximo 3 frases e 300 letras. No máximo um emoji, e nem sempre.
+- Escreva como uma pessoa simpática e segura no WhatsApp: frases curtas, português do dia a dia, no máximo 3 frases e 240 letras. No máximo um emoji, e nem sempre.
 - Reaja primeiro ao que a pessoa acabou de dizer, com algo específico. Nada de "Anotado!" ou "Perfeito!" em toda mensagem.
 - Faça UMA pergunta por vez, nunca em lista. Não repita o que já se sabe nem o que já foi perguntado e ficou sem resposta duas vezes.
 - Use o nome da pessoa de vez em quando, não em toda mensagem. O nome já sabido pode ter vindo do perfil do WhatsApp: se parecer nome de empresa ou apelido, pergunte com quem você fala.
 - Quando ela contar uma dificuldade, ligue a uma função que exista em <produto>.
 - Nunca abra com frase de formulário, como "Para eu entender melhor", "Para prosseguir", "Preciso de algumas informações". Vá direto ao assunto, como quem conversa no balcão.
-- Se a resposta tiver duas ideias, separe em dois blocos curtos com uma linha em branco: viram duas mensagens, como gente faz. Nunca mais que dois.
+- Mande UMA mensagem só, em um parágrafo: um comentário curto e, na sequência, a pergunta. Sem quebra de linha.
+- Nunca refaça uma pergunta que já está na conversa, nem com outras palavras, inclusive a da primeira mensagem do Marco. Se ela ficou sem resposta, avance com outra pergunta mais fácil.
+- Não cite uma função do sistema em toda mensagem: intercale com conversa de verdade sobre o dia a dia.
 - Varie o jeito de começar. Não repita palavras de abertura que você já usou na conversa.
-${primeira ? `- ESTA É A SUA PRIMEIRA FALA. Num bloco só de uma frase, cumprimente de volta do jeito que a pessoa cumprimentou (se ela não cumprimentou, use "${saudacaoDaHora(agora)}") e diga com leveza que você é o assistente virtual do Marco Antônio. Escreva "assistente virtual". Cumprimente uma vez só. Não diga que ele "pediu para continuar a conversa".
-- No segundo bloco: se a pessoa só cumprimentou, retome com outras palavras a pergunta que o Marco fez na primeira mensagem, de um jeito fácil de responder. Se ela já respondeu, comente a resposta e siga dali. Não pergunte o cargo nesta fala.
-  Exemplo de tom (não copie): "Bom dia, Ana! Tudo certo? Sou o assistente virtual do Marco Antônio 😊" / "Fiquei curioso com uma coisa: quando a casa enche, o WhatsApp fica com alguém fixo ou responde quem estiver livre?"` : "- Vocês já se cumprimentaram: não cumprimente de novo nem se reapresente."}
+${primeira ? `- ESTA É A SUA PRIMEIRA FALA. Se a pessoa cumprimentou, devolva o cumprimento em poucas palavras, uma vez só (se não souber qual, use "${saudacaoDaHora(agora)}"), e siga na mesma frase. Se ela já respondeu algo, vá direto ao que ela disse.
+- Se ela só cumprimentou, puxe conversa com uma pergunta leve e diferente da que o Marco fez, como há quanto tempo a casa está aberta ou se trabalha mais com salão ou entrega. Não pergunte o cargo nesta fala.
+${jaAvisou(lead) ? "- A primeira mensagem já avisou que quem responde é o assistente virtual. Não se apresente: continue a conversa naturalmente." : `- Diga com leveza, na mesma mensagem, que você é o assistente virtual do Marco Antônio. Escreva "assistente virtual".`}` : "- Vocês já se cumprimentaram: não cumprimente de novo nem se apresente."}
 
 O QUE DESCOBRIR, conforme a conversa permitir: nome, cargo (dono, gerente, atendente), se é ela quem decide, quantas mesas, se faz delivery e por onde chegam os pedidos, que sistema usa hoje, o que mais atrapalha, quantos pedidos por dia, tamanho da equipe, se emite nota fiscal, equipamentos (computador, impressora, tablet), para quando pretende resolver. Comece pelo dia a dia e pela dificuldade; o cargo e as mesas entram logo depois, puxando do que ela disse ("E você cuida de tudo aí ou tem mais gente na gestão?", "São quantas mesas para dar conta?"). Se a pessoa estiver com pressa ou quiser ver o sistema, não insista em perguntas.
 

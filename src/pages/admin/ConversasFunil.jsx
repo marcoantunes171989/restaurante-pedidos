@@ -3,7 +3,7 @@ import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
-import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarTelefone, linkAplicativo, linkWhatsApp, mensagemPronta, primeiraMensagem, dadosColhidos } from "../../lib/funilVendas";
+import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos } from "../../lib/funilVendas";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -162,6 +162,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
         <textarea className={`${CRM_TEXTAREA} min-h-[44px] resize-none`} rows={primeira ? 9 : 2} maxLength={primeira ? 1500 : 4000} aria-label={primeira ? "Primeira mensagem" : "Mensagem"}
           placeholder="Escreva a resposta…" value={texto} onChange={(e) => setTexto(e.target.value)} onBlur={() => { if (primeira && texto !== lead.mensagem_inicial) guardar(texto); }}
           onKeyDown={(e) => { if (!primeira && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }} />
+        {primeira && texto.trim() && !avisaAssistente(texto) && <p className="text-xs text-[#8A4B12]">Este texto não avisa que um assistente virtual responde. Por isso, o robô vai se apresentar na primeira resposta.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <PrimeButton disabled={ocupado || !conectado || !texto.trim()} onClick={enviar}>{ocupado ? "Aguarde…" : primeira ? "Enviar primeira mensagem" : "Enviar"}</PrimeButton>
           {primeira && (

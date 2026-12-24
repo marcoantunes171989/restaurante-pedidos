@@ -47,6 +47,9 @@ const SOBRE = [
   "Meu nome é Marco Antônio e trabalho com o Pedido Prime, um sistema completo para quem vende comida: pedidos, mesas, cozinha, estoque, caixa e nota fiscal, com IA respondendo no WhatsApp.",
 ];
 const CONVITES = ["Posso te mostrar funcionando, online e sem compromisso?", "Quer ver funcionando em uma apresentação online?", "Topa conhecer em uma apresentação online?"];
+// Avisar aqui quem responde deixa o robô seguir a conversa sem precisar se apresentar depois.
+const QUEM_RESPONDE = ["Pode responder por aqui: meu assistente virtual te atende na hora e eu entro quando precisar.", "É só responder: meu assistente virtual já conversa com você e eu acompanho por aqui.", "Me responde por aqui mesmo. Meu assistente virtual adianta a conversa e eu entro quando precisar."];
+export const avisaAssistente = (texto) => /assistente virtual/i.test(texto || "");
 const SAIDAS = ["Se não for o momento, é só me avisar que não escrevo mais.", "Se não tiver interesse, me avisa e não escrevo mais.", "Se não fizer sentido para vocês, é só me dizer que não escrevo mais."];
 const MASCULINO = /^(bar|restaurante|cafe|boteco|bistro|emporio|espetinho|espeto|acougue|quiosque|trailer|disk|rei|recanto|rancho|buteco|cantinho|ponto|mercado|self)\b/;
 const FEMININO = /^(pizzaria|lanchonete|hamburgueria|marmitaria|padaria|cafeteria|sorveteria|churrascaria|cantina|pastelaria|choperia|espetaria|casa|adega|doceria|confeitaria|esfiharia|esfiha|acaiteria|petiscaria|panificadora|rotisseria|temakeria|cozinha)\b/;
@@ -68,13 +71,16 @@ export function primeiraMensagem({ nome, estabelecimento, segmento, telefone, de
     `${oi}${n % 2 ? " 😊" : ""}`,
     `${fato ? `Vi que ${fato}. ` : ""}${um(perguntas, 1).replace("{aqui}", aqui)}`,
     um(SOBRE, 3),
-    `${um(CONVITES, 9)} ${um(SAIDAS, 27)}`,
+    um(CONVITES, 9),
+    `${um(QUEM_RESPONDE, 81)} ${um(SAIDAS, 27)}`,
   ].join("\n\n");
 }
 /** Texto guardado no cartão, a não ser que seja o modelo automático antigo. */
 export const mensagemPronta = (lead) => {
   const guardada = lead.mensagem_inicial;
-  return guardada && !/consultor de automação comercial (aqui )?de Guararapes/.test(guardada) ? guardada : primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
+  // Modelos automáticos antigos são refeitos; texto escrito à mão fica como está.
+  const antiga = /consultor de automação comercial (aqui )?de Guararapes/.test(guardada || "") || (SOBRE.some((t) => guardada?.includes(t)) && !avisaAssistente(guardada));
+  return guardada && !antiga ? guardada : primeiraMensagem({ ...lead, destaque: lead.perfil?.destaque });
 };
 const ROTULOS_DADOS = [["cargo", "Cargo"], ["decisor", "Quem decide"], ["pedidos_dia", "Pedidos por dia"], ["funcionarios", "Equipe"], ["dificuldade", "Dificuldade"], ["horario_funcionamento", "Funcionamento"], ["nota_fiscal", "Nota fiscal"], ["equipamentos", "Equipamentos"], ["prazo", "Quando quer resolver"], ["observacoes", "Observações"]];
 export const FORMAS_DE_AUTORIZAR = ["Ligação", "Visita", "Indicação aceita pela pessoa", "A pessoa pediu contato"];

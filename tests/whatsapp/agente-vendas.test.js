@@ -187,7 +187,7 @@ describe("continuação da mensagem do Marco", () => {
       expect(r.equipe).toBeNull();
       expect(r.campos.estado).toBe("apresentado");
       expect(r.respostas[0]).toMatch(/^Oi, Ana, tudo bem\? Sou o assistente virtual do Marco Antônio/);
-      expect(r.respostas[1]).toContain("Posso te mostrar");
+      expect(r.respostas[0]).toContain("Posso te mostrar");
     }
   });
   it("quem recusa não recebe apresentação do assistente e não é mais chamado", () => {
@@ -297,14 +297,14 @@ describe("conversa conduzida pela IA", async () => {
     expect(falar("no caderno", {}, { estado: "contatado" }).respostas[0]).toContain("assistente virtual do Marco Antônio");
     expect(promptConversa("PDV", lead)).toContain("Nunca diga que é o Marco");
   });
-  it("primeira fala: um cumprimento só, em duas mensagens, e a identificação nunca falta", () => {
-    const novo = { ...lead, estado: "contatado" };
-    const natural = falar("Bom dia", { resposta: "Bom dia, Ana! Sou o assistente virtual do Marco Antônio 😊\n\nQuando a casa enche, quem fica no WhatsApp?" }, { estado: "contatado" });
-    expect(natural.respostas).toEqual(["Bom dia, Ana! Sou o assistente virtual do Marco Antônio 😊", "Quando a casa enche, quem fica no WhatsApp?"]);
-    const esqueceu = falar("Bom dia", { resposta: "Quem fica no WhatsApp?" }, { estado: "contatado" });
-    expect(esqueceu.respostas).toEqual(["Oi, Ana, tudo bem? Sou o assistente virtual do Marco Antônio. 😊", "Quem fica no WhatsApp?"]);
-    expect(falar("ok", { resposta: "a\n\nb\n\nc" }).respostas).toEqual(["a", "b\nc"]);
-    expect(promptConversa("PDV", novo, new Date("2026-12-24T15:00:00-03:00"))).toContain('use "Boa tarde"');
-    expect(promptConversa("PDV", lead)).toContain("não cumprimente de novo");
+  it("um turno, uma mensagem; só se apresenta se a 1ª mensagem não avisou do assistente", () => {
+    const avisou = { estado: "contatado", mensagem_inicial: "Oi! Meu assistente virtual te atende na hora." };
+    const fluida = falar("Boa tarde", { resposta: "Boa tarde, Ana!\n\nVocês trabalham mais com salão ou entrega?" }, avisou);
+    expect(fluida.respostas).toEqual(["Boa tarde, Ana! Vocês trabalham mais com salão ou entrega?"]);
+    const semAviso = falar("Boa tarde", { resposta: "Vocês trabalham mais com salão ou entrega?" }, { estado: "contatado" });
+    expect(semAviso.respostas).toEqual(["Oi, Ana, tudo bem? Sou o assistente virtual do Marco Antônio. 😊\nVocês trabalham mais com salão ou entrega?"]);
+    expect(promptConversa("PDV", { ...lead, ...avisou })).toContain("Não se apresente");
+    expect(promptConversa("PDV", { ...lead, estado: "contatado" }, new Date("2026-12-24T15:00:00-03:00"))).toMatch(/"Boa tarde"[\s\S]*Escreva "assistente virtual"/);
+    expect(promptConversa("PDV", lead)).toContain("Se perguntarem, confirme"); // perguntou se é robô: diz a verdade
   });
 });

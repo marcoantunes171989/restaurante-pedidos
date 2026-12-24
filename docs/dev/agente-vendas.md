@@ -135,3 +135,5 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - `contatoAutorizado` (`agente.js`): exige `auto_ativo` e o robô do funil ligado, dia útil das 9h às 17h, até 15 por dia (contando os envios no clique) e no mínimo 10 minutos entre eles. Usa `iniciar`, com a mesma trava e o mesmo bloqueio de quem recusou.
 - Falhou: sai da fila e avisa no cartão. Três falhas no dia pausam. Lista de CNPJ sem autorização nunca entra.
 - Ordem: publicar a função, aplicar a 374, publicar o site.
+
+- Um turno, uma mensagem. A 1ª mensagem avisa que o assistente virtual responde; por isso o robô não se apresenta depois. Se o texto foi editado sem esse aviso, ele se apresenta na primeira resposta. Se perguntarem se é robô, ele confirma.

@@ -33,6 +33,9 @@ describe("funil de vendas", () => {
     const l = { estabelecimento: "Bar X", telefone: "18999990002" };
     expect(mensagemPronta({ ...l, mensagem_inicial: "Olá! Sou o Marco Antônio, consultor de automação comercial de Guararapes. Posso..." })).toBe(primeiraMensagem(l));
     expect(mensagemPronta({ ...l, mensagem_inicial: "Meu texto" })).toBe("Meu texto");
+    const atual = primeiraMensagem(l);
+    expect(atual).toContain("assistente virtual");
+    expect(mensagemPronta({ ...l, mensagem_inicial: "Oi! Aqui é o Marco Antônio, do Pedido Prime. Nosso sistema atende no WhatsApp com IA, anota o pedido, manda para a cozinha e já registra no caixa." })).toBe(atual);
   });
   it("lê lista com e sem cabeçalho, avisa erro e repetido", () => {
     const r = lerLista("Pizzaria A; (18) 99999-0001; Araçatuba; Pizzaria; fazem entrega\nBar B; +55 18 99999-0002\nSem telefone; 123\nOutra; 18999990001");
