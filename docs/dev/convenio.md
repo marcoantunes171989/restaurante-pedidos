@@ -30,7 +30,7 @@ No PDV, ao escolher Convênio, se o que falta pagar não cabe no limite (cliente
 
 Em Lançamentos e Contas a Receber/Pagar o título de convênio pago não soma em "Receitas manuais" (a venda já está em "Vendas (pedidos)") e fica só para consulta ("pelo Convênio"). Migration 369 recusa update/delete direto no banco. Em HML (68df706e, 369 aplicada), telas e trava testadas em 23/12 (alterar e excluir recusados; faturar e baixa passam); migrations 368 e 369 aplicadas em PROD em 23/12 (também 366 e 367; 364 e 365 são só HML), falta o código.
 
-## Revisão de 24/12/2026 (local; 370 ainda não aplicada em HML nem PROD)
+## Revisão de 24/12/2026 (em HML: 13f23bf6 + 370 aplicada; falta PROD)
 
 Corrigido:
 - Estorno de venda em convênio cancela o título; título em lote ou pago recusa o estorno (370).
