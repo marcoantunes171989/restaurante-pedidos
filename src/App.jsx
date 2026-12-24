@@ -152,7 +152,6 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
-import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
@@ -310,6 +309,7 @@ const CrmClientesAdmin = React.lazy(() => import("./pages/admin/CrmClientesAdmin
 const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
 const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
 const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
+const FunilVendasAdmin = React.lazy(() => import("./pages/admin/FunilVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
@@ -4457,11 +4457,10 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
   // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
   const naoLidasWhatsapp = useNaoLidasWhatsapp(lojaInfo?.id ?? null);
-  const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
   const planoCtx = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
   // Menu por contexto: grupos, ícones e o que cada perfil enxerga ficam em app/menuDoAdmin.jsx.
-  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica });
+  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, isSuperAdmin, currentUser, caixaPolitica });
   // A Cozinha ("kitchen") é uma aba operacional (/admin/cozinha) e não faz parte das seções do AdminView.
   const todosOsItens = menu.flatMap((grupo) => grupo.itens);
   const itensValidos = todosOsItens.map((item) => item.id).filter((idDoItem) => idDoItem !== ADMIN_COZINHA_NAV.id);
@@ -4689,6 +4688,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-captacao" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <CaptacaoFriaAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
+          {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "whatsapp-agente" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <AgenteVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} lojaNome={lojaInfo?.nome || lojaInfo?.name || ""} onConfigurarWhatsApp={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} superAdmin={isSuperAdmin} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}

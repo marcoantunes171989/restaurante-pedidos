@@ -1,7 +1,7 @@
 // Definição do menu lateral do painel administrativo: grupos, telas, ícones e
 // quais itens aparecem para cada perfil. Ids e permissões ficam em
 // lib/modulos; aqui só se decide a ordem e o que mostrar.
-import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
+import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Filter, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv } from "lucide-react";
 import {
   IconCardapio, IconCargos, IconCategorias, IconConfig, IconCozinha, IconCrm, IconDashboard, IconEmpresa, IconEmpresas, IconImpressora,
   IconLicencas, IconLink, IconMesas, IconPagamento, IconPermissoes, IconProdutos, IconPromocao, IconQr, IconRelatorios, IconUsuarios, IconVersoes,
@@ -79,16 +79,15 @@ function gruposDoSuperAdmin() {
   return [grupo("Acessos", acessos), grupo("Plataforma", plataforma)];
 }
 
-// naoLidasWhatsapp / foraDaMetaWhatsapp: contadores nos itens do WhatsApp.
-export function montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null }) {
+// naoLidasWhatsapp: contador no item Atendimento.
+export function montarMenuDoAdmin({ naoLidasWhatsapp, isSuperAdmin, currentUser, caixaPolitica = null }) {
   const semControleDeCaixa = caixaPolitica?.controla === false;
-  // Captação e agente de vendas só existem no banco de homologação (migrations 319/321/330/334).
+  // O funil de vendas só existe no banco de homologação (migrations 334/340/370).
   const soNaHomologacaoDoSuperAdmin = !ehDominioProducao() && isSuperAdmin;
   const whatsapp = [
     entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
-    entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" }),
-    ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-captacao", pequeno(Users), "Captação ativa")] : []),
-    ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-agente", pequeno(Bot), "Agente de vendas")] : []),
+    // CRM, Captação ativa e Agente de vendas deram lugar ao funil simplificado (24/12/2026).
+    ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas")] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),
   ];
   // "Operação Mobile" e "Acessos Operacionais" saíram do menu: as rotas seguem

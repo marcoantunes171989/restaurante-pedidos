@@ -23,6 +23,13 @@ Abas: **Início** (passo a passo do que falta, conversas que precisam de uma pes
 **Ajustes** (dias, horários, link e texto do produto; o resto, inclusive a lista fria, em "Opções avançadas").
 Ligar pede confirmação de que o número é só de vendas, porque o robô de cardápio para de atender nele.
 
+## Funil de vendas simplificado (24/12/2026, etapa 1) — migration 370
+Menu WhatsApp: **Atendimento, Funil de vendas e Configurações**. CRM, Captação ativa e Agente de vendas saíram do menu;
+as telas continuam no código e abrem só pelo endereço, até o funil novo ser validado.
+O 1º contato é sempre manual: `FunilVendasAdmin.jsx` prepara o texto e abre o WhatsApp; "Já enviei" move o cartão.
+Cartão novo nasce sem `proxima_acao_em`, então a rotina do agente não envia nada para ele.
+**Etapa 2 (não feita):** o robô continuar a conversa a partir de `contatado`, só com quem foi iniciado pela pessoa.
+
 ## Decisão de desenho
 Fluxo por regras (não um agente de IA solto): o agente nunca inventa preço, função ou horário e funciona sem chave de IA.
 A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o produto" escrito no painel.

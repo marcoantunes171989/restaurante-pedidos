@@ -67,7 +67,7 @@ export function modulosDoPlano(plano, planoModulos = []) {
 }
 
 // Telas que pertencem a um módulo com outro slug (mesma liberação de plano).
-export const MODULO_DA_TELA = { "caixa-historico": "caixa", "caixa-pdvs": "caixa", "caixa-operadores": "caixa", "monitor-sefaz": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-captacao": "whatsapp", "whatsapp-agente": "whatsapp", entregadores: "cardapioext", ifood: "cardapioext" };
+export const MODULO_DA_TELA = { "caixa-historico": "caixa", "caixa-pdvs": "caixa", "caixa-operadores": "caixa", "monitor-sefaz": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-captacao": "whatsapp", "whatsapp-agente": "whatsapp", "whatsapp-funil": "whatsapp", entregadores: "cardapioext", ifood: "cardapioext" };
 
 // Telas sem item próprio no catálogo: seguem inteiramente a liberação da tela indicada (plano e ajustes).
 const SEGUE_A_TELA = { "analise-gerencial": "dashboard", "convenio-empresas": "convenio" };
