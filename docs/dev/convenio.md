@@ -1,6 +1,6 @@
 # Convênio — controle (23/12/2026)
 
-Branch `feat/convenio-controle`. **Em HML** (código f31a29fa e migration 368, conferidos em 23/12). As cinco recusas testadas no caixa em 23/12. Falta PROD.
+Branch `feat/convenio-controle`. **Em HML** (código 4b9822e0 e migration 368, conferidos em 23/12). As cinco recusas testadas no caixa em 23/12. Falta PROD.
 
 ## Telas
 - **Financeiro › Empresas Convênio** (`convenio-empresas`): cadastro, busca, filtros por
@@ -19,5 +19,5 @@ estourar. Sem a 368, o PDV avisa bloqueio, validade e inatividade, mas o banco n
 os limites não valem.
 
 ## Ordem para publicar
-1. Recusas testadas em HML (cliente bloqueado, vínculo vencido, empresa inativa, limite do cliente e limite da empresa). A lista de clientes passou a mostrar "Vencido" (local, falta HML e conferir na tela).
+1. Recusas testadas em HML (cliente bloqueado, vínculo vencido, empresa inativa, limite do cliente e limite da empresa). A lista de clientes passou a mostrar "Vencido" (em HML 4b9822e0, conferido na tela em 23/12).
 2. Publicar em PROD (migration antes ou junto do código).
