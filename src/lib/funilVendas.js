@@ -85,6 +85,8 @@ export function dadosColhidos(lead) {
     ...ROTULOS_DADOS.map(([k, r]) => [r, p[k]])].filter(([, v]) => v != null && v !== "");
 }
 
+/** No celular abre direto o aplicativo: em tela instalada, o link wa.me pode parar em uma página em branco. */
+export const linkAplicativo = (telefone, texto) => `whatsapp://send?phone=55${limparTelefone(telefone)}&text=${encodeURIComponent(texto || "")}`;
 export const linkWhatsApp = (telefone, texto) => `https://wa.me/55${limparTelefone(telefone)}?text=${encodeURIComponent(texto || "")}`;
 
 const CABECALHO = { estabelecimento: /estabelec|empresa|^nome$|loja/, telefone: /telefone|whats|celular|fone/, cidade: /cidade|munic/, segmento: /segment|tipo/, destaque: /destaque|observ|fato/, nome: /contato|respons|dono/ };

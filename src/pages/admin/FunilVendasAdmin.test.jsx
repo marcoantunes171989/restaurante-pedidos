@@ -74,12 +74,30 @@ describe("funil de vendas", () => {
     expect(texto()).not.toBe(antes);
     expect(api.iniciar).not.toHaveBeenCalled();
   });
+  it("robô desligado aparece em vermelho nas conversas e liga dali mesmo", async () => {
+    await montar();
+    await clicar(botao("Conversas"));
+    expect(container.querySelector('[role="alert"]').textContent).toContain("ninguém está respondendo");
+    await clicar(botao("Ligar robô"));
+    expect(api.configSalvar).toHaveBeenCalledWith(5, expect.objectContaining({ ativo: true, numero_loja_id: 5 }));
+  });
+  it("no celular o link abre o aplicativo e avisa de qual número enviar", async () => {
+    window.matchMedia = () => ({ matches: true });
+    api.painel = vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [], whatsapp: { status: "conectado", numero: "5518999990000" } }));
+    await montar();
+    await clicar(botao("Pizzaria Exemplo"));
+    const a = [...document.querySelectorAll("a")].find((x) => x.textContent === "Abrir no WhatsApp");
+    expect(a.getAttribute("href")).toBe("whatsapp://send?phone=5518999990001&text=Texto%20pronto");
+    await act(async () => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+    expect(container.textContent).toContain("de outro número o robô não continua");
+    delete window.matchMedia;
+  });
   it("sem WhatsApp conectado não envia; dá para mandar pelo celular e marcar", async () => {
     api.painel = vi.fn(async () => ({ config: {}, leads: [...leads], agenda: [], whatsapp: { status: "desconectado" } }));
     await montar();
     await clicar(botao("Pizzaria Exemplo"));
     expect(botao("Enviar primeira mensagem").disabled).toBe(true);
-    expect([...document.querySelectorAll("a")].find((a) => a.textContent.includes("Enviar pelo celular")).href).toBe("https://wa.me/5518999990001?text=Texto%20pronto");
+    expect([...document.querySelectorAll("a")].find((a) => a.textContent.includes("Abrir no WhatsApp")).href).toBe("https://wa.me/5518999990001?text=Texto%20pronto");
     await clicar(botao("Já enviei"));
     expect(api.mover).toHaveBeenCalledWith(5, 1, "contatado");
   });
@@ -126,6 +144,8 @@ describe("funil de vendas", () => {
     expect(config).toMatchObject({ ativo: true, numero_loja_id: 5 }); // sempre dividindo o número: não toma os pedidos
     expect(api.atendimentoLoja).not.toHaveBeenCalled();
     await clicar(document.querySelector('[aria-label="Desligar atendimento da loja"]'));
+    expect(api.atendimentoLoja).not.toHaveBeenCalled(); // um toque só não desliga
+    await clicar(botao("Sim, desligar"));
     expect(api.atendimentoLoja).toHaveBeenCalledWith(5, false);
     expect(config.ativo).toBe(true);
     expect(document.querySelector('[aria-label="Ligar atendimento da loja"]')).not.toBeNull();

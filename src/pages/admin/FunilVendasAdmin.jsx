@@ -54,14 +54,22 @@ function Quadro({ leads, agenda, onAbrir, onCaptar }) {
   );
 }
 
+// Desligar pede confirmação: um segundo toque sem querer deixava os clientes sem resposta.
 function Botao({ titulo, ligado, dica, ocupado, onMudar }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const nome = titulo.toLowerCase();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}: <span className={ligado ? "text-[#3F6420]" : "text-[var(--pp-text-muted)]"}>{ligado ? "ligado" : "desligado"}</span></p>
         <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
       </div>
-      <PrimeButton variante={ligado ? "ghost" : "blue"} disabled={ocupado} aria-label={`${ligado ? "Desligar" : "Ligar"} ${titulo.toLowerCase()}`} onClick={onMudar}>{ligado ? "Desligar" : "Ligar"}</PrimeButton>
+      {ligado && confirmando ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Confirmar desligar ${nome}`}>
+          <PrimeButton variante="ghost" onClick={() => setConfirmando(false)}>Manter ligado</PrimeButton>
+          <PrimeButton variante="danger" disabled={ocupado} onClick={() => { setConfirmando(false); onMudar(); }}>Sim, desligar</PrimeButton>
+        </div>
+      ) : <PrimeButton variante={ligado ? "ghost" : "blue"} disabled={ocupado} aria-label={`${ligado ? "Desligar" : "Ligar"} ${nome}`} onClick={() => (ligado ? setConfirmando(true) : onMudar())}>{ligado ? "Desligar" : "Ligar"}</PrimeButton>}
     </div>
   );
 }
@@ -196,7 +204,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
       </div>
       <AvisoCrm aviso={aviso} />
       {aba === "funil" && <Quadro leads={leads.filter((l) => l.estado !== "encerrado")} agenda={dados.agenda || []} onAbrir={(id) => { setAberto(id); setAba("conversas"); }} onCaptar={() => setAba("captar")} />}
-      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads.filter((l) => l.estado !== "encerrado")} api={api} conectado={zap?.status === "conectado"} roboLigado={roboFunil} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
+      {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads.filter((l) => l.estado !== "encerrado")} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
       {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
     </main>
