@@ -19,8 +19,8 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
       <div className="flex items-start gap-3">
         <img src={p.imageUrl || imagemPadrao || undefined} alt="" loading="lazy" decoding="async" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${p.active ? "" : "opacity-50 grayscale"}`} />
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--pp-text)]">{p.name}</h3>
-          <p className="truncate text-[12px] text-[var(--pp-text-muted)]">{p.category}</p>
+          <h3 className="pp-titulo-item line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--pp-text)]">{p.name}</h3>
+          <p className="pp-cabe text-[12px] text-[var(--pp-text-muted)]">{p.category}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
             {promo && <s className="text-[12px] text-[var(--pp-text-muted)]">{brl(p.price)}</s>}
             <b className="text-[15px] tabular-nums text-[var(--pp-text)]">{brl(promo ? p.precoPromocional : p.price)}</b>
@@ -85,7 +85,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
       <div className={fileira} role="group" aria-label="Situação">
         {situacoes.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === situacao.id} className={chip(s.id === situacao.id)} onClick={() => mudar({ situacao: s.id })} data-testid={`situacao-${s.id}`}>
-            {s.rotulo} <span className="tabular-nums opacity-70">{s.total}</span>
+            {s.rotulo} <span className="tabular-nums">{s.total}</span>
           </button>
         ))}
       </div>

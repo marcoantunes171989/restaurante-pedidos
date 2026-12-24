@@ -182,7 +182,7 @@ function CartaoDeNumero({ Icone, rotulo, valor, cor }) {
         <Icone size={14} aria-hidden="true" />
         <p className="text-[10px] font-semibold uppercase tracking-wide">{rotulo}</p>
       </div>
-      <p className={`truncate text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
+      <p className={`pp-cabe text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
     </div>
   );
   return desenho;
@@ -230,7 +230,7 @@ function BarraDaForma({ forma }) {
   return (
     <li>
       <div className={CLASSE_BARRA_TOPO}>
-        <span className="truncate font-semibold text-[var(--pp-text)]">{nome}</span>
+        <span className="pp-cabe font-semibold text-[var(--pp-text)]">{nome}</span>
         <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
       </div>
       <TrilhoDaForma pct={pct} />
@@ -285,9 +285,9 @@ function LinhaDeConta({ selos, titulo, detalhe, valor, corValor = COR.normal }) 
       <div className={CLASSE_CORPO_DA_CONTA}>
         <div className="flex flex-wrap items-center gap-1.5">
           {selos}
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
+          <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
         </div>
-        <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{detalhe}</p>
+        <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{detalhe}</p>
       </div>
       <span className={`shrink-0 text-sm font-semibold tabular-nums ${corValor}`}>{valor}</span>
     </li>

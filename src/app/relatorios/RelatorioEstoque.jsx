@@ -59,7 +59,7 @@ function ListaEmCartoes({ itens, aoAbrir }) {
               </span>
               <BadgeEstoque status={l.status} />
             </span>
-            <dl className="mt-2 grid grid-cols-3 gap-2">
+            <dl className="mt-2 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">
               <Dado rotulo="Atual">{l.controla ? l.posterior : "—"}</Dado>
               <Dado rotulo="Vendido">{l.vendido}</Dado>
               <Dado rotulo="Cobertura">{emDias(l.cobertura)}</Dado>

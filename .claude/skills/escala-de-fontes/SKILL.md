@@ -6,29 +6,35 @@ description: Padrão OFICIAL de TAMANHO de fonte do restaurante-pedidos (Pedido 
 # Escala de fontes — tamanhos padrão (Pedido Prime)
 
 Um só conjunto de tamanhos, usado em todo o projeto. A ênfase vem de **TAMANHO +
-COR + espaço** — nunca de negrito pesado. **Teto de peso = 600 (semibold).**
+COR + espaço** — nunca de negrito pesado. **Teto de peso = 600 (semibold)**, salvo título de página e
+número de destaque (700).
 
 ## Escala (papel → tamanho → peso)
 
-| Papel | Tamanho | Peso | Exemplo de classe |
+Fonte única: `src/styles/tipografia.css` (tabela completa em `docs/dev/tipografia.md`).
+Família: **Inter** em todo o sistema.
+
+| Papel | Tamanho | Peso | Como usar |
 |---|---|---|---|
-| Título de tela / seção grande | `text-lg` / `text-xl` | 600 | `text-lg font-semibold` |
-| Número/valor de destaque (KPI) | `text-xl` / `text-2xl` | 600 | `text-2xl font-semibold` + cor |
-| Subtítulo / título de card | `text-sm` / `text-[15px]` | 600 | `text-sm font-semibold` |
-| Corpo / descrição | `text-sm` / `text-[13px]` | 400–500 | `text-sm text-…-body` |
-| Rótulo (UPPERCASE), chip, legenda | `text-[11px]` | 600 | `text-[11px] font-semibold uppercase tracking-widest` |
-| Micro (nota, sub-legenda) | `text-[10px]` / `text-[9px]` | 500–600 | `text-[10px] font-medium` |
+| Título da página | 24px | 700 | `h1` |
+| Subtítulo | 20px | 600 | `h2` |
+| Título de seção | 18px | 600 | `h3` |
+| Subseção | 16px | 600 | `h4` |
+| Nome de item (produto, pedido, coluna) | 16px | 600 | classe `pp-titulo-item` |
+| Texto padrão e campo | 14px (campo 16px no celular) | 400 | `text-sm` |
+| Rótulo de campo | 13px | 500 | `label` |
+| Botão | 14px (compacto 12px) | 600 | `button` |
+| Tabela | 14px (cabeçalho 13px) | 400 (cabeçalho 600) | `td` / `th` |
+| Apoio, legenda, chip | 12px | 400–600 | `text-xs` |
+| Número de destaque | 24px a 30px | 700 | `text-2xl` / `text-3xl` |
 
 Regras:
-- **Não use `font-black` nem `font-bold`** (900/700). O CSS já rebaixa ambos para
-  **600** em superfícies de tema claro — mas ao escrever, use direto
-  `font-semibold`/`font-medium`/`font-normal`.
-- **Um número grande já se destaca pelo tamanho + cor** (petróleo/laranja/verde).
-  Não empilhe peso.
-- **Consistência:** o mesmo papel usa o mesmo tamanho em todas as telas
-  (ex.: todo rótulo uppercase = `text-[11px]`; todo KPI = `text-2xl`).
-- Reduza tamanhos "gordos" antigos (ex.: `text-3xl`/`text-4xl` de números) para a
-  escala acima, mantendo respiro e legibilidade.
+- **Nada abaixo de 12px na tela.** Não escreva `text-[9px]`, `text-[10px]` nem `text-[11px]`.
+- **700 só em título de página e número de destaque**; o resto para em 600.
+- Não use `style={{ fontSize }}` nem tamanho solto: use a tag ou a classe da tabela.
+- O mesmo papel usa o mesmo tamanho em todas as telas.
+- Exceções: painel de TV, teclado do caixa, número da mesa, peso da balança, cupom,
+  DANFE, login (13px) e site de divulgação.
 
 ## Regra automática (já ativa) — `src/index.css`
 
@@ -42,9 +48,8 @@ login, splash e boas-vindas — o "negrito pesado" some em todo o projeto de uma
 
 ## A replicar quando tocar/criar telas
 
-Ao mexer numa tela: alinhe os tamanhos à escala acima e troque `font-black`/
-`font-bold` por `font-semibold` (ou menos). Se um número estiver `text-3xl`/`4xl`,
-reduza para `text-2xl`. O objetivo é um sistema visual uniforme e clean.
+Ao mexer numa tela, alinhe os tamanhos à escala acima e troque `font-black`/`font-bold`
+por `font-semibold` (ou menos).
 
 > Peso: skill **tipografia-clean**. Cor: skill **identidade-visual**. Esta skill
 > define o TAMANHO/escala e reforça o teto de peso (600).

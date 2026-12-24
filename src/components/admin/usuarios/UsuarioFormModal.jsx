@@ -185,7 +185,7 @@ export default function UsuarioFormModal({
                         className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#012E46]/30"
                         style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#fff" } : { borderColor: BORDA, color: "#111111" }}>
                         <Building2 className="h-4 w-4 shrink-0" style={{ color: sel ? LARANJA : "#6B7280" }} />
-                        <span className="truncate">{l.nome}</span>
+                        <span className="pp-cabe">{l.nome}</span>
                         {sel && <Check className="ml-auto h-4 w-4 shrink-0" />}
                       </button>
                     );

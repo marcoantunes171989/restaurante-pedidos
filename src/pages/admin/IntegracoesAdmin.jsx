@@ -47,9 +47,9 @@ function mensagemErro(error) {
 
 function Indicador({ rotulo, valor, detalhe }) {
   return (
-    <div className={CARTAO}>
+    <div className={`${CARTAO} pp-cartao-valor`}>
       <p className={ROTULO}>{rotulo}</p>
-      <p className="mt-1 text-[20px] font-semibold text-[#012E46]">{valor}</p>
+      <p className="pp-valor-cartao mt-1 text-[20px] font-semibold text-[#012E46]">{valor}</p>
       {detalhe && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{detalhe}</p>}
     </div>
   );
@@ -351,7 +351,7 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
 
       {dados && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:max-xl:grid-cols-3 xl:grid-cols-5">
             <Indicador rotulo="Custo de IA" valor={fmtUsd(totais.custo)} detalhe={cotacao ? fmtBrl(totais.custo * cotacao) : "Informe a cotação em Preços"} />
             <Indicador rotulo="WhatsApp enviadas" valor={fmtNumero(totais.whatsapp)} />
             <Indicador rotulo="Uso de IA" valor={fmtNumero(totais.ia)} detalhe="respostas e chamadas" />

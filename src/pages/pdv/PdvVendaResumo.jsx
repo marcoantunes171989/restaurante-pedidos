@@ -61,7 +61,7 @@ export default function PdvVendaResumo({
         {acrescimo > 0 && <LinhaResumo label="Acréscimo" valor={`+ ${formatCurrency(acrescimo)}`} />}
 
         {taxaPct > 0 ? (
-          <div className="flex h-7 items-center justify-between gap-2">
+          <div className="flex min-h-7 items-center justify-between gap-2">
             <button
               type="button"
               role="switch"
@@ -73,7 +73,7 @@ export default function PdvVendaResumo({
             >
               <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${taxaRemovida ? "translate-x-1" : "translate-x-4.5"}`} style={{ transform: taxaRemovida ? "translateX(2px)" : "translateX(18px)" }} />
             </button>
-            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">Taxa de serviço {taxaPct}%</span>
+            <span className="min-w-0 flex-1 pp-cabe text-[11px] font-semibold text-[var(--pp-text-muted)]">Taxa de serviço {taxaPct}%</span>
             <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--pp-text)]">{taxaRemovida ? formatCurrency(0) : `+ ${formatCurrency(taxaServico)}`}</span>
           </div>
         ) : null}
@@ -98,7 +98,7 @@ export default function PdvVendaResumo({
         )}
       </div>
 
-      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+      <div className="mt-2.5 grid grid-cols-3 gap-1.5 md:max-lg:gap-1">
         <BotaoAjuste label="Desconto" tecla="F5" onClick={onAbrirDesconto} />
         <BotaoAjuste label="Acréscimo" tecla="F6" onClick={onAbrirAcrescimo} />
         <BotaoAjuste label="Cupom" tecla="F7" onClick={onAbrirCupom} />
@@ -161,9 +161,9 @@ export default function PdvVendaResumo({
 
 function LinhaResumo({ label, valor, tag }) {
   return (
-    <div className="flex h-6 items-center justify-between gap-2">
+    <div className="flex min-h-6 items-center justify-between gap-2">
       <span className="flex min-w-0 shrink items-center gap-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
-        <span className="truncate">{label}</span>
+        <span className="pp-cabe">{label}</span>
         {tag && <span className="shrink-0 rounded bg-[var(--pp-primary-soft)] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[var(--pp-primary-text)]">{tag}</span>}
       </span>
       <span className="shrink-0 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{valor}</span>
@@ -177,7 +177,7 @@ function BotaoAjuste({ label, tecla, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-9 flex-col items-center justify-center gap-0 rounded-lg border border-[var(--pp-border)] text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+      className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0 rounded-lg border border-[var(--pp-border)] text-[11px] md:max-lg:tracking-tight font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
     >
       {label}
       <kbd className="text-[9px] font-semibold text-[var(--pp-text-muted)]">{tecla}</kbd>

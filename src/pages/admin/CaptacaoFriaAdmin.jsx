@@ -113,7 +113,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
       <AvisoCrm aviso={aviso} />
       {disjuntor.pausar && <p role="alert" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] text-[#C81E4A]"><AlertTriangle className="mr-1 inline h-4 w-4" aria-hidden="true" />O disjuntor pausaria o envio: {disjuntor.motivo}</p>}
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="Indicadores">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8" aria-label="Indicadores">
         <Indicador naGrade rotulo="Leads na base" valor={ind.total} />
         <Indicador naGrade rotulo="Na fila (simulada)" valor={resumo.fila_simulada} />
         <Indicador naGrade rotulo="Enviadas" valor={ind.enviadas} />
@@ -276,7 +276,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           {leads.length === 0 && <li className="py-3 text-sm text-[var(--pp-text-muted)]">Nenhum lead neste filtro.</li>}
           {leads.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 py-2" data-testid="lead">
-              <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
+              <div className="min-w-0 flex-[1_1_12rem]"><p className="pp-cabe text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
               <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
               {l.pipedrive_deal_id ? <span className="rounded-full bg-[rgba(94,140,49,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">no Pipedrive</span> : null}
               <PrimeButton variante="ghost" disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</PrimeButton>

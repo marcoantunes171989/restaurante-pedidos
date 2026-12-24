@@ -98,7 +98,7 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><BadgeCheck size={18} /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
+                        <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
                         {c.descricao && <p className="break-words text-xs text-[var(--pp-text-muted)]">{c.descricao}</p>}
                         <p className="text-[11px] text-[var(--pp-text-muted)]">{qtd === 0 ? "Sem usuários" : `${qtd} ${qtd === 1 ? "usuário" : "usuários"}`}</p>
                       </div>

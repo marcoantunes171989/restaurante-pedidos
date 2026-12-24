@@ -104,7 +104,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
                 <div className="min-w-[160px] flex-1">
                   <p className="text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">{n.codigo}{n.exTipi ? <span className="ml-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">EX {n.exTipi}</span> : null}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
-                    {n.descricao && <span className="truncate">{n.descricao}</span>}
+                    {n.descricao && <span className="pp-cabe">{n.descricao}</span>}
                     {n.tipo && <span className="rounded bg-[rgba(243,133,37,0.12)] px-1.5 py-0.5 font-semibold text-[#8A5200]">{n.tipo}</span>}
                     {rIcms ? <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">ICMS: {rIcms}</span> : <span className="text-[var(--pp-laranja)]">sem regra de ICMS</span>}
                     {n.cest && <span>CEST {n.cest}</span>}

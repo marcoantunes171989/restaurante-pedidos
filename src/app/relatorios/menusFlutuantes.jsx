@@ -178,7 +178,7 @@ export function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, classNa
     <>
       <button ref={btnRef} type="button" onClick={() => setAberto((v) => !v)}
         aria-haspopup="listbox" aria-expanded={aberto} aria-label={ariaLabel} className={className}>
-        <span className="truncate">{atual?.rotulo || ""}</span>
+        <span className="pp-cabe">{atual?.rotulo || ""}</span>
         <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[var(--pp-text-muted)]">▾</span>
       </button>
       {aberto && pos && createPortal(
@@ -189,7 +189,7 @@ export function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, classNa
             return (
               <button key={o.valor} type="button" role="option" aria-selected={selecionada} data-selecionado={selecionada}
                 onClick={() => escolher(o)}
-                className={`block w-full truncate rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
+                className={`block w-full pp-cabe rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
                   selecionada ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]"
                 }`}>
                 {o.rotulo}

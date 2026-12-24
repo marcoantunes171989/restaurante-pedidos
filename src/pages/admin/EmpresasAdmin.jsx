@@ -110,7 +110,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
             </ul>
           )}
           {paginas > 1 && (
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</button>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="empresas-pagina">Página {atual} de {paginas} · {lista.length} empresas</p>
               <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></button>

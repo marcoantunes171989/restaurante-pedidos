@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rotuloNumeroPedido } from "../../lib/numeroPedido";
 import {
-  whatsappAutomaticoApi, formatarNumeroWhats, ROTULO_ORIGEM, pedidosDaConversa, atendenteAssumiu,
+  whatsappAutomaticoApi, formatarNumeroWhats, pedidosDaConversa, atendenteAssumiu,
 } from "../../lib/whatsappAutomatico";
 import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
 import { esperaEmMinutos, foraDaMeta, textoEspera } from "../../lib/alertaEspera";
+import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
+import { idsDoFunil } from "../../lib/funilVendas";
 import NotasInternas from "../../components/admin/NotasInternas";
 import { AlertTriangle, ArrowLeft, Bot, Check, ClipboardList, Clock, Eye, Info, Link2, Map as Mapa, MapPin, Megaphone, MessageCircle, Plus, SatelliteDish, Search, Settings, Smartphone, Timer, User, Zap } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
@@ -79,26 +81,6 @@ const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATA
 
 function Avatar({ c, tamanho = "h-10 w-10 text-xs" }) {
   return <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-[#FFFFFF] ${tamanho}`} style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>;
-}
-
-function Bolha({ m }) {
-  const entrada = m.direcao === "entrada";
-  if (m.origem === "sistema") {
-    return <p className="mx-auto my-1 max-w-[90%] rounded-full bg-[rgba(1,46,70,0.06)] px-3 py-1 text-center text-[11px] text-[var(--pp-text-muted)]">{m.texto}</p>;
-  }
-  const atendente = !entrada && m.origem === "atendente";
-  const cor = entrada ? "bg-white border border-[var(--pp-border)] text-[var(--pp-text)] rounded-tl-sm"
-    : atendente ? "pp-fill-petroleo rounded-tr-sm"
-    : "bg-[#E3EEF3] text-[var(--pp-text)] rounded-tr-sm";
-  return (
-    <div className={`flex ${entrada ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-[0_1px_1px_rgba(1,46,70,0.05)] sm:max-w-[75%] ${cor}`}>
-        {!entrada && <p className={`mb-0.5 text-[11px] font-semibold ${atendente ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{ROTULO_ORIGEM[m.origem] || m.origem}{m.pedido_id ? ` · pedido ${m.pedido_id}` : ""}</p>}
-        <p className="whitespace-pre-line break-words text-sm leading-[1.45]">{m.texto}</p>
-        <p className={`mt-0.5 text-right text-[11px] ${atendente ? "text-white/60" : "text-[var(--pp-text-muted)]"}`}>{hora(m.criado_em)}</p>
-      </div>
-    </div>
-  );
 }
 
 /** Estado vazio centralizado na coluna (conversa não aberta, lista sem itens...). */
@@ -235,7 +217,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
       <div className="flex items-center gap-3">
         <Avatar c={sel} tamanho="h-12 w-12 text-sm" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
+          <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
           <button type="button" onClick={copiar} className="inline-flex min-h-[44px] items-center text-left text-xs text-[var(--pp-text-muted)] underline-offset-2 hover:underline lg:min-h-0" title="Copiar telefone">
             {formatarNumeroWhats(sel.telefone)} {copiado ? "· copiado ✓" : "· copiar"}
           </button>
@@ -265,7 +247,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
             return (
               <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] p-3">
                 <div className={FAIXA_TITULO}>
-                  <p className="truncate text-xs font-semibold text-[var(--pp-text)]">{rotuloNumeroPedido(p)}</p>
+                  <p className="pp-cabe text-xs font-semibold text-[var(--pp-text)]">{rotuloNumeroPedido(p)}</p>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{rot}</span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{String(p.table || p.mesa || "").replace(/^Externo\s*·\s*/i, "")} · {brl(totalPedido(p))}</p>
@@ -279,7 +261,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
   );
 }
 
-export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "" }) {
+export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "", separarFunil = false }) {
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
@@ -303,15 +285,23 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const areaRef = useRef(null);
   const vivo = useRef(true);
 
+  const funilRef = useRef({ em: 0, leads: [] });
+
   const sel = conversas.find((c) => c.id === selId) || null;
 
   const recarregarConversas = useCallback(async () => {
+    // Quem está no funil de vendas é acompanhado lá (relido a cada 30 s; só o super admin tem funil).
+    if (separarFunil && Date.now() - funilRef.current.em > 30_000) {
+      const leads = await Promise.resolve(api.leadsDoFunil?.(lojaId)).catch(() => null);
+      funilRef.current = { em: Date.now(), leads: leads || funilRef.current.leads };
+    }
     const lista = await api.conversas(lojaId);
     if (!vivo.current) return;
     const proprio = String(cfg?.numero_conectado || "");
-    setConversas(lista.filter((c) => !proprio || c.telefone !== proprio));
+    const noFunil = idsDoFunil(funilRef.current.leads, lista);
+    setConversas(lista.filter((c) => !noFunil.has(c.id) && (!proprio || c.telefone !== proprio)));
     setListaCarregada(true);
-  }, [api, lojaId, cfg?.numero_conectado]);
+  }, [api, lojaId, cfg?.numero_conectado, separarFunil]);
 
   useEffect(() => {
     vivo.current = true;
@@ -509,7 +499,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
       {contagem.foraMeta > 0 && (
         <div role="alert" data-testid="alerta-espera" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.06)] px-3.5 py-2.5">
-          <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-[#C81E4A]"><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{contagem.foraMeta} conversa(s) esperando além da meta de {slaMin} min · a mais antiga há {textoEspera(maisAntigaForaMeta)}</p>
+          <p className="min-w-0 flex-[1_1_12rem] text-xs font-semibold leading-5 text-[#C81E4A]"><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{contagem.foraMeta} conversa(s) esperando além da meta de {slaMin} min · a mais antiga há {textoEspera(maisAntigaForaMeta)}</p>
           <PrimeButton variante="ghost" onClick={() => setFiltro("foraMeta")}><Clock className="h-4 w-4" aria-hidden="true" />Ver quem espera</PrimeButton>
         </div>
       )}
@@ -535,13 +525,13 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                   <Avatar c={c} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className={`truncate text-sm font-semibold text-[var(--pp-text)]`}>{nomeDe(c)}</span>
+                      <span className={`pp-cabe text-sm font-semibold text-[var(--pp-text)]`}>{nomeDe(c)}</span>
                       {slaMin && foraDaMeta(c, slaMin, agora)
                         ? <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[#C81E4A]" title={`Esperando além da meta de ${slaMin} min`}><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{textoEspera(esperaEmMinutos(c, agora))}</span>
                         : <span className={`shrink-0 text-[11px] ${c.nao_lidas > 0 ? "font-semibold text-[#3F6420]" : "text-[var(--pp-text-muted)]"}`}>{quando(c.ultima_msg_em)}</span>}
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="truncate text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
+                      <span className="pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
                       {c.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#5E8C31] px-1.5 text-[11px] font-semibold text-[#FFFFFF]">{c.nao_lidas}</span>}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1.5">
@@ -573,11 +563,11 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                       className={`${campo} !w-36 flex-1 sm:flex-none`} />
                   </div>
                 ) : (
-                  <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
+                  <button type="button" className="flex min-h-[44px] min-w-0 flex-[1_1_12rem] items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
                     <Avatar c={sel} tamanho="h-9 w-9 text-[11px]" />
                     <span className="min-w-0">
-                      <span className="block break-words text-sm font-semibold text-[var(--pp-text)] sm:truncate">{nomeDe(sel)}</span>
-                      <span className="block text-[11px] sm:truncate text-[var(--pp-text-muted)]">
+                      <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</span>
+                      <span className="block text-[11px] text-[var(--pp-text-muted)]">
                         {assumiu ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Atendente até {hora(sel.humano_ate)}</> : <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô respondendo</>}
                         {origem && (origem.aparelho || origem.regiao) && (
                           <span data-testid="origem-resumo">{` · ${[origem.aparelho?.rotulo, origem.regiao?.uf].filter(Boolean).join(" · ")}`}</span>
@@ -599,7 +589,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
 
               {sel?.precisa_equipe && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2">
-                  <p className="min-w-0 flex-1 text-xs font-semibold text-[var(--pp-laranja)]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
+                  <p className="min-w-0 flex-[1_1_12rem] text-xs font-semibold text-[var(--pp-laranja)]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
                   <button type="button" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[11px] font-semibold text-[#012E46] underline lg:min-h-[32px]" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
                 </div>
               )}
@@ -608,7 +598,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
                 {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
                 {mensagensComDia.map((m) => (m.separador
                   ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-semibold capitalize text-[var(--pp-text-muted)] shadow-sm">{m.rotulo}</p>
-                  : <Bolha key={m.id} m={m} />))}
+                  : <BolhaWhatsapp key={m.id} m={m} />))}
                 <div ref={fimRef} />
               </div>
 

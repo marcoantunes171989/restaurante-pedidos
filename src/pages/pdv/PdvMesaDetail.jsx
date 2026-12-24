@@ -20,7 +20,7 @@ function FichaLinha({ Icone, rotulo, valor }) {
   const ficha = (
     <div className={caixa}>
       <span className={classeRotulo}>{Icone ? <Icone size={11} aria-hidden="true" /> : null}{rotulo}</span>
-      <span className="truncate text-[11px] font-semibold text-[var(--pp-text)]">{valor}</span>
+      <span className="pp-cabe text-[11px] font-semibold text-[var(--pp-text)]">{valor}</span>
     </div>
   );
   return ficha;
@@ -32,7 +32,7 @@ const DICA_SEM_SELECAO = "Toque em uma mesa ou pedido delivery. No Delivery, use
 /** Faixa de cima da ficha: nome da mesa, selo "Disponível" e a frase de apoio. */
 function TopoDaFicha({ nomeDaMesa }) {
   const seloDisponivel = "shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1F7A3D]";
-  const classeTitulo = "truncate text-[15px] font-semibold tracking-tight text-[var(--pp-text)]";
+  const classeTitulo = "pp-cabe text-[15px] font-semibold tracking-tight text-[var(--pp-text)]";
   const classeApoio = "mt-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]";
   const linhaDoTitulo = "flex items-center justify-between gap-2";
   const topo = (

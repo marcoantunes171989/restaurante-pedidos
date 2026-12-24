@@ -1,7 +1,7 @@
 # Fonte global do sistema
 
-Padrão pedido em 21/12/2026. Substitui o padrão que valia só no painel
-administrativo (16/12). Fonte: **Inter**.
+Padrão pedido em 21/12/2026 e revisto em 24/12/2026 (h2 de 18 para 20 px, h3 de
+16 para 18 px, h4 criado com 16 px, cabeçalho de tabela de 12 para 13 px). Fonte: **Inter**.
 
 Para mudar um tamanho ou peso, edite as variáveis em
 `src/styles/tipografia.css`.
@@ -9,14 +9,15 @@ Para mudar um tamanho ou peso, edite as variáveis em
 | Elemento | Tamanho | Peso |
 |---|---|---|
 | Título principal da página (h1) | 24 px | 700 |
-| Subtítulo (h2) | 18 px | 600 |
-| Título de seção (h3) | 16 px | 600 |
+| Subtítulo (h2) | 20 px | 600 |
+| Título de seção (h3) | 18 px | 600 |
+| Subseção (h4) e nome de item (`pp-titulo-item`) | 16 px | 600 |
 | Texto padrão | 14 px | 400 |
 | Texto de formulários | 14 px (16 px no celular) | 400 |
 | Labels | 13 px | 500 |
 | Botões | 14 px (compacto 12 px) | 600 |
 | Menus laterais | 14 px | 500 |
-| Tabelas | 14 px (cabeçalho 12 px) | 400 (cabeçalho 600) |
+| Tabelas | 14 px (cabeçalho 13 px) | 400 (cabeçalho 600) |
 | Informações secundárias e mínimo | 12 px | 400 |
 | Indicadores e métricas | 24 a 30 px (no admin, 24) | 700 |
 
@@ -33,10 +34,10 @@ títulos não mudam.
 
 ## De fora
 
-- Impressão: as regras são só de tela.
+- Impressão: tamanhos não mudam. Os relatórios usam a Inter embutida por `estiloFonteImpressao()`
+  (`src/lib/fonteImpressao.js`); DANFE e cupom térmico ficam como estão.
 - Prévia de cupom: classe `pp-cupom` no contêiner.
 - Site de divulgação (`.pp-landing`).
-- (Antes o cardápio do cliente ficava de fora; desde 22/12 `src/styles/cardapio-premium.css` também usa a escala: 12, 14, 16, 18 e 24 px, sem fonte monoespaçada.)
 
 A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 
@@ -48,9 +49,53 @@ A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 | `text-[12.5px]` a `text-[15.5px]` | 14 px (texto) | como está |
 | `text-xl`, `text-[20px]`, `text-[22px]` em número ou texto solto | 24 px (indicador) | 700 |
 | `text-[26px]`, `text-[28px]`, `text-[34px]` | 30 px (total em destaque) | 700 |
-| `h2`/`h3` com `text-xl` | 18 px (subtítulo) | 600 |
+| `h2` com `text-xl` | 20 px | 600 |
+| `h3` com `text-xl` | 18 px | 600 |
+| `h2` a `h4` com `text-xs`, 10.5, 11 ou 12 px (rótulo) | 12 px | como está |
 | `h2`/`h3` com `text-2xl` ou `text-3xl` | 24 px (título) | 700 |
+
+Nome de produto, número de pedido e coluna de quadro não são título de seção: use
+a classe `pp-titulo-item` (16 px). Título de página feito com `h2` usa `text-2xl`
+(24 px); em tela nova, prefira `h1`.
+
+No celular (até 640 px) o `h2` cai para 18 px. Barra de topo de tela cheia do PDV usa
+`h1` com a classe `pp-titulo-barra` (mesmo tamanho do `h2`).
+
+Texto não pode sumir: no lugar de `truncate`, use `pp-cabe` (quebra a linha sem partir
+palavra). `truncate` só quando o texto completo aparece em outro lugar da mesma tela.
 
 Ficam de fora: teclas (`button`), o número da mesa do PDV
 (classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.
 Nenhuma tela escolhe família de fonte: tudo é Inter (`font-mono` e `font-display` também).
+
+### Retaguarda (Etapa 4, 24/12/2026)
+
+- Cartão de indicador: `pp-cartao-valor` no cartão e `pp-valor-cartao` no número. O valor fica entre
+  18 e 24 px conforme a largura do cartão e nunca parte ao meio.
+- Linha com texto e botões: `flex-wrap` no pai e `min-w-0 flex-[1_1_10rem]` no texto. Sem espaço, o
+  botão desce; o texto não some.
+- Grade com muitas colunas só a partir de `2xl`: com o menu lateral aberto, 1024 a 1366 px é estreito.
+- Gráficos do Dashboard: em cartão de até 460 px os rótulos do eixo alternam de altura (`dg-escada`).
+
+### Cardápio do cliente (Etapa 5, 24/12/2026)
+
+`src/styles/cardapio-premium.css` tem regras próprias, na mesma escala: título de seção e
+de categoria 18 px no celular e 20 px a partir de 640 px; nome de produto e subseção 16 px;
+texto e botões 14 px; rótulos 13 px; apoio 12 px. A descrição do produto na lista mostra até
+3 linhas; o texto completo aparece ao abrir o produto.
+
+## Contraste (Etapa 6, 24/12/2026)
+
+Texto precisa de 4,5:1 com o fundo (3:1 a partir de 24 px). `src/styles/contraste.css` escurece
+só a letra; ícone, botão, fundo e borda seguem na cor da marca.
+
+| Texto sobre fundo claro | Cor |
+|---|---|
+| Laranja (aviso, destaque) | `#A84A05` (`--pp-laranja-texto`) |
+| Verde (situação) | `#1F7A3D` (`--pp-verde-texto`) |
+| Cinza de apoio | `#5B6577` (`--pp-text-muted`) |
+| Dica do campo | `#667085` (`--pp-dica-texto`) |
+| Marrom do tablet | `#71655E` (`--client-text-muted`) |
+
+Sobre fundo laranja a letra é azul-petróleo; sobre azul-petróleo, branca. A marca "PRIME" em
+laranja sobre fundo escuro leva a classe `pp-marca` e não muda.

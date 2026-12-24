@@ -93,7 +93,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
         <span className="rounded-full bg-[var(--pp-bg)] px-3 py-1 text-xs font-semibold text-[var(--pp-text-body)]">Prefixo da loja: <b className="text-[#012E46]">{prefixo}-</b></span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-[var(--pp-bg)] p-1" role="tablist" aria-label="Como cadastrar">
+      <div className="mt-4 grid grid-cols-1 gap-1 rounded-xl bg-[var(--pp-bg)] p-1 min-[360px]:grid-cols-3" role="tablist" aria-label="Como cadastrar">
         {MODOS.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={modo === m.id} onClick={() => { setModo(m.id); setResultado(null); }}
             data-testid={`cadastro-modo-${m.id}`}

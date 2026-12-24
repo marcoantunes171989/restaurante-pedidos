@@ -75,8 +75,8 @@ function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVinc
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IcoChef /></span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="page-title truncate text-sm font-semibold text-[var(--pp-text)]">{s.nome}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="page-title pp-cabe text-sm font-semibold text-[var(--pp-text)]">{s.nome}</p>
               <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
             </div>
             <p className="mt-0.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{s.descricao || "Sem descrição."}</p>
@@ -237,8 +237,8 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
               <button key={p.id} onClick={() => alternar(p.id)} className="flex w-full items-center gap-3 border-b border-[var(--pp-border)] py-2.5 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${marcado ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)]"}`}>{marcado && <span className="text-[11px] font-semibold">✓</span>}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
-                  <span className="block truncate text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {brl(p.price)}</span>
+                  <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
+                  <span className="block pp-cabe text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {brl(p.price)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   {vinculado && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">{nomeSetor(p.setorId)}</span>}

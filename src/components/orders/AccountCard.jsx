@@ -56,7 +56,7 @@ function CabecalhoDoPedido({ o, numeroPedido, telefone }) {
           className="shrink-0 text-[var(--pp-text-muted)]"
         />
         <h4
-          className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-[var(--pp-text)]"
+          className="min-w-0 flex-1 pp-cabe text-base font-semibold leading-tight text-[var(--pp-text)]"
         >
           Pedido Nº {numeroPedido[o.id] ?? "—"} <span className="font-semibold text-[var(--pp-text-body)]">· {o.customer || "Cliente"}</span>
         </h4>
@@ -192,7 +192,7 @@ export default function AccountCard({
       />
 
       <div
-        className="mb-3 flex items-center justify-between gap-2 pl-2"
+        className="mb-3 flex flex-wrap items-center justify-between gap-2 pl-2"
       >
         <AccountStatusBadge
           categoria={categoria}

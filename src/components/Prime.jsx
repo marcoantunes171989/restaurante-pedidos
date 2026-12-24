@@ -264,8 +264,8 @@ function Indicador({ indicador, primeiro }) {
 export function PageHeader({ icone = null, titulo, descricao, indicadores = [], acao = null }) {
   return (
     <header className="pp-page-header rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0 sm:flex-[1_1_16rem]">
           <h1 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#012E46]">
             {icone && (
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]">{icone}</span>
@@ -274,7 +274,7 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
           </h1>
           {descricao && <p className="mt-1 text-[13px] leading-5 text-[#667085]">{descricao}</p>}
         </div>
-        {acao && <div className="shrink-0 pp-page-header-action">{acao}</div>}
+        {acao && <div className="min-w-0 max-w-full pp-page-header-action">{acao}</div>}
       </div>
       {indicadores.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5">

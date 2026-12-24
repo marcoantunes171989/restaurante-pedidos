@@ -256,7 +256,7 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
             <div
               className="flex flex-wrap items-center gap-2"
             >
-              <p className="page-title truncate text-sm font-semibold text-[var(--pp-text)]">{imp.nome}</p>
+              <p className="page-title pp-cabe text-sm font-semibold text-[var(--pp-text)]">{imp.nome}</p>
               <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${selo}`}>{ativo ? "Ativa" : "Inativa"}</span>
               <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{rotuloTipoImpressora(imp.tipo)}</span>
               {DOCUMENTOS_AUTO.filter((d) => imp[d.campo]).map((d) => (
@@ -334,7 +334,7 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
                   return (
                     <label key={i.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] transition ${marcada ? "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)]" : "border-[var(--pp-border)] bg-white"} ${ocupado ? "opacity-60" : "cursor-pointer hover:border-[rgba(1,46,70,0.24)]"}`}>
                       <input type="checkbox" checked={marcada} disabled={ocupado} onChange={() => onAlternar(d.campo, i)} className="h-4 w-4 accent-[#F38525]" />
-                      <span className="min-w-0 flex-1 truncate font-semibold text-[var(--pp-text)]">{i.nome}</span>
+                      <span className="min-w-0 flex-1 pp-cabe font-semibold text-[var(--pp-text)]">{i.nome}</span>
                       {i.impressaoAuto === false && <span className="shrink-0 text-[10px] font-semibold text-[var(--pp-laranja)]">ligue o toggle</span>}
                     </label>
                   );

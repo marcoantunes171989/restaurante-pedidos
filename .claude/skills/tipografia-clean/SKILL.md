@@ -21,6 +21,9 @@ Painel de gestão se lê melhor com tipografia **leve e hierárquica**. O peso 9
 > **Ênfase sem peso:** um número grande já se destaca pelo TAMANHO (`text-xl`/`text-2xl`)
 > e pela COR (petróleo/laranja/verde). Não precisa de 900 por cima.
 
+> **Exceção (24/12/2026):** título de página (`h1`) e número de destaque usam **700**,
+> aplicado por `src/styles/tipografia.css`. Ao escrever, continue usando no máximo `font-semibold`.
+
 ## Regra automática (já ativa) — `src/index.css`
 
 Para não ter que reescrever centenas de `font-black` de uma vez, existe uma regra

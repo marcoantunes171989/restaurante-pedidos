@@ -22,8 +22,8 @@ export function SidebarHeader({ subtitulo, onClose, onRecolher }) {
     <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
       <LogoPP size={34} />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold leading-tight truncate"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
-        <p className="text-[12px] text-white/70 truncate">{subtitulo}</p>
+        <p className="text-[14px] font-semibold leading-tight pp-cabe"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
+        <p className="text-[12px] text-white/70 pp-cabe">{subtitulo}</p>
       </div>
       {onRecolher && (
         <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
@@ -119,8 +119,8 @@ export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }
       <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} data-testid="menu-usuario"
         className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[#E1E7EB] bg-white py-1 pl-3 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
         <span className="min-w-0">
-          <span className="block max-w-[10rem] truncate text-[14px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
-          <span className="hidden max-w-56 truncate text-[12px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
+          <span className="block max-w-[10rem] pp-cabe text-[14px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
+          <span className="hidden max-w-56 pp-cabe text-[12px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
         </span>
         <ChevronDown className={juntarClasses("h-4 w-4 shrink-0 text-[#667085] transition-transform duration-200", aberto && "rotate-180")} aria-hidden="true" />
       </button>
@@ -128,9 +128,9 @@ export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }
         <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#E1E7EB] bg-white shadow-[0_18px_40px_-12px_rgba(1,46,70,0.28)]">
           <div className="border-b border-[#EEF2F4] p-3">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#012E46]">{nome}</p>
-              {currentUser?.email && <p className="truncate text-xs text-[#667085]">{currentUser.email}</p>}
-              <p className="truncate text-xs text-[#667085]">{papel}{lojaInfo?.nome ? ` · ${lojaInfo.nome}` : ""}</p>
+              <p className="pp-cabe text-sm font-semibold text-[#012E46]">{nome}</p>
+              {currentUser?.email && <p className="pp-cabe text-xs text-[#667085]">{currentUser.email}</p>}
+              <p className="pp-cabe text-xs text-[#667085]">{papel}{lojaInfo?.nome ? ` · ${lojaInfo.nome}` : ""}</p>
             </div>
           </div>
           <div className="p-1.5">

@@ -274,8 +274,8 @@ function CategoriaAdmin({ categoriasDb, produtos, setores = [], impressoras = []
                 onClick={() => setEditando(c)}
                 className='group flex cursor-pointer flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/40 hover:bg-[rgba(1,46,70,0.03)] sm:flex-nowrap'>
                 <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-[#012E46] transition group-hover:bg-[rgba(1,46,70,0.14)]'><IconCategorias /></span>
-                <div className='min-w-0 flex-1'>
-                  <p className='truncate text-[14px] font-semibold text-[var(--pp-text)]'>{c.nome}</p>
+                <div className='min-w-0 flex-[1_1_11rem]'>
+                  <p className='pp-cabe text-[14px] font-semibold text-[var(--pp-text)]'>{c.nome}</p>
                   <div className='mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--pp-text-muted)]'>
                     <span><b className='text-[var(--pp-text)]'>{usos}</b> produto(s)</span>
                     <span>{c.setorId ? `Setor: ${nomeSetor(c.setorId) || c.setorId}` : 'Sem setor definido'}</span>
@@ -429,7 +429,7 @@ function CategoriaEditModal({ categoria, produtos, impressoras = [], setores = [
                       className='h-9 w-9 shrink-0 rounded-xl object-cover'
                       onError={(e) => { e.target.style.display='none' }} />
                     <div className='min-w-0 flex-1'>
-                      <p className='truncate text-[13px] font-semibold text-[var(--pp-text)]'>{p.name}</p>
+                      <p className='pp-cabe text-[13px] font-semibold text-[var(--pp-text)]'>{p.name}</p>
                       <p className='text-[12px] text-[var(--pp-text-muted)]'>{p.active ? 'Ativo' : 'Inativo'} · {formatCurrency(p.price)}</p>
                     </div>
                   </div>

@@ -53,6 +53,7 @@ import {
   juntarPreferencia, juntarTermo, textoMemoriaCliente, textoVocabulario, textoSugestoes,
   diferencaItens, mudancaFeitaPeloWhatsapp, textoPedidoAlterado,
 } from "./memoria.js";
+import { criarReunioes } from "./reuniao.js";
 import { enderecoDaLocalizacao, enderecoEmLinha } from "./localizacao.js";
 import { validarAnotacaoCrm, chaveTelefone, detectarOptOut, textoOptOut, textoOptIn } from "./crm.js";
 import { validarPassivo } from "./passivo.js";
@@ -62,10 +63,11 @@ import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
 import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
+import { lerRetornoIA, promptRetorno } from "./retornoFunil.js";
 import { criarCampanhas } from "./campanha.js";
 import { criarSefazAvisos } from "./sefazAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
-import { promptDuvida, limparDuvida, variantesTelefone } from "./agenteVendas.js";
+import { promptDuvida, limparDuvida, promptConversa, lerConversaIA, variantesTelefone } from "./agenteVendas.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -414,7 +416,33 @@ async function responderDuvida(texto: string, sobreProduto: string) {
   if (r.stop_reason !== "end_turn") return null;
   return limparDuvida((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
 }
-const agente = criarAgente({ db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, pausaAte, roboPausado });
+// Conversa do funil: a IA escreve e anota; as decisões que têm efeito ficam em agenteVendas.js.
+async function conversarVenda({ sobreProduto, lead, historico, texto }: { sobreProduto: string; lead: any; historico: string; texto: string }) {
+  if (!ANTHROPIC_API_KEY) return null;
+  const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages.create({
+    model: MODELO_IA, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low" }, system: promptConversa(sobreProduto, lead),
+    messages: [{ role: "user", content: `<conversa>\n${historico}\n</conversa>\n<mensagem_do_cliente>\n${String(texto).slice(0, 1500)}\n</mensagem_do_cliente>` }],
+  });
+  await registrarConsumo(admin, { servico: "ia_whatsapp", operacao: "agente_vendas", modelo: r.model || MODELO_IA, usage: r.usage });
+  if (r.stop_reason !== "end_turn") return null;
+  return lerConversaIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+}
+// Retorno a quem já conversou e parou de responder: a IA escreve a partir da conversa; se falhar, sai o texto fixo.
+async function escreverRetorno({ sobreProduto, lead, n, historico }: { sobreProduto: string; lead: any; n: number; historico: string }) {
+  if (!ANTHROPIC_API_KEY) return null;
+  const r = await new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages.create({
+    model: MODELO_IA, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "low" }, system: promptRetorno(sobreProduto, lead, n),
+    messages: [{ role: "user", content: `<conversa>\n${historico}\n</conversa>` }],
+  });
+  await registrarConsumo(admin, { servico: "ia_whatsapp", operacao: "agente_vendas", modelo: r.model || MODELO_IA, usage: r.usage });
+  if (r.stop_reason !== "end_turn") return null;
+  return lerRetornoIA((r.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n"));
+}
+// Reunião no Google Meet pela agenda de quem apresenta. Sem os dois segredos, o funil funciona sem link automático.
+const reunioes = criarReunioes({ url: Deno.env.get("GOOGLE_REUNIAO_URL") || "", chave: Deno.env.get("GOOGLE_REUNIAO_CHAVE") || "" });
+const agente = criarAgente({ reunioes, db: admin, enviar, conversaDe, registrarMensagem, responderDuvida, conversar: conversarVenda, escreverRetorno, pausaAte, roboPausado });
 // Campanha do CRM (migration 336): fila com limites, um envio por vez.
 const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, liberada: (lojaId: number) => integracaoLiberada(admin, lojaId, "campanha") });
 
@@ -428,6 +456,24 @@ const sefazAvisos = criarSefazAvisos({
 // internet ou WhatsApp fora do ar), só registrar (não é a última do cliente) ou
 // mensagem já registrada que ficou sem resposta.
 type OpcoesEvento = { recuperacao?: boolean; soRegistrar?: boolean; existente?: { id: number; texto: string } | null };
+
+// Mensagens seguidas ("Oi" + "quero conhecer"): espera um instante e junta. null = quem responde é a mais nova.
+// deno-lint-ignore no-explicit-any
+async function juntarSeguidas(conversa: any, novaId: number, texto: string, cfg: any, agora: Date, opts: OpcoesEvento): Promise<string | null> {
+  if (opts.recuperacao) return texto;
+  await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
+  const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", novaId).limit(1).maybeSingle();
+  if (maisNova) return null;
+  const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
+    .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", novaId).order("id", { ascending: false }).limit(1).maybeSingle();
+  const { data: antes } = await admin.from("tab_whatsapp_mensagem").select("texto")
+    .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", novaId).gt("id", ultimaSaida?.id || 0)
+    .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
+  const partes = (antes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((x: string) => x && !/^\[.*\]$/.test(x));
+  return [...partes, texto].join("\n");
+}
+
 
 // Processa um evento da Evolution: webhook ao vivo OU mensagem recuperada.
 // deno-lint-ignore no-explicit-any
@@ -470,6 +516,11 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       return json({ ok: true, eco: true });
     }
     await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "atendente", texto: ev.texto, evolution_id: ev.id || null });
+    // 1ª mensagem do Marco para alguém do funil de vendas: o robô continua dali, então não pausa.
+    if (await agente.aoIniciar({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid, texto: ev.texto })) {
+      await admin.from("tab_whatsapp_conversa").update({ humano_ate: null, ultima_msg_em: new Date().toISOString(), precisa_equipe: false }).eq("id", conversa.id);
+      return json({ ok: true, funil: "contatado" });
+    }
     await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), ultima_msg_em: new Date().toISOString(), precisa_equipe: false }).eq("id", conversa.id);
     return json({ ok: true, atendente: true });
   }
@@ -526,6 +577,26 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // CRM: o cliente pediu para não receber mais contato ("PARAR") ou voltou a querer ("VOLTAR").
   // Vale mesmo com atendente humano na conversa; a confirmação só sai se o robô estiver livre.
   const pedidoOptOut = !opts.recuperacao && texto ? detectarOptOut(texto) : null;
+
+  // FUNIL NO MESMO NÚMERO: quem o Marco iniciou no funil fala só com o agente de vendas; o robô da loja
+  // não responde a essa pessoa. Todos os outros seguem o atendimento normal, abaixo.
+  // Funil e atendimento têm botões independentes. Na demonstração liberada, o robô de pedidos atende essa
+  // pessoa mesmo com o atendimento desligado ou pausado.
+  const contatoDoFunil = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  const demo = Boolean(contatoDoFunil?.demo) && pedidoOptOut !== "parar";
+  const venda = demo ? null : contatoDoFunil;
+  if (venda) {
+    const sair = pedidoOptOut === "parar";
+    if (!sair && (!venda.config.ativo || roboPausado(conversa, agora))) return json({ ok: true, funil: "silencioso" });
+    const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
+    if (junto === null) return json({ ok: true, agrupado: true });
+    // Relê: outra mensagem pode ter mudado a etapa enquanto esperava.
+    const atual = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+    if (!atual) return json({ ok: true, funil: "encerrado" });
+    const r = await agente.aoReceber({ cfg, config: atual.config, lead: atual.lead, conversa, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
+    return json({ ok: true, funil: r.acao });
+  }
+
   const chaveCrm = pedidoOptOut ? chaveTelefone(ev.telefone) : null;
   if (pedidoOptOut && chaveCrm) {
     const bloqueado = await naoContatar(lojaId, chaveCrm);
@@ -579,7 +650,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     }
   }
 
-  if (!cfg.robo_ativo || roboPausado(conversa, agora)) return json({ ok: true, silencioso: true });
+  if (!demo && (!cfg.robo_ativo || roboPausado(conversa, agora))) return json({ ok: true, silencioso: true });
 
   // AGENTE DE VENDAS (migration 334): conduz o possível cliente até marcar a apresentação.
   // Ligado, ele assume a linha (no lugar da captação simples e do robô de cardápio), a qualquer hora.
@@ -587,21 +658,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   if (configAgente) {
     const chave = chaveTelefone(ev.telefone);
     if (!chave) return json({ ok: true, silencioso: true });
-    let junto = texto;
-    if (!opts.recuperacao) {
-      // Mensagens seguidas ("Oi" + "quero conhecer"): espera um instante e responde uma vez.
-      await new Promise((r) => setTimeout(r, AGRUPAR_MS_FIXO || ritmoDe(cfg.ritmo).agruparMs));
-      const { data: maisNova } = await admin.from("tab_whatsapp_mensagem").select("id")
-        .eq("conversa_id", conversa.id).eq("direcao", "entrada").gt("id", nova.id).limit(1).maybeSingle();
-      if (maisNova) return json({ ok: true, agrupado: true });
-      const { data: ultimaSaida } = await admin.from("tab_whatsapp_mensagem").select("id")
-        .eq("conversa_id", conversa.id).eq("direcao", "saida").lt("id", nova.id).order("id", { ascending: false }).limit(1).maybeSingle();
-      const { data: antes } = await admin.from("tab_whatsapp_mensagem").select("texto")
-        .eq("conversa_id", conversa.id).eq("direcao", "entrada").lt("id", nova.id).gt("id", ultimaSaida?.id || 0)
-        .gte("criado_em", new Date(agora.getTime() - 5 * 60_000).toISOString()).order("id");
-      const partes = (antes || []).map((m: { texto: string }) => String(m.texto || "").replace(/^🎤 /, "")).filter((t: string) => t && !/^\[.*\]$/.test(t));
-      junto = [...partes, texto].join("\n");
-    }
+    const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
+    if (junto === null) return json({ ok: true, agrupado: true });
     const r = await agente.aoReceber({ cfg, config: configAgente, conversa, telefone: chave, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
     return json({ ok: true, agente: r.acao });
   }
@@ -664,7 +722,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Conversa recarregada: outro processamento pode ter salvo histórico/nome nesse meio tempo.
   const { data: conversaAtual } = await admin.from("tab_whatsapp_conversa").select("*").eq("id", conversa.id).maybeSingle();
   if (conversaAtual) Object.assign(conversa, conversaAtual);
-  if (roboPausado(conversa, new Date())) return json({ ok: true, silencioso: true });
+  if (!demo && roboPausado(conversa, new Date())) return json({ ok: true, silencioso: true });
   if (!ultimaSaida) primeiraConversa = true; // nunca respondemos esta conversa
 
   const loja = await lerLoja(lojaId);
@@ -1316,6 +1374,8 @@ async function lembretesInatividade() {
           .eq("conversa_id", conversa.id).eq("direcao", direcao).neq("origem", "sistema").order("id", { ascending: false }).limit(1).maybeSingle()).data;
         const [ultimaSaida, ultimaEntrada] = await Promise.all([ultima("saida"), ultima("entrada")]);
         if (!deveLembrar({ conversa, ultimaSaida, ultimaEntrada, agora, minutos }).lembrar) continue;
+        // Cliente do funil não recebe "ainda quer pedir?": quem retoma é o agente de vendas.
+        if (await agente.donoDaConversa({ lojaId: cfg.loja_id, telefone: chaveTelefone(conversa.telefone), jid: conversa.jid })) continue;
         // Trava atômica: duas execuções do cron nunca mandam dois lembretes.
         const { data: travou } = await admin.from("tab_whatsapp_conversa").update({ lembrete_enviado_em: new Date().toISOString() })
           .eq("id", conversa.id).is("lembrete_enviado_em", null).select("id").maybeSingle();
@@ -1577,6 +1637,23 @@ async function painel(req: Request, body: Record<string, any>) {
       await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(), nao_lidas: 0, precisa_equipe: false }).eq("id", conversa.id);
       if (conversa.status_atendimento === "aberta") await admin.from("tab_whatsapp_conversa").update({ status_atendimento: "em_atendimento" }).eq("id", conversa.id);
       return json({ ok: true, conversa_id: conversa.id });
+    }
+    case "funil_iniciar": {
+      // Funil de vendas: 1ª mensagem pela tela, sempre por clique. Só o administrador geral usa o funil.
+      const { data: superAdmin } = await comoUsuario.rpc("app_is_super");
+      if (superAdmin !== true) return json({ error: "Só o administrador geral usa o funil de vendas." }, 403);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const r = await agente.iniciar({ cfg, lojaId, leadId: Number(body.lead_id), texto: body.texto });
+      return "erro" in r ? json({ error: r.erro }, 400) : json({ ok: true, conversa_id: r.conversa_id });
+    }
+    case "funil_link": {
+      const { data: superAdmin } = await comoUsuario.rpc("app_is_super");
+      if (superAdmin !== true) return json({ error: "Só o administrador geral usa o funil de vendas." }, 403);
+      const cfg = await lerConfig(lojaId);
+      if (!cfg || cfg.status !== "conectado") return json({ error: "O WhatsApp da loja não está conectado." }, 400);
+      const r = await agente.enviarLink({ cfg, lojaId, leadId: Number(body.lead_id) });
+      return "erro" in r ? json({ error: r.erro }, 400) : json({ ok: true, link: r.link });
     }
     case "assumir":
     case "devolver": {

@@ -45,7 +45,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">Recuperar cupom</h2>
+            <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">Recuperar cupom</h2>
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Últimas vendas fechadas neste aparelho (até 3 dias)</p>
           </div>
           <button type="button" onClick={onFechar} data-testid="recuperar-cupom-fechar" aria-label="Fechar"
@@ -87,7 +87,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
                         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left ${ativa ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:bg-[var(--pp-bg)]"}`}
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-[13px] font-semibold">{rotuloDa(venda)}</span>
+                          <span className="block pp-cabe text-[13px] font-semibold">{rotuloDa(venda)}</span>
                           <span className={`block text-[11px] font-semibold ${ativa ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{horaDe(venda.quando)}</span>
                         </span>
                         <span className="shrink-0 text-[13px] font-semibold tabular-nums">{moeda(venda.dados?.total)}</span>

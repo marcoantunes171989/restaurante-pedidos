@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { estiloFonteImpressao } from "../lib/fonteImpressao.js";
 import { ListPlus } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
@@ -85,11 +86,11 @@ function montarHtmlDeImpressao(comandas, opcoes) {
   const cartoes = comandas.map((c) => htmlDoCartao(c, { nomeEmpresa, chamada, logoTag, instrucaoTag })).join("");
   const regraDePagina = termica ? `@page{size:${larguraMm}mm auto;margin:4mm}` : `@page{size:A4;margin:8mm}`;
   const ladoDoQr = termica ? 130 : 150;
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>${estiloFonteImpressao()}
   <title>Comandas — ${escaparHtml(nomeEmpresa)}</title>
   <style>
     ${regraDePagina}*{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#012E46;background:#fff}
+    body{font-family: 'Inter', 'Segoe UI', Arial, sans-serif;color:#012E46;background:#fff}
     .grade{display:grid;grid-template-columns:repeat(${colunasDaGrade},1fr);gap:${compacto ? 6 : 8}px}
     .card{position:relative;border:1.5px dashed #cbd5e1;border-radius:14px;padding:${padding}px 10px ${padding - 2}px;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
     .card::before{content:"";position:absolute;top:0;left:0;right:0;background:#012E46;height:6px}
@@ -346,9 +347,9 @@ function CartaoIndicador({ indicador }) {
     <div className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${cor}1A`, color: cor }}><Icone /></span>
       <div className="min-w-0">
-        <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{rot}</p>
+        <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{rot}</p>
         <p className={`text-dash-navy ${mono ? "font-mono text-sm font-semibold" : "page-title text-xl font-semibold"}`}>{val}</p>
-        {sub && <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--pp-text-muted)]">{sub}</p>}
+        {sub && <p className="mt-0.5 pp-cabe text-[11px] font-semibold text-[var(--pp-text-muted)]">{sub}</p>}
       </div>
     </div>
   );
@@ -419,7 +420,7 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
   return (
     <section className={CLASSE_SECAO}>
       <TituloDeSecao n="2">Numeração e lote</TituloDeSecao>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <div>
           <span className={CLASSE_ROTULO}>Prefixo</span>
           <input
@@ -458,7 +459,7 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
         ><IconRecibo /></span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
-          <p className="truncate font-mono text-sm font-semibold text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || PREFIXO_PADRAO, inicio + qtdEfetiva - 1)}</p>
+          <p className="pp-cabe font-mono text-sm font-semibold text-dash-navy">{codigoExemplo} até {gerarCodigo(prefixo || PREFIXO_PADRAO, inicio + qtdEfetiva - 1)}</p>
         </div>
       </div>
     </section>
@@ -472,7 +473,7 @@ function SecaoConfiguracoes({
   return (
     <section className={CLASSE_SECAO}>
       <TituloDeSecao n="3">Configurações inteligentes</TituloDeSecao>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
         <div>
           <span className={CLASSE_ROTULO}>Tamanho de impressão</span>
           <select
@@ -517,7 +518,7 @@ function SecaoAcoes({ lote, gerando, prefixo, aviso, aoSalvarModelo, aoGerarPdf,
   return (
     <section className="space-y-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5">
       <TituloDeSecao n="4">Ações</TituloDeSecao>
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
         <button onClick={aoSalvarModelo} className={CLASSE_BOTAO_ACAO}><IconCheck /> Salvar modelo</button>
         <button onClick={aoGerarPdf} disabled={!lote.length} className={CLASSE_BOTAO_ACAO_DESABILITAVEL}><IconRecibo /> Gerar PDF</button>
         <button onClick={aoImprimirTeste} className={CLASSE_BOTAO_ACAO}><IconImpressora /> Imprimir teste</button>
@@ -593,7 +594,7 @@ function PreviaEmTempoReal({
           : <VersoDaPrevia codigoExemplo={codigoExemplo} />}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-1 gap-2 min-[430px]:grid-cols-3 lg:max-2xl:grid-cols-1">
         {estatisticas.map((s) => (
           <div key={s.r} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-2 text-center">
             <p className="text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.r}</p>

@@ -110,9 +110,9 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
                         <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{numeroPedido(p)}</span>
                         <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase ${st.chip}`}>{st.label}</span>
                       </span>
-                      <span className="block truncate text-[11px] text-[var(--pp-text-body)]">{resumoItens(p) || "Sem itens"}</span>
+                      <span className="block pp-cabe text-[11px] text-[var(--pp-text-body)]">{resumoItens(p) || "Sem itens"}</span>
                       {d && (
-                        <span className="block truncate text-[11px] font-semibold text-[#012E46]" data-testid="despacho-pedido-saiu">
+                        <span className="block pp-cabe text-[11px] font-semibold text-[#012E46]" data-testid="despacho-pedido-saiu">
                           Saiu com {d.entregadorNome}{d.codigo ? ` · código ${d.codigo}` : ""}
                         </span>
                       )}
@@ -134,7 +134,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
                 <button type="button" onClick={() => escolher(e)} disabled={!!enviando}
                   className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--pp-border)] px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
                   <Bike size={15} aria-hidden="true" className="shrink-0 text-[#012E46]" />
-                  <span className="flex-1 truncate">{e.nome}</span>
+                  <span className="flex-1 pp-cabe">{e.nome}</span>
                   {enviando === e.id && <span className="text-[11px] text-[var(--pp-text-muted)]">Despachando…</span>}
                 </button>
               </li>

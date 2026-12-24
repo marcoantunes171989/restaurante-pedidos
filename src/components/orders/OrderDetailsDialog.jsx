@@ -158,7 +158,7 @@ export default function OrderDetailsDialog({
               <h2 id="detalhes-pedido-titulo" className="text-base font-semibold text-[var(--pp-text)]">Pedido Nº {numero}</h2>
               {variante && <OrderStatusBadge variante={variante} />}
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
+            <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
           </div>
           <button onClick={onFechar} type="button" aria-label="Fechar detalhes do pedido" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)]">
             <X aria-hidden="true" size={18} />

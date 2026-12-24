@@ -23,7 +23,7 @@ export default function EstablishmentShowcase({ lojaInfo, produtosDestaque = [] 
       </div>
 
       {/* Gradiente superior — só para garantir leitura da identidade sobre a imagem */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-28" style={{ background: "linear-gradient(to bottom, rgba(33,24,20,0.55), transparent)" }} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 sm:h-28" style={{ background: "linear-gradient(to bottom, rgba(33,24,20,0.55), transparent)" }} />
 
       <div className="pp-sobre-foto relative z-10 flex items-center gap-3 p-5 sm:p-6">
         {lojaInfo?.logoUrl ? (
@@ -41,7 +41,7 @@ export default function EstablishmentShowcase({ lojaInfo, produtosDestaque = [] 
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/85">
             <Tablet aria-hidden="true" size={12} /> Tablet de atendimento
           </p>
-          <h1 className="truncate text-lg font-semibold leading-tight text-white sm:text-xl">{nome}</h1>
+          <h1 className="pp-titulo-barra pp-cabe text-lg font-semibold leading-tight text-white sm:text-xl">{nome}</h1>
         </div>
       </div>
     </div>

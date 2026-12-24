@@ -52,7 +52,7 @@ function GrupoEmRota({ grupo, agora }) {
         <BotaoExpandir aberto={aberto} onClick={() => setAberto((v) => !v)} rotulo={`entregas de ${grupo.nome}`} controla={id} />
         <Inicial nome={grupo.nome} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#1F2933]">{grupo.nome}</p>
+          <p className="pp-cabe text-sm font-semibold text-[#1F2933]">{grupo.nome}</p>
           <p className="text-[11px] text-[#667085]">{grupo.entregas.length} entrega(s) na rua · saiu primeiro às {hora(maisAntiga?.saiuEntregaEmISO)}</p>
         </div>
         <span className="shrink-0 rounded-full bg-[#012E46] px-2.5 py-1 text-xs font-semibold tabular-nums text-white">{grupo.entregas.length}</span>
@@ -94,7 +94,7 @@ function LinhaEntregador({ grupo, total, anterior, comparadoA }) {
         <BotaoExpandir aberto={aberto} onClick={() => setAberto((v) => !v)} rotulo={`entregas de ${grupo.nome}`} controla={id} />
         <Inicial nome={grupo.nome} />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-[#1F2933]">{grupo.nome}</p>
+          <p className="pp-cabe text-sm font-semibold text-[#1F2933]">{grupo.nome}</p>
           <p className="text-[11px] text-[#667085]">{pct}% das entregas{varEntregas != null ? ` · ${varEntregas >= 0 ? "+" : ""}${Math.round(varEntregas)}% vs. ${comparadoA}` : ""}</p>
         </div>
         <p className="text-right text-sm font-semibold tabular-nums text-[#012E46] md:hidden">{inteiro(r.entregas)}</p>
@@ -129,7 +129,7 @@ function Coluna({ rotulo, valor, detalhe }) {
     <div className="hidden min-w-0 text-right md:block">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-[#98A2B3]">{rotulo}</p>
       <p className="text-sm font-semibold tabular-nums text-[#012E46]">{valor}</p>
-      {detalhe && <p className="truncate text-[11px] text-[#667085]">{detalhe}</p>}
+      {detalhe && <p className="pp-cabe text-[11px] text-[#667085]">{detalhe}</p>}
     </div>
   );
 }

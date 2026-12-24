@@ -58,16 +58,16 @@ export default function PdvTopoCaixa({
   return (
     <header
       data-testid="topo-caixa"
-      className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-topbar,#011E2F)] px-3 text-white sm:gap-3 sm:px-4"
+      className="flex min-h-14 shrink-0 items-center gap-2 py-1.5 border-b border-[var(--pp-border)] bg-[var(--pp-topbar,#011E2F)] px-3 text-white sm:gap-3 sm:px-4"
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-[13px] font-semibold text-white">
-          PDV · {nomeCaixa}<span className="hidden text-white/60 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
+        <p className="pp-cabe text-[13px] font-semibold text-white">
+          <span className="hidden min-[400px]:inline">PDV · </span>{nomeCaixa}<span className="hidden text-white/60 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
         </p>
         <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="flex items-center gap-1.5 text-[11px] font-semibold text-white/70">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
-          <span className="line-clamp-2 leading-tight">{situacao}</span>
+          <span className="pp-cabe leading-tight">{situacao}</span>
         </p>
       </div>
 
@@ -107,14 +107,14 @@ export default function PdvTopoCaixa({
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F38525] text-[11px] font-semibold text-[#012E46]">
             {nomeOperador.slice(0, 2).toUpperCase()}
           </span>
-          <span className="hidden max-w-[150px] truncate text-[12px] font-semibold text-white md:inline">{nomeOperador}</span>
+          <span className="hidden max-w-[150px] pp-cabe text-[12px] font-semibold text-white md:inline">{nomeOperador}</span>
           <ChevronDown size={14} aria-hidden="true" className={`hidden text-white/60 transition sm:block ${menuAberto ? "rotate-180" : ""}`} />
         </button>
 
         {menuAberto && (
           <div ref={menuRef} role="menu" className="absolute right-0 top-[calc(100%+8px)] z-[105] w-64 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-xl">
             <div className="border-b border-[var(--pp-border)] px-3.5 py-3">
-              <p className="truncate text-[13px] font-semibold">{nomeOperador}</p>
+              <p className="pp-cabe text-[13px] font-semibold">{nomeOperador}</p>
               <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{nomeCaixa} · {situacao}</p>
               {aberto && fundoTroco && <p data-testid="fundo-troco" className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Fundo de troco {fundoTroco}</p>}
               {dataHora && <p className="text-[11px] font-semibold text-[var(--pp-text-muted)] lg:hidden">{dataHora}</p>}

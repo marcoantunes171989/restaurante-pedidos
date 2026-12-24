@@ -127,7 +127,7 @@ export default function LicencasAdmin({ lojas = [], usuarios = [], setLicencaEmp
                 const usuariosDaLoja = qtdUsuarios(l.id);
                 return (
                   <li key={l.id} data-testid="licenca-item" className="px-3 py-3">
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+                    <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--pp-text)]">
                           <span className="min-w-0 break-words">{l.nome}</span>

@@ -61,13 +61,13 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
               <input autoFocus aria-label="Nome do aparelho" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Tablet Mesa 1"
                 onKeyDown={(e) => { if (e.key === "Enter") salvar(); if (e.key === "Escape") setEditando(false); }}
                 className={`${CAMPO} min-w-0 flex-1 px-3`} />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" className={`${BTN_PRIMARIO} flex-1`} onClick={salvar} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
                 <button type="button" className={`${BTN_SECUNDARIO} flex-1`} onClick={() => setEditando(false)} disabled={salvando}>Cancelar</button>
               </div>
             </div>
           ) : (
-            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{d.nome || "Aparelho sem nome"}</p>
+            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{d.nome || "Aparelho sem nome"}</p>
           )}
           {erro && <p role="alert" className="mt-1 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
           <p className="break-words text-xs text-[var(--pp-text-muted)]">
@@ -223,7 +223,7 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
             </ul>
           )}
           {paginas > 1 && (
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
                 <ChevronLeft size={15} aria-hidden="true" />Anterior
               </button>

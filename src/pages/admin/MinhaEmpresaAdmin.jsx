@@ -27,8 +27,8 @@ function Linha({ icone = null, titulo, apoio = "", ativo, sim, nao }) {
     <li data-testid="empresa-linha" className="flex items-center gap-3 px-3 py-2.5">
       {icone}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
-        {apoio && <p className="truncate text-xs text-[var(--pp-text-muted)]">{apoio}</p>}
+        <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
+        {apoio && <p className="min-w-0 text-xs text-[var(--pp-text-muted)] [overflow-wrap:anywhere]">{apoio}</p>}
       </div>
       <Selo ativo={ativo} sim={sim} nao={nao} />
     </li>
@@ -91,7 +91,7 @@ function Cadastro({ lojaInfo, usuarios, produtos, formasPagamento, categoriasDb,
         {abas.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
             className={`min-h-10 rounded-lg px-3.5 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[#667085] hover:text-[#012E46]"}`}>
-            {a.rotulo} <span className="tabular-nums opacity-70">{a.itens.length}</span>
+            {a.rotulo} <span className="tabular-nums">{a.itens.length}</span>
           </button>
         ))}
       </div>
@@ -187,7 +187,7 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
 
       <section className={CARTAO} data-testid="empresa-dados">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 truncate text-xl font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
+          <h2 className="pp-cabe text-2xl font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
           <Selo ativo={lojaInfo.active !== false} sim="Ativa" nao="Inativa" />
         </div>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -202,9 +202,9 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="empresa-indicadores">
         {indicadores.map(([rotulo, valor]) => (
-          <div key={rotulo} className={CARTAO}>
+          <div key={rotulo} className={`pp-cartao-valor ${CARTAO}`}>
             <p className={ROTULO}>{rotulo}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
+            <p className="pp-valor-cartao mt-1 font-semibold tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
           </div>
         ))}
       </section>

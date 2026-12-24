@@ -265,10 +265,10 @@ function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionad
         {contagem}
       </p>
       <div
-        className="flex flex-wrap items-center gap-2"
+        className="flex min-w-0 max-w-full flex-wrap items-center gap-2"
       >
-        <label className="flex items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
-          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 py-0 text-[12px]`}>
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
+          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 min-w-0 max-w-full py-0 text-[12px]`}>
             {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
           </select>
         </label>

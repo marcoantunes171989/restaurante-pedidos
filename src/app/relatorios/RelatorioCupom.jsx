@@ -104,7 +104,7 @@ function CartaoDeDado({ rotulo, valor, compacto = false, classeDoValor = "text-s
   return (
     <div className={`rounded-xl border border-[var(--pp-border)] bg-white ${compacto ? "p-2.5" : "p-3"}`}>
       <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
-      <p className={`mt-0.5 truncate ${classeDoValor} font-semibold text-[var(--pp-text)]`}>{valor}</p>
+      <p className={`mt-0.5 pp-cabe ${classeDoValor} font-semibold text-[var(--pp-text)]`}>{valor}</p>
     </div>
   );
 }
@@ -116,7 +116,7 @@ function ItemVendido({ it }) {
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
+        <span className="pp-cabe font-semibold text-[var(--pp-text)]">{it.quantity}x {it.name}</span>
         <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">un. {formatCurrency(it.price)}</span>
         <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
       </div>
@@ -189,7 +189,7 @@ function CartaoDeCupom(props) {
     <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
       <div className="flex flex-wrap items-start gap-3 px-5 py-4">
         <input type="checkbox" className="mt-1.5" checked={selecionado} onChange={aoSelecionar} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-semibold text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
             <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text)]">{rotuloMesa(o.table) || "Balcão"}</span>

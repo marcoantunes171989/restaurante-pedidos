@@ -142,7 +142,7 @@ function OrdemEntregas({ entregador, cor }) {
                   {feito ? `entregue ${hora(en.entregueEm)}` : agora ? "próxima" : "falta"}
                 </span>
               </span>
-              {texto && <span className="block truncate text-[11px] text-[#667085]" title={texto}>{texto}</span>}
+              {texto && <span className="block pp-cabe text-[11px] text-[#667085]" title={texto}>{texto}</span>}
               {agora && texto && entregador.posicao && (
                 <a href={linkRotaGoogleMaps(entregador.posicao, texto)} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#012E46] hover:underline">
                   <Navigation className="h-3 w-3" aria-hidden="true" /> Rota até o cliente
@@ -207,7 +207,7 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
                     <button type="button" onClick={() => setSelecionado(ativo && selecionado != null ? null : e.entregadorId)} aria-pressed={ativo} className="flex w-full items-start gap-2.5 text-left">
                       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold uppercase text-white" style={{ background: cor }} aria-hidden="true">{String(e.nome || "?").charAt(0)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-[#1F2933]">{e.nome}</span>
+                        <span className="block pp-cabe text-sm font-semibold text-[#1F2933]">{e.nome}</span>
                         <span className="block text-[11px] text-[#667085]">
                           {faltam} de {(e.entregas || []).length} faltando · saiu {hora(e.desde)}
                         </span>

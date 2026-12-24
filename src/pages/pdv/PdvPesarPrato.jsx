@@ -331,7 +331,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#012E46] text-white" aria-hidden="true" data-testid="icone-balanca"><Scale size={15} /></span>
-            <h2 className="truncate text-base font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
+            <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">{tela === "config" ? "Configurar balança" : etapa === "produto" ? "Qual produto?" : "Pesar prato"}</h2>
             <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">Ctrl B</kbd>
           </div>
           <button
@@ -385,7 +385,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                 <button key={p.id} type="button" onClick={() => escolherProduto(p)}
                   className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-2.5 text-left transition ${String(p.id) === String(produto?.id) ? "border-[#012E46] bg-[#EEF4F7]" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]"} ${focoPetroleo}`}>
                   <kbd className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--pp-primary-text)] text-[12px] font-semibold text-white">{i + 1}</kbd>
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
+                  <span className="min-w-0 flex-1 pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{p.name}</span>
                   <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(precoDe(p))}/kg</span>
                 </button>
               ))}

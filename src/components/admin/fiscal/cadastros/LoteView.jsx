@@ -118,7 +118,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
                   <input type="checkbox" checked={!excluidos.has(p.id)} onChange={() => toggleProd(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                   <img src={p.imageUrl || fallbackImage} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
+                    <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
                     <div className="flex flex-wrap gap-1">
                       {chipsFiscais(p).length ? chipsFiscais(p).map((c, i) => <span key={i} className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">{c}</span>) : <span className="text-[10px] text-[var(--pp-laranja)]">sem vínculos fiscais</span>}
                     </div>

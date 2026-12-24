@@ -76,7 +76,7 @@ function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
       className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : item.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}
     >
       <span className="min-w-0">
-        <span className={`block truncate text-[12px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
+        <span className={`block pp-cabe text-[12px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
         {!item.quitado && item.paga > 0 && (
           <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
         )}
@@ -220,7 +220,7 @@ export default function PdvReceberDividido({
         >
           ← Voltar <span className="hidden text-white/60 sm:inline">· Esc</span>
         </button>
-        <h1 className="min-w-0 truncate text-sm font-semibold text-white sm:text-base">
+        <h1 className="pp-titulo-barra min-w-0 pp-cabe text-sm font-semibold text-white sm:text-base">
           Receber · {mesa}
         </h1>
         <p className="hidden shrink-0 text-right text-[12px] font-semibold text-white/80 sm:block">
@@ -369,13 +369,13 @@ export default function PdvReceberDividido({
             )}
 
             <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--pp-border)] pt-2.5">
-              <button type="button" onClick={() => onImprimirPreContaPorParte?.(dadosParteAtual())} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={() => onImprimirPreContaPorParte?.(dadosParteAtual())} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
                 Imprimir pré-conta por parte
               </button>
-              <button type="button" onClick={onEmitirUmaNfcePorParte} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={onEmitirUmaNfcePorParte} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
                 Uma NFC-e por parte
               </button>
-              <button type="button" onClick={onDeixarParteEmAberto} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={onDeixarParteEmAberto} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
                 Deixar parte em aberto na mesa
               </button>
             </div>
@@ -443,11 +443,11 @@ export default function PdvReceberDividido({
 
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {VALORES_RAPIDOS.map((v) => (
-                  <button key={v} type="button" onClick={() => setValorRecebidoTxt(String(v * 100))} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-body)]">
+                  <button key={v} type="button" onClick={() => setValorRecebidoTxt(String(v * 100))} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
                     R$ {v}
                   </button>
                 ))}
-                <button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(valorAReceber * 100)))} className="h-9 rounded-lg border border-[var(--pp-border)] px-3 text-[12px] font-semibold text-[var(--pp-text-body)]">
+                <button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(valorAReceber * 100)))} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
                   Valor exato
                 </button>
               </div>

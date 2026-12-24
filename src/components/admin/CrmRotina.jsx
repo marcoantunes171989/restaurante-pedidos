@@ -124,10 +124,10 @@ export function ListaTarefas({ tarefas, ops, agora, lojaId, api, onAbrir, onMudo
         {tarefas.map((a) => {
           const op = ops.find((o) => o.id === a.oportunidade_id);
           return (
-            <li key={a.id} className="flex items-center gap-2 px-3 py-2">
-              <button type="button" onClick={() => onAbrir(op)} className="min-h-[44px] min-w-0 flex-1 text-left">
-                <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{a.titulo}</span>
-                <span className="block truncate text-xs text-[var(--pp-text-muted)]">{nomeTipo(a.tipo)} · {dataBr(a.para)} · {op?.titulo}</span>
+            <li key={a.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <button type="button" onClick={() => onAbrir(op)} className="min-h-[44px] min-w-0 flex-[1_1_10rem] text-left">
+                <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{a.titulo}</span>
+                <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{nomeTipo(a.tipo)} · {dataBr(a.para)} · {op?.titulo}</span>
               </button>
               <Selo quando={situacaoTarefa(a, agora)} />
               <PrimeButton variante="ghost" disabled={ocupado} aria-label={`Concluir ${a.titulo}`} onClick={() => executar(() => api.concluirAtividade(lojaId, a.id, true))}>

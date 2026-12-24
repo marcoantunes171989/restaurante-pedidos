@@ -97,14 +97,14 @@ function CartoesDeClientes({ clientes, botoes, aoVerPerfil }) {
     <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
       {clientes.map((c) => (
         <li key={c.cliente} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 flex-[1_1_9rem]">
               <button type="button" onClick={() => aoVerPerfil(c)} className="text-left text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{c.cliente}</button>
               <p className="text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "Sem telefone"}</p>
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-1"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></div>
           </div>
-          <dl className="my-2 grid grid-cols-3 gap-2">
+          <dl className="my-2 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
             <Dado rotulo="No período">{formatCurrency(c.faturamentoPeriodo)}</Dado>
             <Dado rotulo="Pedidos">{c.pedidosPeriodo}</Dado>
             <Dado rotulo="Última">{textoDiasSemComprar(c)}</Dado>
@@ -166,7 +166,7 @@ function ListaDeAcoesSugeridas({ acoes, aoAbrir }) {
           <p className="text-xs text-[var(--pp-text-muted)]">{grupo.acao}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {grupo.lista.slice(0, 4).map((c) => (
-              <button key={c.cliente} type="button" onClick={() => aoAbrir(c)} className="max-w-full truncate rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
+              <button key={c.cliente} type="button" onClick={() => aoAbrir(c)} className="max-w-full pp-cabe rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
             ))}
             {grupo.lista.length > 4 && <span className="self-center text-[11px] text-[var(--pp-text-muted)]">+{grupo.lista.length - 4}</span>}
           </div>

@@ -2,6 +2,7 @@
 // ou mesa) ficou aberto até o pagamento, médias, giro, horários de pico e
 // o histórico do cliente. Só usa os pedidos já carregados.
 import { agruparVisitas, canalDoPedido, chaveDia, intervaloPeriodo, mediana } from "../../lib/relatorios/analiseVendas.js";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { itemCombinaBusca } from "../../lib/buscaPedido";
 import { comandaVisivel } from "../../lib/numeroPedido.js";
 import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
@@ -211,7 +212,7 @@ export function htmlDaPermanencia(lista, empresa, mediaGeral) {
   const css = [
     "@page { size: A4; margin: 14mm; }",
     "* { box-sizing: border-box; }",
-    "body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
+    "body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
     "h1 { font-size: 18px; margin-bottom: 4px; }",
     "p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
     "table { width: 100%; border-collapse: collapse; font-size: 11px; }",
@@ -220,7 +221,7 @@ export function htmlDaPermanencia(lista, empresa, mediaGeral) {
     "td.r, th.r { text-align: right; }",
   ].join("\n      ");
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Permanência — ${empresa}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Permanência — ${empresa}</title>`,
     "    <style>",
     `      ${css}`,
     "    </style></head><body>",

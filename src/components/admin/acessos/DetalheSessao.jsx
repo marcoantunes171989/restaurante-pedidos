@@ -56,7 +56,7 @@ function Grupo({ titulo, children }) {
 
 function Campo({ rotulo, valor }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr] items-start gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
+    <div className="grid grid-cols-[8.5rem_1fr] items-start gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
       <dd className="break-all text-sm font-semibold text-[var(--pp-text)]">{valor ?? "—"}</dd>
     </div>

@@ -303,7 +303,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
       {secao === "formulario" && api.formularioLer && <FormularioCaptacao lojaId={lojaId} funis={quadro.funis} api={api} />}
 
       {secao === "quadro" && (<>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 xl:grid-cols-6" aria-label="Resumo do funil">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 2xl:grid-cols-6" aria-label="Resumo do funil">
         <Indicador rotulo="Em aberto" valor={resumo.abertas} detalhe={brl(resumo.valorAberto)} ativo={ver === "abertas"} onClick={() => setVer("abertas")} />
         <Indicador rotulo="Previsão de venda" valor={brl(resumo.previsao)} />
         <Indicador rotulo="Ganhas (90 dias)" valor={resumo.ganhas} detalhe={brl(resumo.valorGanho)} tom="verde" ativo={ver === "ganha"} onClick={() => setVer("ganha")} />
@@ -328,7 +328,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
               className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-2xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
               <header className="rounded-t-2xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
                 <p className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
+                  <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
                   <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{cartoes.length}</span>
                 </p>
                 <p className="text-[11px] text-[var(--pp-text-muted)]">{brl(total)} · {etapa.probabilidade}% de chance</p>
@@ -345,8 +345,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                         onDragEnd={() => { setArrastando(null); setSobre(null); }}
                         className={`w-full cursor-grab rounded-xl border p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.06)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.3)] active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
-                        {o.contato_nome && <span className="block truncate text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
-                        {tarefa && <span className={`mt-1 block truncate text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
+                        {o.contato_nome && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
+                        {tarefa && <span className={`mt-1 block pp-cabe text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
                         <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
                           <span className="text-xs font-semibold text-[var(--pp-text)]">{brl(o.valor)}</span>
                           <span className={parada ? "font-semibold text-[#C81E4A]" : ""}>
@@ -368,8 +368,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
           {fechadas.map((o) => (
             <li key={o.id}>
               <button type="button" onClick={() => setAberta(o)} className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 px-3 py-3 text-left hover:bg-[rgba(1,46,70,0.03)]">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{o.titulo}</span>
+                <span className="min-w-0 max-w-full">
+                  <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{o.titulo}</span>
                   <span className="block text-xs text-[var(--pp-text-muted)]">{o.contato_nome || "Sem contato"}{ver === "perdida" ? ` · ${quadro.motivos.find((m) => m.id === o.motivo_perda_id)?.nome || "sem motivo"}` : ""}</span>
                 </span>
                 <span className="text-sm font-semibold text-[var(--pp-text)]">{brl(o.valor)}</span>

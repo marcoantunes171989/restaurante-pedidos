@@ -1,6 +1,7 @@
 // WhatsApp automático (Evolution API) — chamadas do painel admin.
 // Tudo passa pela Edge Function whatsapp-evolution (a chave da Evolution
 // e a da IA ficam só no servidor). Leitura de mensagens usa a RLS da 239.
+import { idsDoFunil } from "./funilVendas";
 import { supabase } from "./supabase";
 import { estaAberto } from "./horarioAtendimento";
 import { contarConversasForaDaMeta } from "./alertaEspera";
@@ -56,6 +57,8 @@ export const whatsappAutomaticoApi = {
   teste: (lojaId, numero) => chamar("teste", lojaId, { numero }),
   // ── Atendimento (caixa de entrada) ──
   enviar: (lojaId, { conversaId, numero, nome, texto }) => chamar("enviar", lojaId, { conversa_id: conversaId ?? null, numero, nome, texto }),
+  funilLink: (lojaId, leadId) => chamar("funil_link", lojaId, { lead_id: leadId }),
+  funilIniciar: (lojaId, leadId, texto) => chamar("funil_iniciar", lojaId, { lead_id: leadId, texto }),
   assumir: (lojaId, conversaId) => chamar("assumir", lojaId, { conversa_id: conversaId }),
   devolver: (lojaId, conversaId) => chamar("devolver", lojaId, { conversa_id: conversaId }),
   marcarLida: (lojaId, conversaId) => chamar("marcar_lida", lojaId, { conversa_id: conversaId }),
@@ -186,6 +189,19 @@ export const whatsappAutomaticoApi = {
     return data?.exibir_origem_cliente === true;
   },
   definirExibirOrigem: async (lojaId, liberado) => (await chamar("exibir_origem", lojaId, { liberado: Boolean(liberado) }))?.liberado === true,
+  /** Cartões do funil de vendas (só o super admin lê; para os demais, vazio). */
+  leadsDoFunil: async (lojaId) => {
+    const { data, error } = await supabase.rpc("app_agente_painel", { p_loja_id: lojaId });
+    return error ? [] : data?.leads || [];
+  },
+  /** Não lidas separadas: { atendimento, funil }. */
+  naoLidasSeparadas: async (lojaId) => {
+    const { data, error } = await supabase.from("tab_whatsapp_conversa").select("id, jid, telefone, nao_lidas").eq("loja_id", lojaId).gt("nao_lidas", 0).limit(500);
+    if (error || !data?.length) return { atendimento: 0, funil: 0 };
+    const doFunil = idsDoFunil(await whatsappAutomaticoApi.leadsDoFunil(lojaId), data);
+    const somar = (lista) => lista.reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
+    return { atendimento: somar(data.filter((c) => !doFunil.has(c.id))), funil: somar(data.filter((c) => doFunil.has(c.id))) };
+  },
   contarNaoLidas: async (lojaId) => {
     const { data, error } = await supabase
       .from("tab_whatsapp_conversa")

@@ -62,12 +62,12 @@ function LinhaDaMesa({ m, abertos, valorAberto, aoAlternar, aoEditar }) {
     ? (ocupada ? "bg-white text-[#2F9E52]" : "bg-[#2F9E52] text-white")
     : "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]";
   return (
-    <div className={`flex items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : MESA_LIVRE}`}>
+    <div className={`flex flex-wrap items-center gap-2.5 rounded-2xl border p-2.5 transition ${ocupada ? "pp-mesa-ocupada" : MESA_LIVRE}`}>
       <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${ocupada ? "bg-white/20 text-white" : "bg-[rgba(1,46,70,0.06)] text-[#012E46]"}`}>
         {doisDigitos(m.numero)}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-semibold leading-tight ${ocupada ? "text-white" : "text-[var(--pp-text)]"}`}>{m.nome || rotuloDaMesa(m)}</p>
+      <div className="min-w-0 flex-[1_1_8rem]">
+        <p className={`pp-cabe text-sm font-semibold leading-tight ${ocupada ? "text-white" : "text-[var(--pp-text)]"}`}>{m.nome || rotuloDaMesa(m)}</p>
         <p className={`text-[11px] ${ocupada ? "text-white/85" : "text-[var(--pp-text-muted)]"}`}>
           {m.capacidade
             ? `${m.capacidade} lugares`

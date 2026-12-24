@@ -141,7 +141,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
           <div className="space-y-2">
             {rascunho.itens.map((it) => (
               <div key={it.seq} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[#6B7280]">
-                <span className="min-w-[140px] flex-1 truncate font-semibold text-[#111111]">{it.nome}</span>
+                <span className="min-w-[140px] flex-1 pp-cabe font-semibold text-[#111111]">{it.nome}</span>
                 <span>{formatCurrency(it.valorTotal)}</span>
                 <span className="rounded-full border border-[#D1D5DB] bg-white px-2 py-0.5 text-[11px] text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
                 {it.pendencias.length === 0
@@ -193,7 +193,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
                 <button key={n.id ?? n.chave} type="button" onClick={() => setCupom(n)}
                   className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[#6B7280] transition hover:border-[#012E46]">
                   <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
-                  <span className="min-w-[120px] flex-1 truncate font-mono text-[11px] text-[#111111]">{formatarChaveNfce(n.chave)}</span>
+                  <span className="min-w-[120px] flex-1 pp-cabe font-mono text-[11px] text-[#111111]">{formatarChaveNfce(n.chave)}</span>
                   <span>{formatCurrency(n.valorTotal)}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${n.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{n.status === "autorizada" ? "✔ Autorizada" : "Rejeitada"}</span>
                   <span className="text-[11px] text-[#012E46]">Ver cupom →</span>

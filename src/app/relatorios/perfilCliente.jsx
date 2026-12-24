@@ -62,7 +62,7 @@ function PedidoDoHistorico({ p, onAbrirCupom }) {
   return (
     <div className={classeDoCupom}>
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate font-semibold text-[var(--pp-text)]" title={quando ? quando.toLocaleString("pt-BR") : ""}>{horario} · Cupom · {rotuloNumeroPedidoDia(p)}</span>
+        <span className="pp-cabe font-semibold text-[var(--pp-text)]" title={quando ? quando.toLocaleString("pt-BR") : ""}>{horario} · Cupom · {rotuloNumeroPedidoDia(p)}</span>
         <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">

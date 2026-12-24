@@ -113,7 +113,7 @@ function EscolhaDoRitmo({ ritmoAtual, aoEscolher }) {
             <button key={ritmo.id} type="button" role="radio" aria-checked={ativo} onClick={() => aoEscolher(ritmo.id)} data-testid={`ritmo-${ritmo.id}`}
               className={`${CLASSE_OPCAO_RITMO} ${ativo ? CLASSE_RITMO_ATIVO : CLASSE_RITMO_INATIVO}`}>
               <span
-                className="flex items-center justify-between gap-2"
+                className="flex flex-wrap items-center justify-between gap-2"
               >
                 <span className="text-sm font-semibold text-[var(--pp-text)]">{ritmo.icone} {ritmo.rotulo}</span>
                 {ritmo.id === RITMO_PADRAO && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
@@ -139,7 +139,7 @@ function CartaoResumo({ rotulo, valor, tom = "neutro", onClick }) {
       <span className={CLASSE_ROTULO_RESUMO}>{rotulo}</span>
       <span className={CLASSE_VALOR_RESUMO}>
         <span className={`h-2 w-2 shrink-0 rounded-full ${PONTO_DO_TOM[tom]}`} aria-hidden="true" />
-        <span className="truncate">{valor}</span>
+        <span className="pp-cabe">{valor}</span>
       </span>
     </button>
   );
@@ -586,7 +586,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                   <ul className="divide-y divide-[var(--pp-border)] rounded-2xl border border-[var(--pp-border)]">
                     {cobrancas.slice(0, 8).map((c) => (
                       <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_7.5rem] items-center gap-x-3 gap-y-1 px-3 py-2 text-xs sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_6rem]">
-                        <span className="truncate font-semibold text-[var(--pp-text)]">{c.pedido_id}</span>
+                        <span className="pp-cabe font-semibold text-[var(--pp-text)]">{c.pedido_id}</span>
                         <span className="text-right tabular-nums text-[var(--pp-text-body)]">{Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
                         <span className={`justify-self-end rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : c.status === "divergente" ? "bg-[rgba(200,30,74,0.08)] text-[#8F1736]" : "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]"}`}>{ROTULO_COBRANCA[c.status] || c.status}</span>
                         <span className="col-span-3 text-right sm:col-span-1">{c.comprovante_url && <a href={c.comprovante_url} target="_blank" rel="noreferrer" className="font-semibold text-[#012E46] underline">Comprovante</a>}</span>

@@ -2,6 +2,7 @@
 // bobina de 80 mm, versão A4 e a lista de cupons em PDF. Funções puras: quem
 // chama decide abrir a janela de impressão ou o WhatsApp.
 import { formatCurrency } from "../../lib/formatCurrency.js";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { comandaVisivel, rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
 import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { BRANCO_CSS, GRADIENTE_PETROLEO, PETROLEO } from "../../lib/estilosAdmin.js";
@@ -118,7 +119,7 @@ export function corpoTermicoResumido(original, empresaBruta) {
 // Regras de estilo do cupom A4: [seletor, declarações].
 const REGRAS_A4 = [
   ["*", "margin:0;padding:0;box-sizing:border-box"],
-  ["body", "font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"],
+  ["body", "font-family: 'Inter', 'Segoe UI', Arial, sans-serif;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"],
   [".doc", "max-width:680px;margin:0 auto"],
   [".top", `display:flex;align-items:center;gap:16px;border-bottom:3px solid ${PETROLEO};padding-bottom:16px`],
   [".logo", `width:56px;height:56px;border-radius:16px;background:${GRADIENTE_PETROLEO};color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800`],
@@ -174,7 +175,7 @@ export function htmlDoCupomA4(seguro, empresa, dataStr, emitidoEm) {
   const cartao = (rotulo, valor) => `<div class="card"><div class="l">${rotulo}</div><div class="v">${valor}</div></div>`;
   const linhaTotal = (rotulo, valor) => `<div class="tr"><span>${rotulo}</span><span>${valor}</span></div>`;
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupom · ${numero}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Cupom · ${numero}</title>`,
     "<style>",
     estiloDoCupomA4(),
     "</style></head><body>",
@@ -223,7 +224,7 @@ export function htmlDaListaDeCupons(lista, empresa) {
   const css = [
     "@page { size: A4; margin: 14mm; }",
     "* { box-sizing: border-box; }",
-    "body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
+    "body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
     "h1 { font-size: 18px; margin-bottom: 4px; }",
     "p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
     "table { width: 100%; border-collapse: collapse; font-size: 11px; }",
@@ -232,7 +233,7 @@ export function htmlDaListaDeCupons(lista, empresa) {
     "td.r, th.r { text-align: right; }",
   ].join("\n      ");
   return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cupons — ${escHtml(empresa)}</title>`,
+    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Cupons — ${escHtml(empresa)}</title>`,
     "    <style>",
     `      ${css}`,
     "    </style></head><body>",

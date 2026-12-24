@@ -38,3 +38,9 @@
   .dg-cascata .dg-valor{font-size:var(--pp-fs-secundario)}
   .dg-cascata > div:nth-child(even) .dg-valor{margin-bottom:15px}
 }
+/* Cartão estreito: os nomes do eixo alternam a altura, para caber inteiros sem encostar. */
+@container (max-width:460px){
+  .dg-escada{padding-bottom:16px}
+  .dg-escada > div > .dg-apoio:last-child:not(:first-child){white-space:nowrap;align-self:center}
+  .dg-escada > div:nth-child(even) > .dg-apoio:last-child:not(:first-child){position:relative;top:16px}
+}

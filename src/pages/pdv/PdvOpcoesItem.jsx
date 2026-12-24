@@ -90,7 +90,7 @@ export default function PdvOpcoesItem({
                   <button key={o.id} type="button" role={unico ? "radio" : "checkbox"} aria-checked={ligado} className={`${linha} ${ligado ? "border-[var(--pp-primary)]" : ""}`}
                     onClick={() => setEscolhas((cur) => alternarOpcaoNoGrupo(cur, g, o.id))}>
                     {marca(ligado, unico)}
-                    <span className="min-w-0 flex-1 truncate">{o.nome}</span>
+                    <span className="min-w-0 flex-1 pp-cabe">{o.nome}</span>
                     {!!o.precoDelta && <span className="shrink-0 tabular-nums text-[var(--pp-text-muted)]">{o.precoDelta > 0 ? "+ " : ""}{formatCurrency(o.precoDelta)}</span>}
                   </button>
                 );
@@ -115,7 +115,7 @@ export default function PdvOpcoesItem({
                 <button key={a.nome} type="button" role="checkbox" aria-checked={ligado} className={`${linha} ${ligado ? "border-[var(--pp-primary)]" : ""}`}
                   onClick={() => alternar(extras, setExtras, a.nome)}>
                   {marca(ligado)}
-                  <span className="min-w-0 flex-1 truncate">{a.nome}</span>
+                  <span className="min-w-0 flex-1 pp-cabe">{a.nome}</span>
                   {preco > 0 && <span className="shrink-0 tabular-nums text-[var(--pp-text-muted)]">+ {formatCurrency(preco)}</span>}
                 </button>
               );
@@ -134,7 +134,7 @@ export default function PdvOpcoesItem({
                 <button key={ing} type="button" role="checkbox" aria-checked={ligado} className={`${linha} ${ligado ? "border-[var(--pp-primary)]" : ""}`}
                   onClick={() => alternar(removidos, setRemovidos, ing)}>
                   {marca(ligado)}
-                  <span className="min-w-0 flex-1 truncate">Sem {ing}</span>
+                  <span className="min-w-0 flex-1 pp-cabe">Sem {ing}</span>
                 </button>
               );
             })}

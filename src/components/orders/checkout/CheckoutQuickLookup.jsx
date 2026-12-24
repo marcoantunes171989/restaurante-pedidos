@@ -17,7 +17,7 @@ function Indicador({ icon: Icon, label, valor, destaque }) {
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--op-nav-accent-soft)] text-[var(--op-nav-accent)]">
         <Icon aria-hidden="true" size={17} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm text-[var(--pp-text-body)]">{label}</span>
+      <span className="min-w-0 flex-1 pp-cabe text-sm text-[var(--pp-text-body)]">{label}</span>
       <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${destaque ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
     </div>
   );
@@ -39,7 +39,7 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
               <button key={id} type="button" aria-pressed={ativo}
                 className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${corDoBotao}`}>
                 <Icon aria-hidden="true" size={18} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                <span className="min-w-0 flex-1 pp-cabe text-left">{label}</span>
               </button>
             );
           })}

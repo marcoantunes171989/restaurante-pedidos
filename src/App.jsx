@@ -1,4 +1,5 @@
 import { confirmar } from "./lib/confirmar.js";
+import { estiloFonteImpressao } from "./lib/fonteImpressao.js";
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { itemPersistidoDoCarrinho, copiarItemPedido, mensagemDeItemRecusado } from "./lib/pedidoItem.js";
 import {
@@ -310,6 +311,7 @@ const CrmClientesAdmin = React.lazy(() => import("./pages/admin/CrmClientesAdmin
 const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
 const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
 const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
+const FunilVendasAdmin = React.lazy(() => import("./pages/admin/FunilVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
 const PontosUsadosVencidos = React.lazy(() => import("./pages/admin/fidelidade/PontosUsadosVencidos.jsx"));
@@ -2297,7 +2299,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
       {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
           <div key={c.l} className="pp-cartao-valor rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
@@ -2794,10 +2796,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de fechamento — ${empNomeHtml}</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de fechamento — ${empNomeHtml}</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
         .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
         .topo .nome { font-weight:700; font-size:14px; }
         .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
@@ -2952,10 +2954,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
     const janela = window.open("", "_blank", "width=900,height=700");
     if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
-    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de convênio</title>
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de convênio</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
+        body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; font-size:12px; }
         .topo { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid #d1d5db; padding-bottom:10px; }
         .topo .nome { font-weight:700; font-size:14px; }
         .topo .sub { color:#475569; font-size:11px; margin-top:2px; }
@@ -3146,7 +3148,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-4">
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-        <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Convênios</h2>
+        <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Convênios</h2>
         <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
       </div>
       {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
@@ -3232,7 +3234,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         className={`block w-full rounded-2xl border p-3.5 text-left transition ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
+                            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
                             <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}{c.matriculaConvenio ? ` · ${c.matriculaConvenio}` : ""}</p>
                           </div>
                           <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
@@ -3569,7 +3571,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                                   <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[12px]">
                                     <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{referenciaVenda(t)}</span>
                                     <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{dataBr(t.data)}</span>
-                                    <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span>
+                                    <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text)]">{verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span>
                                     <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
                                     <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
                                     <button type="button" onClick={() => reimprimirSegundaVia(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</button>
@@ -3683,7 +3685,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             key={t.id}
                             className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm"
                           >
-                              <span className="min-w-0 flex-1 truncate text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
+                              <span className="min-w-0 flex-[1_1_12rem] pp-cabe text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
                               <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
                               <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
                             </div>
@@ -3879,11 +3881,11 @@ async function abrirPDFComanda(g, opts = {}) {
       <div class="ph"><b>${esc(rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
       ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
     </div>`).join("");
-  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
+  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#2B2320; margin:0; }
+    body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#2B2320; margin:0; }
     .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid ${LARANJA}; padding-bottom:12px; }
     .brand { font-size:20px; font-weight:800; } .brand b{ color:${LARANJA}; }
     .brand .sub{ display:block; font-size:11px; font-weight:600; color:#8A7D73; margin-top:2px; }
@@ -4261,7 +4263,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                         <td className="py-3 pr-3"><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sit.cls}`}>{sit.label}</span></td>
                         <td className="py-3 pr-3">
                           <p className="font-semibold text-dash-navy">{g.itens} {g.itens === 1 ? "item" : "itens"}</p>
-                          {previewTxt && <p className="max-w-[220px] truncate text-xs text-[var(--pp-text-muted)]" title={preview.join(", ")}>{previewTxt}</p>}
+                          {previewTxt && <p className="max-w-[220px] pp-cabe text-xs text-[var(--pp-text-muted)]" title={preview.join(", ")}>{previewTxt}</p>}
                         </td>
                         <td className="py-3 pr-3"><p className="font-medium text-dash-navy">{fmtHoraComanda(g.iso)}</p></td>
                         <td className="py-3 pr-3">
@@ -4456,12 +4458,12 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
     ? Number(parametrosCobranca.taxaServico.percent) || 0 : temParametros ? 0 : null;
   const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
   // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
-  const naoLidasWhatsapp = useNaoLidasWhatsapp(lojaInfo?.id ?? null);
-  const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
+  const naoLidas = useNaoLidasWhatsapp(lojaInfo?.id ?? null, { separarFunil: isSuperAdmin });
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
   const planoCtx = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
   // Menu por contexto: grupos, ícones e o que cada perfil enxerga ficam em app/menuDoAdmin.jsx.
-  const menu = montarMenuDoAdmin({ naoLidasWhatsapp, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica });
+  const foraDaMetaWhatsapp = useForaDaMetaWhatsapp(lojaInfo?.id ?? null);
+  const menu = montarMenuDoAdmin({ naoLidasWhatsapp: naoLidas.atendimento, naoLidasFunil: naoLidas.funil, foraDaMetaWhatsapp, isSuperAdmin, currentUser, caixaPolitica, prefixoLoja: lojaInfo?.prefixo });
   // A Cozinha ("kitchen") é uma aba operacional (/admin/cozinha) e não faz parte das seções do AdminView.
   const todosOsItens = menu.flatMap((grupo) => grupo.itens);
   const itensValidos = todosOsItens.map((item) => item.id).filter((idDoItem) => idDoItem !== ADMIN_COZINHA_NAV.id);
@@ -4686,10 +4688,11 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
-          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-captacao" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <CaptacaoFriaAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
-          {ativo === "whatsapp-agente" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <AgenteVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
+          {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
+          {ativo === "whatsapp-agente" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <AgenteVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} lojaNome={lojaInfo?.nome || lojaInfo?.name || ""} onConfigurarWhatsApp={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} superAdmin={isSuperAdmin} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
@@ -5008,7 +5011,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const COMO = [
     { n: 1, cor: LARANJA, Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
     { n: 2, cor: PETROLEO, Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
-    { n: 3, cor: "#5E8C31", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
+    { n: 3, cor: "#3F6420", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
   ];
   const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
 
@@ -5057,7 +5060,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
+                <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
                 <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
                 <p className="mt-0.5 text-[11px] font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
               </div>
@@ -5119,7 +5122,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           {/* Recompensas Disponíveis */}
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
             <div
-              className="flex items-center justify-between gap-2"
+              className="flex flex-wrap items-center justify-between gap-2"
             >
               <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
               <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
@@ -5242,7 +5245,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
               <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
               <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
             </div>
@@ -5519,9 +5522,9 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           <div key={k.rot} className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
+              <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
               <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-              {k.sub && <p className="mt-0.5 truncate text-[11px] font-semibold" style={{ color: k.subCor || "var(--pp-text-muted)" }}>{k.sub}</p>}
+              {k.sub && <p className="mt-0.5 pp-cabe text-[11px] font-semibold" style={{ color: k.subCor || "var(--pp-text-muted)" }}>{k.sub}</p>}
             </div>
           </div>
         ))}
@@ -5548,7 +5551,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:flex xl:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             { rot: "Prioridade", val: fPrio, set: setFPrio, ops: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
             { rot: "Tempo de espera", val: fEspera, set: setFEspera, ops: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
@@ -5648,7 +5651,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Chamados por tipo</p>
             <div
-              className="flex items-center gap-4"
+              className="flex-wrap flex items-center gap-4"
             >
               <div className="relative h-[130px] w-[130px] shrink-0">
                 <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
@@ -5667,7 +5670,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 {porTipo.map((x) => (
-                  <div key={x.t} className="flex items-center gap-2 text-[13px]">
+                  <div key={x.t} className="flex flex-wrap items-center gap-2 text-[13px]">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: x.cor }} />
                     <span className="text-dash-navy">{x.label}</span>
                     <span className="ml-auto font-semibold text-dash-navy">{x.n} <span className="font-semibold text-[var(--pp-text-muted)]">({totalTipo ? Math.round((x.n / totalTipo) * 100) : 0}%)</span></span>
@@ -6205,8 +6208,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 sm:px-6 ${baixa ? "py-1" : "py-2.5 sm:py-3"}`} style={{ paddingTop: `max(${baixa ? 4 : 10}px, env(safe-area-inset-top))` }}>
           <div className="flex min-w-0 items-center gap-3">
             <span className="hidden h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243,133,37,0.12)] text-lg text-[#F38525] sm:flex">{ehEdicao ? "✏️" : "＋"}</span>
-            <div className="min-w-0"><h2 className="truncate text-lg font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar produto" : "Cadastrar produto"}</h2>
-              {!baixa && <p className="truncate text-[13px] text-[var(--pp-text-muted)]">{ehEdicao ? produto?.name : "Para vender basta nome, categoria e preço."}</p>}</div>
+            <div className="min-w-0"><h2 className="pp-cabe text-lg font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar produto" : "Cadastrar produto"}</h2>
+              {!baixa && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{ehEdicao ? produto?.name : "Para vender basta nome, categoria e preço."}</p>}</div>
           </div>
           <button type="button" aria-label="Fechar janela" onClick={tentarFechar} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
         </div>
@@ -6225,9 +6228,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             <div
               className="min-w-0 flex-1"
             >
-              <p className="truncate text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
+              <p className="pp-cabe text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
               <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
-              {f.description && <p className="mt-0.5 truncate text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
+              {f.description && <p className="mt-0.5 pp-cabe text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? "✓ Produto ativo" : "○ Inativo"}</button>

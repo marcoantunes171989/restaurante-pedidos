@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   decidir, proximaAcao, lembreteDevido, horariosLivres, sugerirHorarios, escolherHorario, sanearConfig,
-  horarioDeEnvio, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
+  horarioDeEnvio, ehFeriadoNacional, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
   detectarMesas, detectarCanais, textoPrimeiroContatoFrio,
 } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -33,12 +33,12 @@ describe("texto de apresentação próprio", () => {
 
 describe("caminho completo até marcar", () => {
   it("apresenta, pergunta o perfil, oferece horários e marca o escolhido", () => {
-    const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "2"]);
+    const { lead, passos, ultimo } = conversar([...ATE_HORARIO, "o segundo"]);
     expect(passos[0].respostas[0]).toContain("Pedido Prime");
     expect(lead).toMatchObject({ estado: "agendado", estabelecimento: "Cantina da Nona", cidade: "Prudente", sistema_atual: "no papel", segmento: "lanchonete", mesas: 15, canais: "externo e interno" });
     expect(passos[7].campos.opcoes).toHaveLength(3);
     expect(ultimo.agendar).toBe(passos[7].campos.opcoes[1]);
-    expect(ultimo.respostas[0]).toContain(rotuloHorario(ultimo.agendar));
+    expect(ultimo.respostas[0]).toContain("segunda, 14/12, às 16h");
     expect(ultimo.campos.proxima_acao_em).toBeNull();
   });
   it("saudação junto da resposta não vira o nome do restaurante", () => {
@@ -115,6 +115,18 @@ describe("agenda", () => {
     expect(sugerirHorarios({ config, agora: AGORA }).map(rotuloHorario)).toEqual(
       ["segunda, 14/12 às 14:00", "segunda, 14/12 às 16:00", "terça, 15/12 às 10:00"]);
   });
+  it("não oferece horário nem toma iniciativa em feriado nacional", () => {
+    const c = { ...config, dias: [1, 2, 3, 4, 5], horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, dias_a_frente: 14 };
+    const livres = horariosLivres({ config: c, agora: new Date("2026-12-24T08:00:00-03:00") }).map(rotuloHorario);
+    expect(livres.some((l) => l.includes("24/12"))).toBe(true);
+    expect(livres.some((l) => l.includes("28/12"))).toBe(true);
+    expect(livres.some((l) => l.includes("25/12") || l.includes("01/01"))).toBe(false);
+    expect(["2026-04-03", "2027-03-26", "2028-04-14"].every(ehFeriadoNacional)).toBe(true); // Sexta-feira Santa
+    expect(ehFeriadoNacional("2027-03-25")).toBe(false);
+    expect(horarioDeEnvio(new Date("2026-12-25T10:00:00-03:00"))).toBe(false);
+    expect(horarioDeEnvio(new Date("2026-12-26T10:00:00-03:00"))).toBe(false); // sábado
+    expect(horarioDeEnvio(new Date("2026-12-28T10:00:00-03:00"))).toBe(true);
+  });
   it("entende número, ordinal, dia e hora", () => {
     const o = sugerirHorarios({ config, agora: AGORA });
     expect(escolherHorario("opção 3", o)).toBe(o[2]);
@@ -167,6 +179,24 @@ describe("apoio", () => {
   });
 });
 
+describe("continuação da mensagem do Marco", () => {
+  const lead = { estado: "contatado", origem: "pesquisa", nome: "Ana", estabelecimento: "Pizzaria X", cidade: "Birigui", segmento: "Pizzaria", mesas: null, opcoes: [], perfil: {}, followups: 0 };
+  it("cumprimento não vira dúvida e o robô se identifica", () => {
+    for (const oi of ["oi tudo bem?", "Bom dia, tudo bom?", "Oi Marco"]) {
+      const r = decidir({ lead, texto: oi, config });
+      expect(r.equipe).toBeNull();
+      expect(r.campos.estado).toBe("apresentado");
+      expect(r.respostas[0]).toMatch(/^Oi, Ana, tudo bem\? Sou o assistente virtual do Marco Antônio/);
+      expect(r.respostas[0]).toContain("Posso te mostrar");
+    }
+  });
+  it("quem recusa não recebe apresentação do assistente e não é mais chamado", () => {
+    const r = decidir({ lead, texto: "não tenho interesse", config });
+    expect(r).toMatchObject({ naoContatar: true, campos: { estado: "encerrado" } });
+    expect(r.respostas[0]).not.toContain("assistente");
+  });
+});
+
 describe("perfil colhido na conversa", () => {
   it("pula o que o cliente já contou e anota o segmento pelo nome", () => {
     const { lead } = conversar(["oi", "sim", "Pizzaria Bella", "Prudente, temos 12 mesas e delivery"]);
@@ -216,7 +246,7 @@ describe("1º contato da captação (lista fria)", () => {
     expect(falar("Sim, pode mandar").respostas[0]).toContain("*mesas*");
     expect(falar("20").respostas[0]).toContain("20 mesas");
     falar("os dois");
-    expect(falar("papel").respostas[0]).toContain("1.");
+    expect(falar("papel").respostas[0]).toContain("Consigo ");
     expect(lead).toMatchObject({ estado: "horario", mesas: 20, canais: "externo e interno" });
   });
   it("ignora resposta automática do estabelecimento", () => {
@@ -229,5 +259,62 @@ describe("1º contato da captação (lista fria)", () => {
     for (const texto of ["isso é spam", "não me mande mensagem", "para de mandar, vou denunciar"]) {
       expect(decidir({ lead, texto, config: ligado, agora: AGORA })).toMatchObject({ naoContatar: true, campos: expect.objectContaining({ estado: "encerrado" }) });
     }
+  });
+});
+
+describe("conversa conduzida pela IA", async () => {
+  const { lerConversaIA, iaConduz, decidir: agir, promptConversa } = await import("../../supabase/functions/whatsapp-evolution/agenteVendas.js");
+  const lead = { estado: "apresentado", origem: "pesquisa", nome: "Ana", estabelecimento: "Bar X", ultima_resposta_em: "2026-12-14T10:00:00Z", perfil: { jid: "5@lid" } };
+  const agora = new Date("2026-12-14T11:00:00-03:00");
+  const ia = (o) => lerConversaIA(JSON.stringify({ resposta: "Entendi!", acao: "continuar", dados: {}, ...o }));
+  const falar = (texto, o, extra = {}) => agir({ lead: { ...lead, ...extra }, texto, config: {}, agora, ia: ia(o) });
+
+  it("anota o que o cliente contou sem perder o que já estava no cartão", () => {
+    const r = falar("sou a dona, temos 12 mesas", { resposta: "Doze mesas dá movimento! Como vocês anotam os pedidos?", dados: { cargo: "dona", mesas: 12, delivery: true, invento: "x" } });
+    expect(r.respostas).toEqual(["Doze mesas dá movimento! Como vocês anotam os pedidos?"]);
+    expect(r.campos).toMatchObject({ mesas: 12, perfil: { jid: "5@lid", cargo: "dona", delivery: true, trocas: 1 } });
+    expect(r.campos.perfil.invento).toBeUndefined();
+  });
+  it("quem oferece horário é o sistema; quem quer fechar ou pergunta preço vai para o Marco", () => {
+    const h = falar("quero ver", { resposta: "Boa! Vamos marcar.", acao: "horarios", pediu_para_ver: true });
+    expect(h.campos.estado).toBe("horario"); expect(h.respostas[0]).toMatch(/Consigo .* às \d+h/);
+    const cedo = falar("12 mesas", { resposta: "Imagino a correria!", acao: "horarios" });
+    expect(cedo.campos.opcoes).toBeUndefined(); expect(cedo.respostas[0]).toContain("Quer ver como ficaria aí?");
+    const f = falar("quero contratar", { acao: "fechar" });
+    expect(f).toMatchObject({ equipe: "Quer fechar negócio", campos: { estado: "humano", perfil: { quer_fechar: true } } });
+    expect(falar("quanto custa", { acao: "marco" }).campos.estado).toBe("humano");
+    expect(falar("ok", {}, { perfil: { trocas: 15 } }).campos.estado).toBe("horario");
+  });
+  it("descarta resposta com preço, que se passa pelo Marco ou fora do formato", () => {
+    for (const resposta of ["Custa R$ 199", "São 150 reais por mês", "Tem 20% de desconto", "Aqui é o Marco, tudo bem?", "Não sou robô, pode confiar"]) expect(ia({ resposta })).toBeNull();
+    for (const bruto of ["", "oi", "{quebrado", '{"resposta":"x","acao":"apagar"}']) expect(lerConversaIA(bruto)).toBeNull();
+  });
+  it("parar e recusa são do código; frase do dia a dia não é recusa", () => {
+    for (const t of ["parar", "não tenho interesse", "não me mande mais mensagem", "quero falar com um atendente"]) expect(iaConduz(lead, t)).toBe(false);
+    for (const t of ["não quero mais perder pedido", "sou atendente", "preciso parar de usar papel", "me tira uma dúvida", "não mandamos nota", "nosso horário de funcionamento é das 18 às 23"]) expect([t, iaConduz(lead, t)]).toEqual([t, true]);
+    expect(agir({ lead, texto: "não tenho interesse", config: {}, agora, ia: ia({}) }).campos.estado).toBe("encerrado");
+    expect(iaConduz({ ...lead, estado: "humano" }, "oi")).toBe(false);
+  });
+  it("na 1ª resposta o robô diz que é assistente", () => {
+    expect(falar("no caderno", {}, { estado: "contatado" }).respostas[0]).toContain("assistente virtual do Marco Antônio");
+    expect(promptConversa("PDV", lead)).toContain("Nunca diga que é o Marco");
+  });
+  it("um turno, uma mensagem; só se apresenta se a 1ª mensagem não avisou do assistente", () => {
+    const avisou = { estado: "contatado", mensagem_inicial: "Oi! Meu assistente virtual te atende na hora." };
+    const fluida = falar("Boa tarde", { resposta: "Boa tarde, Ana!\n\nVocês trabalham mais com salão ou entrega?" }, avisou);
+    expect(fluida.respostas).toEqual(["Boa tarde, Ana! Vocês trabalham mais com salão ou entrega?"]);
+    const semAviso = falar("Boa tarde", { resposta: "Vocês trabalham mais com salão ou entrega?" }, { estado: "contatado" });
+    expect(semAviso.respostas).toEqual(["Oi, Ana, tudo bem? Sou o assistente virtual do Marco Antônio. 😊\nVocês trabalham mais com salão ou entrega?"]);
+    expect(promptConversa("PDV", { ...lead, ...avisou })).toContain("Não se apresente");
+    expect(promptConversa("PDV", { ...lead, estado: "contatado" }, new Date("2026-12-24T15:00:00-03:00"))).toMatch(/"Boa tarde"[\s\S]*Escreva "assistente virtual"/);
+    expect(promptConversa("PDV", lead)).toContain("Se perguntarem, confirme"); // perguntou se é robô: diz a verdade
+  });
+  it("oferta falada: agrupa por dia e entende a resposta em palavras", async () => {
+    const { textoHorarios, escolherHorario } = await import("../../supabase/functions/whatsapp-evolution/agenteVendas.js");
+    const o = ["2026-12-28T09:00:00-03:00", "2026-12-28T10:00:00-03:00", "2026-12-29T09:00:00-03:00"];
+    expect(textoHorarios(o, "Boa!")).toBe("Boa!\n\nConsigo segunda (28/12) às 9h ou às 10h, ou terça (29/12) às 9h. Qual fica melhor para você? Se nenhum servir, me fala que vejo outros.");
+    for (const [t, i2] of [["segunda às 10", 1], ["segunda 10", 1], ["10", 1], ["10h", 1], ["terça", 2], ["pode ser na terça", 2], ["2", 1], ["28/12 às 9h", 0], ["o primeiro", 0]]) expect([t, escolherHorario(t, o)]).toEqual([t, o[i2]]);
+    for (const t of ["9", "segunda", "às 9h", "pode ser"]) expect([t, escolherHorario(t, o)]).toEqual([t, null]);
+    expect(escolherHorario("2", ["2026-12-28T13:00:00-03:00", "2026-12-28T15:00:00-03:00", "2026-12-29T14:00:00-03:00"])).toBe("2026-12-29T14:00:00-03:00");
   });
 });

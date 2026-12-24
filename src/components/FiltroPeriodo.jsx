@@ -63,7 +63,7 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
       <button type="button" onClick={() => setAberto(true)} aria-haspopup="dialog" aria-expanded={aberto} data-testid="filtro-periodo"
         className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-[#D8E0E5] bg-white px-3.5 text-left text-sm font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:hidden">
         <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate"><span className="text-[#667085]">Período: </span>{rotuloPeriodoSelecionado(valor, ini, fim)}</span>
+        <span className="min-w-0 flex-1 pp-cabe"><span className="text-[#667085]">Período: </span>{rotuloPeriodoSelecionado(valor, ini, fim)}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
       </button>
 

@@ -201,7 +201,7 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
                     <button type="button" onClick={() => setEditandoId(u.id)} className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-[#F7F9FA]">
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[var(--pp-text)]">
-                          <span className="min-w-0 truncate">{u.name}</span>{u.superAdmin && <SeloAdmin />}
+                          <span className="pp-cabe">{u.name}</span>{u.superAdmin && <SeloAdmin />}
                         </span>
                         <span className="block break-words text-xs text-[var(--pp-text-muted)]">
                           {[rotuloAcesso(u), u.role || "Sem cargo", isSuperAdmin ? nomeLoja(u) : ""].filter(Boolean).join(" · ")}

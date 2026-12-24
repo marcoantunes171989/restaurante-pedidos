@@ -394,7 +394,7 @@ export default function PdvPesagemComanda({
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-nav,#012E46)] px-3 py-2 text-white sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Scale size={18} aria-hidden="true" className="shrink-0" />
-          <h1 className="truncate text-sm font-semibold">Pesagem por comanda</h1>
+          <h1 className="pp-titulo-barra pp-cabe text-sm font-semibold">Pesagem por comanda</h1>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <label className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 text-[11px] font-semibold" title="Lança sozinho alguns segundos depois de ter prato e comanda">
@@ -489,7 +489,7 @@ export default function PdvPesagemComanda({
                 return (
                   <button key={p.id} type="button" disabled={esgotado} onClick={() => adicionarUnidade(p)} data-testid={`pesagem-produto-${p.id}`}
                     className="min-h-16 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 text-left transition hover:border-[#012E46] disabled:opacity-50">
-                    <span className="block truncate text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
+                    <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                     <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">{esgotado ? "Esgotado" : formatCurrency(precoDe(p))}</span>
                   </button>
                 );
@@ -552,7 +552,7 @@ export default function PdvPesagemComanda({
                     <button type="button" onClick={() => alterarLinha(l.key, 1)} aria-label={`Mais ${l.produto.name}`} className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--pp-border)]"><Plus size={14} aria-hidden="true" /></button>
                   </span>
                 )}
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
+                <span className="min-w-0 flex-1 pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valorLinha(l))}</span>
                 {l.prato && (
                   <button type="button" onClick={() => alterarLinha(l.key, -1)} aria-label="Tirar o prato da lista" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-danger)] hover:bg-[var(--pp-danger-soft)]"><Trash2 size={15} aria-hidden="true" /></button>
@@ -605,7 +605,7 @@ export default function PdvPesagemComanda({
                 {historico.map((h) => (
                   <li key={h.id} className="flex items-center justify-between gap-2 py-1.5">
                     <span className="font-semibold text-[#012E46]">{h.comanda}</span>
-                    <span className="min-w-0 flex-1 truncate text-[var(--pp-text-muted)]">{h.pesoTotal > 0 ? formatarKg(h.pesoTotal) : ""}{h.pesoTotal > 0 && h.outros ? " + " : ""}{h.outros ? `${h.outros} item(ns)` : ""}</span>
+                    <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-muted)]">{h.pesoTotal > 0 ? formatarKg(h.pesoTotal) : ""}{h.pesoTotal > 0 && h.outros ? " + " : ""}{h.outros ? `${h.outros} item(ns)` : ""}</span>
                     <span className="font-semibold tabular-nums">{formatCurrency(h.total)}</span>
                   </li>
                 ))}
