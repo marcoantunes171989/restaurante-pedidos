@@ -1,7 +1,7 @@
 # Fonte global do sistema
 
-Padrão pedido em 21/12/2026. Substitui o padrão que valia só no painel
-administrativo (16/12). Fonte: **Inter**.
+Padrão pedido em 21/12/2026 e revisto em 24/12/2026 (h2 de 18 para 20 px, h3 de
+16 para 18 px, h4 criado com 16 px, cabeçalho de tabela de 12 para 13 px). Fonte: **Inter**.
 
 Para mudar um tamanho ou peso, edite as variáveis em
 `src/styles/tipografia.css`.
@@ -9,14 +9,15 @@ Para mudar um tamanho ou peso, edite as variáveis em
 | Elemento | Tamanho | Peso |
 |---|---|---|
 | Título principal da página (h1) | 24 px | 700 |
-| Subtítulo (h2) | 18 px | 600 |
-| Título de seção (h3) | 16 px | 600 |
+| Subtítulo (h2) | 20 px | 600 |
+| Título de seção (h3) | 18 px | 600 |
+| Subseção (h4) e nome de item (`pp-titulo-item`) | 16 px | 600 |
 | Texto padrão | 14 px | 400 |
 | Texto de formulários | 14 px (16 px no celular) | 400 |
 | Labels | 13 px | 500 |
 | Botões | 14 px (compacto 12 px) | 600 |
 | Menus laterais | 14 px | 500 |
-| Tabelas | 14 px (cabeçalho 12 px) | 400 (cabeçalho 600) |
+| Tabelas | 14 px (cabeçalho 13 px) | 400 (cabeçalho 600) |
 | Informações secundárias e mínimo | 12 px | 400 |
 | Indicadores e métricas | 24 a 30 px (no admin, 24) | 700 |
 
@@ -48,8 +49,14 @@ A busca de pedidos segue em 18 px (`pp-busca-pedidos`).
 | `text-[12.5px]` a `text-[15.5px]` | 14 px (texto) | como está |
 | `text-xl`, `text-[20px]`, `text-[22px]` em número ou texto solto | 24 px (indicador) | 700 |
 | `text-[26px]`, `text-[28px]`, `text-[34px]` | 30 px (total em destaque) | 700 |
-| `h2`/`h3` com `text-xl` | 18 px (subtítulo) | 600 |
+| `h2` com `text-xl` | 20 px | 600 |
+| `h3` com `text-xl` | 18 px | 600 |
+| `h2` a `h4` com `text-xs`, 10.5, 11 ou 12 px (rótulo) | 12 px | como está |
 | `h2`/`h3` com `text-2xl` ou `text-3xl` | 24 px (título) | 700 |
+
+Nome de produto, número de pedido e coluna de quadro não são título de seção: use
+a classe `pp-titulo-item` (16 px). Título de página feito com `h2` usa `text-2xl`
+(24 px); em tela nova, prefira `h1`.
 
 Ficam de fora: teclas (`button`), o número da mesa do PDV
 (classe `pp-mesa-numero`, 20 px), cupom e site de divulgação.

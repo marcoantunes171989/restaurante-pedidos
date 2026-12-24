@@ -143,7 +143,7 @@ export default function PdvConsultaPreco({ products = [], onFechar }) {
                   <p className="truncate text-xs font-semibold text-[var(--pp-text-muted)]">
                     Cód. {String(atual.id).padStart(4, "0")}{atual.category ? ` · ${atual.category}` : ""}
                   </p>
-                  <h3 className="truncate text-base font-semibold text-[var(--pp-text)]">{atual.name}</h3>
+                  <h3 className="pp-titulo-item truncate text-base font-semibold text-[var(--pp-text)]">{atual.name}</h3>
                   <p className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(precoDe(atual))}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {estoqueTexto(atual) && (

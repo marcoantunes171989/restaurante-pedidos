@@ -19,7 +19,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
       <div className="flex items-start gap-3">
         <img src={p.imageUrl || imagemPadrao || undefined} alt="" loading="lazy" decoding="async" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${p.active ? "" : "opacity-50 grayscale"}`} />
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--pp-text)]">{p.name}</h3>
+          <h3 className="pp-titulo-item line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--pp-text)]">{p.name}</h3>
           <p className="truncate text-[12px] text-[var(--pp-text-muted)]">{p.category}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
             {promo && <s className="text-[12px] text-[var(--pp-text-muted)]">{brl(p.price)}</s>}

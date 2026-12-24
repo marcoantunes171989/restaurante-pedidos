@@ -129,7 +129,7 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-          <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Empresas Convênio</h2>
+          <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Empresas Convênio</h2>
           <p className="text-[12px] text-[var(--pp-text-muted)]">Cadastro das empresas que compram a prazo, com limite, fechamento e cobrança.</p>
         </div>
         <PrimeButton onClick={() => { setMsg(null); setEmEdicao({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); }} className="!px-3 !py-2 text-[12px]">

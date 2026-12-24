@@ -37,7 +37,7 @@ export default function PedidoRapido({ pedido, onFechar }) {
         className="w-full max-w-md overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#012E46]">{identificacaoPedido(pedido, { dia: true })}</h2>
+            <h2 className="pp-titulo-item text-sm font-semibold text-[#012E46]">{identificacaoPedido(pedido, { dia: true })}</h2>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{canalDoPedido(pedido)} · {quando}</p>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-lg p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"><X size={16} /></button>

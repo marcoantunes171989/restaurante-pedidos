@@ -9,7 +9,7 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
       <header className="dg-topo" style={{ background: "#012E46", color: "#fff", padding: "14px 32px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "14px" }}>
         <div className="dg-marca" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <LogoPP size={42} />
-          <span style={{ fontSize: "var(--pp-fs-subtitulo)", fontWeight: "var(--pp-fw-titulo)" }}>
+          <span style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-titulo)" }}>
             PEDIDO{" "}
             <span style={{ color: "#F38525" }}>PRIME</span>
           </span>
@@ -115,12 +115,12 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 <span>
                   Realizado
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.totalCurto}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.totalCurto}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Meta
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.meta}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.meta}</b>
                 </span>
               </div>
             </div>
@@ -535,12 +535,12 @@ export default function DashboardGraficoVisual({ v, abaixoDoTopo = null }) {
                 <span>
                   Autorizadas
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.autN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.autN}</b>
                 </span>
                 <span style={{ textAlign: "right" }}>
                   Emitidas
                   <br />
-                  <b style={{ fontSize: "var(--pp-fs-secao)", fontWeight: "var(--pp-fw-secao)", color: "#fff" }}>{v.emiN}</b>
+                  <b style={{ fontSize: "var(--pp-fs-item)", fontWeight: "var(--pp-fw-item)", color: "#fff" }}>{v.emiN}</b>
                 </span>
               </div>
             </div>

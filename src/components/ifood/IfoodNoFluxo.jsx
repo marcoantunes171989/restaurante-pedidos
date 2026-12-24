@@ -13,7 +13,7 @@ export default function IfoodNoFluxo({ modo = "caixa", busca = "", oculto = fals
     <>
       {visivel && (
         <section aria-label="Pedidos do iFood" data-testid="ifood-fluxo" className={`space-y-2 ${className}`}>
-          <h3 className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]">
+          <h3 className="pp-titulo-item flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]">
             <SeloIfood /> {modo === "pedidos" ? "Aguardando aceite" : "Em andamento"} <span className="tabular-nums">{lista.length}</span>
           </h3>
           {msg && <p role="status" className="text-[12px] font-semibold text-[#8A5200]">{msg}</p>}

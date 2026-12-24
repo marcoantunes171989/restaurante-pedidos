@@ -187,7 +187,7 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
 
       <section className={CARTAO} data-testid="empresa-dados">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 truncate text-xl font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
+          <h2 className="min-w-0 truncate text-2xl font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
           <Selo ativo={lojaInfo.active !== false} sim="Ativa" nao="Inativa" />
         </div>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

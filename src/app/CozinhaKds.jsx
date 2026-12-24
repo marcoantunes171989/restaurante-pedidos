@@ -320,7 +320,7 @@ export default function CozinhaKds({
               <span className="mt-0.5 shrink-0">
                 <IconeDoAtendimento tipo={tipo} />
               </span>
-              <h3 className="min-w-0 break-words text-[15px] font-semibold leading-snug">
+              <h3 className="pp-titulo-item min-w-0 break-words text-[15px] font-semibold leading-snug">
                 {titulo}
                 {numeroCurto && (
                   <span className="block whitespace-nowrap text-[13px] font-medium tabular-nums text-[#012E46]/70">

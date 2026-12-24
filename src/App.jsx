@@ -3147,7 +3147,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-4">
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-        <h2 className="page-title text-xl font-semibold text-[var(--pp-text)]">Convênios</h2>
+        <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Convênios</h2>
         <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
       </div>
       {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
