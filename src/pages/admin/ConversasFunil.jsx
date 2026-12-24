@@ -3,7 +3,7 @@ import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
-import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -106,6 +106,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
           <div className="min-w-0 flex-1">
             <h2 className="break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(lead)}</h2>
             <p className="text-xs text-[var(--pp-text-muted)]">{[lead.segmento, lead.cidade, formatarTelefone(lead.telefone)].filter(Boolean).join(" · ")}</p>
+            {lead.perfil?.cnpj && <p className="text-xs text-[var(--pp-text-muted)]">CNPJ {formatarCnpj(lead.perfil.cnpj)}</p>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

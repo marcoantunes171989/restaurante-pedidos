@@ -33,6 +33,8 @@ export const formatarTelefone = (tel) => {
   return t ? `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` : String(tel || "");
 };
 
+export const formatarCnpj = (c) => String(c || "").replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+
 // 1ª mensagem: cada cliente recebe uma combinação própria (abertura + pergunta do segmento + sistema + convite).
 // {aqui} vira "aí na Pizzaria X" quando a abertura usa o nome da pessoa.
 const PERGUNTAS_SEGMENTO = [

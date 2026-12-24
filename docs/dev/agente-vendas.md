@@ -149,3 +149,10 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - A IA escreve o retorno de quem já conversou; com preço, ou se passando por pessoa, vale o texto fixo.
 - Ordem: publicar a função, aplicar a 375, publicar o site, ligar a chave.
 - Colunas: Novos contatos, Aguardando resposta, Em conversa, Interessados, Apresentação marcada, Sua vez, Em negociação e Sem interesse. Celular: blocos para escolher a etapa; tablet 2 colunas, notebook 4, a partir de 1800 px 8.
+
+## Contatos do dia pela base de CNPJ (24/12/2026) — migration 376
+
+- `app_funil_lote_diario()` roda no banco (`pp-funil-lote-diario`, 8h, seg–sex, fora de feriado). Até `captacao_por_dia` (15) por dia útil, na ordem de `captacao_cidades`; pausa com 60 da base em `para_contatar`. Repetir no mesmo dia não duplica. Chave `captacao_diaria`, nasce desligada.
+- Cartão: `origem = captacao`, `estado = para_contatar`, `perfil.lote` e `perfil.cnpj`, sem `consentimento_em` nem `proxima_acao_em`. **Nada é enviado:** a 1ª mensagem sai no clique, e a tela monta o texto.
+- Base: Funil → Captar clientes → Importar base (`app_captacao_importar`, agora com `contato` e CNPJ alfanumérico). A Receita publica uma por mês. O arquivo tem dados de pessoas: não vai para o Git.
+- Não depende da função `whatsapp-evolution`. Ordem: aplicar a 376, publicar o site, importar, ligar.

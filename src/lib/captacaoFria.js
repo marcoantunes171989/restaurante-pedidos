@@ -68,12 +68,14 @@ export function normalizarTelefone(ddd, numero) {
 }
 
 // ── CNPJ ────────────────────────────────────────────────────────
+/** Desde julho de 2026 o CNPJ novo pode ter letras: valem 17 (A) em diante, código ASCII menos 48. */
+const cnpjLimpo = (s) => String(s ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 export function cnpjValido(cnpj) {
-  const c = digitos(cnpj);
-  if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+  const c = cnpjLimpo(cnpj);
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
   const dv = (base) => {
     let soma = 0; let peso = base.length - 7;
-    for (const ch of base) { soma += Number(ch) * peso--; if (peso < 2) peso = 9; }
+    for (const ch of base) { soma += (ch.charCodeAt(0) - 48) * peso--; if (peso < 2) peso = 9; }
     const r = soma % 11; return r < 2 ? 0 : 11 - r;
   };
   const d1 = dv(c.slice(0, 12));
@@ -93,7 +95,7 @@ const titulo = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim()
  */
 export function leadDeEstabelecimento(c, filtros = {}, extras = {}) {
   if (!Array.isArray(c) || c.length < 28) return { descartado: "linha_curta" };
-  const cnpj = digitos(c[0]) + digitos(c[1]).padStart(4, "0") + digitos(c[2]).padStart(2, "0");
+  const cnpj = cnpjLimpo(c[0]) + cnpjLimpo(c[1]).padStart(4, "0") + digitos(c[2]).padStart(2, "0");
   if (c[5] !== "02" && c[5] !== "2") return { descartado: "situacao_nao_ativa" };
   const cnae = digitos(c[11]);
   const cnaes = filtros.cnaes?.length ? filtros.cnaes : CNAES_PADRAO;

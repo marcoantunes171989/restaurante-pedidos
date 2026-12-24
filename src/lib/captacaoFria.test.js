@@ -42,6 +42,8 @@ describe("cnpj", () => {
   it("valida dígitos", () => {
     expect(cnpjValido(CNPJ)).toBe(true);
     expect(cnpjValido("11222333000180")).toBe(false);
+    expect(cnpjValido("12.ABC.345/01DE-35")).toBe(true); // exemplo oficial da Receita
+    expect(cnpjValido("12.ABC.345/01DE-36")).toBe(false);
     expect(cnpjValido("00000000000000")).toBe(false);
   });
 });

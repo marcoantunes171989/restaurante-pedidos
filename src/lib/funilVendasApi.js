@@ -1,11 +1,12 @@
 import { supabase } from "./supabase";
 import { whatsappAutomaticoApi } from "./whatsappAutomatico";
+import { captacaoFriaApi } from "./captacaoFriaApi";
 
 // RPCs do funil de vendas (migrations 334, 372 e 373). Nenhuma envia mensagem ao cliente.
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
@@ -13,6 +14,9 @@ async function rpc(nome, args) {
 
 export const funilVendasApi = {
   painel: (lojaId) => rpc("app_agente_painel", { p_loja_id: lojaId }),
+  /** Lote diário da base de CNPJ: estoque por cidade e último lote. */
+  loteResumo: (lojaId) => rpc("app_funil_lote_resumo", { p_loja_id: lojaId }),
+  loteImportar: (lojaId, doc) => captacaoFriaApi.importar(lojaId, doc),
   adicionar: (lojaId, itens) => rpc("app_funil_adicionar", { p_loja_id: lojaId, p_itens: itens }),
   editar: (lojaId, leadId, dados) => rpc("app_funil_editar", { p_loja_id: lojaId, p_lead_id: leadId, p_dados: dados }),
   mover: (lojaId, leadId, estado) => rpc("app_funil_mover", { p_loja_id: lojaId, p_lead_id: leadId, p_estado: estado }),

@@ -3,6 +3,7 @@ import { Archive, BellRing, CalendarCheck, Clock, Filter, Handshake, MessagesSqu
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import ConversasFunil from "./ConversasFunil";
+import LoteDiarioFunil from "./LoteDiarioFunil";
 import { funilVendasApi } from "../../lib/funilVendasApi";
 import {
   COLUNAS, SEGMENTOS, colunaDoEstado, formatarTelefone, lerLista, naFila, limparTelefone, primeiraMensagem, rotuloRetorno,
@@ -30,6 +31,7 @@ function CartaoCliente({ l, agenda, retornoAtivo, onAbrir }) {
   return (
     <button type="button" onClick={() => onAbrir(l.id)} className="min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
       <span className="block break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)}</span>
+      {l.nome && l.estabelecimento && <span className="block break-words text-xs text-[var(--pp-text-body)]">{l.nome}</span>}
       <span className="block text-xs text-[var(--pp-text-muted)]">{[l.segmento, l.cidade].filter(Boolean).join(" · ") || formatarTelefone(l.telefone)}</span>
       {reuniao && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{rotuloHorario(reuniao.inicio)}</span>}
       {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
@@ -262,6 +264,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
       <AvisoCrm aviso={aviso} />
       {aba === "funil" && <Quadro leads={leads} agenda={dados.agenda || []} retornoAtivo={config.retorno_ativo && roboFunil} onAbrir={(id) => { setAberto(id); setAba("conversas"); }} onCaptar={() => setAba("captar")} />}
       {aba === "conversas" && <ConversasFunil lojaId={lojaId} leads={leads} api={api} conectado={zap?.status === "conectado"} numero={zap?.numero} ocupado={ocupado} roboLigado={roboFunil} autoLigado={config.auto_ativo && roboFunil} onLigarRobo={() => salvarConfig({ ...config, ativo: true }, "Robô do funil ligado.")} selecionado={aberto} onSelecionar={setAberto} onMudou={recarregar} />}
+      {aba === "captar" && <LoteDiarioFunil lojaId={lojaId} api={api} config={config} ocupado={ocupado} onSalvar={salvarConfig} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
       {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
     </main>

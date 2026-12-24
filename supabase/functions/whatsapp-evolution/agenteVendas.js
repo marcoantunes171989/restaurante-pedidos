@@ -66,6 +66,10 @@ export const CONFIG_PADRAO = {
   auto_intervalo_min: 10,
   auto_pausa_motivo: "",
   // Retorno a quem parou de responder (retornoFunil.js, migration 375): nasce desligado.
+  // Lote diário da base de CNPJ (migration 376): só cria cartões, nunca envia. Nasce desligado.
+  captacao_diaria: false,
+  captacao_por_dia: 15,
+  captacao_cidades: ["Guararapes", "Valparaíso", "Bento de Abreu", "Birigui", "Araçatuba", "Rubiácea"],
   retorno_ativo: false,
   retorno_pausa_motivo: "",
   // Funil dividindo o número com o atendimento de pedidos: id da empresa dona do WhatsApp (pode ser a própria).
@@ -104,6 +108,9 @@ export function sanearConfig(c = {}) {
     auto_limite_dia: inteiro(c.auto_limite_dia, 1, 15, P.auto_limite_dia),
     auto_intervalo_min: inteiro(c.auto_intervalo_min, 10, 120, P.auto_intervalo_min),
     auto_pausa_motivo: c.auto_ativo === true ? "" : String(c.auto_pausa_motivo ?? "").slice(0, 200),
+    captacao_diaria: c.captacao_diaria === true,
+    captacao_por_dia: inteiro(c.captacao_por_dia, 1, 30, P.captacao_por_dia),
+    captacao_cidades: Array.isArray(c.captacao_cidades) ? [...new Set(c.captacao_cidades.map((x) => String(x).trim()).filter(Boolean))].slice(0, 40) : P.captacao_cidades,
     retorno_ativo: c.retorno_ativo === true,
     retorno_pausa_motivo: c.retorno_ativo === true ? "" : String(c.retorno_pausa_motivo ?? "").slice(0, 200),
     frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),

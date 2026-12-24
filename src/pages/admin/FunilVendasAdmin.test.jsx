@@ -67,6 +67,23 @@ describe("funil de vendas", () => {
     expect(api.mover).toHaveBeenCalledWith(5, 2, "contatado");
     expect(api.devolver).toHaveBeenCalledWith(5, 70);
   });
+  it("contatos do dia: mostra a base na ordem das cidades, importa e liga", async () => {
+    api.loteResumo = vi.fn(async () => ({ estoque: { Birigui: 82, Guararapes: 13, "Presidente Prudente": 900 }, sem_contato: 0, ultimo_dia: null, ultimo_total: 0 }));
+    api.loteImportar = vi.fn(async () => ({ inseridos: 95, duplicados: 0, bloqueados: 0, invalidos: 0 }));
+    await montar();
+    await clicar(botao("Captar clientes"));
+    const s = container.querySelector('section[aria-label="Contatos do dia pela base de CNPJ"]');
+    expect(s.textContent).toContain("Guararapes (13), Birigui (82)");
+    expect(s.textContent).toContain("95 · cerca de 7 dias úteis");
+    const doc = { origem: "cnpj_rfb", leads: [{ cnpj: "1" }] };
+    const input = s.querySelector("input[type=file]");
+    Object.defineProperty(input, "files", { value: [{ text: async () => JSON.stringify(doc) }], configurable: true });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(api.loteImportar).toHaveBeenCalledWith(5, doc);
+    expect(s.textContent).toContain("95 novos na base");
+    await clicar(document.querySelector('[aria-label="Ligar contatos do dia"]'));
+    expect(api.configSalvar).toHaveBeenCalledWith(5, expect.objectContaining({ captacao_diaria: true, captacao_por_dia: 15 }));
+  });
   it("liga o retorno automático, que nasce desligado", async () => {
     await montar();
     await clicar(document.querySelector('[aria-label="Ligar retorno automático"]'));
