@@ -49,3 +49,9 @@ Decidido em 24/12 (371 aplicada em HML e PROD):
 - Todo lote faturado e vencido bloqueia o convênio, com ou sem boleto (371).
 - O campo de desconto saiu do cadastro da empresa (a coluna continua no banco).
 - NF-e do lote leva desconto, cupom e taxas; venda paga em mais de uma forma e sem nota própria fica fora do lote, com aviso, até o contador definir.
+
+## Teste ponta a ponta em HML (24/12/2026)
+
+- Empresa devendo: o banco recusa no fechamento (`convenio_bloqueado_inadimplencia`). O PDV só avisava no fim; corrigido em d15ee3ae (local).
+- Venda de R$ 32,90 no convênio (sem nota no ato) e Lote 0008 de R$ 64,69 com NF-e 26 autorizada em homologação.
+- Duas vendas pagas em cartão/PIX + convênio (R$ 42,39) ficaram fora do lote, com aviso.
