@@ -36,6 +36,7 @@ import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import {
   criarClienteConvenio,
   vincularClienteConvenio,
+  empresaConvenioBloqueada,
 } from "../../lib/supabase";
 import { composicaoDaConta } from "../../lib/fiscal/vendaFiscal";
 import {
@@ -700,7 +701,21 @@ function CashierPdv({
   const avisoConvenioPdv = avisoDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes });
   // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
   // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
-  const recusaConvenioPdv = recusaDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO() });
+  // Lote vencido da empresa (371): consultado ao escolher Convênio, para avisar antes de fechar.
+  const empresaDaContaId = formaEscolhida?.tipo === "convenio" && telefoneConta
+    ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta)?.empresaConvenioId ?? null : null;
+  const [empresaBloqueadaId, setEmpresaBloqueadaId] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    if (!empresaDaContaId) return undefined;
+    empresaConvenioBloqueada(empresaDaContaId)
+      .then((b) => { if (vivo) setEmpresaBloqueadaId(b ? empresaDaContaId : null); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [empresaDaContaId]);
+  const recusaConvenioPdv = recusaDoConvenio({
+    forma: formaEscolhida, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO(),
+    empresaBloqueada: !!empresaDaContaId && empresaBloqueadaId === empresaDaContaId,
+  });
 
   // Pagamento dividido: cada OK vira uma parcela e o painel cobra só o restante.
   // Os parciais gravados no banco (migration 324) valem em qualquer aparelho e somam com as

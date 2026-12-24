@@ -85,11 +85,13 @@ export function avisoDoConvenio({ forma, telefone, clientes }) {
   return cliente?.empresaConvenioId ? null : "Este cliente não está vinculado a uma empresa conveniada.";
 }
 
-/** Cliente vinculado que não pode comprar no convênio (bloqueado, vínculo vencido, empresa inativa). */
-export function recusaDoConvenio({ forma, telefone, clientes, empresas = [], hoje }) {
+/** Cliente vinculado que não pode comprar no convênio (empresa com lote vencido, inativa, bloqueio, vínculo vencido). */
+export function recusaDoConvenio({ forma, telefone, clientes, empresas = [], hoje, empresaBloqueada = false }) {
   if (forma?.tipo !== "convenio" || !telefone) return null;
   const cliente = clientes.find((c) => soDigitos(c.telefone) === telefone);
   const empresa = empresas.find((e) => e.id === cliente?.empresaConvenioId);
+  // Mesma mensagem que o banco devolve no fechamento (convenio_bloqueado_inadimplencia).
+  if (empresaBloqueada && cliente?.empresaConvenioId) return "Empresa com título vencido sem pagamento — convênio bloqueado até quitar.";
   return motivoRecusaConvenio({ cliente, empresa, hoje });
 }
 
