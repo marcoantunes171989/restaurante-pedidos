@@ -1,6 +1,7 @@
 // agente.js (banco + envio) com um banco em memória: conversa completa, retomada, lembrete e opt-out.
 import { describe, expect, it, vi } from "vitest";
 import { criarAgente } from "../../supabase/functions/whatsapp-evolution/agente.js";
+import { linkDeVendas, lerPedidoDoLink, textoDoLink } from "../../supabase/functions/whatsapp-evolution/linkVendas.js";
 import { lerRetornoIA } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 const data = (v) => (typeof v === "string" && /^\d{4}-/.test(v) ? new Date(v).getTime() : v);
@@ -400,6 +401,72 @@ describe("funil no mesmo número da loja modelo", () => {
       expect(await criarReunioes({ url: "https://outro.site/exec", chave: "x", buscar }).criar({})).toBeNull();
       expect(buscar).not.toHaveBeenCalled();
       await expect(criarReunioes({ url: "https://script.google.com/macros/s/A/exec", chave: "x", buscar }).criar({ inicio: INICIO })).rejects.toThrow("link inválido");
+    });
+  });
+
+  describe("link e QR Code de vendas", () => {
+    const LINK = textoDoLink("Instagram");
+    const entra = async (m, texto, telefone, extra = {}) => {
+      const p = { lojaId: LOJA, telefone, jid: `${telefone}@s.whatsapp.net`, agora: AGORA };
+      const dono = await m.agente.donoDaConversa(p) || await m.agente.entradaPeloLink({ ...p, nome: "Ana Paula", texto, ...extra });
+      if (!dono) return "loja";
+      if (dono.semTelefone) return "sem telefone";
+      return (await m.agente.aoReceber({ cfg: cfgLoja, config: dono.config, lead: dono.lead, conversa, nome: "Ana Paula", texto, agora: AGORA })).acao;
+    };
+    it("reconhece a frase com o canal e não confunde com pedido", () => {
+      expect(linkDeVendas("5518999990000", "Panfleto")).toContain("wa.me/5518999990000?text=Oi%21%20Quero");
+      expect(linkDeVendas("", "Panfleto")).toBe("");
+      expect(lerPedidoDoLink(LINK)).toEqual({ canal: "Instagram", so: true });
+      expect(lerPedidoDoLink("oi, queria conhecer o pedido prime")).toEqual({ canal: null, so: true });
+      expect(lerPedidoDoLink(`${LINK}\nquanto custa?`).so).toBe(false);
+      for (const t of ["quero um x-burger", "quero fazer um pedido", "meu pedido prime chegou frio", "quero o combo prime"]) expect(lerPedidoDoLink(t)).toBeNull();
+    });
+    it("cria o cartão autorizado e responde uma mensagem curta e direta", async () => {
+      const m = montarFunil([]);
+      expect(await entra(m, LINK, "18977776666")).toBe("nome");
+      expect(m.enviados.map((e) => e.texto)).toEqual(["Oi, Ana! Sou o assistente virtual do Marco Antônio. 😊 Qual é o nome do seu estabelecimento?"]);
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ loja_id: VENDAS, origem: "whatsapp", consentimento_como: "Escreveu pelo link de vendas (Instagram)", perfil: { canal: "Instagram" } });
+      expect(await entra(m, "Cantina da Ana", "18977776666")).toBe("cidade");
+      expect(m.enviados).toHaveLength(2);
+      expect(m.enviados[1].texto).not.toContain("assistente virtual"); // não se apresenta de novo
+    });
+    it("quem estava na lista fria e usou o link passa a ser autorizado, sem duplicar o cartão", async () => {
+      const m = montarFunil([cartao(1, "para_contatar", "18999990001", { origem: "captacao" }), cartao(2, "encerrado", "18999990002")]);
+      expect(await entra(m, LINK, "18999990001")).toBe("apresentado");
+      expect(m.enviados[0].texto).toContain("equipe de Pizzaria 1! Quer ver o sistema funcionando");
+      expect(await entra(m, LINK, "18999990002")).toBe("apresentado");
+      expect(m.db.tabelas.tab_agente_lead).toHaveLength(2);
+      expect(m.db.tabelas.tab_agente_lead[0].consentimento_em).toBeTruthy();
+    });
+    it("pergunta junto com a frase não recebe a resposta pronta; pedido de comida segue na loja", async () => {
+      const m = montarFunil([]);
+      expect(await entra(m, "quero uma pizza", "18977775555")).toBe("loja");
+      expect(await entra(m, `${LINK} quanto custa?`, "18977776666")).toBe("humano");
+      expect(m.enviados.at(-1).texto).toContain("Já avisei o Marco Antônio");
+    });
+    it("quem já tem horário marcado e volta pelo link recebe o lembrete, mesmo tocando duas vezes", async () => {
+      const m = montarFunil([cartao(1, "agendado", "18999990001", { nome: "Ana Paula", perfil: { reuniao: { link: "https://meet.google.com/abc-defg-hij" } } })]);
+      m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-15T12:00:00.000Z" }];
+      expect(await entra(m, `${LINK}\n${textoDoLink("Site")}`, "18999990001")).toBe("lembrete_link");
+      expect(m.enviados.map((e) => e.texto)).toEqual(["Oi, Ana! Sua apresentação do Pedido Prime continua marcada: *terça, 15/12 às 09:00*.\n📍 https://meet.google.com/abc-defg-hij\n\nSe precisar mudar, escreva *remarcar* ou *cancelar*."]);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("agendado");
+    });
+    it("se o horário marcado já passou, avisa a equipe em vez de ficar em silêncio", async () => {
+      const m = montarFunil([cartao(1, "agendado", "18999990001")]);
+      m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-10T12:00:00.000Z" }];
+      m.db.tabelas.tab_whatsapp_conversa = [{ id: conversa.id }];
+      expect(await entra(m, LINK, "18999990001")).toBe("equipe");
+      expect(m.enviados[0].texto).toContain("Já avisei o Marco Antônio");
+      expect(m.db.tabelas.tab_whatsapp_conversa[0].precisa_equipe).toBe(true);
+    });
+    it("robô desligado, recusa anterior e telefone oculto não criam cartão", async () => {
+      const m = montarFunil([]);
+      m.db.tabelas.tab_whatsapp_crm_contato = [{ loja_id: VENDAS, telefone: "18977776666", nao_contatar: true }];
+      expect(await entra(m, LINK, "18977776666")).toBe("loja");
+      expect(await m.agente.entradaPeloLink({ lojaId: LOJA, telefone: null, jid: "1@lid", texto: LINK, agora: AGORA })).toEqual({ semTelefone: true });
+      m.db.tabelas.tab_agente_config[0].ativo = false;
+      expect(await entra(m, LINK, "18977771111")).toBe("loja");
+      expect(m.db.tabelas.tab_agente_lead).toHaveLength(0);
     });
   });
 

@@ -6,6 +6,7 @@ import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
   horarioDeContatoFrio, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
 } from "./agenteVendas.js";
+import { boasVindasDoLink, lembreteDoLink, lerPedidoDoLink } from "./linkVendas.js";
 import {
   acaoRetorno, encerradoPorSilencio, situacaoRetorno, CLIENTE_ESPERANDO, FALHA_RETORNO, RETORNAVEIS, RETORNOS_POR_DIA,
 } from "./retornoFunil.js";
@@ -58,6 +59,35 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       if (demo || !naoIniciado) return { config, lead, demo };
     }
     return null;
+  }
+  /**
+   * Veio pelo link ou QR Code de vendas e ainda não está em conversa no funil: entra agora, autorizada por ter
+   * escrito primeiro. Devolve { config, lead } ou null (não é do link, robô desligado, ou pediu para não receber).
+   * Sem telefone visível não dá para criar o cartão: { semTelefone: true }.
+   */
+  async function entradaPeloLink({ lojaId, telefone, jid, nome, texto, agora = new Date() }) {
+    const pedido = lerPedidoDoLink(texto);
+    if (!pedido) return null;
+    const config = (await funisDoNumero(lojaId)).find((c) => c.ativo);
+    if (!config) return null;
+    const lead = await acharNoFunil(config.loja_id, telefone, jid);
+    const tel = lead?.telefone || telefone;
+    if (!tel) return { semTelefone: true };
+    if (await bloqueado(config.loja_id, tel)) return null;
+    const quando = agora.toISOString();
+    const campos = {
+      estado: "contatado", contatado_em: quando, followups: 0, proxima_acao_em: null, motivo_equipe: null, ultima_resposta_em: null,
+      consentimento_em: quando, consentimento_como: `Escreveu pelo link de vendas${pedido.canal ? ` (${pedido.canal})` : ""}`,
+      perfil: { ...(lead?.perfil || {}), jid, canal: pedido.canal || "Link", pelo_link: true },
+      ...(nome && !lead?.nome ? { nome } : {}),
+    };
+    if (lead) {
+      const { data } = await db.from("tab_agente_lead").update({ ...campos, atualizado_em: quando }).eq("id", lead.id).eq("estado", lead.estado).select("*").maybeSingle();
+      return data ? { config, lead: data, demo: false } : donoDaConversa({ lojaId, telefone, jid, agora });
+    }
+    const { data, error } = await db.from("tab_agente_lead").insert({ loja_id: config.loja_id, telefone: tel, origem: "whatsapp", ...campos }).select("*").single();
+    // Duas mensagens quase juntas: a outra já criou o cartão.
+    return error ? donoDaConversa({ lojaId, telefone, jid, agora }) : { config, lead: data, demo: false };
   }
   const semEspacos = (s) => String(s || "").replace(/\s+/g, " ").trim();
   /**
@@ -155,6 +185,31 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     // Foi para "Sem interesse" só pelo silêncio e agora escreveu: a conversa recomeça.
     const reaberto = encerradoPorSilencio(lead);
     if (reaberto) lead = { ...lead, estado: "apresentado", motivo_equipe: null };
+
+    // 1ª mensagem de quem veio pelo link: resposta curta e fixa. Se já perguntou algo junto, a IA responde.
+    if (lead.estado === "contatado" && lead.perfil?.pelo_link && !lead.ultima_resposta_em && lerPedidoDoLink(texto)?.so) {
+      const { texto: resposta, estado } = boasVindasDoLink(lead);
+      await gravarLead(lead.id, { estado, ultima_resposta_em: agora.toISOString(), ...(lead.nome ? { nome: lead.nome } : {}) }, agora);
+      await marcarCrm(lojaId, lead.telefone, estado, agora, { captado_em: agora.toISOString() });
+      await enviar(cfg, conversa, resposta, "robo");
+      return { acao: estado };
+    }
+
+    // Já tem horário e tocou no link de novo: lembra o dia. Se o horário já passou, a equipe é avisada.
+    if (lead.estado === "agendado" && lerPedidoDoLink(texto)?.so) {
+      const { data: ag } = await db.from("tab_agente_agendamento").select("inicio").eq("lead_id", lead.id).eq("loja_id", lojaId).in("status", ABERTOS)
+        .gt("inicio", agora.toISOString()).order("inicio").limit(1).maybeSingle();
+      await gravarLead(lead.id, { ultima_resposta_em: agora.toISOString() }, agora);
+      if (ag) {
+        await enviar(cfg, conversa, lembreteDoLink(lead, ag.inicio), "robo");
+        return { acao: "lembrete_link" };
+      }
+      await db.from("tab_whatsapp_conversa").update({
+        precisa_equipe: true, precisa_equipe_motivo: "Voltou pelo link de vendas depois do horário marcado", precisa_equipe_em: agora.toISOString(),
+      }).eq("id", conversa.id);
+      await enviar(cfg, conversa, "Que bom falar com você de novo! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂", "robo");
+      return { acao: "equipe" };
+    }
 
     // No funil a IA conduz a conversa; se ela falhar, valem as perguntas fixas.
     let ia = null;
@@ -511,5 +566,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, aoIniciar, iniciar, enviarLink };
+  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, entradaPeloLink, aoIniciar, iniciar, enviarLink };
 }

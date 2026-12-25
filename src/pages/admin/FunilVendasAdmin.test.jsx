@@ -67,6 +67,17 @@ describe("funil de vendas", () => {
     expect(api.mover).toHaveBeenCalledWith(5, 2, "contatado");
     expect(api.devolver).toHaveBeenCalledWith(5, 70);
   });
+  it("link de vendas: muda com o canal e avisa quando o robô está desligado", async () => {
+    api.painel = vi.fn(async () => ({ config: {}, leads: [], agenda: [], whatsapp: { status: "conectado", numero: "5518999990000" } }));
+    await montar();
+    await clicar([...document.querySelectorAll("[role=tab]")].find((x) => x.textContent === "Captar clientes"));
+    const link = () => container.querySelector('[data-testid="link-vendas"]').textContent;
+    expect(link()).toMatch(/^https:\/\/wa\.me\/5518999990000\?text=.*%28Instagram%29$/);
+    expect(new URL(link()).searchParams.get("text")).toBe("Oi! Quero conhecer o Pedido Prime. (Instagram)");
+    await clicar(botao("Panfleto"));
+    expect(decodeURIComponent(link())).toContain("(Panfleto)");
+    expect(container.textContent).toContain("Ligue o robô do funil");
+  });
   it("contatos do dia: mostra a base na ordem das cidades, importa e liga", async () => {
     api.loteResumo = vi.fn(async () => ({ estoque: { Birigui: 82, Guararapes: 13, "Presidente Prudente": 900 }, sem_contato: 0, ultimo_dia: null, ultimo_total: 0 }));
     api.loteImportar = vi.fn(async () => ({ inseridos: 95, duplicados: 0, bloqueados: 0, invalidos: 0 }));

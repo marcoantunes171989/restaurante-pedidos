@@ -163,3 +163,11 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - Cartão: `origem = captacao`, `estado = para_contatar`, `perfil.lote` e `perfil.cnpj`, sem `consentimento_em` nem `proxima_acao_em`. **Nada é enviado:** a 1ª mensagem sai no clique, e a tela monta o texto.
 - Base: Funil → Captar clientes → Importar base (`app_captacao_importar`, agora com `contato` e CNPJ alfanumérico). A Receita publica uma por mês. O arquivo tem dados de pessoas: não vai para o Git.
 - Não depende da função `whatsapp-evolution`. Ordem: aplicar a 376, publicar o site, importar, ligar.
+
+## Link e QR Code de vendas (24/12/2026)
+
+- Regras em `linkVendas.js`; tela em `LinkVendasFunil.jsx` (Captar clientes). Um link `wa.me` por canal de divulgação; a frase pronta leva o canal.
+- `entradaPeloLink` (`agente.js`): quem escreve a frase e não está em conversa no funil entra autorizado (escreveu primeiro) e recebe uma resposta curta e fixa. Se já perguntou algo junto, responde a IA. Quem pediu para não receber não entra; com o robô do funil desligado, segue o atendimento da loja; telefone oculto vira aviso para a equipe.
+- 1ª mensagem do funil encurtada: abertura, pergunta do segmento, quem é com convite, e saída com o aviso do assistente.
+- Sem migration. Publicar a função `whatsapp-evolution` e o site.
+- Quem já tem apresentação marcada e toca no link de novo recebe o lembrete do horário; se o horário passou, a equipe é avisada.

@@ -582,7 +582,16 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // não responde a essa pessoa. Todos os outros seguem o atendimento normal, abaixo.
   // Funil e atendimento têm botões independentes. Na demonstração liberada, o robô de pedidos atende essa
   // pessoa mesmo com o atendimento desligado ou pausado.
-  const contatoDoFunil = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  let contatoDoFunil = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  // Link ou QR Code de vendas: quem escreveu a frase do link entra no funil e não cai no atendimento de pedidos.
+  if (!contatoDoFunil && texto && !pedidoOptOut && !opts.recuperacao) {
+    const porLink = await agente.entradaPeloLink({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid, nome: nomeDeTratamento({ conversa }), texto, agora });
+    if (porLink?.semTelefone) {
+      await admin.from("tab_whatsapp_conversa").update({ precisa_equipe: true, precisa_equipe_motivo: "Quer conhecer o Pedido Prime (telefone oculto)", precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
+      return json({ ok: true, funil: "sem telefone" });
+    }
+    contatoDoFunil = porLink;
+  }
   const demo = Boolean(contatoDoFunil?.demo) && pedidoOptOut !== "parar";
   const venda = demo ? null : contatoDoFunil;
   if (venda) {

@@ -21,6 +21,7 @@ describe("funil de vendas", () => {
     const textos = new Set();
     for (let i = 0; i < 40; i += 1) {
       const t = primeiraMensagem({ estabelecimento: "Lanchonete Y", segmento: "lanchonete", telefone: `189999900${10 + i}` });
+      expect(t.length).toBeLessThanOrEqual(320); expect(t).toContain("assistente virtual");
       expect(t).toContain("Marco Antônio"); expect(t).toContain("não escrevo mais"); expect(t).not.toMatch(/undefined|\{/);
       textos.add(t);
     }
