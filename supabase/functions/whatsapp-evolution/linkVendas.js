@@ -1,7 +1,7 @@
 // Link e QR Code de vendas do Pedido Prime — regras PURAS (a tela usa as mesmas).
 // A pessoa toca no link e manda a frase pronta: como foi ela quem escreveu, entra no funil autorizada
 // e o robô responde na hora, sem cair no atendimento de pedidos da loja.
-import { nomeAmigavel, proximaPergunta } from "./agenteVendas.js";
+import { nomeAmigavel, proximaPergunta, rotuloHorario } from "./agenteVendas.js";
 
 export const CANAIS_LINK = ["Instagram", "Panfleto", "Cartão de visita", "Anúncio", "Site", "Indicação"];
 export const FRASE_LINK = "Oi! Quero conhecer o Pedido Prime.";
@@ -20,7 +20,8 @@ export function lerPedidoDoLink(texto) {
   const t = sem(texto).replace(/\s+/g, " ").trim();
   if (!PEDIDO.test(t)) return null;
   const canal = CANAIS_LINK.find((c) => t.includes(`(${sem(c)})`)) || null;
-  const resto = t.replace(PEDIDO, " ").replace(/\([^)]*\)/g, " ").replace(/\b(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem)\b/g, " ").replace(/[^a-z0-9]/g, "");
+  // Todas as ocorrências: quem toca duas vezes no link manda a frase repetida, e as mensagens chegam juntas.
+  const resto = t.replace(new RegExp(PEDIDO, "g"), " ").replace(/\([^)]*\)/g, " ").replace(/\b(oi+|ola|opa|bom dia|boa tarde|boa noite|tudo bem)\b/g, " ").replace(/[^a-z0-9]/g, "");
   return { canal, so: !resto };
 }
 
@@ -31,4 +32,11 @@ export function boasVindasDoLink(lead) {
   const casa = nomeAmigavel(lead.estabelecimento);
   if (proximaPergunta(lead) === "nome") return { texto: `${oi} Qual é o nome do seu estabelecimento?`, estado: "nome" };
   return { texto: `${oi} ${casa ? `Que bom falar com a equipe de ${casa}! ` : ""}Quer ver o sistema funcionando, online?`, estado: "apresentado" };
+}
+
+/** Quem já tem apresentação marcada e tocou no link de novo: lembra o horário em vez de ficar sem resposta. */
+export function lembreteDoLink(lead, inicio) {
+  const pessoa = String(lead.nome || "").trim().split(/\s+/)[0];
+  const link = lead.perfil?.reuniao?.link;
+  return `Oi${pessoa ? `, ${pessoa}` : ""}! Sua apresentação do Pedido Prime continua marcada: *${rotuloHorario(inicio)}*.${link ? `\n📍 ${link}` : ""}\n\nSe precisar mudar, escreva *remarcar* ou *cancelar*.`;
 }

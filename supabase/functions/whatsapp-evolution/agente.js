@@ -6,7 +6,7 @@ import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
   horarioDeContatoFrio, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
 } from "./agenteVendas.js";
-import { boasVindasDoLink, lerPedidoDoLink } from "./linkVendas.js";
+import { boasVindasDoLink, lembreteDoLink, lerPedidoDoLink } from "./linkVendas.js";
 import {
   acaoRetorno, encerradoPorSilencio, situacaoRetorno, CLIENTE_ESPERANDO, FALHA_RETORNO, RETORNAVEIS, RETORNOS_POR_DIA,
 } from "./retornoFunil.js";
@@ -193,6 +193,22 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       await marcarCrm(lojaId, lead.telefone, estado, agora, { captado_em: agora.toISOString() });
       await enviar(cfg, conversa, resposta, "robo");
       return { acao: estado };
+    }
+
+    // Já tem horário e tocou no link de novo: lembra o dia. Se o horário já passou, a equipe é avisada.
+    if (lead.estado === "agendado" && lerPedidoDoLink(texto)?.so) {
+      const { data: ag } = await db.from("tab_agente_agendamento").select("inicio").eq("lead_id", lead.id).eq("loja_id", lojaId).in("status", ABERTOS)
+        .gt("inicio", agora.toISOString()).order("inicio").limit(1).maybeSingle();
+      await gravarLead(lead.id, { ultima_resposta_em: agora.toISOString() }, agora);
+      if (ag) {
+        await enviar(cfg, conversa, lembreteDoLink(lead, ag.inicio), "robo");
+        return { acao: "lembrete_link" };
+      }
+      await db.from("tab_whatsapp_conversa").update({
+        precisa_equipe: true, precisa_equipe_motivo: "Voltou pelo link de vendas depois do horário marcado", precisa_equipe_em: agora.toISOString(),
+      }).eq("id", conversa.id);
+      await enviar(cfg, conversa, "Que bom falar com você de novo! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂", "robo");
+      return { acao: "equipe" };
     }
 
     // No funil a IA conduz a conversa; se ela falhar, valem as perguntas fixas.

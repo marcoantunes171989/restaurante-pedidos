@@ -444,6 +444,21 @@ describe("funil no mesmo número da loja modelo", () => {
       expect(await entra(m, `${LINK} quanto custa?`, "18977776666")).toBe("humano");
       expect(m.enviados.at(-1).texto).toContain("Já avisei o Marco Antônio");
     });
+    it("quem já tem horário marcado e volta pelo link recebe o lembrete, mesmo tocando duas vezes", async () => {
+      const m = montarFunil([cartao(1, "agendado", "18999990001", { nome: "Ana Paula", perfil: { reuniao: { link: "https://meet.google.com/abc-defg-hij" } } })]);
+      m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-15T12:00:00.000Z" }];
+      expect(await entra(m, `${LINK}\n${textoDoLink("Site")}`, "18999990001")).toBe("lembrete_link");
+      expect(m.enviados.map((e) => e.texto)).toEqual(["Oi, Ana! Sua apresentação do Pedido Prime continua marcada: *terça, 15/12 às 09:00*.\n📍 https://meet.google.com/abc-defg-hij\n\nSe precisar mudar, escreva *remarcar* ou *cancelar*."]);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("agendado");
+    });
+    it("se o horário marcado já passou, avisa a equipe em vez de ficar em silêncio", async () => {
+      const m = montarFunil([cartao(1, "agendado", "18999990001")]);
+      m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio: "2026-12-10T12:00:00.000Z" }];
+      m.db.tabelas.tab_whatsapp_conversa = [{ id: conversa.id }];
+      expect(await entra(m, LINK, "18999990001")).toBe("equipe");
+      expect(m.enviados[0].texto).toContain("Já avisei o Marco Antônio");
+      expect(m.db.tabelas.tab_whatsapp_conversa[0].precisa_equipe).toBe(true);
+    });
     it("robô desligado, recusa anterior e telefone oculto não criam cartão", async () => {
       const m = montarFunil([]);
       m.db.tabelas.tab_whatsapp_crm_contato = [{ loja_id: VENDAS, telefone: "18977776666", nao_contatar: true }];

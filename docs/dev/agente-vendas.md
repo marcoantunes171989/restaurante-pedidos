@@ -170,3 +170,4 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - `entradaPeloLink` (`agente.js`): quem escreve a frase e não está em conversa no funil entra autorizado (escreveu primeiro) e recebe uma resposta curta e fixa. Se já perguntou algo junto, responde a IA. Quem pediu para não receber não entra; com o robô do funil desligado, segue o atendimento da loja; telefone oculto vira aviso para a equipe.
 - 1ª mensagem do funil encurtada: abertura, pergunta do segmento, quem é com convite, e saída com o aviso do assistente.
 - Sem migration. Publicar a função `whatsapp-evolution` e o site.
+- Quem já tem apresentação marcada e toca no link de novo recebe o lembrete do horário; se o horário passou, a equipe é avisada.
