@@ -77,7 +77,7 @@ export function lerWebhook(body) {
 
   if (evento === "connection.update") {
     const estado = String(body.data?.state || body.data?.status || "").toLowerCase();
-    return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || "") };
+    return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || ""), motivo: Number(body.data?.statusReason) || 0 };
   }
   if (evento === "qrcode.updated") {
     const q = body.data?.qrcode || body.data || {};

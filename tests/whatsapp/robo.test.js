@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   lerWebhook, normalizarTelefone, telefoneDoPedido, detectarIntencao, roboPausado, pausaAte,
   textoAvisoStatus, textoBoasVindas, linkCardapio, historicoAtual, acrescentarHistorico,
@@ -45,7 +46,19 @@ describe("lerWebhook", () => {
   });
   it("lê atualização de conexão", () => {
     expect(lerWebhook({ event: "connection.update", instance: "pp-loja-1", data: { state: "open", wuid: "5511999990000@s.whatsapp.net" } }))
-      .toEqual({ tipo: "conexao", instancia: "pp-loja-1", estado: "open", numero: "5511999990000" });
+      .toEqual({ tipo: "conexao", instancia: "pp-loja-1", estado: "open", numero: "5511999990000", motivo: 0 });
+    expect(lerWebhook({ event: "connection.update", instance: "pp-loja-1", data: { state: "close", statusReason: 515 } }).motivo).toBe(515);
+  });
+});
+
+// processarEvento não recebe o corpo do webhook: citar `body` ali derrubava todo aviso de conexão (erro 500).
+describe("webhook: processarEvento", () => {
+  it("não usa a variável body, que só existe em webhookEvolution", () => {
+    const fonte = readFileSync("supabase/functions/whatsapp-evolution/index.ts", "utf8");
+    const inicio = fonte.indexOf("async function processarEvento(");
+    const trecho = fonte.slice(inicio, fonte.indexOf("const conversa = await conversaDe(", inicio));
+    expect(inicio).toBeGreaterThan(0);
+    expect(trecho).not.toMatch(/\bbody\b/);
   });
 });
 

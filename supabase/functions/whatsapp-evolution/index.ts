@@ -493,7 +493,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
       await gravarConfig(lojaId, { status: "desconectado" });
     }
     // Pareamento: após ler o QR o WhatsApp manda "restart required" (515) — reinicia a sessão.
-    if (Number(body?.data?.statusReason) === 515) await evolution().reiniciar(instancia).catch(() => null);
+    if (ev.motivo === 515) await evolution().reiniciar(instancia).catch(() => null);
     return json({ ok: true });
   }
   if (ev.tipo !== "mensagem") return json({ ok: true });
