@@ -308,6 +308,7 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
       valor: atual.get(h)?.valor || 0,
       qtd: atual.get(h)?.qtd || 0,
       anterior: temAnterior ? ant.get(h)?.valor || 0 : null,
+      anteriorQtd: temAnterior ? ant.get(h)?.qtd || 0 : null,
     }));
     return { granularidade: "hora", temAnterior, pontos };
   }
@@ -324,6 +325,7 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
         valor: atual.get(chave)?.valor || 0,
         qtd: atual.get(chave)?.qtd || 0,
         anterior: temAnterior ? ant.get(chaveDia(somarDias(anterior[0], i)))?.valor || 0 : null,
+        anteriorQtd: temAnterior ? ant.get(chaveDia(somarDias(anterior[0], i)))?.qtd || 0 : null,
       };
     });
     return { granularidade: "dia", temAnterior, pontos };

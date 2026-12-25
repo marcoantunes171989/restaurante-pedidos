@@ -1,24 +1,35 @@
-# Dashboard gráfico (23/12/2026)
+# Dashboard em abas (25/12/2026)
 
-Tela `src/pages/admin/DashboardGerencial.jsx` reescrita conforme o mockup: 20 gráficos (Visão geral, Gerencial, Financeiro, Fiscal).
+Tela `src/pages/admin/DashboardGerencial.jsx`, reescrita conforme o mockup "Pedido Prime: novo dashboard":
+abas Visão geral, Vendas, Financeiro e Fiscal, no lugar da página única com 20 gráficos.
 
-- Desenho: `dashboard/DashboardGraficoVisual.jsx` + `modeloVisual.js` (copiados do guia; só ganharam o encaixe `abaixoDoTopo`).
-- Cálculo: `dashboard/dadosDoDashboard.js` (puro, com testes).
-- `dashboard/dadosDeExemplo.js` é só para teste.
+- Leitura dos dados e período: `DashboardGerencial.jsx` + `dashboard/useDadosAoVivo.js`.
+- Cálculo: `dashboard/dadosDoDashboard.js` (puro). `dadosDoDashboard.test.js` refaz os números somando os pedidos um a um.
+- Tela: `dashboard/DashboardPainel.jsx` (topo e abas), `Aba*.jsx`, `GraficoPrincipal.jsx`, `Pecas.jsx`, `dashboardPainel.css`.
+- Textos dos números: `dashboard/formatos.js`.
 
-## Cartões sem fonte de dados
+## Regras dos números
+- Faturamento: só pedidos pagos, pelo valor cobrado. Canais, pagamentos, série e fluxo fecham com esse total.
+- Margem bruta = faturamento − custo dos produtos com custo cadastrado. Custo incompleto vira ponto de atenção; sem nenhum custo, margem e resultado aparecem como "—".
+- Resultado estimado = margem − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo e a tabela do Financeiro usam a mesma conta.
+- Comparação: os dias imediatamente anteriores, na mesma quantidade. Em "Hoje", ontem inteiro (a tela avisa e não aponta queda de canal).
+- Tempo de preparo (aba Vendas): de "em preparo" até "pronto", só dos pedidos com as duas horas gravadas; a tela diz quantos. Sem divisão por setor e sem meta, por falta de fonte.
+- "Datas": data inicial e final, com os dois dias inteiros.
+- Sem base de comparação: "—", nunca um percentual.
+- Lista longa: o que não cabe vira uma linha "Demais…", para o total continuar fechando.
+- Contas em aberto: até 30 dias a partir de hoje, sem depender do período.
+
+## Fora da tela, por falta de fonte
 - Tributos aproximados: a lista de notas não devolve o vTotTrib dividido por esfera.
-- Coluna "Taxas" da cascata: falta taxa por forma de pagamento.
-- Tempo de preparo: só a linha "Todos os setores", sem meta (não há horário por setor).
+- Taxa de cartão: falta taxa por forma de pagamento (há aviso na tabela de resultado).
 
-## Decisões pendentes
-- Lucro novo (faturamento − custo − impostos − despesas sem Insumos) × antigo (margem − todas as despesas pagas).
+## Limites
 - Notas são lidas em páginas de 200 (teto de 10.000); uma função agregada no banco evitaria isso (precisa de migration autorizada).
 
 ## Meta do período (migration 367)
 - Cadastro em Parâmetros › Metas: um valor por mês, por loja (`MetaFaturamento.jsx`, `lib/metaFaturamento.js`).
 - Período: meta do mês ÷ dias do mês, somada nos dias do período até hoje. Mês sem meta no período ou filtro "Tudo": sem meta.
-- Grava administrador/gestor; lê usuário ativo da loja. A 367 ainda não foi aplicada em nenhum banco; sem ela a seção não aparece.
+- Grava administrador/gestor; lê usuário ativo da loja. Banco sem a 367: o cartão mostra "Meta não cadastrada."
 
 ## Fontes e tamanhos de tela
-Segue a fonte global (`src/styles/tipografia.css`); números em destaque com o tamanho de indicador (24px). Três colunas até 1200px de conteúdo viram duas; até 700px, uma. No celular a marca some e seções/períodos deslizam na horizontal.
+Segue a fonte global (`src/styles/tipografia.css`). Abaixo de 1000px de conteúdo, um cartão por linha; no celular, indicadores em duas colunas, e períodos e abas deslizam na horizontal.

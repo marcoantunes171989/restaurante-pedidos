@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { dadosDeExemplo } from "./dadosDeExemplo.js";
-import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento } from "./dadosDoDashboard.js";
-import { montarVisual } from "./modeloVisual.js";
+import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento, pontosDeAtencao } from "./dadosDoDashboard.js";
+import { duracao, marcasDoEixo, media, pct, reais, variacao } from "./formatos.js";
 import { lerNotasDesde } from "../../../lib/fiscal/notasFiscais.js";
 import { buscarNotas } from "./useDadosAoVivo.js";
 
@@ -14,7 +13,7 @@ const pedido = (dia, extra = {}) => ({
 const montar = (extra) => montarDadosDoDashboard({ agora: AGORA, periodo: "7", ...extra });
 const nota = (id, extra = {}) => ({ id, modelo: 65, status: "autorizado", ambiente: "producao", criadoEm: em(22), valorTotal: 10, tpEmis: 1, ...extra });
 const lanc = (extra) => ({ tipo: "despesa", status: "pago", categoria: "Aluguel", valor: 10, data: "2026-12-22", ...extra });
-const ui = { tip: null, hi: -1, periodos: [], sobre: () => {}, sair: () => {}, irPara: () => {} };
+const soma = (lista, de) => lista.reduce((s, x) => s + de(x), 0);
 
 describe("dados do Dashboard", () => {
   it("horas viram média por dia do período", () => {
@@ -46,6 +45,7 @@ describe("dados do Dashboard", () => {
 
   it("agrupa os motivos de cancelamento", () => {
     expect(motivoDoCancelamento("Erro no pedido — autorizado por Maria")).toBe("Erro no pedido");
+    expect(motivoDoCancelamento("DESISTÊNCIA")).toBe("Desistência");
     expect(motivoDoCancelamento("cliente foi embora")).toBe("Outro");
     expect(motivoDoCancelamento(null)).toBe("Não informado");
   });
@@ -65,15 +65,17 @@ describe("dados do Dashboard", () => {
       lanc({ tipo: "receita", valor: 7 }), lanc({ tipo: "receita", valor: 999, pagamentoId: 1 }),
     ];
     const d = montar({ orders: [pedido(22)], products: [{ name: "X", cost: 40 }], financeiro: { situacao: "ok", lancamentos } });
-    expect(d.resultado).toEqual({ receita: 100, produtos: 40, impostos: 5, taxas: null, despesas: 20 });
-    expect(d.despesas.map((x) => x.rotulo)).toEqual(["Insumos", "Aluguel", "Impostos"]);
+    expect(d.resultado.atual).toEqual({ receita: 100, produtos: 40, margem: 60, impostos: 5, despesas: 20, resultado: 35 });
+    expect(d.despesas).toEqual([{ rotulo: "Aluguel", valor: 20 }]); // soma igual à linha de despesas do resultado
+    expect(d.indicadores.resultado[0]).toBe(35);
     const dia22 = d.fluxo[d.fluxo.length - 2];
     expect([dia22.entradas, dia22.saidas]).toEqual([107, 55]);
   });
 
-  it("avisa quando o lucro só tem custo de parte das vendas", () => {
+  it("avisa quando a margem só tem custo de parte das vendas", () => {
     const d = montar({ orders: [pedido(22, { items: [{ name: "X", price: 60, quantity: 1 }, { name: "Y", price: 40, quantity: 1 }] })], products: [{ name: "X", cost: 10 }] });
-    expect(d.rodape).toContain("custo de 60% das vendas");
+    expect(d.cobertura).toBe(60);
+    expect(d.alertas.map((a) => a.texto)).toContain("Custo cadastrado em 60% das vendas");
   });
 
   it("notas: só as do ambiente, sem as descartadas, com cada pendência contada uma vez", () => {
@@ -82,10 +84,9 @@ describe("dados do Dashboard", () => {
       nota(5, { status: "contingencia", tpEmis: 9 }), nota(6, { status: "erro" }), nota(7, { status: "rejeitado", modelo: 55 }),
     ];
     const d = montar({ orders: [pedido(22)], fiscal: { situacao: "ok", notas, ambiente: "producao" } });
-    expect(d.notas).toEqual({ emitidas: 5, autorizadas: 2 });
-    expect(d.pendencias.map((p) => p.qtd)).toEqual([1, 1, 1]);
+    expect(d.notas).toEqual({ emitidas: 5, autorizadas: 1, canceladas: 1, contingencia: 1, rejeitadas: 1, aguardando: 1, outras: 0 });
     expect(d.notasDia[d.notasDia.length - 2]).toMatchObject({ nfce: 4, nfe: 1 });
-    expect(d.cobertura).toEqual({ nfce: 10, nfe: 0, total: 100 });
+    expect(d.comNota).toEqual({ nfce: 10, nfe: 0, total: 100 });
   });
 
   it("em Hoje, a nota emitida numa hora sem venda também ganha coluna", () => {
@@ -103,26 +104,120 @@ describe("dados do Dashboard", () => {
     expect((await lerNotasDesde(supabase, 1, new Date(AGORA - 100 * 3600e3))).notas).toHaveLength(200);
   });
 
-  it("sem dados, todo cartão mostra mensagem e nada vira NaN", () => {
+  it("tempo de preparo: média, metade e nove em cada dez, só dos pedidos com as duas horas", () => {
+    const preparado = (dia, minutos, extra) => pedido(dia, { preparoEmISO: em(dia, 12), prontoEmISO: new Date(new Date(em(dia, 12)).getTime() + minutos * 60000).toISOString(), ...extra });
+    const d = montar({ orders: [preparado(22, 10), preparado(22, 20), preparado(23, 60), preparado(23, 500, { status: "cancelled" }), pedido(23), preparado(12, 15)] });
+    expect(d.preparo).toEqual({ media: 30, metade: 20, nove: 52, medidos: 3, pedidos: 4, anterior: 15 });
+    expect([duracao(d.preparo.media), duracao(65), duracao(0.2)]).toEqual(["30 min", "1 h 05 min", "menos de 1 min"]);
+    expect(montar({ orders: [pedido(22)] }).preparo).toBeNull();
+  });
+
+  it("data inicial e final: pega os dois dias inteiros e compara com os dias anteriores", () => {
+    const orders = [5, 9, 10, 12, 13].map((dia) => pedido(dia, { createdAtISO: em(dia, dia === 12 ? 23 : 0) }));
+    const d = montarDadosDoDashboard({ agora: AGORA, periodo: "periodo", ini: "2026-12-10", fim: "2026-12-12", orders });
+    expect([d.intervalo, d.comparacao]).toEqual(["10/12 a 12/12/2026", "comparado com 07/12 a 09/12/2026"]);
+    expect(d.indicadores.pedidos).toEqual([2, 1]);
+  });
+
+  it("em Hoje, a hora que ainda não chegou fica sem valor", () => {
+    const d = montarDadosDoDashboard({ agora: new Date(2026, 11, 23, 15, 0), periodo: "hoje", orders: [pedido(23), pedido(22), { ...pedido(22), createdAtISO: em(22, 20) }] });
+    expect(d.serie.map((p) => p.valor)).toEqual([100, 0, 0, 0, null, null, null, null, null]);
+    expect(d.serie.at(-1).anterior).toBe(100);
+    expect(d.comparacao).toBe("comparado com 22/12/2026 (dia inteiro)");
+  });
+
+  it("sem dados, nada vira NaN nem ganha comparação inventada", () => {
     for (const periodo of ["hoje", "30", "tudo"]) {
-      const d = montarDadosDoDashboard({ agora: AGORA, periodo, financeiro: { situacao: "ok", lancamentos: [] } });
-      const v = montarVisual(d, ui);
-      expect(Object.keys(v.vazio).length).toBeGreaterThanOrEqual(19); // o 20º (cobertura) também, pois total = 0
-      expect(JSON.stringify(v)).not.toContain("NaN");
+      const d = montarDadosDoDashboard({ agora: AGORA, periodo });
+      expect(JSON.stringify(d)).not.toContain("NaN");
+      for (const k of ["canais", "produtos", "horas", "calor", "clientes", "cancelamentos", "pagamentos", "despesas", "fluxo", "contas", "meta"]) expect(d[k]).toBeNull();
+      expect(Object.values(d.indicadores).map((par) => par[1])).toEqual(Array(7).fill(null));
+      expect(d.alertas).toEqual([]);
     }
+  });
+
+  it("sem custo cadastrado não há margem nem resultado", () => {
+    const d = montar({ orders: [pedido(22)] });
+    expect([d.indicadores.margem[0], d.indicadores.resultado[0], d.resultado.atual.produtos]).toEqual([null, null, null]);
   });
 });
 
-describe("desenho com os dados de exemplo (valores do mockup)", () => {
-  it("30 dias", () => {
-    const v = montarVisual(dadosDeExemplo(30), ui);
-    expect([v.total, v.cresc, v.metaPct, v.pedidos, v.autPct]).toEqual(["R$ 130.866", "↑ 9,5%", "87%", "3.471", "99,2%"]);
-    expect(v.dre.at(-1).v).toBe("35,3 mil");
-    expect(v.vazio).toEqual({});
+// Loja fictícia de 60 dias; cada número é refeito aqui somando os pedidos um a um, sem usar as funções da tela.
+describe("todos os números conferem com a soma direta dos pedidos", () => {
+  const products = [{ name: "A", cost: 12.35 }, { name: "B", cost: 4.1 }, { name: "C", cost: 20 }];
+  const precos = { A: 29.9, B: 8.75, C: 44.4 };
+  const formas = ["Pix", "Crédito", "Débito", "Dinheiro", "Vale", "Convênio", "Fiado", null];
+  const orders = Array.from({ length: 900 }, (_, i) => {
+    const items = [{ name: "ABC"[i % 3], price: precos["ABC"[i % 3]], quantity: 1 + (i % 2) }, { name: "B", price: 8.75, quantity: i % 4 }];
+    const subtotal = soma(items, (x) => x.price * x.quantity), taxa = i % 4 === 0 ? Math.round(subtotal * 10) / 100 : 0;
+    const quando = new Date(2026, 11, 23 - (i % 60), 11 + (i % 11), i % 60);
+    return {
+      id: i, createdAtISO: quando.toISOString(), items, cobrado: { total: Math.round((subtotal + taxa) * 100) / 100, taxa },
+      status: i % 37 === 0 ? "cancelled" : "delivered", paymentStatus: i % 41 === 0 ? "pending" : "paid", cancelReason: "Erro no pedido",
+      table: ["Mesa 1", "Balcão", "Mesa 2", ""][i % 4], origem: i % 4 === 3 ? "whatsapp" : null, pagamentoForma: formas[i % 8], clienteTelefone: `t${i % 90}`,
+    };
   });
-  it("7 dias", () => {
-    const v = montarVisual(dadosDeExemplo(7), ui);
-    expect([v.total, v.pedidos]).toEqual(["R$ 31.907", "852"]);
+  const categorias = ["Pessoal", "Aluguel", "Energia", "Embalagens", "Marketing", "Limpeza", "Internet", "Contador", "Frete", "Impostos", "Insumos"];
+  const lancamentos = categorias.flatMap((categoria, i) => [lanc({ categoria, valor: 101.37 + i, data: "2026-12-10" }), lanc({ categoria, valor: 90 + i, data: "2026-11-10" })]);
+  const entre = (a, b) => orders.filter((o) => { const t = new Date(o.createdAtISO); return t >= a && t <= b; });
+  const pagosDe = (lista) => lista.filter((o) => o.status !== "cancelled" && o.paymentStatus === "paid");
+  const total = (lista) => soma(lista, (o) => o.cobrado.total);
+
+  it.each([["7", 7], ["15", 15], ["30", 30]])("%s dias", (periodo, n) => {
+    const d = montarDadosDoDashboard({ agora: AGORA, periodo, orders, products, financeiro: { situacao: "ok", lancamentos } });
+    const agora = entre(new Date(2026, 11, 24 - n), AGORA), antes = entre(new Date(2026, 11, 24 - 2 * n), new Date(2026, 11, 24 - n, 0, 0, 0, -1));
+    const pagos = pagosDe(agora), T = total(pagos);
+    const i = d.indicadores;
+    expect(i.faturamento[0]).toBeCloseTo(T, 6);
+    expect(i.faturamento[1]).toBeCloseTo(total(pagosDe(antes)), 6);
+    expect(i.pedidos).toEqual([pagos.length, pagosDe(antes).length]);
+    expect(i.ticket[0]).toBeCloseTo(T / pagos.length, 6);
+    expect(i.cancelados).toEqual([agora, antes].map((l) => l.filter((o) => o.status === "cancelled").length));
+    const custo = soma(pagos, (o) => soma(o.items, (x) => products.find((p) => p.name === x.name).cost * x.quantity));
+    expect(i.margem[0]).toBeCloseTo(((T - custo) / T) * 100, 6);
+
+    // Toda tabela fecha com o total mostrado no topo.
+    for (const lista of [d.canais, d.pagamentos, d.serie]) expect(soma(lista, (x) => x.valor)).toBeCloseTo(T, 6);
+    for (const lista of [d.canais, d.serie]) expect(soma(lista, (x) => x.qtd)).toBe(pagos.length);
+    expect(soma(d.canais, (x) => x.anterior)).toBeCloseTo(i.faturamento[1], 6);
+    expect(soma(d.horas, (x) => x.valor) * n).toBeCloseTo(T, 6);
+    expect(soma(d.fluxo, (x) => x.entradas)).toBeCloseTo(T, 6);
+    expect(soma(d.produtos, (x) => x.valor)).toBeCloseTo(soma(pagos, (o) => soma(o.items, (x) => x.price * x.quantity)), 6);
+    expect(soma(d.produtos, (x) => x.participacao)).toBeCloseTo(100, 6);
+    expect(soma(d.cancelamentos, (x) => x.qtd)).toBe(i.cancelados[0]);
+    const r = d.resultado.atual;
+    expect(soma(d.despesas || [], (x) => x.valor)).toBeCloseTo(r.despesas, 6);
+    expect(r.resultado).toBeCloseTo(T - custo - r.impostos - r.despesas, 6);
+    expect(i.resultado[0]).toBe(r.resultado);
+  });
+
+  it("lista longa junta o resto em uma linha, sem perder valor", () => {
+    const d = montarDadosDoDashboard({ agora: AGORA, periodo: "30", orders, products, financeiro: { situacao: "ok", lancamentos } });
+    expect([d.despesas.length, d.despesas.at(-1).rotulo]).toEqual([8, "Demais categorias"]);
+    expect([d.pagamentos.length, d.pagamentos.at(-1).rotulo]).toEqual([6, "Demais formas"]);
+  });
+});
+
+describe("pontos de atenção", () => {
+  const canais = [{ rotulo: "Balcão", variacao: -3.1 }, { rotulo: "WhatsApp", variacao: 4 }];
+  it("só fala do que existe e leva para a aba certa", () => {
+    const lista = pontosDeAtencao({ contas: [{ rotulo: "Vencidas", pagar: 680 }, { rotulo: "Hoje", pagar: 1890 }], notas: { rejeitadas: 1, contingencia: 2, aguardando: 0 }, canais, produtos: null, cobertura: 100, compararCanais: true });
+    expect(lista.map((a) => [a.aba, a.texto])).toEqual([["financeiro", "R$ 680,00 em contas a pagar vencidas"], ["fiscal", "1 nota rejeitada"], ["vendas", "Balcão caiu 3,1%"]]);
+  });
+  it("em Hoje não acusa queda de canal, porque a base é ontem inteiro", () => {
+    expect(pontosDeAtencao({ canais, compararCanais: false })).toEqual([]);
+  });
+});
+
+describe("textos dos números", () => {
+  it("reais, percentuais e variações", () => {
+    expect([reais(1234.5), reais(-0.001), reais(-7), reais(null), pct(12.34), pct(-0.01), media(0.4), media(12.6), media(0)]).toEqual(["R$ 1.234,50", "R$ 0,00", "−R$ 7,00", "—", "12,3%", "0,0%", "0,4", "13", ""]);
+    expect([variacao(5), variacao(5, { menorMelhor: true }), variacao(null)]).toEqual([{ texto: "▲ 5,0%", tom: "bom" }, { texto: "▲ 5,0%", tom: "ruim" }, { texto: "—", tom: "neutro" }]);
+  });
+  it("o eixo cobre o maior valor em passos redondos", () => {
+    expect(marcasDoEixo(6100)).toEqual([0, 2000, 4000, 6000, 8000]);
+    expect(marcasDoEixo(3, true)).toEqual([0, 1, 2, 3]);
+    expect(marcasDoEixo(0)).toEqual([0, 1]);
   });
 });
 
@@ -155,8 +250,8 @@ describe("atualização ao vivo", () => {
     expect(r.notas.slice(0, 2).map((n) => n.status)).toEqual(["autorizado", "autorizado"]);
   });
 
-  it("mostra no subtítulo a hora da última atualização", () => {
+  it("mostra a hora da última atualização", () => {
     const d = montar({ atualizadoEm: new Date(2026, 11, 23, 19, 5).getTime() });
-    expect(montarVisual(d, ui).subtitulo).toContain("atualizado às 19:05");
+    expect(d.atualizado).toBe("Atualizado às 19:05");
   });
 });

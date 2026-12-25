@@ -2,24 +2,32 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import DashboardGerencial from "./DashboardGerencial.jsx";
+import DashboardPainel from "./dashboard/DashboardPainel.jsx";
+import { montarDadosDoDashboard } from "./dashboard/dadosDoDashboard.js";
 import AnaliseGerencial from "./AnaliseGerencial.jsx";
 import { montarMenuDoAdmin } from "../../app/menuDoAdmin.jsx";
 import { telaLiberadaNaEmpresa } from "../../lib/plans.js";
 
 
 describe("Dashboard e Análise Gerencial", () => {
-  it("o Dashboard traz as quatro seções e não inventa número sem dados", () => {
+  it("o Dashboard abre na visão geral, com as abas, e não inventa número sem dados", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    for (const trecho of ["Visão geral", "Gerencial", "Financeiro", "Fiscal", "Faturamento por dia", "Meta não cadastrada.", "Vendas por horário", "Da receita ao lucro", "Tributos ainda não disponíveis."]) {
+    for (const trecho of ["Visão geral", "Vendas", "Financeiro", "Fiscal", "Ticket médio", "Resultado estimado", "Faturamento por", "Meta não cadastrada.", "Pontos de atenção", "Canais de venda", "Produtos com maior faturamento"]) {
       expect(texto).toContain(trecho);
     }
-    expect(texto).not.toMatch(/NaN|O que fazer agora|Repor estoque/);
+    expect(texto).not.toMatch(/NaN|undefined|O que fazer agora|Repor estoque/);
   });
 
-  it("loja sem módulo fiscal ou financeiro esconde a seção", () => {
+  it.each([["vendas", "Faturamento médio por horário"], ["financeiro", "Resultado do período"], ["fiscal", "Situação das notas"]])("a aba %s abre vazia sem erro", (aba, trecho) => {
+    const dados = montarDadosDoDashboard({});
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial={aba} />);
+    expect(texto).toContain(trecho);
+    expect(texto).not.toMatch(/NaN|undefined/);
+  });
+
+  it("loja sem módulo fiscal ou financeiro não vê a aba nem o resultado", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
-    expect(texto).toContain("dg-sem-financeiro");
-    expect(texto).toContain("dg-sem-fiscal");
+    expect(texto).not.toMatch(/Financeiro|Fiscal|Resultado estimado/);
   });
 
   it("a Análise Gerencial traz só comparativos", () => {
