@@ -10,7 +10,7 @@ import EtapaUsuarioESenha from "./LoginForm";
 import RodapeDoLogin from "./LoginFooter";
 import { AvisoManutencaoLogin } from "../components/TelaManutencao";
 import { linkWhatsappConsultor as linkDoConsultor } from "../config/contato";
-import { FORM, saudacaoDoHorario } from "./content";
+import { FORM } from "./content";
 
 const LINK_SUPORTE = linkDoConsultor("Olá! Preciso de ajuda para acessar minha conta no Pedido Prime.");
 
@@ -121,8 +121,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   const temMensagem = Boolean(message && message.text);
   const etapa = empresa || temMensagem ? 2 : 1;
   const sistemaOk = Boolean(dbReady) && Boolean(statusSistema) && !statusSistema.emManutencao;
-  const eyebrowCelular = etapa === 1 ? "Área administrativa" : saudacaoDoHorario();
-  const tituloCelular = etapa === 1 ? "Informe o CNPJ" : "Bem-vindo de volta";
+  const tituloCelular = etapa === 1 ? "Sua empresa" : "Entrar";
 
   const abrirLeitorQr = () => setLeitorQrAberto(true);
 
@@ -150,7 +149,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
         className="pp-login-shell tema-claro-area relative flex h-dvh w-full flex-col overflow-hidden text-[#012E46] lg:flex-row"
         style={{ fontFamily: FONTE_LOGIN, backgroundColor: "#FFFFFF", boxSizing: "border-box", margin: 0 }}
       >
-        <PainelDaMarca eyebrowCelular={eyebrowCelular} tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
+        <PainelDaMarca tituloCelular={tituloCelular} sistemaOk={sistemaOk} />
 
         {/* Formulário centralizado sobre fundo branco; apenas esta coluna rola, a página fica fixa. */}
         <main
@@ -162,7 +161,7 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
             <LinkSuporte className={CLASSE_LINK_SUPORTE_DESKTOP} />
           </p>
 
-          <div className="flex w-full flex-1 flex-col items-center px-6 pt-6 md:px-8 md:pt-8 lg:pt-10">
+          <div className="flex w-full flex-1 flex-col items-center px-6 pt-2 md:px-8 md:pt-8 lg:pt-10">
             <div aria-hidden="true" className="hidden flex-1 md:block" />
             <AvisoManutencaoLogin status={statusSistema} />
             <div className="pp-login-card flex w-full max-w-[448px] flex-1 flex-col md:flex-none md:p-10">

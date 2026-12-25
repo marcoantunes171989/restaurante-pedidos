@@ -76,24 +76,3 @@ export const VALIDACAO = {
   usuarioEhEmail: MSG_USUARIO_EMAIL,
   senhaVazia: MSG_SENHA_VAZIA,
 };
-
-// Faixas de horário da saudação (hora cheia, início inclusivo e fim exclusivo).
-const MANHA_ATE = 12;
-const TARDE_ATE = 18;
-const MANHA_DESDE = 5;
-
-/** Saudação conforme o horário (cartão da empresa no login). */
-export function saudacaoDoHorario(data = new Date()) {
-  const hora = data.getHours();
-  if (hora >= MANHA_DESDE && hora < MANHA_ATE) return "Bom dia";
-  if (hora >= MANHA_ATE && hora < TARDE_ATE) return "Boa tarde";
-  return "Boa noite";
-}
-
-/** Documento reduzido para o cartão: CNPJ mostra a filial e o dígito; CPF só o fim. */
-export function documentoMascaradoCurto(doc) {
-  const limpo = String(doc || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
-  if (limpo.length === 14) return `CNPJ ••.•••.•••/${limpo.slice(8, 12)}-${limpo.slice(12)}`;
-  if (limpo.length === 11) return `CPF •••.•••.•••-${limpo.slice(9)}`;
-  return "";
-}

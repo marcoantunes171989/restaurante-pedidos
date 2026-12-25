@@ -35,7 +35,7 @@ function Headline({ className = "" }) {
 }
 
 /** Cabeçalho do celular (< 768px): logo e título da etapa direto no branco. */
-function CabecalhoCelular({ eyebrow, titulo }) {
+function CabecalhoCelular({ titulo }) {
   return (
     <header
       className="pp-login-header-celular shrink-0 bg-white px-6 pb-2 md:hidden"
@@ -43,9 +43,8 @@ function CabecalhoCelular({ eyebrow, titulo }) {
     >
       <div className="mx-auto max-w-[448px]">
         <Marca tamanho={38} />
-        {eyebrow && <p className="mt-6 text-[13px] font-medium text-[#6B7A8B]">{eyebrow}</p>}
         {titulo && (
-          <h1 className="mt-1 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{titulo}</h1>
+          <h1 className="mt-6 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#012E46]">{titulo}</h1>
         )}
       </div>
     </header>
@@ -113,10 +112,10 @@ function ColunaDesktop({ sistemaOk }) {
 //   • desktop: coluna lateral clara com headline e destaques.
 //  Texto petróleo #012E46; o laranja #F38525 fica só no logo e em "ritmo".
 // ════════════════════════════════════════════════════════════
-export default function LoginBrandPanel({ eyebrowCelular, tituloCelular, sistemaOk = false }) {
+export default function LoginBrandPanel({ tituloCelular, sistemaOk = false }) {
   return (
     <>
-      <CabecalhoCelular eyebrow={eyebrowCelular} titulo={tituloCelular} />
+      <CabecalhoCelular titulo={tituloCelular} />
       <FaixaTablet />
       <ColunaDesktop sistemaOk={sistemaOk} />
     </>

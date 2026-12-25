@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect } from "react";
-import { BadgeCheck, User, WifiOff } from "lucide-react";
+import { User, WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
-import { FORM as TEXTOS, VALIDACAO, saudacaoDoHorario, documentoMascaradoCurto } from "./content";
+import { FORM as TEXTOS, VALIDACAO } from "./content";
 import { ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 import {
@@ -13,8 +13,6 @@ import BiometriaOpcao from "./BiometriaOpcao";
 
 const CLASSE_LINK_ESQUECI =
   "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
-const CLASSE_BOTAO_TROCAR =
-  "shrink-0 rounded-lg px-2 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F8FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
@@ -26,39 +24,6 @@ function biometriaCadastrada() {
   const salvo = lerLoginLembrado();
   if (!credencial || !salvo?.usuario || !salvo?.password) return null;
   return credencial.email.toLowerCase() === salvo.usuario.toLowerCase() ? credencial : null;
-}
-
-/** Cartão com a empresa identificada na etapa 1 e o botão "Trocar". */
-function CartaoEmpresa({ empresa, onTrocar }) {
-  const documento = documentoMascaradoCurto(empresa.documento);
-  const inicial = (empresa.nome || "?").trim().charAt(0).toUpperCase();
-  return (
-    <div className="mb-6 flex items-center gap-3.5 rounded-[16px] border border-[#E8EBF0] bg-white p-3.5 max-sm:gap-2 max-sm:p-3">
-      {empresa.logoUrl ? (
-        <img src={empresa.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-[12px] object-cover" />
-      ) : (
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[13px] font-semibold"
-          style={{ backgroundColor: "#012E46", color: "#FFFFFF" }}
-          aria-hidden="true"
-        >
-          {inicial}
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#012E46]">
-          <span className="min-w-0 pp-cabe" title={empresa.nome}>{empresa.nome}</span>
-          <BadgeCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-label="Empresa verificada" />
-        </p>
-        {documento && <p className="mt-0.5 pp-cabe text-[12px] max-sm:tracking-tight tabular-nums text-[#6B7A8B]">{documento}</p>}
-      </div>
-      {onTrocar && (
-        <button type="button" onClick={onTrocar} className={CLASSE_BOTAO_TROCAR}>
-          Trocar
-        </button>
-      )}
-    </div>
-  );
 }
 
 /** Aviso fixo de servidor fora do ar, antes de tentar entrar. */
@@ -222,15 +187,9 @@ export default function LoginForm({
 
   return (
     <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
-      <ProgressoEtapas etapa={2} />
+      <ProgressoEtapas etapa={2} onVoltar={empresa ? onTrocarEmpresa : undefined} />
 
-      {empresa && <CartaoEmpresa empresa={empresa} onTrocar={onTrocarEmpresa} />}
-
-      <CabecalhoEtapa
-        eyebrow={saudacaoDoHorario()}
-        titulo="Bem-vindo de volta"
-        apoio="Entre com seu usuário e senha para acessar o ambiente de gestão."
-      />
+      <CabecalhoEtapa titulo="Entrar" />
 
       {!dbReady && <AvisoServidorOffline />}
 

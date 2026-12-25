@@ -65,17 +65,13 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
   return (
     <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
       <ProgressoEtapas etapa={1} />
-      <CabecalhoEtapa
-        eyebrow="Área administrativa"
-        titulo="Informe o CNPJ"
-        apoio="Informe o CNPJ cadastrado no Pedido Prime para localizarmos o seu ambiente."
-      />
+      <CabecalhoEtapa titulo="Sua empresa" />
 
       <CampoLogin
         ref={campoRef}
         id="login-empresa-documento"
         data-testid="login-empresa-documento"
-        label="CNPJ da empresa"
+        label="CNPJ"
         Icone={Building2}
         inputMode="text"
         autoCapitalize="characters"
@@ -86,8 +82,6 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
         onBlur={() => setTocado(true)}
         erro={erroCampo}
         valido={docValido && !erro}
-        mensagemValida={docValido && !erro ? "CNPJ válido. Toque em Continuar." : ""}
-        ajuda="A máscara é aplicada automaticamente enquanto você digita."
         className="tabular-nums tracking-[0.04em]"
       />
 
@@ -96,7 +90,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
           type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)}
           className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
         />
-        Lembrar esta empresa neste aparelho
+        Lembrar neste aparelho
       </label>
 
       <div className="pp-login-acoes mt-auto flex flex-col gap-3 pt-6 md:mt-5 md:pt-0">

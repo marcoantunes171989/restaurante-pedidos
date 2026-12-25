@@ -86,7 +86,7 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
   it("só CNPJ: sem seletor de CPF", () => {
     montar();
     expect(el.querySelector('[role="radio"]')).toBeNull();
-    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CNPJ da empresa");
+    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CNPJ");
     expect(campo().placeholder).toBe("00.000.000/0000-00");
   });
 

@@ -1,4 +1,4 @@
-import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
+import { ArrowRight, AlertCircle, Check, ChevronLeft, Loader2, QrCode } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
 //  Peças visuais da tela de login, visual limpo: petróleo #012E46
@@ -6,39 +6,34 @@ import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 //  na marca (ver LoginBrandPanel). Só aparência — nenhuma regra de login aqui.
 // ════════════════════════════════════════════════════════════
 
-/** Barra de 2 etapas: "Etapa 1 de 2 · Empresa" ↔ "Empresa ✓ … Etapa 2 de 2 · Acesso". */
-export function ProgressoEtapas({ etapa = 1 }) {
+/**
+ * Topo das etapas: voltar (só quando há empresa para trocar) à esquerda e dois
+ * traços de progresso à direita. Sem texto, para a tela ficar limpa.
+ */
+export function ProgressoEtapas({ etapa = 1, onVoltar }) {
   return (
-    <div className="mb-7 hidden md:block" aria-label={`Etapa ${etapa} de 2`}>
-      <div className="mb-2.5 flex items-center justify-between text-[12px] font-medium text-[#5B6B7C]">
-        {etapa === 1 ? (
-          <>
-            <span>Etapa 1 de 2 · <b className="font-semibold text-[#012E46]">Empresa</b></span>
-            <span>Acesso</span>
-          </>
-        ) : (
-          <>
-            <span className="inline-flex items-center gap-1">Empresa <Check className="h-3.5 w-3.5" aria-hidden="true" /></span>
-            <span>Etapa 2 de 2 · <b className="font-semibold text-[#012E46]">Acesso</b></span>
-          </>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-2" aria-hidden="true">
-        <span className="h-1 rounded-full bg-[#012E46]" />
-        <span className={`h-1 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#012E46]"}`} />
+    <div className="pp-login-etapas mb-5 flex min-h-[40px] items-center justify-between gap-3">
+      {onVoltar ? (
+        <button
+          type="button"
+          onClick={onVoltar}
+          className="-ml-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg pl-1 pr-2 text-[13px] font-medium text-[#5B6B7C] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
+        >
+          <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" /> Trocar empresa
+        </button>
+      ) : <span />}
+      <div className="flex gap-1.5" role="img" aria-label={`Etapa ${etapa} de 2`}>
+        <span className="h-1 w-6 rounded-full bg-[#012E46]" />
+        <span className={`h-1 w-6 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#012E46]"}`} />
       </div>
     </div>
   );
 }
 
-/** Eyebrow + título + texto de apoio (no celular quem mostra é o cabeçalho). */
-export function CabecalhoEtapa({ eyebrow, titulo, apoio }) {
+/** Título da etapa (no celular quem mostra é o cabeçalho). */
+export function CabecalhoEtapa({ titulo }) {
   return (
-    <div className="mb-6 hidden md:block">
-      <p className="text-[13px] font-medium text-[#6B7A8B]">{eyebrow}</p>
-      <h1 className="mt-1.5 text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
-      {apoio && <p className="mt-3 text-[13px] leading-6 text-[#5B6B7C]">{apoio}</p>}
-    </div>
+    <h1 className="mb-6 hidden text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46] md:block">{titulo}</h1>
   );
 }
 
