@@ -4,7 +4,7 @@ import { identificarEmpresaLogin } from "../lib/supabase";
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "../lib/emitenteFiscalService";
 import { mascaraCnpjAlfanumerico } from "../lib/masks";
 import {
-  ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr, DivisorOu,
+  CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr,
 } from "./LoginUi";
 
 const MENSAGEM_ERRO = {
@@ -64,7 +64,6 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
 
   return (
     <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
-      <ProgressoEtapas etapa={1} />
       <CabecalhoEtapa titulo="Sua empresa" />
 
       <CampoLogin
@@ -85,7 +84,7 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
         className="tabular-nums tracking-[0.04em]"
       />
 
-      <label className="mt-4 flex min-h-[40px] cursor-pointer select-none items-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
+      <label className="mt-4 flex min-h-[40px] cursor-pointer select-none items-center justify-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
         <input
           type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)}
           className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
@@ -93,16 +92,11 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
         Lembrar neste aparelho
       </label>
 
-      <div className="pp-login-acoes mt-auto flex flex-col gap-3 pt-6 md:mt-5 md:pt-0">
+      <div className="pp-login-acoes mt-5 flex flex-col gap-3">
         <BotaoPrincipal carregando={buscando} textoCarregando="Buscando empresa…" disabled={!docValido}>
           Continuar
         </BotaoPrincipal>
-        {onQrClick && (
-          <>
-            <DivisorOu />
-            <BotaoQr onClick={onQrClick}>Acessar com QR Code</BotaoQr>
-          </>
-        )}
+        {onQrClick && <BotaoQr onClick={onQrClick}>Acessar com QR Code</BotaoQr>}
       </div>
     </form>
   );

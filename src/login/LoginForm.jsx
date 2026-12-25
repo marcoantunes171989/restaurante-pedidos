@@ -3,7 +3,7 @@ import { User, WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
-import { ProgressoEtapas, CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
+import { CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 import {
   biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria, limparBiometria, registrarBiometria, mensagemErroCadastroBiometria,
@@ -13,6 +13,8 @@ import BiometriaOpcao from "./BiometriaOpcao";
 
 const CLASSE_LINK_ESQUECI =
   "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+const CLASSE_BOTAO_TROCAR =
+  "min-h-[40px] self-center rounded-lg px-3 text-[13px] font-medium text-[#5B6B7C] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
@@ -187,8 +189,6 @@ export default function LoginForm({
 
   return (
     <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
-      <ProgressoEtapas etapa={2} onVoltar={empresa ? onTrocarEmpresa : undefined} />
-
       <CabecalhoEtapa titulo="Entrar" />
 
       {!dbReady && <AvisoServidorOffline />}
@@ -252,7 +252,7 @@ export default function LoginForm({
         <ChaveManterConectado ligada={lembrar} aoAlternar={() => setLembrar((ligada) => !ligada)} />
       </div>
 
-      <div className="pp-login-acoes mt-auto flex flex-col gap-3 pt-6 md:mt-6 md:pt-0">
+      <div className="pp-login-acoes mt-6 flex flex-col gap-3">
         <BotaoPrincipal carregando={validando} textoCarregando={TEXTOS.botaoEntrando}>
           {TEXTOS.botaoEntrar}
         </BotaoPrincipal>
@@ -266,6 +266,11 @@ export default function LoginForm({
           />
         )}
         {onQrClick && <BotaoQr onClick={onQrClick}>{TEXTOS.botaoQr}</BotaoQr>}
+        {empresa && onTrocarEmpresa && (
+          <button type="button" onClick={onTrocarEmpresa} className={CLASSE_BOTAO_TROCAR}>
+            Trocar empresa
+          </button>
+        )}
       </div>
     </form>
   );

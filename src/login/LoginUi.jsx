@@ -1,4 +1,4 @@
-import { ArrowRight, AlertCircle, Check, ChevronLeft, Loader2, QrCode } from "lucide-react";
+import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
 //  Peças visuais da tela de login, visual limpo: petróleo #012E46
@@ -6,34 +6,10 @@ import { ArrowRight, AlertCircle, Check, ChevronLeft, Loader2, QrCode } from "lu
 //  na marca (ver LoginBrandPanel). Só aparência — nenhuma regra de login aqui.
 // ════════════════════════════════════════════════════════════
 
-/**
- * Topo das etapas: voltar (só quando há empresa para trocar) à esquerda e dois
- * traços de progresso à direita. Sem texto, para a tela ficar limpa.
- */
-export function ProgressoEtapas({ etapa = 1, onVoltar }) {
-  return (
-    <div className="pp-login-etapas mb-5 flex min-h-[40px] items-center justify-between gap-3">
-      {onVoltar ? (
-        <button
-          type="button"
-          onClick={onVoltar}
-          className="-ml-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg pl-1 pr-2 text-[13px] font-medium text-[#5B6B7C] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
-        >
-          <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" /> Trocar empresa
-        </button>
-      ) : <span />}
-      <div className="flex gap-1.5" role="img" aria-label={`Etapa ${etapa} de 2`}>
-        <span className="h-1 w-6 rounded-full bg-[#012E46]" />
-        <span className={`h-1 w-6 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#012E46]"}`} />
-      </div>
-    </div>
-  );
-}
-
-/** Título da etapa (no celular quem mostra é o cabeçalho). */
+/** Título da etapa, centralizado, em todos os tamanhos de tela. */
 export function CabecalhoEtapa({ titulo }) {
   return (
-    <h1 className="mb-6 hidden text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46] md:block">{titulo}</h1>
+    <h1 className="mb-6 text-center text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
   );
 }
 
@@ -107,15 +83,5 @@ export function BotaoQr({ children, ...props }) {
     >
       <QrCode className="h-[18px] w-[18px]" aria-hidden="true" /> {children}
     </button>
-  );
-}
-
-export function DivisorOu() {
-  return (
-    <div className="my-1 flex items-center gap-3" aria-hidden="true">
-      <span className="h-px flex-1 bg-[#E8EBF0]" />
-      <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#8A97A6]">ou</span>
-      <span className="h-px flex-1 bg-[#E8EBF0]" />
-    </div>
   );
 }
