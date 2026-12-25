@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { QRScannerModal as LeitorQrModal } from "../components/QRScanner";
 import { lerLoginQRTexto as interpretarQrDoLogin } from "../lib/loginQr";
-import { logoutSupabaseAuth as encerrarSessaoSupabase } from "../lib/supabase";
+import { loginPorQrLiberado, logoutSupabaseAuth as encerrarSessaoSupabase } from "../lib/supabase";
 import { usandoSupabaseAuth as supabaseAuthEstaAtivo } from "../lib/authMode";
 import { lerEmpresaLembrada, salvarEmpresaLembrada, limparEmpresaLembrada } from "../lib/lembrarEmpresaLogin";
 import PainelDaMarca from "./LoginBrandPanel";
@@ -90,6 +90,17 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   // App conferir, após o login, que a conta pertence mesmo a essa empresa.
   const [empresa, setEmpresa] = useState(() => lerEmpresaLembrada());
 
+  // QR Code é parâmetro da empresa (padrão: Não). Guarda o documento liberado,
+  // para a resposta de uma empresa não valer para outra.
+  const [documentoComQr, setDocumentoComQr] = useState(null);
+  const documento = empresa?.documento || null;
+  useEffect(() => {
+    let ativo = true;
+    if (documento) loginPorQrLiberado(documento).then((liberado) => { if (ativo) setDocumentoComQr(liberado ? documento : null); });
+    return () => { ativo = false; };
+  }, [documento]);
+  const qrLiberado = Boolean(documento) && documentoComQr === documento;
+
   useTelaDeLoginTravada();
 
   // Mantém o empresaId do formulário igual ao da empresa escolhida.
@@ -131,11 +142,9 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
     const lido = interpretarQrDoLogin(texto);
     if (!lido) return;
     setLoginForm((anterior) => ({ ...anterior, usuario: lido.usuario, password: "" }));
-    // Na etapa 1 o usuário fica guardado e aparece preenchido na etapa 2.
-    const idDoCampo = etapa === 2 ? "login-senha" : "login-empresa-documento";
     const focarCampo = () => {
       try {
-        document.getElementById(idDoCampo)?.focus();
+        document.getElementById("login-senha")?.focus();
       } catch {
         /* campo ausente: sem foco */
       }
@@ -173,12 +182,12 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
                     setLoginForm={setLoginForm}
                     loginForm={loginForm}
                     dbReady={dbReady}
-                    onQrClick={abrirLeitorQr}
+                    onQrClick={qrLiberado ? abrirLeitorQr : undefined}
                     empresa={empresa}
                     onTrocarEmpresa={aoTrocarEmpresa}
                   />
                 ) : (
-                  <LoginEmpresaStep onIdentificada={aoIdentificarEmpresa} onQrClick={abrirLeitorQr} />
+                  <LoginEmpresaStep onIdentificada={aoIdentificarEmpresa} />
                 )}
               </div>
             </div>

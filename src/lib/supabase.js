@@ -2230,6 +2230,19 @@ export async function identificarEmpresaLogin(documento) {
   }
 }
 
+/**
+ * A empresa deixa entrar com QR Code? (Parâmetros, migration 377). Consulta
+ * pública antes do login. Qualquer falha vale "Não", que é o padrão.
+ */
+export async function loginPorQrLiberado(documento) {
+  const doc = String(documento || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+  if (doc.length < 11) return false
+  try {
+    const { data, error } = await supabase.rpc('pub_login_qr_code', { p_documento: doc })
+    return !error && data === true
+  } catch { return false }
+}
+
 // Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Os
 // caminhos, em ordem: RPC app_validar_login (security definer; funciona com
 // RLS e sem service role) → API /api/login-banco (alinha o Auth em

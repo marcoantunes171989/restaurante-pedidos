@@ -1,5 +1,4 @@
 import { BarChart3, MessageCircle, Store } from "lucide-react";
-import { LogoPP as LogoDaMarca } from "../components/BrandLogo";
 import { INSTITUCIONAL as TEXTO_INSTITUCIONAL } from "./content";
 
 // Destaques mostrados na coluna de marca (desktop).
@@ -12,17 +11,11 @@ const DESTAQUES = [
 // Cinza bem claro do painel; vai inline porque o tema claro troca fundos por classe.
 const COR_FUNDO = "#F7F8FA";
 
-const CLASSE_LINHA_MARCA = "flex items-center justify-center gap-3";
-const CLASSE_NOME_MARCA = "text-[13px] font-semibold uppercase tracking-[0.2em] text-[#012E46]";
+const CLASSE_NOME_MARCA = "text-center text-[13px] font-semibold uppercase tracking-[0.2em] text-[#012E46]";
 
-/** Logo + nome do produto. */
-function Marca({ tamanho = 44 }) {
-  return (
-    <div className={CLASSE_LINHA_MARCA}>
-      <LogoDaMarca size={tamanho} />
-      <span className={CLASSE_NOME_MARCA}>Pedido Prime</span>
-    </div>
-  );
+/** Nome da área, sem logomarca. */
+function Marca() {
+  return <p className={CLASSE_NOME_MARCA}>Painel Administrativo</p>;
 }
 
 /** Frase principal; só a palavra "ritmo" leva o laranja da marca. */
@@ -34,24 +27,24 @@ function Headline({ className = "" }) {
   );
 }
 
-/** Cabeçalho do celular (< 768px): só o logo, centralizado. */
+/** Cabeçalho do celular (< 768px): só o nome da área, centralizado. */
 function CabecalhoCelular() {
   return (
     <header
       className="pp-login-header-celular shrink-0 bg-white px-6 pb-2 md:hidden"
       style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}
     >
-      <Marca tamanho={38} />
+      <Marca />
     </header>
   );
 }
 
-/** Topo do tablet (768–1023px): logo e headline menor, centralizados. */
+/** Topo do tablet (768–1023px): nome da área e headline menor, centralizados. */
 function FaixaTablet() {
   return (
     <header className="pp-login-header-tablet hidden shrink-0 bg-white px-10 pt-8 text-center md:block lg:hidden">
       <div className="mx-auto max-w-[560px]">
-        <Marca tamanho={40} />
+        <Marca />
         <Headline className="mt-4 text-[1.75rem] leading-[1.15]" />
       </div>
     </header>
@@ -99,10 +92,10 @@ function ColunaDesktop({ sistemaOk }) {
 
 // ════════════════════════════════════════════════════════════
 //  Marca da tela de login em três formatos conforme a largura:
-//   • celular: só o logo;
-//   • tablet: logo + headline no topo;
+//   • celular: só o nome da área;
+//   • tablet: nome da área + headline no topo;
 //   • desktop: coluna lateral clara com headline e destaques.
-//  Texto petróleo #012E46; o laranja #F38525 fica só no logo e em "ritmo".
+//  Texto petróleo #012E46; o laranja #F38525 fica só em "ritmo".
 // ════════════════════════════════════════════════════════════
 export default function LoginBrandPanel({ sistemaOk = false }) {
   return (

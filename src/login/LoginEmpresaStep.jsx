@@ -4,7 +4,7 @@ import { identificarEmpresaLogin } from "../lib/supabase";
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "../lib/emitenteFiscalService";
 import { mascaraCnpjAlfanumerico } from "../lib/masks";
 import {
-  CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr,
+  CabecalhoEtapa, CampoLogin, BotaoPrincipal,
 } from "./LoginUi";
 
 const MENSAGEM_ERRO = {
@@ -17,9 +17,9 @@ const TAMANHO_CNPJ = 14;
 // ════════════════════════════════════════════════════════════
 //  Etapa 1 do login: identificar a empresa pelo CNPJ ANTES do usuário
 //  e senha (regra de 06/12/2026). Só CNPJ (pedido de 22/12/2026), com
-//  máscara durante a digitação, "Lembrar esta empresa" e QR Code.
+//  máscara durante a digitação e "Lembrar esta empresa".
 // ════════════════════════════════════════════════════════════
-export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
+export default function LoginEmpresaStep({ onIdentificada }) {
   const [documento, setDocumento] = useState("");
   const [tocado, setTocado] = useState(false);
   const [lembrar, setLembrar] = useState(true);
@@ -96,7 +96,6 @@ export default function LoginEmpresaStep({ onIdentificada, onQrClick }) {
         <BotaoPrincipal carregando={buscando} textoCarregando="Buscando empresa…" disabled={!docValido}>
           Continuar
         </BotaoPrincipal>
-        {onQrClick && <BotaoQr onClick={onQrClick}>Acessar com QR Code</BotaoQr>}
       </div>
     </form>
   );
