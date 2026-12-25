@@ -48,7 +48,7 @@ export const CONFIG_PADRAO = {
   duracao_min: 30,
   antecedencia_h: 3,
   dias_a_frente: 10,
-  local: "Videochamada (a equipe envia o link por aqui)",
+  local: "Apresentação online (a equipe combina com você por aqui)",
   apresentacao: "",
   sobre_produto: "",
   followup_horas: 24,
