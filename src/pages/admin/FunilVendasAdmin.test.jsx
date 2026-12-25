@@ -67,6 +67,19 @@ describe("funil de vendas", () => {
     expect(api.mover).toHaveBeenCalledWith(5, 2, "contatado");
     expect(api.devolver).toHaveBeenCalledWith(5, 70);
   });
+  it("apresentação marcada: botões da reunião só aparecem quando o cartão já tem link", async () => {
+    leads[1] = { ...leads[1], estado: "agendado", motivo_equipe: null };
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    expect(document.querySelector('[aria-label="Mensagem"]')).toBeTruthy();
+    expect(botao("Criar reunião")).toBeUndefined();
+    expect(botao("Enviar o link")).toBeUndefined();
+    act(() => root.unmount()); container.remove();
+    leads[1] = { ...leads[1], perfil: { reuniao: { link: "https://meet.google.com/abc-defg-hij" } } };
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    expect(botao("Enviar o link de novo")).toBeTruthy();
+  });
   it("link de vendas: muda com o canal e avisa quando o robô está desligado", async () => {
     api.painel = vi.fn(async () => ({ config: {}, leads: [], agenda: [], whatsapp: { status: "conectado", numero: "5518999990000" } }));
     await montar();
