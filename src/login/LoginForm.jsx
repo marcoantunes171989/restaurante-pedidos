@@ -5,12 +5,6 @@ import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
 import { CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
-import {
-  biometriaDisponivel, lerCredencialBiometrica, confirmarBiometria, limparBiometria, registrarBiometria, mensagemErroCadastroBiometria,
-} from "../lib/biometriaLogin";
-import { detectarPlataforma } from "../lib/pwaDetection";
-import BiometriaOpcao from "./BiometriaOpcao";
-
 const CLASSE_LINK_ESQUECI =
   "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_TROCAR =
@@ -19,14 +13,6 @@ const CLASSE_CHAVE =
   "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
 const CLASSE_ISCA = "pointer-events-none absolute h-0 w-0 opacity-0";
-
-/** A biometria só libera o login lembrado do MESMO usuário que a cadastrou. */
-function biometriaCadastrada() {
-  const credencial = lerCredencialBiometrica();
-  const salvo = lerLoginLembrado();
-  if (!credencial || !salvo?.usuario || !salvo?.password) return null;
-  return credencial.email.toLowerCase() === salvo.usuario.toLowerCase() ? credencial : null;
-}
 
 /** Aviso fixo de servidor fora do ar, antes de tentar entrar. */
 function AvisoServidorOffline() {
@@ -62,8 +48,7 @@ function ChaveManterConectado({ ligada, aoAlternar }) {
 // ────────────────────────────────────────────────────────────
 //  Etapa 2 do login: usuário e senha. Este componente só decide QUANDO
 //  chamar login(): valida usuário/senha vazios e e-mail no campo de usuário,
-//  trata "lembrar usuário e senha" (lembrarLogin.js), biometria e trava de envio
-//  duplo.
+//  trata "lembrar usuário e senha" (lembrarLogin.js) e a trava de envio duplo.
 // ────────────────────────────────────────────────────────────
 export default function LoginForm({
   loginForm,
@@ -83,11 +68,6 @@ export default function LoginForm({
   const [lembrar, setLembrar] = useState(() => Boolean(lerLoginLembrado()));
   // Ref síncrona contra duplo clique (o estado só muda no próximo render).
   const envioEmAndamento = useRef(false);
-  const [credencialBiometrica, setCredencialBiometrica] = useState(biometriaCadastrada);
-  const [biometriaPronta, setBiometriaPronta] = useState(false);
-  const [avisoBiometria, setAvisoBiometria] = useState("");
-  const [autenticandoBiometria, setAutenticandoBiometria] = useState(false);
-
   // Mensagem do servidor (credencial inválida, licença etc.) encerra o "Validando…".
   useEffect(() => {
     if (message && message.text) {
@@ -95,60 +75,6 @@ export default function LoginForm({
       envioEmAndamento.current = false;
     }
   }, [message]);
-
-  // Cadastrada: aparece em qualquer aparelho com leitor. Sem cadastro, o
-  // convite "Ativar" só no celular/tablet (mesma regra do diálogo).
-  useEffect(() => {
-    if (!credencialBiometrica && !["ios", "android"].includes(detectarPlataforma().so)) return;
-    biometriaDisponivel().then((disponivel) => {
-      if (disponivel) setBiometriaPronta(true);
-    });
-  }, [credencialBiometrica]);
-
-  // Um toque: abre o leitor do aparelho e, cadastrado, já entra. Nada pode ser
-  // aguardado antes de registrarBiometria, senão o iPhone recusa o pedido.
-  async function ativarBiometria() {
-    if (autenticandoBiometria || envioEmAndamento.current) return;
-    setJaTentou(true);
-    if (usuarioInvalido || semSenha) {
-      setAvisoBiometria("Digite usuário e senha e toque em Ativar biometria.");
-      return;
-    }
-    const usuario = String(loginForm.usuario).trim();
-    setAutenticandoBiometria(true);
-    setAvisoBiometria("");
-    try {
-      await registrarBiometria(usuario);
-      salvarLoginLembrado(usuario, loginForm.password);
-      setLembrar(true);
-      setCredencialBiometrica(lerCredencialBiometrica());
-      setValidando(true);
-      envioEmAndamento.current = true;
-      login();
-    } catch (falha) {
-      setAvisoBiometria(mensagemErroCadastroBiometria(falha));
-    } finally {
-      setAutenticandoBiometria(false);
-    }
-  }
-
-  async function entrarComBiometria() {
-    if (!credencialBiometrica || autenticandoBiometria) return;
-    setAutenticandoBiometria(true);
-    setAvisoBiometria("");
-    try {
-      const reconhecida = await confirmarBiometria(credencialBiometrica.credentialId);
-      const salvo = lerLoginLembrado();
-      if (!reconhecida || !salvo?.usuario || !salvo?.password) {
-        setAvisoBiometria("Biometria não confirmada. Toque para tentar de novo ou entre com sua senha.");
-        return;
-      }
-      setValidando(true);
-      login({ usuario: salvo.usuario, password: salvo.password });
-    } finally {
-      setAutenticandoBiometria(false);
-    }
-  }
 
   // Preenche usuário/senha salvos, uma única vez e só com o formulário vazio.
   useEffect(() => {
@@ -178,10 +104,7 @@ export default function LoginForm({
     setJaTentou(true);
     if (usuarioInvalido || semSenha) return;
     if (lembrar) salvarLoginLembrado(String(loginForm.usuario).trim(), loginForm.password);
-    else {
-      limparLoginLembrado();
-      limparBiometria(); // sem senha lembrada a biometria não tem o que liberar
-    }
+    else limparLoginLembrado();
     setValidando(true);
     envioEmAndamento.current = true;
     login();
@@ -256,15 +179,6 @@ export default function LoginForm({
         <BotaoPrincipal carregando={validando} textoCarregando={TEXTOS.botaoEntrando}>
           {TEXTOS.botaoEntrar}
         </BotaoPrincipal>
-        {biometriaPronta && (
-          <BiometriaOpcao
-            ativa={Boolean(credencialBiometrica)}
-            confirmando={autenticandoBiometria}
-            desabilitada={validando || autenticandoBiometria}
-            aviso={avisoBiometria}
-            onClick={credencialBiometrica ? entrarComBiometria : ativarBiometria}
-          />
-        )}
         {onQrClick && <BotaoQr onClick={onQrClick}>{TEXTOS.botaoQr}</BotaoQr>}
         {empresa && onTrocarEmpresa && (
           <button type="button" onClick={onTrocarEmpresa} className={CLASSE_BOTAO_TROCAR}>

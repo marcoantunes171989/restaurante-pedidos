@@ -25,8 +25,6 @@
 import { montarContextoPlanoCozinha, resolverRotaAdminCozinha } from "./adminCozinhaNav";
 import { hidratarLojaContextoPersistido, LOJA_PRINCIPAL_SUPER_ADMIN_ID } from "./lojaContextoStorage";
 import {
-  CHAVE_LOGIN_RECENTE,
-  EVENTO_LOGIN_RECENTE,
   CHAVE_RESTORE_ONCE,
   CHAVE_SESSAO_ATIVA,
   CHAVE_SESSAO_EMAIL,
@@ -48,22 +46,16 @@ const MSG_CREDENCIAIS_INVALIDAS = "Usuário ou senha incorretos.";
 const ABA_DO_SEGMENTO_APP = { painel: "panel", caixa: "cashier", operacao: "opmobile" };
 
 /** Grava a marca de sessão da aba (best-effort: storage pode estar indisponível). */
-function gravarMarcasDaAba(email, { loginRecente = false } = {}) {
+function gravarMarcasDaAba(email) {
   try {
     sessionStorage.setItem(CHAVE_SESSAO_ATIVA, "1");
     sessionStorage.setItem(CHAVE_SESSAO_EMAIL, email);
-    if (loginRecente) marcarLoginRecente();
   } catch { /* ignore */ }
 }
 
 /** Empresa escolhida na tela de login difere da do usuário (super admin não tem loja fixa). */
 function empresaDiferenteDaEscolhida(credOk, loginForm) {
   return !credOk.superAdmin && loginForm.empresaId && credOk.lojaId !== loginForm.empresaId;
-}
-
-function marcarLoginRecente() {
-  sessionStorage.setItem(CHAVE_LOGIN_RECENTE, "1");
-  window.dispatchEvent(new Event(EVENTO_LOGIN_RECENTE));
 }
 
 export function criarAcoesLogin(ctx) {
@@ -311,7 +303,7 @@ export function criarAcoesLogin(ctx) {
 
     // Persiste a sessão da aba e prende a URL em /login, para o histórico da
     // tela anterior não virar destino do restore silencioso.
-    gravarMarcasDaAba(email, { loginRecente: true });
+    gravarMarcasDaAba(email);
     forcarUrlLogin();
 
     aplicarLogin(credSessao, { forcarHome: true });
@@ -489,7 +481,6 @@ export async function restaurarSessaoDaAba(ctx) {
     limparRedirectPosLogin(); // a restauração não reaproveita o redirect pendente
     if (pousoHomePosLogin) {
       irParaUrlLogin();
-      try { marcarLoginRecente(); } catch { /* ignore */ }
     }
     aplicarLogin(usuario, { silencioso: true, forcarHome: pousoHomePosLogin });
   };

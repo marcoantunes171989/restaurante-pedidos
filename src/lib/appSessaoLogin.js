@@ -12,11 +12,6 @@ export const CHAVE_REDIRECT_POS_LOGIN = "pp_pos_login_redirect";
 export const CHAVE_SESSAO_ATIVA = "pp_sessao_ativa";
 export const CHAVE_SESSAO_EMAIL = "pp_sessao_email";
 export const CHAVE_RESTORE_ONCE = "pp_restore_once";
-// Login recém-digitado (não F5/restauração) nesta aba: só sinaliza a chance do
-// convite de biometria; é consumido pelo diálogo e nunca persiste.
-export const CHAVE_LOGIN_RECENTE = "pp_login_recente";
-// O diálogo já está montado quando a marca é gravada: o evento o avisa.
-export const EVENTO_LOGIN_RECENTE = "pp:login-recente";
 
 export const MSG_SEM_MODULO_LIBERADO =
   "Seu acesso ainda não foi liberado. Peça ao administrador da empresa para liberar suas telas em Usuários → Controle de acessos.";
