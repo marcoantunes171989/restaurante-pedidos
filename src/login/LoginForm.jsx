@@ -3,7 +3,7 @@ import { User, WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
-import { CabecalhoEtapa, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
+import { CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 const CLASSE_LINK_ESQUECI =
   "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
@@ -112,8 +112,6 @@ export default function LoginForm({
 
   return (
     <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
-      <CabecalhoEtapa titulo="Entrar" />
-
       {!dbReady && <AvisoServidorOffline />}
 
       {/* Alerta do servidor no topo do formulário (login inválido, sessão encerrada...). */}
