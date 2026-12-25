@@ -11,7 +11,7 @@ const DESTAQUES = [
 // Cinza bem claro do painel; vai inline porque o tema claro troca fundos por classe.
 const COR_FUNDO = "#F7F8FA";
 
-const CLASSE_NOME_MARCA = "text-center text-[13px] font-semibold text-[#012E46]";
+const CLASSE_NOME_MARCA = "text-center text-[20px] font-semibold text-[#012E46]";
 
 /** Nome da área, sem logomarca. */
 function Marca() {
