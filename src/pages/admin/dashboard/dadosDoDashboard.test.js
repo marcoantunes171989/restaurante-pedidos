@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento, pontosDeAtencao } from "./dadosDoDashboard.js";
 import { duracao, marcasDoEixo, media, pct, reais, variacao } from "./formatos.js";
 import { lerNotasDesde } from "../../../lib/fiscal/notasFiscais.js";
+import { resumoVendas } from "../../../lib/relatorios/analiseVendas.js";
 import { buscarNotas } from "./useDadosAoVivo.js";
 
 const AGORA = new Date(2026, 11, 23, 22, 0); // quarta-feira
@@ -65,7 +66,7 @@ describe("dados do Dashboard", () => {
       lanc({ tipo: "receita", valor: 7 }), lanc({ tipo: "receita", valor: 999, pagamentoId: 1 }),
     ];
     const d = montar({ orders: [pedido(22)], products: [{ name: "X", cost: 40 }], financeiro: { situacao: "ok", lancamentos } });
-    expect(d.resultado.atual).toEqual({ receita: 100, produtos: 40, margem: 60, impostos: 5, despesas: 20, resultado: 35 });
+    expect(d.resultado.atual).toEqual({ receita: 100, vendaComCusto: 100, produtos: 40, margem: 60, margemPct: 60, semCusto: 0, taxas: 0, impostos: 5, despesas: 20, resultado: 35 });
     expect(d.despesas).toEqual([{ rotulo: "Aluguel", valor: 20 }]); // soma igual à linha de despesas do resultado
     expect(d.indicadores.resultado[0]).toBe(35);
     const dia22 = d.fluxo[d.fluxo.length - 2];
@@ -136,6 +137,21 @@ describe("dados do Dashboard", () => {
     }
   });
 
+  it("a margem é a mesma de Relatórios: sem taxa de serviço e sem produto sem custo", () => {
+    const orders = [pedido(22, { items: [{ name: "X", price: 60, quantity: 1 }, { name: "Y", price: 40, quantity: 1 }], cobrado: { total: 110, taxa: 10 } })];
+    const products = [{ name: "X", cost: 24 }];
+    const d = montar({ orders, products });
+    expect(d.indicadores.margem[0]).toBe(resumoVendas(orders, products).margemPct);
+    expect(d.resultado.atual).toMatchObject({ receita: 110, vendaComCusto: 60, produtos: 24, margem: 36, margemPct: 60, semCusto: 40, taxas: 10, resultado: 86 });
+  });
+
+  it("número que a SEFAZ confirmou não usado não conta como nota aguardando", () => {
+    const notas = [nota(1), nota(2, { status: "erro" }), nota(3, { status: "erro", cStat: 217, contingenciaNumero: 9 })];
+    const d = montar({ orders: [pedido(22)], fiscal: { situacao: "ok", notas, ambiente: "producao" } });
+    expect(d.notas).toMatchObject({ emitidas: 2, autorizadas: 1, aguardando: 1 });
+    expect(soma(d.notasDia, (x) => x.nfce + x.nfe)).toBe(2);
+  });
+
   it("sem custo cadastrado não há margem nem resultado", () => {
     const d = montar({ orders: [pedido(22)] });
     expect([d.indicadores.margem[0], d.indicadores.resultado[0], d.resultado.atual.produtos]).toEqual([null, null, null]);
@@ -174,7 +190,8 @@ describe("todos os números conferem com a soma direta dos pedidos", () => {
     expect(i.ticket[0]).toBeCloseTo(T / pagos.length, 6);
     expect(i.cancelados).toEqual([agora, antes].map((l) => l.filter((o) => o.status === "cancelled").length));
     const custo = soma(pagos, (o) => soma(o.items, (x) => products.find((p) => p.name === x.name).cost * x.quantity));
-    expect(i.margem[0]).toBeCloseTo(((T - custo) / T) * 100, 6);
+    const venda = soma(pagos, (o) => soma(o.items, (x) => x.price * x.quantity));
+    expect(i.margem[0]).toBeCloseTo(((venda - custo) / venda) * 100, 6); // sem a taxa de serviço
 
     // Toda tabela fecha com o total mostrado no topo.
     for (const lista of [d.canais, d.pagamentos, d.serie]) expect(soma(lista, (x) => x.valor)).toBeCloseTo(T, 6);
@@ -187,6 +204,8 @@ describe("todos os números conferem com a soma direta dos pedidos", () => {
     expect(soma(d.cancelamentos, (x) => x.qtd)).toBe(i.cancelados[0]);
     const r = d.resultado.atual;
     expect(soma(d.despesas || [], (x) => x.valor)).toBeCloseTo(r.despesas, 6);
+    expect(r.taxas).toBeCloseTo(T - venda, 6);
+    expect(r.vendaComCusto + r.semCusto + r.taxas).toBeCloseTo(T, 6);
     expect(r.resultado).toBeCloseTo(T - custo - r.impostos - r.despesas, 6);
     expect(i.resultado[0]).toBe(r.resultado);
   });

@@ -9,6 +9,7 @@
 
 /* Topo, períodos e abas */
 .dp-cabeca{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.dp-cabeca>div:first-child{flex:1 1 260px;min-width:0}
 .dp h1{margin:0;letter-spacing:-.015em}
 .dp-periodos,.dp-abas{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .dp-periodos{gap:4px;padding:3px;background:#fff;border:1px solid #E5E7EB;border-radius:10px}

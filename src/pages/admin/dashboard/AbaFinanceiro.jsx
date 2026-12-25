@@ -8,7 +8,7 @@ const negativo = (v) => (v ? -v : v);
 function notaDoResultado(cobertura) {
   const custo = cobertura == null ? ""
     : cobertura <= 0 ? "Nenhum produto vendido tem custo cadastrado, por isso não há margem nem resultado. "
-      : cobertura < 99.95 ? `Custo conhecido em ${Math.floor(cobertura)}% das vendas: o que falta deixa a margem e o resultado maiores do que são. ` : "";
+      : cobertura < 99.95 ? `Custo conhecido em ${Math.floor(cobertura)}% das vendas: o que falta fica fora da margem e deixa o resultado maior do que é. ` : "";
   return `${custo}Compra de insumos não entra em despesas, porque já está no custo dos produtos. A taxa de cartão também não entra, porque não há taxa cadastrada por forma de pagamento.`;
 }
 
@@ -21,7 +21,11 @@ function Resultado({ resultado, cobertura, vazio }) {
     parte: parteDe(a[campo], a.receita), variacao: variacaoPct(a[campo], b?.[campo]),
   });
   const linhas = [
-    linha("Receita", "receita", { destaque: true }), linha("Custo dos produtos", "produtos", { sai: true }), linha("Margem bruta", "margem", { destaque: true }),
+    linha("Receita", "receita", { destaque: true }),
+    ...(a.margem == null ? [] : [linha("Venda de produtos", "vendaComCusto"), linha("Custo dos produtos", "produtos", { sai: true })]),
+    linha(a.margemPct == null ? "Margem bruta" : `Margem bruta (${pct(a.margemPct)} da venda)`, "margem", { destaque: true }),
+    ...(a.semCusto > 0.005 ? [linha("Produtos sem custo cadastrado", "semCusto")] : []),
+    linha("Taxa de serviço e ajustes", "taxas"),
     linha("Impostos", "impostos", { sai: true }), linha("Despesas operacionais", "despesas", { sai: true }),
   ];
   const r = linha("Resultado estimado", "resultado");

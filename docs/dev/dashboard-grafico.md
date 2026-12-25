@@ -10,12 +10,13 @@ abas Visão geral, Vendas, Financeiro e Fiscal, no lugar da página única com 2
 
 ## Regras dos números
 - Faturamento: só pedidos pagos, pelo valor cobrado. Canais, pagamentos, série e fluxo fecham com esse total.
-- Margem bruta = faturamento − custo dos produtos com custo cadastrado. Custo incompleto vira ponto de atenção; sem nenhum custo, margem e resultado aparecem como "—".
-- Resultado estimado = margem − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo e a tabela do Financeiro usam a mesma conta.
+- Margem bruta: a mesma de Relatórios (venda − custo, só dos produtos com custo cadastrado, sem taxa de serviço). Custo incompleto vira ponto de atenção; sem nenhum custo, margem e resultado aparecem como "—".
+- Resultado estimado = margem + produtos sem custo + taxa de serviço e ajustes − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo e a tabela do Financeiro usam a mesma conta.
 - Comparação: os dias imediatamente anteriores, na mesma quantidade. Em "Hoje", ontem inteiro (a tela avisa e não aponta queda de canal).
 - Tempo de preparo (aba Vendas): de "em preparo" até "pronto", só dos pedidos com as duas horas gravadas; a tela diz quantos. Sem divisão por setor e sem meta, por falta de fonte.
 - "Datas": data inicial e final, com os dois dias inteiros.
 - Sem base de comparação: "—", nunca um percentual.
+- Notas: número descartado ou que a SEFAZ confirmou não usado (`naoUsada`) não conta como emitida nem como aguardando.
 - Lista longa: o que não cabe vira uma linha "Demais…", para o total continuar fechando.
 - Contas em aberto: até 30 dias a partir de hoje, sem depender do período.
 

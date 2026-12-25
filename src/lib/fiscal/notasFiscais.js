@@ -45,7 +45,7 @@ export function resumoFiscalPeriodo(documentos = [], registros = [], intervalo =
 
 const PENDENTE_OFF = new Set(["contingencia", "enviado", "erro"]);
 // Consulta confirmou que a nota não chegou à SEFAZ (cStat 217) e a venda saiu em contingência.
-const naoUsada = (d) => !!d?.contingenciaNumero && d.status === "erro" && Number(d.cStat) === 217;
+export const naoUsada = (d) => !!d?.contingenciaNumero && d.status === "erro" && Number(d.cStat) === 217;
 const ehContPendente = (d) => Number(d?.tpEmis || 1) !== 1 && PENDENTE_OFF.has(d?.status);
 const ehSvc = (d) => [6, 7].includes(Number(d?.tpEmis));
 

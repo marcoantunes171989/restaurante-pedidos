@@ -5,7 +5,7 @@ import {
   chaveDia, ehCancelado, intervaloAnterior, intervaloPeriodo, mapaCalor, media, pedidosNoIntervalo, percentil, porCanal,
   porFormaPagamento, rankingProdutos, resumoVendas, serieTemporal, totalPedido, variacaoPct, vendasPorHoraDoDia,
 } from "../../../lib/relatorios/analiseVendas.js";
-import { filtrarPorAmbiente, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
+import { filtrarPorAmbiente, naoUsada, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
 import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
@@ -204,18 +204,25 @@ const pagasNoPeriodo = (lancamentos, janela) => lancamentos.filter((l) => l.stat
 const despesasPagas = (lancamentos, janela) => pagasNoPeriodo(lancamentos, janela).filter((l) => l.tipo === "despesa" && !l.documentoFiscalId);
 
 /**
- * Da receita ao resultado. Insumos já está no custo dos produtos vendidos; Impostos tem linha própria.
+ * Da receita ao resultado. A margem segue a regra de Relatórios: só os produtos com custo cadastrado, sem a taxa de
+ * serviço. O que fica de fora dela (`semCusto`, `taxas`) entra em linha própria, e receita = vendaComCusto + semCusto + taxas.
+ * Insumos já está no custo dos produtos vendidos; Impostos tem linha própria.
  * Sem nenhum produto com custo cadastrado não há margem nem resultado: vão como null.
  */
 export function resultadoDoPeriodo(resumo, lancamentos, janela) {
   const despesas = despesasPagas(lancamentos, janela);
   const valorDe = (teste) => soma(despesas.filter(teste), (l) => l.valor);
-  const receita = resumo.faturamento;
-  const produtos = resumo.cobertura > 0 ? resumo.custo : null;
+  const { faturamento: receita, subtotal, margem } = resumo;
+  const produtos = margem == null ? null : resumo.custo;
+  const vendaComCusto = margem == null ? null : margem + produtos;
+  const semCusto = subtotal - (vendaComCusto ?? 0);
+  const taxas = receita - subtotal;
   const impostos = valorDe((l) => l.categoria === "Impostos");
   const operacionais = valorDe((l) => l.categoria !== "Impostos" && l.categoria !== "Insumos");
-  const margem = produtos == null ? null : receita - produtos;
-  return { receita, produtos, margem, impostos, despesas: operacionais, resultado: margem == null ? null : margem - impostos - operacionais };
+  return {
+    receita, vendaComCusto, produtos, margem, margemPct: resumo.margemPct, semCusto, taxas, impostos, despesas: operacionais,
+    resultado: margem == null ? null : margem + semCusto + taxas - impostos - operacionais,
+  };
 }
 
 /** Só as despesas operacionais: a soma é igual à linha de despesas do resultado. */
@@ -294,7 +301,7 @@ export function pontosDeAtencao({ contas, notas, canais, produtos, cobertura, co
   const queda = compararCanais ? (canais || []).filter((c) => c.variacao <= -0.05).sort((a, b) => a.variacao - b.variacao)[0] : null;
   if (queda) lista.push({ aba: "vendas", texto: `${queda.rotulo} caiu ${pct(-queda.variacao)}`, detalhe: "Maior queda entre os canais de venda" });
 
-  if (cobertura != null && cobertura < 99.95) lista.push({ aba: "vendas", texto: `Custo cadastrado em ${Math.floor(cobertura)}% das vendas`, detalhe: "A margem e o resultado saem maiores do que são" });
+  if (cobertura != null && cobertura < 99.95) lista.push({ aba: "vendas", texto: `Custo cadastrado em ${Math.floor(cobertura)}% das vendas`, detalhe: "O que falta deixa o resultado maior do que é" });
 
   const comMargem = (produtos || []).slice(0, 5).filter((p) => p.margemPct != null).sort((a, b) => a.margemPct - b.margemPct);
   if (comMargem.length > 1) lista.push({ aba: "vendas", texto: `${comMargem[0].rotulo} com margem de ${pct(comMargem[0].margemPct)}`, detalhe: "A menor entre os produtos de maior faturamento" });
@@ -327,7 +334,8 @@ export function montarDadosDoDashboard({
 
   const notasDoAmbiente = fiscal.situacao === "ok" ? filtrarPorAmbiente(fiscal.notas, fiscal.ambiente || "producao") : [];
   const notas = notasDoAmbiente.filter((n) => dentro(quandoDaNota(n), janela));
-  const emitidas = notas.filter((n) => n.status !== "descartado");
+  // Número que a SEFAZ confirmou não ter sido usado não é nota emitida nem está aguardando envio.
+  const emitidas = notas.filter((n) => n.status !== "descartado" && !naoUsada(n));
 
   // "Tudo" não é um período com começo: não há meta para comparar.
   const metaEntre = (a, b) => (periodo !== "tudo" && metas.situacao === "ok" ? metaDoPeriodo(metas.valores, a, b) : null);
@@ -361,7 +369,6 @@ export function montarDadosDoDashboard({
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
   const resultado = resultadoDoPeriodo(atual, lancamentos, janela);
   const resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
-  const margemDe = (r) => (r?.margem != null && r.receita > 0 ? (r.margem / r.receita) * 100 : null);
 
   const preparo = tempoDePreparo(pedidos);
   const canais = canaisComparados(pagos, antes?.pagos ?? null);
@@ -374,7 +381,7 @@ export function montarDadosDoDashboard({
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: intervaloEmTexto(janela),
     // Em "Hoje" a base é ontem inteiro: o texto avisa, para a queda no meio do dia não enganar.
-    comparacao: antes ? `comparado com ${intervaloEmTexto(janelaAnterior)}${periodo === "hoje" ? " (dia inteiro)" : ""}` : periodo === "tudo" ? "todo o histórico, sem período anterior para comparar" : "sem vendas no período anterior para comparar",
+    comparacao: antes ? `comparado com ${intervaloEmTexto(janelaAnterior)}${periodo === "hoje" ? " (dia inteiro)" : ""}` : periodo === "tudo" ? "todo o histórico" : "sem vendas no período anterior para comparar",
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
     avisos,
     faturamento: atual.faturamento,
@@ -383,7 +390,7 @@ export function montarDadosDoDashboard({
       faturamento: [atual.faturamento, antes?.faturamento ?? null],
       pedidos: [atual.qtdPagos, antes?.qtdPagos ?? null],
       ticket: [atual.ticket, antes?.ticket ?? null],
-      margem: [margemDe(resultado), margemDe(resultadoAntes)],
+      margem: [resultado.margemPct, resultadoAntes?.margemPct ?? null],
       resultado: temFin ? [resultado.resultado, resultadoAntes?.resultado ?? null] : null,
       cancelamentos: [atual.pctCancelados, antes?.pctCancelados ?? null],
       cancelados: [atual.cancelados.qtd, antes?.cancelados.qtd ?? null],
