@@ -88,14 +88,14 @@ export function IndicadoresDeOperacao({ indicadores }) {
 }
 
 export function IndicadoresDeResultado({ indicadores }) {
-  const { atual, extras, lucroLiquido } = indicadores;
+  const { atual, extras, sobrou } = indicadores;
   return (
     <>
       <Indicador rotulo="Faturamento" valor={moeda(atual.faturamento)} icone={Banknote} />
       <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck} />
       <Indicador rotulo="Ticket médio" valor={atual.ticket == null ? "—" : moeda(atual.ticket)} icone={Receipt} />
       <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag} />
-      <Indicador rotulo="Lucro líquido" valor={extras.carregando || lucroLiquido == null ? "—" : moeda(lucroLiquido)} icone={HandCoins} />
+      <Indicador rotulo="Sobrou (estimado)" valor={extras.carregando || sobrou == null ? "—" : moeda(sobrou)} icone={HandCoins} />
     </>
   );
 }

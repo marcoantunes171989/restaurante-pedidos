@@ -3,12 +3,12 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { AvisoErro, Carregando, Cartao, GraficoTendencia, Vazio } from "../../components/graficos/Graficos.jsx";
 import { CORES } from "../../components/graficos/cores.js";
 import { clientesNoPeriodo } from "../../lib/dashboard/analiseDashboard.js";
-import { resumoFinanceiro } from "../../lib/financeiro.js";
 import { pedidosNoIntervalo, porCanal, porFormaPagamento, rankingProdutos, resumoVendas } from "../../lib/relatorios/analiseVendas.js";
 import { altasEQuedas, comparar, compararGrupos, intervalosComparados, textoDoIntervalo } from "../../lib/relatorios/comparativoVendas.js";
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { Titulo } from "./blocosGerenciais.jsx";
 import CabecalhoDoPainel from "./CabecalhoDoPainel.jsx";
+import { resultadoDoPeriodo } from "./dashboard/dadosDoDashboard.js";
 import { decimal, inteiro, useFiltroDePeriodo, useIndicadoresGerenciais } from "./indicadoresGerenciais.js";
 
 const NEUTRO = "#667085";
@@ -75,7 +75,7 @@ function frase({ diferenca, pct }) {
 export default function AnaliseGerencial({ orders = [], products = [], lojaNome = "", supabase = null, lojaId = null }) {
   const filtro = useFiltroDePeriodo("7");
   const { periodo, ini, fim } = filtro;
-  const { dados, atual, serie, extras, temExtras, financeiro, lucroLiquido, semDados } = useIndicadoresGerenciais({ filtro, orders, products, supabase, lojaId });
+  const { dados, atual, serie, extras, temExtras, sobrou, semDados } = useIndicadoresGerenciais({ filtro, orders, products, supabase, lojaId });
 
   const intervalos = useMemo(() => intervalosComparados(periodo, ini, fim), [periodo, ini, fim]);
   const pedidos = useMemo(() => ({
@@ -93,9 +93,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     };
   }, [atual.pagos, antes.pagos, products]);
 
-  const despesasAntes = intervalos
-    ? resumoFinanceiro(extras.lancamentos, { desde: intervalos.anterior[0], ate: intervalos.anterior[1] }).despesasPagasPeriodo
-    : financeiro.despesasPagasPeriodo;
+  const sobrouAntes = intervalos ? resultadoDoPeriodo(antes, extras.lancamentos, intervalos.anterior).resultado : null;
   const temLucro = temExtras && !extras.carregando && !extras.semFinanceiro;
   const faturamento = comparar(atual.faturamento, antes.faturamento);
 
@@ -108,8 +106,8 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     { rotulo: "Clientes identificados", dado: comparar(clientesNoPeriodo(pedidos.atual), clientesNoPeriodo(pedidos.anterior)), formatar: inteiro },
     { rotulo: "Cancelados", dado: comparar(atual.cancelados.qtd, antes.cancelados.qtd), formatar: inteiro, inverter: true },
     {
-      rotulo: "Lucro líquido",
-      dado: comparar(temLucro ? lucroLiquido : null, temLucro && antes.margem != null ? antes.margem - despesasAntes : null),
+      rotulo: "Sobrou (estimado)",
+      dado: comparar(temLucro ? sobrou : null, temLucro ? sobrouAntes : null),
       formatar: (v) => (v < 0 ? `−${moeda(-v)}` : moeda(v)),
     },
   ];
@@ -167,7 +165,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
       <CabecalhoDoPainel titulo="Análise Gerencial" lojaNome={lojaNome} filtro={filtro} dados={dados} />
       {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
-      {extras.semFinanceiro && <AvisoErro mensagem="Não foi possível carregar as despesas. O lucro líquido fica sem valor até recarregar a página." />}
+      {extras.semFinanceiro && <AvisoErro mensagem="Não foi possível carregar as despesas. O valor que sobrou fica em branco até recarregar a página." />}
       {conteudo}
     </div>
   );

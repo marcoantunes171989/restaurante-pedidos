@@ -270,7 +270,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
       <section aria-label="Resumo do período" className="space-y-2">
         <FiltroPeriodo valor={preset} onMudar={(v) => { setPreset(v); setPagina(1); }} ini={dataIni} fim={dataFim} onIni={setDataIni} onFim={setDataFim} />
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Numero rotulo="Faturamento" valor={formatCurrency(totalGeral)} apoio={`${totalPedidos} pedido(s)`} />
+          <Numero rotulo="Vendas a clientes identificados" valor={formatCurrency(totalGeral)} apoio={`${totalPedidos} pedido(s)`} />
           <Numero rotulo="Ticket médio" valor={totalPedidos > 0 ? formatCurrency(ticketGeral) : "—"} apoio="por pedido" />
           <Numero rotulo="Clientes que compraram" valor={comPedidos} apoio={`de ${dados.length} identificados`} />
           <Numero rotulo="Recorrência" valor={taxaRecorrencia != null ? `${taxaRecorrencia}%` : "—"} apoio={`${recorrentes} voltaram a comprar`} />
