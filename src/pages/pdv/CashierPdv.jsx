@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { X } from "lucide-react";
 
 // Bibliotecas, hooks e componentes compartilhados
 import { confirmar } from "../../lib/confirmar.js";
@@ -96,6 +95,11 @@ import { numeroPedido } from "../../lib/numeroPedido";
 
 // Módulos do PDV
 import PdvTopoCaixa from "./PdvTopoCaixa";
+import PdvBarraAcoes from "./PdvBarraAcoes.jsx";
+import PdvTurnoFinanceiro from "./PdvTurnoFinanceiro.jsx";
+import PdvAvisoVendaSemNota from "./PdvAvisoVendaSemNota.jsx";
+import PdvJanelasDeAjuste from "./PdvJanelasDeAjuste.jsx";
+import PdvTelaRecebimento from "./PdvTelaRecebimento.jsx";
 import PdvListaUnica from "./PdvListaUnica";
 import PdvStatsBar from "./PdvStatsBar.jsx";
 import PdvMobileNav from "./PdvMobileNav.jsx";
@@ -115,7 +119,6 @@ import PdvPesarPrato from "./PdvPesarPrato";
 import PdvCancelarConta from "./PdvCancelarConta";
 import PdvCancelarNfce from "./PdvCancelarNfce";
 import PdvVendaResumo from "./PdvVendaResumo";
-import PdvReceberPagamento from "./PdvReceberPagamento";
 import PdvPreContaModal from "./PdvPreContaModal";
 import PdvRecuperarCupom from "./PdvRecuperarCupom";
 import { guardarCupomRecente, listarCuponsRecentes } from "./pdvCuponsRecentes";
@@ -128,22 +131,18 @@ import {
 } from "./pdvFuncoes";
 import PdvJanelasDaConta from "./PdvJanelasDaConta";
 import { acoesDeRodada, contaAceitaCozinha } from "./pdvRodadaNaConta";
-import PdvPassos from "./PdvPassos.jsx";
 import { clientesComSaldoDePontos, formasComFormaPontos } from "./pdvPontosCaixa";
 import { pagamentoDaBaixaFoiGravado } from "./pdvRetornoDaBaixa";
 import { montarAcoesDoCaixa } from "./pdvAcoesDoCaixa";
 import { cliqueNoAtalhoDoRodape, tratarTeclaDoCaixa } from "./pdvTecladoDoCaixa";
-import PdvPassoFechar from "./PdvPassoFechar.jsx";
 import PdvRodapeAtalhos from "./PdvRodapeAtalhos";
-import PdvDesconto from "./PdvDesconto";
-import PdvAcrescimo from "./PdvAcrescimo";
 import PdvSangria from "./PdvSangria";
 import PdvFechamentoCaixa from "./PdvFechamentoCaixa";
 import { controlaFinanceiroCaixa, semControleDeCaixa, operadorPorCodigo } from "../../lib/caixaControle.js";
 import PdvFitaFechamentoCaixa from "./PdvFitaFechamentoCaixa";
-import PdvCupom from "./PdvCupom";
 import PdvConfiguracoes from "./PdvConfiguracoes";
 import {
+  filtroDaAbaInicial,
   lerConfigPdv,
   salvarConfigPdv,
 } from "./pdvConfigEstabelecimento";
@@ -878,6 +877,7 @@ function CashierPdv({
   function salvarConfigPdvNoAparelho(patch) {
     const novo = salvarConfigPdv(lojaInfo?.id, patch);
     setConfigPdv(novo);
+    if (patch.abaInicial) refListaUnica.current?.irParaFiltro(filtroDaAbaInicial(novo.abaInicial));
   }
 
   function limparEstadoDaConta(chave) {
@@ -1244,6 +1244,7 @@ function CashierPdv({
     const { detalhes } = info;
     const baixa = await baixarComandas(contaAtual.comandas, info);
     recarregarParciais();
+    recarregarMovimentosCaixa(); // o quadro "Caixa do turno" acompanha a venda recém-gravada
     // Baixa recusada: nada foi gravado, a conta e os recebimentos continuam na tela.
     if (baixa?.recusado) return;
     auditar("finalizar_pagamento", "comanda", null, auditoriaDaVenda({
@@ -1942,7 +1943,6 @@ function CashierPdv({
       <PdvTopoCaixa
         onVoltarPainelAdmin={onVoltarPainelAdmin}
         onSair={onSair}
-        onAbrirFecharCaixa={abrirFechamentoCaixa}
         onAbrirConfiguracoes={() => setConfigPdvAberta(true)}
         onAbrirAjuda={() => definirAjudaVisivel(true)}
         onRecuperarCupom={() => definirJanela("recuperarCupom")}
@@ -1954,6 +1954,24 @@ function CashierPdv({
         pdvNome={pdvAtual ? `${pdvAtual.codigo} · ${pdvAtual.nome}` : ""}
         agora={agora}
       />
+      <PdvBarraAcoes
+        onNovaVenda={abrirNovaVendaBalcao}
+        // Com conta aberta pesa nela; sem conta, pesagem por comanda (balcão de comida por quilo).
+        onPesarPrato={temProdutoPorPeso ? () => (contaAtual && !contaAtual.multiPagamento ? acoesPdv.pesarPrato() : abrirPesagemComanda()) : undefined}
+        onConsultarPreco={acoesPdv.consultarPreco}
+        onSangria={semControleDeCaixa(politicaCaixa) ? undefined : acoesPdv.sangria}
+        onFecharCaixa={semControleDeCaixa(politicaCaixa) ? undefined : abrirFechamentoCaixa}
+        caixaAberto={!!caixaAberto}
+        onMais={() => definirPaletaVisivel(true)}
+      />
+      {caixaAberto && !semControleDeCaixa(politicaCaixa) && (
+        <PdvTurnoFinanceiro
+          resumo={resumoCaixaSangria}
+          valorAbertura={caixaAberto.valorAbertura || 0}
+          mostraVendas={souAdmin}
+          onAtualizar={recarregarMovimentosCaixa}
+        />
+      )}
       {configPdvAberta && (
         <PdvConfiguracoes
           config={configPdv}
@@ -1962,26 +1980,12 @@ function CashierPdv({
         />
       )}
 
-      {vendasSemNota.length > 0 && (
-        <section role="alert" className="shrink-0 border-b border-[#B26A00]/30 bg-[#FFF5E5] px-3 py-2" data-testid="vendas-sem-nota">
-          <p className="text-[12px] font-semibold text-[#8A5200]">Venda sem nota fiscal</p>
-          <ul className="mt-1 space-y-1">
-            {vendasSemNota.slice(0, 3).map((v) => (
-              <li key={v.codigo} className="flex flex-wrap items-center gap-2 text-[12px] text-[#8A5200]">
-                <span className="min-w-0 flex-[1_1_12rem]"><b>{formatCurrency(v.total)}</b>{v.mesa ? ` · ${v.mesa}` : ""} — {v.estado === "emitindo" ? "a emissão foi interrompida" : v.detalhe || "a nota não foi gerada"}</span>
-                <button type="button" onClick={() => emitirVendaSemNota(v)} disabled={!!reemitindoSemNota} data-testid="emitir-venda-sem-nota" className="btn-laranja min-h-9 rounded-xl px-3 text-[12px] font-semibold text-[#012E46] disabled:opacity-60">{reemitindoSemNota === v.codigo ? "Emitindo…" : "Emitir agora"}</button>
-                <button type="button" onClick={() => dispensarVendaSemNota(v)} disabled={!!reemitindoSemNota} className="min-h-9 rounded-xl border border-[#B26A00]/40 bg-white px-3 text-[12px] font-semibold text-[#8A5200]">Dispensar</button>
-              </li>
-            ))}
-          </ul>
-          {vendasSemNota.length > 3 && <p className="mt-1 text-[11px] text-[#8A5200]">e mais {vendasSemNota.length - 3} venda(s) sem nota.</p>}
-        </section>
-      )}
+      <PdvAvisoVendaSemNota vendas={vendasSemNota} reemitindo={reemitindoSemNota} onEmitir={emitirVendaSemNota} onDispensar={dispensarVendaSemNota} />
       {/* Resumo do turno (seção 3.1 do mockup de 04/12/2026): em vez de uma faixa fixa que
           ocupa espaço o tempo todo, é um painel sob demanda, aberto pela paleta de funções
           (código 51 "Resumo do turno", Ctrl+K) ou por resumoTurno(). A informação é a mesma. */}
       {turnoVisivel && (
-        <div className="absolute inset-x-0 top-14 z-40 shadow-lg">
+        <div className="absolute inset-x-0 top-14 z-40 max-h-[80dvh] overflow-y-auto shadow-lg">
           <PdvFaixaTurno
             {...resumoDoTurnoProps}
             versao={versaoApp.rodando}
@@ -2018,7 +2022,7 @@ function CashierPdv({
             central de atendimento em abas (Mesas/Delivery/Comandas/Em aberto/Clientes) das
             etapas anteriores. No modo balcão (seção 10 da V3) fica escondida e a grade de itens
             ocupa a tela toda, como no layout da V2. */}
-        <main className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[340px]`}>
+        <main className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[320px]`}>
           <PdvListaUnica
             onToggleDeliveryMulti={toggleDeliveryMulti}
             onSelecionarDelivery={selecionarDelivery}
@@ -2028,7 +2032,7 @@ function CashierPdv({
             onSelecionarMesaLivre={selecionarMesaLivre}
             onPreConta={preContaDaLista}
             onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
-            onNovaVendaBalcao={abrirNovaVendaBalcao}
+            filtroInicial={filtroDaAbaInicial(configPdv.abaInicial)}
             onBuscar={executarBusca}
             onBuscaChange={definirTermoBusca}
             selecionadaKey={contaAtual?.key}
@@ -2110,7 +2114,7 @@ function CashierPdv({
                 pago={totalRecebido}
                 onPreConta={imprimirPreConta}
                 onPagamentoParcial={pagamentoParcialDisponivel && !emPagarVarios && restanteDaConta > 0.001 ? abrirPagamentoParcial : undefined}
-                className="md:w-[240px] md:flex-none lg:w-[340px]"
+                className="md:w-[240px] md:flex-none lg:w-[320px] xl:w-[360px]"
               />
             </>
           ) : (
@@ -2119,107 +2123,72 @@ function CashierPdv({
         </div>
       </div>
 
-      {/* "Fechamento" (seção 4.2 da V3): tela auxiliar sobreposta, aberta pelo Finalizar;
-          a lista de produtos continua intacta por baixo. */}
       {passo > 0 && haContaAberta && (
-        <div className="fixed inset-0 z-[116] flex flex-col bg-[var(--pp-surface)]" role="dialog" aria-modal="true" aria-label={passo === 2 ? "Fechar venda" : "Pagamento"}>
-          {passo !== 1 && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-[var(--pp-border)] p-2">
-            <button
-              type="button"
-              onClick={() => setPasso(0)}
-              aria-label="Voltar aos produtos"
-              data-testid="fechamento-voltar"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-            <PdvPassos
-              onPasso={setPasso}
-              passo={passo}
-              maxPasso={podeFechar ? 2 : 1}
-              desabilitado={false}
-            />
-          </div>
-          )}
-          <div className="min-h-0 flex-1 overflow-hidden">
-            {passo === 1 ? (
-            <PdvReceberPagamento
-              onVoltar={() => setPasso(0)}
-              onValorTotal={lancarValorTotal}
-              onSelecionarForma={selecionarForma}
-              onResolverConvenio={haContaAberta ? () => definirJanela("convenio") : undefined}
-              onRemoverPagamento={pedirEstornoPagamento}
-              onImprimirPreConta={imprimirPreConta}
-              onIdentificarCliente={haContaAberta ? () => definirJanela("identificar") : undefined}
-              onFinalizar={acionarFechar}
-              onDividir={() => definirJanela("dividir")}
-              onDeixarEmAberto={pagamentoParcialDisponivel && parcelasLocaisSel.length > 0 && restanteDaConta > 0.001 ? guardarParcelasEmAberto : undefined}
-              onDefinirValor={tecladoDefinir}
-              onCpfChange={(v) => definirDadosDaNota({ ...dadosDaNota, documento: v })}
-              onConfirmar={registrarPagamentoParcial}
-              troco={trocoDaConta}
-              totalCobrar={valorACobrar}
-              seloFiscal={seloNotaFiscal}
-              saldoPontos={saldoPontos}
-              restante={restanteDaConta}
-              recebido={totalRecebido}
-              pontosGanhar={pontosGanhar}
-              permiteTroco={trocoLiberado && !formaEhPontos}
-              pagamentos={pagamentosDaConta}
-              operadorNome={nomeOperadorTela}
-              mesa={contaAtual?.mesa}
-              mensagemCliente={mensagemClientePdv}
-              formasPagamento={formasComPontos}
-              formaSelecionada={formaEscolhida}
-              finalizarDesabilitado={!podeFechar || vendaEmAndamento}
-              fidelidadeAtiva={fidelidadeLigada}
-              emiteNota={emiteNotaTela}
-              dividirDesabilitado={!contaAtual || restanteDaConta <= 0.001}
-              cpfNota={dadosDaNota.documento || ""}
-              confirmarDesabilitado={!contaAtual || valorACobrar <= 0 || restanteDaConta <= 0.001 || !!avisoConvenioPdv || !!recusaConvenioPdv}
-              cliente={contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null}
-              caixaNumero={numeroCaixaTela}
-              bufferEntrada={valorDigitado}
-            />
-          ) : null}
-          {passo === 2 && (
-            <PdvPassoFechar
-              pedidoComEndereco={enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null}
-              entregaConfig={configFiscalVenda?.entregaNfce}
-              conta={contaAtual}
-              subtotal={subtotalDaConta}
-              {...valoresDaVendaProps}
-              emiteNota={lojaEmiteNfce}
-              entregaDisponivel={entregaNaLoja}
-              nfeDisponivel={lojaEmiteNfe}
-              onNotaChange={definirDadosDaNota}
-              notaCaixa={dadosDaNota}
-              mostraNota={lojaEmiteNfce || lojaEmiteNfe}
-              pontosGanhar={pontosGanhar}
-              troco={trocoDaConta}
-              recebido={totalRecebido}
-              pagamentos={pagamentosDaConta}
-              total={valorACobrar}
-              taxaEntrega={taxaEntregaDaConta}
-              taxaValor={valorTaxaServico}
-            />
-            )}
-          </div>
-          {passo === 2 && (
-            <div className="shrink-0 border-t border-[var(--pp-border)] p-3">
-              <button
-                type="button"
-                data-testid="btn-concluir-venda"
-                onClick={acionarFechar}
-                disabled={vendaEmAndamento}
-                className="btn-laranja flex h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Concluir venda
-              </button>
-            </div>
-          )}
-        </div>
+        <PdvTelaRecebimento
+          passo={passo}
+          onPasso={setPasso}
+          podeFechar={podeFechar}
+          concluindo={vendaEmAndamento}
+          onConcluir={acionarFechar}
+          receber={{
+            onVoltar: () => setPasso(0),
+            onValorTotal: lancarValorTotal,
+            onSelecionarForma: selecionarForma,
+            onResolverConvenio: haContaAberta ? () => definirJanela("convenio") : undefined,
+            onRemoverPagamento: pedirEstornoPagamento,
+            onImprimirPreConta: imprimirPreConta,
+            onIdentificarCliente: haContaAberta ? () => definirJanela("identificar") : undefined,
+            onFinalizar: acionarFechar,
+            onDividir: () => definirJanela("dividir"),
+            onDeixarEmAberto: pagamentoParcialDisponivel && parcelasLocaisSel.length > 0 && restanteDaConta > 0.001 ? guardarParcelasEmAberto : undefined,
+            onDefinirValor: tecladoDefinir,
+            onCpfChange: (v) => definirDadosDaNota({ ...dadosDaNota, documento: v }),
+            onConfirmar: registrarPagamentoParcial,
+            troco: trocoDaConta,
+            totalCobrar: valorACobrar,
+            seloFiscal: seloNotaFiscal,
+            saldoPontos,
+            restante: restanteDaConta,
+            recebido: totalRecebido,
+            pontosGanhar,
+            permiteTroco: trocoLiberado && !formaEhPontos,
+            pagamentos: pagamentosDaConta,
+            operadorNome: nomeOperadorTela,
+            mesa: contaAtual?.mesa,
+            mensagemCliente: mensagemClientePdv,
+            formasPagamento: formasComPontos,
+            formaSelecionada: formaEscolhida,
+            finalizarDesabilitado: !podeFechar || vendaEmAndamento,
+            fidelidadeAtiva: fidelidadeLigada,
+            emiteNota: emiteNotaTela,
+            dividirDesabilitado: !contaAtual || restanteDaConta <= 0.001,
+            cpfNota: dadosDaNota.documento || "",
+            confirmarDesabilitado: !contaAtual || valorACobrar <= 0 || restanteDaConta <= 0.001 || !!avisoConvenioPdv || !!recusaConvenioPdv,
+            cliente: contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null,
+            caixaNumero: numeroCaixaTela,
+            bufferEntrada: valorDigitado,
+          }}
+          fechar={{
+            pedidoComEndereco: enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null,
+            entregaConfig: configFiscalVenda?.entregaNfce,
+            conta: contaAtual,
+            subtotal: subtotalDaConta,
+            ...valoresDaVendaProps,
+            emiteNota: lojaEmiteNfce,
+            entregaDisponivel: entregaNaLoja,
+            nfeDisponivel: lojaEmiteNfe,
+            onNotaChange: definirDadosDaNota,
+            notaCaixa: dadosDaNota,
+            mostraNota: lojaEmiteNfce || lojaEmiteNfe,
+            pontosGanhar,
+            troco: trocoDaConta,
+            recebido: totalRecebido,
+            pagamentos: pagamentosDaConta,
+            total: valorACobrar,
+            taxaEntrega: taxaEntregaDaConta,
+            taxaValor: valorTaxaServico,
+          }}
+        />
       )}
 
       <PdvRodapeAtalhos
@@ -2376,61 +2345,34 @@ function CashierPdv({
         atalho={teclaDaPaleta}
         aberta={paletaVisivel}
       />
-      {ajusteAberto === "desconto" && (
-        <PdvDesconto
-          exigePin={pinSupervisorExigido}
-          acrescimo={acrescimoDaConta}
-          cupom={cupomDaConta}
-          descontoAtual={descontoDaConta}
-          itens={itensDaConta}
-          limite={parametrosCaixa.desconto}
-          mesa={contaAtual?.mesa || "Balcão"}
-          motivoAtual={motivoAjusteSel}
-          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
-          subtotal={subtotalDaConta}
-          taxaValor={valorTaxaServico}
-          totalAntes={valorACobrar}
-          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("desconto", v, motivo); definirAjusteAberto(null); }}
-          onFechar={() => definirAjusteAberto(null)}
-          onPedirAutorizacaoSupervisor={(valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo })}
-          onRemover={() => { patchAjuste({ desconto: 0 }); definirAjusteAberto(null); }}
-        />
-      )}
-      {ajusteAberto === "acrescimo" && (
-        <PdvAcrescimo
-          exigePin={pinSupervisorExigido}
-          acrescimoAtual={acrescimoDaConta}
-          cupom={cupomDaConta}
-          descontoManual={descontoDaConta}
-          itens={itensDaConta}
-          limite={parametrosCaixa.acrescimo}
-          mesa={contaAtual?.mesa || "Balcão"}
-          motivoAtual={motivoAjusteSel}
-          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
-          pessoas={contaAtual?.pessoas || 0}
-          subtotal={subtotalDaConta}
-          taxaValor={valorTaxaServico}
-          totalAntes={valorACobrar}
-          onAplicar={(v, motivo) => { aplicarAjusteConfirmado("acrescimo", v, motivo); definirAjusteAberto(null); }}
-          onFechar={() => definirAjusteAberto(null)}
-          onPedirAutorizacaoSupervisor={(valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo })}
-          onRemover={() => { patchAjuste({ acrescimo: 0 }); definirAjusteAberto(null); }}
-        />
-      )}
-      {ajusteAberto === "cupom" && (
-        <PdvCupom
-          onValidar={prevalidarCupomDigitado}
-          onRemover={() => { removerCupom(); definirAjusteAberto(null); }}
-          onFechar={() => definirAjusteAberto(null)}
-          onAplicar={(v) => aplicarCupom(v, () => definirAjusteAberto(null))}
-          totalSemCupom={totalDaConta}
-          statusUi={cupomStatusUi}
-          processando={cupomProcessando}
-          pedidoRef={rotuloPedidosDaConta(pedidosDaConta)}
-          mesa={contaAtual?.mesa || "Balcão"}
-          cupomAtual={cupomDaConta}
-        />
-      )}
+      <PdvJanelasDeAjuste
+        aberto={ajusteAberto}
+        desconto={{
+          exigePin: pinSupervisorExigido, acrescimo: acrescimoDaConta, cupom: cupomDaConta, descontoAtual: descontoDaConta,
+          itens: itensDaConta, limite: parametrosCaixa.desconto, mesa: contaAtual?.mesa || "Balcão", motivoAtual: motivoAjusteSel,
+          pedidoRef: rotuloPedidosDaConta(pedidosDaConta), subtotal: subtotalDaConta, taxaValor: valorTaxaServico, totalAntes: valorACobrar,
+          onAplicar: (v, motivo) => { aplicarAjusteConfirmado("desconto", v, motivo); definirAjusteAberto(null); },
+          onFechar: () => definirAjusteAberto(null),
+          onPedirAutorizacaoSupervisor: (valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo }),
+          onRemover: () => { patchAjuste({ desconto: 0 }); definirAjusteAberto(null); },
+        }}
+        acrescimo={{
+          exigePin: pinSupervisorExigido, acrescimoAtual: acrescimoDaConta, cupom: cupomDaConta, descontoManual: descontoDaConta,
+          itens: itensDaConta, limite: parametrosCaixa.acrescimo, mesa: contaAtual?.mesa || "Balcão", motivoAtual: motivoAjusteSel,
+          pedidoRef: rotuloPedidosDaConta(pedidosDaConta), pessoas: contaAtual?.pessoas || 0, subtotal: subtotalDaConta,
+          taxaValor: valorTaxaServico, totalAntes: valorACobrar,
+          onAplicar: (v, motivo) => { aplicarAjusteConfirmado("acrescimo", v, motivo); definirAjusteAberto(null); },
+          onFechar: () => definirAjusteAberto(null),
+          onPedirAutorizacaoSupervisor: (valor, motivo) => pedirAutorizacaoSupervisor({ tipo: "ajuste", valor, motivo }),
+          onRemover: () => { patchAjuste({ acrescimo: 0 }); definirAjusteAberto(null); },
+        }}
+        cupom={{
+          onValidar: prevalidarCupomDigitado, onRemover: () => { removerCupom(); definirAjusteAberto(null); },
+          onFechar: () => definirAjusteAberto(null), onAplicar: (v) => aplicarCupom(v, () => definirAjusteAberto(null)),
+          totalSemCupom: totalDaConta, statusUi: cupomStatusUi, processando: cupomProcessando,
+          pedidoRef: rotuloPedidosDaConta(pedidosDaConta), mesa: contaAtual?.mesa || "Balcão", cupomAtual: cupomDaConta,
+        }}
+      />
       {sangriaModal && (
         <PdvSangria
           exigePin={pinSupervisorExigido}

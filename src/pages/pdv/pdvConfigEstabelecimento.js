@@ -6,9 +6,24 @@
 // mesma loja exigiria uma coluna no banco, fora do escopo desta etapa.
 import { CANAIS_PDV } from "./pdvHelpers";
 
-export const CONFIG_PDV_PADRAO = { abaInicial: "mesa", modoBalcao: false };
+// "aberto" é o "Todos" da lista: é o padrão, o mesmo que o caixa já abria antes de a opção valer.
+export const CONFIG_PDV_PADRAO = { abaInicial: "aberto", modoBalcao: false };
 
-const IDS_VALIDOS = new Set(CANAIS_PDV.map((c) => c.id));
+/** Opções oferecidas na configuração: as abas que a lista de contas realmente tem. */
+export const ABAS_INICIAIS = [
+  { id: "aberto", label: "Todos" },
+  { id: "mesa", label: "Mesas" },
+  { id: "comanda", label: "Comandas" },
+  { id: "balcao", label: "Balcão" },
+  { id: "delivery", label: "Delivery" },
+];
+
+// Ids antigos (CANAIS_PDV) continuam aceitos: o que não tem aba própria abre em "Todos".
+const IDS_VALIDOS = new Set([...CANAIS_PDV.map((c) => c.id), ...ABAS_INICIAIS.map((a) => a.id)]);
+const COM_ABA_PROPRIA = new Set(["mesa", "comanda", "balcao", "delivery"]);
+
+/** Filtro da lista de contas para a aba inicial gravada. */
+export const filtroDaAbaInicial = (abaInicial) => (COM_ABA_PROPRIA.has(abaInicial) ? abaInicial : "todos");
 
 function chaveConfigPdv(lojaId) {
   return `pedidoPrime:pdv:config:${lojaId || "geral"}`;

@@ -48,8 +48,10 @@ function fraseSobreFidelidade({ fidelidadeAtiva, pontosPorReal, valorPorPonto })
 const secaoVisaoGeral = () => secao("visao-geral", "Visão geral da tela", "O que tem em cada área do PDV.", [
   p("O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador e no tablet elas ficam lado a lado; no celular viram as abas Conta, Mesa e Pagar, no alto da tela."),
   tabela(["Área", "O que faz"], [
-    ["Barra superior", "Mostra se o caixa está aberto ou fechado, o botão de abrir/fechar o caixa (F12), as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
-    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem os botões Nova venda balcão (F4) e Pesagem por comanda."],
+    ["Barra superior", "Mostra se o caixa está aberto ou fechado, as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
+    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem o botão Pesagem por comanda."],
+    ["Ações rápidas", "Nova venda (F4), Pesar prato, Consultar preço (F3), Sangria / Suprimento (F11), abrir/fechar o caixa (F12) e Mais (todas as funções)."],
+    ["Caixa do turno", "Abertura, suprimentos, sangrias e, quando pedido, o dinheiro na gaveta. As vendas por forma de pagamento aparecem só para o administrador, por causa da conferência cega."],
     ["Conta", "O pedido escolhido: cliente, itens, subtotal, taxa de serviço, total e as ações (Transferir, Pré-conta, Cancelar conta, Desconto, Acréscimo, Cupom, Dividir conta, Receber pagamento)."],
     ["Pagar", "O total a receber e a tela de Receber pagamento."],
     ["Rodapé de atalhos", "F1 a F12 e Esc, sempre no mesmo lugar. Cada botão também funciona com o dedo ou o mouse."],
@@ -59,7 +61,7 @@ const secaoVisaoGeral = () => secao("visao-geral", "Visão geral da tela", "O qu
 
 /** Seção "caixa" da ajuda. */
 const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno começa e termina no próprio PDV.", [
-  p("Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda."),
+  p("Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e as ações rápidas mostram o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda."),
   listaSemTitulo([
     "F12: abrir ou fechar o caixa.",
     "Abertura em 3 passos: Operador, PDV e Valor de abertura. Ao confirmar, o PDV mostra “Caixa aberto” com a prévia do comprovante; toque em Imprimir (com impressora marcada para o comprovante, ele já sai sozinho).",
@@ -85,7 +87,7 @@ const secaoLocalizar = ({ totalMesas }) => secao("localizar", "Localizar pedidos
 /** Seção "nova-venda" da ajuda. */
 const secaoNovaVenda = () => secao("nova-venda", "Nova venda (F4)", "Balcão, Delivery ou Mesa, com os produtos ao lado.", [
   passos("Passo a passo", [
-    "Toque em Nova venda balcão (F4) ou aperte F4.",
+    "Toque em Nova venda (F4) nas ações rápidas ou aperte F4.",
     "Escolha o tipo: Balcão (também para quem retira no balcão), Delivery ou Mesa.",
     "Informe a comanda do cliente (Ctrl+M) antes dos produtos; sem ela, o PDV pede o número ou a leitura do cartão. Depois de conferida, ela só pode ser trocada, não apagada.",
     "Mesa: informe também o número de uma mesa cadastrada. Delivery: o telefone com DDD é obrigatório; nos outros tipos o cliente é opcional (Ctrl+K).",

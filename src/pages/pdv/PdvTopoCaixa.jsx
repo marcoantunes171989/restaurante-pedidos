@@ -6,7 +6,7 @@ import { useOutsideClick } from "../../lib/useOutsideClick";
 /**
  * Barra superior do PDV em UMA linha só (13/12/2026): à esquerda, qual caixa e se
  * está aberto; à direita, só o que se usa durante a venda (notificações, ajuda,
- * painel do administrador, operador e F12). O restante (fundo de troco,
+ * painel do administrador e operador). Abrir/fechar caixa fica na barra de ações. O restante (fundo de troco,
  * configurações e sair) fica no menu do operador, para não sair sem querer.
  */
 export default function PdvTopoCaixa({
@@ -18,7 +18,6 @@ export default function PdvTopoCaixa({
   onAbrirAjuda,
   onAbrirConfiguracoes,
   onRecuperarCupom,
-  onAbrirFecharCaixa,
   onVoltarPainelAdmin,
   onSair,
   // Sem controle financeiro do caixa (migration 360): não há abrir/fechar; mostra o PDV padrão da venda.
@@ -129,17 +128,6 @@ export default function PdvTopoCaixa({
         )}
       </div>
 
-      {!semControleCaixa && typeof onAbrirFecharCaixa === "function" && (
-        <button
-          type="button"
-          onClick={onAbrirFecharCaixa}
-          title={aberto ? "Fechar caixa (F12)" : "Abrir caixa (F12)"}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#012E46] transition hover:bg-white/90"
-        >
-          <span>{aberto ? "Fechar" : "Abrir"}<span className="hidden sm:inline"> caixa</span></span>
-          <kbd className="hidden rounded bg-[#012E46]/10 px-1 text-[10px] font-semibold sm:inline">F12</kbd>
-        </button>
-      )}
     </header>
   );
 }

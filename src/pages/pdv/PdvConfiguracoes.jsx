@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { CANAIS_PDV } from "./pdvHelpers";
+import { ABAS_INICIAIS, filtroDaAbaInicial } from "./pdvConfigEstabelecimento";
 
 /**
  * Configurações por estabelecimento (seção 10 da V3): aba inicial da central de
@@ -17,14 +17,14 @@ export default function PdvConfiguracoes({ config, onSalvar, onFechar }) {
         </div>
 
         <label className="mt-3 block">
-          <span className="mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]">Aba inicial da central de atendimento</span>
+          <span className="mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]">Aba inicial da lista de contas</span>
           <select
-            value={config.abaInicial}
+            value={filtroDaAbaInicial(config.abaInicial) === "todos" ? "aberto" : config.abaInicial}
             onChange={(e) => onSalvar?.({ abaInicial: e.target.value })}
             aria-label="Aba inicial da central de atendimento"
             className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]"
           >
-            {CANAIS_PDV.map((c) => (
+            {ABAS_INICIAIS.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>

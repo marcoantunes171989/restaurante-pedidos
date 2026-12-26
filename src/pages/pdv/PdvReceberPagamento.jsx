@@ -34,7 +34,7 @@ function BotaoDividir({ aoClicar, desabilitado }) {
       type="button"
       onClick={aoClicar}
       disabled={desabilitado}
-      className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+      className="flex min-h-11 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
     >
       <SplitSquareHorizontal size={14} aria-hidden="true" /> Dividir conta <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">F8</kbd>
     </button>
@@ -52,7 +52,7 @@ function BotaoForma({ forma, posicao, marcada, aoEscolher }) {
       type="button"
       onClick={() => aoEscolher?.(forma)}
       aria-pressed={marcada}
-      className={`flex min-h-14 items-center gap-1.5 rounded-xl border-2 px-2 text-left text-[13px] font-semibold transition ${marcada ? FORMA_MARCADA : FORMA_LIVRE}`}
+      className={`flex min-h-16 items-center gap-2 rounded-xl border-2 px-3 text-left text-[14px] font-semibold transition ${marcada ? FORMA_MARCADA : FORMA_LIVRE}`}
     >
       {/* Número vem de ::before (CSS), não de um nó de texto — senão o
           nome do botão deixa de bater exatamente com forma.nome (ex.:
@@ -135,7 +135,7 @@ function LinhaDoCliente({
         <button
           type="button"
           onClick={onIdentificarCliente}
-          className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${estiloBotao}`}
+          className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${estiloBotao}`}
         >
           <IconeCliente size={14} aria-hidden="true" />
           {identificado ? (cliente.nome || cliente.telefone) : "Identificar cliente"}
@@ -172,7 +172,7 @@ function GradeDeFormas({ formas, formaSelecionada, onSelecionarForma }) {
         )}
       </div>
       {formas.length > 0 ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(104px,1fr))]">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(132px,1fr))]">
           {formas.map((forma, indice) => (
             <BotaoForma
               key={forma.id ?? forma.nome}
@@ -375,7 +375,7 @@ export default function PdvReceberPagamento({
           type="button"
           onClick={onVoltar}
           data-testid="receber-pagamento-voltar"
-          className="flex min-h-9 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold"
+          className="flex min-h-11 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold"
         >
           ← Voltar <kbd className="hidden rounded bg-black/20 px-1.5 sm:inline py-0.5 text-[10px]">Esc</kbd>
         </button>
@@ -397,8 +397,9 @@ export default function PdvReceberPagamento({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Celular: resumo → pagamento → fechamento. Telas largas: pagamento à esquerda, conferência à direita. */}
         <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
             <ResumoDaConta totalCobrar={totalCobrar} recebido={recebido} restante={restante} quitado={quitado} />
+            {permiteTroco && troco > 0 && <AvisoDeTroco troco={troco} />}
           </div>
 
           <div className="min-w-0 space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
@@ -421,7 +422,6 @@ export default function PdvReceberPagamento({
               onValorTotal={onValorTotal}
               onConfirmar={onConfirmar}
             />
-            {permiteTroco && troco > 0 && <AvisoDeTroco troco={troco} />}
           </div>
 
           <ColunaDeFechamento
@@ -443,7 +443,7 @@ export default function PdvReceberPagamento({
 
 function ChipValor({ children, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-10 rounded-full border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)]">
+    <button type="button" onClick={onClick} className="min-h-11 rounded-full border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)]">
       {children}
     </button>
   );

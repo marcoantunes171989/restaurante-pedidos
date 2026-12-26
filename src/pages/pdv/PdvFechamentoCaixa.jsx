@@ -129,7 +129,7 @@ export default function PdvFechamentoCaixa({
         </div>
         <div className="flex items-center gap-3">
           {identidade && <p className="hidden text-[12px] text-white/70 sm:block">{identidade}</p>}
-          <button type="button" onClick={onFechar} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 px-2.5 text-[12px] font-semibold text-white transition hover:bg-white/10">
+          <button type="button" onClick={onFechar} className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/20 px-2.5 text-[12px] font-semibold text-white transition hover:bg-white/10">
             Fechar <kbd className="rounded bg-black/20 px-1 text-[10px]">Esc</kbd>
           </button>
         </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { CONFIG_PDV_PADRAO, lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
+import { CONFIG_PDV_PADRAO, filtroDaAbaInicial, lerConfigPdv, salvarConfigPdv } from "./pdvConfigEstabelecimento";
 
 afterEach(() => { localStorage.clear(); });
 
@@ -10,7 +10,7 @@ describe("lerConfigPdv", () => {
   });
   it("aba inicial inválida no storage volta pro padrão (não quebra)", () => {
     localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "lixo", modoBalcao: true }));
-    expect(lerConfigPdv(9)).toEqual({ abaInicial: "mesa", modoBalcao: true });
+    expect(lerConfigPdv(9)).toEqual({ abaInicial: "aberto", modoBalcao: true });
   });
   it("JSON corrompido no storage não derruba a leitura", () => {
     localStorage.setItem("pedidoPrime:pdv:config:9", "{não é json");
@@ -33,5 +33,12 @@ describe("salvarConfigPdv", () => {
     salvarConfigPdv(2, { abaInicial: "cliente" });
     expect(lerConfigPdv(1).abaInicial).toBe("delivery");
     expect(lerConfigPdv(2).abaInicial).toBe("cliente");
+  });
+});
+
+describe("filtroDaAbaInicial", () => {
+  it("abre na aba gravada; sem aba própria, em Todos", () => {
+    expect(["mesa", "comanda", "balcao", "delivery"].map(filtroDaAbaInicial)).toEqual(["mesa", "comanda", "balcao", "delivery"]);
+    expect(["aberto", "cliente", "pedido", undefined].map(filtroDaAbaInicial)).toEqual(["todos", "todos", "todos", "todos"]);
   });
 });

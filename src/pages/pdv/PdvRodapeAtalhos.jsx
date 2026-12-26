@@ -16,7 +16,7 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
       role="toolbar"
       aria-label="Atalhos do PDV"
       data-testid="rodape-atalhos"
-      className="flex min-h-12 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 md:max-lg:grid md:max-lg:grid-cols-7 md:gap-0.5 md:overflow-x-hidden lg:gap-0"
+      className="hidden min-h-12 md:flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 md:max-lg:grid md:max-lg:grid-cols-7 md:gap-0.5 md:overflow-x-hidden lg:gap-0"
       style={{ paddingLeft: "max(0.375rem, env(safe-area-inset-left))", paddingRight: "max(0.375rem, env(safe-area-inset-right))" }}
     >
       {ATALHOS_FIXOS.map(({ tecla, rotulo }) => {

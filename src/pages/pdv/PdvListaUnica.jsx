@@ -141,8 +141,9 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
   mesas = [],
   mesaLivreKey = null,
   onSelecionarMesaLivre,
+  filtroInicial = "todos",
 }, ref) {
-  const [filtro, setFiltro] = useState("todos");
+  const [filtro, setFiltro] = useState(() => (FILTROS.some((f) => f.id === filtroInicial) ? filtroInicial : "todos"));
   const [situacaoMesa, setSituacaoMesa] = useState("todas");
   const buscaInputRef = useRef(null);
   useImperativeHandle(ref, () => ({
@@ -229,7 +230,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             onChange={(evento) => onBuscaChange?.(evento.target.value)}
             placeholder="Pedido Nº, mesa, comanda ou cliente…"
             title="Localizar pedido (F2)"
-            className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
+            className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
           {busca && (
             <button type="button" onClick={() => onBuscaChange?.("")} aria-label="Limpar busca" className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
@@ -257,7 +258,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               data-testid={`lista-filtro-${f.id}`}
               onClick={() => setFiltro(f.id)}
               title={avisos > 0 ? `${descricao} · ${avisos} ${avisos === 1 ? "pediu" : "pediram"} a conta` : descricao}
-              className={`relative flex min-h-10 min-w-0 items-center gap-1 rounded-lg border px-1.5 text-[11px] lg:text-[12px] font-semibold transition ${f.id === "todos" ? "md:col-span-2 lg:col-span-1" : ""} ${
+              className={`relative flex min-h-11 min-w-0 items-center gap-1 rounded-lg border px-1.5 text-[11px] lg:text-[12px] font-semibold transition ${f.id === "todos" ? "md:col-span-2 lg:col-span-1" : ""} ${
                 ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] hover:border-[#012E46]"
               }`}
             >
@@ -305,7 +306,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                     aria-pressed={ativo}
                     data-testid={`mesas-situacao-${s.id}`}
                     onClick={() => setSituacaoMesa(s.id)}
-                    className={`flex min-h-8 flex-1 flex-col items-center justify-center gap-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition md:max-lg:px-0.5 lg:flex-row lg:gap-1 ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
+                    className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition md:max-lg:px-0.5 lg:flex-row lg:gap-1 ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}
                   >
                     <span>{s.label}</span> <span className="tabular-nums">{n}</span>
                   </button>

@@ -1,0 +1,149 @@
+// ════════════════════════════════════════════════════════════
+//  E2E — Tela do caixa, a REAL no Chromium, com dados simulados e balança simulada (sem banco).
+//  Em 320, 360, 768 e 1280 px: conta, lista, recebimento, sangria/suprimento, fechamento,
+//  pesagem com simulador e cadastro de pratos. Confere rolagem lateral, o total e o "Receber"
+//  à vista e a barra de ações (toque ≥ 44 px).
+//  Uso: node e2e/caixa-tela.mjs   (imagens opcionais: E2E_PRINTS=pasta)
+// ════════════════════════════════════════════════════════════
+import { build } from "vite";
+import react from "@vitejs/plugin-react";
+import { chromium } from "playwright";
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, extname, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const saida = mkdtempSync(join(tmpdir(), "pp-e2e-caixa-"));
+await build({
+  root: resolve(aqui, "caixa-app"), configFile: false, logLevel: "error", plugins: [react()],
+  define: { "import.meta.env.VITE_SUPABASE_URL": '"https://teste.invalid"', "import.meta.env.VITE_SUPABASE_ANON_KEY": '"chave-de-teste"' },
+  build: { outDir: saida, emptyOutDir: true },
+});
+
+const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
+const servidor = http.createServer(async (req, res) => {
+  const caminho = new URL(req.url, "http://x").pathname;
+  const arquivo = caminho === "/" || !extname(caminho) ? "index.html" : caminho.slice(1);
+  try {
+    const corpo = await readFile(join(saida, arquivo));
+    res.writeHead(200, { "content-type": tipos[extname(arquivo)] || "application/octet-stream" });
+    res.end(corpo);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((ok) => servidor.listen(0, "127.0.0.1", ok));
+const base = `http://localhost:${servidor.address().port}/`;
+
+let falhas = 0;
+const ok = (cond, msg) => { if (cond) console.log("   ✓ " + msg); else { falhas++; console.log("   ✗ " + msg); } };
+const PRINTS = process.env.E2E_PRINTS || "";
+if (PRINTS) mkdirSync(PRINTS, { recursive: true });
+const TAMANHOS = [
+  { largura: 320, altura: 640, mobile: true },
+  { largura: 360, altura: 740, mobile: true },
+  { largura: 768, altura: 1024, mobile: true },
+  { largura: 1280, altura: 720, mobile: false },
+];
+
+async function conferir(p, nome) {
+  await p.waitForTimeout(250);
+  if (PRINTS) await p.screenshot({ path: join(PRINTS, `${nome}.png`) });
+  const m = await p.evaluate(() => {
+    // Só o que passa da janela sem estar dentro de uma área com rolagem própria conta como corte.
+    const rolavel = (el) => { for (let a = el.parentElement; a; a = a.parentElement) { if (/(auto|scroll)/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth + 1) return true; } return false; };
+    const fora = [...document.querySelectorAll("button, input, select, h1, h2, dd")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !rolavel(el);
+    }).map((el) => (el.getAttribute("data-testid") || el.textContent || el.tagName).trim().slice(0, 30));
+    const largas = [...document.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX))
+      .map((el) => el.getAttribute("data-testid") || el.className.toString().slice(0, 40));
+    return { largura: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), vw: innerWidth, fora, largas };
+  });
+  ok(m.largura <= m.vw + 1 && !m.fora.length && !m.largas.length, `${nome}: sem rolagem lateral${m.fora.length ? ` (fora: ${m.fora.join(" | ")})` : ""}${m.largas.length ? ` (rola de lado: ${m.largas.join(" | ")})` : ""}`);
+}
+
+const caixas = (p, seletor) => p.$$eval(seletor, (els) => els.filter((e) => e.getBoundingClientRect().width > 0)
+  .map((e) => { const r = e.getBoundingClientRect(); return { topo: r.top, base: r.bottom, altura: r.height }; }));
+
+try {
+  const navegador = await chromium.launch();
+  for (const t of TAMANHOS) {
+    console.log(`\n▶ ${t.largura}×${t.altura}`);
+    const ctx = await navegador.newContext({ viewport: { width: t.largura, height: t.altura }, isMobile: t.mobile, hasTouch: t.mobile });
+    await ctx.route("**/teste.invalid/**", (rota) => rota.abort());
+    const p = await ctx.newPage();
+    const erros = [];
+    p.on("pageerror", (e) => erros.push(e.message));
+    const n = (nome) => `${t.largura}-${nome}`;
+    const abrir = async (perfil = "") => {
+      await p.goto(base + (perfil ? `?perfil=${perfil}` : ""));
+      await p.waitForSelector("[data-testid=barra-acoes]");
+      await p.waitForTimeout(300);
+    };
+
+    await abrir();
+    await conferir(p, n("01-conta"));
+    const acoes = await caixas(p, "[data-testid=barra-acoes] button");
+    ok(acoes.length === 6 && acoes.every((a) => a.altura >= 44), `barra com ${acoes.length} ações de toque ≥ 44 px`);
+    const [receber] = await caixas(p, "[data-testid=btn-finalizar-f12]");
+    ok(receber && receber.altura >= 44 && receber.topo >= 0 && receber.base <= t.altura + 1, `"Receber pagamento" à vista sem rolar (${receber ? Math.round(receber.base) : "?"} ≤ ${t.altura})`);
+
+    await p.click("[data-testid=turno-ver-gaveta]");
+    await p.click("[data-testid=turno-detalhar]");
+    await conferir(p, n("02-caixa-do-turno"));
+    await abrir("operador");
+    await p.click("[data-testid=turno-detalhar]");
+    ok((await p.$("[data-testid=turno-vendas]")) === null && (await p.textContent("[data-testid=turno-gaveta]")).includes("••"), "operador: sem vendas por forma e gaveta escondida");
+
+    await abrir();
+    if (t.largura < 768) {
+      await p.click("nav[aria-label='Áreas do PDV'] button[title='Mesas e delivery']");
+    }
+    await conferir(p, n("03-contas"));
+
+    await abrir();
+    await p.click("[data-testid=btn-finalizar-f12]");
+    await p.waitForSelector("[data-testid=receber-pagamento-valor]");
+    await p.fill("[data-testid=receber-pagamento-valor]", "5000");
+    await conferir(p, n("04-recebimento"));
+
+    await abrir();
+    await p.click("[data-testid=acao-sangria]");
+    await p.waitForSelector("[data-testid=modal-sangria]");
+    await p.fill("[data-testid=sangria-valor]", "5000");
+    await conferir(p, n("05-sangria"));
+    await p.click("[data-testid=movimento-suprimento]");
+    await conferir(p, n("06-suprimento"));
+
+    await abrir();
+    await p.click("[data-testid=acao-fechar-caixa]");
+    await p.waitForSelector("[data-testid=tela-fechamento-caixa]");
+    await conferir(p, n("07-fechamento"));
+
+    await abrir();
+    await p.click("[data-testid=acao-pesar]");
+    await p.waitForSelector("[data-testid=painel-simulador]");
+    if (await p.isEnabled("[data-testid=sim-esvaziar]")) await p.click("[data-testid=sim-esvaziar]");
+    await p.fill("[data-testid=sim-gramas]", "592");
+    await p.click("[data-testid=sim-adicionar]");
+    await p.click("[data-testid=sim-colocar]");
+    await p.waitForTimeout(2200);
+    await conferir(p, n("08-pesagem-simulador"));
+    await p.click("button[aria-label='Configurar balança']");
+    await p.waitForSelector("[data-testid=cadastro-recipientes]");
+    await p.locator("[data-testid=cadastro-recipientes]").scrollIntoViewIfNeeded();
+    await conferir(p, n("09-cadastro-de-pratos"));
+
+    ok(erros.length === 0, `sem erro de JavaScript${erros.length ? `: ${erros.slice(0, 3).join(" | ")}` : ""}`);
+    await ctx.close();
+  }
+  await navegador.close();
+} finally {
+  servidor.close();
+  rmSync(saida, { recursive: true, force: true });
+}
+
+console.log(falhas ? `\n✗ ${falhas} verificação(ões) falharam` : "\n✓ Tudo certo");
+process.exit(falhas ? 1 : 0);

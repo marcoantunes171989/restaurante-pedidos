@@ -169,18 +169,18 @@ function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados })
     ? "Comprovante emitido — informe a comanda para vincular nova venda"
     : "Adicionar item: código, nome ou leitor de código de barras";
   return (
-    <div className="flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
       <button
         type="button"
         onClick={onIncluirProduto}
         title={dicaDoBotao}
         data-testid="campo-adicionar-item"
-        className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
+        className="flex h-11 min-w-[10rem] flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
       >
         <Search size={14} aria-hidden="true" className="shrink-0" />
         <span className="pp-caixa-complemento min-w-0 flex-1">Adicionar item<span className="pp-complemento">: código, nome ou leitor de código de barras</span></span>
       </button>
-      <span className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+      <span className="hidden h-11 shrink-0 items-center gap-1.5 rounded-lg border xl:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
         Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
       </span>
       {typeof onPesar === "function" && (
@@ -189,7 +189,7 @@ function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados })
           onClick={onPesar}
           data-testid="botao-pesar-prato"
           title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
-          className="btn-laranja inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
+          className="btn-laranja inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
         >
           <Scale size={15} aria-hidden="true" /> Pesar prato
           <kbd className="hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline">Ctrl B</kbd>
