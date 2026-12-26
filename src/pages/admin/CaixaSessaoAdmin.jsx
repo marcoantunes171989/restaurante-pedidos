@@ -5,6 +5,7 @@ import { IconPagamento } from "../../components/PrimeIcons";
 import ResumoFiscalCaixa from "../../components/fiscal/ResumoFiscalCaixa";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { resumoDoCaixa, saiDoCaixa } from "../../lib/caixaResumo";
+import { buscarConfigPinSupervisor } from "../../lib/pinSupervisorParametro";
 import { EMISSAO_FISCAL_PDV_ATIVA } from "../../lib/fiscal/emissaoPdv";
 import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
 import { controlaFinanceiroCaixa, semControleDeCaixa, pdvPadraoDaLoja, operadorPorCodigo, validarFechamentoCaixa } from "../../lib/caixaControle.js";
@@ -20,6 +21,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
   const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
   const [opValor, setOpValor] = useState(null);
   const [opDesc, setOpDesc] = useState("");
+  const [opPin, setOpPin] = useState("");
+  const [pedePin, setPedePin] = useState(false); // sangria com "PIN obrigatório = Sim" (migrations 357/380)
   const [fechando, setFechando] = useState(false);
   const [contado, setContado] = useState(null);
 
@@ -64,8 +67,9 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
     try { await acao(); } finally { gravandoRef.current = false; setGravando(false); }
   }
   const confirmarOp = () => umaVez(async () => {
-    const ok = await api.movimentar(opTipo, opValor || 0, opDesc);
-    if (ok) { setOpTipo(null); setOpValor(null); setOpDesc(""); await recarregar(); }
+    const ok = await api.movimentar(opTipo, opValor || 0, opDesc, ...(opTipo === "sangria" && pedePin ? [opPin] : []));
+    if (ok) { setOpTipo(null); setOpValor(null); setOpDesc(""); setOpPin(""); await recarregar(); }
+    else setOpPin("");
   });
   // O esperado é relido na hora de fechar: pode ter entrado venda com esta tela aberta.
   async function esperadoAgora() {
@@ -98,7 +102,10 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
   const rotuloEuMesmo = usuarioNome ? `Eu mesmo (${usuarioNome})` : "Eu mesmo";
   const nomeOperador = (id) => operadores.find((o) => o.id === id)?.nome || null;
   const diferencaContada = contado != null ? contado - esperadoDinheiro : null;
-  const abrirOperacao = (tipo) => { setOpTipo(tipo); setOpValor(null); setOpDesc(""); };
+  const abrirOperacao = (tipo) => {
+    setOpTipo(tipo); setOpValor(null); setOpDesc(""); setOpPin("");
+    if (tipo === "sangria") buscarConfigPinSupervisor(supabase, caixaAberto?.lojaId ?? null).then((c) => setPedePin(c?.exigir === true)).catch(() => {});
+  };
 
   return (
     <main className="space-y-3">
@@ -196,6 +203,9 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           <div className="space-y-3">
             <CampoMoeda modo="reais" rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
             <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} />
+            {opTipo === "sangria" && pedePin && (
+              <CampoTexto rotulo="PIN do supervisor *" type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={opPin} onChange={(e) => setOpPin(e.target.value.replace(/\D/g, ""))} />
+            )}
           </div>
         </PrimeModal>
       )}

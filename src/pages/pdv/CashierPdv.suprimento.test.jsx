@@ -48,7 +48,7 @@ describe("PDV: suprimento pelo F11", () => {
   it("sem PIN exigido grava o suprimento, imprime o comprovante e fecha a janela", async () => {
     const registrar = vi.fn(async () => true);
     await abrirSuprimento(registrar);
-    expect(registrar).toHaveBeenCalledWith("suprimento", 80, "Reforço de troco");
+    expect(registrar).toHaveBeenCalledWith("suprimento", 80, "Reforço de troco", "");
     expect(imprimir).toHaveBeenCalledWith(expect.objectContaining({ tipo: "suprimento", valor: 80, dinheiroAntes: 600, dinheiroDepois: 680, autorizadoPorNome: "Caixa" }));
     expect(q("modal-sangria")).toBeNull();
   });
