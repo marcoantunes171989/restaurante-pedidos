@@ -288,7 +288,7 @@ export function situacaoDasNotas(notas) {
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 
 /** Avisos tirados dos próprios números da tela; cada um leva para a aba onde o detalhe está. */
-export function pontosDeAtencao({ contas, notas, canais, produtos, cobertura, compararCanais }) {
+export function pontosDeAtencao({ contas, notas, canais, produtos, cobertura, compararCanais, cancelados }) {
   const lista = [];
   const faixa = (rotulo) => contas?.find((c) => c.rotulo === rotulo)?.pagar || 0;
   const vencidas = faixa("Vencidas"), hoje = faixa("Hoje");
@@ -298,14 +298,39 @@ export function pontosDeAtencao({ contas, notas, canais, produtos, cobertura, co
   if (notas?.rejeitadas > 0) lista.push({ aba: "fiscal", texto: plural(notas.rejeitadas, "nota rejeitada", "notas rejeitadas"), detalhe: `${inteiro(notas.contingencia)} em contingência e ${inteiro(notas.aguardando)} aguardando envio` });
   else if (notas?.contingencia > 0) lista.push({ aba: "fiscal", texto: plural(notas.contingencia, "nota em contingência", "notas em contingência"), detalhe: `${inteiro(notas.aguardando)} aguardando envio` });
 
-  const queda = compararCanais ? (canais || []).filter((c) => c.variacao <= -0.05).sort((a, b) => a.variacao - b.variacao)[0] : null;
+  const [agora, antes] = cancelados || [];
+  if (antes != null && agora > antes) lista.push({ aba: "vendas", texto: plural(agora, "pedido cancelado", "pedidos cancelados"), detalhe: `No período anterior: ${inteiro(antes)}. Veja os motivos` });
+
+  const queda = compararCanais ? (canais || []).filter((c) => c.variacao <= -3).sort((a, b) => a.variacao - b.variacao)[0] : null;
   if (queda) lista.push({ aba: "vendas", texto: `${queda.rotulo} caiu ${pct(-queda.variacao)}`, detalhe: "Maior queda entre os canais de venda" });
 
-  if (cobertura != null && cobertura < 99.95) lista.push({ aba: "vendas", texto: `Custo cadastrado em ${Math.floor(cobertura)}% das vendas`, detalhe: "O que falta deixa o resultado maior do que é" });
+  if (cobertura != null && cobertura < 99.95) lista.push({ id: "custo", aba: "vendas", texto: `Custo cadastrado em ${Math.floor(cobertura)}% das vendas`, detalhe: cobertura > 0 ? "O que falta deixa o lucro maior do que é" : "Sem o custo não há lucro nem margem para mostrar" });
 
   const comMargem = (produtos || []).slice(0, 5).filter((p) => p.margemPct != null).sort((a, b) => a.margemPct - b.margemPct);
-  if (comMargem.length > 1) lista.push({ aba: "vendas", texto: `${comMargem[0].rotulo} com margem de ${pct(comMargem[0].margemPct)}`, detalhe: "A menor entre os produtos de maior faturamento" });
+  if (comMargem.length > 1 && comMargem[0].margemPct < 30) lista.push({ aba: "vendas", texto: `${comMargem[0].rotulo} com margem de ${pct(comMargem[0].margemPct)}`, detalhe: "A menor entre os produtos de maior faturamento" });
   return lista;
+}
+
+const falhou = (x) => x.situacao === "erro" || x.situacao === "incompleto";
+function falhasDeLeitura(financeiro, fiscal) {
+  const lista = [];
+  if (falhou(financeiro)) lista.push({ aba: "financeiro", texto: "O financeiro não carregou", detalhe: "Contas a pagar e quanto sobrou não foram conferidos" });
+  if (falhou(fiscal)) lista.push({ aba: "fiscal", texto: "As notas não carregaram por completo", detalhe: "Rejeições e contingência não foram conferidas" });
+  return lista;
+}
+
+// ── Comparação justa ──────────────────────────────────────────
+/**
+ * Com o que o período pode ser comparado. Loja que ainda não vendia no primeiro dia do período anterior não tem base
+ * completa: comparar daria um crescimento que não existiu. Em "Hoje", ontem vai só até a mesma hora de agora.
+ */
+export function baseDeComparacao({ orders, periodo, ini, fim, agora = new Date() }) {
+  const janela = intervaloAnterior(periodo, ini, fim, agora);
+  if (!janela) return { pedidos: [], janela: null, semHistorico: false };
+  const limite = ultimoInstante(janela[0]).getTime();
+  if (!orders.some((o) => o.createdAtISO && new Date(o.createdAtISO).getTime() <= limite)) return { pedidos: [], janela, semHistorico: true };
+  const corte = periodo === "hoje" ? mais(agora, -1) : janela[1];
+  return { pedidos: pedidosNoIntervalo(orders, [janela[0], corte]), janela, semHistorico: false };
 }
 
 // ── Montagem ──────────────────────────────────────────────────
@@ -324,8 +349,7 @@ export function montarDadosDoDashboard({
 }) {
   const janela = janelaDoPeriodo({ periodo, ini, fim, orders, agora });
   const pedidos = periodo === "tudo" ? orders : pedidosNoIntervalo(orders, intervaloPeriodo(periodo, ini, fim, agora));
-  const janelaAnterior = intervaloAnterior(periodo, ini, fim, agora);
-  const anteriores = pedidosNoIntervalo(orders, janelaAnterior);
+  const { pedidos: anteriores, janela: janelaAnterior, semHistorico } = baseDeComparacao({ orders, periodo, ini, fim, agora });
   const atual = resumoVendas(pedidos, products);
   const antes = anteriores.length ? resumoVendas(anteriores, products) : null;
   const pagos = atual.pagos.filter((o) => o.createdAtISO);
@@ -345,7 +369,10 @@ export function montarDadosDoDashboard({
   else if (metas.situacao === "erro") avisos.meta = "Não foi possível carregar a meta.";
   else if (meta == null && metas.valores.length) avisos.meta = "Há mês sem meta neste período.";
 
-  const serie = pontosDaSerie(serieTemporal({ orders, periodo, ini, fim, agora }), janela, emitidas.map(quandoDaNota), (d) => (meta == null ? null : metaEntre(d, d)), periodo === "hoje" ? agora.getHours() : null);
+  const bruta = serieTemporal({ orders, periodo, ini, fim, agora });
+  // Sem histórico completo não há linha do período anterior no gráfico.
+  const comparavel = semHistorico ? { ...bruta, temAnterior: false, pontos: bruta.pontos.map((p) => ({ ...p, anterior: null, anteriorQtd: null })) } : bruta;
+  const serie = pontosDaSerie(comparavel, janela, emitidas.map(quandoDaNota), (d) => (meta == null ? null : metaEntre(d, d)), periodo === "hoje" ? agora.getHours() : null);
   const notasDia = serie.chaves.map((chave, i) => {
     const doPonto = emitidas.filter((n) => chaveDe[serie.granularidade](quandoDaNota(n)) === chave);
     const nfe = doPonto.filter((n) => Number(n.modelo) === 55).length;
@@ -368,7 +395,9 @@ export function montarDadosDoDashboard({
 
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
   const resultado = resultadoDoPeriodo(atual, lancamentos, janela);
-  const resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
+  let resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
+  // Lançamento só tem data: em "Hoje" a despesa de ontem viria inteira contra a venda até esta hora.
+  if (resultadoAntes && periodo === "hoje") resultadoAntes = { ...resultadoAntes, impostos: null, despesas: null, resultado: null };
 
   const preparo = tempoDePreparo(pedidos);
   const canais = canaisComparados(pagos, antes?.pagos ?? null);
@@ -380,8 +409,8 @@ export function montarDadosDoDashboard({
   return {
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: intervaloEmTexto(janela),
-    // Em "Hoje" a base é ontem inteiro: o texto avisa, para a queda no meio do dia não enganar.
-    comparacao: antes ? `comparado com ${intervaloEmTexto(janelaAnterior)}${periodo === "hoje" ? " (dia inteiro)" : ""}` : periodo === "tudo" ? "todo o histórico" : "sem vendas no período anterior para comparar",
+    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : intervaloEmTexto(janelaAnterior)}`
+      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, janelaAnterior).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
     avisos,
     faturamento: atual.faturamento,
@@ -396,6 +425,11 @@ export function montarDadosDoDashboard({
       cancelados: [atual.cancelados.qtd, antes?.cancelados.qtd ?? null],
     },
     cobertura: atual.cobertura,
+    // "Sobrou" sem nenhuma despesa lançada parece lucro: a tela avisa ao lado do número.
+    semDespesas: temFin && !despesasPagas(lancamentos, janela).some((l) => l.categoria !== "Insumos" && l.categoria !== "Impostos"),
+    emHoje: periodo === "hoje" && !!antes,
+    // Sem o financeiro ou as notas lidos, a tela não pode afirmar que nada pede atenção.
+    conferindo: financeiro.situacao === "carregando" || fiscal.situacao === "carregando",
     meta,
     serie: serie.pontos,
     preparo: preparo && { ...preparo, anterior: tempoDePreparo(anteriores)?.media ?? null },
@@ -413,6 +447,6 @@ export function montarDadosDoDashboard({
     notasDia: temNotas ? notasDia : null,
     notas: situacaoNotas,
     comNota: temNotas ? { nfce: porDocumento.nfce.valor, nfe: porDocumento.nfe.valor, total: atual.faturamento } : null,
-    alertas: pontosDeAtencao({ contas, notas: situacaoNotas, canais, produtos, cobertura: atual.cobertura, compararCanais: !!antes && periodo !== "hoje" }),
+    alertas: [...falhasDeLeitura(financeiro, fiscal), ...pontosDeAtencao({ contas, notas: situacaoNotas, canais, produtos, cobertura: atual.cobertura, compararCanais: !!antes && periodo !== "hoje", cancelados: [atual.cancelados.qtd, antes?.cancelados.qtd ?? null] })],
   };
 }

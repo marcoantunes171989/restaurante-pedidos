@@ -1,7 +1,8 @@
 # Dashboard em abas (25/12/2026)
 
-Tela `src/pages/admin/DashboardGerencial.jsx`, reescrita conforme o mockup "Pedido Prime: novo dashboard":
-abas Visão geral, Vendas, Financeiro e Fiscal, no lugar da página única com 20 gráficos.
+Tela `src/pages/admin/DashboardGerencial.jsx`, com abas **Resumo**, **Vendas**, **Dinheiro** e **Notas fiscais**.
+O Resumo responde, em linguagem de quem usa: quanto vendeu, quantos pedidos, média por pedido, quanto sobrou,
+o que pede atenção, evolução, meta, mais vendidos, canais e formas de pagamento.
 
 - Leitura dos dados e período: `DashboardGerencial.jsx` + `dashboard/useDadosAoVivo.js`.
 - Cálculo: `dashboard/dadosDoDashboard.js` (puro). `dadosDoDashboard.test.js` refaz os números somando os pedidos um a um.
@@ -12,7 +13,9 @@ abas Visão geral, Vendas, Financeiro e Fiscal, no lugar da página única com 2
 - Faturamento: só pedidos pagos, pelo valor cobrado. Canais, pagamentos, série e fluxo fecham com esse total.
 - Margem bruta: a mesma de Relatórios (venda − custo, só dos produtos com custo cadastrado, sem taxa de serviço). Custo incompleto vira ponto de atenção; sem nenhum custo, margem e resultado aparecem como "—".
 - Resultado estimado = margem + produtos sem custo + taxa de serviço e ajustes − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo e a tabela do Financeiro usam a mesma conta.
-- Comparação: os dias imediatamente anteriores, na mesma quantidade. Em "Hoje", ontem inteiro (a tela avisa e não aponta queda de canal).
+- Comparação: os dias imediatamente anteriores, na mesma quantidade. Em "Hoje", ontem até a mesma hora (o gráfico mostra ontem inteiro e a tela não aponta queda de canal). Loja sem venda até o primeiro dia do período anterior não ganha comparação.
+- "Sobrou" mostra aviso quando falta custo de produto ou não há despesa paga no período fora impostos e insumos. Em "Hoje" ele não é comparado (o lançamento não guarda a hora).
+- Pontos de atenção: queda de canal a partir de 3%; margem baixa só abaixo de 30%; cancelamentos quando sobem.
 - Tempo de preparo (aba Vendas): de "em preparo" até "pronto", só dos pedidos com as duas horas gravadas; a tela diz quantos. Sem divisão por setor e sem meta, por falta de fonte.
 - "Datas": data inicial e final, com os dois dias inteiros.
 - Sem base de comparação: "—", nunca um percentual.

@@ -3,9 +3,9 @@ import { useState } from "react";
 import { inteiro, marcasDoEixo, reais } from "./formatos.js";
 
 const METRICAS = [
-  { id: "faturamento", botao: "Faturamento", titulo: "Faturamento", agora: (p) => p.valor, antes: (p) => p.anterior, texto: reais },
+  { id: "faturamento", botao: "Vendas", titulo: "Vendas", agora: (p) => p.valor, antes: (p) => p.anterior, texto: reais },
   { id: "pedidos", botao: "Pedidos", titulo: "Pedidos pagos", agora: (p) => p.qtd, antes: (p) => p.anteriorQtd, texto: inteiro },
-  { id: "ticket", botao: "Ticket médio", titulo: "Ticket médio", agora: (p) => (p.qtd ? p.valor / p.qtd : null), antes: (p) => (p.anteriorQtd ? p.anterior / p.anteriorQtd : null), texto: reais },
+  { id: "ticket", botao: "Média por pedido", titulo: "Média por pedido", agora: (p) => (p.qtd ? p.valor / p.qtd : null), antes: (p) => (p.anteriorQtd ? p.anterior / p.anteriorQtd : null), texto: reais },
 ];
 const LARGURA = 1000, ALTURA = 260;
 

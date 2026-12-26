@@ -107,7 +107,7 @@ describe("dados do Dashboard", () => {
 
   it("tempo de preparo: média, metade e nove em cada dez, só dos pedidos com as duas horas", () => {
     const preparado = (dia, minutos, extra) => pedido(dia, { preparoEmISO: em(dia, 12), prontoEmISO: new Date(new Date(em(dia, 12)).getTime() + minutos * 60000).toISOString(), ...extra });
-    const d = montar({ orders: [preparado(22, 10), preparado(22, 20), preparado(23, 60), preparado(23, 500, { status: "cancelled" }), pedido(23), preparado(12, 15)] });
+    const d = montar({ orders: [preparado(22, 10), preparado(22, 20), preparado(23, 60), preparado(23, 500, { status: "cancelled" }), pedido(23), preparado(12, 15), pedido(1)] });
     expect(d.preparo).toEqual({ media: 30, metade: 20, nove: 52, medidos: 3, pedidos: 4, anterior: 15 });
     expect([duracao(d.preparo.media), duracao(65), duracao(0.2)]).toEqual(["30 min", "1 h 05 min", "menos de 1 min"]);
     expect(montar({ orders: [pedido(22)] }).preparo).toBeNull();
@@ -124,7 +124,37 @@ describe("dados do Dashboard", () => {
     const d = montarDadosDoDashboard({ agora: new Date(2026, 11, 23, 15, 0), periodo: "hoje", orders: [pedido(23), pedido(22), { ...pedido(22), createdAtISO: em(22, 20) }] });
     expect(d.serie.map((p) => p.valor)).toEqual([100, 0, 0, 0, null, null, null, null, null]);
     expect(d.serie.at(-1).anterior).toBe(100);
-    expect(d.comparacao).toBe("comparado com 22/12/2026 (dia inteiro)");
+    expect(d.comparacao).toBe("comparado com ontem até esta mesma hora");
+    expect(d.indicadores.pedidos).toEqual([1, 1]); // a venda de ontem às 20h fica de fora às 15h
+    expect(d.indicadores.faturamento).toEqual([100, 100]);
+  });
+
+  it("loja sem histórico no começo do período anterior não ganha comparação", () => {
+    const d = montar({ orders: [pedido(12), pedido(22), pedido(23)] }); // anterior: 10 a 16/12
+    expect(d.indicadores.faturamento).toEqual([200, null]);
+    expect(d.serie.every((p) => p.anterior == null)).toBe(true);
+    expect(d.comparacao).toBe("ainda não há histórico completo para comparar");
+    expect(montar({ orders: [pedido(10), pedido(22)] }).indicadores.faturamento).toEqual([100, 100]);
+  });
+
+  it("em Hoje, o que sobrou não é comparado com a despesa de ontem inteira", () => {
+    const d = montarDadosDoDashboard({ agora: new Date(2026, 11, 23, 15, 0), periodo: "hoje", orders: [pedido(23), pedido(22)], products: [{ name: "X", cost: 40 }], financeiro: { situacao: "ok", lancamentos: [lanc({ valor: 80 })] } });
+    expect(d.indicadores.resultado).toEqual([60, null]);
+    expect([d.resultado.anterior.despesas, d.resultado.anterior.receita]).toEqual([null, 100]);
+  });
+
+  it("insumos não contam como despesa lançada e falha de leitura aparece nos pontos de atenção", () => {
+    expect(montar({ orders: [pedido(22)], financeiro: { situacao: "ok", lancamentos: [lanc({ categoria: "Insumos" })] } }).semDespesas).toBe(true);
+    const d = montar({ orders: [pedido(22)], financeiro: { situacao: "erro" } });
+    expect(d.alertas.map((x) => x.texto)).toContain("O financeiro não carregou");
+  });
+
+  it("avisa quando não há despesa lançada e quando os cancelamentos sobem", () => {
+    expect(montar({ orders: [pedido(22)] }).semDespesas).toBe(true);
+    expect(montar({ orders: [pedido(22)], financeiro: { situacao: "ok", lancamentos: [lanc({})] } }).semDespesas).toBe(false);
+    expect(montar({ orders: [pedido(22)], financeiro: { situacao: "ok", lancamentos: [lanc({ categoria: "Impostos" })] } }).semDespesas).toBe(true);
+    const d = montar({ orders: [pedido(10), pedido(22, { status: "cancelled" })] });
+    expect(d.alertas.map((a) => a.texto)).toContain("1 pedido cancelado");
   });
 
   it("sem dados, nada vira NaN nem ganha comparação inventada", () => {
@@ -223,7 +253,7 @@ describe("pontos de atenção", () => {
     const lista = pontosDeAtencao({ contas: [{ rotulo: "Vencidas", pagar: 680 }, { rotulo: "Hoje", pagar: 1890 }], notas: { rejeitadas: 1, contingencia: 2, aguardando: 0 }, canais, produtos: null, cobertura: 100, compararCanais: true });
     expect(lista.map((a) => [a.aba, a.texto])).toEqual([["financeiro", "R$ 680,00 em contas a pagar vencidas"], ["fiscal", "1 nota rejeitada"], ["vendas", "Balcão caiu 3,1%"]]);
   });
-  it("em Hoje não acusa queda de canal, porque a base é ontem inteiro", () => {
+  it("em Hoje não acusa queda de canal, porque o dia ainda está em andamento", () => {
     expect(pontosDeAtencao({ canais, compararCanais: false })).toEqual([]);
   });
 });

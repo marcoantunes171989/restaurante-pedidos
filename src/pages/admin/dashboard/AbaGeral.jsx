@@ -1,55 +1,60 @@
 import { ChevronRight } from "lucide-react";
 import GraficoPrincipal from "./GraficoPrincipal.jsx";
-import { Cartao, Indicador, Tabela, Variacao } from "./Pecas.jsx";
+import { Cartao, ListaDeBarras, Variacao } from "./Pecas.jsx";
 import { SEM_VALOR, inteiro, parteDe, pct, quantidade, reais } from "./formatos.js";
 import { variacaoPct } from "../../../lib/relatorios/analiseVendas.js";
 
-/** Reais com os centavos menores, para o número grande caber no cartão. */
-function Dinheiro({ valor }) {
-  if (valor == null) return SEM_VALOR;
-  const [cheio, centavos] = reais(valor).split(",");
-  return <>{cheio}<small>,{centavos}</small></>;
+/** A diferença dita por extenso: "R$ 120,00 a mais que antes". Sem base de comparação, diz isso. */
+function frase([agora, antes], texto) {
+  if (agora == null) return "Sem valor neste período";
+  if (antes == null) return "Sem base para comparar";
+  const diferenca = agora - antes;
+  if (Math.abs(diferenca) < 0.005) return "Igual ao período anterior";
+  return `${texto(Math.abs(diferenca))} a ${diferenca > 0 ? "mais" : "menos"} que antes`;
 }
 
-const diferenca = ([agora, antes]) => (agora == null || antes == null ? null : agora - antes);
-
-function Indicadores({ i }) {
-  const emReais = (par) => ({ valor: <Dinheiro valor={par[0]} />, variacao: variacaoPct(par[0], par[1]), antes: par[1] == null ? null : reais(par[1]) });
-  const emPontos = (par) => ({ variacao: diferenca(par), unidade: " p.p.", antes: par[1] == null ? null : pct(par[1]) });
-  const [canceladosAgora, canceladosAntes] = i.cancelados;
+function Numero({ rotulo, par, texto = reais, explica, semBase, avisos = [], aoVerMais }) {
   return (
-    <section className={`dp-indicadores${i.resultado ? "" : " dp-cinco"}`} aria-label="Indicadores do período">
-      <Indicador rotulo="Faturamento" {...emReais(i.faturamento)} />
-      <Indicador rotulo="Pedidos pagos" valor={inteiro(i.pedidos[0])} variacao={variacaoPct(...i.pedidos)} antes={i.pedidos[1] == null ? null : inteiro(i.pedidos[1])} />
-      <Indicador rotulo="Ticket médio" {...emReais(i.ticket)} />
-      <Indicador rotulo="Margem bruta" valor={pct(i.margem[0])} {...emPontos(i.margem)} />
-      {i.resultado && <Indicador rotulo="Resultado estimado" {...emReais(i.resultado)} />}
-      <Indicador rotulo="Cancelamentos" menorMelhor {...emPontos(i.cancelamentos)}
-        valor={<>{pct(i.cancelamentos[0])}{canceladosAgora > 0 && <small> · {inteiro(canceladosAgora)} {canceladosAgora === 1 ? "pedido" : "pedidos"}</small>}</>}
-        antes={i.cancelamentos[1] == null ? null : `${pct(i.cancelamentos[1])} · ${inteiro(canceladosAntes)}`} />
-    </section>
+    <div className="dp-cartao dp-numero-cartao">
+      <h2 className="dp-rotulo">{rotulo}</h2>
+      <p className="dp-numero">{par[0] == null ? SEM_VALOR : texto(par[0])}</p>
+      <p className="dp-comparacao">
+        {variacaoPct(par[0], par[1]) != null && <Variacao valor={variacaoPct(par[0], par[1])} />} <span>{par[0] != null && par[1] == null && semBase ? semBase : frase(par, texto)}</span>
+      </p>
+      <p className="dp-antes">{explica}</p>
+      {avisos.map((a) => <p key={a} className="dp-alerta-numero">{a}</p>)}
+      {aoVerMais && <button type="button" className="dp-mais" onClick={aoVerMais}>Ver a conta</button>}
+    </div>
   );
 }
 
+/** O que falta para o "Sobrou" ser confiável. */
+function avisosDoResultado({ cobertura, semDespesas }) {
+  if (cobertura != null && cobertura <= 0) return ["Cadastre o custo dos produtos para ver este número."];
+  return [
+    cobertura != null && cobertura < 99.95 && `Só ${Math.floor(cobertura)}% das vendas têm custo cadastrado: sobrou menos do que isto.`,
+    semDespesas && "Nenhum gasto do dia a dia pago no período (fora impostos e insumos): pode ter sobrado menos.",
+  ].filter(Boolean);
+}
+
 function Meta({ meta, realizado, aviso }) {
-  if (!(meta > 0)) return <Cartao titulo="Meta de faturamento" largura="solto" vazio={aviso || "Meta não cadastrada."} />;
+  if (!(meta > 0)) return <Cartao titulo="Meta de vendas" largura="4" vazio={aviso || "Meta não cadastrada."} />;
   const parte = parteDe(realizado, meta);
   return (
-    <Cartao titulo="Meta de faturamento" largura="solto">
+    <Cartao titulo="Meta de vendas" largura="4">
       <p className="dp-frase"><span className="dp-destacado">{pct(parte)}</span> da meta do período</p>
       <div className="dp-trilho" role="img" aria-label={`${pct(parte)} da meta`}><span style={{ width: `${Math.min(100, parte)}%` }} /></div>
       <dl className="dp-pares">
-        <dt>Realizado</dt><dd>{reais(realizado)}</dd>
         <dt>Meta</dt><dd>{reais(meta)}</dd>
-        <dt>{realizado < meta ? "Falta" : "Acima da meta"}</dt><dd>{reais(Math.abs(meta - realizado))}</dd>
+        <dt>{realizado < meta ? "Falta vender" : "Passou da meta em"}</dt><dd>{reais(Math.abs(meta - realizado))}</dd>
       </dl>
     </Cartao>
   );
 }
 
-function Alertas({ alertas, abrirAba }) {
+function Atencao({ alertas, conferindo, abrirAba }) {
   return (
-    <Cartao titulo="Pontos de atenção" largura="cresce" vazio={alertas.length ? null : "Nada pede atenção neste período."}>
+    <Cartao titulo="O que precisa da sua atenção" largura="12" vazio={alertas.length ? null : conferindo ? "Conferindo contas e notas…" : "Nada pede atenção neste período."}>
       <ul className="dp-alertas">
         {alertas.map((a) => (
           <li key={a.texto}>
@@ -64,35 +69,35 @@ function Alertas({ alertas, abrirAba }) {
   );
 }
 
+/** Primeira aba: quanto vendeu, quanto sobrou, o que pede ação e de onde veio a venda. */
 export default function AbaGeral({ d, abrirAba }) {
   const semVendas = d.qtdPagos > 0 ? null : "Nenhuma venda paga no período.";
   const i = d.indicadores;
+  const parte = (v) => `${pct(parteDe(v, d.faturamento))} das vendas`;
   return (
     <>
-      <Indicadores i={i} />
+      <section className={`dp-numeros${i.resultado ? "" : " dp-tres"}`} aria-label="Números do período">
+        <Numero rotulo="Você vendeu" par={i.faturamento} explica="Só o que já foi pago" />
+        <Numero rotulo="Pedidos pagos" par={i.pedidos} texto={inteiro} explica="Quantos pedidos foram pagos" />
+        <Numero rotulo="Média por pedido" par={i.ticket} explica="Vendas divididas pelos pedidos" />
+        {i.resultado && (
+          <Numero rotulo="Sobrou (estimado)" par={i.resultado} explica="Vendas menos custos, impostos e despesas"
+            semBase={d.emHoje ? "Hoje não é comparado: as despesas não têm hora" : null} avisos={avisosDoResultado(d)} aoVerMais={() => abrirAba("financeiro")} />
+        )}
+      </section>
       <div className="dp-grade dp-depois">
+        {/* O custo incompleto já está escrito no cartão "Sobrou": uma informação em um só lugar. */}
+        <Atencao alertas={i.resultado ? d.alertas.filter((a) => a.id !== "custo") : d.alertas} conferindo={d.conferindo} abrirAba={abrirAba} />
         <GraficoPrincipal serie={d.serie} granularidade={d.granularidade} vazio={semVendas} />
-        <div className="dp-pilha dp-4">
-          <Meta meta={d.meta} realizado={d.faturamento} aviso={d.avisos.meta} />
-          <Alertas alertas={d.alertas} abrirAba={abrirAba} />
-        </div>
-        <Cartao titulo="Canais de venda" largura="6" vazio={!d.canais}>
-          <Tabela linhas={d.canais || []} colunas={[
-            { titulo: "Canal", valor: (c) => c.rotulo },
-            { titulo: "Pedidos", valor: (c) => inteiro(c.qtd) },
-            { titulo: "Faturamento", valor: (c) => reais(c.valor) },
-            { titulo: "Ticket", valor: (c) => reais(c.ticket), some: true },
-            { titulo: "Variação", valor: (c) => <Variacao valor={c.variacao} /> },
-          ]} total={["Total", inteiro(d.qtdPagos), reais(d.faturamento), reais(i.ticket[0]), <Variacao key="v" valor={variacaoPct(...i.faturamento)} />]} />
+        <Meta meta={d.meta} realizado={d.faturamento} aviso={d.avisos.meta} />
+        <Cartao titulo="Mais vendidos" largura="4" vazio={d.produtos ? null : semVendas || true} apoio="Os que mais trouxeram dinheiro">
+          <ListaDeBarras itens={(d.produtos || []).slice(0, 5).map((p) => ({ rotulo: p.rotulo, valor: p.valor, texto: reais(p.valor), detalhe: `${quantidade(p.qtd)} ${p.qtd === 1 ? "vendido" : "vendidos"}` }))} />
         </Cartao>
-        <Cartao titulo="Produtos com maior faturamento" largura="6" vazio={!d.produtos}>
-          <Tabela linhas={(d.produtos || []).slice(0, 5)} colunas={[
-            { titulo: "Produto", valor: (p) => p.rotulo },
-            { titulo: "Qtd.", valor: (p) => quantidade(p.qtd), some: true },
-            { titulo: "Faturamento", valor: (p) => reais(p.valor) },
-            { titulo: "Margem", valor: (p) => pct(p.margemPct) },
-            { titulo: "Variação", valor: (p) => <Variacao valor={p.variacao} /> },
-          ]} />
+        <Cartao titulo="Por onde você vendeu" largura="4" vazio={d.canais && d.faturamento > 0 ? null : semVendas || true}>
+          <ListaDeBarras itens={(d.canais || []).map((c) => ({ rotulo: c.rotulo, valor: c.valor, texto: reais(c.valor), detalhe: `${inteiro(c.qtd)} ${c.qtd === 1 ? "pedido" : "pedidos"} · ${parte(c.valor)}` }))} />
+        </Cartao>
+        <Cartao titulo="Como o cliente pagou" largura="4" vazio={d.pagamentos ? null : semVendas || true}>
+          <ListaDeBarras itens={(d.pagamentos || []).map((f) => ({ rotulo: f.rotulo, valor: f.valor, texto: reais(f.valor), detalhe: parte(f.valor) }))} />
         </Cartao>
       </div>
     </>

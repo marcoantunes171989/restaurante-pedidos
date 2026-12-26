@@ -10,7 +10,7 @@ function Horarios({ horas }) {
   const maior = Math.max(...horas.map((h) => h.valor));
   const melhor = horas.findIndex((h) => h.valor === maior);
   return (
-    <Cartao titulo="Faturamento médio por horário" largura="7" apoio={`Melhor horário: ${horas[melhor].rotulo}, com média de ${reais(maior)} por dia`}>
+    <Cartao titulo="Vendas por horário" largura="7" apoio={`Melhor horário: ${horas[melhor].rotulo}, com média de ${reais(maior)} por dia`}>
       <div className={`dp-horas${horas.length > 14 ? " dp-muitas" : ""}`} role="img" aria-label="Colunas com o faturamento médio de cada hora">
         {horas.map((h, i) => (
           <div key={h.rotulo} title={`${h.rotulo}: ${reais(h.valor)} por dia`}>
@@ -28,7 +28,7 @@ function MapaDeCalor({ calor }) {
   const maior = Math.max(...calor.linhas.flatMap((l) => l.valores.map((v) => v || 0)));
   const colunas = { gridTemplateColumns: `32px repeat(${calor.horas.length}, minmax(0, 1fr))` };
   return (
-    <Cartao titulo="Pedidos por dia da semana e hora" largura="5" apoio="Média de pedidos pagos em cada hora">
+    <Cartao titulo="Dias e horas de mais movimento" largura="5" apoio="Quanto mais escuro, mais pedidos">
       <div className={`dp-calor${calor.horas.length > 14 ? " dp-muitas" : ""}`} role="img" aria-label="Mapa de calor: mais escuro significa mais pedidos">
         {calor.linhas.map((l) => (
           <div key={l.dia} style={colunas}>
@@ -49,9 +49,8 @@ const pedidosEmMedia = (v) => `${v.toLocaleString("pt-BR", { maximumFractionDigi
 function Preparo({ preparo: p }) {
   if (!p) return <Cartao titulo="Tempo de preparo" largura="12" vazio="Nenhum pedido com início e fim de preparo registrados no período." />;
   return (
-    <section className="dp-12 dp-indicadores dp-quatro" aria-label="Tempo de preparo">
+    <section className="dp-12 dp-indicadores" aria-label="Tempo de preparo">
       <Indicador rotulo="Tempo médio de preparo" valor={duracao(p.media)} menorMelhor variacao={variacaoPct(p.media, p.anterior)} antes={p.anterior == null ? null : duracao(p.anterior)} />
-      <Indicador rotulo="Metade dos pedidos" valor={duracao(p.metade)} apoio="fica pronta em até esse tempo" />
       <Indicador rotulo="9 em cada 10 pedidos" valor={duracao(p.nove)} apoio="ficam prontos em até esse tempo" />
       <Indicador rotulo="Pedidos medidos" valor={inteiro(p.medidos)} apoio={`de ${inteiro(p.pedidos)} não cancelados, os que passaram por preparo e pronto`} />
     </section>
@@ -66,32 +65,38 @@ const colunasDeParte = (nome, campo, titulo, texto, total) => [
 
 export default function AbaVendas({ d }) {
   const cancelados = soma(d.cancelamentos || [], "qtd");
+  const semBase = d.indicadores.faturamento[1] == null;
   return (
     <div className="dp-grade">
-      {d.horas ? <Horarios horas={d.horas} /> : <Cartao titulo="Faturamento médio por horário" largura="7" vazio />}
-      {d.calor ? <MapaDeCalor calor={d.calor} /> : <Cartao titulo="Pedidos por dia da semana e hora" largura="5" vazio />}
+      {d.horas ? <Horarios horas={d.horas} /> : <Cartao titulo="Vendas por horário" largura="7" vazio />}
+      {d.calor ? <MapaDeCalor calor={d.calor} /> : <Cartao titulo="Dias e horas de mais movimento" largura="5" vazio />}
       <Preparo preparo={d.preparo} />
-      <Cartao titulo="Produtos: venda e margem" largura="12" vazio={!d.produtos}>
-        <Tabela larguraMinima="760px" limite={PRODUTOS_NA_TELA} linhas={d.produtos || []} colunas={[
+      <Cartao titulo="Quanto cada produto vendeu e lucrou" largura="12" apoio="Lucro = venda menos o custo cadastrado do produto" vazio={!d.produtos}>
+        <Tabela limite={PRODUTOS_NA_TELA} linhas={d.produtos || []} colunas={[
           { titulo: "Produto", valor: (p) => p.rotulo },
-          { titulo: "Qtd.", valor: (p) => quantidade(p.qtd) },
-          { titulo: "Preço médio", valor: (p) => reais(p.precoMedio) },
-          { titulo: "Faturamento", valor: (p) => reais(p.valor) },
-          { titulo: "Participação", valor: (p) => pct(p.participacao) },
-          { titulo: "Margem (R$)", valor: (p) => reais(p.margem) },
-          { titulo: "Margem (%)", valor: (p) => pct(p.margemPct) },
-          { titulo: "Variação", valor: (p) => <Variacao valor={p.variacao} /> },
+          { titulo: "Qtd.", valor: (p) => quantidade(p.qtd), some: true },
+          { titulo: "Vendeu", valor: (p) => reais(p.valor) },
+          { titulo: "Lucro", valor: (p) => reais(p.margem) },
+          { titulo: "Margem", valor: (p) => pct(p.margemPct) },
+          { titulo: "Variação", valor: (p) => <Variacao valor={p.variacao} />, some: true },
         ]} />
       </Cartao>
-      <Cartao titulo="Formas de pagamento" largura="4" vazio={!d.pagamentos}>
-        <Tabela linhas={d.pagamentos || []} colunas={colunasDeParte("Forma", "valor", "Valor", reais, d.faturamento)} total={["Total", reais(d.faturamento), "100%"]} />
+      <Cartao titulo={semBase ? "Canais de venda" : "Canais comparados com antes"} largura="12" vazio={!d.canais}>
+        <Tabela linhas={d.canais || []} colunas={[
+          { titulo: "Canal", valor: (c) => c.rotulo },
+          { titulo: "Vendeu", valor: (c) => reais(c.valor) },
+          ...(semBase ? [{ titulo: "Pedidos", valor: (c) => inteiro(c.qtd) }] : [
+            { titulo: "Antes", valor: (c) => reais(c.anterior) },
+            { titulo: "Variação", valor: (c) => <Variacao valor={c.variacao} /> },
+          ]),
+        ]} />
       </Cartao>
-      <Cartao titulo="Clientes atendidos" largura="4" vazio={d.clientes ? null : "Nenhum cliente identificado no período."}>
-        <p className="dp-legenda"><span><Quadrado cor="#012E46" /> Recorrentes</span><span><Quadrado cor="#F38525" /> Novos</span></p>
-        <Colunas altura="200px" texto={inteiro} nomes={["recorrentes", "novos"]} descricao="Colunas de clientes novos e recorrentes"
+      <Cartao titulo="Clientes novos e que voltaram" largura="6" vazio={d.clientes ? null : "Nenhum cliente identificado no período."}>
+        <p className="dp-legenda"><span><Quadrado cor="#012E46" /> Voltaram</span><span><Quadrado cor="#F38525" /> Novos</span></p>
+        <Colunas altura="200px" texto={inteiro} nomes={["voltaram", "novos"]} descricao="Colunas de clientes novos e recorrentes"
           serie={(d.clientes || []).map((c) => ({ rotulo: c.rotulo, dica: c.dica, base: c.recorrentes, topo: c.novos }))} />
       </Cartao>
-      <Cartao titulo="Cancelamentos por motivo" largura="4" vazio={d.cancelamentos ? null : "Nenhum cancelamento no período."}>
+      <Cartao titulo="Por que cancelaram" largura="6" apoio={`${inteiro(cancelados)} ${cancelados === 1 ? "pedido" : "pedidos"}, ${pct(d.indicadores.cancelamentos[0])} do total`} vazio={d.cancelamentos ? null : "Nenhum cancelamento no período."}>
         <Tabela linhas={d.cancelamentos || []} colunas={colunasDeParte("Motivo", "qtd", "Pedidos", inteiro, cancelados)} total={["Total", inteiro(cancelados), "100%"]} />
       </Cartao>
     </div>
