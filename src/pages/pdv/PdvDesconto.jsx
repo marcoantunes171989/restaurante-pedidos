@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
+import { Janela, LinhaResumo, Tecla, Total } from "../../components/caixa/ui.jsx";
+import { botao } from "../../components/caixa/estilos.js";
 import { emCentavos, limiteEmReais, textoDoLimite } from "../../lib/parametrosCaixa";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -82,32 +84,33 @@ export default function PdvDesconto({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}
-    >
-      <form
-        onSubmit={confirmar}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="desconto-titulo"
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl"
-        data-testid="modal-desconto"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 id="desconto-titulo" className="text-base font-semibold text-[var(--pp-text)]">Desconto</h2>
-            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">F5</kbd>
+    <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
+      <Janela
+        titulo="Desconto"
+        tecla="F5"
+        testid="modal-desconto"
+        subtitulo={[mesa, pedidoRef || null].filter(Boolean).join(" · ")}
+        onFechar={onFechar}
+        rodape={(
+          <div className="space-y-2">
+            <Total rotulo={<>Novo total <span className="font-normal">(antes {formatCurrency(totalAntes)} · cupom e taxa recalculados)</span></>} valor={formatCurrency(novoTotal)} />
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={onFechar} className={botao("secundario")}>
+                Cancelar <Tecla className="hidden sm:inline">Esc</Tecla>
+              </button>
+              <button type="submit" form="form-desconto" disabled={!pode || processando} data-testid="desconto-confirmar" style={{ backgroundColor: "#F38525" }} className={botao("destaque", "medio", "flex-wrap")}>
+                {processando ? "Aplicando…" : "Aplicar desconto"} <Tecla className="hidden sm:inline">Enter</Tecla>
+              </button>
+            </div>
+            {descontoAtual > 0 && onRemover && (
+              <button type="button" onClick={onRemover} className={botao("perigo", "medio", "w-full")}>Remover desconto atual</button>
+            )}
           </div>
-          {(mesa || pedidoRef) && (
-            <p className="pt-1 text-sm font-semibold text-[var(--pp-text-muted)]">
-              {[mesa, pedidoRef || null].filter(Boolean).join(" · ")}
-            </p>
-          )}
-        </div>
-
+        )}
+      >
+        <form id="form-desconto" onSubmit={confirmar}>
         <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo</span>
+          <span className="text-[13px] font-medium text-[var(--pp-text-muted)]">Tipo</span>
           <div className="grid w-44 grid-cols-2 gap-1 rounded-xl bg-[var(--pp-bg)] p-1">
             {[["percentual", "%"], ["valor", "R$"]].map(([v, rotulo]) => (
               <button
@@ -115,7 +118,7 @@ export default function PdvDesconto({
                 type="button"
                 onClick={() => { setTipo(v); setDigitos(""); }}
                 aria-pressed={tipo === v}
-                className={`min-h-9 rounded-lg text-sm font-semibold transition ${tipo === v ? "bg-[var(--pp-primary-text)] text-white" : "text-[var(--pp-text-body)]"}`}
+                className={`min-h-11 rounded-lg text-sm font-semibold transition ${tipo === v ? "bg-[var(--pp-primary-text)] text-white" : "text-[var(--pp-text-body)]"}`}
               >
                 {rotulo}
               </button>
@@ -124,20 +127,21 @@ export default function PdvDesconto({
         </div>
 
         <label className="mt-2 block">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-[13px] font-medium text-[var(--pp-text-muted)]">
             Valor do desconto
           </span>
           <div className="flex items-stretch gap-2">
-            <div className="flex-1 rounded-xl border-2 border-[var(--pp-primary-text)] px-3 py-2">
+            <div className="flex-1 rounded-xl border-2 border-[#012E46] px-3 py-2">
               <input
                 ref={inputRef}
+                autoFocus
                 value={digitos === "" ? "" : (tipo === "percentual" ? digitado.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : numeroParaMoeda(digitado))}
                 onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, tipo === "percentual" ? 4 : 9))}
                 inputMode="numeric"
                 placeholder={tipo === "percentual" ? "0" : "0,00"}
                 aria-label={`Valor do desconto${tipo === "percentual" ? " em percentual" : ""}`}
                 data-testid="desconto-valor"
-                className="w-full bg-transparent text-xl font-semibold tabular-nums text-[var(--pp-text)] outline-none"
+                className="w-full bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none"
               />
             </div>
           </div>
@@ -147,7 +151,7 @@ export default function PdvDesconto({
                 key={v}
                 type="button"
                 onClick={() => aplicarValorRapido(v)}
-                className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text-body)]"
+                className="min-h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#012E46] hover:border-[#012E46]/40"
               >
                 {tipo === "percentual" ? `${v}%` : `R$ ${v}`}
               </button>
@@ -156,7 +160,7 @@ export default function PdvDesconto({
         </label>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+          <span className="mb-1 block text-[13px] font-medium text-[var(--pp-text-muted)]">
             Motivo (obrigatório)
           </span>
           <select
@@ -179,7 +183,7 @@ export default function PdvDesconto({
           )}
         </label>
 
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-[#8A5200]">
+        <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#8A5200]">
           <Lock size={12} className="shrink-0" aria-hidden="true" />
           <span>Seu limite: <b>{textoLimiteComAte(limite)}</b>. {exigePin ? "Acima disso, pede a senha do supervisor." : "Acima disso, fica registrado no seu nome."}</span>
         </p>
@@ -195,41 +199,9 @@ export default function PdvDesconto({
           </button>
         )}
 
-        <div className="mt-4 space-y-1.5 border-t border-dashed border-[var(--pp-border)] pt-3 text-sm">
-          {cupom && (
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--pp-text-body)]">Cupom {cupom.codigo}</span>
-              <span className="font-semibold text-[var(--pp-text-body)]">– {formatCurrency(Number(cupom.desconto) || 0)}</span>
-            </div>
-          )}
-          <div className="flex items-end justify-between pt-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-              Novo total <span className="font-semibold normal-case">(antes {formatCurrency(totalAntes)} · cupom e taxa recalculados)</span>
-            </span>
-            <span className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(novoTotal)}</span>
-          </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-            Cancelar <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Esc</kbd>
-          </button>
-          <button
-            type="submit"
-            disabled={!pode || processando}
-            data-testid="desconto-confirmar"
-            style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
-          >
-            {processando ? "Aplicando…" : "Aplicar desconto"} <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
-          </button>
-        </div>
-        {descontoAtual > 0 && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">
-            Remover desconto atual
-          </button>
-        )}
-      </form>
+        {cupom && <LinhaResumo rotulo={`Cupom ${cupom.codigo}`} valor={`– ${formatCurrency(Number(cupom.desconto) || 0)}`} />}
+        </form>
+      </Janela>
     </div>
   );
 }
