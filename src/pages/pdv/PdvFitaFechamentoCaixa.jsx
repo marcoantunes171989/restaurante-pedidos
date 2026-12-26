@@ -1,4 +1,6 @@
-import { Printer, X } from "lucide-react";
+import { Printer } from "lucide-react";
+import { Janela } from "../../components/caixa/ui.jsx";
+import { botao } from "../../components/caixa/estilos.js";
 import { montarHtmlRelatorioFechamento } from "./pdvCuponsTermicos";
 
 /**
@@ -12,56 +14,20 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
   if (!relatorio) return null;
   const htmlCompleto = montarHtmlRelatorioFechamento(relatorio, meta);
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Relatório de Fechamento de Caixa"
-        data-testid="modal-fita-fechamento"
-        className="flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
-          <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-[var(--pp-text)]">Fechamento de caixa</h2>
-            <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Caixa fechado. Confira a fita antes de imprimir.</p>
-          </div>
-          <button
-            type="button"
-            onClick={onFechar}
-            data-testid="fita-fechamento-fechar"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] active:bg-[var(--pp-bg)]"
-            aria-label="Fechar"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--pp-bg)] p-3">
-          <iframe
-            title="Prévia do Relatório de Fechamento de Caixa"
-            data-testid="fita-fechamento-iframe"
-            srcDoc={htmlCompleto}
-            className="mx-auto block h-[75dvh] w-full max-w-[340px] rounded-lg border border-[var(--pp-border)] bg-white shadow-sm"
-          />
-        </div>
-        <div className="flex gap-2 border-t border-[var(--pp-border)] p-3">
-          <button
-            type="button"
-            onClick={onFechar}
-            className="min-h-11 flex-1 rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)]"
-          >
-            Fechar
-          </button>
-          <button
-            type="button"
-            onClick={onImprimir}
-            data-testid="fita-fechamento-imprimir"
-            className="btn-imprimir flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg text-[13px] font-semibold"
-          >
+    <Janela titulo="Fechamento de caixa" ariaLabel="Relatório de Fechamento de Caixa" subtitulo="Caixa fechado. Confira a fita antes de imprimir." testid="modal-fita-fechamento" testidFechar="fita-fechamento-fechar"
+      camada="z-[140]" fecharNoFundo={false} onFechar={onFechar}
+      rodape={(
+        <div className="flex gap-2">
+          <button type="button" onClick={onFechar} className={botao("secundario", "medio", "flex-1")}>Fechar</button>
+          <button type="button" onClick={onImprimir} data-testid="fita-fechamento-imprimir" className="btn-imprimir flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-xl text-[13px] font-semibold">
             <Printer size={16} aria-hidden="true" /> Imprimir
           </button>
         </div>
+      )}>
+      <div className="rounded-xl bg-[#F7F9FA] p-2">
+        <iframe title="Prévia do Relatório de Fechamento de Caixa" data-testid="fita-fechamento-iframe" srcDoc={htmlCompleto}
+          className="mx-auto block h-[75dvh] w-full max-w-[340px] rounded-lg border border-[#E5E7EB] bg-white shadow-sm" />
       </div>
-    </div>
+    </Janela>
   );
 }

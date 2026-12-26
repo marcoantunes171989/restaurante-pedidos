@@ -33,7 +33,7 @@ function Posicionada(props) {
   return pai === undefined ? null : <Janela {...props} pai={pai} />;
 }
 
-function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", colunas = 1, camada = "z-[110]", onFechar, children }) {
+function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", colunas = 1, camada = "z-[110]", testid, testidFechar, fecharNoFundo = true, onFechar, children }) {
   const painelRef = useRef(null);
   const itemRef = useRef(null);
   // Quem abre costuma passar uma função nova a cada atualização: guardada aqui, não reinicia o foco (o que travava a rolagem no celular).
@@ -76,7 +76,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
 
   const aoClicarFundo = (e) => {
     e.stopPropagation();
-    if (e.target === e.currentTarget && pilha[pilha.length - 1] === itemRef.current) fecharRef.current?.();
+    if (fecharNoFundo && e.target === e.currentTarget && pilha[pilha.length - 1] === itemRef.current) fecharRef.current?.();
   };
 
   const janela = (
@@ -84,7 +84,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
       className={`pp-modal-fundo flex items-center justify-center ${pai
         ? "absolute inset-0 z-20 rounded-[inherit] bg-[#012E46]/35 sm:p-4 sm:pt-12"
         : `fixed inset-0 ${camada} bg-[#012E46]/60 backdrop-blur-sm sm:p-4 lg:p-6`}`}>
-      <div ref={painelRef} role="dialog" aria-modal="true" aria-label={ariaLabel} tabIndex={-1}
+      <div ref={painelRef} role="dialog" aria-modal="true" aria-label={ariaLabel} data-testid={testid} tabIndex={-1}
         className={`pp-modal-painel relative flex h-full w-full flex-col overflow-hidden bg-white text-left shadow-2xl outline-none sm:rounded-2xl sm:border sm:border-[#E5E7EB] ${pai
           ? "sm:max-h-full"
           : `sm:h-auto sm:max-h-[92dvh] ${tamanho === "md" ? "" : "sm:min-h-[min(40rem,86dvh)]"}`} ${TAMANHOS[tamanho] || TAMANHOS.lg}`}>
@@ -104,7 +104,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
               </div>
               {subtitulo && <p className="mt-0.5 pp-cabe text-[13px] text-[#667085]">{subtitulo}</p>}
             </div>
-            <button type="button" data-fechar onClick={() => fecharRef.current?.()} title="Fechar" aria-label="Fechar"
+            <button type="button" data-fechar data-testid={testidFechar} onClick={() => fecharRef.current?.()} title="Fechar" aria-label="Fechar"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] transition hover:bg-[#F2F4F7] hover:text-[#012E46]">
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

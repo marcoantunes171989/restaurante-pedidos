@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Printer, X } from "lucide-react";
+import { Printer } from "lucide-react";
+import { Janela } from "../../components/caixa/ui.jsx";
 import { montarHtmlCupomTermico } from "./pdvCuponsTermicos";
 
 /**
@@ -24,50 +25,16 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
   if (!corpoHtml) return null;
   const htmlCompleto = montarHtmlCupomTermico(titulo || "Pré-conta", corpoHtml);
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={titulo || "Pré-conta"}
-        data-testid="modal-pre-conta"
-        className="flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
-          <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">Pré-conta</h2>
-          <button
-            type="button"
-            onClick={onFechar}
-            data-testid="pre-conta-fechar"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] active:bg-[var(--pp-bg)]"
-            aria-label="Fechar"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--pp-bg)] p-2.5">
-          <iframe
-            title="Pré-visualização da pré-conta"
-            data-testid="pre-conta-iframe"
-            srcDoc={htmlCompleto}
-            onLoad={medirFolha}
-            scrolling={alturaFolha ? "no" : "auto"}
-            style={{ width: "80mm", height: alturaFolha || "64dvh" }}
-            className="mx-auto block max-w-full border-0 bg-white shadow-md"
-          />
-        </div>
-        {/* Sem segundo "Fechar": o X do cabeçalho (e Esc) já fecha. */}
-        <div className="border-t border-[var(--pp-border)] p-2.5">
-          <button
-            type="button"
-            onClick={onImprimir}
-            data-testid="pre-conta-imprimir"
-            className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold"
-          >
-            <Printer size={16} aria-hidden="true" /> Imprimir
-          </button>
-        </div>
+    <Janela titulo="Pré-conta" ariaLabel={titulo || "Pré-conta"} testid="modal-pre-conta" testidFechar="pre-conta-fechar" camada="z-[130]" fecharNoFundo={false} onFechar={onFechar}
+      rodape={(
+        <button type="button" onClick={onImprimir} data-testid="pre-conta-imprimir" className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold">
+          <Printer size={16} aria-hidden="true" /> Imprimir
+        </button>
+      )}>
+      <div className="rounded-xl bg-[#F7F9FA] p-2">
+        <iframe title="Pré-visualização da pré-conta" data-testid="pre-conta-iframe" srcDoc={htmlCompleto} onLoad={medirFolha} scrolling={alturaFolha ? "no" : "auto"}
+          style={{ width: "80mm", height: alturaFolha || "64dvh" }} className="mx-auto block max-w-full border-0 bg-white shadow-md" />
       </div>
-    </div>
+    </Janela>
   );
 }
