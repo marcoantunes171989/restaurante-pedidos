@@ -25,7 +25,7 @@ function BotoesDeQuantidade({ item, addToCart, removeFromCart }) {
     >
       <button
         type="button"
-        onClick={() => removeFromCart(item.id)}
+        onClick={() => removeFromCart(item)}
         aria-label={`Remover uma unidade de ${item.name}`}
         className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--client-text-primary)] transition hover:bg-[var(--client-surface)]"
       >
