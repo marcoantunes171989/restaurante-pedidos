@@ -17,7 +17,7 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {}, ocultas
       role="toolbar"
       aria-label="Atalhos do PDV"
       data-testid="rodape-atalhos"
-      className="hidden min-h-12 md:flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 md:max-lg:grid md:max-lg:grid-cols-7 md:gap-0.5 md:overflow-x-hidden lg:gap-0"
+      className="hidden min-h-12 md:flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[#E5E7EB] bg-white py-1 px-1.5 md:max-lg:grid md:max-lg:grid-cols-7 md:gap-0.5 md:overflow-x-hidden lg:gap-0"
       style={{ paddingLeft: "max(0.375rem, env(safe-area-inset-left))", paddingRight: "max(0.375rem, env(safe-area-inset-right))" }}
     >
       {ATALHOS_FIXOS.filter(({ tecla }) => !ocultas.includes(tecla)).map(({ tecla, rotulo }) => {
@@ -29,9 +29,9 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {}, ocultas
             data-testid={`atalho-${tecla.toLowerCase()}`}
             disabled={desabilitada}
             onClick={() => onAtalho?.(tecla)}
-            className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 md:min-w-0 md:shrink md:flex-1 md:basis-0 md:px-0.5 lg:px-0 text-center leading-none text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#E5E7EB] bg-white px-1.5 md:min-w-0 md:shrink md:flex-1 md:basis-0 md:px-0.5 lg:px-0 text-center leading-none text-[#012E46] outline-none hover:border-[#012E46]/40 hover:bg-[#F7F9FA] focus-visible:ring-2 focus-visible:ring-[#012E46]/40 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
+            <kbd className="rounded bg-[#EEF4F7] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
             <span className="max-w-full truncate text-[10px] font-semibold md:overflow-visible md:whitespace-normal md:leading-[1.2] lg:max-xl:tracking-tight">{rotulo}</span>
           </button>
         );

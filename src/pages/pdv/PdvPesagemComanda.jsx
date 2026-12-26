@@ -55,6 +55,8 @@ import {
   normalizarComanda,
   produtoPorPeso,
 } from "./pdvHelpers";
+import { Aviso, BarraDeTela, Cartao, Total } from "../../components/caixa/ui.jsx";
+import { BOTAO_BARRA, CAMPO, CARTAO, ROTULO, botao, chip } from "../../components/caixa/estilos.js";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvSimuladorBalanca from "./PdvSimuladorBalanca";
 import { SeletorRecipiente, TaraEmDestaque } from "./PdvRecipientes";
@@ -462,43 +464,33 @@ export default function PdvPesagemComanda({
   else if (st.fase === "erro") estadoBalanca = { texto: MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA, tom: "erro" };
   const corEstado = estadoBalanca.tom === "erro" ? "text-[var(--pp-danger)]" : estadoBalanca.tom === "ok" ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]";
 
-  const corAviso = aviso?.tipo === "erro"
-    ? "border-[#F5C2C0] bg-[#FEF3F2] text-[var(--pp-danger)]"
-    : aviso?.tipo === "ok" ? "border-[#BBE5C8] bg-[#ECF8F0] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[#012E46]";
 
   return (
-    <div ref={telaRef} tabIndex={-1} className="pdv-tema pdv-toque fixed inset-0 z-[120] flex flex-col overflow-hidden bg-[var(--pp-surface)] outline-none" data-testid="tela-pesagem-comanda">
-      {/* Cabeçalho */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-nav,#012E46)] px-3 py-2 text-white sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <Scale size={18} aria-hidden="true" className="shrink-0" />
-          <h1 className="pp-titulo-barra pp-cabe text-sm font-semibold">Pesagem por comanda</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <label className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2 text-[11px] font-semibold" title="Lança sozinho alguns segundos depois de ter prato e comanda">
+    <div ref={telaRef} tabIndex={-1} className="pdv-tema pdv-toque fixed inset-0 z-[120] flex flex-col overflow-hidden bg-[#F7F9FA] outline-none" data-testid="tela-pesagem-comanda">
+      <BarraDeTela titulo="Pesagem por comanda" selo={<Scale size={18} aria-hidden="true" className="shrink-0" />}>
+          <label className={`${BOTAO_BARRA} cursor-pointer`} title="Lança sozinho alguns segundos depois de ter prato e comanda">
             <input checked={autoLancar} type="checkbox" onChange={(evento) => trocarAuto(evento.target.checked)} className="h-4 w-4 accent-white" data-testid="pesagem-auto" />
             <span className="hidden sm:inline">Lançar sozinho</span><span className="sm:hidden">Auto</span>
           </label>
-          <button type="button" onClick={abrirConfiguracao} className="grid min-h-9 min-w-9 place-items-center rounded-lg border border-white/20 bg-white/10 px-2" aria-label="Configurar balança" title="Configurar balança">
+          <button type="button" onClick={abrirConfiguracao} className={BOTAO_BARRA} aria-label="Configurar balança" title="Configurar balança">
             <Settings size={16} aria-hidden="true" />
           </button>
-          <button type="button" onClick={sair} className="flex min-h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-semibold" data-testid="pesagem-sair">
+          <button type="button" onClick={sair} className={BOTAO_BARRA} data-testid="pesagem-sair">
             <X size={14} aria-hidden="true" /> <span className="hidden sm:inline">Sair</span> <kbd className="hidden rounded bg-black/20 px-1 text-[10px] sm:inline">Esc</kbd>
           </button>
-        </div>
-      </div>
+      </BarraDeTela>
 
       {/* Celular/tablet: peso → cliente → outros produtos, com as ações presas embaixo (pb reserva o espaço delas).
           Computador (lg): balança + produtos à esquerda, cliente à direita, cada coluna com sua rolagem. */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-44 lg:flex-row lg:overflow-hidden lg:pb-0">
         {/* Coluna da balança + produtos ("contents" no celular: os dois cartões entram na ordem da página) */}
         <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:p-4">
-          <section className="order-1 m-3 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:m-4 lg:m-0" aria-label="Balança" data-testid="pesagem-painel-peso">
+          <section className={`order-1 m-3 sm:m-4 lg:m-0 ${CARTAO}`} aria-label="Balança" data-testid="pesagem-painel-peso">
             {produtosPeso.length > 1 && (
               <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Produto por quilo">
                 {produtosPeso.slice(0, 9).map((p, i) => (
                   <button key={p.id} type="button" onClick={() => escolherProdutoPeso(p)} aria-pressed={p.id === produtoPeso?.id}
-                    className={`flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${p.id === produtoPeso?.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
+                    className={chip(p.id === produtoPeso?.id)}>
                     <kbd className="hidden text-[10px] opacity-70 sm:inline">Alt {i + 1}</kbd> {p.name} · {formatCurrency(precoDe(p))}/kg
                   </button>
                 ))}
@@ -506,12 +498,12 @@ export default function PdvPesagemComanda({
             )}
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{produtoPeso && produtosPeso.length <= 1 ? `${produtoPeso.name} · ${formatCurrency(precoKg)}/kg` : "Peso líquido"}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{produtoPeso && produtosPeso.length <= 1 ? `${produtoPeso.name} · ${formatCurrency(precoKg)}/kg` : "Peso líquido"}</p>
                 <p className="text-4xl font-semibold leading-none tabular-nums text-[#012E46] sm:text-5xl" data-testid="pesagem-peso" aria-live="polite">
                   {formatarKg(pratoNaBalanca?.pesoLiquidoKg || 0)}
                 </p>
                 {pratoNaBalanca && (
-                  <p className="mt-2 text-[12px] tabular-nums text-[var(--pp-text-muted)]">Balança {formatarKg(pratoNaBalanca.pesoBrutoKg)} − prato vazio {formatarKg(pratoNaBalanca.taraKg)}</p>
+                  <p className="mt-2 text-xs tabular-nums text-[var(--pp-text-muted)]">Balança {formatarKg(pratoNaBalanca.pesoBrutoKg)} − prato vazio {formatarKg(pratoNaBalanca.taraKg)}</p>
                 )}
               </div>
               <p className="text-2xl font-semibold tabular-nums text-[var(--pp-laranja)]" data-testid="pesagem-valor">{formatCurrency(pratoNaBalanca?.total || 0)}</p>
@@ -519,10 +511,10 @@ export default function PdvPesagemComanda({
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <p className={`text-sm font-semibold ${corEstado}`} role={estadoBalanca.tom === "erro" ? "alert" : "status"} data-testid="pesagem-estado">{estadoBalanca.texto}</p>
             {(estadoBalanca.tom === "erro" && config.ativa && produtoPeso) && (
-              <button type="button" onClick={() => setCiclo((c) => c + 1)} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 text-xs font-semibold text-[#012E46]">Tentar de novo</button>
+              <button type="button" onClick={() => setCiclo((c) => c + 1)} className={botao("secundario", "compacto")}>Tentar de novo</button>
             )}
             {!config.ativa && (
-              <button type="button" onClick={abrirConfiguracao} className="min-h-9 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white">Configurar balança</button>
+              <button type="button" onClick={abrirConfiguracao} className={botao("primario", "compacto")}>Configurar balança</button>
             )}
             </div>
             {config.ativa && (
@@ -538,23 +530,23 @@ export default function PdvPesagemComanda({
           </section>
 
           {/* Outros produtos (unidade): bebidas, sobremesas embaladas… */}
-          <section className="order-3 m-3 flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:m-4 lg:m-0 lg:min-h-[20rem] lg:flex-1" aria-label="Outros produtos">
+          <section className={`order-3 m-3 flex flex-col sm:m-4 lg:m-0 lg:min-h-[20rem] lg:flex-1 ${CARTAO}`} aria-label="Outros produtos">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-[var(--pp-text)]">Outros produtos</h2>
-              <span className="text-[11px] text-[var(--pp-text-muted)]">entram na mesma comanda</span>
+              <span className="text-xs text-[var(--pp-text-muted)]">entram na mesma comanda</span>
             </div>
             <label className="relative mt-2 block">
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
               <input ref={buscaRef} value={busca} onChange={(evento) => { setBusca(evento.target.value); pausar(); }}
                 onKeyDown={(evento) => { if (evento.key === "Enter") { evento.preventDefault(); buscarEnter(); } }}
                 placeholder="Código ou nome (3*código lança 3)" data-testid="pesagem-busca" enterKeyHint="done"
-                className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-9 pr-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46] sm:text-sm" />
+                className={`${CAMPO} !pl-9`} />
             </label>
             {!busca && (
               <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Categorias">
                 {categoriasComUnidade.map((c) => (
                   <button key={c.nome} type="button" role="tab" aria-selected={aba === c.nome} onClick={() => setAbaAtiva(c.nome)}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${aba === c.nome ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
+                    className={chip(aba === c.nome, "shrink-0")}>
                     {c.nome}
                   </button>
                 ))}
@@ -565,7 +557,7 @@ export default function PdvPesagemComanda({
                 const esgotado = p.disponivelHoje === false || (p.controlaEstoque && Number(p.estoque) <= 0);
                 return (
                   <button key={p.id} type="button" disabled={esgotado} onClick={() => adicionarUnidade(p)} data-testid={`pesagem-produto-${p.id}`}
-                    className="min-h-16 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 text-left transition hover:border-[#012E46] disabled:opacity-50">
+                    className="min-h-16 rounded-xl border border-[#E5E7EB] bg-white p-2.5 shadow-sm text-left transition hover:border-[#012E46] disabled:opacity-50">
                     <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                     <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">{esgotado ? "Esgotado" : formatCurrency(precoDe(p))}</span>
                   </button>
@@ -579,7 +571,7 @@ export default function PdvPesagemComanda({
         {/* Cliente atual */}
         <aside className="order-2 flex w-full shrink-0 flex-col border-y border-[var(--pp-border)] bg-white p-3 sm:p-4 lg:order-none lg:w-[420px] lg:overflow-y-auto lg:border-y-0 lg:border-l" aria-label="Cliente atual">
           <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Comanda do cliente</span>
+            <span className={ROTULO}>Comanda do cliente</span>
             <span className="relative block">
               <ScanLine size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
               <input ref={comandaRef} value={comandaDigitada}
@@ -614,12 +606,12 @@ export default function PdvPesagemComanda({
             </p>
           )}
 
-          {aviso && <p className={`mt-2 rounded-xl border px-3 py-2 text-xs font-semibold ${corAviso}`} role={aviso.tipo === "erro" ? "alert" : "status"} data-testid="pesagem-aviso">{aviso.texto}</p>}
+          {aviso && <Aviso tipo={aviso.tipo} className="mt-2" role={aviso.tipo === "erro" ? "alert" : "status"} data-testid="pesagem-aviso">{aviso.texto}</Aviso>}
 
           <ul className="mt-3 space-y-1.5 lg:min-h-[96px]" data-testid="pesagem-itens">
             {carrinho.length === 0 && <li className="py-3 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item. Ponha o prato na balança ou leia a comanda.</li>}
             {carrinho.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] px-2 py-1.5" data-testid={l.prato ? "pesagem-linha-prato" : "pesagem-linha-unidade"}>
+              <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 shadow-sm" data-testid={l.prato ? "pesagem-linha-prato" : "pesagem-linha-unidade"}>
                 {l.prato ? (
                   <span className="shrink-0 rounded-lg bg-[#012E46] px-2 py-1 text-xs font-semibold tabular-nums text-white">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                 ) : (
@@ -638,10 +630,7 @@ export default function PdvPesagemComanda({
             ))}
           </ul>
 
-          <div className="mt-3 flex items-end justify-between border-t border-dashed border-[var(--pp-border)] pt-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total deste cliente</span>
-            <span className="text-xl font-semibold tabular-nums text-[#012E46]" data-testid="pesagem-total">{formatCurrency(total)}</span>
-          </div>
+          <Total className="mt-3" rotulo="Total deste cliente" valor={formatCurrency(total)} data-testid="pesagem-total" />
 
           {/* Ações — no celular ficam presas embaixo da tela */}
           <div className="fixed inset-x-0 bottom-0 z-10 space-y-2 border-t border-[var(--pp-border)] bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_16px_rgba(1,46,70,0.08)] sm:px-4 lg:static lg:z-auto lg:mt-3 lg:border-0 lg:px-0 lg:pb-0 lg:pt-0 lg:shadow-none" data-testid="pesagem-acoes">
@@ -658,7 +647,7 @@ export default function PdvPesagemComanda({
               </button>
             )}
             {contagem && (
-              <button type="button" onClick={pausar} className="min-h-10 w-full rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[#012E46]" data-testid="pesagem-pausar">
+              <button type="button" onClick={pausar} className={botao("secundario", "medio", "w-full")} data-testid="pesagem-pausar">
                 Esperar — o cliente quer mais alguma coisa
               </button>
             )}
@@ -669,15 +658,14 @@ export default function PdvPesagemComanda({
                 Receber agora <kbd className="hidden rounded bg-black/10 px-1 text-[10px] sm:inline">F9</kbd>
               </button>
               <button type="button" onClick={limparCliente} disabled={ocupado || (!carrinho.length && !comandaDigitada)} data-testid="pesagem-limpar"
-                className="min-h-11 rounded-xl border-2 border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)] disabled:opacity-45">
+                className={botao("secundario")}>
                 Limpar
               </button>
             </div>
           </div>
 
           {historico.length > 0 && (
-            <section className="mt-4" aria-label="Últimos lançamentos" data-testid="pesagem-historico">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Últimos lançamentos</h3>
+            <Cartao className="mt-4" titulo="Últimos lançamentos" aria-label="Últimos lançamentos" data-testid="pesagem-historico">
               <ul className="mt-1 divide-y divide-[var(--pp-border)] text-xs">
                 {historico.map((h) => (
                   <li key={h.id} className="flex items-center justify-between gap-2 py-1.5">
@@ -687,7 +675,7 @@ export default function PdvPesagemComanda({
                   </li>
                 ))}
               </ul>
-            </section>
+            </Cartao>
           )}
         </aside>
       </div>

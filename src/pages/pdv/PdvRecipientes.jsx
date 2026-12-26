@@ -10,6 +10,7 @@ import {
   salvarRecipiente,
   selecionarRecipiente,
 } from "../../lib/balanca/recipientes";
+import { CAMPO, botao as estiloDoBotao, chip } from "../../components/caixa/estilos.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Tipos de prato / recipiente: escolher na pesagem e cadastrar na
@@ -17,9 +18,7 @@ import {
 // ════════════════════════════════════════════════════════════════════════
 
 const gramas = (kg) => `${Math.round((Number(kg) || 0) * 1000)} g`;
-const foco = "outline-none focus-visible:ring-2 focus-visible:ring-[#012E46]/30";
-const campo = `min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-base font-semibold text-[var(--pp-text)] focus:border-[#012E46] sm:text-sm ${foco}`;
-const botao = `min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-xs font-semibold text-[#012E46] disabled:opacity-45 ${foco}`;
+const secundario = estiloDoBotao("secundario");
 
 /** Botões de escolha do prato na pesagem. Sem nenhum tipo cadastrado, não aparece. */
 export function SeletorRecipiente({ config, onMudar, desabilitado = false, pendente = false }) {
@@ -28,7 +27,6 @@ export function SeletorRecipiente({ config, onMudar, desabilitado = false, pende
   // Escolha pendente: nada fica marcado, nem o que o cliente anterior usou.
   const ativo = pendente ? null : recipienteAtivo(config);
   const semTara = !pendente && !(Number(config.taraKg) > 0);
-  const chip = (marcado) => `min-h-11 rounded-full border px-3 text-xs font-semibold disabled:opacity-45 ${foco} ${marcado ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`;
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tipo de prato (tara)" data-testid="seletor-recipiente" data-teclas-livres>
       {lista.map((r) => (
@@ -80,7 +78,7 @@ export function CadastroRecipientes({ config, onMudar, lerDaBalanca }) {
   }
 
   return (
-    <div className="rounded-xl border border-[var(--pp-border)] p-3" data-testid="cadastro-recipientes">
+    <div className="rounded-xl border border-[#E5E7EB] p-3" data-testid="cadastro-recipientes">
       <p className="text-[13px] font-semibold text-[var(--pp-text)]">Tipos de prato e recipiente</p>
       <p className="text-xs text-[var(--pp-text-muted)]">Cadastre o peso de cada prato vazio e escolha na hora de pesar.</p>
 
@@ -94,14 +92,14 @@ export function CadastroRecipientes({ config, onMudar, lerDaBalanca }) {
               {excluindo === r.id ? (
                 <>
                   <button type="button" onClick={() => { onMudar(excluirRecipiente(config, r.id)); setExcluindo(null); if (form.id === r.id) limpar(); }}
-                    className={`${botao} !text-[var(--pp-danger)]`} data-testid="confirmar-exclusao">Confirmar exclusão</button>
-                  <button type="button" onClick={() => setExcluindo(null)} className={botao}>Manter</button>
+                    className={`${secundario} !text-[var(--pp-danger)]`} data-testid="confirmar-exclusao">Confirmar exclusão</button>
+                  <button type="button" onClick={() => setExcluindo(null)} className={secundario}>Manter</button>
                 </>
               ) : (
                 <>
-                  <button type="button" disabled={ativo?.id === r.id} onClick={() => onMudar(selecionarRecipiente(config, r.id))} className={botao} aria-label={`Usar ${r.nome}`}>Usar</button>
-                  <button type="button" onClick={() => { setForm({ id: r.id, nome: r.nome, gramas: String(Math.round(r.taraKg * 1000)) }); setErro(""); }} className={botao} aria-label={`Editar ${r.nome}`}>Editar</button>
-                  <button type="button" onClick={() => setExcluindo(r.id)} className={botao} aria-label={`Excluir ${r.nome}`}>Excluir</button>
+                  <button type="button" disabled={ativo?.id === r.id} onClick={() => onMudar(selecionarRecipiente(config, r.id))} className={secundario} aria-label={`Usar ${r.nome}`}>Usar</button>
+                  <button type="button" onClick={() => { setForm({ id: r.id, nome: r.nome, gramas: String(Math.round(r.taraKg * 1000)) }); setErro(""); }} className={secundario} aria-label={`Editar ${r.nome}`}>Editar</button>
+                  <button type="button" onClick={() => setExcluindo(r.id)} className={secundario} aria-label={`Excluir ${r.nome}`}>Excluir</button>
                 </>
               )}
             </li>
@@ -111,14 +109,14 @@ export function CadastroRecipientes({ config, onMudar, lerDaBalanca }) {
 
       <div className="mt-2 flex flex-wrap gap-1.5">
         <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value.slice(0, 40) })} onKeyDown={enter}
-          placeholder="Nome (ex.: Prato raso)" aria-label="Nome do prato" data-testid="recipiente-nome" className={`${campo} min-w-0 flex-[1_1_10rem]`} />
+          placeholder="Nome (ex.: Prato raso)" aria-label="Nome do prato" data-testid="recipiente-nome" className={`${CAMPO} !w-auto min-w-0 flex-[1_1_10rem]`} />
         <input value={form.gramas} onChange={(e) => setForm({ ...form, gramas: e.target.value.replace(/\D/g, "").slice(0, 4) })} onKeyDown={enter}
-          placeholder="Gramas" inputMode="numeric" aria-label="Peso do prato vazio em gramas" data-testid="recipiente-gramas" className={`${campo} w-24 text-right tabular-nums`} />
-        <button type="button" onClick={ler} className={botao} data-testid="recipiente-ler">Ler da balança</button>
-        <button type="button" onClick={gravar} className={`min-h-11 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white ${foco}`} data-testid="recipiente-salvar">
+          placeholder="Gramas" inputMode="numeric" aria-label="Peso do prato vazio em gramas" data-testid="recipiente-gramas" className={`${CAMPO} !w-24 text-right tabular-nums`} />
+        <button type="button" onClick={ler} className={secundario} data-testid="recipiente-ler">Ler da balança</button>
+        <button type="button" onClick={gravar} className={estiloDoBotao("primario")} data-testid="recipiente-salvar">
           {form.id ? "Salvar alteração" : "Adicionar"}
         </button>
-        {(form.id || form.nome || form.gramas) && <button type="button" onClick={limpar} className={botao}>Cancelar</button>}
+        {(form.id || form.nome || form.gramas) && <button type="button" onClick={limpar} className={secundario}>Cancelar</button>}
       </div>
       {erro && <p className="mt-1.5 text-xs font-semibold text-[var(--pp-danger)]" role="alert">{erro}</p>}
     </div>

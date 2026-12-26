@@ -23,6 +23,7 @@ import {
 
 // Módulos do PDV
 import { formatCurrency } from "./pdvHelpers";
+import { CAMPO, botao as estiloDoBotao } from "../../components/caixa/estilos.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Simulador de balança (só fora do site de produção) — o mesmo nas duas
@@ -32,8 +33,8 @@ import { formatCurrency } from "./pdvHelpers";
 //  `data-teclas-livres`: Enter num botão daqui aciona o botão, não lança o prato.
 // ════════════════════════════════════════════════════════════════════════
 
-const botao = "min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-xs font-semibold text-[#012E46] outline-none focus-visible:ring-2 focus-visible:ring-[#012E46]/30 disabled:opacity-45";
-const botaoForte = "min-h-11 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-[#012E46]/30 disabled:opacity-45";
+const botao = estiloDoBotao("secundario");
+const botaoForte = estiloDoBotao("primario");
 const marcado = "!border-[#012E46] !bg-[#012E46] !text-white";
 const INCREMENTOS = [50, 100, 250];
 const FALHAS = [["INSTAVEL", "Instável"], ["SOBRECARGA", "Sobrecarga"], ["NEGATIVO", "Negativo"]];
@@ -87,13 +88,13 @@ export default function PdvSimuladorBalanca({ config, precoKg = 0, onMexeu }) {
   const informado = Number(gramas) || 0;
 
   return (
-    <section className="space-y-2 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5" data-testid="painel-simulador" data-teclas-livres aria-label="Simulador de balança (só teste)">
+    <section className="space-y-2.5 rounded-xl border border-dashed border-[#012E46]/30 bg-[#F7F9FA] p-3" data-testid="painel-simulador" data-teclas-livres aria-label="Simulador de balança (só teste)">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Balança simulada · só teste</p>
         <p className={`text-xs font-semibold ${situacao.cor}`} role="status" data-testid="sim-situacao" data-situacao={situacao.id}>{situacao.texto}</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-2 sm:grid-cols-4" data-testid="sim-visor">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 sm:grid-cols-4" data-testid="sim-visor">
         <Dado rotulo="Bruto" valor={legivel ? formatarKg(brutoKg) : "—"} id="sim-bruto" />
         <Dado rotulo="Tara" valor={formatarKg(taraKg)} id="sim-tara" />
         <Dado rotulo="Líquido" valor={legivel && conta.ok ? formatarKg(conta.pesoLiquidoKg) : "—"} id="sim-liquido" forte />
@@ -109,7 +110,7 @@ export default function PdvSimuladorBalanca({ config, precoKg = 0, onMexeu }) {
             <span className="sr-only">Tipo de prato do teste</span>
             <select value={pratoNaLista ? sim.prato.id : ""} data-testid="sim-prato-tipo"
               onChange={(e) => { const p = pratos.find((x) => x.id === e.target.value); if (p) agir(() => escolherPrato(p)); }}
-              className="min-h-11 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2 text-base font-semibold text-[var(--pp-text)] sm:text-sm">
+              className={CAMPO}>
               {!pratoNaLista && <option value="">{sim.prato.nome} ({sim.prato.gramas} g)</option>}
               {pratos.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.gramas} g)</option>)}
             </select>
@@ -124,7 +125,7 @@ export default function PdvSimuladorBalanca({ config, precoKg = 0, onMexeu }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <input value={gramas} onChange={(e) => setGramas(e.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" aria-label="Gramas de comida" data-testid="sim-gramas"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); agir(() => adicionarComida(informado)); } }}
-            className="min-h-11 w-20 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-right text-base tabular-nums sm:text-sm" />
+            className={`${CAMPO} !w-24 text-right tabular-nums`} />
           <span className="text-xs text-[var(--pp-text-muted)]">g</span>
           <button type="button" onClick={() => agir(() => adicionarComida(informado))} className={botaoForte} data-testid="sim-adicionar">Adicionar</button>
           <button type="button" onClick={() => agir(() => retirarComida(informado))} disabled={!sim.comidaG} className={botao} data-testid="sim-retirar">Retirar</button>
