@@ -1830,6 +1830,10 @@ function CashierPdv({
   // Cliente, transferir, juntar e separar (pdvAcoesMesa.js). Ctrl+J abre o juntar mesas.
   const { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
     contaSel: contaAtual, pedidosSel: pedidosDaConta, contasAbertas, pagamentosPorConta,
+    jaPago: {
+      pagos: demonstrativoAtual.pagos, pagamentos: pagamentosDaConta,
+      totalCom: (subtotal) => valoresDaConta({ conta: { ...contaAtual, subtotal }, ajuste: ajusteDaConta, cupom: cupomDaConta, pedidos: pedidosDaConta, taxaPct }).totalCobrar,
+    },
     atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
     setProcessando: definirAcaoEmAndamento, setModal: definirJanela, setSelecionadaKey: definirChaveSelecionada,
     setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,

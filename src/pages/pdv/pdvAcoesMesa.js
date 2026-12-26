@@ -8,6 +8,7 @@ import {
   ehPedidoExterno,
   numeroMesaDe,
 } from "./pdvHelpers";
+import { separacaoAtingeParteJaPaga } from "./pdvCaixaApoio";
 
 // ── O que as janelas mostram ────────────────────────────────────────
 
@@ -102,7 +103,7 @@ export function fraseDaJuntada(mesas, destino) {
  * sistema recusa (devolve `false`), a janela fica aberta para o operador tentar de novo.
  */
 export function acoesDaMesa({
-  contaSel, pedidosSel, contasAbertas, pagamentosPorConta,
+  contaSel, pedidosSel, contasAbertas, pagamentosPorConta, jaPago = null,
   atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
   setProcessando, setModal, setSelecionadaKey,
   setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
@@ -189,6 +190,10 @@ export function acoesDaMesa({
 
   const confirmarSeparacao = comContaSelecionada(async ({ destino, itens }) => {
     const { mesa, cliente, telefone } = contaSel;
+    if (jaPago && separacaoAtingeParteJaPaga({ itens, pedidos: pedidosSel, ...jaPago })) {
+      notify("error", "Estes itens já têm parte paga nesta conta. Estorne o pagamento parcial antes de separar.");
+      return;
+    }
     await gravando(async () => {
       await separarItensPedidos({ origemMesa: mesa, destinoMesa: destino, itens, customer: cliente, clienteTelefone: telefone });
       setModal(null);
