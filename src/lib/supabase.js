@@ -1620,6 +1620,9 @@ export async function definirPdvPadrao(lojaId, id) {
 export function mensagemErroCaixa(e) {
   const t = String(e?.message || e || '') + ' ' + String(e?.details || '');
   const mapa = [
+    ['caixa_ja_fechado', 'Este caixa já foi fechado. Atualize a tela.'],
+    ['caixa_fechado', 'O caixa não está aberto. Atualize a tela.'],
+    ['row-level security policy "caixa_', 'Seu usuário não tem permissão para movimentar o caixa.'],
     ['operador_senha_incorreta', 'Código ou senha do operador incorretos.'],
     ['operador_senha_obrigatoria', 'Informe a senha do operador.'],
     ['operador_senha_invalida', 'A senha deve ter de 4 a 40 caracteres.'],
