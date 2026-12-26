@@ -164,6 +164,26 @@ describe("dadosNFeDaVenda", () => {
 });
 
 // ── NF-e interestadual (idDest 2 e CFOP 6xxx) ──────────────
+// A chave (posições 3 a 6) e o dhEmi do XML precisam ter o mesmo ano e mês; se divergem, a SEFAZ rejeita (502).
+describe("ano e mês da chave na virada do mês (horário de Brasília)", () => {
+  const casos = [
+    ["31/12 às 20:59:59", "2026-12-31T23:59:59.000Z", "2612", "2026-12-31T20:59:59-03:00"],
+    ["31/12 às 21:00", "2027-01-01T00:00:00.000Z", "2612", "2026-12-31T21:00:00-03:00"],
+    ["31/12 às 23:59:59", "2027-01-01T02:59:59.000Z", "2612", "2026-12-31T23:59:59-03:00"],
+    ["01/01 à 00:00", "2027-01-01T03:00:00.000Z", "2701", "2027-01-01T00:00:00-03:00"],
+    ["28/02 às 22:30", "2027-03-01T01:30:00.000Z", "2702", "2027-02-28T22:30:00-03:00"],
+  ];
+  it.each(casos)("venda de %s", (_nome, dhEmi, aamm, dhNoXml) => {
+    const r = dadosNFeDaVenda({ ...BASE, venda: venda(), dhEmi });
+    expect(r.ok).toBe(true);
+    expect(r.chave.slice(2, 6)).toBe(aamm);
+    expect(r.chave).toHaveLength(44);
+    expect(r.chave.slice(-1)).toBe(String(digitoVerificadorChave(r.chave.slice(0, 43))));
+    expect(r.dados.ide.cDV).toBe(r.chave.slice(-1));
+    expect(montarXmlNFe(r.dados).xml).toContain(`<dhEmi>${dhNoXml}</dhEmi>`);
+  });
+});
+
 describe("NF-e para destinatário de outra UF", () => {
   const DEST = (uf, cMun, ie = "111222333444") => ({
     documento: "11222333000181", nome: "Empresa Cliente Ltda", ie,
