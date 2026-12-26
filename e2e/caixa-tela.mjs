@@ -247,6 +247,9 @@ try {
     await conferirRecebimento(p, t, n("13-8-dividir-quitada"), {
       raizDaTela: DIVIDIR, principal: "[data-testid=dividir-voltar-finalizar]",
     });
+    await toquesNoLugar(p, "[data-testid=dividir-voltar-finalizar]", 2);
+    ok(await p.isVisible("[data-testid=receber-pagamento-finalizar]") && !(await p.isVisible("[data-testid=passo-fechar]")),
+      "toque duplo em \"Voltar para finalizar\" para no recebimento, sem passar ao Fechar");
 
     // Toque duplo e triplo: o botão que surge (ou muda de ação) no mesmo lugar não recebe o toque seguinte.
     if (t.largura === 360 || t.largura === 768) {

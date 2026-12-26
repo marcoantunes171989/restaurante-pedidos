@@ -154,6 +154,7 @@ export default function PdvReceberPagamento({
   confirmarDesabilitado = false,
   dividirDesabilitado = false,
   finalizarDesabilitado = false,
+  coberta = false,
   onVoltar,
   onIdentificarCliente,
   onResolverConvenio,
@@ -172,6 +173,9 @@ export default function PdvReceberPagamento({
   const formasAtivas = formasPagamento.filter((forma) => forma.active !== false && (forma.nome || "").trim());
   const formaLabel = formaSelecionada?.nome ? rotuloFormaCurto(formaSelecionada.nome) : "";
   const quitado = restante <= 0.001 && totalCobrar > 0;
+  // Os botões do rodapé rearmam a guarda contra toque duplo quando a conta quita e quando fecha uma janela
+  // que estava por cima: o segundo toque em "Voltar para finalizar" caía no Finalizar de baixo.
+  const acaoDoRodape = `${quitado}-${coberta}`;
   const percentualPago = totalCobrar > 0 ? Math.min(100, Math.round((recebido / totalCobrar) * 100)) : 0;
   // Quitada, o troco não some nem que a forma marcada não dê troco.
   const trocoADevolver = troco > 0 && (permiteTroco || quitado);
@@ -308,7 +312,7 @@ export default function PdvReceberPagamento({
           <div className={quitado ? "hidden" : "flex flex-col justify-end gap-2"}>
             {trocoPrevisto > 0 && <Troco rotulo="Troco previsto" valor={formatCurrency(trocoPrevisto)} data-testid="receber-troco-previsto" />}
             <BotaoGuardado
-              acao={quitado}
+              acao={acaoDoRodape}
               type="submit"
               form={idDoFormulario}
               disabled={confirmarDesabilitado}
@@ -320,7 +324,7 @@ export default function PdvReceberPagamento({
           </div>
           {/* Uma ação principal por vez: Finalizar só ganha destaque (e aparece no celular) com a conta quitada. */}
           <BotaoGuardado
-            acao={quitado}
+            acao={acaoDoRodape}
             onClick={onFinalizar}
             data-testid="receber-pagamento-finalizar"
             disabled={finalizarDesabilitado}

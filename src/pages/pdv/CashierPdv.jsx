@@ -2191,6 +2191,7 @@ function CashierPdv({
             cliente: contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null,
             caixaNumero: numeroCaixaTela,
             bufferEntrada: valorDigitado,
+            coberta: !!(janelaAtual || preContaPreview),
           }}
           fechar={{
             pedidoComEndereco: enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null,

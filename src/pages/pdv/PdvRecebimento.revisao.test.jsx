@@ -60,6 +60,21 @@ describe("guarda contra toque duplo", () => {
     expect(onFinalizar).toHaveBeenCalledTimes(1);
   });
 
+  it("Finalizar rearma a guarda quando a janela de cima fecha; o teclado segue na hora", async () => {
+    const onFinalizar = vi.fn();
+    const tela = (coberta) => <PdvReceberPagamento totalCobrar={50} recebido={50} restante={0} coberta={coberta} onFinalizar={onFinalizar} />;
+    await montar(tela(true));
+    agora += 5000;
+    await montar(tela(false));
+    await tocar(q("receber-pagamento-finalizar"));
+    expect(onFinalizar).not.toHaveBeenCalled();
+    await teclar(q("receber-pagamento-finalizar"));
+    expect(onFinalizar).toHaveBeenCalledTimes(1);
+    agora += 600;
+    await tocar(q("receber-pagamento-finalizar"));
+    expect(onFinalizar).toHaveBeenCalledTimes(2);
+  });
+
   it("Concluir venda não aceita toque logo que o passo Fechar aparece", async () => {
     const onConcluir = vi.fn();
     await montar(<PdvTelaRecebimento passo={2} onPasso={() => {}} podeFechar onConcluir={onConcluir} fechar={{}} />);
