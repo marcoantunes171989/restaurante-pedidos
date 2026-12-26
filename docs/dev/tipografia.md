@@ -30,7 +30,8 @@ tablet e cardápio.
 
 No login (`.pp-login-shell`) o texto, os campos (inclusive no celular), os rótulos
 e os botões usam **13 px**, e o apoio (dicas, erros, rodapé) usa **12 px**. Os
-títulos não mudam.
+títulos não mudam. Desde 26/12/2026, o nome "Pedido Prime" no alto do login usa 20 px:
+é a marca, não texto corrido.
 
 ## De fora
 

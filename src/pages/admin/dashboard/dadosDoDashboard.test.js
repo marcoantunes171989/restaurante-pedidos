@@ -182,6 +182,11 @@ describe("dados do Dashboard", () => {
     expect(soma(d.notasDia, (x) => x.nfce + x.nfe)).toBe(2);
   });
 
+  it("sem venda e com despesa paga, sobra a despesa negativa", () => {
+    const d = montar({ orders: [], financeiro: { situacao: "ok", lancamentos: [lanc({ valor: 80 }), lanc({ categoria: "Impostos", valor: 5 })] } });
+    expect([d.indicadores.resultado[0], d.indicadores.margem[0]]).toEqual([-85, null]);
+  });
+
   it("sem custo cadastrado não há margem nem resultado", () => {
     const d = montar({ orders: [pedido(22)] });
     expect([d.indicadores.margem[0], d.indicadores.resultado[0], d.resultado.atual.produtos]).toEqual([null, null, null]);

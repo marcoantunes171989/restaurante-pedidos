@@ -24,7 +24,7 @@ function CamposDeData({ filtro }) {
   );
 }
 
-// Dashboard da loja em abas: visão geral, vendas, financeiro e fiscal. Aqui ficam o período e a leitura dos dados.
+// Dashboard da loja em abas: resumo, vendas, dinheiro e notas fiscais. Aqui ficam o período e a leitura dos dados.
 export default function DashboardGerencial({ orders = [], products = [], supabase = null, lojaId = null, temFinanceiro = true, temFiscal = true }) {
   const filtro = useFiltroDePeriodo("30");
   const { periodo, setPeriodo, ini, fim } = filtro;

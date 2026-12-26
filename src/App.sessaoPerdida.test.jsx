@@ -40,6 +40,8 @@ const fake = vi.hoisted(() => {
     }
     // Login por usuário (migration 298): RPC pública que devolve o e-mail interno.
     if (nome === "pub_login_usuario") return { data: { ok: true, email: EMAIL }, error: null };
+    // Parâmetro do QR Code: também é RPC pública (migration 377).
+    if (nome === "pub_login_qr_code") return { data: false, error: null };
     if (!estado.sessao) return { data: null, error: { message: "permission denied", code: "42501" } };
     if (nome === "app_usuario_sessao" || nome === "app_listar_usuarios") {
       return { data: [{ ...USUARIO, ativo: estado.usuarioAtivo }], error: null };

@@ -2266,8 +2266,8 @@ export async function loginPorQrLiberado(documento) {
   if (doc.length < 11) return false
   try {
     const { data, error } = await supabase.rpc('pub_login_qr_code', { p_documento: doc })
-    return !error && data === true
-  } catch { return false }
+    return error ? null : data === true // null = não foi possível consultar
+  } catch { return null }
 }
 
 // Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Os
