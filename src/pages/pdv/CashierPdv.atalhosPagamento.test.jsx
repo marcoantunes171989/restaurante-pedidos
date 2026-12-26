@@ -80,6 +80,21 @@ describe("PDV: atalhos do fechamento (Etapa 4 da V3)", () => {
     expect(q("receber-pagamento-valor")).toBeNull();
   });
 
+  it("conta quitada ignora 1–9: a forma não muda e o troco continua na tela", async () => {
+    await montar({});
+    await abrirMesaEIrParaPagamento();
+    await tecla("1");
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    await lancarValor("10000"); // R$ 100 em dinheiro numa conta menor
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(el.textContent).toContain("Troco a devolver");
+    await tecla("2");
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(btn("Dinheiro")?.getAttribute("aria-pressed")).toBe("true");
+    expect(btn("PIX")?.getAttribute("aria-pressed")).toBe("false");
+    expect(el.textContent).toContain("Troco a devolver");
+  });
+
   it("Ctrl+E sem nenhum pagamento lançado não abre nada", async () => {
     await montar({});
     await abrirMesaEIrParaPagamento();

@@ -11,7 +11,7 @@ import {
 
 // Bibliotecas, hooks e componentes compartilhados
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
-import { BarraDeTela, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
+import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA, CAMPO, chip } from "../../components/caixa/estilos.js";
 
 // Módulos do PDV
@@ -173,7 +173,8 @@ export default function PdvReceberPagamento({
   const formaLabel = formaSelecionada?.nome ? rotuloFormaCurto(formaSelecionada.nome) : "";
   const quitado = restante <= 0.001 && totalCobrar > 0;
   const percentualPago = totalCobrar > 0 ? Math.min(100, Math.round((recebido / totalCobrar) * 100)) : 0;
-  const trocoADevolver = permiteTroco && troco > 0;
+  // Quitada, o troco não some nem que a forma marcada não dê troco.
+  const trocoADevolver = troco > 0 && (permiteTroco || quitado);
   const valorNoCampo = Number(bufferEntrada || 0) / 100;
   // Só mostra, antes do lançamento, o que voltaria para o cliente: não entra em nenhuma conta.
   const trocoPrevisto = permiteTroco && restante > 0.001 ? Math.max(0, Math.round((valorNoCampo - restante) * 100) / 100) : 0;
@@ -306,7 +307,8 @@ export default function PdvReceberPagamento({
             : null}
           <div className={quitado ? "hidden" : "flex flex-col justify-end gap-2"}>
             {trocoPrevisto > 0 && <Troco rotulo="Troco previsto" valor={formatCurrency(trocoPrevisto)} data-testid="receber-troco-previsto" />}
-            <button
+            <BotaoGuardado
+              acao={quitado}
               type="submit"
               form={idDoFormulario}
               disabled={confirmarDesabilitado}
@@ -314,18 +316,18 @@ export default function PdvReceberPagamento({
               className={botao("primario", "grande", "w-full")}
             >
               Lançar{valorNoCampo > 0 ? ` ${formatCurrency(valorNoCampo)}` : ""} <Tecla clara className="hidden sm:inline">Enter</Tecla>
-            </button>
+            </BotaoGuardado>
           </div>
           {/* Uma ação principal por vez: Finalizar só ganha destaque (e aparece no celular) com a conta quitada. */}
-          <button
-            type="button"
+          <BotaoGuardado
+            acao={quitado}
             onClick={onFinalizar}
             data-testid="receber-pagamento-finalizar"
             disabled={finalizarDesabilitado}
             className={botao(quitado ? "primario" : "secundario", "grande", quitado ? "w-full" : "w-full self-end max-lg:!hidden")}
           >
             Finalizar <Tecla clara={quitado} className="hidden sm:inline">F9</Tecla>
-          </button>
+          </BotaoGuardado>
         </div>
       </RodapeDeAcao>
     </div>

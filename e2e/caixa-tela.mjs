@@ -106,6 +106,16 @@ async function conferirRecebimento(p, t, nome, { raizDaTela, principal, noComput
   }
 }
 
+/** Clique de mouse/toque num botão que acabou de aparecer: espera passar a guarda contra toque duplo. */
+const tocar = async (p, seletor) => { await p.waitForTimeout(600); await p.click(seletor); };
+/** Vários toques seguidos no mesmo ponto da tela (o dedo não sai do lugar). */
+async function toquesNoLugar(p, seletor, vezes) {
+  await p.waitForTimeout(600);
+  const c = await p.locator(seletor).boundingBox();
+  for (let i = 0; i < vezes; i++) { await p.mouse.click(c.x + c.width / 2, c.y + c.height / 2); await p.waitForTimeout(150); }
+  await p.waitForTimeout(400);
+}
+
 try {
   const navegador = await chromium.launch();
   for (const t of TAMANHOS) {
@@ -202,14 +212,14 @@ try {
     await p.fill("[data-testid=receber-pagamento-valor]", "20000");
     await conferirRecebimento(p, t, n("04b-recebimento-troco-previsto"), recebimento);
     ok(!(await foraDaVista(p, ["[data-testid=receber-troco-previsto]"])).length, "troco previsto à vista junto do botão");
-    await p.click("[data-testid=receber-pagamento-lancar]");
+    await tocar(p, "[data-testid=receber-pagamento-lancar]");
     await conferirRecebimento(p, t, n("04c-recebimento-quitado"), {
       raizDaTela: PAGAMENTO, principal: "[data-testid=receber-pagamento-finalizar]", noComputador: ["[aria-label='Resumo da conta']"],
     });
-    await p.click("[data-testid=receber-pagamento-finalizar]");
+    await tocar(p, "[data-testid=receber-pagamento-finalizar]");
     await p.waitForSelector("[data-testid=passo-fechar]");
     await conferirRecebimento(p, t, n("04d-fechar-venda"), { raizDaTela: "[aria-label='Fechar venda']", principal: "[data-testid=btn-concluir-venda]" });
-    await p.click("[data-testid=btn-concluir-venda]");
+    await tocar(p, "[data-testid=btn-concluir-venda]");
     await p.waitForSelector("[role=status] h2");
     await conferirRecebimento(p, t, n("04e-venda-concluida"), { raizDaTela: "[role=status]", principal: "[data-testid=sucesso-voltar]" });
 
@@ -233,10 +243,40 @@ try {
     await conferirRecebimento(p, t, n("13-7-dividir-troco"), dividir);
     ok(!(await foraDaVista(p, ["[data-testid=dividir-troco]"])).length, "troco da parte à vista junto do botão");
     await p.fill("[data-testid=dividir-nome-pagador]", "Maria Aparecida");
-    for (let parte = 0; parte < 4; parte++) await p.click("[data-testid=dividir-lancar]");
+    for (let parte = 0; parte < 4; parte++) await tocar(p, "[data-testid=dividir-lancar]");
     await conferirRecebimento(p, t, n("13-8-dividir-quitada"), {
       raizDaTela: DIVIDIR, principal: "[data-testid=dividir-voltar-finalizar]",
     });
+
+    // Toque duplo e triplo: o botão que surge (ou muda de ação) no mesmo lugar não recebe o toque seguinte.
+    if (t.largura === 360 || t.largura === 768) {
+      for (const vezes of [2, 3]) {
+        await abrir();
+        await p.click("[data-testid=btn-finalizar-f12]");
+        await p.click(`${PAGAMENTO} button:has-text("PIX")`);
+        await p.click(`${PAGAMENTO} button:has-text("Valor que falta")`);
+        await toquesNoLugar(p, "[data-testid=receber-pagamento-lancar]", vezes);
+        ok(await p.isVisible("[data-testid=receber-pagamento-finalizar]") && !(await p.isVisible("[data-testid=passo-fechar]")),
+          `${vezes} toques em "Lançar": quita e não passa de fase`);
+        await toquesNoLugar(p, "[data-testid=receber-pagamento-finalizar]", vezes);
+        ok(await p.isVisible("[data-testid=passo-fechar]") && !(await p.isVisible("[role=status] h2")),
+          `${vezes} toques em "Finalizar": para na conferência, sem concluir a venda`);
+        await toquesNoLugar(p, "[data-testid=btn-concluir-venda]", vezes);
+        ok(await p.isVisible("[data-testid=sucesso-voltar]"), `${vezes} toques em "Concluir venda": a janela da venda concluída continua aberta`);
+      }
+      await abrir();
+      await p.click("[data-testid=btn-finalizar-f12]");
+      await p.click(`${PAGAMENTO} button:has-text("Dividir conta")`);
+      await toquesNoLugar(p, "[data-testid=dividir-lancar]", 2);
+      ok(await p.isVisible(`${DIVIDIR} >> text=Pagamentos lançados (1)`), "toque duplo na divisão lança uma parte só");
+      // Teclado não espera: F9 logo depois de quitar passa para a conferência.
+      await abrir();
+      await p.click("[data-testid=btn-finalizar-f12]");
+      await p.fill("[data-testid=receber-pagamento-valor]", "50000");
+      await p.press("[data-testid=receber-pagamento-valor]", "Enter");
+      await p.keyboard.press("F9");
+      ok(await p.isVisible("[data-testid=passo-fechar]"), "Enter e F9 pelo teclado continuam imediatos");
+    }
 
     await abrir("", { consulta: "?banco=1" });
     await p.click("[data-testid=btn-pagamento-parcial]");

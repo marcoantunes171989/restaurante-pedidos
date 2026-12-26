@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Minus, Plus, Printer } from "lucide-react";
-import { BarraDeTela, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
+import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA, CAMPO, chip, FOCO, ROTULO } from "../../components/caixa/estilos.js";
 import { rotuloFracao } from "../../lib/contaParcial.js";
 import {
@@ -10,7 +10,7 @@ import {
   rotuloDoModo,
   valorDoItemCompartilhado,
 } from "./pdvDivisaoConta";
-import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
+import { formaPermiteTroco, formatCurrency, numeroParaMoeda } from "./pdvHelpers";
 
 // Tela cheia "Receber · dividir a conta". À esquerda, como dividir (6 modos) e quem paga o quê; à direita,
 // quanto falta e o pagamento da parte (nome, forma, valor, troco). Embaixo, sempre à vista, a ação do momento.
@@ -182,7 +182,6 @@ export default function PdvReceberDividido({
   const valorAReceber = Object.hasOwn(valorPorModo, modo) ? valorPorModo[modo] : valorItensSelecionados; // porItens / porPessoaLancada
 
   const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
-  const troco = Math.max(0, Math.round((valorRecebido - valorAReceber) * 100) / 100);
 
   /**
    * Resume a parte em andamento para o cupom "Pré-conta por parte". Como cada modo calcula
@@ -209,6 +208,10 @@ export default function PdvReceberDividido({
   // Nada a receber: a conta já está coberta ou a parte escolhida já foi paga.
   const nadaAReceber = !(falta > 0) || (modo === "partesIguais" && !!parteAtual.quitada);
   const quitada = falta <= 0 && total > 0;
+  // O troco é sobre o que será lançado (nunca mais que o que falta) e só para forma que dá troco, como no recebimento.
+  const aLancar = nadaAReceber ? 0 : Math.min(valorAReceber, falta);
+  const permiteTroco = formaPermiteTroco(formaSel) && !formaSel.pontos;
+  const troco = permiteTroco && aLancar > 0 ? Math.max(0, Math.round((valorRecebido - aLancar) * 100) / 100) : 0;
   const percentualPago = total > 0 ? Math.min(100, Math.round((recebido / total) * 100)) : 0;
 
   function lancarPagamento() {
@@ -419,12 +422,12 @@ export default function PdvReceberDividido({
         <div className="mx-auto grid w-full max-w-[1176px] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-2 lg:col-start-2">
             {!quitada && troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} data-testid="dividir-troco" />}
-            <button type="button" data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
+            <BotaoGuardado acao={pagamentos.length} data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
               className={botao("primario", "grande", quitada ? "!hidden" : "w-full")}>
-              Lançar pagamento{!nadaAReceber && valorAReceber > 0 ? ` · ${formatCurrency(Math.min(valorAReceber, falta))}` : ""}
-            </button>
+              Lançar pagamento{aLancar > 0 ? ` · ${formatCurrency(aLancar)}` : ""}
+            </BotaoGuardado>
             {quitada && (
-              <button type="button" data-testid="dividir-voltar-finalizar" onClick={onFechar} className={botao("primario", "grande", "w-full")}>Voltar para finalizar</button>
+              <BotaoGuardado data-testid="dividir-voltar-finalizar" onClick={onFechar} className={botao("primario", "grande", "w-full")}>Voltar para finalizar</BotaoGuardado>
             )}
           </div>
         </div>

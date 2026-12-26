@@ -3,6 +3,7 @@
 //  (skill padrao-pedido-prime e docs/dev/tipografia.md).
 //  Só apresentação: nenhuma regra, conta ou acesso a dado.
 // ════════════════════════════════════════════════════════════
+import { useLayoutEffect, useRef } from "react";
 import ModalCentral from "../ModalCentral.jsx";
 import { CARTAO, chip, FOCO } from "./estilos.js";
 
@@ -171,6 +172,23 @@ export function Cedulas({ valores = [10, 20, 50, 100, 200], onEscolher, antes = 
       ))}
     </div>
   );
+}
+
+const GUARDA_DE_TOQUE_MS = 500;
+
+/**
+ * Botão que acabou de aparecer, ou que mudou de ação (`acao`), ignora clique e toque por meio segundo: o segundo
+ * toque de um toque duplo não vale para o que surgiu no mesmo lugar. Teclado (Enter, Espaço, atalhos) responde na
+ * hora: o clique que ele gera não tem contagem de toques (`detail` 0).
+ */
+export function BotaoGuardado({ acao, onClick, ...resto }) {
+  const desde = useRef(0);
+  useLayoutEffect(() => { desde.current = performance.now(); }, [acao]);
+  const aoClicar = (evento) => {
+    if (evento.detail > 0 && performance.now() - desde.current < GUARDA_DE_TOQUE_MS) { evento.preventDefault(); return; }
+    onClick?.(evento);
+  };
+  return <button type="button" {...resto} onClick={aoClicar} />;
 }
 
 /** Faixa de baixo das telas cheias: a ação principal fica sempre à vista. */

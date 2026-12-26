@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { BarraDeTela, RodapeDeAcao, Tecla } from "../../components/caixa/ui.jsx";
+import { BarraDeTela, BotaoGuardado, RodapeDeAcao, Tecla } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA } from "../../components/caixa/estilos.js";
 import PdvPassos from "./PdvPassos.jsx";
 import PdvReceberPagamento from "./PdvReceberPagamento";
@@ -31,10 +31,10 @@ export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, conclui
       {passo === 2 && (
         <RodapeDeAcao>
           <div className="mx-auto max-w-[560px]">
-            <button type="button" data-testid="btn-concluir-venda" onClick={onConcluir} disabled={concluindo}
+            <BotaoGuardado data-testid="btn-concluir-venda" onClick={onConcluir} disabled={concluindo}
               className={botao("primario", "grande", "w-full")}>
               Concluir venda <Tecla clara className="hidden sm:inline">F9</Tecla>
-            </button>
+            </BotaoGuardado>
           </div>
         </RodapeDeAcao>
       )}

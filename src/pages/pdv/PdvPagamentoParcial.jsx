@@ -97,7 +97,7 @@ export default function PdvPagamentoParcial({
   const valor = temItens ? valorItens : Number(valorTxt || 0) / 100;
   const emDinheiro = !!forma && (forma.permiteTroco || /dinheiro/i.test(forma.nome));
   const recebido = Number(recebidoTxt || 0) / 100;
-  const troco = emDinheiro && recebido > valor ? Math.round((recebido - valor) * 100) / 100 : 0;
+  const troco = emDinheiro && valor > 0 && recebido > valor ? Math.round((recebido - valor) * 100) / 100 : 0;
   const acima = valor > restante + 0.001;
   const faltaDepois = Math.max(0, Math.round((restante - valor) * 100) / 100);
   const pode = !!forma && valor > 0 && !acima && !gravando && !(emDinheiro && recebidoTxt && recebido < valor - 0.001);

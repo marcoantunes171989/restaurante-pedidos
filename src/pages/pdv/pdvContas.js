@@ -219,12 +219,14 @@ export function valoresDaConta({ conta, ajuste, cupom, pedidos, taxaPct }) {
 /** O que já entrou (e quanto disso foi em pontos), o que falta e o troco. */
 export function somaDosPagamentos(pagamentos, totalCobrar) {
   const valor = (p) => Number(p.valor) || 0;
-  const recebido = soma(pagamentos, valor);
+  // Em centavos: somar 3 x 10,05 em ponto flutuante deixava um "troco" de 3,5e-15.
+  const recebidoCentavos = emCentavos(soma(pagamentos, valor));
+  const diferenca = emCentavos(totalCobrar) - recebidoCentavos;
   return {
-    recebido,
-    pontosUsados: soma(pagamentos.filter((p) => p.pontos), valor),
-    restante: Math.max(0, totalCobrar - recebido),
-    troco: Math.max(0, recebido - totalCobrar),
+    recebido: recebidoCentavos / 100,
+    pontosUsados: emCentavos(soma(pagamentos.filter((p) => p.pontos), valor)) / 100,
+    restante: Math.max(0, diferenca) / 100,
+    troco: Math.max(0, -diferenca) / 100,
   };
 }
 

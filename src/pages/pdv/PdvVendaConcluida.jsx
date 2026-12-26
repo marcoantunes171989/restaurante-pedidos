@@ -6,7 +6,7 @@ import {
 import AvisoNotaFiscal from "../../components/fiscal/AvisoNotaFiscal";
 
 // Módulos do PDV
-import { Tecla, Troco } from "../../components/caixa/ui.jsx";
+import { BotaoGuardado, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { FOCO } from "../../components/caixa/estilos.js";
 import { formatCurrency } from "./pdvHelpers";
 
@@ -35,10 +35,10 @@ function QuemPagou({ pagamentos }) {
 /** Botão secundário com a tecla de atalho ao lado do texto. */
 function BotaoSecundario({ onClick, tecla, children }) {
   return (
-    <button type="button" onClick={onClick} className={BOTAO_SECUNDARIO}>
+    <BotaoGuardado onClick={onClick} className={BOTAO_SECUNDARIO}>
       {children}
       <Tecla className="ml-1 hidden sm:inline">{tecla}</Tecla>
-    </button>
+    </BotaoGuardado>
   );
 }
 
@@ -80,19 +80,19 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
           {impressaoDireta
             ? <p className="text-xs text-[var(--pp-text-muted)]">Comprovante enviado para impressão.</p>
             : <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja imprimir o comprovante?</p>}
-          <button type="button" onClick={() => aoImprimir(externo ? "entrega" : "completo")} className={BOTAO_PRINCIPAL}>
+          <BotaoGuardado onClick={() => aoImprimir(externo ? "entrega" : "completo")} className={BOTAO_PRINCIPAL}>
             <IconImpressora width={16} height={16} />
             {impressaoDireta ? "Reimprimir" : "Sim, imprimir"} {externo ? "retirada / entrega" : "comprovante completo"}
             <Tecla clara className="ml-1 hidden sm:inline">P</Tecla>
-          </button>
+          </BotaoGuardado>
           {!externo && (
             <BotaoSecundario onClick={() => aoImprimir("simplificado")} tecla="C">
               <IconImpressora width={16} height={16} /> Cupom simplificado do cliente
             </BotaoSecundario>
           )}
-          <button type="button" data-testid="sucesso-voltar" onClick={aoVoltar} className={BOTAO_SECUNDARIO}>
+          <BotaoGuardado data-testid="sucesso-voltar" onClick={aoVoltar} className={BOTAO_SECUNDARIO}>
             {impressaoDireta ? "Voltar ao PDV" : "Não, voltar ao PDV"} <Tecla className="hidden sm:inline">Esc</Tecla>
-          </button>
+          </BotaoGuardado>
         </div>
       </div>
     </div>
