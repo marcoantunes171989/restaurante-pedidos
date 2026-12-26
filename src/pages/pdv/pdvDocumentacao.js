@@ -72,7 +72,7 @@ const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno come�
 
 /** Seção "localizar" da ajuda. */
 const secaoLocalizar = ({ totalMesas }) => secao("localizar", "Localizar pedidos", "Busca por número, mesa, comanda ou cliente.", [
-  p("A lista mostra tudo o que está em aberto. Use os filtros Todos, Mesas, Comandas, Balcão e Delivery (os números ao lado mostram quantos há em cada um) e o campo “Pedido Nº, mesa, comanda ou cliente…” (F2)."),
+  p("A lista mostra tudo o que está em aberto. Use os filtros Todos, Mesas, Comandas, Balcão e Delivery (os números ao lado mostram quantos há em cada um) e o campo “Buscar pedido…” (F2), que aceita número do pedido, mesa, comanda ou cliente."),
   tabela(["Digite", "O que a busca faz"], [
     ["2, 02 ou 0002", "Acha a comanda 2, a mesa 02 e o Pedido Nº 2. Zeros à esquerda não contam."],
     ["mesa 5", "Só a mesa 05."],

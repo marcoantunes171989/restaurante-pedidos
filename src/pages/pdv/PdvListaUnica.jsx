@@ -229,8 +229,9 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             ref={buscaInputRef}
             value={busca}
             onChange={(evento) => onBuscaChange?.(evento.target.value)}
-            placeholder="Pedido Nº, mesa, comanda ou cliente…"
-            title="Localizar pedido (F2)"
+            placeholder="Buscar pedido…"
+            title="Buscar por número do pedido, mesa, comanda ou cliente (F2)"
+            aria-label="Buscar por número do pedido, mesa, comanda ou cliente"
             className="min-h-11 w-full rounded-xl border-2 border-[#012E46]/25 bg-white pl-9 pr-10 text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] sm:text-[13px]"
           />
           {busca && (
@@ -241,8 +242,8 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
         </div>
       </form>
 
-      {/* Grade fixa (3 colunas; 2 na coluna estreita de 768 a 1023 px): cada tipo no mesmo lugar, com a quantidade alinhada à direita. */}
-      <div className="grid shrink-0 grid-cols-3 gap-1 md:grid-cols-2 lg:grid-cols-3" role="tablist" aria-label="Filtrar pedidos por origem">
+      {/* Cada filtro ocupa o que o texto pede e quebra de linha: em coluna estreita nenhum nome é cortado. */}
+      <div className="flex shrink-0 flex-wrap gap-1" role="tablist" aria-label="Filtrar pedidos por origem">
         {FILTROS.map((f) => {
           const ativo = filtro === f.id;
           const mesasComTotal = f.id === "mesa" && temSalao;
@@ -259,7 +260,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               data-testid={`lista-filtro-${f.id}`}
               onClick={() => setFiltro(f.id)}
               title={avisos > 0 ? `${descricao} · ${avisos} ${avisos === 1 ? "pediu" : "pediram"} a conta` : descricao}
-              className={chip(ativo, `relative !min-w-0 !justify-between !gap-1 !px-2.5 text-xs ${f.id === "todos" ? "md:col-span-2 lg:col-span-1" : ""}`)}
+              className={chip(ativo, "relative flex-auto !justify-between !gap-1 !px-2.5 text-xs")}
             >
               <span className="pp-cabe">{f.label}</span>{" "}
               <span className={`ml-auto shrink-0 rounded-full px-1.5 text-xs leading-5 tabular-nums ${ativo ? "bg-white/20 text-white" : temItens ? "bg-[#EEF4F7] text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{quantidade}</span>

@@ -44,6 +44,8 @@ const TAMANHOS = [
   { largura: 320, altura: 640, mobile: true },
   { largura: 360, altura: 740, mobile: true },
   { largura: 768, altura: 1024, mobile: true },
+  { largura: 880, altura: 900, mobile: false },
+  { largura: 1024, altura: 768, mobile: false },
   { largura: 1280, altura: 720, mobile: false },
 ];
 
@@ -131,6 +133,18 @@ try {
       await p.click("nav[aria-label='Áreas do PDV'] button[title='Mesas e delivery']");
     }
     await conferir(p, n("03-contas"));
+    const cortados = await p.evaluate(() => {
+      const lista = [...document.querySelectorAll("[data-testid^=lista-filtro-]:not([data-testid*=aviso])")].filter((b) => b.getBoundingClientRect().width > 0)
+        .filter((b) => b.scrollWidth > b.clientWidth + 1 || [...b.children].some((c) => c.scrollWidth > c.clientWidth + 1)).map((b) => b.textContent.trim());
+      const busca = document.querySelector("#pdv-busca-global");
+      if (busca && busca.getBoundingClientRect().width > 0) {
+        const s = getComputedStyle(busca), ctx = document.createElement("canvas").getContext("2d");
+        ctx.font = `${s.fontSize} ${s.fontFamily}`;
+        if (ctx.measureText(busca.placeholder).width > busca.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) lista.push("texto da busca");
+      }
+      return lista;
+    });
+    ok(!cortados.length, `filtros e busca sem corte${cortados.length ? `: ${cortados.join(" | ")}` : ""}`);
 
     await abrir();
     await p.click("[data-testid=btn-finalizar-f12]");
