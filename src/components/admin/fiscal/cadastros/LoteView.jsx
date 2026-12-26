@@ -68,9 +68,9 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
   });
   const valorSelect = (campo) => (campo in alter ? (alter[campo] == null ? "__clear__" : String(alter[campo])) : "");
 
-  async function confirmarAplicar() {
+  async function confirmarAplicar(justificativa) {
     setSalvando(true);
-    const ok = await aplicarLote(afetados, alter);
+    const ok = await aplicarLote(afetados, alter, justificativa);
     setSalvando(false); setConfirmar(false);
     if (ok) { setAlter({}); setSimular(false); setPagSim(1); }
   }
@@ -155,10 +155,11 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">3</span>
           <p className="text-base font-semibold tracking-tight text-[#012E46]">Esta alteração afetará <span className="text-[#8A5200]">{afetados.length}</span> produto(s).</p>
           <div className="ml-auto flex flex-wrap gap-2">
-            <button onClick={() => setSimular((s) => !s)} disabled={chaves.length === 0} className={FISCAL_BTN_LEVE}>{simular ? "Ocultar simulação" : "Simular alteração"}</button>
-            <button onClick={() => setConfirmar(true)} disabled={chaves.length === 0 || afetados.length === 0} className={FISCAL_BTN}>Confirmar atualização</button>
+            <button onClick={() => setSimular((s) => !s)} disabled={chaves.length === 0} className={FISCAL_BTN_LEVE}>{simular ? "Ocultar prévia" : "Ver prévia"}</button>
+            <button onClick={() => setConfirmar(true)} disabled={!simular || salvando || chaves.length === 0 || afetados.length === 0} className={FISCAL_BTN}>Confirmar atualização</button>
           </div>
         </div>
+        {chaves.length > 0 && !simular && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Veja a prévia do que muda em cada produto para liberar a confirmação.</p>}
         {chaves.length === 0 && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Escolha ao menos um vínculo para alterar (passo 2).</p>}
 
         {simular && chaves.length > 0 && (() => {
@@ -193,7 +194,8 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
 
       {confirmar && (
         <Confirmacao titulo="Aplicar atualização em lote?" perigo={false}
-          mensagem={`Você vai alterar ${chaves.length} vínculo(s) fiscal(is) em ${afetados.length} produto(s). Esta ação sobrescreve os vínculos atuais desses produtos.`}
+          mensagem={`Você vai alterar ${chaves.length} vínculo(s) fiscal(is) em ${afetados.length} produto(s). Os valores de hoje ficam no histórico e podem ser revertidos.`}
+          campo={{ rotulo: "Motivo da alteração", obrigatorio: true }}
           confirmar={salvando ? "Aplicando…" : `Sim, atualizar ${afetados.length}`}
           onConfirmar={confirmarAplicar} onFechar={() => setConfirmar(false)} />
       )}
