@@ -7,20 +7,14 @@
 .dp .dp-apoio{font-size:var(--pp-fs-label);color:var(--pp-cinza-texto)}
 
 /* Topo, períodos e abas */
-.dp-cabeca{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.dp-cabeca{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px}
 .dp-cabeca>div:first-child{flex:1 1 260px;min-width:0}
 .dp h1{margin:0;letter-spacing:-.015em}
-.dp-periodos,.dp-abas{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.dp-periodos{gap:4px;padding:3px;background:#fff;border:1px solid #E5E7EB;border-radius:10px}
-.dp-periodos button{min-height:44px;padding:0 14px;border-radius:8px;font-weight:600;white-space:nowrap;color:#475467;flex:none}
-.dp-periodos button[aria-pressed=true]{background:var(--pp-petroleo);color:#fff}
+.dp-abas{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .dp-abas{gap:24px;margin:14px 0 18px;border-bottom:1px solid #DDE3E8}
 .dp-abas button{min-height:46px;padding:0 2px;border-bottom:3px solid transparent;font-size:var(--pp-fs-texto);font-weight:600;white-space:nowrap;color:var(--pp-cinza-texto);flex:none}
 .dp-abas button[aria-current=page]{border-bottom-color:var(--pp-laranja);color:var(--pp-petroleo)}
-.dp-datas{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:12px}
-.dp-datas label{display:inline-flex;align-items:center;gap:8px}
-.dp-datas input{min-height:44px;padding:0 12px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;color:inherit}
-.dp .dp-datas p{width:100%;text-align:right;font-size:var(--pp-fs-label)}
+.dp-datas{margin-top:12px;text-align:right}
 .dp-aviso-erro{margin-top:12px}
 
 /* Grade e cartões */
@@ -146,7 +140,6 @@
   .dp-indicadores{grid-template-columns:minmax(0,1fr)}
   .dp-indicadores>div{padding:14px}
   .dp.dp.dp .dp-some{display:none}
-  .dp-datas{justify-content:flex-start}
   .dp.dp.dp .dp-tabela :is(th,td){padding-left:6px;font-size:13px;letter-spacing:-.01em}
   .dp .dp-numero{white-space:normal}
   .dp-horas>div:nth-child(even)>:is(.dp-topo,.dp-eixo){visibility:hidden}

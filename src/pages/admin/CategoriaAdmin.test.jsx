@@ -133,7 +133,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
         limpar()
       }
     }
-  })
+  }, 30000) // percorre 12 combinações: passa de 5 s em máquina lenta
 
   it('edição: Enter salva (com mudança) e fecha só se salvou', async () => {
     for (const ok of [true, false]) {

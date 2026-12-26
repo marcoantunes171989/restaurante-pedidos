@@ -271,6 +271,7 @@ import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { hojeISO as hojeLocal } from "./lib/periodos.js";
+import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
 import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
@@ -5439,12 +5440,14 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   // Tendência adaptativa: divide o período em faixas iguais e conta os chamados
   // criados em cada faixa. Rótulos por hora (1 dia) ou por data (vários dias).
   const umDia = 86400000;
-  const multiDias = durMs > umDia * 1.5;
-  const nFaixas = Math.min(12, Math.max(4, multiDias ? Math.ceil(durMs / umDia) : 6));
-  const faixaMs = durMs / nFaixas;
+  const tendenciaMs = inicioDaTendencia(aMs, bMs, chamadosPeriodo);
+  const durTendencia = Math.max(1, bMs - tendenciaMs);
+  const multiDias = durTendencia > umDia * 1.5;
+  const nFaixas = Math.min(12, Math.max(4, multiDias ? Math.ceil(durTendencia / umDia) : 6));
+  const faixaMs = durTendencia / nFaixas;
   const buckets = [];
   for (let i = 0; i < nFaixas; i++) {
-    const ini = aMs + i * faixaMs, fim = i === nFaixas - 1 ? bMs + 1 : aMs + (i + 1) * faixaMs;
+    const ini = tendenciaMs + i * faixaMs, fim = i === nFaixas - 1 ? bMs + 1 : tendenciaMs + (i + 1) * faixaMs;
     const d = new Date(ini);
     const rot = multiDias ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : fmtHoraChamado(d.toISOString());
     buckets.push({ n: enriquecidos.filter((c) => c.criadoMs >= ini && c.criadoMs < fim).length, rot });

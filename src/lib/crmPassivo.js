@@ -21,14 +21,14 @@ export const MOTIVO_POR_ID = Object.fromEntries(MOTIVOS.map((m) => [m.id, m]));
 export const SLA_OPCOES = [2, 5, 10, 15, 30, 60];
 export const PERIODOS = [
   { id: "hoje", rotulo: "Hoje", dias: 0 },
-  { id: "7d", rotulo: "7 dias", dias: 7 },
-  { id: "30d", rotulo: "30 dias", dias: 30 },
+  { id: "7d", rotulo: "7 dias", dias: 6 },
+  { id: "30d", rotulo: "30 dias", dias: 29 },
 ];
 
 const ms = (iso) => (iso ? new Date(iso).getTime() : null);
 const minEntre = (a, b) => (a != null && b != null && b >= a ? (b - a) / MIN_MS : null);
 
-/** Início do período (hoje = meia-noite local) e fim = agora. */
+/** Início do período (hoje = meia-noite local) e fim = agora. `dias` volta a partir de hoje: "7 dias" = hoje e os 6 anteriores, como nas demais telas. */
 export function intervaloDoPeriodo(id, agora = new Date()) {
   const p = PERIODOS.find((x) => x.id === id) || PERIODOS[1];
   const ini = new Date(agora);
