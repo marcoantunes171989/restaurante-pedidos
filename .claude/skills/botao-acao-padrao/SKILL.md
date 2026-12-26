@@ -1,9 +1,17 @@
 ---
 name: botao-acao-padrao
-description: Padrão OFICIAL do botão de AÇÃO principal (CTA de cabeçalho "Cadastrar/Novo…") do restaurante-pedidos (Pedido Prime). Laranja liso da paleta, SEM sombra/glow, fonte no padrão do sistema (13px, semibold), cantos e padding padronizados. É o componente PrimeButton. Use SEMPRE que criar/alterar um botão de ação de cabeçalho ("Cadastrar X", "Novo Y", "+ …") ou padronizar botões entre telas. Gatilhos: "botão cadastrar", "botão novo", "CTA", "sombra do botão", "remover sombra/glow", "diminuir a fonte do botão", "padronizar botão", "botão do cabeçalho". Trabalha com identidade-visual, botao-laranja-degrade, tipografia-clean e escala-de-fontes.
+description: Padrão OFICIAL do botão de AÇÃO principal (CTA de cabeçalho "Cadastrar/Novo…") do restaurante-pedidos (Pedido Prime). Petróleo com texto branco, SEM sombra/glow, fonte no padrão do sistema (14px, semibold), cantos e padding padronizados. É o componente PrimeButton. Use SEMPRE que criar/alterar um botão de ação de cabeçalho ("Cadastrar X", "Novo Y", "+ …") ou padronizar botões entre telas. Gatilhos: "botão cadastrar", "botão novo", "CTA", "sombra do botão", "remover sombra/glow", "diminuir a fonte do botão", "padronizar botão", "botão do cabeçalho". Trabalha com identidade-visual, botao-laranja-degrade, tipografia-clean e escala-de-fontes.
 ---
 
 # Botão de ação padrão (PrimeButton)
+
+> **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
+> ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
+> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> **Transição:** tablet, cozinha e telas do cliente que ainda têm botão laranja mudam na etapa da
+> própria tela, sempre fundo **e** texto juntos. Não trocar só o token `--client-primary` ou
+> `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
 
 O CTA de cabeçalho ("Cadastrar mesa", "Cadastrar categoria", "Novo lançamento",
 "Criar setor"…) é **um só padrão** em todo o admin, via o componente
@@ -11,14 +19,16 @@ O CTA de cabeçalho ("Cadastrar mesa", "Cadastrar categoria", "Novo lançamento"
 
 ## Regras
 
-- **Cor:** laranja da paleta `#F38525` (hover `#F38525`), texto **branco**.
+- **Cor:** petróleo `#012E46`, texto e ícone **brancos**. Laranja com texto petróleo só na
+  variante de destaque.
 - **SEM sombra/glow:** nada de `shadow-lg shadow-[#F38525]/40`. A ênfase vem da
   COR, não de sombra. (Era o "sobre"/glow que pesava o botão.)
-- **Fonte:** `text-[13px] font-semibold` (padrão do sistema — ver escala-de-fontes).
+- **Fonte:** 14px, peso 600 (ver escala-de-fontes; aplicada por `src/styles/tipografia.css`).
   Nunca `text-sm font-bold`/`font-black`.
 - **Forma:** `rounded-xl px-4 py-2.5`, `inline-flex items-center gap-2`,
   `active:scale-95`, `disabled:opacity-40`.
-- **Variantes:** `blue`/`gold` = laranja (ação); `ghost` = branco com borda
+- **Variantes:** `blue`/`gold` = ação (o código ainda traz laranja e o CSS do painel e do caixa
+  o troca por petróleo; corrigir no componente é a etapa 2); `ghost` = branco com borda
   (secundário); `danger` = branco com borda/text vermelho.
 
 ## Uso (copie/cole)
@@ -29,11 +39,7 @@ import { PrimeButton } from "../../components/Prime";
 <PageHeader … acao={<PrimeButton onClick={abrirModal}><span className="text-lg leading-none">+</span> Cadastrar X</PrimeButton>} />
 ```
 
-Para um botão de ação FORA do PrimeButton, use as mesmas classes:
-```
-inline-flex items-center gap-2 rounded-xl bg-[#F38525] px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] active:scale-95
-```
-(ou a utility `.btn-laranja` para o degradê gourmet — mesma fonte/forma.)
+Não monte botão de ação à mão: use sempre o `PrimeButton`.
 
 ## Padrão de tela (cadastro em modal)
 

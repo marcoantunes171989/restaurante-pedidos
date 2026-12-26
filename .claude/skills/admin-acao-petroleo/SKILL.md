@@ -5,13 +5,21 @@ description: Cor de AÇÃO do PAINEL ADMINISTRATIVO do restaurante-pedidos (Pedi
 
 # Cor de ação do painel administrativo = Azul Petróleo
 
+> **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
+> ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
+> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> **Transição:** tablet, cozinha e telas do cliente que ainda têm botão laranja mudam na etapa da
+> própria tela, sempre fundo **e** texto juntos. Não trocar só o token `--client-primary` ou
+> `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
+
 No **painel administrativo** (`.pp-admin-module`), a cor de **ação** é o
 **azul petróleo `#012E46`** com **texto/ícone branco** — e **não** o laranja
 `#F38525` da marca. Isso dá ao admin um visual único, elegante e "gourmet",
 sem competir com o laranja das telas voltadas ao cliente.
 
-- **Cardápio do cliente, tablet, PDV e cozinha continuam LARANJA** — ficam
-  fora de `.pp-admin-module` e não são afetados.
+- **PDV já usa petróleo** (`.pdv-tema`). Cozinha, tablet e telas do cliente passam para
+  petróleo na etapa de cada uma; este bloco de CSS não as afeta.
 - Verde (sucesso), vermelho (erro), âmbar (aviso) e o laranja de **DESTAQUE de
   dados** (`--pp-destaque #F38525`, skill `destaque-laranja-claro`) **não** são
   tocados — mantêm a semântica.

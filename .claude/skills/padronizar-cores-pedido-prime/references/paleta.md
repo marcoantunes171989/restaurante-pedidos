@@ -1,5 +1,13 @@
 # Paleta oficial — Pedido Prime
 
+> **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
+> ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
+> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> **Transição:** tablet, cozinha e telas do cliente que ainda têm botão laranja mudam na etapa da
+> própria tela, sempre fundo **e** texto juntos. Não trocar só o token `--client-primary` ou
+> `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
+
 Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são
 **obrigatórios**; qualquer azul ou laranja fora destes valores é divergente.
 
@@ -7,8 +15,11 @@ Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são
 
 | Papel | Hex | Uso |
 |---|---|---|
-| Azul-petróleo | `#012E46` | Institucional, navegação, texto sobre laranja, cabeçalhos, dados |
-| Laranja | `#F38525` | Ação, item ativo, seleção, CTA, ênfase, séries de gráfico |
+| Azul-petróleo | `#012E46` | Ação principal, institucional, navegação, texto sobre laranja, cabeçalhos, dados |
+| Laranja | `#F38525` | Destaque, item ativo, seleção, atenção, séries de gráfico |
+| Texto principal | `#111111` | Títulos, dados, conteúdo (`--pp-text`) |
+| Texto auxiliar | `#6B7280` | Descrições (`--pp-text-muted`) |
+| Borda | `#D1D5DB` | Bordas e divisórias (`--pp-border`) |
 | Fundo de tela | `#FFFFFF` | Fundo geral das telas (branco) |
 | Texto sobre petróleo | `#FFFFFF` | Único caso permitido de texto branco (sobre `#012E46`) |
 | Texto sobre laranja | `#012E46` | Texto/ícone em botões e chips laranja |
@@ -52,8 +63,6 @@ pelo papel semântico (borda, muted, disabled).
 - Status normativos de pedido/pagamento: vermelho (`#EF4444`, `#DC2626`, `#C81E4A`) e
   verdes de sucesso/oferta (`#2F9E52`, `#5E8C31`, `#16A34A`, `#10B981`) — não são
   tokens de marca; mantidos por semântica operacional.
-- Namespace legado `brand.primary` vermelho-terra (`#C4322B`) em `tailwind.config.js`
-  (telas ainda não migradas) — não expandir uso.
 
 ## Tokens sugeridos (CSS)
 
@@ -62,8 +71,9 @@ pelo papel semântico (borda, muted, disabled).
 --pp-laranja: #F38525;
 --pp-fundo: #FFFFFF;
 --pp-on-petroleo: #FFFFFF;
---pp-on-laranja: #012E46;
+--pp-text: #111111;
+--pp-border: #D1D5DB;
 ```
 
-Aliases semânticos (`--pp-primary`, `--pp-info`, `--login-primary`, etc.)
+Aliases semânticos (`--pp-primary`, `--pp-info`, etc.)
 devem apontar para estes valores — não para hex legados.

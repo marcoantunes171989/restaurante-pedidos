@@ -373,7 +373,7 @@ body.pp-scroll-locked {
      par fixo impede que preenchimento e texto se desencontrem quando
      --pp-primary muda. */
   --filter-chip-bg: #FFFFFF;
-  --filter-chip-border: #E5E7EB;
+  --filter-chip-border: var(--pp-border);
   --filter-chip-disabled-bg: #F1F5F9;
   --filter-chip-disabled-text: #94A3B8;
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
@@ -387,12 +387,8 @@ body.pp-scroll-locked {
      Petróleo #012E46 · Laranja #F38525 · Fundo #FFFFFF. */
   --pp-fundo: #FFFFFF;
   --pp-laranja: #F38525;
-  --pp-on-laranja: var(--pp-petroleo);
   --pp-on-petroleo: #FFFFFF;
   --pp-petroleo: #012E46;
-
-  --shadow-card: 0 8px 24px rgba(16, 24, 40, 0.06);
-  --shadow-card-hover: 0 12px 32px rgba(16, 24, 40, 0.08);
 
   /* ---- 6.4 Tokens --pp-* (paleta 2026 v2) ---------------------------
      Fonte de verdade de cor em toda a plataforma (landing, login, telas
@@ -435,15 +431,18 @@ body.pp-scroll-locked {
   --pp-nav: var(--pp-petroleo);       /* superfície do menu */
   --pp-nav-accent: var(--pp-laranja); /* item ativo/selecionado */
 
-  /* Estrutura: neutros de base quente, que valorizam as fotos de comida. */
+  /* Estrutura (Design System, seção 2): fundo branco e borda única. Vale em
+     todo o sistema; painel e caixa não redefinem estes valores. */
   --pp-bg: var(--pp-fundo);
-  --pp-border: #EAE0D6;
-  --pp-graphite: #2B2320;
+  --pp-border: #D1D5DB;
+  --pp-graphite: #111111;
   --pp-surface: #FFFFFF;
 
-  /* Texto */
-  --pp-text: #2B2320;
-  --pp-text-body: #5B4F47;
+  /* Texto. O cinza de apoio oficial é #6B7280 (4,8:1 no branco); aqui ele é
+     um tom mais escuro porque também aparece sobre fundos tingidos, onde o
+     oficial fica abaixo de 4,5:1 (docs/dev/tipografia.md, Contraste). */
+  --pp-text: #111111;
+  --pp-text-body: var(--pp-text);
   --pp-text-muted: #5B6577;
 
   /* Status do fluxo de pedidos: usar SÓ para status de pedido (recebido,
@@ -474,9 +473,6 @@ body.pp-scroll-locked {
      (fora da paleta, por ser semântico). */
 
   --login-error: #B4234D;
-
-  --login-primary: var(--pp-petroleo);
-  --login-primary-hover: var(--pp-petroleo);
 
   /* ---- 6.6 Cliente (--client-*) --------------------------------------
      Cardápio digital, produto, carrinho, checkout, pagamento e
@@ -762,16 +758,10 @@ body.pp-scroll-locked {
       sólido (.btn-laranja e botões de ação) vira petróleo.
    Texto sobre fundo claro continua em --pp-primary-text (AA). */
 .pdv-tema {
-  --pp-bg: #FFFFFF;
-  --pp-border: #E3E8EF;
   --pp-primary: #012E46;
   --pp-primary-hover: #012E46;
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
   --pp-primary-text: var(--pp-petroleo);
-  --pp-surface: #FFFFFF;
-  --pp-text: #1F2933;
-  --pp-text-body: #52606D;
-  --pp-text-muted: #5B6577;
 }
 
 /* Fundo sólido de ação (.btn-laranja ou bg-[#F38525] inline) vira petróleo
@@ -1256,15 +1246,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Texto sobre foto com véu escuro (vitrine do tablet) continua branco. */
 [data-theme="light"] .tema-claro-area .pp-sobre-foto .text-white {
   color: #fff !important;
-}
-
-/* Exceção: o botão de entrar do login mantém texto
-   branco de propósito sobre o fundo --login-primary-hover. A classe de
-   fundo permanece no DOM em todos os estados (hover e active só somam
-   outra classe), então esta combinação cobre padrão, hover, active, foco e
-   carregando. */
-[data-theme="light"] .tema-claro-area .bg-\[var\(--login-primary-hover\)\].text-white {
-  color: #FFFFFF !important;
 }
 
 /* Tons quase brancos (feitos para fundo escuro) ficam legíveis no claro. */
@@ -2137,16 +2118,9 @@ a[class~="bg-[#012E46]"],
   }
 }
 
-/* Padrão visual do painel (o mesmo do Dashboard e dos Relatórios): cores de
-   texto e borda, títulos em petróleo e um só raio para os cartões, em todas
-   as telas administrativas. */
-[data-theme="light"].pp-admin-module,
-[data-theme="light"].pp-admin-module .tema-claro-area {
-  --pp-text: #1F2933;
-  --pp-text-body: #475467;
-  --pp-text-muted: #5B6577;
-  --pp-border: #E5E7EB;
-}
+/* Padrão visual do painel (o mesmo do Dashboard e dos Relatórios): títulos em
+   petróleo e um só raio para os cartões, em todas as telas administrativas.
+   Cores de texto e borda vêm do :root (seção 6.4). */
 
 [data-theme="light"].pp-admin-module .tema-claro-area .page-title {
   color: #012E46 !important;

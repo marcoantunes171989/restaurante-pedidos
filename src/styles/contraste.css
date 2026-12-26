@@ -1,11 +1,11 @@
 /* =====================================================================
    CONTRASTE DO TEXTO (docs/dev/tipografia.md)
-   Laranja, verde e cinza da marca não alcançam 4,5:1 como TEXTO sobre fundo claro. Aqui só a
+   Laranja, verde e cinza não alcançam 4,5:1 como TEXTO sobre fundo claro. Aqui só a
    letra escurece: ícones, botões, fundos e bordas seguem na cor da marca. Sobre fundo escuro
    nada muda. Para desfazer, retire o import em src/main.jsx.
    ===================================================================== */
 :root {
-  --pp-laranja-texto: #A84A05; /* 5,8:1 no branco */
+  --pp-laranja-texto: var(--pp-petroleo); /* 14:1; o laranja fica em ícone, borda e fundo */
   --pp-verde-texto: #1F7A3D;   /* 5,4:1 */
   --pp-cinza-texto: #5B6577;   /* 5,9:1 */
   --pp-dica-texto: #667085;    /* 5,0:1 */
