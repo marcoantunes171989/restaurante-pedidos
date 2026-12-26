@@ -1,17 +1,17 @@
 /** @vitest-environment jsdom */
 // Compara a coluna central da venda nova com a versão antiga (referência reescrita ao final deste arquivo; o HTML gerado
 // tem de continuar idêntico ao do componente original).
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Nova from './PdvVendaCentro.jsx'
-import { limpar, montarPar } from '../../lib/testing/compararAntigoNovo.jsx'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { faltandoNaNova } from '../../lib/testing/compararAntigoNovo.jsx'
 // Importações usadas pela referência do código antigo (no fim do arquivo).
 import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Scale, Search, Trash2, UserRound } from 'lucide-react'
 import { mascaraTelefone } from '../../lib/masks'
 import { rotuloNumeroPedido, rotuloComanda } from '../../lib/numeroPedido'
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from './pdvHelpers'
-
-afterEach(limpar)
 
 // ---------------------------------------------------------------- Cenários de comparação
 const INSTANTE_ATUAL = new Date('2026-12-16T15:00:00')
@@ -65,12 +65,13 @@ const MANIPULADORES_VAZIOS = {
 }
 
 describe('PdvVendaCentro: versão nova × antiga', () => {
-  it('o HTML estático é igual em todas as combinações', () => {
+  // A tela foi redesenhada: o HTML não é mais idêntico, mas nada do que a antiga mostrava pode sumir.
+  it('nenhum texto, botão, marca ou rótulo some, em todas as combinações', () => {
     for (const base of COMBINACOES_CONTA_E_PEDIDOS) {
       for (const variacao of VARIACOES_DE_PROPRIEDADES) {
         for (const manipuladores of [{}, MANIPULADORES_VAZIOS]) {
           const propriedades = { ...base, ...variacao, ...manipuladores }
-          expect(renderToStaticMarkup(<Nova {...propriedades} />)).toBe(renderToStaticMarkup(<Antiga {...propriedades} />))
+          expect(faltandoNaNova(renderToStaticMarkup(<Antiga {...propriedades} />), renderToStaticMarkup(<Nova {...propriedades} />))).toEqual([])
         }
       }
     }
@@ -88,15 +89,19 @@ describe('PdvVendaCentro: versão nova × antiga', () => {
         props: { conta: CONTAS_DE_EXEMPLO[0], pedidos: [criarPedido('p1'), criarPedido('p2')], agora: INSTANTE_ATUAL, ...manipuladores, despacho: { entregadorNome: 'Beto' } },
       }
     }
-    const par = await montarPar(Antiga, Nova, criarContexto)
-    const rotulosDosBotoes = [...par.a.el.querySelectorAll('button')].map((botao) => botao.getAttribute('aria-label') || botao.textContent.trim())
-    for (let indice = 0; indice < rotulosDosBotoes.length; indice++) {
-      await par.passo(`botão ${indice}`, (el) => {
-        const botao = el.querySelectorAll('button')[indice]
-        if (botao && !botao.disabled) botao.click();
-      })
+    // Clica em cada botão das duas versões na mesma ordem (a ordem das ações também não mudou).
+    const registros = []
+    for (const Componente of [Antiga, Nova]) {
+      const contexto = criarContexto()
+      const el = document.createElement('div'); document.body.appendChild(el)
+      const raiz = createRoot(el)
+      await act(async () => { raiz.render(<Componente {...contexto.props} />) })
+      for (const botao of el.querySelectorAll('button')) await act(async () => { if (!botao.disabled) botao.click() })
+      registros.push(contexto.log())
+      act(() => raiz.unmount()); el.remove()
     }
-    expect(par.b.ctx.log().length).toBeGreaterThan(5)
+    expect(registros[1]).toEqual(registros[0])
+    expect(registros[1].length).toBeGreaterThan(5)
   })
 })
 

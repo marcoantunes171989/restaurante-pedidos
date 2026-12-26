@@ -1,8 +1,6 @@
 // Pacotes externos
 import { Users } from "lucide-react";
 
-const SEPARADOR = "border-[var(--pp-border)]";
-
 /** Linhas da ficha da mesa livre: [rótulo, valor, ícone]; linhas sem valor ficam de fora. */
 function linhasDaMesa(mesa) {
   const capacidade = mesa.capacidade ? `${mesa.capacidade} lugares` : "Não informada";
@@ -15,15 +13,12 @@ function linhasDaMesa(mesa) {
 }
 
 function FichaLinha({ Icone, rotulo, valor }) {
-  const caixa = `flex items-center justify-between gap-2 rounded-lg border ${SEPARADOR} bg-[var(--pp-bg)] px-2 py-1.5`;
-  const classeRotulo = "inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--pp-text-muted)]";
-  const ficha = (
-    <div className={caixa}>
-      <span className={classeRotulo}>{Icone ? <Icone size={11} aria-hidden="true" /> : null}{rotulo}</span>
-      <span className="pp-cabe text-[11px] font-semibold text-[var(--pp-text)]">{valor}</span>
+  return (
+    <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
+      <span className="flex items-center gap-1 text-xs font-medium text-[var(--pp-text-muted)]">{Icone ? <Icone size={12} aria-hidden="true" /> : null}{rotulo}</span>
+      <span className="block pp-cabe text-sm font-semibold text-[#012E46]">{valor}</span>
     </div>
   );
-  return ficha;
 }
 
 const AVISO_PEDIDOS_AUTOMATICOS = "Os pedidos lançados nesta mesa (tablet, comanda ou QR Code) aparecem aqui automaticamente.";
@@ -31,49 +26,37 @@ const DICA_SEM_SELECAO = "Toque em uma mesa ou pedido delivery. No Delivery, use
 
 /** Faixa de cima da ficha: nome da mesa, selo "Disponível" e a frase de apoio. */
 function TopoDaFicha({ nomeDaMesa }) {
-  const seloDisponivel = "shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1F7A3D]";
-  const classeTitulo = "pp-cabe text-[15px] font-semibold tracking-tight text-[var(--pp-text)]";
-  const classeApoio = "mt-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]";
-  const linhaDoTitulo = "flex items-center justify-between gap-2";
-  const topo = (
-    <div className={`shrink-0 border-b ${SEPARADOR} px-2.5 py-2`}>
-      <div className={linhaDoTitulo}>
-        <h2 className={classeTitulo}>{nomeDaMesa}</h2>
-        <span className={seloDisponivel}>Disponível</span>
+  return (
+    <div className="shrink-0 border-b border-[#E5E7EB] bg-white px-3 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="pp-cabe text-lg font-semibold tracking-tight text-[#012E46]">{nomeDaMesa}</h2>
+        <span className="shrink-0 rounded-full bg-[#DFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[#1F7A3D]">Disponível</span>
       </div>
-      <p className={classeApoio}>Livre para receber um novo cliente</p>
+      <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Livre para receber um novo cliente</p>
     </div>
   );
-  return topo;
 }
 
 /** Ficha da mesa livre: confirma à vista qual mesa será aberta. */
 function MesaLivre({ mesa }) {
-  const fichas = linhasDaMesa(mesa).map(([titulo, conteudo, Figura]) => (
-    <FichaLinha key={titulo} rotulo={titulo} valor={conteudo} Icone={Figura} />
-  ));
-  const classeCorpo = "flex-1 space-y-1.5 px-2.5 py-2.5";
-  const colunaDaFicha = "flex flex-1 flex-col overflow-hidden";
-  const ficha = (
-    <div className={colunaDaFicha}>
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
       <TopoDaFicha nomeDaMesa={mesa.label} />
-
-      <div className={classeCorpo}>{fichas}</div>
-
-      <div className={`shrink-0 border-t ${SEPARADOR} px-2.5 py-2`}>
-        <p className="text-[10px] leading-snug text-[var(--pp-text-muted)]">{AVISO_PEDIDOS_AUTOMATICOS}</p>
+      <div className="grid flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3">
+        {linhasDaMesa(mesa).map(([titulo, conteudo, Figura]) => <FichaLinha key={titulo} rotulo={titulo} valor={conteudo} Icone={Figura} />)}
+      </div>
+      <div className="shrink-0 border-t border-[#E5E7EB] bg-white px-3 py-2">
+        <p className="text-xs leading-snug text-[var(--pp-text-muted)]">{AVISO_PEDIDOS_AUTOMATICOS}</p>
       </div>
     </div>
   );
-  return ficha;
 }
 
 function SemSelecao() {
-  const centralizado = "flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center";
   return (
-    <div className={centralizado}>
-      <p className={"text-[13px] font-semibold text-[var(--pp-text)]"}>Nenhuma conta selecionada</p>
-      <p className={"max-w-xs text-[11px] text-[var(--pp-text-muted)]"}>{DICA_SEM_SELECAO}</p>
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center">
+      <p className="text-base font-semibold text-[#012E46]">Nenhuma conta selecionada</p>
+      <p className="max-w-xs text-[13px] text-[var(--pp-text-muted)]">{DICA_SEM_SELECAO}</p>
     </div>
   );
 }
@@ -86,7 +69,7 @@ export default function PdvMesaDetail({ conta, mesaLivre = null, className = "" 
   if (conta) return null;
   const painel = mesaLivre ? <MesaLivre mesa={mesaLivre} /> : <SemSelecao />;
   return (
-    <aside className={`flex w-full flex-col overflow-hidden ${SEPARADOR} bg-[var(--pp-surface)] ${className}`}>
+    <aside className={`flex w-full flex-col overflow-hidden border-[#E5E7EB] bg-[#F7F9FA] ${className}`}>
       {painel}
     </aside>
   );

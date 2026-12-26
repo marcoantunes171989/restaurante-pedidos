@@ -42,6 +42,31 @@ export async function montarPar(Antigo, Novo, fabrica) {
   return { a, b, passo, rerender, iguais };
 }
 
+const semEspaco = (t) => String(t || "").replace(/\s+/g, "");
+const rotuloDoBotao = (b) => b.getAttribute("aria-label") || semEspaco(b.textContent);
+/** Para telas redesenhadas: tudo o que a versão antiga mostrava (textos, botões, marcas e rótulos) continua na nova. */
+export function faltandoNaNova(htmlAntigo, htmlNovo) {
+  const montar = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d; };
+  const antigo = montar(htmlAntigo);
+  const novo = montar(htmlNovo);
+  const faltas = [];
+  const texto = semEspaco(novo.textContent);
+  const andar = document.createTreeWalker(antigo, NodeFilter.SHOW_TEXT);
+  for (let n = andar.nextNode(); n; n = andar.nextNode()) if (semEspaco(n.textContent) && !texto.includes(semEspaco(n.textContent))) faltas.push(`texto: ${n.textContent}`);
+  const contar = (raiz, seletor, chave) => [...raiz.querySelectorAll(seletor)].reduce((m, e) => m.set(chave(e), (m.get(chave(e)) || 0) + 1), new Map());
+  for (const [nome, seletor, chave] of [
+    ["botão", "button", rotuloDoBotao],
+    ["data-testid", "[data-testid]", (e) => e.getAttribute("data-testid")],
+    ["aria-label", "[aria-label]", (e) => e.getAttribute("aria-label")],
+    ["papel", "[role]", (e) => e.getAttribute("role")],
+    ["título", "h1,h2,h3", (e) => semEspaco(e.textContent)],
+  ]) {
+    const depois = contar(novo, seletor, chave);
+    for (const [valor, qtd] of contar(antigo, seletor, chave)) if ((depois.get(valor) || 0) < qtd) faltas.push(`${nome}: ${valor}`);
+  }
+  return faltas;
+}
+
 export const achar = (el, sel, texto) => [...el.querySelectorAll(sel)].find((n) => !texto || n.textContent.includes(texto));
 export const clicar = (n) => { if (!n) throw new Error("elemento nao encontrado"); n.click(); };
 export function digitar(n, valor) {

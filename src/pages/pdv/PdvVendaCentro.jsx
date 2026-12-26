@@ -21,6 +21,8 @@ import {
   rotuloNumeroPedido,
   rotuloComanda,
 } from "../../lib/numeroPedido";
+import { Tecla } from "../../components/caixa/ui.jsx";
+import { FOCO, botao } from "../../components/caixa/estilos.js";
 
 // Módulos do PDV
 import {
@@ -114,51 +116,51 @@ function subtituloDaConta(conta, pedidos, agora) {
   ].filter(Boolean).join(" · ");
 }
 
-/** Uma linha da grade: [− qtd +] nome · total · lixeira (a edição só vale com `podeEditar`). */
+/** Um item da conta: nome e total em cima; quantidade, preço, edição e lixeira embaixo (a edição só vale com `podeEditar`). */
 function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemover, aoEditar }) {
   const mostraUnit = item.porPeso || item.quantity !== 1;
+  const temPassos = podeEditar && !item.porPeso;
   return (
     <div
       role="listitem"
       data-testid={emFoco ? "linha-item-foco" : destacado ? "item-recem-lancado" : "linha-item"}
-      className={`flex items-start gap-2 border-b max-lg:flex-wrap max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors ${emFoco ? "bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]" : destacado ? "bg-[var(--pp-primary-soft)]" : ""}`}
+      className={`mx-2 mb-1.5 rounded-xl border px-2.5 py-1.5 transition-colors ${emFoco ? "border-[#012E46] bg-[var(--pp-primary-soft)] ring-1 ring-[#012E46]" : destacado ? "border-[#012E46]/40 bg-[var(--pp-primary-soft)]" : "border-[#E5E7EB] bg-white"}`}
     >
-      {podeEditar && !item.porPeso ? (
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity - 1)} aria-label="Diminuir quantidade"
-            className="grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
-            <Minus size={13} aria-hidden="true" />
-          </button>
-          <span className="min-w-6 text-center text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.quantity}</span>
-          <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity + 1)} aria-label="Aumentar quantidade"
-            className="grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
-            <Plus size={13} aria-hidden="true" />
-          </button>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="pp-cabe text-sm font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
+          {item.observation && <p className="text-xs text-[var(--pp-text-muted)]">{item.observation}</p>}
+          {item.removed?.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Sem: {item.removed.join(", ")}</p>}
+          {item.extrasList?.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
         </div>
-      ) : (
-        <span className="min-w-8 shrink-0 pt-0.5 text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.rotuloQtd}</span>
-      )}
-      {/* No celular e no tablet a coluna é estreita: o nome ocupa a linha toda, acima dos controles. */}
-      <div className="min-w-0 flex-1 pt-0.5 max-lg:order-first max-lg:basis-full">
-        <p className="pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
-        {mostraUnit && <p className="text-[10px] tabular-nums text-[var(--pp-text-muted)]">{formatCurrency(item.unit)} {item.porPeso ? "/kg" : "un."}</p>}
-        {item.observation && <p className="text-[10px] text-[var(--pp-text-muted)]">{item.observation}</p>}
-        {item.removed?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Sem: {item.removed.join(", ")}</p>}
-        {item.extrasList?.length > 0 && <p className="text-[10px] text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(item.total)}</span>
       </div>
-      <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] max-lg:ml-auto max-lg:self-center">{formatCurrency(item.total)}</span>
-      {podeEditar && aoEditar && !item.porPeso && (
-        <button type="button" onClick={() => aoEditar(item.orderId, item.index)} aria-label="Editar opções do item" title="Editar opções do item"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
-          <Pencil size={13} aria-hidden="true" />
-        </button>
-      )}
-      {podeEditar && (
-        <button type="button" onClick={() => aoRemover?.(item.orderId, item.index)} aria-label="Remover item"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-9 lg:w-9">
-          <Trash2 size={13} aria-hidden="true" />
-        </button>
-      )}
+      <div className="mt-1 flex items-center gap-1.5">
+        {temPassos ? (
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity - 1)} aria-label="Diminuir quantidade" className={botao("secundario", "icone")}>
+              <Minus size={14} aria-hidden="true" />
+            </button>
+            <span className="min-w-7 text-center text-sm font-semibold tabular-nums text-[var(--pp-text)]">{item.quantity}</span>
+            <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity + 1)} aria-label="Aumentar quantidade" className={botao("secundario", "icone")}>
+              <Plus size={14} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <span className="shrink-0 rounded-lg bg-[#F7F9FA] px-2 py-1 text-xs font-semibold tabular-nums text-[#012E46]">{item.rotuloQtd}</span>
+        )}
+        <span className="min-w-0 flex-1 text-xs tabular-nums text-[var(--pp-text-muted)]">{mostraUnit ? <>{formatCurrency(item.unit)} {item.porPeso ? "/kg" : "un."}</> : null}</span>
+        {podeEditar && aoEditar && !item.porPeso && (
+          <button type="button" onClick={() => aoEditar(item.orderId, item.index)} aria-label="Editar opções do item" title="Editar opções do item" className={botao("secundario", "icone")}>
+            <Pencil size={14} aria-hidden="true" />
+          </button>
+        )}
+        {podeEditar && (
+          <button type="button" onClick={() => aoRemover?.(item.orderId, item.index)} aria-label="Remover item" className={botao("perigo", "icone")}>
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -169,30 +171,20 @@ function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados })
     ? "Comprovante emitido — informe a comanda para vincular nova venda"
     : "Adicionar item: código, nome ou leitor de código de barras";
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2">
-      <button
-        type="button"
-        onClick={onIncluirProduto}
-        title={dicaDoBotao}
-        data-testid="campo-adicionar-item"
-        className="flex h-11 min-w-[10rem] flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]"
-      >
-        <Search size={14} aria-hidden="true" className="shrink-0" />
+    <div className="flex flex-wrap items-center gap-1.5 px-2 py-2">
+      <button type="button" onClick={onIncluirProduto} title={dicaDoBotao} data-testid="campo-adicionar-item"
+        className={`flex min-h-11 min-w-[10rem] flex-1 items-center gap-2 rounded-xl border-2 border-[#012E46]/25 bg-white px-3 text-left text-[13px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[#012E46] ${FOCO}`}>
+        <Search size={15} aria-hidden="true" className="shrink-0 text-[#012E46]" />
         <span className="pp-caixa-complemento min-w-0 flex-1">Adicionar item<span className="pp-complemento">: código, nome ou leitor de código de barras</span></span>
       </button>
-      <span className="hidden h-11 shrink-0 items-center gap-1.5 rounded-lg border xl:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+      <span className="hidden min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-2.5 text-xs font-medium text-[var(--pp-text-muted)] xl:flex">
         Qtd <span className="font-semibold text-[var(--pp-text)]">1</span>
       </span>
       {typeof onPesar === "function" && (
-        <button
-          type="button"
-          onClick={onPesar}
-          data-testid="botao-pesar-prato"
-          title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
-          className="btn-laranja inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold"
-        >
+        <button type="button" onClick={onPesar} data-testid="botao-pesar-prato" title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
+          className={`btn-laranja inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold ${FOCO}`}>
           <Scale size={15} aria-hidden="true" /> Pesar prato
-          <kbd className="hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline">Ctrl B</kbd>
+          <Tecla className="hidden sm:inline">Ctrl B</Tecla>
         </button>
       )}
     </div>
@@ -247,114 +239,84 @@ export default function PdvVendaCentro({
   const edicaoAtiva = !produtosBloqueados && typeof onAlterarQtd === "function";
 
   return (
-    <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[var(--pp-surface)] ${className}`}>
-      <div className="shrink-0 border-b border-[var(--pp-border)] px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="pp-cabe text-xl font-semibold uppercase tracking-tight text-[#012E46]">
-            {titulo}
-          </h2>
+    <section aria-label="Venda selecionada" className={`flex w-full flex-col overflow-visible md:overflow-hidden bg-[#F7F9FA] ${className}`}>
+      <div className="shrink-0 border-b border-[#E5E7EB] bg-white px-3 py-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="pp-cabe text-lg font-semibold uppercase tracking-tight text-[#012E46]">{titulo}</h2>
+            <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{subtitulo}</p>
+          </div>
           {conta.solicitada && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#FBEFC4] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#012E46]">
-              <HandCoins size={10} aria-hidden="true" /> Pediu a conta
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FBEFC4] px-2 py-0.5 text-xs font-semibold text-[#012E46]">
+              <HandCoins size={12} aria-hidden="true" /> Pediu a conta
             </span>
           )}
           {typeof onVoltarMesas === "function" && (
-            <button
-              type="button"
-              onClick={onVoltarMesas}
-              data-testid="voltar-mesas"
-              className="ml-auto inline-flex min-h-11 lg:min-h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-xs font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]"
-            >
+            <button type="button" onClick={onVoltarMesas} data-testid="voltar-mesas" className={botao("secundario", "compacto", "shrink-0")}>
               <X size={14} aria-hidden="true" /> Sair
             </button>
           )}
         </div>
-        <p className="mt-0.5 pp-cabe text-[11px] font-semibold text-[var(--pp-text-muted)]">{subtitulo}</p>
 
-        {/* Cliente (mockup 04/12/2026 não tem linha fixa "Cliente: Não identificado"):
-            identificado → nome em destaque discreto, ligado à fidelidade (seção 3.3
-            Clientes); não identificado → sem linha fixa, a ação de identificar vive
-            no botão "Cliente" da linha de ações abaixo, não ocupa espaço sozinha. */}
+        {/* Cliente identificado em uma linha; sem identificação, a ação "Cliente" fica junto das demais. */}
         {(conta.cliente || conta.telefone) && (
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[11px]">
-            <UserRound size={11} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
+            <UserRound size={12} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
             <span className="pp-cabe font-semibold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
             {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === "function" && (
-              <button type="button" onClick={onEditarCliente} className="inline-flex h-11 shrink-0 items-center gap-0.5 lg:h-6 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]">
-                <Pencil size={9} aria-hidden="true" /> Trocar
+              <button type="button" onClick={onEditarCliente} className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-[#012E46] underline underline-offset-2 lg:min-h-6 ${FOCO}`}>
+                <Pencil size={11} aria-hidden="true" /> Trocar
               </button>
             )}
           </p>
         )}
         {enderecoEntrega && (
-          <p className="mt-0.5 break-words text-[11px] text-[var(--pp-text-body)]" data-testid="endereco-do-pedido">
+          <p className="mt-0.5 break-words text-xs text-[var(--pp-text-body)]" data-testid="endereco-do-pedido">
             <span className="font-semibold text-[var(--pp-text-muted)]">Entregar em:</span> <span className="font-semibold text-[var(--pp-text)]">{enderecoEntrega}</span>
           </p>
         )}
-
         {despachos.map((d, i) => (
-          <p key={d.pedidoId || d.numero || i} className="mt-0.5 text-[11px] text-[var(--pp-text-body)]" data-testid="despacho-do-pedido">
+          <p key={d.pedidoId || d.numero || i} className="mt-0.5 text-xs text-[var(--pp-text-body)]" data-testid="despacho-do-pedido">
             <span className="font-semibold text-[var(--pp-text-muted)]">Saiu para entrega{despachos.length > 1 && d.numero ? ` (${d.numero})` : ""}:</span>{" "}
             <span className="font-semibold text-[var(--pp-text)]">{d.entregadorNome}{d.saiuEm ? ` às ${d.saiuEm}` : ""}</span>
             {d.codigo && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]"> · código {d.codigo}</span>}
           </p>
         ))}
 
-        {/* Linha de ações (seção 3.4 do mockup): Transferir / Juntar mesas. A pré-conta fica na coluna do resumo.
-            "Cliente" só aparece aqui quando ainda NÃO identificado — depois de
-            identificado, o nome já aparece em destaque acima (não duplica o botão). */}
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {/* Sem atalho de teclado: achado testando Ctrl+X em homologação — o botão
-              mostrava "Ctrl T", mas essa tecla já é a taxa de serviço (alternarTaxa).
-              Ctrl+X (seção 6: "transferir ITENS entre mesas/comandas") é uma função
-              diferente desta (transferir a MESA inteira) e continua pendente. */}
-          {typeof onTransferir === "function" && (
-            <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" onClick={onTransferir} />
-          )}
-          {/* Só aparece quando a ação existir (hoje não existe: o botão só mostrava um aviso de erro). */}
-          {typeof onJuntarMesas === "function" && (
-            <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />
-          )}
+        {/* Ações da conta, lado a lado e do mesmo tamanho. */}
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {typeof onTransferir === "function" && <BotaoAcao Icon={ArrowLeftRight} rotulo="Transferir" onClick={onTransferir} />}
+          {typeof onJuntarMesas === "function" && <BotaoAcao Icon={Combine} rotulo="Juntar mesas" tecla="Ctrl J" onClick={onJuntarMesas} />}
           {typeof onDespachar === "function" && (
             <BotaoAcao Icon={Bike} rotulo={rotuloDespachar || (despachos.length ? "Trocar entregador" : "Despachar")} onClick={onDespachar} />
           )}
-          {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && (
-            <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />
-          )}
+          {typeof onEditarCliente === "function" && !conta.cliente && !conta.telefone && <BotaoAcao Icon={UserRound} rotulo="Cliente" onClick={onEditarCliente} />}
           {typeof onCancelarConta === "function" && (
-            <button type="button" onClick={onCancelarConta} data-testid="botao-cancelar-conta"
-              className="inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]">
+            <button type="button" onClick={onCancelarConta} data-testid="botao-cancelar-conta" className={botao("perigo", "compacto", "flex-1 !gap-1.5 !px-2")}>
               <Ban size={13} aria-hidden="true" /> Cancelar conta
             </button>
           )}
         </div>
       </div>
 
-      {/* Abaixo de md (telas empilhadas, seção "compatibilidade-dispositivos"): não
-          força scroll/flex-1 próprios aqui — quem rola é o container "Conta" inteiro
-          (CashierPdv.jsx), senão a grade de itens fica espremida a poucos px de altura
-          enquanto PdvVendaResumo ocupa o resto. A partir de md (2 colunas lado a lado,
-          cada uma com sua própria rolagem), o comportamento de sempre é mantido. */}
+      {/* Abaixo de md quem rola é o container "Conta" inteiro (CashierPdv.jsx); a partir de md, só a lista. */}
       <div className="md:min-h-0 md:flex-1 md:overflow-y-auto overscroll-contain">
         {!conta.multiPagamento && typeof onIncluirProduto === "function" && (
           <BarraDeAdicionarItem onIncluirProduto={onIncluirProduto} onPesar={onPesar} produtosBloqueados={produtosBloqueados} />
         )}
 
         {produtosBloqueados && (
-          <p className="mx-3 mt-1.5 rounded-md border border-[#F5DFA3] bg-[#FFFBEB] px-1.5 py-1 text-[9px] font-semibold text-[#012E46]">
+          <p className="mx-2 mb-1.5 rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-1.5 text-xs font-semibold text-[#012E46]">
             Comprovante emitido — para incluir produto, informe a comanda do cliente.
           </p>
         )}
         {conta.multiPagamento && (
-          <p className="mx-3 mt-1.5 rounded-md border border-[var(--pp-primary)]/30 bg-[var(--pp-primary-soft)] px-1.5 py-1 text-[9px] font-semibold text-[var(--pp-primary-text)]">
+          <p className="mx-2 my-1.5 rounded-xl border border-[#012E46]/20 bg-[var(--pp-primary-soft)] px-2.5 py-1.5 text-xs font-semibold text-[#012E46]">
             Pagamento combinado — produtos agrupados por comanda/pedido.
           </p>
         )}
 
-        {/* Lista compacta (uma linha por item): [− qtd +] nome · total · lixeira.
-            Sem coluna "Pessoa" (era sempre "Mesa") nem "Unit." separada: o valor
-            unitário só aparece quando difere do total (qtd > 1 ou item por peso). */}
         <div role="list" aria-label="Itens da conta">
           {grupos.map((g) => {
             const clienteIgual = !g.cliente || g.cliente === "Cliente" || g.cliente === conta.cliente;
@@ -362,7 +324,7 @@ export default function PdvVendaCentro({
             return (
               <div key={g.orderId} role="group" aria-label={cab || "Pedido"}>
                 {agrupar && (
-                  <div className="flex items-center justify-between gap-2 bg-[var(--pp-bg)] px-3 py-1 text-[10px] font-semibold text-[var(--pp-text)]">
+                  <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-1.5 text-xs font-semibold text-[#012E46]">
                     <span className="pp-cabe">
                       {cab}
                       {!clienteIgual ? <span className="ml-1 text-[var(--pp-text-muted)]">· {g.cliente}</span> : null}
@@ -371,46 +333,35 @@ export default function PdvVendaCentro({
                   </div>
                 )}
                 {g.itens.map((it) => (
-                  <LinhaDoItem
-                    key={it.key}
-                    aoAlterarQtd={onAlterarQtd}
-                    aoRemover={onRemoverItem}
-                    aoEditar={onEditarItem}
+                  <LinhaDoItem key={it.key} aoAlterarQtd={onAlterarQtd} aoRemover={onRemoverItem} aoEditar={onEditarItem}
                     destacado={ultimoItemLancado && it.orderId === ultimoItemLancado.orderId && it.index === ultimoItemLancado.index}
-                    emFoco={it.key === itemFocoKey}
-                    item={it}
-                    podeEditar={edicaoAtiva && !conta.multiPagamento}
-                  />
+                    emFoco={it.key === itemFocoKey} item={it} podeEditar={edicaoAtiva && !conta.multiPagamento} />
                 ))}
-                {g.itens.length === 0 && (
-                  <p className="px-3 py-3 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</p>
-                )}
+                {g.itens.length === 0 && <p className="px-3 py-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum produto neste pedido.</p>}
               </div>
             );
           })}
-          {grupos.length === 0 && (
-            <p className="px-3 py-5 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum produto nesta conta.</p>
-          )}
+          {grupos.length === 0 && <p className="px-3 py-5 text-center text-xs text-[var(--pp-text-muted)]">Nenhum produto nesta conta.</p>}
         </div>
 
         {itensCancelados.length > 0 && (
-          <ul className="space-y-1 px-3 py-2" data-testid="itens-cancelados">
+          <ul className="space-y-1 px-2 py-2" data-testid="itens-cancelados">
             {itensCancelados.map((it, i) => (
-              <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-1.5 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 opacity-70">
-                <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--pp-border)] text-[10px] font-semibold text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
+              <li key={`${it.name}-${i}`} data-testid="item-cancelado" className="flex items-start gap-2 rounded-xl border border-dashed border-[#E5E7EB] px-2.5 py-1.5 opacity-70">
+                <span className="shrink-0 rounded-lg bg-[#E5E7EB] px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)] line-through">{it.quantity}x</span>
                 <div className="min-w-0 flex-1">
-                  <p className="pp-cabe text-[12px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
-                  <p className="text-[9px] font-semibold text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
+                  <p className="pp-cabe text-[13px] font-semibold leading-snug text-[var(--pp-text-muted)] line-through">{it.name}</p>
+                  <p className="text-xs text-[var(--pp-text-muted)]">Cancelado{it.autorizadoPor ? ` — autorizado por ${it.autorizadoPor}` : ""}</p>
                 </div>
-                <span className="shrink-0 text-right text-[11px] font-semibold tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
+                <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-[var(--pp-text-muted)] line-through">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="hidden shrink-0 border-t border-[var(--pp-border)] px-3 py-1.5 md:block">
-        <p className="pp-cabe text-[10px] text-[var(--pp-text-muted)]">
+      <div className="hidden shrink-0 border-t border-[#E5E7EB] bg-white px-3 py-1.5 md:block">
+        <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">
           ↑↓ seleciona o item · +/− altera quantidade · Del cancela o item{exigePin ? " (pede senha do supervisor)" : ""}
         </p>
       </div>
@@ -420,13 +371,9 @@ export default function PdvVendaCentro({
 
 function BotaoAcao({ Icon, rotulo, tecla, onClick }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
-    >
+    <button type="button" onClick={onClick} className={botao("secundario", "compacto", "flex-1 !gap-1.5 !px-2")}>
       <Icon size={13} aria-hidden="true" /> {rotulo}
-      {tecla && <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-muted)]">{tecla}</kbd>}
+      {tecla && <Tecla className="hidden lg:inline">{tecla}</Tecla>}
     </button>
   );
 }
