@@ -145,6 +145,7 @@ export default function PdvPesagemComanda({
   const chaveNaBalancaRef = useRef(null); // linha da lista cujo prato ainda está na balança
   const semContagemRef = useRef(false); // recaptura depois de tirar da lista: não lança sozinho
   const telaRef = useRef(null);
+  const comandaDoPratoRef = useRef(""); // última comanda confirmada deste atendimento
 
   // ── Grade de produtos de unidade ─────────────────────────────────────────
   const [busca, setBusca] = useState("");
@@ -256,6 +257,7 @@ export default function PdvPesagemComanda({
     const outros = carrinho.filter((l) => !l.prato).reduce((s, l) => s + l.quantidade, 0);
     setPratoEscolhido(false);
     chaveNaBalancaRef.current = null;
+    comandaDoPratoRef.current = "";
     setHistorico((h) => [{ id: Date.now(), comanda, pesoTotal, outros, total }, ...h].slice(0, 5));
     setAviso({ tipo: "ok", texto: `Lançado na comanda ${comanda}: ${formatCurrency(total)}. Próximo cliente.` });
     setCarrinho([]);
@@ -287,6 +289,9 @@ export default function PdvPesagemComanda({
     if (!cod) return;
     setComandaDigitada(cod);
     setComandaConferida(true);
+    // Trocou de cliente: o prato escolhido era do anterior.
+    if (comandaDoPratoRef.current && comandaDoPratoRef.current !== cod) setPratoEscolhido(false);
+    comandaDoPratoRef.current = cod;
     const sit = situacaoComanda(cod, { comandas: comandasRegistradas, lojaId, prefixoLoja });
     // O motivo aparece logo abaixo do campo (pesagem-comanda-erro) — sem repetir no aviso.
     if (!sit.ok) { setContagem(null); setAviso(null); comandaRef.current?.focus(); return; }
@@ -331,9 +336,25 @@ export default function PdvPesagemComanda({
     setCiclo((c) => c + 1);
   }
 
+  function tirarComanda() {
+    setComandaDigitada("");
+    setComandaConferida(false);
+    setContagem(null);
+    if (comandaDoPratoRef.current) setPratoEscolhido(false);
+    comandaDoPratoRef.current = "";
+    comandaRef.current?.focus();
+  }
+
+  /** Sair deixando um prato pesado e não lançado: quem pesar depois precisa ver a balança vazia antes. */
+  function sair() {
+    if (carrinho.some((l) => l.prato)) exigirBalancaVazia();
+    onFechar?.();
+  }
+
   function limparCliente() {
     setContagem(null);
     setPratoEscolhido(false);
+    comandaDoPratoRef.current = "";
     // Descartou o cliente com o prato dele ainda na balança: tire antes de pesar o próximo.
     if (carrinho.some((l) => l.key === chaveNaBalancaRef.current)) {
       chaveNaBalancaRef.current = null;
@@ -409,7 +430,7 @@ export default function PdvPesagemComanda({
         tratar();
         if (contagem) { pausar(); return; }
         if (carrinho.length || comandaDigitada) { limparCliente(); return; }
-        onFechar?.();
+        sair();
         return;
       }
       if (evento.key === "F9") { tratar(); receberAgora(); return; }
@@ -461,7 +482,7 @@ export default function PdvPesagemComanda({
           <button type="button" onClick={abrirConfiguracao} className="grid min-h-9 min-w-9 place-items-center rounded-lg border border-white/20 bg-white/10 px-2" aria-label="Configurar balança" title="Configurar balança">
             <Settings size={16} aria-hidden="true" />
           </button>
-          <button type="button" onClick={onFechar} className="flex min-h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-semibold" data-testid="pesagem-sair">
+          <button type="button" onClick={sair} className="flex min-h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-semibold" data-testid="pesagem-sair">
             <X size={14} aria-hidden="true" /> <span className="hidden sm:inline">Sair</span> <kbd className="hidden rounded bg-black/20 px-1 text-[10px] sm:inline">Esc</kbd>
           </button>
         </div>
@@ -571,7 +592,7 @@ export default function PdvPesagemComanda({
                 className={`min-h-12 w-full rounded-xl border-2 bg-white py-2 pl-11 pr-24 text-base font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none ${comandaConferida && comandaDigitada && !comandaOk ? "border-[var(--pp-danger)]" : "border-[#012E46]/30 focus:border-[#012E46]"}`} />
               <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
                 {comandaDigitada && (
-                  <button type="button" onClick={() => { setComandaDigitada(""); setComandaConferida(false); setContagem(null); comandaRef.current?.focus(); }} aria-label="Tirar a comanda"
+                  <button type="button" onClick={tirarComanda} aria-label="Tirar a comanda"
                     className="grid h-10 w-10 place-items-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
                     <X size={18} aria-hidden="true" />
                   </button>

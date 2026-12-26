@@ -49,9 +49,9 @@ const secaoVisaoGeral = () => secao("visao-geral", "Visão geral da tela", "O qu
   p("O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador e no tablet elas ficam lado a lado; no celular viram as abas Conta, Mesa e Pagar, no alto da tela."),
   tabela(["Área", "O que faz"], [
     ["Barra superior", "Mostra se o caixa está aberto ou fechado, as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
-    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem o botão Pesagem por comanda."],
-    ["Ações rápidas", "Nova venda (F4), Pesar prato, Consultar preço (F3), Sangria / Suprimento (F11), abrir/fechar o caixa (F12) e Mais (todas as funções)."],
-    ["Caixa do turno", "Abertura, suprimentos, sangrias e, quando pedido, o dinheiro na gaveta. As vendas por forma de pagamento aparecem só para o administrador, por causa da conferência cega."],
+    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery."],
+    ["Ações rápidas", "Nova venda (F4), Pesagem por comanda, Consultar preço (F3), Sangria / Suprimento (F11), abrir/fechar o caixa (F12) e Mais (todas as funções). Com uma conta aberta, Pesar prato fica na própria conta."],
+    ["Caixa do turno", "Abertura, suprimentos e sangrias. O dinheiro na gaveta e as vendas por forma de pagamento aparecem só para o administrador, por causa da conferência cega."],
     ["Conta", "O pedido escolhido: cliente, itens, subtotal, taxa de serviço, total e as ações (Transferir, Pré-conta, Cancelar conta, Desconto, Acréscimo, Cupom, Dividir conta, Receber pagamento)."],
     ["Pagar", "O total a receber e a tela de Receber pagamento."],
     ["Rodapé de atalhos", "F1 a F12 e Esc, sempre no mesmo lugar. Cada botão também funciona com o dedo ou o mouse."],
@@ -235,7 +235,7 @@ const secaoEntrega = () => secao("entrega", "Delivery e retirada", "Despachar o 
 const secaoPesagem = () => secao("pesagem", "Comida por quilo", "Pesagem por comanda e Pesar prato, com balança ligada ao caixa.", [
   p("Para quem vende por quilo, a Pesagem por comanda (Ctrl+K → 09) é uma tela própria: o prato vai na balança, a comanda do cliente é lida e o peso entra na comanda. Um cliente atrás do outro, sem sair da tela."),
   passos("Pesagem por comanda", [
-    "Abra Pesagem por comanda, pelo botão da lista de pedidos ou por Ctrl+K → 09.",
+    "Abra Pesagem por comanda, pelo botão da barra de ações do caixa ou por Ctrl+K → 09.",
     "Leia ou digite o número da comanda do cliente.",
     "Ponha o prato na balança. Com Lançar sozinho ligado, quando o peso estabiliza ele é lançado na comanda sozinho: peso líquido (menos a tara) × preço por quilo.",
     "Se precisar, lance outros produtos (bebida, sobremesa) na mesma comanda, no quadro Outros produtos.",

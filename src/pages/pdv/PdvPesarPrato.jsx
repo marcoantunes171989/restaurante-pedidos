@@ -39,6 +39,7 @@ import {
   exigirBalancaVazia,
   marcarBalancaVazia,
   marcarPratoLancado,
+  pratoSemComida,
 } from "../../lib/balanca/pesagemAutomatica";
 import { exigeEscolhaDoPrato } from "../../lib/balanca/recipientes";
 
@@ -79,6 +80,7 @@ const CONEXOES = [
 const kgParaTexto = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const RETIRE_O_PRATO = "Tire o prato da balança para pesar.";
+const RETIRE_E_CONFIRA = "Tire o prato e aperte Enter com a balança vazia.";
 // Controles desta janela: azul petróleo (#012E46) com branco — sem acento laranja.
 const focoPetroleo = "outline-none focus-visible:!border-[#012E46] focus-visible:ring-2 focus-visible:ring-[#012E46]/20";
 const precoDe = (p) => (p ? (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0) : 0);
@@ -198,11 +200,11 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
     setLeitura({ estado: "lendo" });
     const r = await lerPesoEstavel(cfg);
     // Balança vista vazia libera a pesagem, mesmo que outra leitura já tenha sido pedida.
-    if (r.ok && !calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg }).ok) marcarBalancaVazia();
+    if (r.ok && pratoSemComida(calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg }))) marcarBalancaVazia();
     if (minha !== leituraAtual.current) return;
     if (!r.ok) { setLeitura({ estado: "erro", mensagem: r.erro || MOTIVOS_PESO[r.motivo] || MOTIVOS_PESO.INVALIDA }); return; }
     const prato = calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg });
-    if (prato.ok && balancaExigeRetirar()) { setLeitura({ estado: "erro", mensagem: RETIRE_O_PRATO }); return; }
+    if (prato.ok && balancaExigeRetirar()) { setLeitura({ estado: "erro", mensagem: RETIRE_E_CONFIRA }); return; }
     if (!prato.ok) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[prato.motivo] });
     else setLeitura({ estado: "ok", prato });
   }, [config, precoKg]);

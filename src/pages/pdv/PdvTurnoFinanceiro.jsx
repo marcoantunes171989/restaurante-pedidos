@@ -5,13 +5,13 @@ import { formatCurrency } from "./pdvHelpers";
 /**
  * Controle financeiro do turno, compacto: abertura, suprimentos, sangrias e dinheiro esperado.
  *
- * Conferência cega (F12): o total vendido por forma de pagamento É o esperado de cada forma, então
- * só o administrador o vê aqui. O dinheiro na gaveta o operador já consulta hoje na janela de
- * sangria (F11); aqui ele nasce escondido e só aparece quando o operador pede.
+ * Conferência cega (F12): o total vendido por forma de pagamento É o esperado de cada forma, e o
+ * dinheiro na gaveta é o esperado do dinheiro — os dois só o administrador vê aqui (na janela de
+ * sangria, F11, a gaveta continua como sempre). Mesmo para ele a gaveta nasce escondida.
  *
  * `resumo` vem de resumoDoCaixa (lib/caixaResumo.js): a mesma conta da sangria e do fechamento.
  */
-export default function PdvTurnoFinanceiro({ resumo, valorAbertura = 0, mostraVendas = false, onAtualizar }) {
+export default function PdvTurnoFinanceiro({ resumo, valorAbertura = 0, administrador = false, onAtualizar }) {
   const [aberto, setAberto] = useState(false);
   const [gavetaVisivel, setGavetaVisivel] = useState(false);
   const formas = Object.entries(resumo?.porForma || {});
@@ -37,12 +37,14 @@ export default function PdvTurnoFinanceiro({ resumo, valorAbertura = 0, mostraVe
           <Valor rotulo="Suprimentos" valor={formatCurrency(resumo?.suprimentos || 0)} />
           <Valor rotulo="Sangrias" valor={formatCurrency(resumo?.sangrias || 0)} />
         </dl>
+        {administrador && (
         <button type="button" onClick={alternarGaveta} aria-pressed={gavetaVisivel} data-testid="turno-ver-gaveta"
           className="ml-auto flex min-h-11 min-w-0 items-center gap-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">
           <span className="pp-cabe">Dinheiro na gaveta</span>
           <b className="shrink-0 tabular-nums text-[14px] text-[var(--pp-text)]" data-testid="turno-gaveta">{gavetaVisivel ? formatCurrency(resumo?.esperadoEmDinheiro || 0) : "R$ ••••"}</b>
           {gavetaVisivel ? <EyeOff size={15} aria-hidden="true" className="shrink-0" /> : <Eye size={15} aria-hidden="true" className="shrink-0" />}
         </button>
+        )}
       </div>
 
       {aberto && (
@@ -52,7 +54,7 @@ export default function PdvTurnoFinanceiro({ resumo, valorAbertura = 0, mostraVe
             <Valor rotulo="Suprimentos" valor={formatCurrency(resumo?.suprimentos || 0)} />
             <Valor rotulo="Sangrias" valor={formatCurrency(resumo?.sangrias || 0)} />
           </dl>
-          {mostraVendas ? (
+          {administrador ? (
             <div data-testid="turno-vendas">
               <p className="mt-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">Vendas por forma de pagamento</p>
               {formas.length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhuma venda neste caixa ainda.</p> : (

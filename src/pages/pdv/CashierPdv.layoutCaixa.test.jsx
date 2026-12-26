@@ -39,21 +39,23 @@ async function montar(props = {}) {
 }
 
 describe("PDV: caixa do turno", () => {
-  it("operador: abertura, suprimentos e sangrias à vista; gaveta só quando pede; vendas por forma nunca", async () => {
+  it("operador: abertura, suprimentos e sangrias à vista; sem gaveta nem vendas por forma (conferência cega)", async () => {
     await montar();
     expect(texto("turno-financeiro")).toContain("R$ 500,00");
     expect(texto("turno-financeiro")).toContain("R$ 40,00");
     expect(texto("turno-financeiro")).toContain("R$ 25,00");
-    expect(texto("turno-gaveta")).toBe("R$ ••••");
+    expect(q("turno-ver-gaveta")).toBeNull();
     await clicar(q("turno-detalhar"));
     expect(q("turno-vendas")).toBeNull();
     expect(texto("turno-financeiro")).not.toContain("R$ 70,00");
-    await clicar(q("turno-ver-gaveta"));
-    expect(texto("turno-gaveta")).toBe("R$ 615,00");
+    expect(texto("turno-financeiro")).not.toContain("R$ 615,00");
   });
 
-  it("administrador vê as vendas por forma de pagamento", async () => {
+  it("administrador vê as vendas por forma de pagamento e a gaveta quando pede", async () => {
     await montar({ currentUser: ADMIN });
+    expect(texto("turno-gaveta")).toBe("R$ ••••");
+    await clicar(q("turno-ver-gaveta"));
+    expect(texto("turno-gaveta")).toBe("R$ 615,00");
     await clicar(q("turno-detalhar"));
     expect(texto("turno-vendas")).toContain("PIX");
     expect(texto("turno-vendas")).toContain("R$ 70,00");
@@ -74,7 +76,7 @@ describe("PDV: caixa do turno", () => {
 describe("PDV: barra de ações rápidas", () => {
   it("abre a consulta de preço, a sangria e o fechamento; sem produto por peso não há 'Pesar prato'", async () => {
     await montar({ fecharCaixa: vi.fn() });
-    expect(q("acao-pesar")).toBeNull();
+    expect(q("acao-pesagem")).toBeNull();
     await clicar(q("acao-sangria"));
     expect(q("modal-sangria")).toBeTruthy();
     await act(async () => root.unmount()); el.remove();

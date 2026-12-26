@@ -44,6 +44,10 @@ export const TOLERANCIA_KG = 0.002;
 /** Intervalo entre perguntas à balança (ms). */
 export const INTERVALO_LEITURA_MS = 300;
 
+/** Sobra de poucos gramas (farelo, gota, zero que não volta): a balança conta como vazia. */
+export const FOLGA_VAZIA_KG = 0.005;
+export const pratoSemComida = (prato) => !prato.ok || prato.pesoLiquidoKg <= FOLGA_VAZIA_KG;
+
 /** viuVazia: a balança já esvaziou desde o último lançamento? (padrão: lembrança da aba) */
 export function estadoInicialPesagem({ viuVazia = !precisaEsvaziar, retirar = precisaRetirar } = {}) {
   return { fase: "iniciando", viuVazia, retirar, ultimoKg: null, iguais: 0, prato: null, motivo: null };
@@ -64,7 +68,7 @@ export function avancarPesagem(estado, leitura, { taraKg = 0, precoKg = 0 } = {}
     return { ...st, fase: "erro", motivo: leitura?.motivo || "INVALIDA", prato: null };
   }
   const prato = calcularPrato({ pesoBrutoKg: leitura.pesoKg, taraKg, precoKg });
-  if (!prato.ok) {
+  if (pratoSemComida(prato)) {
     // Vazia (zero) ou só o prato vazio: libera o lançamento automático do próximo prato.
     return { ...st, fase: "aguardando", viuVazia: true, retirar: false, iguais: 0, ultimoKg: null, prato: null, motivo: null };
   }

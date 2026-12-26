@@ -23,13 +23,16 @@ async function montar(politicaCaixa) {
 }
 
 describe("PDV sem controle financeiro do caixa", () => {
-  it("F12 fica desabilitado e o topo mostra o PDV padrão", async () => {
+  it("F12 fica sem botão (e sem agir) e o topo mostra o PDV padrão", async () => {
     await montar({ controla: false });
-    expect(el.querySelector('[data-testid="atalho-f12"]').disabled).toBe(true);
+    expect(el.querySelector('[data-testid="atalho-f12"]')).toBeNull();
+    expect(el.querySelector('[data-testid="acao-fechar-caixa"]')).toBeNull();
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "F12", bubbles: true })); });
+    expect(el.querySelector('[data-testid="tela-fechamento-caixa"]')).toBeNull();
     expect(el.querySelector('[data-testid="status-caixa"]').textContent).toContain("PDV T1 · PDV Teste");
   });
   it("com controle ligado, o F12 continua ativo", async () => {
     await montar({ controla: true });
-    expect(el.querySelector('[data-testid="atalho-f12"]').disabled).toBe(false);
+    expect(el.querySelector('[data-testid="acao-fechar-caixa"]')).not.toBeNull();
   });
 });

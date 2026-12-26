@@ -6,10 +6,10 @@ import { LayoutGrid, Lock, LockOpen, Plus, Scale, Tag, Wallet } from "lucide-rea
  * Ação sem handler não aparece (loja sem balança, sem controle de caixa).
  * Celular: grade de 3 colunas. A partir de 768px: uma linha só.
  */
-export default function PdvBarraAcoes({ onNovaVenda, onPesarPrato, onConsultarPreco, onSangria, onFecharCaixa, caixaAberto = false, onMais }) {
+export default function PdvBarraAcoes({ onNovaVenda, onPesagemComanda, onConsultarPreco, onSangria, onFecharCaixa, caixaAberto = false, onMais }) {
   const acoes = [
     { id: "nova-venda", rotulo: "Nova venda", titulo: "Nova venda balcão", tecla: "F4", Icone: Plus, aoClicar: onNovaVenda },
-    { id: "pesar", rotulo: "Pesar prato", tecla: "Ctrl+B", Icone: Scale, aoClicar: onPesarPrato },
+    { id: "pesagem", rotulo: "Pesagem por comanda", tecla: "Ctrl+K 09", Icone: Scale, aoClicar: onPesagemComanda },
     { id: "preco", rotulo: "Consultar preço", tecla: "F3", Icone: Tag, aoClicar: onConsultarPreco },
     { id: "sangria", rotulo: "Sangria / Suprimento", tecla: "F11", Icone: Wallet, aoClicar: onSangria },
     { id: "fechar-caixa", rotulo: caixaAberto ? "Fechar caixa" : "Abrir caixa", tecla: "F12", Icone: caixaAberto ? Lock : LockOpen, aoClicar: onFecharCaixa },

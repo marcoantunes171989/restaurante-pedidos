@@ -1979,8 +1979,8 @@ function CashierPdv({
       <div className={haContaAberta && !acoesAbertas ? "hidden shrink-0 md:block" : "shrink-0"} data-testid="acoes-e-turno">
       <PdvBarraAcoes
         onNovaVenda={abrirNovaVendaBalcao}
-        // Com conta aberta pesa nela; sem conta, pesagem por comanda (balcão de comida por quilo).
-        onPesarPrato={temProdutoPorPeso ? () => (contaAtual && !contaAtual.multiPagamento ? acoesPdv.pesarPrato() : abrirPesagemComanda()) : undefined}
+        // "Pesar prato" (na conta aberta) lança nela; aqui é a tela de um cliente atrás do outro.
+        onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
         onConsultarPreco={acoesPdv.consultarPreco}
         onSangria={semControleDeCaixa(politicaCaixa) ? undefined : acoesPdv.sangria}
         onFecharCaixa={semControleDeCaixa(politicaCaixa) ? undefined : abrirFechamentoCaixa}
@@ -1991,7 +1991,7 @@ function CashierPdv({
         <PdvTurnoFinanceiro
           resumo={resumoCaixaSangria}
           valorAbertura={caixaAberto.valorAbertura || 0}
-          mostraVendas={souAdmin}
+          administrador={souAdmin}
           onAtualizar={recarregarMovimentosCaixa}
         />
       )}
@@ -2055,7 +2055,6 @@ function CashierPdv({
             mesaLivreKey={mesaLivreEmFoco?.key}
             onSelecionarMesaLivre={selecionarMesaLivre}
             onPreConta={preContaDaLista}
-            onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
             filtroInicial={filtroDaAbaInicial(configPdv.abaInicial)}
             onBuscar={executarBusca}
             onBuscaChange={definirTermoBusca}
@@ -2216,6 +2215,7 @@ function CashierPdv({
       )}
 
       <PdvRodapeAtalhos
+        ocultas={["F3", "F4", "F11", "F12"]}
         onAtalho={onCliqueAtalhoFixo}
         desabilitadas={{ F5: !haContaAberta, F6: !haContaAberta, F7: !haContaAberta, F8: !haContaAberta || restanteDaConta <= 0.001, F9: !haContaAberta, F10: !haContaAberta, F12: semControleDeCaixa(politicaCaixa) || (!fecharCaixa && !onAbrirFecharCaixa) }}
       />

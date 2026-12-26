@@ -10,7 +10,8 @@ import { ATALHOS_FIXOS } from "./pdvAtalhos";
  * A partir de 1024px as 13 dividem a largura por igual (nome longo quebra em
  * duas linhas). No celular, continua rolando de lado.
  */
-export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
+// `ocultas`: teclas cuja ação já tem botão em outro lugar da tela (continuam valendo no teclado).
+export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {}, ocultas = [] }) {
   return (
     <div
       role="toolbar"
@@ -19,7 +20,7 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {} }) {
       className="hidden min-h-12 md:flex shrink-0 items-stretch gap-1 overflow-x-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 md:max-lg:grid md:max-lg:grid-cols-7 md:gap-0.5 md:overflow-x-hidden lg:gap-0"
       style={{ paddingLeft: "max(0.375rem, env(safe-area-inset-left))", paddingRight: "max(0.375rem, env(safe-area-inset-right))" }}
     >
-      {ATALHOS_FIXOS.map(({ tecla, rotulo }) => {
+      {ATALHOS_FIXOS.filter(({ tecla }) => !ocultas.includes(tecla)).map(({ tecla, rotulo }) => {
         const desabilitada = !!desabilitadas[tecla];
         return (
           <button

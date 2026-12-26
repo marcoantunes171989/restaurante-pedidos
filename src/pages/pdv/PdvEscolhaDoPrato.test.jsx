@@ -131,7 +131,7 @@ describe("Pesar prato: a tara é escolhida a cada cliente", () => {
       await enter(window);
       await esperar(300);
       expect(onLancar).not.toHaveBeenCalled();
-      expect(q("resultado-pesagem").textContent).toMatch(/Tire o prato da balança/);
+      expect(q("resultado-pesagem").textContent).toMatch(autoLancar ? /Tire o prato da balança/ : /Tire o prato e aperte Enter com a balança vazia/);
 
       definirPesoSimulado(0);
       if (!autoLancar) await enter(window); // manual: pesa de novo e vê a balança vazia
@@ -220,6 +220,40 @@ describe("Pesagem por comanda: tara por cliente, item tirado e configuração", 
     definirPesoSimulado(0.942);
     expect(await ate(() => qs("pesagem-linha-prato").length === 1)).toBe(true);
     await clicar(q("pesagem-limpar"));
+    await esperar(1500);
+    expect(qs("pesagem-linha-prato")).toHaveLength(0);
+    expect(q("pesagem-estado").textContent).toMatch(/Tire o prato/);
+  });
+
+  it("sobra de poucos gramas conta como balança vazia e libera o próximo prato", async () => {
+    balanca({ recipientes: [], recipienteId: null, taraKg: 0.3 });
+    await pesagemComanda();
+    definirPesoSimulado(0.942);
+    expect(await ate(() => qs("pesagem-linha-prato").length === 1)).toBe(true);
+    definirPesoSimulado(0.004); await esperar(800); // farelo na balança
+    definirPesoSimulado(0.7);
+    expect(await ate(() => qs("pesagem-linha-prato").length === 2)).toBe(true);
+  });
+
+  it("trocar de comanda zera o prato escolhido", async () => {
+    balanca();
+    await pesagemComanda();
+    await lerComanda("101");
+    await escolher("raso");
+    expect(q("recipiente-raso").getAttribute("aria-pressed")).toBe("true");
+    await lerComanda("102");
+    expect(q("recipiente-raso").getAttribute("aria-pressed")).toBe("false");
+    expect(q("tara-destaque").textContent).toMatch(/Escolha o prato/);
+  });
+
+  it("Sair com prato não lançado: a próxima pesagem exige a balança vazia", async () => {
+    balanca({ recipientes: [], recipienteId: null, taraKg: 0.3 });
+    await pesagemComanda();
+    definirPesoSimulado(0.942);
+    expect(await ate(() => qs("pesagem-linha-prato").length === 1)).toBe(true);
+    await clicar(q("pesagem-sair"));
+    await desmontar();
+    await pesagemComanda();
     await esperar(1500);
     expect(qs("pesagem-linha-prato")).toHaveLength(0);
     expect(q("pesagem-estado").textContent).toMatch(/Tire o prato/);
