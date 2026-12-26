@@ -16,7 +16,7 @@ function frase([agora, antes], texto) {
 function Numero({ rotulo, par, texto = reais, explica, semBase, avisos = [], aoVerMais }) {
   return (
     <div className="dp-cartao dp-numero-cartao">
-      <h2 className="dp-rotulo">{rotulo}</h2>
+      <p className="dp-rotulo">{rotulo}</p>
       <p className="dp-numero">{par[0] == null ? SEM_VALOR : texto(par[0])}</p>
       <p className="dp-comparacao">
         {variacaoPct(par[0], par[1]) != null && <Variacao valor={variacaoPct(par[0], par[1])} />} <span>{par[0] != null && par[1] == null && semBase ? semBase : frase(par, texto)}</span>
@@ -52,9 +52,9 @@ function Meta({ meta, realizado, aviso }) {
   );
 }
 
-function Atencao({ alertas, conferindo, abrirAba }) {
+function Atencao({ alertas, conferindo, semMais, abrirAba }) {
   return (
-    <Cartao titulo="O que precisa da sua atenção" largura="12" vazio={alertas.length ? null : conferindo ? "Conferindo contas e notas…" : "Nada pede atenção neste período."}>
+    <Cartao titulo="O que precisa da sua atenção" largura="12" vazio={alertas.length ? null : conferindo ? "Conferindo contas e notas…" : semMais ? "Nada além do aviso no cartão Sobrou." : "Nada pede atenção neste período."}>
       <ul className="dp-alertas">
         {alertas.map((a) => (
           <li key={a.texto}>
@@ -87,7 +87,7 @@ export default function AbaGeral({ d, abrirAba }) {
       </section>
       <div className="dp-grade dp-depois">
         {/* O custo incompleto já está escrito no cartão "Sobrou": uma informação em um só lugar. */}
-        <Atencao alertas={i.resultado ? d.alertas.filter((a) => a.id !== "custo") : d.alertas} conferindo={d.conferindo} abrirAba={abrirAba} />
+        <Atencao alertas={i.resultado ? d.alertas.filter((a) => a.id !== "custo") : d.alertas} conferindo={d.conferindo} semMais={!!i.resultado && d.alertas.some((a) => a.id === "custo")} abrirAba={abrirAba} />
         <GraficoPrincipal serie={d.serie} granularidade={d.granularidade} vazio={semVendas} />
         <Meta meta={d.meta} realizado={d.faturamento} aviso={d.avisos.meta} />
         <Cartao titulo="Mais vendidos" largura="4" vazio={d.produtos ? null : semVendas || true} apoio="Os que mais trouxeram dinheiro">
