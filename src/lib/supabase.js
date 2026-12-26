@@ -394,6 +394,15 @@ export async function reverterFiscalLoteSeguro({ lojaId, logIds, confirmar }) {
   return chamarRpcSeExistir('app_fiscal_lote_reverter', { p_loja_id: lojaId, p_log_ids: logIds, p_confirmar: confirmar === true })
 }
 
+// Histórico fiscal do produto, com antes e depois (migration 385). Tabela ausente ou sem permissão → lista vazia.
+export async function fetchHistoricoFiscalProduto(produtoId) {
+  if (produtoId == null) return []
+  const { data, error } = await supabase.from('tab_fiscal_historico').select('id, antes, depois, usuario_email, criado_em')
+    .eq('entidade', 'produto').eq('entidade_id', produtoId).order('criado_em', { ascending: false }).limit(20)
+  if (error) return []
+  return (data || []).map((r) => ({ id: r.id, antes: r.antes || {}, depois: r.depois || {}, usuario: r.usuario_email || '', criadoEm: r.criado_em }))
+}
+
 // ── Histórico das atualizações fiscais em lote (migration 084) ──
 function dbParaLoteLog(r) {
   return {

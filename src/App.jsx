@@ -18,7 +18,7 @@ import { ehAdministrador } from "./lib/telasExternasFiscais.js";
 import { // acesso a dados (Supabase)
   fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,   atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
-  inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, aplicarFiscalLoteSeguro, reverterFiscalLoteSeguro,
+  fetchHistoricoFiscalProduto, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, aplicarFiscalLoteSeguro, reverterFiscalLoteSeguro,
   // usuários
   inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario,
   // acessos
@@ -188,6 +188,9 @@ import { criarBaixaDeComandas, criarAcoesComandas } from "./app/acoesComandas.js
 import { criarAcoesStatusPedido, criarAcoesChamados } from "./app/acoesPedidos.js";
 import { criarAcoesOpcoes, criarAcoesIcmsNcm, criarAcoesFiscalLote } from "./app/acoesFiscaisBasicos.js";
 import { criarAcoesProdutos } from "./app/acoesProdutos.js";
+import { SituacaoFiscal, QuadroDaNota, HistoricoFiscal } from "./components/admin/produtos/AbaFiscalProduto.jsx";
+import CampoFiscalValidado from "./components/admin/fiscal/cadastros/CampoFiscalValidado.jsx";
+import { resumoFiscalProduto } from "./lib/fiscal/resumoFiscalProduto.js";
 import { criarAcoesCategoriasBasicas, criarAcoesEmpresa, criarAcoesPromocoes, criarAcoesFidelidade, criarAcoesCaixa } from "./app/acoesGestao.js";
 import { criarAcoesPdvCaixa } from "./app/acoesPdvCaixa.js";
 import { useCaixaControle } from "./hooks/useCaixaControle.js";
@@ -4596,7 +4599,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}
           {ativo === "crm"        && <CrmClientesAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} statusMap={statusMap} statusLabels={STATUS_TABLET_LABEL} clientes={clientes} orders={orders} fidTransacoes={fidTransacoes} fidRecompensas={fidRecompensas} lancarPontos={fidApi?.lancarPontos} configCrm={lojaInfo?.configCrm || {}} salvarConfigCrm={salvarConfigCrm} />}
           {ativo === "fidelidade" && (precisaEmpresa ? avisoEmpresa : <FidelidadeAdmin key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} regra={fidRegra} recompensas={fidRecompensas} transacoes={fidTransacoes} clientes={clientes} orders={orders} api={fidApi} onVerClientes={() => setAdminSection("crm")} />)}
-          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} />)}
+          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} crt={String(fiscalVendaPdv?.emitente?.crt || "")} />)}
           {ativo === "fiscal"     && (precisaEmpresa ? avisoEmpresa : <FiscalAdmin supabase={supabase} ncm={fiscalNcm} carregandoNcm={carregandoNcm} icms={fiscalIcms} cfop={fiscalCfop} pis={fiscalPis} cofins={fiscalCofins} ipi={fiscalIpi} cest={fiscalCest} loteLog={fiscalLoteLog} api={fiscalApi} produtos={products} categoriasDb={categoriasDb} lojaInfo={lojaInfo} onIr={(destino) => setAdminSection(destino === "notas" ? "notas-fiscais" : "emissao-fiscal")} />)}
           {ativo === "como-funciona-fiscal" && (
             <main className="space-y-3">
@@ -5838,7 +5841,7 @@ function AdicionaisEditor({ value = [], onChange }) {
   );
 }
 
-function ProductAdmin({ products, categories, categoriasDb = [], addProduct, toggleProduct, editarProduto, removerProduto, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [] }) {
+function ProductAdmin({ products, categories, categoriasDb = [], addProduct, toggleProduct, editarProduto, removerProduto, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [], crt = "" }) {
   const [edicao, setEdicao] = useState(null); // { produto, aba }
   const [paraExcluir, setParaExcluir] = useState(null);
   const [cadastrando, setCadastrando] = useState(false);
@@ -5850,7 +5853,7 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
   const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
   // O que as duas janelas (criar e editar) recebem igualmente.
   const propsDaJanela = {
-    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras,
+    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras, crt,
   };
 
   // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.
@@ -5984,7 +5987,10 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
 
 // Modal ÚNICO de produto (cadastro = edição), 5 abas — Geral · Comercial &
 // Estoque · Operação · Fiscal · NF-e/NFC-e. Padrão branco/petróleo do admin.
-function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [] }) {
+const UNIDADES_DO_PRODUTO = ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"];
+const ORIGENS_DO_PRODUTO = ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"];
+
+function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [], crt = "" }) {
   const ehEdicao = modo === "editar";
   const toDisplay = (v) => {
     if (!v && v !== 0) return "";
@@ -6036,6 +6042,24 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   // Migration 105 — vínculo com a configuração fiscal da loja (Fase 5).
   const [lojaFiscalRegraId, setLojaFiscalRegraId] = useState(produto?.lojaFiscalRegraId ?? null);
   const configFiscalSel = lojaFiscalRegras.find((c) => String(c.id) === String(lojaFiscalRegraId)) || null;
+  // Situação fiscal do que está no formulário agora, antes de salvar.
+  const resumoFiscal = resumoFiscalProduto({ id: produto?.id, name: f.name, ncmId, ...vinc, lojaFiscalRegraId, fiscal: fis }, {
+    lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop: fiscalVinc?.cfop, fiscalPis: fiscalVinc?.pis, fiscalCofins: fiscalVinc?.cofins, fiscalIpi: fiscalVinc?.ipi, fiscalCest: fiscalVinc?.cest,
+  }, crt);
+  const nomeDoVinculoFiscal = (coluna, id) => {
+    const lista = coluna === "loja_fiscal_regra_id" ? lojaFiscalRegras : fiscalVinc?.[coluna.replace("_id", "")] || [];
+    const x = lista.find((i) => String(i.id) === String(id));
+    return x ? x.regraNome || x.codigo || x.descricao || `#${id}` : `#${id}`;
+  };
+  // Reverter pelo histórico: só devolve ao formulário os campos que mudaram naquele registro.
+  function restaurarFiscal(antes = {}) {
+    if ("fiscal" in antes) setFis({ ...(antes.fiscal || {}) });
+    if ("ncm_id" in antes) setNcmId(antes.ncm_id ?? null);
+    if ("loja_fiscal_regra_id" in antes) setLojaFiscalRegraId(antes.loja_fiscal_regra_id ?? null);
+    for (const [coluna, campo] of [["cfop_id", "cfopId"], ["pis_id", "pisId"], ["cofins_id", "cofinsId"], ["ipi_id", "ipiId"], ["cest_id", "cestId"]]) {
+      if (coluna in antes) setV(campo, antes[coluna]);
+    }
+  }
   const [arquivoImg, setArquivoImg] = useState(null);
   const [uploadando, setUploadando] = useState(false);
   const [erroUpload, setErroUpload] = useState("");
@@ -6200,7 +6224,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const fSel = (k, label, opts, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
       <select aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
-        <option value="">Selecione...</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}
+        <option value="">Selecione...</option>{(fis[k] && !opts.includes(fis[k]) ? [fis[k], ...opts] : opts).map((o) => <option key={o} value={o}>{o}</option>)}
       </select></div>
   );
   const chipCanal = (k, label) => (
@@ -6426,6 +6450,18 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA FISCAL ══ */}
           {aba === "fiscal" && (<>
+            <SituacaoFiscal resumo={resumoFiscal} />
+            {secao("📦", "O que é o produto", "Dados da mercadoria que aparecem na nota.", <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  {ncmSel
+                    ? <><label className={PP_LBL}>NCM</label><div className={`${PP_INP} text-[var(--pp-text-body)]`}>{ncmSel.codigo}</div><p className="mt-1 text-xs text-[var(--pp-text-muted)]">Vem do cadastro fiscal. Para trocar, abra “Dados para o contador”.</p></>
+                    : <><CampoFiscalValidado tipo="ncm" label="NCM" valor={fis.ncm} onChange={(v) => setF2("ncm", v)} /><p className="mt-1 text-xs text-[var(--pp-text-muted)]">Classificação fiscal, com 8 números. Na nota de compra do fornecedor, procure a coluna NCM. Na dúvida, confirme com o contador.</p></>}
+                </div>
+                {fSel("origem", "Origem da mercadoria", ORIGENS_DO_PRODUTO)}
+                {fSel("unidadeComercial", "Vendido por", UNIDADES_DO_PRODUTO)}
+              </div>
+            </>)}
             {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
               {lojaFiscalRegras.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
@@ -6447,7 +6483,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     )}
                   </>)}
             </>)}
-            {mais("Dados avançados (para o contador)", "NCM, vínculos, código de barras, unidade, origem e textos da nota.", <>
+            <QuadroDaNota resumo={resumoFiscal} />
+            {ehEdicao && produto?.id != null && <HistoricoFiscal produtoId={produto.id} buscar={fetchHistoricoFiscalProduto} nomeDoVinculo={nomeDoVinculoFiscal} onRestaurar={restaurarFiscal} />}
+            {mais("Dados para o contador", "NCM vinculado, CFOP, PIS, COFINS, código de barras, IBS/CBS e textos da nota.", <>
             {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
@@ -6501,15 +6539,10 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-4">
                 {fIn("sku", "Código interno / SKU", "Ex.: XSALADA")}
                 {fIn("gtin", "GTIN / EAN (código de barras)", "Ex.: 7891234567890")}
-                {ncmSel
-                  ? <div><label className={PP_LBL}>NCM</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{ncmSel.codigo} <span className="ml-1.5 text-[11px]">(do cadastro vinculado acima)</span></div></div>
-                  : fIn("ncm", "NCM", "Ex.: 2106.90.30")}
                 {cestResolvido
                   ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-[11px]">(do cadastro vinculado)</span></div></div>
                   : fIn("cest", "CEST", "Ex.: 17.015.00")}
-                {fSel("unidadeComercial", "Unidade comercial", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
-                {fSel("unidadeTributavel", "Unidade tributável", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
-                {fSel("origem", "Origem da mercadoria", ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"], true)}
+                {fSel("unidadeTributavel", "Unidade tributável", UNIDADES_DO_PRODUTO)}
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
               <div className="mt-3"><label htmlFor="app-observacoes-fiscais" className={PP_LBL}>Observações fiscais</label><textarea id="app-observacoes-fiscais" value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
@@ -6527,8 +6560,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   {fSel("cstIpi", "CST IPI", ["53 - Saída não tributada", "50 - Saída tributada", "99 - Outras saídas"])}
                   {fIn("aliquotaIpi", "Alíquota IPI (%)", "0,00")}
                   {fIn("cBenef", "cBenef", "Ex.: 123456")}
-                  {fSel("cstIbsCbs", "CST IBS/CBS", ["200 - Tributada pelo regime regular", "400 - Isenta", "000 - Tributada integralmente"])}
-                  {fIn("cClassTrib", "cClassTrib", "Ex.: 001")}
+                  {fSel("cstIbsCbs", "CST IBS/CBS", ["000 - Tributação integral", "200 - Alíquota reduzida", "400 - Isenção"])}
+                  {fIn("cClassTrib", "cClassTrib", "6 números")}
                   {fIn("cCredPres", "cCredPres", "Ex.: 001")}
                 </div>
                 <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">CFOP não é característica fixa da mercadoria — depende da operação. Deixe estes campos vazios para usar a regra fiscal.</p>
