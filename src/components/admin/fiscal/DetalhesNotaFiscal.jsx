@@ -15,6 +15,7 @@ import {
 } from "./detalhes/apoioDetalhes";
 import { ConteudoDoHistorico } from "./detalhes/ConteudoDoHistorico";
 import { AcoesDestaTela, BaixaDoNumero, ExplicacaoDoStatus, ValidacaoNaSefaz } from "./detalhes/PecasDaAbaDetalhes";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 /*
  * Painel "Detalhes e histórico" de uma nota, em duas abas:
@@ -59,7 +60,7 @@ function AbaDoPainel({ id, rotulo, ativa, onEscolher }) {
 }
 
 function MensagemDoHistorico({ hist, vazio }) {
-  if (hist.carregando) return <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o histórico…</p>;
+  if (hist.carregando) return <CarregandoTexto rotulo="Carregando o histórico…" />;
   if (hist.erro) {
     const corDoErro = hist.pendente ? "text-[var(--pp-laranja)]" : CLASSE_COR_FALHA;
     const complemento = hist.pendente ? " Peça para rodar o script no banco. Enquanto isso, a aba Detalhes já mostra a situação e o motivo atuais." : "";

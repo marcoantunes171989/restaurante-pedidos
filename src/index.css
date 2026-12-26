@@ -1642,8 +1642,8 @@ h1 {
 }
 
 .pp-admin-module .pp-admin-content :where(thead) {
-  background-color: #f7fafc;
-  color: #52606d;
+  background-color: #F9FAFB;
+  color: var(--pp-text-muted);
 }
 
 .pp-admin-module .pp-admin-content :where(tbody tr) {
@@ -1652,6 +1652,34 @@ h1 {
 
 .pp-admin-module .pp-admin-content :where(tbody tr):hover {
   background-color: rgb(1 46 70 / .025);
+}
+
+/* Tabela padrão: <table className="pp-tabela"> dentro de um overflow-x-auto.
+   Espaço, bordas e cabeçalho vêm daqui; na célula ficam só alinhamento e cor.
+   Com :where e em camada, para text-right, align-top e afins valerem sobre ela. */
+@layer components {
+  .pp-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .pp-tabela :where(th, td) {
+    padding: 10px 8px;
+  }
+
+  .pp-tabela :where(thead) {
+    background-color: #F9FAFB;
+  }
+
+  .pp-tabela :where(th) {
+    text-align: inherit;
+    color: var(--pp-text-muted);
+  }
+
+  .pp-tabela :where(thead tr, tbody tr:not(:last-child)) {
+    border-bottom: 1px solid var(--pp-border);
+  }
 }
 
 .pp-admin-module .pp-admin-content :where(button, [role="button"]):focus-visible {
@@ -2142,7 +2170,7 @@ a[class~="bg-[#012E46]"],
 .pp-admin-module .pp-admin-content .rounded-\[1\.5rem\],
 .pp-admin-module .pp-admin-content .rounded-\[20px\],
 .pp-admin-module .pp-admin-content .rounded-3xl {
-  border-radius: 1rem;
+  border-radius: .75rem;
 }
 
 /* Fluidez: toques sem atraso e rolagem contida nas listas. */

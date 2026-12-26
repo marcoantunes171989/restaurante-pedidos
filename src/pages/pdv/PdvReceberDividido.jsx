@@ -396,6 +396,7 @@ export default function PdvReceberDividido({
                     <label className="block min-w-0">
                       <span className={ROTULO}>Valor recebido</span>
                       <input
+                        aria-label="Valor recebido"
                         value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
                         onChange={(evento) => setValorRecebidoTxt(soDigitos(evento.target.value))}
                         inputMode="numeric"

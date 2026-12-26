@@ -20,7 +20,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
       </section>
 
       {BLOCOS.map((b) => (
-        <section key={b.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby={`cf-${b.id}`}>
+        <section key={b.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby={`cf-${b.id}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h3 id={`cf-${b.id}`} className="text-base font-semibold tracking-tight text-[#012E46]">{b.numero}. {b.titulo}</h3>
             <span className="rounded-full bg-[var(--pp-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{b.quem}</span>
@@ -46,7 +46,7 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
         </section>
       ))}
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="cf-glossario">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="cf-glossario">
         <h3 id="cf-glossario" className="text-base font-semibold tracking-tight text-[#012E46]">Glossário</h3>
         <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {GLOSSARIO.map((g) => (

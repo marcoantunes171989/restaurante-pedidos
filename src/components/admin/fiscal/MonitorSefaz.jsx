@@ -23,7 +23,7 @@ const TOM = {
   indisponivel: { Icone: XCircle, texto: "text-[#C81E4A]", caixa: "border-[#C81E4A]/40 bg-[#FDECEF]", ponto: "bg-[#C81E4A]" },
   sem_dados: { Icone: HelpCircle, texto: "text-[var(--pp-text-muted)]", caixa: "border-[var(--pp-border)] bg-white", ponto: "bg-[#9AA5AD]" },
 };
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white";
 
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "—");
 const diaHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");

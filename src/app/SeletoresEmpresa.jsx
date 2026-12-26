@@ -53,7 +53,7 @@ function BuscaEmpresaMenu({ texto, aoDigitar }) {
     <div className="border-b border-white/[0.08] p-1.5">
       <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2 py-1 transition focus-within:border-white/30">
         <span className="shrink-0 text-white/60"><IconBusca /></span>
-        <input
+        <input aria-label="Buscar empresa"
           autoFocus
           value={texto}
           onChange={(e) => aoDigitar(e.target.value)}

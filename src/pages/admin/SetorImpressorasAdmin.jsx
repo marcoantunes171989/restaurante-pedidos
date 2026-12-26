@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FlaskConical, HardDrive, Printer, Share2, Wifi } from "lucide-react";
-import { PageHeader, PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, PrimeButton, CampoRotulado, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { IconBusca as IconeLupa } from "../../components/PrimeIcons";
 import { TIPOS_IMPRESSORA, htmlTesteImpressora, rotuloTipoImpressora } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
@@ -19,10 +19,9 @@ const DESCRICAO_DA_TELA = "Cadastre o apontamento do driver (instalado na máqui
 const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
 
 const inp = CAMPO_INPUT_CLS;
-const lbl = CAMPO_LABEL_CLS;
 const toggleRow = [
   "flex items-center justify-between rounded-xl border border-[var(--pp-border)]",
-  "bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]",
+  "bg-white px-4 py-2.5",
 ].join(" ");
 
 // O que pedir no campo "Destino do driver" em cada tipo de instalação (o padrão é o driver local).
@@ -211,15 +210,6 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
   );
 }
 
-function CampoRotulado({ rotulo, children }) {
-  return (
-    <div>
-      <label className={lbl}>{rotulo}</label>
-      {children}
-    </div>
-  );
-}
-
 function SemImpressoras({ onCadastrar }) {
   return (
     <div className="mt-4 rounded-2xl border border-dashed border-[var(--pp-border)] py-12 text-center">
@@ -237,7 +227,7 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
   const ativo = estaAtiva(imp);
   const Icone = ICONE_DO_TIPO[imp.tipo] || HardDrive;
   const moldura = ativo
-    ? "border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.04)] hover:border-[rgba(1,46,70,0.24)]"
+    ? "border-[var(--pp-border)] bg-white hover:border-[rgba(1,46,70,0.24)]"
     : "border-[var(--pp-border)] bg-white opacity-70";
   const selo = ativo
     ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]"
@@ -275,13 +265,13 @@ function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onIna
           </div>
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:flex-wrap">
-          <button type="button" onClick={() => onTestar(imp)} className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[rgba(243,133,37,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#F38525] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(243,133,37,0.08)] sm:col-span-1">
+          <button type="button" onClick={() => onTestar(imp)} className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[rgba(243,133,37,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.08)] sm:col-span-1">
             <FlaskConical className="h-3.5 w-3.5" />{" Testar impressão"}
           </button>
-          <button type="button" onClick={() => onEditar(imp)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
+          <button type="button" onClick={() => onEditar(imp)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
           {ativo
-            ? <button type="button" onClick={() => onInativar(imp)} className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(200,30,74,0.08)]">Inativar</button>
-            : <button type="button" onClick={() => onAtivar(imp)} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(47,158,82,0.08)]">Ativar</button>}
+            ? <button type="button" onClick={() => onInativar(imp)} className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">Inativar</button>
+            : <button type="button" onClick={() => onAtivar(imp)} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] transition hover:bg-[rgba(47,158,82,0.08)]">Ativar</button>}
         </div>
       </div>
     </div>
@@ -305,7 +295,7 @@ function AvisoCategorias({ categorias }) {
 function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar }) {
   const ativas = impressoras.filter(estaAtiva);
   return (
-    <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <h4
         className="page-title text-base font-semibold text-[var(--pp-text)]"
       >Impressão automática de NFC-e, NF-e, Venda Balcão e Comprovante</h4>
@@ -321,7 +311,7 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DOCUMENTOS_AUTO.map((d) => (
-            <div key={d.campo} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+            <div key={d.campo} className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
               <p className="text-sm font-semibold text-[var(--pp-text)]">{d.rotulo}</p>
               <p className="mt-0.5 text-[11px] leading-4 text-[var(--pp-text-muted)]">{d.dica}</p>
               <div className="mt-2 space-y-1.5">
@@ -350,7 +340,7 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
 
 function ComoConfigurar() {
   return (
-    <div className="rounded-[2rem] border border-[rgba(243,133,37,0.25)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+    <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-white p-4 sm:p-5">
       <h4
         className="page-title text-sm font-semibold text-[#F38525]"
       >Como configurar rápido</h4>
@@ -508,7 +498,7 @@ export default function SetorImpressorasAdmin(props) {
       <PageHeader {...cabecalhoDaTela} />
 
       {/* Listagem (largura total) — cadastro e edição abrem na mesma tela (ImpressoraFormModal) */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressoras cadastradas</h4>
@@ -523,7 +513,7 @@ export default function SetorImpressorasAdmin(props) {
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]">
             <IconeLupa />
           </span>
-          <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
+          <input aria-label="Buscar impressora, destino ou tipo" value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
         </div>
 
         {lista.length === 0 && <SemImpressoras onCadastrar={abrirCriar} />}

@@ -35,7 +35,7 @@ export function CartoesDeAbas({ abas, abaAtiva, aoAbrirAba, usuario, aoAbrirOper
           <p className="mt-1 text-xs opacity-75">Central de pedidos, cozinha, bar e caixa no celular</p>
         </button>
       )}
-      <button onClick={aoSair} className="rounded-3xl border p-4 text-left transition hover:shadow-md" style={ESTILO_SAIR}>
+      <button onClick={aoSair} className="rounded-3xl border p-4 text-left transition" style={ESTILO_SAIR}>
         <p className="text-sm font-semibold">Sair</p>
         <p className="mt-1 text-xs opacity-75">Encerrar sessão</p>
       </button>

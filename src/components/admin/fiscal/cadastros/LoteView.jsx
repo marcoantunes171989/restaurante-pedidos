@@ -78,22 +78,22 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
   return (
     <div className="space-y-4">
       {/* 1 — Filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.12)] text-sm font-semibold text-[#012E46]">1</span>
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Selecione os produtos</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Combine os filtros para atingir só os produtos desejados.</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div><label className={PP_LBL}>Categoria</label>
-            <select value={filtros.categoriaId} onChange={(e) => setFil("categoriaId", e.target.value)} className={PP_INP}><option value="">Todas</option>{categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
-          <div><label className={PP_LBL}>NCM</label>
-            <select value={filtros.ncmId} onChange={(e) => setFil("ncmId", e.target.value)} className={PP_INP}><option value="">Todos</option>{ncm.map((n) => <option key={n.id} value={n.id}>{n.codigo}</option>)}</select></div>
-          <div><label className={PP_LBL}>Regra de ICMS</label>
-            <select value={filtros.icmsId} onChange={(e) => setFil("icmsId", e.target.value)} className={PP_INP}><option value="">Todas</option>{icms.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}</select></div>
-          <div><label className={PP_LBL}>CFOP</label>
-            <select value={filtros.cfopId} onChange={(e) => setFil("cfopId", e.target.value)} className={PP_INP}><option value="">Todos</option>{cfop.map((c) => <option key={c.id} value={c.id}>{c.codigo}</option>)}</select></div>
-          <div><label className={PP_LBL}>Situação</label>
-            <select value={filtros.situacao} onChange={(e) => setFil("situacao", e.target.value)} className={PP_INP}><option value="todos">Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select></div>
+          <div><label htmlFor="lote-view-categoria" className={PP_LBL}>Categoria</label>
+            <select id="lote-view-categoria" value={filtros.categoriaId} onChange={(e) => setFil("categoriaId", e.target.value)} className={PP_INP}><option value="">Todas</option>{categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+          <div><label htmlFor="lote-view-ncm" className={PP_LBL}>NCM</label>
+            <select id="lote-view-ncm" value={filtros.ncmId} onChange={(e) => setFil("ncmId", e.target.value)} className={PP_INP}><option value="">Todos</option>{ncm.map((n) => <option key={n.id} value={n.id}>{n.codigo}</option>)}</select></div>
+          <div><label htmlFor="lote-view-regra-de-icms" className={PP_LBL}>Regra de ICMS</label>
+            <select id="lote-view-regra-de-icms" value={filtros.icmsId} onChange={(e) => setFil("icmsId", e.target.value)} className={PP_INP}><option value="">Todas</option>{icms.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}</select></div>
+          <div><label htmlFor="lote-view-cfop" className={PP_LBL}>CFOP</label>
+            <select id="lote-view-cfop" value={filtros.cfopId} onChange={(e) => setFil("cfopId", e.target.value)} className={PP_INP}><option value="">Todos</option>{cfop.map((c) => <option key={c.id} value={c.id}>{c.codigo}</option>)}</select></div>
+          <div><label htmlFor="lote-view-situacao" className={PP_LBL}>Situação</label>
+            <select id="lote-view-situacao" value={filtros.situacao} onChange={(e) => setFil("situacao", e.target.value)} className={PP_INP}><option value="todos">Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select></div>
           <div className="flex items-end">
             <button onClick={() => setFiltros({ categoriaId: "", ncmId: "", cfopId: "", icmsId: "", situacao: "todos" })} className={FISCAL_BTN_LEVE}>Limpar filtros</button>
           </div>
@@ -109,7 +109,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
               </label>
               <div className="relative ml-auto min-w-[180px] flex-1 sm:max-w-xs">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]"><IconBusca /></span>
-                <input value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder="Filtrar por nome nesta lista..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-8 pr-3 text-[12px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
+                <input aria-label="Filtrar por nome nesta lista" value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder="Filtrar por nome nesta lista..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-8 pr-3 text-[12px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
               </div>
             </div>
             <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
@@ -132,7 +132,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
       </div>
 
       {/* 2 — Alterações */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">2</span>
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Defina o que alterar</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Deixe em “Não alterar” os vínculos que devem permanecer como estão.</p></div>
@@ -140,7 +140,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LOTE_CAMPOS.map(({ campo, rot, lista, texto }) => (
             <div key={campo}><label className={PP_LBL}>{rot}</label>
-              <select value={valorSelect(campo)} onChange={(e) => setAlterCampo(campo, e.target.value)} className={`${PP_INP} ${campo in alter ? "border-[#F38525] bg-[rgba(243,133,37,0.06)]" : ""}`}>
+              <select aria-label={rot} value={valorSelect(campo)} onChange={(e) => setAlterCampo(campo, e.target.value)} className={`${PP_INP} ${campo in alter ? "border-[#F38525] bg-[rgba(243,133,37,0.06)]" : ""}`}>
                 <option value="">— Não alterar —</option>
                 <option value="__clear__">Remover vínculo</option>
                 {(listas[lista] || []).filter((x) => x.ativo !== false).map((x) => <option key={x.id} value={x.id}>{texto(x)}</option>)}
@@ -170,7 +170,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
             <div className="mt-4 space-y-2">
               {afetados.length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum produto seria alterado — os selecionados já possuem esses vínculos.</p> : (<>
                 {vis.map((p) => (
-                  <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+                  <div key={p.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
                     <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {LOTE_CAMPOS.filter(({ campo }) => campo in alter && String(p[campo] ?? "") !== String(alter[campo] ?? "")).map(({ campo, rot, lista }) => (
@@ -184,7 +184,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
                     </div>
                   </div>
                 ))}
-                <Paginacao pagina={pag} totalPaginas={totalPag} total={afetados.length} porPagina={POR} onMudar={setPagSim} rotulo="produto(s) afetado(s)" tema="claro" />
+                <Paginacao pagina={pag} totalPaginas={totalPag} total={afetados.length} porPagina={POR} onMudar={setPagSim} rotulo="produto(s) afetado(s)" />
               </>)}
             </div>
           );

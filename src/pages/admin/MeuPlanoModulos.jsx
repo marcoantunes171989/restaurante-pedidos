@@ -11,8 +11,9 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 import { dataLocal } from "../../lib/periodos.js";
 import { planoIncluiTela, telaLiberadaNaEmpresa } from "../../lib/plans.js";
 import { DIAS_DEMO, MODULOS_CATALOGO, ajusteDe, nomeDoAlvo, situacaoModulo } from "../../lib/modulos.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
@@ -60,7 +61,7 @@ function CartaoModulo({ s, gerenciar, adquirir }) {
   const selo = seloDoModulo(s);
   const falta = s.liberadas < s.total || s.demoAtiva;
   return (
-    <article className="flex min-w-0 flex-col rounded-2xl border border-[var(--pp-border)] bg-white p-4" data-testid={`modulo-${s.modulo.id}`}>
+    <article className="flex min-w-0 flex-col rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid={`modulo-${s.modulo.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="text-sm font-semibold text-[#012E46]">{s.modulo.nome}</h3>
         <Selo tom={selo.tom}>{selo.texto}</Selo>
@@ -202,7 +203,7 @@ function Historico({ lojaId, carregar, versao }) {
     <section className={CARTAO} data-testid="historico-modulos">
       <h2 className={TITULO}>Histórico de módulos</h2>
       <p className={`mt-0.5 ${APOIO}`}>Cada inclusão, remoção, demonstração e ativação desta empresa.</p>
-      {linhas === null && <p className={`mt-3 ${APOIO}`}>Carregando…</p>}
+      {linhas === null && <CarregandoTexto className="mt-3" />}
       {erro && <p className="mt-3 text-[13px] text-[#C81E4A]">Não foi possível ler o histórico. Confira se a atualização do banco (326) já foi aplicada.</p>}
       {linhas?.length === 0 && !erro && <p className={`mt-3 ${APOIO}`}>Nenhuma alteração registrada.</p>}
       {linhas?.length > 0 && (

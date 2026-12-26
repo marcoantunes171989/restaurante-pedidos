@@ -38,7 +38,7 @@ export default function LoteDiarioFunil({ lojaId, api, config, ocupado, onSalvar
   const total = cidades.reduce((s, c) => s + estoque[c], 0);
   const ligado = config.captacao_diaria;
   return (
-    <section aria-label="Contatos do dia pela base de CNPJ" className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <section aria-label="Contatos do dia pela base de CNPJ" className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_14rem]">
           <h3 className="font-semibold text-[var(--pp-text)]">Contatos do dia pela base de CNPJ</h3>

@@ -38,9 +38,9 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
       title={titulo}
       disabled={disabled}
       className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition
-        ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[#D1D5DB]"}
-        ${destaque ? "shadow-[0_2px_0_rgba(1,46,70,0.25)]" : ""}
-        ${clicavel ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : "cursor-default"}
+        ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[var(--pp-border)]"}
+        ${destaque ? "" : ""}
+        ${clicavel ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default"}
         ${disabled ? "opacity-40" : ""}`}
       style={ativa ? { background: PETROLEO, color: "#fff", borderColor: PETROLEO } : { background: "#F9FAFB", color: "#111111" }}
     >

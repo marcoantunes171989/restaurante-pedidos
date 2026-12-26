@@ -5,6 +5,7 @@ import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAu
 import { numeroWhatsAppValido } from "../../lib/whatsappPedido";
 import { MODELOS_AVISO, MARCADORES_AVISO, textoAvisoStatus, textoLembretePagamento } from "../../../supabase/functions/whatsapp-evolution/robo.js";
 import { TIPOS_CHAVE_PIX, normalizarChavePix, gerarPixCopiaECola, textoPix } from "../../../supabase/functions/whatsapp-evolution/pix.js";
+import { EmptyState } from "../../components/Estados.jsx";
 
 const ROTULO_TIPO_PIX = { cpf: "CPF", cnpj: "CNPJ", telefone: "Telefone", email: "E-mail", aleatoria: "Chave aleatória" };
 const ROTULO_COBRANCA = { pendente: "Aguardando", pago: "Pago", expirado: "Expirado", cancelado: "Cancelado", divergente: "Valor diferente" };
@@ -20,7 +21,7 @@ const btnPetroleo = "inline-flex min-h-[44px] items-center justify-center gap-2 
 const btnClaro = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
 const btnPerigo = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)] active:scale-95 disabled:opacity-40";
 const inp = CAMPO_INPUT_CLS;
-const cartao = "rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
+const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const rotulo = CAMPO_LABEL_CLS;
 
 // Seções da tela: [id, rótulo, ícone, descrição].
@@ -61,11 +62,11 @@ const CLASSE_VALOR_RESUMO = "mt-1 flex items-center gap-1.5 text-[13px] font-sem
 // Cor do ponto de cada tom do cartão-resumo.
 const PONTO_DO_TOM = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" };
 const CLASSE_CARTAO_RESUMO =
-  "min-w-[10rem] shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-left transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] sm:min-w-0";
+  "min-w-[10rem] shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-left transition sm:min-w-0";
 
 const CLASSE_GRADE_DA_TELA = "grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start";
 const CLASSE_NAV_ABAS = "-mx-1 overflow-x-auto px-1 lg:sticky lg:top-2 lg:mx-0 lg:overflow-visible lg:px-0";
-const CLASSE_LISTA_ABAS = "flex min-w-max gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-1 lg:min-w-0 lg:flex-col lg:p-2";
+const CLASSE_LISTA_ABAS = "flex min-w-max gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white p-1 lg:min-w-0 lg:flex-col lg:p-2";
 const CLASSE_ABA_BASE = "flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3 text-left text-[13px] font-semibold transition lg:min-h-[52px] lg:whitespace-normal";
 const CLASSE_ABA_ATIVA = "bg-[#012E46] text-white";
 const CLASSE_ABA_INATIVA = "text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.05)]";
@@ -190,7 +191,7 @@ function previaModelo(chave, modelos, loja) {
 function Chave({ on, onClick, label, hint, disabled }) {
   return (
     <button type="button" role="switch" aria-checked={!!on} onClick={onClick} disabled={disabled}
-      className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3.5 text-left transition hover:bg-[rgba(1,46,70,0.03)] disabled:cursor-not-allowed disabled:opacity-50">
+      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3.5 text-left transition hover:bg-[rgba(1,46,70,0.03)] disabled:cursor-not-allowed disabled:opacity-50">
       <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{label}</span>{hint && <span className="mt-0.5 block text-xs leading-5 text-[var(--pp-text-muted)]">{hint}</span>}</span>
       <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
     </button>
@@ -406,7 +407,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 </div>
               ) : cfg.status === "aguardando_qr" ? (
                 <div className="grid gap-5 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-center">
-                  <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-2xl border border-[var(--pp-border)] bg-white p-2">
+                  <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white p-2">
                     {qr ? <img src={qr} alt="QR Code para conectar o WhatsApp" className="h-full w-full object-contain" /> : <span className="text-xs text-[var(--pp-text-muted)]">Gerando QR…</span>}
                   </div>
                   <div className="space-y-3">
@@ -490,7 +491,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
           {/* ── Mensagens automáticas ── */}
           {aba === "mensagens" && rascunho && (
             <section className="space-y-3" aria-label="Mensagens automáticas">
-              <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-xs leading-5 text-[var(--pp-text-body)]">
+              <p className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-xs leading-5 text-[var(--pp-text-body)]">
                 Deixe em branco para usar o texto padrão. Marcadores: <span className="font-mono">{MARCADORES_AVISO.join(" ")}</span>. Use *texto* para negrito no WhatsApp.
               </p>
               {MODELOS_AVISO.map((m) => {
@@ -530,7 +531,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
           {aba === "respostas" && rascunho && (
             <section className={`${cartao} space-y-3`} aria-label="Respostas rápidas">
               <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Atalhos que aparecem na tela de Atendimento para responder com um toque (ex.: chave Pix, tempo de entrega, endereço da loja).</p>
-              {respostas.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-4 text-center text-xs text-[var(--pp-text-muted)]">Nenhuma resposta rápida ainda.</p>}
+              {respostas.length === 0 && <EmptyState compacto titulo="Nenhuma resposta rápida ainda." dica="" />}
               {respostas.map((r, i) => (
                 <div key={i} className="grid gap-2 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-[180px_1fr_auto] sm:items-start">
                   <input value={r.titulo} maxLength={40} onChange={(e) => setResposta(i, "titulo", e.target.value)} placeholder="Título (ex.: Pix)" aria-label={`Título da resposta ${i + 1}`} className={`${inp} py-2.5 text-[13px]`} />
@@ -647,7 +648,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 hint={superAdmin ? (cfg ? "Só o administrador geral muda esta opção. Padrão: bloqueado." : "Conecte o WhatsApp desta loja antes de liberar.") : "Só o administrador geral do Pedido Prime pode liberar ou bloquear."}
                 onClick={() => executar("origem", async () => { const v = await api.definirExibirOrigem(lojaId, !origemLiberada); if (vivo.current) setOrigemLiberada(v); },
                   !origemLiberada ? "Exibição liberada para esta loja." : "Exibição bloqueada. As localizações guardadas desta loja foram apagadas.")} />
-              <ul className="space-y-1.5 rounded-2xl border border-[var(--pp-border)] bg-white p-3 text-xs leading-5 text-[var(--pp-text-body)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+              <ul className="space-y-1.5 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-xs leading-5 text-[var(--pp-text-body)]">
                 <li>✓ <b>Tipo de aparelho</b>: o WhatsApp informa só o tipo. <b>Marca e modelo não são enviados</b> e não aparecem.</li>
                 <li>✓ <b>Região</b>: vem do DDD (onde a linha foi registrada), não de onde a pessoa está agora.</li>
                 <li>✓ <b>Localização exata</b>: só quando o cliente envia a localização na conversa. Fica guardada apenas com a opção liberada.</li>

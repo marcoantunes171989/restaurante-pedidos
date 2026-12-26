@@ -14,7 +14,7 @@ import { horaLocal, nomeAmigavel, rotuloHorario, sanearConfig } from "../../../s
 // Funil de vendas do Pedido Prime (menu WhatsApp → Funil de vendas, só super admin).
 // O 1º contato é sempre manual: o texto vem pronto na aba Conversas e só sai quando a pessoa toca em Enviar.
 
-const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4";
+const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4";
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const HORAS = Array.from({ length: 13 }, (_, i) => `${String(i + 8).padStart(2, "0")}:00`);
 const nomeDe = (l) => nomeAmigavel(l.estabelecimento) || l.nome || formatarTelefone(l.telefone);
@@ -84,7 +84,7 @@ function Quadro({ leads, agenda, retornoAtivo, onAbrir, onCaptar }) {
               </header>
               <div className="flex flex-col gap-2 p-2 [&>*]:shrink-0 sm:max-h-[26rem] sm:overflow-y-auto min-[1800px]:max-h-[calc(100dvh-14rem)]">
                 {itens.map((l) => <CartaoCliente key={l.id} l={l} agenda={agenda} retornoAtivo={retornoAtivo} onAbrir={onAbrir} />)}
-                {!itens.length && <p className="rounded-xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum cliente</p>}
+                {!itens.length && <EmptyState compacto titulo="Nenhum cliente" dica="" />}
               </div>
             </section>
           );

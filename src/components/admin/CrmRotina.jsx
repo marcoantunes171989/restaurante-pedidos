@@ -119,7 +119,7 @@ export function ListaTarefas({ tarefas, ops, agora, lojaId, api, onAbrir, onMudo
   return (
     <>
       {erro && <AvisoCrm aviso={{ tipo: "erro", texto: erro }} />}
-      <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white" aria-label="Tarefas pendentes">
+      <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white" aria-label="Tarefas pendentes">
         {tarefas.length === 0 && <li className="px-3 py-6 text-center text-xs text-[var(--pp-text-muted)]">Nenhuma tarefa pendente neste funil.</li>}
         {tarefas.map((a) => {
           const op = ops.find((o) => o.id === a.oportunidade_id);

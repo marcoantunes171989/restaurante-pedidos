@@ -634,6 +634,7 @@ function CancelarPedidoModal({ pedido, onConfirmar, onFechar }) {
           </div>
           {motivo === "Outro" && (
             <input
+              aria-label="Descreva o motivo"
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
               placeholder="Descreva o motivo..."

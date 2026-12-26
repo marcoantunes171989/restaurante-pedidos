@@ -24,7 +24,7 @@ export function BotaoExpandir({ aberto, onClick, rotulo, controla }) {
 export function ListaProdutos({ itens = [], id }) {
   if (!itens.length) return <p id={id} className="text-xs text-[#667085]">Sem itens neste pedido.</p>;
   return (
-    <ul id={id} className="divide-y divide-[#EEF2F4] rounded-xl border border-[#E5E7EB] bg-white">
+    <ul id={id} className="divide-y divide-[#EEF2F4] rounded-xl border border-[var(--pp-border)] bg-white">
       {itens.map((it, i) => (
         <li key={`${it.nome}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[13px]">
           <span className="min-w-0">
@@ -49,7 +49,7 @@ export function ProdutosAgrupados({ entregas = [], maximo = 12 }) {
       <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#667085]">Produtos entregues (somados)</p>
       <ul className="flex flex-wrap gap-1.5">
         {visiveis.map((p) => (
-          <li key={p.nome} className="rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-[12px] text-[#344054]">
+          <li key={p.nome} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[12px] text-[#344054]">
             <span className="font-semibold text-[#012E46] tabular-nums">{formatarQuantidade(p.quantidade)}x</span> {p.nome}
           </li>
         ))}

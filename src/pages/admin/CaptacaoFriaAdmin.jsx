@@ -12,7 +12,7 @@ import {
 // Nada nesta tela envia mensagem: ela importa, filtra, planeja e acompanha.
 // Plano de conformidade: docs/dev/captacao-whatsapp-cnpj.md
 
-const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
+const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4";
 const rotuloStatus = Object.fromEntries(STATUS_LEAD.map((s) => [s.id, s.rotulo]));
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -151,12 +151,12 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
               </li>
             ))}
           </ul>
-          <table className="mt-3 hidden w-full text-left text-[13px] sm:table" data-testid="tabela-segmentos">
-            <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="py-1">Segmento</th><th>Total</th><th>Novos</th><th>Enviados</th><th>Respostas</th><th>Clientes</th><th>Saídas</th></tr></thead>
+          <table className="pp-tabela mt-3 hidden sm:table" data-testid="tabela-segmentos">
+            <thead><tr><th>Segmento</th><th>Total</th><th>Novos</th><th>Enviados</th><th>Respostas</th><th>Clientes</th><th>Saídas</th></tr></thead>
             <tbody>
               {segmentos.map((s) => (
-                <tr key={s.segmento} className="border-t border-[var(--pp-border)]">
-                  <td className="py-1.5"><button type="button" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline" onClick={() => setFiltro((f) => ({ ...f, segmento: f.segmento === s.segmento ? "" : s.segmento }))}>{SEGMENTO_POR_ID[s.segmento]?.rotulo || s.segmento}</button>
+                <tr key={s.segmento}>
+                  <td><button type="button" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline" onClick={() => setFiltro((f) => ({ ...f, segmento: f.segmento === s.segmento ? "" : s.segmento }))}>{SEGMENTO_POR_ID[s.segmento]?.rotulo || s.segmento}</button>
                     <div className="mt-0.5 h-1.5 rounded bg-[rgba(1,46,70,0.08)]"><div className="h-1.5 rounded bg-[#012E46]" style={{ width: `${(s.total / maxSeg) * 100}%` }} /></div></td>
                   <td>{s.total}</td><td>{s.novos}</td><td>{s.enviados}</td><td>{s.respostas}</td><td>{s.convertidos}</td><td>{s.optouts}</td>
                 </tr>
@@ -236,7 +236,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         </ul>
         {rascunho && (
           <div className="mt-3 space-y-2 rounded-xl border border-[var(--pp-border)] p-3" data-testid="editor-modelo">
-            <input className={campo} placeholder="Nome do modelo" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} />
+            <input aria-label="Nome do modelo" className={campo} placeholder="Nome do modelo" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} />
             <textarea className={`${CRM_TEXTAREA} min-h-[140px]`} value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} aria-label="Texto do modelo" />
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={rascunho.ativo !== false} onChange={(e) => setRascunho({ ...rascunho, ativo: e.target.checked })} /> Ativo</label>
             {validacao && !validacao.ok && <ul role="alert" className="list-disc pl-5 text-[13px] text-[#C81E4A]">{validacao.erros.map((e) => <li key={e}>{e}</li>)}</ul>}

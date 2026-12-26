@@ -92,7 +92,7 @@ export function AcessosOperacionaisAdmin({ users = [], definirAcessos = async ()
       <div className={CARTAO_ADMIN}>
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className={CAMPO_BUSCA_ARREDONDADO_XL} />
+          <input aria-label="Buscar usuário" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className={CAMPO_BUSCA_ARREDONDADO_XL} />
         </div>
         {visiveis.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
         <div className="space-y-2">

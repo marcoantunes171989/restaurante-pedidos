@@ -77,6 +77,7 @@ function CampoDaComanda({ codigo, valida, prefixo, podeEscanear, aoEscanear }) {
         className="mt-2 flex items-center gap-2"
       >
         <input
+          aria-label="Comanda"
           value={codigo}
           readOnly
           placeholder={`Escaneie o QR (${prefixo || "CMD"}-000001)`}

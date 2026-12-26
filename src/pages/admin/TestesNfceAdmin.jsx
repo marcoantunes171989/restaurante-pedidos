@@ -89,7 +89,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
     }
   }
 
-  if (emitente === undefined) return <div className="rounded-2xl border border-[#D1D5DB] bg-white p-8 text-center text-sm text-[#6B7280]" style={{ fontFamily: "Inter, sans-serif" }}>Carregando emitente…</div>;
+  if (emitente === undefined) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-8 text-center text-sm text-[#6B7280]" style={{ fontFamily: "Inter, sans-serif" }}>Carregando emitente…</div>;
 
   const barraPct = pct >= 100 ? "#2F9E52" : pct >= 60 ? "#F38525" : "#C81E4A";
 
@@ -102,7 +102,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       </div>
 
       {/* Cabeçalho + situação */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Pré-validação NFC-e</h3>
             <p className="text-[12px] text-[#6B7280]">Venda simulada → resolução fiscal do produto → aptidão para emissão futura.</p></div>
@@ -133,17 +133,17 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       </div>
 
       {/* Itens da venda simulada */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
         {rascunho.itens.length === 0 ? (
           <EmptyState titulo="Sem produtos" dica="Cadastre produtos e vincule uma configuração fiscal (aba Produtos)." />
         ) : (
           <div className="space-y-2">
             {rascunho.itens.map((it) => (
-              <div key={it.seq} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[#6B7280]">
+              <div key={it.seq} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[#6B7280]">
                 <span className="min-w-[140px] flex-1 pp-cabe font-semibold text-[#111111]">{it.nome}</span>
                 <span>{formatCurrency(it.valorTotal)}</span>
-                <span className="rounded-full border border-[#D1D5DB] bg-white px-2 py-0.5 text-[11px] text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
+                <span className="rounded-full border border-[var(--pp-border)] bg-white px-2 py-0.5 text-[11px] text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
                 {it.pendencias.length === 0
                   ? <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#2F9E52]">OK</span>
                   : <span className="rounded-full bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">{it.pendencias.join(" · ")}</span>}
@@ -154,11 +154,11 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       </div>
 
       {/* Chave de acesso (exemplo, simulada) */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <h4 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Chave de acesso (simulada)</h4>
         {chave.chave ? (
           <>
-            <p className="break-all rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] text-[#012E46]">{chave.chave}</p>
+            <p className="break-all rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] text-[#012E46]">{chave.chave}</p>
             <p className="mt-1.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Chave gerada apenas para validação estrutural interna. Não autorizada pela SEFAZ.</p>
             <p className="mt-0.5 text-[11px] text-[#6B7280]">44 dígitos · modelo 65 · número/cNF simulados (a numeração real vem na fase de emissão).</p>
           </>
@@ -168,7 +168,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       </div>
 
       {/* Emissão simulada — numera, autoriza (fake) e gera o cupom */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Emitir NFC-e (simulação)</h4>
@@ -191,7 +191,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
             <div className="space-y-2">
               {historico.map((n) => (
                 <button key={n.id ?? n.chave} type="button" onClick={() => setCupom(n)}
-                  className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[#6B7280] transition hover:border-[#012E46]">
+                  className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[#6B7280] transition hover:border-[#012E46]">
                   <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
                   <span className="min-w-[120px] flex-1 pp-cabe font-mono text-[11px] text-[#111111]">{formatarChaveNfce(n.chave)}</span>
                   <span>{formatCurrency(n.valorTotal)}</span>

@@ -89,7 +89,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           {/* Cartão de visualização */}
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 text-center text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-5 text-center text-[var(--pp-text)]">
             <div className="flex items-center justify-center gap-3">
               {imgUrl
                 ? <img src={imgUrl} alt="" className="h-16 w-16 rounded-2xl object-cover border border-[var(--pp-border)]" />
@@ -110,7 +110,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
           <div className="space-y-2">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Imagem (opcional) — PNG/JPEG, máx. 2 MB</p>
             <div className={LINHA_DA_URL}>
-              <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="Cole uma URL https://…"
+              <input aria-label="Endereço da imagem (URL)" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="Cole uma URL https://…"
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]" />
               <button onClick={aplicarUrl} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.04)]">Usar</button>
             </div>

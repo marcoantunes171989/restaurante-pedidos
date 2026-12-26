@@ -18,6 +18,7 @@ import EntregaNfceConfig from "./EntregaNfceConfig";
 import AmbienteEmissao from "./AmbienteEmissao";
 import { BlocoAmbiente, TabelaSeries } from "./emissao/PecasDoAmbiente";
 import { prontidaoProducao } from "../../../lib/fiscal/prontidaoProducao";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 /*
  * Aba "Emissão" da Configuração Fiscal.
@@ -51,7 +52,7 @@ const CSC_VAZIO = { idCsc: "", codigo: "" };
 const CLASSE_BOTAO = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const CLASSE_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const CLASSE_ROTULO = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
-const CLASSE_CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
+const CLASSE_CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CLASSE_TEXTO_MUDO = "text-[var(--pp-text-muted)]";
 
 const soDigitos = (texto, maximo) => texto.replace(/\D/g, "").slice(0, maximo);
@@ -407,7 +408,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
   }, [focoInicial, carregando, erroCarga]);
 
   if (lojaId == null) return <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Selecione uma empresa.</p>;
-  if (carregando) return <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Carregando…</p>;
+  if (carregando) return <CarregandoTexto />;
   if (erroCarga) return <div className={CLASSE_CARTAO}><p className="text-[13px] font-semibold text-[#C81E4A]">{erroCarga}</p></div>;
 
   const certificado = credenciais.find((c) => c.tipo === "certificado_a1") || null;

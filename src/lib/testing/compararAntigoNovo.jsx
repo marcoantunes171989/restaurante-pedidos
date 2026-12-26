@@ -11,6 +11,14 @@ export function limpar() {
   montados.splice(0).forEach(({ root, el }) => { act(() => root.unmount()); el.remove(); });
 }
 
+// Ajustes da padronização visual que a versão antiga não tem e que ficam fora da comparação:
+// nome dos campos (id, for, aria-label, só em campos e rótulos), sombra, raio e cor da borda dos cartões.
+const CINZAS_ANTIGOS = /-\[#(?:E5E7EB|DDE4E8|D0D5DD|E2E8F0|E1E7EB|EAECF0|D1D5DB|EEF1F4|F2F4F7|DDE2E8|E4E7EC)\]$/;
+const classeAtual = (c) => (/(?:^|:)(?:border|divide)/.test(c) ? c.replace(CINZAS_ANTIGOS, "-[var(--pp-border)]") : c.replace(/rounded-(?:2xl|3xl|\[(?:2|1\.75|1\.5)rem\])$/, "rounded-xl"));
+export const semAjusteVisual = (html) => html
+  .replace(/<(?:label|input|select|textarea)\b[^>]*>/g, (tag) => tag.replace(/ (?:id|for|aria-label)="[^"]*"/g, ""))
+  .replace(/class="([^"]*)"/g, (_, classes) => `class="${classes.split(/\s+/).filter((c) => c && !/(?:^|:)shadow-/.test(c)).map(classeAtual).join(" ")}"`);
+
 // Monta o componente antigo e o novo lado a lado, cada um com props "frescas" (fabrica(lado)).
 export async function montarPar(Antigo, Novo, fabrica) {
   const lados = [];
@@ -26,7 +34,7 @@ export async function montarPar(Antigo, Novo, fabrica) {
   }
   const [a, b] = lados;
   const iguais = (rotulo = "") => {
-    expect(b.el.innerHTML, `HTML diferente ${rotulo}`).toBe(a.el.innerHTML);
+    expect(semAjusteVisual(b.el.innerHTML), `HTML diferente ${rotulo}`).toBe(semAjusteVisual(a.el.innerHTML));
     if (a.ctx.log) expect(b.ctx.log(), `chamadas diferentes ${rotulo}`).toEqual(a.ctx.log());
   };
   // Executa o mesmo roteiro nos dois lados e compara o HTML (e as chamadas registradas).

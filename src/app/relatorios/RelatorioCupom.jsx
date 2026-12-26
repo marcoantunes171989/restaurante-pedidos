@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Archive, Clock, Download, Eye, FileText, Mail, MessageCircle, Printer, Receipt, SlidersHorizontal, Star, Tag, TrendingUp, Wallet, XCircle } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
+import { CampoRotulado } from "../../components/Prime.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -57,8 +58,8 @@ const CAMPOS_NUMERICOS = [
   ["tempoPrepMax", "Tempo de preparo máx. (min)", "60", /[^\d]/g, "numeric"],
 ];
 
-function CampoDoFiltro({ rotulo, children }) {
-  return <div><label className={CLASSE_DO_ROTULO}>{rotulo}</label>{children}</div>;
+function CampoDoFiltro(props) {
+  return <CampoRotulado classeDoRotulo={CLASSE_DO_ROTULO} {...props} />;
 }
 
 function opcoesComTodos(valorTodos, itens) {
@@ -186,9 +187,9 @@ function CartaoDeCupom(props) {
     ? new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
     : o.createdAt;
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
+    <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white transition">
       <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-        <input type="checkbox" className="mt-1.5" checked={selecionado} onChange={aoSelecionar} />
+        <input aria-label="Selecionar cupom" type="checkbox" className="mt-1.5" checked={selecionado} onChange={aoSelecionar} />
         <div className="min-w-0 flex-[1_1_12rem]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-semibold text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
@@ -456,9 +457,9 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
         maiorCupom={maiorCupom} menorCupom={menorCupom} maiorLucro={maiorLucro} margemDe={margemDe} tempos={tempos} />
 
       {/* Busca + ordenação + filtros avançados */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
+          <input aria-label="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao} opcoes={ORDENACOES}
             className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]" />
@@ -478,7 +479,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
       </div>
 
       {/* Ações em lote */}
-      <div className="space-y-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+      <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3">
         <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
           <input type="checkbox" checked={paginaInteiraMarcada} onChange={(e) => marcarPagina(e.target.checked)} />
           Selecionar página {selecionados.size > 0 ? `(${selecionados.size})` : ""}
@@ -497,7 +498,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
 
       {/* Listagem — cards expansíveis */}
       {ordenados.length === 0 && (
-        <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">
+        <p className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">
           {pagos.length === 0 ? "Nenhum cupom pago no período." : "Nenhum cupom encontrado para os filtros aplicados."}
         </p>
       )}
@@ -513,7 +514,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
       </div>
 
       <Paginacao pagina={paginaAtual} totalPaginas={totalPaginas} total={ordenados.length} porPagina={porPagina}
-        onMudar={setPagina} rotulo="cupom(ns)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
+        onMudar={setPagina} rotulo="cupom(ns)" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
 
       {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} onAcao={(tipo) => registrarAcao(cupomSel.id, tipo === "whatsapp" ? "enviado" : "reimpresso")} />}
       {cupomVisualizar && (

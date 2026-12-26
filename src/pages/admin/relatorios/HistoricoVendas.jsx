@@ -10,7 +10,7 @@ import { formatCurrency } from "../../pdv/pdvHelpers.js";
 import DetalheDaVenda from "./DetalheDaVenda.jsx";
 import { useConsulta } from "./useConsulta.js";
 
-const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]";
+const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]";
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 
 /** Histórico de vendas gravado pelo banco: uma linha por pagamento, com detalhe e exportação. */
@@ -93,7 +93,7 @@ export default function HistoricoVendas({ supabase, lojaId, periodo, ini, fim })
             {linhas.map((v) => (
               <li key={v.id}>
                 <button type="button" onClick={() => setVendaAberta(v.id)} data-testid={`venda-${v.id}`}
-                  className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[#E5E7EB] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,1fr)_7rem]">
+                  className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,1fr)_7rem]">
                   <dl className="contents">
                     <Dado rotulo="Data">{dataHora(v.quando)}</Dado>
                     <Dado rotulo="Cliente">{v.cliente || "Não identificado"}<span className="block text-[11px] font-medium text-[#667085]">{CANAIS[v.canal] || v.canal} · {(v.pedidos || []).join(", ")}</span></Dado>

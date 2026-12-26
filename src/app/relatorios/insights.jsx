@@ -13,7 +13,7 @@ const TONS_DO_INSIGHT = {
 export function InsightCardVendas({ tom = "info", titulo, texto, acaoLabel, onAcao }) {
   const { Icone, bg } = TONS_DO_INSIGHT[tom] || TONS_DO_INSIGHT.info;
   return (
-    <div className="flex h-full items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(13,27,42,0.04)]">
+    <div className="flex h-full items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${bg}`} aria-hidden="true"><Icone className="h-4 w-4" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>

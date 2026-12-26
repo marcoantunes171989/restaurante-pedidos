@@ -47,7 +47,7 @@ function GrupoEmRota({ grupo, agora }) {
   const id = `rota-${grupo.chave}`;
   const maisAntiga = grupo.entregas[grupo.entregas.length - 1];
   return (
-    <li className="rounded-2xl border border-[#E5E7EB] bg-white p-3" data-testid="grupo-em-rota">
+    <li className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="grupo-em-rota">
       <div className="flex items-center gap-3">
         <BotaoExpandir aberto={aberto} onClick={() => setAberto((v) => !v)} rotulo={`entregas de ${grupo.nome}`} controla={id} />
         <Inicial nome={grupo.nome} />
@@ -114,7 +114,7 @@ function LinhaEntregador({ grupo, total, anterior, comparadoA }) {
           <ProdutosAgrupados entregas={grupo.entregas} />
           <div>
             <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#667085]">Entregas ({grupo.entregas.length}) — abra o (+) para ver os produtos</p>
-            <ul className="divide-y divide-[#E5E7EB] rounded-xl border border-[#E5E7EB] bg-white px-3">
+            <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white px-3">
               {grupo.entregas.map((o) => <LinhaEntrega key={o.id} pedido={o} mostrarData />)}
             </ul>
           </div>
@@ -178,7 +178,7 @@ export function DesempenhoEntregadores({ orders = [] }) {
         </GradeIndicadores>
         {grupos.length === 0 ? <Vazio titulo="Nenhuma entrega despachada neste período." compactoAltura /> : (
           <>
-            <ul className="divide-y divide-[#F1F4F6] border-t border-[#E5E7EB]" aria-label="Entregadores no período">
+            <ul className="divide-y divide-[#F1F4F6] border-t border-[var(--pp-border)]" aria-label="Entregadores no período">
               {grupos.map((g) => <LinhaEntregador key={g.chave} grupo={g} total={r.entregas} anterior={gruposAnteriores.get(g.chave) || null} comparadoA={comparadoA} />)}
             </ul>
             <BarraDeAcoes><BotaoAcao icone={Download} onClick={exportar}>Exportar CSV</BotaoAcao></BarraDeAcoes>

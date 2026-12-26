@@ -15,7 +15,7 @@ function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes
   const ocultos = canaisOcultos(p);
   const promo = Number(p.precoPromocional) > 0;
   return (
-    <article className={`flex flex-col gap-2.5 rounded-2xl border bg-white p-3 transition hover:border-[#012E46]/40 ${p.active ? "border-[var(--pp-border)]" : "border-dashed border-[var(--pp-border)]"}`} data-testid="cartao-produto">
+    <article className={`flex flex-col gap-2.5 rounded-xl border bg-white p-3 transition hover:border-[#012E46]/40 ${p.active ? "border-[var(--pp-border)]" : "border-dashed border-[var(--pp-border)]"}`} data-testid="cartao-produto">
       <div className="flex items-start gap-3">
         <img src={p.imageUrl || imagemPadrao || undefined} alt="" loading="lazy" decoding="async" className={`h-16 w-16 shrink-0 rounded-xl object-cover ${p.active ? "" : "opacity-50 grayscale"}`} />
         <div className="min-w-0 flex-1">
@@ -61,7 +61,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
 
   if (produtos.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--pp-border)] bg-white px-4 py-12 text-center" data-testid="produtos-vazio">
+      <div className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-4 py-12 text-center" data-testid="produtos-vazio">
         <p className="text-[15px] font-semibold text-[var(--pp-text)]">Nenhum produto cadastrado ainda</p>
         <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Para começar basta nome, categoria e preço.</p>
         <button type="button" onClick={onNovo} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#012E46] px-5 text-sm font-semibold text-white"><Plus size={16} aria-hidden="true" /> Cadastrar o primeiro produto</button>
@@ -102,7 +102,7 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
       </p>
 
       {filtrados.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--pp-border)] bg-white px-4 py-10 text-center" data-testid="produtos-sem-resultado">
+        <div className="rounded-xl border border-dashed border-[var(--pp-border)] bg-white px-4 py-10 text-center" data-testid="produtos-sem-resultado">
           <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum produto com esse filtro.</p>
           <button type="button" onClick={limpar} className={`${acao} mt-3`}>Ver todos</button>
         </div>

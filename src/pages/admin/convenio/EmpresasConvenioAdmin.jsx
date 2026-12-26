@@ -12,9 +12,10 @@ import {
 } from "../../../lib/supabase";
 import { SITUACOES_EMPRESA, VAZIO_EMPRESA_CONVENIO, resumoDaEmpresa, situacaoDaEmpresa } from "../../../lib/convenioControle";
 import EmpresaConvenioForm from "./EmpresaConvenioForm";
+import { CarregandoTexto } from "../../../components/Estados.jsx";
 
 const FILTROS = [["todas", "Todas"], ["ativa", "Ativas"], ["perto_limite", "No limite"], ["bloqueada", "Bloqueadas"], ["inativa", "Inativas"]];
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4";
 
 function Indicador({ rotulo, valor, cor = "text-[#012E46]" }) {
   return (
@@ -157,7 +158,7 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
         </div>
       </div>
 
-      {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : visiveis.length === 0 ? (
+      {carregando ? <CarregandoTexto /> : visiveis.length === 0 ? (
         <p className={`${CARTAO} text-center text-[13px] text-[var(--pp-text-muted)]`}>
           {empresas.length === 0 ? "Nenhuma empresa conveniada cadastrada ainda." : "Nenhuma empresa encontrada com esse filtro."}
         </p>
@@ -176,24 +177,24 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
             ))}
           </div>
           <div className={`hidden overflow-x-auto lg:block ${CARTAO}`}>
-            <table className="w-full text-left text-[13px]">
-              <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                <th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Clientes</th><th className="px-2 py-2">Fechamento</th>
-                <th className="px-2 py-2">Usado / limite</th><th className="px-2 py-2 text-right">A receber</th><th className="px-2 py-2">Situação</th><th className="px-2 py-2" />
+            <table className="pp-tabela">
+              <thead><tr>
+                <th>Empresa</th><th>Clientes</th><th>Fechamento</th>
+                <th>Usado / limite</th><th className="text-right">A receber</th><th>Situação</th><th />
               </tr></thead>
-              <tbody className="divide-y divide-[var(--pp-border)]">
+              <tbody>
                 {visiveis.map(({ e, resumo, situacao, clientes: qtd }) => (
                   <tr key={e.id}>
-                    <td className="px-2 py-2.5">
+                    <td>
                       <p className="font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
                       <p className="text-[11px] text-[var(--pp-text-muted)]">{documentoDe(e)}</p>
                     </td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{qtd}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{vencimentoDe(e)}</td>
-                    <td className="px-2 py-2.5"><BarraDeLimite resumo={resumo} /></td>
-                    <td className="px-2 py-2.5 text-right font-semibold text-[#012E46]">{formatCurrency(resumo.aReceber)}</td>
-                    <td className="px-2 py-2.5"><SeloSituacao situacao={situacao} /></td>
-                    <td className="px-2 py-2.5 text-right">
+                    <td className="text-[var(--pp-text)]">{qtd}</td>
+                    <td className="text-[var(--pp-text)]">{vencimentoDe(e)}</td>
+                    <td><BarraDeLimite resumo={resumo} /></td>
+                    <td className="text-right font-semibold text-[#012E46]">{formatCurrency(resumo.aReceber)}</td>
+                    <td><SeloSituacao situacao={situacao} /></td>
+                    <td className="text-right">
                       <button type="button" onClick={() => setEmEdicao(e)} aria-label={`Editar ${e.razaoSocial}`}
                         className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Editar</button>
                     </td>

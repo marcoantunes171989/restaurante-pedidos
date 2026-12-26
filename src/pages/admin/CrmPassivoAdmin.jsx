@@ -65,7 +65,7 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
   const semNenhumDia = DIAS_PAINEL.every(([d]) => !aberto(d));
   async function salvar() { setOcupado(true); try { await onSalvar({ ativo, semana, mensagem }); } finally { setOcupado(false); } }
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--pp-text)]">Horário de atendimento</p>
@@ -126,7 +126,7 @@ function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
   const linkInvalido = link.trim() !== "" && !/^https:\/\/\S+$/i.test(link.trim());
   async function salvar() { setOcupado(true); try { await onSalvar({ ativa, atraso_min: atraso, mensagem, link: link.trim() }); } finally { setOcupado(false); } }
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--pp-text)]">Pesquisa de satisfação</p>
@@ -185,7 +185,7 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
         </div>
       </div>
       {r.enviadas === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nenhuma pesquisa enviada neste período. Ligue a pesquisa em “Pesquisa” para começar a medir.</p>
+        <EmptyState compacto titulo="Nenhuma pesquisa enviada neste período." dica="Ligue a pesquisa em “Pesquisa” para começar a medir." />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -195,13 +195,13 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
             <Indicador rotulo="Notas baixas (1 a 3)" valor={r.insatisfeitos} tom={r.insatisfeitos ? "alerta" : "verde"} />
           </div>
           <div className="grid gap-3 lg:grid-cols-[minmax(0,320px)_1fr]">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
               <p className={rotuloSecao}>Distribuição das notas</p>
               <ul className="mt-2 space-y-1.5">
                 {NOTAS.map((n) => <Barra key={n} rotulo={`${n} ${estrelas(n)}`} n={r.distribuicao[n]} max={maxNota} />)}
               </ul>
             </div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white">
               <p className={`${rotuloSecao} px-3 pt-3 sm:px-4 sm:pt-4`}>Avaliações recentes</p>
               {r.recentes.length === 0
                 ? <p className="p-4 text-xs text-[var(--pp-text-muted)]">Ainda sem respostas.</p>
@@ -452,7 +452,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone ou responsável" aria-label="Buscar conversa" type="search" className={`${campo} sm:ml-auto sm:max-w-xs`} />
       </div>
 
-      <div className="grid min-h-[300px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className="grid min-h-[300px] grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
         <ul className="max-h-[60vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[65vh]" aria-label="Conversas">
           {lista.length === 0 && (
             <li className="p-3">
@@ -495,27 +495,27 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
       </div>
 
       <section className="grid gap-3 xl:grid-cols-3" aria-label="Análise do atendimento">
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Por motivo</p>
           <ul className="mt-2 space-y-1.5">
             {MOTIVOS.map((m) => <Barra key={m.id} rotulo={m.rotulo} n={resumo.porMotivo[m.id]} max={maxMotivo} />)}
             <Barra rotulo="Não classificado" n={resumo.semMotivo} max={maxMotivo} />
           </ul>
         </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Por atendente</p>
           {resumo.porAtendente.length === 0
             ? <p className="mt-2 text-xs leading-5 text-[var(--pp-text-muted)]">Defina o responsável nas conversas para ver o desempenho de cada pessoa.</p>
             : (
-              <table className="mt-2 w-full text-left text-xs">
-                <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="pb-1 font-semibold">Atendente</th><th className="pb-1 text-right font-semibold">Conv.</th><th className="pb-1 text-right font-semibold">Resolv.</th><th className="pb-1 text-right font-semibold">Resposta</th></tr></thead>
+              <table className="pp-tabela mt-2">
+                <thead><tr><th>Atendente</th><th className="text-right">Conv.</th><th className="text-right">Resolv.</th><th className="text-right">Resposta</th></tr></thead>
                 <tbody>{resumo.porAtendente.map((a) => (
-                  <tr key={a.nome} className="border-t border-[var(--pp-border)]"><td className="max-w-[7rem] pp-cabe py-1.5 font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="py-1.5 text-right tabular-nums">{a.conversas}</td><td className="py-1.5 text-right tabular-nums">{a.resolvidas}</td><td className="py-1.5 text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
+                  <tr key={a.nome}><td className="max-w-[7rem] pp-cabe font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="text-right tabular-nums">{a.conversas}</td><td className="text-right tabular-nums">{a.resolvidas}</td><td className="text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
                 ))}</tbody>
               </table>
             )}
         </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Horário dos contatos{resumo.horaDePico != null ? ` · pico às ${String(resumo.horaDePico).padStart(2, "0")}h` : ""}</p>
           <div className="mt-3 flex h-24 items-end gap-0.5" role="img" aria-label="Contatos por hora do dia">
             {resumo.porHora.map((n, h) => (

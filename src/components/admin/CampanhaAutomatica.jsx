@@ -5,7 +5,7 @@ import { PrimeButton } from "../Prime";
 import { whatsappAutomaticoApi } from "../../lib/whatsappAutomatico";
 import { LIMITES, textoFinal, validarMensagem } from "../../../supabase/functions/whatsapp-evolution/campanha.js";
 
-const CAIXA = "mt-2 rounded-2xl border border-[#E5E7EB] p-3";
+const CAIXA = "mt-2 rounded-2xl border border-[var(--pp-border)] p-3";
 const APOIO = "text-xs leading-5 text-[#667085]";
 const AVISO = "mt-2 rounded-xl border border-[rgba(243,133,37,0.45)] bg-[var(--pp-destaque-soft)] px-3 py-2 text-xs font-semibold leading-5 text-[#012E46]";
 const ROTULOS = { ativa: "Enviando", pausada: "Pausada", concluida: "Concluída", cancelada: "Cancelada" };
@@ -116,7 +116,7 @@ export default function CampanhaAutomatica({ lojaId, mensagem, telefones, segmen
               <p className={APOIO}>Até {p.limite_dia} por dia: termina em cerca de {p.dias} dia(s).</p>
               {p.dias > 1 && <p className={AVISO}>Parte dos clientes só recebe nos próximos dias: evite “só hoje” no texto.</p>}
               <p className={`mt-2 ${APOIO}`}>Como chega para o cliente:</p>
-              <p className="whitespace-pre-line rounded-xl border border-[#E5E7EB] bg-[#F7F9FA] p-3 text-[13px] leading-5 text-[#475467]">{textoFinal(mensagem, nomeExemplo)}</p>
+              <p className="whitespace-pre-line rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-3 text-[13px] leading-5 text-[#475467]">{textoFinal(mensagem, nomeExemplo)}</p>
               <p className={`mt-2 ${APOIO}`}>A conexão não é oficial: há risco de o WhatsApp bloquear o número da loja, o mesmo que atende os pedidos.</p>
               <PrimeButton className="mt-2" disabled={ocupado} onClick={enviar}>{ocupado ? "Criando…" : `Enviar para ${p.elegiveis} cliente(s)`}</PrimeButton>
             </>

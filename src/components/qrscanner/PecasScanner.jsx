@@ -136,6 +136,7 @@ export function DigitacaoManual({ prefixoLoja, valor, erro, aoDigitar, aoConfirm
       <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">Ou digite a comanda</p>
       <div className="flex gap-2">
         <input
+          aria-label="Código da comanda"
           value={valor}
           onChange={(e) => aoDigitar(e.target.value.toUpperCase())}
           onKeyDown={(e) => { if (e.key === "Enter") aoConfirmar(); }}

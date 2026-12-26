@@ -31,9 +31,9 @@ const CONFIG_PADRAO = {
   horarios: { seg: "", ter: "", qua: "", qui: "", sex: "", sab: "", dom: "" }, bloquearForaHorario: false,
 };
 
-const CLASSE_CAMPO = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+const CLASSE_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
 const CLASSE_ROTULO = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-const CLASSE_PAINEL_ABA = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3";
+const CLASSE_PAINEL_ABA = "rounded-xl border border-[var(--pp-border)] bg-white p-5 space-y-3";
 const CLASSE_BOTAO_PETROLEO = "shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]";
 const CLASSE_AVISO_LARANJA = "mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]";
 
@@ -65,7 +65,7 @@ async function gerarQr(texto) {
 
 function Toggle({ on, onClick, label, hint }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
+    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
       <span><span className="text-sm font-semibold text-[var(--pp-text)]">{label}</span>{hint && <span className="block text-[11px] text-[var(--pp-text-muted)]">{hint}</span>}</span>
       <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
     </button>
@@ -127,7 +127,7 @@ function AbaLinkPublico({ ativo, link, qr, copiado, aoCopiar }) {
     <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
       <div className={CARTAO_ADMIN}>
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Link geral (divulgação)</p>
-        <input
+        <input aria-label="Link geral do cardápio"
           readOnly
           disabled={!ativo}
           value={ativo ? link : "Disponível apenas nos modos Externo ou Ambos"}
@@ -172,7 +172,7 @@ function AbaQrPorMesa({ podeMesa, mesasAtivas, selecionadas, disponiveis, valorS
               value={valorSelect}
               onChange={(e) => aoAdicionar(e.target.value)}
               disabled={disponiveis.length === 0}
-              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50"
+              className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50"
             >
               <option value="">{disponiveis.length === 0 ? "Todas as mesas já selecionadas" : "Selecione uma mesa…"}</option>
               {disponiveis.map((m) => <option key={m.numero} value={m.numero}>Mesa {String(m.numero).padStart(2, "0")}{m.nome ? ` — ${m.nome}` : ""}</option>)}
@@ -189,7 +189,7 @@ function AbaQrPorMesa({ podeMesa, mesasAtivas, selecionadas, disponiveis, valorS
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {selecionadas.map((n) => (
-              <div key={n} className="flex flex-col items-center rounded-3xl border border-[var(--pp-border)] bg-white p-4">
+              <div key={n} className="flex flex-col items-center rounded-xl border border-[var(--pp-border)] bg-white p-4">
                 <div className="flex w-full items-center justify-between">
                   <span className="text-sm font-semibold text-[var(--pp-text)]">Mesa Nº {String(n).padStart(2, "0")}</span>
                   <button onClick={() => aoRemover(n)} title="Remover" className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">✕</button>
@@ -215,11 +215,11 @@ function AbaQrPorMesa({ podeMesa, mesasAtivas, selecionadas, disponiveis, valorS
   );
 }
 
-function CampoReais({ valor, aoMudar }) {
+function CampoReais({ id, valor, aoMudar }) {
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-      <input inputMode="numeric" value={valor} onChange={(e) => aoMudar(fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${CLASSE_CAMPO} pl-11`} />
+      <input id={id} inputMode="numeric" value={valor} onChange={(e) => aoMudar(fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${CLASSE_CAMPO} pl-11`} />
     </div>
   );
 }
@@ -234,8 +234,8 @@ function AbaPedidoExterno({ cfg, alterar, rodape }) {
       <Toggle on={cfg.retirada} onClick={inverter("retirada")} label="Aceita retirada" hint="Cliente retira no balcão" />
       <Toggle on={cfg.entrega} onClick={inverter("entrega")} label="Aceita entrega" hint="Delivery na área de atendimento" />
       <div>
-        <label className={CLASSE_ROTULO}>Pedido mínimo (R$)</label>
-        <CampoReais valor={cfg.pedidoMinimo} aoMudar={(v) => alterar("pedidoMinimo", v)} />
+        <label htmlFor="cardapio-externo-pedido-minimo" className={CLASSE_ROTULO}>Pedido mínimo (R$)</label>
+        <CampoReais id="cardapio-externo-pedido-minimo" valor={cfg.pedidoMinimo} aoMudar={(v) => alterar("pedidoMinimo", v)} />
       </div>
       {rodape}
     </div>
@@ -277,12 +277,12 @@ function AbaEntrega({ cfg, alterar, novaArea, aoDigitarArea, aoAdicionarArea, ao
       <h3 className="text-base font-semibold text-[var(--pp-text)]">Entrega e retirada</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className={CLASSE_ROTULO}>Taxa de entrega (R$)</label>
-          <CampoReais valor={cfg.taxaEntrega} aoMudar={(v) => alterar("taxaEntrega", v)} />
+          <label htmlFor="cardapio-externo-taxa-de-entrega" className={CLASSE_ROTULO}>Taxa de entrega (R$)</label>
+          <CampoReais id="cardapio-externo-taxa-de-entrega" valor={cfg.taxaEntrega} aoMudar={(v) => alterar("taxaEntrega", v)} />
         </div>
         <div>
-          <label className={CLASSE_ROTULO}>Tempo médio de entrega (min)</label>
-          <input inputMode="numeric" value={cfg.tempoEntregaMin} onChange={(e) => alterar("tempoEntregaMin", e.target.value.replace(/[^\d-]/g, "").slice(0, 7))} placeholder="Ex.: 45 ou 30-45" className={CLASSE_CAMPO} />
+          <label htmlFor="cardapio-externo-tempo-medio-de-entrega-min" className={CLASSE_ROTULO}>Tempo médio de entrega (min)</label>
+          <input id="cardapio-externo-tempo-medio-de-entrega-min" inputMode="numeric" value={cfg.tempoEntregaMin} onChange={(e) => alterar("tempoEntregaMin", e.target.value.replace(/[^\d-]/g, "").slice(0, 7))} placeholder="Ex.: 45 ou 30-45" className={CLASSE_CAMPO} />
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {TEMPOS_SUGERIDOS.map((tempo) => (
               <button
@@ -298,9 +298,9 @@ function AbaEntrega({ cfg, alterar, novaArea, aoDigitarArea, aoAdicionarArea, ao
         </div>
       </div>
       <div>
-        <label className={CLASSE_ROTULO}>Área de atendimento</label>
+        <label htmlFor="cardapio-externo-area-de-atendimento" className={CLASSE_ROTULO}>Área de atendimento</label>
         <div className="flex gap-2">
-          <input
+          <input id="cardapio-externo-area-de-atendimento"
             value={novaArea}
             onChange={(e) => aoDigitarArea(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); aoAdicionarArea(); } }}
@@ -319,18 +319,18 @@ function AbaEntrega({ cfg, alterar, novaArea, aoDigitarArea, aoAdicionarArea, ao
         ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Cadastre os bairros/regiões atendidos. Digite e clique em “Adicionar” (ou Enter).</p>}
       </div>
       <div>
-        <label className={CLASSE_ROTULO}>Observações de entrega</label>
-        <textarea value={cfg.obsEntrega} onChange={(e) => alterar("obsEntrega", e.target.value)} rows={3} maxLength={500} placeholder="Texto livre — ex.: Não entregamos em condomínios fechados após 22h. Pedido mínimo para bairros distantes." className={`${CLASSE_CAMPO} resize-y`} />
+        <label htmlFor="cardapio-externo-observacoes-de-entrega" className={CLASSE_ROTULO}>Observações de entrega</label>
+        <textarea id="cardapio-externo-observacoes-de-entrega" value={cfg.obsEntrega} onChange={(e) => alterar("obsEntrega", e.target.value)} rows={3} maxLength={500} placeholder="Texto livre — ex.: Não entregamos em condomínios fechados após 22h. Pedido mínimo para bairros distantes." className={`${CLASSE_CAMPO} resize-y`} />
         <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(cfg.obsEntrega || "").length}/500</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className={CLASSE_ROTULO}>Endereço da loja</label>
-          <input value={cfg.enderecoLoja || ""} onChange={(e) => alterar("enderecoLoja", e.target.value.slice(0, 120))} maxLength={120} placeholder="Ex.: Rua das Flores, 123 — Centro" className={CLASSE_CAMPO} />
+          <label htmlFor="cardapio-externo-endereco-da-loja" className={CLASSE_ROTULO}>Endereço da loja</label>
+          <input id="cardapio-externo-endereco-da-loja" value={cfg.enderecoLoja || ""} onChange={(e) => alterar("enderecoLoja", e.target.value.slice(0, 120))} maxLength={120} placeholder="Ex.: Rua das Flores, 123 — Centro" className={CLASSE_CAMPO} />
         </div>
         <div>
-          <label className={CLASSE_ROTULO}>Telefone da loja</label>
-          <input inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => alterar("telefoneLoja", e.target.value.replace(/D/g, "").slice(0, 11))} placeholder="DDD + número" className={CLASSE_CAMPO} />
+          <label htmlFor="cardapio-externo-telefone-da-loja" className={CLASSE_ROTULO}>Telefone da loja</label>
+          <input id="cardapio-externo-telefone-da-loja" inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => alterar("telefoneLoja", e.target.value.replace(/D/g, "").slice(0, 11))} placeholder="DDD + número" className={CLASSE_CAMPO} />
         </div>
       </div>
       <p className="text-[11px] text-[var(--pp-text-muted)]">Endereço, telefone, taxa e tempo de entrega aparecem para o cliente no cardápio. A taxa é só um aviso — ela não é somada ao valor do pedido.</p>
@@ -372,7 +372,7 @@ function AbaHorarios({ lojaInfo, horariosPadrao, aoEditar }) {
         {DIAS_DA_SEMANA.map(([chave, rotulo]) => {
           const intervalos = grade[chave] || [];
           return (
-            <div key={chave} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+            <div key={chave} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
               <span className="w-24 shrink-0 font-semibold text-[var(--pp-text)]">{rotulo}</span>
               {intervalos.length
                 ? <span className="text-[var(--pp-text-body)]">{intervalos.map((iv) => `${iv.abre}–${iv.fecha}`).join("  ·  ")}</span>
@@ -436,7 +436,7 @@ function RodapeSalvar({ feedback, salvando, aoSalvar }) {
         </p>
       )}
       <div className="flex justify-end">
-        <PrimeButton variante="gold" onClick={aoSalvar} disabled={salvando}>{salvando ? "Salvando…" : feedback?.tipo === "success" ? "Salvo ✓" : "Salvar configurações"}</PrimeButton>
+        <PrimeButton onClick={aoSalvar} carregando={salvando}>{salvando ? "Salvando…" : feedback?.tipo === "success" ? "Salvo ✓" : "Salvar configurações"}</PrimeButton>
       </div>
     </div>
   );

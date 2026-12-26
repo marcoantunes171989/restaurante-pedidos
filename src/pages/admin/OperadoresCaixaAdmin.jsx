@@ -8,7 +8,7 @@ import { validarOperador } from "../../lib/caixaControle.js";
 //  Quem opera o caixa: código, nome e SENHA são obrigatórios. A senha é guardada só como hash no banco e
 //  nunca é exibida; para trocá-la, edite o operador e digite uma nova. Usada na abertura e no fechamento do caixa.
 // ════════════════════════════════════════════════════════════
-const BTN = "rounded-lg border border-[#DDE4E8] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]";
+const BTN = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]";
 
 export default function OperadoresCaixaAdmin({ operadores = [], api }) {
   const [editando, setEditando] = useState(null); // null | {} (novo) | operador
@@ -36,11 +36,11 @@ export default function OperadoresCaixaAdmin({ operadores = [], api }) {
         descricao="Quem opera o caixa. Código, nome e senha são obrigatórios; o operador se identifica com código e senha ao abrir e ao fechar o caixa."
         acao={<PrimeButton onClick={() => abrirForm(null)}>+ Cadastrar operador</PrimeButton>} />
 
-      <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+      <section className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="hidden grid-cols-[120px_1fr_140px_auto] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Código</span><span>Nome</span><span>Senha</span><span className="text-right">Ações</span></div>
         {operadores.length === 0 && <p className="px-4 py-4 text-[13px] text-[#667085]">Nenhum operador cadastrado ainda.</p>}
         {operadores.map((o) => (
-          <div key={o.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[120px_1fr_140px_auto]" data-testid={`operador-${o.id}`}>
+          <div key={o.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[120px_1fr_140px_auto]" data-testid={`operador-${o.id}`}>
             <span className="font-semibold tabular-nums text-[#012E46]">{o.codigo}</span>
             <span className="pp-cabe text-[#111111]">{o.nome}{!o.ativo && <span className="ml-2 text-[11px] text-[#667085]">(inativo)</span>}</span>
             <span className={o.temSenha ? "text-[#1F7A3D]" : "font-semibold text-[#B45309]"}>{o.temSenha ? "Cadastrada" : "Pendente — defina"}</span>

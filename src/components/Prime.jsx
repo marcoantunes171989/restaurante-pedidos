@@ -1,7 +1,11 @@
 // Componentes globais do Pedido Prime: filtros, cabeçalho de página, botão
 // de ação, cartões de indicador, estados vazios, selos, campos de formulário
 // e modal padrão. Reutilizados por todas as telas administrativas.
-import { memo, useEffect, useState } from "react";
+import { Children, cloneElement, isValidElement, memo, useEffect, useId, useState } from "react";
+import { LoaderCircle } from "lucide-react";
+import ModalCentral from "./ModalCentral.jsx";
+
+export { EmptyState } from "./Estados.jsx";
 import { soDigitos, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
 
 // Junta classes ignorando valores vazios.
@@ -189,7 +193,7 @@ export const FilterGroup = memo(function FilterGroup(props) {
   const contadorDa = (opcao) => (contagens ? (contagens[opcao.id] ?? null) : (opcao.badge ?? null));
   return (
     <div
-      className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}
+      className={`pp-filter-panel rounded-[14px] border border-[var(--pp-border)] bg-white p-4 ${className}`}
     >
       <CabecalhoDoGrupo icone={icone} titulo={titulo} descricao={descricao} />
       <div className="my-3 h-px bg-[#EEF1F4]" />
@@ -263,7 +267,7 @@ function Indicador({ indicador, primeiro }) {
 // Cabeçalho de página: título, descrição curta, indicadores e ação principal.
 export function PageHeader({ icone = null, titulo, descricao, indicadores = [], acao = null }) {
   return (
-    <header className="pp-page-header rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+    <header className="pp-page-header rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 sm:flex-[1_1_16rem]">
           <h1 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#012E46]">
@@ -272,7 +276,7 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
             )}
             {titulo}
           </h1>
-          {descricao && <p className="mt-1 text-[13px] leading-5 text-[#667085]">{descricao}</p>}
+          {descricao && <p className="mt-1 text-[13px] leading-5 text-[var(--pp-text-muted)]">{descricao}</p>}
         </div>
         {acao && <div className="min-w-0 max-w-full pp-page-header-action">{acao}</div>}
       </div>
@@ -287,84 +291,32 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
   );
 }
 
-// Botão de ação principal (padrão botao-acao-padrao): laranja liso, SEM
-// sombra/glow, 13px semibold; a ênfase vem da cor. "blue" é só o nome
-// histórico da variante, mantido pelos call-sites existentes.
+// Botão de ação (padrão botao-acao-padrao), sem sombra: a ênfase vem da cor.
+// "blue" é o nome histórico do primário, mantido pelos call-sites existentes.
+// Laranja por variável em "destaque": o painel troca bg-[#F38525] por petróleo.
 const CLASSES_DA_VARIANTE_PRIME = {
-  blue: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
-  gold: "bg-[#F38525] text-[#012E46] hover:bg-[#F38525]",
-  ghost: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
+  blue: "bg-[#012E46] text-white hover:opacity-90",
+  destaque: "bg-[var(--pp-laranja)] text-[#012E46] hover:opacity-90",
+  ghost: "border border-[var(--pp-border)] bg-white text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]",
   danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
 };
 const CLASSE_BOTAO_PRIME_BASE =
-  "font-display inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+  "font-display inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 
-export function PrimeButton({ children, onClick, variante = "blue", className = "", disabled = false, type = "button", ...rest }) {
+/** `carregando`: mostra o giro e bloqueia o clique até a operação terminar. */
+export function PrimeButton({ children, onClick, variante = "blue", className = "", disabled = false, carregando = false, type = "button", ...rest }) {
   return (
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || carregando}
+      aria-busy={carregando || undefined}
       {...rest}
       className={`${CLASSE_BOTAO_PRIME_BASE} ${CLASSES_DA_VARIANTE_PRIME[variante]} ${className}`}
     >
+      {carregando && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
       {children}
     </button>
-  );
-}
-
-// Card de indicador (KPI) com variação opcional sobre o período anterior.
-const COR_VALOR_KPI = {
-  ok: "text-emerald-400",
-  alerta: "text-amber-300",
-  gold: "text-gold-400",
-  azul: "text-blue-300",
-};
-const COR_VALOR_KPI_PADRAO = "text-white";
-
-function VariacaoDoIndicador({ variacao }) {
-  const subiu = variacao >= 0;
-  return (
-    <p className={`mt-0.5 text-[11px] font-semibold ${subiu ? "text-emerald-400" : "text-red-400"}`}>
-      {subiu ? "▲" : "▼"} {Math.abs(variacao).toFixed(0)}% em relação ao período anterior
-    </p>
-  );
-}
-
-export function StatCard({ rotulo, valor, sub = null, variacao = null, tom = "neutro", icone = null }) {
-  const corValor = COR_VALOR_KPI[tom] || COR_VALOR_KPI_PADRAO;
-  const temVariacao = variacao != null;
-  return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-      <div
-        className="flex items-center justify-between gap-2"
-      >
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{rotulo}</p>
-        {icone && <span className="text-slate-500 [&>svg]:h-4 [&>svg]:w-4">{icone}</span>}
-      </div>
-      <p className={`page-title mt-1 text-xl font-semibold ${corValor}`}>{valor}</p>
-      {temVariacao && <VariacaoDoIndicador variacao={variacao} />}
-      {sub && !temVariacao && <p className="mt-0.5 text-[11px] text-slate-500">{sub}</p>}
-    </div>
-  );
-}
-
-// Estado vazio padrão: uma mensagem útil no lugar de "Sem dados".
-export function EmptyState({
-  icone = null,
-  titulo = "Nenhuma informação encontrada para este período.",
-  dica = "Altere os filtros ou aguarde novas movimentações.",
-  acao = null,
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D0D5DD] px-4 py-10 text-center">
-      {icone && (
-        <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#012E46]/[0.07] text-[#012E46] [&>svg]:h-6 [&>svg]:w-6">{icone}</span>
-      )}
-      <p className="text-sm font-semibold text-[#475467]">{titulo}</p>
-      <p className="max-w-sm text-xs leading-5 text-[#667085]">{dica}</p>
-      {acao && <div className="mt-2">{acao}</div>}
-    </div>
   );
 }
 
@@ -391,30 +343,40 @@ export function StatusBadge({ tipo = "neutro", children }) {
 //  recriar um "inp"/"lbl" local (a maior fonte de inconsistência entre telas).
 // ═══════════════════════════════════════════════════════════
 export const CAMPO_LABEL_CLS = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-export const CAMPO_INPUT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+export const CAMPO_INPUT_CLS = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
 // Select/combo: mesma caixa do input com a fonte um degrau menor, para não
 // concorrer visualmente com o valor/rótulo ao lado.
-export const CAMPO_SELECT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
+export const CAMPO_SELECT_CLS = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
 
-const RotuloDoCampo = ({ children }) => (children ? <label className={CAMPO_LABEL_CLS}>{children}</label> : null);
+/** Rótulo ligado ao primeiro campo de `children`; dicas e avisos podem vir depois dele. */
+export function CampoRotulado({ rotulo, className = "", classeDoRotulo = CAMPO_LABEL_CLS, children }) {
+  const idGerado = useId();
+  const [campo, ...resto] = Children.toArray(children);
+  const id = campo?.props?.id || idGerado;
+  return (
+    <div className={className || undefined}>
+      {rotulo && <label htmlFor={id} className={classeDoRotulo}>{rotulo}</label>}
+      {isValidElement(campo) ? cloneElement(campo, { id }) : campo}
+      {resto}
+    </div>
+  );
+}
 
 /** Campo de texto rotulado: wrapper fino sobre o padrão oficial (label + input). */
 export function CampoTexto({ rotulo, className = "", inputClassName = "", ...rest }) {
   return (
-    <div className={className}>
-      <RotuloDoCampo>{rotulo}</RotuloDoCampo>
+    <CampoRotulado rotulo={rotulo} className={className}>
       <input className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
-    </div>
+    </CampoRotulado>
   );
 }
 
 /** Select rotulado: mesma caixa do CampoTexto, com fonte menor. */
 export function CampoSelect({ rotulo, className = "", children, ...rest }) {
   return (
-    <div className={className}>
-      <RotuloDoCampo>{rotulo}</RotuloDoCampo>
+    <CampoRotulado rotulo={rotulo} className={className}>
       <select className={CAMPO_SELECT_CLS} {...rest}>{children}</select>
-    </div>
+    </CampoRotulado>
   );
 }
 
@@ -453,8 +415,7 @@ function CampoMoedaReais({ rotulo, value, onChange, placeholder = "R$ 0,00", cla
   }
 
   return (
-    <div className={className}>
-      <RotuloDoCampo>{rotulo}</RotuloDoCampo>
+    <CampoRotulado rotulo={rotulo} className={className}>
       <input
         inputMode="decimal"
         disabled={disabled}
@@ -464,7 +425,7 @@ function CampoMoedaReais({ rotulo, value, onChange, placeholder = "R$ 0,00", cla
         className={`${CAMPO_INPUT_CLS} ${inputClassName}`}
         {...rest}
       />
-    </div>
+    </CampoRotulado>
   );
 }
 
@@ -481,8 +442,7 @@ function CampoMoedaCentavos({ rotulo, value, onChange, placeholder = "R$ 0,00", 
   }
 
   return (
-    <div className={className}>
-      <RotuloDoCampo>{rotulo}</RotuloDoCampo>
+    <CampoRotulado rotulo={rotulo} className={className}>
       <input
         inputMode="numeric"
         disabled={disabled}
@@ -492,7 +452,7 @@ function CampoMoedaCentavos({ rotulo, value, onChange, placeholder = "R$ 0,00", 
         className={`${CAMPO_INPUT_CLS} ${inputClassName}`}
         {...rest}
       />
-    </div>
+    </CampoRotulado>
   );
 }
 
@@ -508,10 +468,9 @@ function CampoMoedaCentavos({ rotulo, value, onChange, placeholder = "R$ 0,00", 
  */
 function CampoData({ rotulo, valor, aoMudar }) {
   return (
-    <div>
-      <label className={CAMPO_LABEL_CLS}>{rotulo}</label>
+    <CampoRotulado rotulo={rotulo}>
       <input type="date" value={valor} onChange={(e) => aoMudar(e.target.value)} className={CAMPO_INPUT_CLS} />
-    </div>
+    </CampoRotulado>
   );
 }
 
@@ -536,50 +495,31 @@ export function CampoPeriodo({
 //  Modal padrão
 // ═══════════════════════════════════════════════════════════
 /**
- * Janela modal única do admin (no lugar de painéis laterais/inline de
- * preenchimento e pesquisa). Fecha com ESC, clique fora ou o botão ✕;
+ * Janela de formulário e confirmação do admin: a ModalCentral em largura menor.
+ * Foco preso, Esc, clique fora e leitura por leitor de tela vêm dela.
  * `footer` recebe os botões de ação (Cancelar/Salvar).
  */
-function useFecharComEscape(aoFechar) {
-  useEffect(() => {
-    const ouvir = (evento) => { if (evento.key === "Escape") aoFechar?.(); };
-    document.addEventListener("keydown", ouvir);
-    return () => document.removeEventListener("keydown", ouvir);
-  }, [aoFechar]);
-}
-
-function CabecalhoDoModal({ titulo, subtitulo, onFechar }) {
-  return (
-    <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--pp-border)] px-6 py-4">
-      <div>
-        <h2 className="text-lg font-semibold text-[#012E46]">{titulo}</h2>
-        {subtitulo && <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p>}
-      </div>
-      <button
-        type="button"
-        onClick={onFechar}
-        aria-label="Fechar"
-        className="shrink-0 rounded-full p-1.5 text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
-
 export function PrimeModal({ titulo, subtitulo = null, onFechar, children, footer = null, maxWidth = "max-w-lg" }) {
-  useFecharComEscape(onFechar);
-
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/40 p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div
-        className={`flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-2xl`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <CabecalhoDoModal titulo={titulo} subtitulo={subtitulo} onFechar={onFechar} />
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">{footer}</div>}
-      </div>
-    </div>
+    <ModalCentral
+      ariaLabel={titulo}
+      titulo={titulo}
+      subtitulo={subtitulo}
+      onFechar={onFechar}
+      camada="z-[200]"
+      largura={LARGURA_DO_MODAL[maxWidth] || LARGURA_DO_MODAL["max-w-lg"]}
+      rodape={footer ? <div className="flex flex-wrap justify-end gap-2">{footer}</div> : null}
+    >
+      <div>{children}</div>
+    </ModalCentral>
   );
 }
+
+const LARGURA_DO_MODAL = {
+  "max-w-sm": "sm:max-w-sm",
+  "max-w-md": "sm:max-w-md",
+  "max-w-lg": "sm:max-w-lg",
+  "max-w-xl": "sm:max-w-xl",
+  "max-w-2xl": "sm:max-w-2xl",
+  "max-w-3xl": "sm:max-w-3xl",
+};

@@ -33,7 +33,7 @@ export default function ControleConvenio({ empresas, titulos, fechamentos, clien
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <h3 className="mb-2 text-sm font-semibold text-[var(--pp-text)]">Pendências · {pendencias.length}</h3>
         {pendencias.length === 0 ? (
           <p className="text-[13px] text-emerald-700">Nada pendente: sem valores vencidos, sem ciclo por faturar e sem limite no fim.</p>
@@ -52,7 +52,7 @@ export default function ControleConvenio({ empresas, titulos, fechamentos, clien
         )}
       </section>
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--pp-text)]">Posição por empresa</h3>
           {onCadastrarEmpresa && <button type="button" onClick={onCadastrarEmpresa} className={BOTAO}>Cadastro de empresas</button>}

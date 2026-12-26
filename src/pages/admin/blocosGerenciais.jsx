@@ -4,6 +4,7 @@ import { Cartao, Composicao, GraficoTendencia, Indicador, LinkCartao, Ranking, V
 import { CORES } from "../../components/graficos/cores.js";
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { decimal, inteiro } from "./indicadoresGerenciais.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const PRIORIDADE = {
   alta: { rotulo: "Alta", fundo: "rgba(200,30,74,0.08)", cor: "#C81E4A" },
@@ -149,7 +150,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
           {!temExtras ? (
             <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
           ) : extras.carregando ? (
-            <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+            <CarregandoTexto />
           ) : (
             <dl className="grid grid-cols-2 gap-2">
               <MiniEstatistica rotulo="A receber" valor={moeda(financeiro.aReceber)} />
@@ -173,7 +174,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
           {!temExtras ? (
             <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
           ) : extras.carregando ? (
-            <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+            <CarregandoTexto />
           ) : (
             <Composicao vazio="Nenhum documento fiscal no período."
               partes={[

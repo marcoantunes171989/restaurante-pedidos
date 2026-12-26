@@ -33,7 +33,7 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
   const fmtData = (iso) => { try { return new Date(iso).toLocaleString("pt-BR"); } catch { return iso; } };
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4"><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Histórico de atualizações em lote</h3>
         <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cada lote registra valor anterior → posterior, com data e usuário. Reverta o lote inteiro ou item a item.</p></div>
       {grupos.length === 0 ? (
@@ -76,7 +76,7 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
             );
           })}
         </div>
-        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={grupos.length} porPagina={POR} onMudar={setPag} rotulo="lote(s)" tema="claro" />
+        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={grupos.length} porPagina={POR} onMudar={setPag} rotulo="lote(s)" />
       </>)}
     </div>
   );
