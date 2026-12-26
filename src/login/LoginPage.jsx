@@ -18,6 +18,9 @@ const CHAVES_SESSAO_DO_LOGIN = ["pp_sessao_ativa", "pp_sessao_email", "pp_restor
 // Atraso curto para o campo existir no DOM antes de receber o foco depois do QR.
 const ATRASO_FOCO_APOS_QR_MS = 50;
 
+// Espera antes de perguntar de novo se a empresa libera o QR, quando a consulta falha.
+const ESPERA_NOVA_CONSULTA_QR_MS = 3000;
+
 /**
  * Trava a tela de login enquanto ela está aberta: sem arrastar, sem efeito
  * elástico e sem zoom. O iOS ignora "user-scalable=no", então o gesto de
@@ -80,8 +83,14 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
   const documento = empresa?.documento || null;
   useEffect(() => {
     let ativo = true;
-    if (documento) loginPorQrLiberado(documento).then((liberado) => { if (ativo) setDocumentoComQr(liberado ? documento : null); });
-    return () => { ativo = false; };
+    let espera;
+    const consultar = (podeRepetir) => loginPorQrLiberado(documento).then((liberado) => {
+      if (!ativo) return;
+      if (liberado === null && podeRepetir) espera = setTimeout(() => consultar(false), ESPERA_NOVA_CONSULTA_QR_MS);
+      else setDocumentoComQr(liberado ? documento : null);
+    });
+    if (documento) consultar(true);
+    return () => { ativo = false; clearTimeout(espera); };
   }, [documento]);
   const qrLiberado = Boolean(documento) && documentoComQr === documento;
 

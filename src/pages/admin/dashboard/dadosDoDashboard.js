@@ -208,6 +208,7 @@ const despesasPagas = (lancamentos, janela) => pagasNoPeriodo(lancamentos, janel
  * serviço. O que fica de fora dela (`semCusto`, `taxas`) entra em linha própria, e receita = vendaComCusto + semCusto + taxas.
  * Insumos já está no custo dos produtos vendidos; Impostos tem linha própria.
  * Sem nenhum produto com custo cadastrado não há margem nem resultado: vão como null.
+ * Sem venda e com despesa paga, o resultado é a despesa, negativa: o dinheiro saiu.
  */
 export function resultadoDoPeriodo(resumo, lancamentos, janela) {
   const despesas = despesasPagas(lancamentos, janela);
@@ -219,9 +220,10 @@ export function resultadoDoPeriodo(resumo, lancamentos, janela) {
   const taxas = receita - subtotal;
   const impostos = valorDe((l) => l.categoria === "Impostos");
   const operacionais = valorDe((l) => l.categoria !== "Impostos" && l.categoria !== "Insumos");
+  const gastoSemVenda = receita === 0 && impostos + operacionais > 0 ? -(impostos + operacionais) : null;
   return {
     receita, vendaComCusto, produtos, margem, margemPct: resumo.margemPct, semCusto, taxas, impostos, despesas: operacionais,
-    resultado: margem == null ? null : margem + semCusto + taxas - impostos - operacionais,
+    resultado: margem == null ? gastoSemVenda : margem + semCusto + taxas - impostos - operacionais,
   };
 }
 

@@ -13,7 +13,7 @@ sem "chave de acesso", sem gerenciador de senhas do Google.
 |---|---|
 | `public/pedido-prime.apk` (página `baixar.html`) | App do tipo TWA: é o Chrome sem a barra. Usa o mesmo WebAuthn do site, então **não resolve**. |
 | `mobile/android` | Protótipo com dados fictícios, nunca compilado (ver `mobile/README.md`). Não serve de base para o login. |
-| Biometria do site | Continua valendo para iPhone e para quem usa o navegador. |
+| Biometria do site | Removida do login em 25/12/2026. Voltar a ter biometria pede desenvolver de novo. |
 | Ferramentas neste servidor | Java e Android SDK não encontrados. |
 
 ## Caminhos

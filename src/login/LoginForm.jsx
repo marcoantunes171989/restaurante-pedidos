@@ -28,7 +28,7 @@ function EmpresaEscolhida({ empresa, aoTrocar }) {
       {empresa.logoUrl
         ? <img src={empresa.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
         : <Building2 className="h-5 w-5 shrink-0 text-[#8A97A6]" aria-hidden="true" />}
-      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#012E46]">
+      <span className="min-w-0 flex-1 break-words text-[13px] font-semibold text-[#012E46]">
         {empresa.nome || TEXTOS.empresaSemNome}
       </span>
       {aoTrocar && (

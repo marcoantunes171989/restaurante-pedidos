@@ -24,8 +24,18 @@ describe("ParametroQrLogin", () => {
   });
 
   it("banco sem a função: não mostra nada", async () => {
-    await montar(vi.fn(async () => ({ data: null, error: { message: "not found" } })));
+    await montar(vi.fn(async () => ({ data: null, error: { code: "PGRST202", message: "not found" } })));
     expect(el.textContent).toBe("");
+  });
+
+  it("falha na leitura: avisa e lê de novo ao tentar novamente", async () => {
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: "Failed to fetch" } })
+      .mockResolvedValue({ data: true, error: null });
+    await montar(rpc);
+    expect(el.textContent).toContain("Não foi possível ler");
+    await act(async () => { el.querySelector("button").click(); });
+    expect(radio("sim").checked).toBe(true);
   });
 
   it("quem não é administrador não altera", async () => {

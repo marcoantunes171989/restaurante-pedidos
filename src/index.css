@@ -1258,7 +1258,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: #fff !important;
 }
 
-/* Exceção: o botão "Entrar na plataforma" (LoginForm.jsx) mantém texto
+/* Exceção: o botão de entrar do login mantém texto
    branco de propósito sobre o fundo --login-primary-hover. A classe de
    fundo permanece no DOM em todos os estados (hover e active só somam
    outra classe), então esta combinação cobre padrão, hover, active, foco e
@@ -1460,7 +1460,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 /* Botões de ação com degradê (btn-laranja, btn-laranja-claro, btn-verde,
    btn-petroleo) não têm classe bg-[#...], e o remapeamento genérico de
-   .text-white para grafite escurecia seu texto ("Entrar na plataforma",
+   .text-white para grafite escurecia seu texto ("Entrar",
    "Salvar", "Cadastrar"). A cor do texto (e do spinner de "Entrando...")
    é definida aqui; mesma especificidade do remapeamento, vem depois e
    vence. */

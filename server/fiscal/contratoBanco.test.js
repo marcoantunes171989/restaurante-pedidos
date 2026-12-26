@@ -9,10 +9,12 @@ import { readdirSync, readFileSync } from "node:fs";
 const DIR = new URL("../../supabase/migrations/", import.meta.url);
 const migrations = readdirSync(DIR).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
 
+// Lidas uma vez: reler todas as migrations a cada função estourava o limite de tempo do teste.
+const SQL = migrations.map((f) => [f, readFileSync(new URL(f, DIR), "utf8").replace(/\r\n/g, "\n")]);
+
 function ultimaVersao(funcao) {
   let corpo = null, arquivo = null;
-  for (const f of migrations) {
-    const s = readFileSync(new URL(f, DIR), "utf8").replace(/\r\n/g, "\n");
+  for (const [f, s] of SQL) {
     const re = new RegExp(`create or replace function public\\.${funcao}\\([\\s\\S]*?\\n\\$\\$;`, "g");
     for (const m of s.matchAll(re)) { corpo = m[0]; arquivo = f; }
   }

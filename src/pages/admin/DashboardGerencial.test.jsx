@@ -20,7 +20,7 @@ describe("Dashboard e Análise Gerencial", () => {
 
   it.each([["vendas", "Vendas por horário"], ["financeiro", "Das vendas ao que sobrou"], ["fiscal", "Situação das notas"]])("a aba %s abre vazia sem erro", (aba, trecho) => {
     const dados = montarDadosDoDashboard({});
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial={aba} />);
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial={aba} />);
     expect(texto).toContain(trecho);
     expect(texto).not.toMatch(/NaN|undefined/);
   });
@@ -28,7 +28,7 @@ describe("Dashboard e Análise Gerencial", () => {
   it("canal em queda mostra em Vendas quanto vendeu agora e antes, na mesma linha", () => {
     const venda = (dia, total) => ({ id: dia, createdAtISO: new Date(2026, 11, dia, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [{ name: "X", price: total, quantity: 1 }], cobrado: { total, taxa: 0 } });
     const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(10, 300), venda(22, 100)] });
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial="vendas" />);
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial="vendas" />);
     const canais = texto.slice(texto.indexOf("Canais comparados com antes"), texto.indexOf("Clientes novos"));
     for (const trecho of ["Vendeu", "Antes", "R$ 100,00", "R$ 300,00", "66,7%"]) expect(canais).toContain(trecho);
     expect(canais).not.toContain('class="dp-some"');
@@ -37,7 +37,7 @@ describe("Dashboard e Análise Gerencial", () => {
   it("o tempo de preparo não é distorcido por um pedido esquecido", () => {
     const venda = (id, minutos) => ({ id, createdAtISO: new Date(2026, 11, 22, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [], preparoEmISO: new Date(2026, 11, 22, 12).toISOString(), prontoEmISO: new Date(2026, 11, 22, 12, minutos).toISOString() });
     const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(1, 8), venda(2, 8), venda(3, 500)] });
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial="vendas" />);
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial="vendas" />);
     expect(texto).toContain("Tempo típico de preparo");
     expect(texto).toContain("8 min");
     expect(texto).not.toContain("Tempo médio");
