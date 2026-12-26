@@ -1,6 +1,7 @@
 // Pagamento parcial da conta (migration 324): a mesa/comanda continua aberta.
 // Aqui ficam o acesso ao banco e as contas do demonstrativo "pago × em aberto"
 // (usadas pela tela de pagamento parcial, pela pré-conta e pela lista de mesas).
+import { PIN_BLOQUEADO } from "./supervisorPdv";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { funcaoAusente, mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
 
@@ -166,6 +167,7 @@ const MENSAGENS = [
   ["parcial_acima_do_saldo", (d) => `Valor acima do que falta nesta conta${d ? ` (R$ ${d.replace(".", ",")})` : ""}.`],
   ["forma_nao_aceita_parcial", () => "Convênio e pontos só no fechamento da conta."],
   ["caixa_invalido", () => "Abra o caixa para receber um pagamento parcial."],
+  ["pin_bloqueado", () => PIN_BLOQUEADO],
   ["pin_invalido", () => "PIN do supervisor incorreto."],
   ["parcial_nao_encontrado", () => "Este pagamento já foi estornado ou a conta já foi fechada."],
 ];

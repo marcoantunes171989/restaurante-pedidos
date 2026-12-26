@@ -1,3 +1,4 @@
+import { PIN_BLOQUEADO } from "../../lib/supervisorPdv";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck, BadgeCheck, Building2, User, Check, Loader2, Plus,
@@ -316,7 +317,7 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
       {resultado && (
         <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${resultado.ok ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3E]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]"}`} role="status">
           {resultado.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
-          {resultado.ok ? `Liberado — ${resultado.autorizador?.nome} (${rotuloCargo(resultado.autorizador?.cargo)})` : "Credencial não encontrada."}
+          {resultado.ok ? `Liberado — ${resultado.autorizador?.nome} (${rotuloCargo(resultado.autorizador?.cargo)})` : resultado.code === "TOO_MANY_ATTEMPTS" ? PIN_BLOQUEADO : "Credencial não encontrada."}
         </div>
       )}
     </PrimeModal>
