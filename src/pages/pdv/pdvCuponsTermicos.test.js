@@ -223,7 +223,7 @@ describe('cupons térmicos: pré-conta por parte (tela Dividir a conta)', () => 
   const imprimirParte = (parte) => htmlPreContaPorParte({ ...DADOS_BASE, parte })
 
   it('partes iguais mostram o número da parte, o total de partes e o valor', () => {
-    const html = imprimirParte({ modo: 'partesIguais', numeroParte: 2, totalPartes: 4, taxaPorPessoa: true, valor: 54.21 })
+    const html = imprimirParte({ modo: 'partesIguais', numeroParte: 2, totalPartes: 4, valor: 54.21 })
 
     expect(html).toContain('PARTE 2 DE 4')
     expect(html).toMatch(/VALOR DESTA PARTE/)

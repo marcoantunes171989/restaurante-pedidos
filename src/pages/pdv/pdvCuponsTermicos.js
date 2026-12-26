@@ -715,7 +715,7 @@ function demonstrativoPagoHtml(parcial, totalConta) {
 function descricaoParteDividida(parte = {}) {
   switch (parte.modo) {
     case "partesIguais":
-      return { titulo: `PARTE ${parte.numeroParte} DE ${parte.totalPartes}`, linha: `Divisão em ${esc(parte.totalPartes)} partes iguais${parte.taxaPorPessoa === false ? " · sem taxa de serviço" : ""}` };
+      return { titulo: `PARTE ${parte.numeroParte} DE ${parte.totalPartes}`, linha: `Divisão em ${esc(parte.totalPartes)} partes iguais` };
     case "porPercentual":
       return { titulo: "POR PERCENTUAL", linha: `${esc(parte.percentual)}% do total da conta` };
     case "itemCompartilhado":
