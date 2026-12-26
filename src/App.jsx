@@ -6513,7 +6513,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                <summary className="min-h-11 cursor-pointer content-center text-[12px] font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (legado — sobrepõe a regra; use só em exceção)</summary>
+                <summary className="min-h-11 cursor-pointer content-center text-[12px] font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (ICMS, PIS, COFINS e IPI só valem sem parâmetro fiscal escolhido; CST e cClassTrib de IBS/CBS valem sempre)</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   {fSel("cstIcms", "CST / CSOSN ICMS", ["102 - Tributada pelo Simples", "101 - Tributada com permissão de crédito", "500 - ICMS cobrado por ST", "00 - Tributada integralmente"])}
                   {fIn("aliquotaIcms", "Alíquota ICMS (%)", "18,00")}

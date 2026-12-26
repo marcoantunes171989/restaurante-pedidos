@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolverFiscalProduto, rotuloFonteFiscal, pendenciasFiscais } from "./fiscalService";
+import { resolverFiscalProduto, rotuloFonteFiscal, pendenciasFiscais, impactoPrioridadeDoProduto, PRIORIDADE_DO_PRODUTO_ATIVA } from "./fiscalService";
 
 const ctx = {
   lojaFiscalRegras: [
@@ -189,4 +189,51 @@ describe("pendenciasFiscais — CSOSN 101 exige o crédito do Simples (%) antes 
     expect(pendenciasFiscais({ ...base, creditoSnAliquota: 3 })).toEqual([]);
     expect(pendenciasFiscais({ ...base, csosn: "102", creditoSnAliquota: 0 })).toEqual([]);
   });
+});
+
+describe("prioridade do dado individual do produto (NCM, CFOP e CEST)", () => {
+  const regra = { id: 30, regraNome: "Padrão", ncmCodigo: "2106.90.90", cfopCodigo: "5102", cestCodigo: "17.096.00", csosn: "102", cstPis: "49", cstCofins: "49" };
+  const c = { ...ctx, lojaFiscalRegras: [regra] };
+  const ligada = { ...c, prioridadeDoProduto: true };
+  const produto = { id: 1, name: "Refrigerante", lojaFiscalRegraId: 30, fiscal: { ncm: "2202.10.00", cfop: "5405", cest: "03.007.00", cstIcms: "500 - ICMS cobrado por ST" } };
+
+  it("nasce desligada: a nota continua saindo com os dados da regra", () => {
+    expect(PRIORIDADE_DO_PRODUTO_ATIVA).toBe(false);
+    expect(resolverFiscalProduto(produto, c)).toMatchObject({ ncm: "2106.90.90", cfop: "5102", cest: "17.096.00" });
+  });
+  it("ligada: o dado do produto vence e a origem informa quais campos são individuais", () => {
+    const r = resolverFiscalProduto(produto, ligada);
+    expect(r).toMatchObject({ ncm: "2202.10.00", cfop: "5405", cest: "03.007.00", fonte: "config-loja" });
+    expect(r.origem.individualDoProduto).toEqual(["ncm", "cfop", "cest"]);
+  });
+  it("ligada: o NCM vinculado por cadastro (lote) também vence", () => {
+    expect(resolverFiscalProduto({ id: 2, lojaFiscalRegraId: 30, ncmId: 1 }, ligada).ncm).toBe("0901.21.00");
+  });
+  it("ligada: a tributação continua só da regra", () => {
+    const r = resolverFiscalProduto(produto, ligada);
+    expect(r).toMatchObject({ csosn: "102", cstIcms: "", cstPis: "49" });
+  });
+  it("ligada: dado do produto incompleto não derruba o da regra", () => {
+    const r = resolverFiscalProduto({ id: 3, lojaFiscalRegraId: 30, fiscal: { ncm: "2202", cfop: "51", cest: "x" } }, ligada);
+    expect(r).toMatchObject({ ncm: "2106.90.90", cfop: "5102", cest: "17.096.00" });
+    expect(r.origem.individualDoProduto).toBeUndefined();
+  });
+  it("lista de impacto: só entra produto cuja nota mudaria, com o antes e o depois", () => {
+    const igual = { id: 4, name: "Lanche", lojaFiscalRegraId: 30, fiscal: { ncm: "21069090" } }; // mesmo NCM, sem pontos
+    const semRegra = { id: 5, name: "Avulso", fiscal: { ncm: "2202.10.00" } };
+    expect(impactoPrioridadeDoProduto([produto, igual, semRegra], c)).toEqual([{
+      id: 1, nome: "Refrigerante", mudancas: [
+        { campo: "ncm", naNotaHoje: "2106.90.90", passariaA: "2202.10.00" },
+        { campo: "cfop", naNotaHoje: "5102", passariaA: "5405" },
+        { campo: "cest", naNotaHoje: "17.096.00", passariaA: "03.007.00" },
+      ],
+    }]);
+  });
+});
+
+describe("tributação manual do produto sem regra da loja: o campo único CST/CSOSN", () => {
+  const manual = (cstIcms, extra = {}) => resolverFiscalProduto({ id: 1, fiscal: { ncm: "2106.90.90", cfop: "5102", cstIcms, ...extra } }, {});
+  it("3 números é CSOSN", () => expect(manual("102 - Tributada pelo Simples")).toMatchObject({ csosn: "102", cstIcms: "" }));
+  it("2 números é CST", () => expect(manual("00 - Tributada integralmente")).toMatchObject({ csosn: "", cstIcms: "00" }));
+  it("CSOSN gravado em campo próprio continua valendo", () => expect(manual("102", { csosn: "500" }).csosn).toBe("500"));
 });
