@@ -1646,7 +1646,12 @@ function CashierPdv({
     // Busca os movimentos direto do banco aqui (não o estado movimentosCaixa, que só recarrega
     // na abertura do caixa ou ao abrir Sangria/F12 — ver recarregarMovimentosCaixa) pra garantir
     // que o esperado e o relatório usam a última venda feita, mesmo a poucos segundos do clique.
-    const movimentosFrescos = fetchMovimentosCaixa ? await fetchMovimentosCaixa(caixaAberto.id).catch(() => movimentosCaixa) : movimentosCaixa;
+    // Sem essa leitura não dá para fechar: a lista da tela pode estar vazia ou velha, e o esperado sairia errado.
+    let movimentosFrescos = movimentosCaixa;
+    if (fetchMovimentosCaixa) {
+      movimentosFrescos = await fetchMovimentosCaixa(caixaAberto.id).catch(() => null);
+      if (!movimentosFrescos) { notify("error", "Não foi possível conferir as movimentações do caixa. Confira a internet e tente fechar de novo."); return; }
+    }
     const resumoFresco = resumoPorFinalizadora(movimentosFrescos, caixaAberto.valorAbertura || 0, formasAtivas);
     const porFormaEsperado = Object.fromEntries(resumoFresco.map((r) => [r.forma, r.esperado]));
     const nomeDinheiro = Object.keys(informados).find((f) => /dinheiro/i.test(f)) || "Dinheiro";
