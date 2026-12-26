@@ -10,24 +10,33 @@ import { telaLiberadaNaEmpresa } from "../../lib/plans.js";
 
 
 describe("Dashboard e Análise Gerencial", () => {
-  it("o Dashboard abre na visão geral, com as abas, e não inventa número sem dados", () => {
+  it("o Dashboard abre no resumo, com as abas, e não inventa número sem dados", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    for (const trecho of ["Visão geral", "Vendas", "Financeiro", "Fiscal", "Ticket médio", "Resultado estimado", "Faturamento por", "Meta não cadastrada.", "Pontos de atenção", "Canais de venda", "Produtos com maior faturamento"]) {
+    for (const trecho of ["Resumo", "Vendas", "Dinheiro", "Notas fiscais", "Você vendeu", "Média por pedido", "Sobrou (estimado)", "Vendas por", "Meta não cadastrada.", "O que precisa da sua atenção", "Mais vendidos", "Por onde você vendeu", "Como o cliente pagou"]) {
       expect(texto).toContain(trecho);
     }
     expect(texto).not.toMatch(/NaN|undefined|O que fazer agora|Repor estoque/);
   });
 
-  it.each([["vendas", "Faturamento médio por horário"], ["financeiro", "Resultado do período"], ["fiscal", "Situação das notas"]])("a aba %s abre vazia sem erro", (aba, trecho) => {
+  it.each([["vendas", "Vendas por horário"], ["financeiro", "Das vendas ao que sobrou"], ["fiscal", "Situação das notas"]])("a aba %s abre vazia sem erro", (aba, trecho) => {
     const dados = montarDadosDoDashboard({});
     const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial={aba} />);
     expect(texto).toContain(trecho);
     expect(texto).not.toMatch(/NaN|undefined/);
   });
 
+  it("canal em queda mostra em Vendas quanto vendeu agora e antes, na mesma linha", () => {
+    const venda = (dia, total) => ({ id: dia, createdAtISO: new Date(2026, 11, dia, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [{ name: "X", price: total, quantity: 1 }], cobrado: { total, taxa: 0 } });
+    const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(10, 300), venda(22, 100)] });
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial="vendas" />);
+    const canais = texto.slice(texto.indexOf("Canais comparados com antes"), texto.indexOf("Clientes novos"));
+    for (const trecho of ["Vendeu", "Antes", "R$ 100,00", "R$ 300,00", "66,7%"]) expect(canais).toContain(trecho);
+    expect(canais).not.toContain('class="dp-some"');
+  });
+
   it("loja sem módulo fiscal ou financeiro não vê a aba nem o resultado", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
-    expect(texto).not.toMatch(/Financeiro|Fiscal|Resultado estimado/);
+    expect(texto).not.toMatch(/>Dinheiro<|Notas fiscais|Sobrou/);
   });
 
   it("a Análise Gerencial traz só comparativos", () => {

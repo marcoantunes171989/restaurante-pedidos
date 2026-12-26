@@ -1,17 +1,14 @@
 import { useRef, useState, useEffect } from "react";
-import { User, WifiOff } from "lucide-react";
+import { Building2, User, WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
-import { CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
+import { CabecalhoEtapa, CaixaLembrar, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
 const CLASSE_LINK_ESQUECI =
   "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 const CLASSE_BOTAO_TROCAR =
-  "min-h-[40px] self-center rounded-lg px-3 text-[13px] font-medium text-[#5B6B7C] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
-const CLASSE_CHAVE =
-  "relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
-const CLASSE_BOLINHA = "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(1,46,70,0.25)] transition-transform duration-200";
+  "min-h-[40px] shrink-0 rounded-lg px-3 text-[13px] font-semibold text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_ISCA = "pointer-events-none absolute h-0 w-0 opacity-0";
 
 /** Aviso fixo de servidor fora do ar, antes de tentar entrar. */
@@ -24,23 +21,21 @@ function AvisoServidorOffline() {
   );
 }
 
-/** Chave (switch) "Lembrar usuário e senha". */
-function ChaveManterConectado({ ligada, aoAlternar }) {
+/** Mostra em qual empresa a pessoa está entrando, com a opção de trocar. */
+function EmpresaEscolhida({ empresa, aoTrocar }) {
   return (
-    <div className="flex min-h-[40px] items-center justify-between gap-4">
-      <span id="login-lembrar-rotulo" className="text-[13px] font-medium text-[#3D4B5A]">{TEXTOS.manterConectado}</span>
-      <button
-        type="button"
-        id="login-lembrar"
-        role="switch"
-        aria-checked={ligada}
-        aria-labelledby="login-lembrar-rotulo"
-        onClick={aoAlternar}
-        className={CLASSE_CHAVE}
-        style={{ backgroundColor: ligada ? "#012E46" : "#D9DEE5" }}
-      >
-        <span className={CLASSE_BOLINHA} style={{ left: 4, transform: ligada ? "translateX(20px)" : "translateX(0)" }} />
-      </button>
+    <div className="mb-6 flex items-center gap-3 rounded-[14px] border border-[#E8EBF0] bg-[#F7F8FA] py-2 pl-3 pr-1">
+      {empresa.logoUrl
+        ? <img src={empresa.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+        : <Building2 className="h-5 w-5 shrink-0 text-[#8A97A6]" aria-hidden="true" />}
+      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#012E46]">
+        {empresa.nome || TEXTOS.empresaSemNome}
+      </span>
+      {aoTrocar && (
+        <button type="button" onClick={aoTrocar} aria-label="Trocar empresa" className={CLASSE_BOTAO_TROCAR}>
+          {TEXTOS.trocarEmpresa}
+        </button>
+      )}
     </div>
   );
 }
@@ -111,7 +106,10 @@ export default function LoginForm({
   }
 
   return (
-    <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
+    <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-col">
+      {empresa && <EmpresaEscolhida empresa={empresa} aoTrocar={onTrocarEmpresa} />}
+      <CabecalhoEtapa titulo={TEXTOS.tituloAcesso} />
+
       {!dbReady && <AvisoServidorOffline />}
 
       {/* Alerta do servidor no topo do formulário (login inválido, sessão encerrada...). */}
@@ -170,7 +168,9 @@ export default function LoginForm({
           )}
         </div>
 
-        <ChaveManterConectado ligada={lembrar} aoAlternar={() => setLembrar((ligada) => !ligada)} />
+        <CaixaLembrar id="login-lembrar" marcada={lembrar} aoMudar={setLembrar}>
+          {TEXTOS.manterConectado}
+        </CaixaLembrar>
       </div>
 
       <div className="pp-login-acoes mt-6 flex flex-col gap-3">
@@ -178,11 +178,6 @@ export default function LoginForm({
           {TEXTOS.botaoEntrar}
         </BotaoPrincipal>
         {onQrClick && <BotaoQr onClick={onQrClick}>{TEXTOS.botaoQr}</BotaoQr>}
-        {empresa && onTrocarEmpresa && (
-          <button type="button" onClick={onTrocarEmpresa} className={CLASSE_BOTAO_TROCAR}>
-            Trocar empresa
-          </button>
-        )}
       </div>
     </form>
   );

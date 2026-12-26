@@ -32,16 +32,16 @@ function FaturamentoComNota({ c }) {
     { rotulo: "Sem nota", valor: Math.max(c.total - comNota, 0), cor: "#C3CDD5" },
   ];
   return (
-    <Cartao titulo="Faturamento com nota fiscal" largura="12">
-      <div className="dp-composicao" role="img" aria-label={`${pct(parteDe(Math.min(comNota, c.total), c.total))} do faturamento tem nota`}>
+    <Cartao titulo="Vendas com nota fiscal" largura="12">
+      <div className="dp-composicao" role="img" aria-label={`${pct(parteDe(Math.min(comNota, c.total), c.total))} das vendas tem nota`}>
         {linhas.slice(0, 2).map((l) => <span key={l.rotulo} style={{ width: `${(l.valor / cheio) * 100}%`, backgroundColor: l.cor }} />)}
       </div>
       <Tabela linhas={linhas} colunas={[
         { titulo: "Documento", valor: (l) => <><Quadrado cor={l.cor} /> {l.rotulo}</> },
         { titulo: "Valor", valor: (l) => reais(l.valor) },
-        { titulo: "Parte do faturamento", valor: (l) => pct(parteDe(l.valor, c.total)) },
-      ]} total={["Faturamento", reais(c.total), "100%"]} />
-      {passou && <p className="dp-nota">As notas somam mais do que o faturamento, porque há nota de venda de outro período ou de operação que não é venda paga.</p>}
+        { titulo: "Parte das vendas", valor: (l) => pct(parteDe(l.valor, c.total)) },
+      ]} total={["Total vendido", reais(c.total), "100%"]} />
+      {passou && <p className="dp-nota">As notas somam mais do que as vendas, porque há nota de venda de outro período ou de operação que não é venda paga.</p>}
     </Cartao>
   );
 }
@@ -58,7 +58,7 @@ export default function AbaFiscal({ d }) {
           serie={dias.map((x) => ({ rotulo: x.rotulo, dica: x.dica, base: x.nfce, topo: x.nfe }))} />
       </Cartao>
       {temNotas ? <Situacao n={d.notas} /> : <Cartao titulo="Situação das notas" largura="4" vazio={avisos.notas || SEM_NOTAS} />}
-      {d.comNota?.total > 0 ? <FaturamentoComNota c={d.comNota} /> : <Cartao titulo="Faturamento com nota fiscal" largura="12" vazio={avisos.cobertura || true} />}
+      {d.comNota?.total > 0 ? <FaturamentoComNota c={d.comNota} /> : <Cartao titulo="Vendas com nota fiscal" largura="12" vazio={avisos.cobertura || true} />}
     </div>
   );
 }

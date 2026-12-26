@@ -96,3 +96,20 @@ export function Colunas({ serie, texto, altura, estreitas, nomes, descricao }) {
     </div>
   );
 }
+
+/** Lista com barra proporcional ao maior valor: compara de relance sem precisar de tabela. */
+export function ListaDeBarras({ itens }) {
+  const maior = Math.max(...itens.map((i) => i.valor), 0);
+  return (
+    <ul className="dp-barras">
+      {itens.map((i) => (
+        <li key={i.rotulo}>
+          <span className="dp-barras-nome">{i.rotulo}</span>
+          <b>{i.texto}</b>
+          <span className="dp-barras-trilho" aria-hidden="true"><span style={{ width: `${maior > 0 ? Math.max(0, (i.valor / maior) * 100) : 0}%` }} /></span>
+          <small>{i.detalhe}</small>
+        </li>
+      ))}
+    </ul>
+  );
+}

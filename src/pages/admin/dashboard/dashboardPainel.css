@@ -1,11 +1,10 @@
 /* Dashboard em abas (docs/dev/dashboard-grafico.md). Fonte, pesos e tamanhos vêm de src/styles/tipografia.css. */
-.dp{container-type:inline-size;min-height:100%;background:#F6F8FA;color:var(--pp-petroleo);font-family:var(--pp-fonte);font-size:var(--pp-fs-texto);line-height:1.45;font-variant-numeric:tabular-nums}
+.dp{container-type:inline-size;min-height:100%;background:#fff;color:var(--pp-petroleo);font-family:var(--pp-fonte);font-size:var(--pp-fs-texto);line-height:1.45;font-variant-numeric:tabular-nums}
 .dp-pagina{max-width:1440px;margin:0 auto;padding:24px 32px 32px}
 .dp p,.dp dl,.dp dd,.dp ul{margin:0;padding:0}
 .dp button{color:inherit;cursor:pointer}
 .dp button:focus-visible{outline:2px solid var(--pp-laranja);outline-offset:2px}
 .dp .dp-apoio{font-size:var(--pp-fs-label);color:var(--pp-cinza-texto)}
-.dp small{font-size:14px;letter-spacing:0}
 
 /* Topo, períodos e abas */
 .dp-cabeca{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
@@ -23,16 +22,13 @@
 .dp-datas input{min-height:44px;padding:0 12px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;color:inherit}
 .dp .dp-datas p{width:100%;text-align:right;font-size:var(--pp-fs-label)}
 .dp-aviso-erro{margin-top:12px}
-.dp .dp-rodape{margin-top:18px}
 
 /* Grade e cartões */
 .dp-grade>.dp-12{grid-column:span 12}
 .dp-grade{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .dp-depois{margin-top:16px}
-.dp-pilha{display:flex;flex-direction:column;gap:16px;min-width:0}
 .dp-4{grid-column:span 4}.dp-5{grid-column:span 5}.dp-6{grid-column:span 6}.dp-7{grid-column:span 7}.dp-8{grid-column:span 8}.dp-12{grid-column:span 12}
 .dp-cartao{display:flex;flex-direction:column;min-width:0;padding:20px;background:#fff;border:1px solid #E5E7EB;border-radius:12px}
-.dp-cresce{flex:1;padding-bottom:8px}
 .dp-cartao h2{margin:0}
 .dp .dp-vazio{margin:auto;padding:24px 12px;text-align:center;color:var(--pp-dica-texto)}
 .dp .dp-nota{margin-top:12px;font-size:var(--pp-fs-label);color:var(--pp-cinza-texto)}
@@ -43,17 +39,34 @@
 .dp-forte{font-weight:600}
 .dp-bom{color:var(--pp-verde-texto)}.dp-ruim{color:#B4234D}.dp-neutro{color:var(--pp-cinza-texto)}.dp-aviso{color:var(--pp-laranja-texto)}
 
+/* Números do resumo */
+.dp-numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.dp-numeros.dp-tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dp-numero-cartao{container-type:inline-size}
+.dp .dp-comparacao{font-size:var(--pp-fs-texto);color:var(--pp-cinza-texto)}
+.dp .dp-numero-cartao .dp-antes{margin-top:6px}
+.dp .dp-alerta-numero{margin-top:8px;font-size:var(--pp-fs-label);font-weight:600;color:var(--pp-laranja-texto)}
+.dp .dp-numero-cartao .dp-mais{margin-top:auto}
+
+/* Listas com barra */
+.dp .dp-barras{margin-top:6px;list-style:none}
+.dp-barras li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0}
+.dp-barras li+li{border-top:1px solid #EEF1F4}
+.dp-barras-nome{min-width:0;overflow-wrap:anywhere}
+.dp-barras b{font-weight:600;white-space:nowrap}
+.dp-barras small{grid-column:1/-1;font-size:var(--pp-fs-secundario);color:var(--pp-cinza-texto)}
+.dp-barras-trilho{grid-column:1/-1;height:6px;border-radius:3px;background:#EEF1F4;overflow:hidden}
+.dp-barras-trilho span{display:block;height:100%;border-radius:3px;background:var(--pp-petroleo)}
+
 /* Indicadores */
-.dp-indicadores{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#E5E7EB;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden}
-.dp-indicadores.dp-cinco{grid-template-columns:repeat(5,minmax(0,1fr))}
-.dp-indicadores.dp-quatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dp-indicadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#E5E7EB;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden}
 .dp-indicadores>div{container-type:inline-size;min-width:0;padding:16px 18px;background:#fff}
 .dp .dp-rotulo{font-size:var(--pp-fs-label);font-weight:500;color:var(--pp-cinza-texto)}
 .dp .dp-numero{margin:6px 0;font-size:clamp(18px,14cqi,var(--pp-fs-metrica));line-height:1.2;font-weight:var(--pp-fw-metrica);letter-spacing:-.02em;white-space:nowrap}
 .dp-indicadores .dp-variacao{font-size:var(--pp-fs-label)}
 .dp .dp-antes{font-size:var(--pp-fs-secundario);color:var(--pp-cinza-texto)}
 .dp .dp-frase{margin-top:10px;font-size:var(--pp-fs-label);color:var(--pp-cinza-texto)}
-.dp-destacado{margin-right:4px;font-size:var(--pp-fs-metrica-grande);line-height:1.1;font-weight:var(--pp-fw-metrica);letter-spacing:-.02em;color:var(--pp-petroleo)}
+.dp-destacado{margin-right:4px;font-size:var(--pp-fs-metrica);line-height:1.1;font-weight:var(--pp-fw-metrica);letter-spacing:-.02em;color:var(--pp-petroleo)}
 .dp-trilho{height:8px;margin-top:12px;border-radius:4px;background:#E8EDF1;overflow:hidden}
 .dp-trilho span{display:block;height:100%;background:var(--pp-laranja)}
 .dp .dp-pares{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:14px}
@@ -70,7 +83,7 @@
 /* Gráfico principal */
 .dp-linha-titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 .dp-metricas{display:flex;flex-wrap:wrap;gap:4px}
-.dp-metricas button{min-height:44px;padding:0 12px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;font-size:var(--pp-fs-label);font-weight:600}
+.dp-metricas button{min-height:44px;padding:0 12px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;font-size:var(--pp-fs-botao);font-weight:600}
 .dp-metricas button[aria-pressed=true]{border-color:var(--pp-petroleo);background:#EDF2F5}
 .dp-leitura{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px;font-size:var(--pp-fs-label);color:#475467}
 .dp-leitura b{color:var(--pp-petroleo)}
@@ -114,9 +127,9 @@
 .dp-tabela{width:100%;margin-top:10px;border-collapse:separate;border-spacing:0}
 .dp.dp.dp .dp-tabela :is(th,td){padding:10px 0 10px 12px;border-bottom:1px solid #EEF1F4;text-align:right;white-space:nowrap;font-size:var(--pp-fs-tabela);font-weight:400;text-transform:none;letter-spacing:0;color:inherit;background:none}
 .dp.dp.dp .dp-tabela thead{background:none}
-.dp.dp.dp .dp-tabela thead th{font-size:var(--pp-fs-tabela-cab);font-weight:500;color:var(--pp-cinza-texto)}
+.dp.dp.dp .dp-tabela thead th{font-size:var(--pp-fs-tabela-cab);font-weight:var(--pp-fw-tabela-cab);color:var(--pp-cinza-texto)}
 .dp.dp.dp .dp-tabela th:first-child{padding-left:0;text-align:left;white-space:normal}
-.dp.dp.dp .dp-tabela tbody th{font-weight:500}
+.dp.dp.dp .dp-tabela tbody th{font-weight:var(--pp-fw-tabela)}
 .dp.dp.dp .dp-tabela :is(tfoot,.dp-destaque) :is(th,td){font-weight:600}
 .dp.dp.dp .dp-tabela tfoot :is(th,td){border-bottom:0}
 .dp-mais{align-self:flex-start;min-height:44px;margin-top:4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -124,15 +137,13 @@
 /* Notebook estreito e tablet: um cartão por linha; celular: indicadores em duas colunas. */
 @container (max-width:1000px){
   .dp-4,.dp-5,.dp-6,.dp-7,.dp-8{grid-column:span 12}
-  .dp-indicadores,.dp-indicadores.dp-cinco{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .dp-indicadores.dp-quatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dp-numeros,.dp-numeros.dp-tres{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container (max-width:600px){
   .dp-pagina{padding:16px 12px 24px}
   .dp-cartao{padding:16px}
-  .dp-cresce{padding-bottom:8px}
-  .dp-indicadores,.dp-indicadores.dp-cinco{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dp-cinco>div:last-child{grid-column:span 2}
+  .dp-numeros{gap:10px}
+  .dp-indicadores{grid-template-columns:minmax(0,1fr)}
   .dp-indicadores>div{padding:14px}
   .dp.dp.dp .dp-some{display:none}
   .dp-datas{justify-content:flex-start}
@@ -140,7 +151,13 @@
   .dp .dp-numero{white-space:normal}
   .dp-horas>div:nth-child(even)>:is(.dp-topo,.dp-eixo){visibility:hidden}
 }
+@container (max-width:350px){
+  .dp-pagina{padding-left:8px;padding-right:8px}
+  .dp-cartao{padding:12px 8px}
+  .dp.dp.dp .dp-tabela :is(th,td){padding-left:4px}
+}
 @container (max-width:420px){
+  .dp-numeros,.dp-numeros.dp-tres{grid-template-columns:minmax(0,1fr)}
   .dp.dp.dp .dp-tabela :is(th,td){padding-left:5px;font-size:var(--pp-fs-secundario)}
   .dp-eixo-x span:nth-last-child(even){display:none}
 }

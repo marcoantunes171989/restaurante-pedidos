@@ -5,7 +5,7 @@ import AbaGeral from "./AbaGeral.jsx";
 import AbaVendas from "./AbaVendas.jsx";
 import "./dashboardPainel.css";
 
-const ABAS = { geral: ["Visão geral", AbaGeral], vendas: ["Vendas", AbaVendas], financeiro: ["Financeiro", AbaFinanceiro], fiscal: ["Fiscal", AbaFiscal] };
+const ABAS = { geral: ["Resumo", AbaGeral], vendas: ["Vendas", AbaVendas], financeiro: ["Dinheiro", AbaFinanceiro], fiscal: ["Notas fiscais", AbaFiscal] };
 
 /** Topo, abas e conteúdo do Dashboard. `periodos`: [{ rotulo, ativo, escolher }]; `abas`: ids liberados para a loja. */
 export default function DashboardPainel({ dados, periodos, abas = Object.keys(ABAS), abaInicial = "geral", abaixoDoTopo, carregando }) {
@@ -29,7 +29,6 @@ export default function DashboardPainel({ dados, periodos, abas = Object.keys(AB
           {abas.map((id) => <button key={id} type="button" aria-current={id === aba ? "page" : undefined} onClick={() => setAba(id)}>{ABAS[id][0]}</button>)}
         </nav>
         {carregando || <Conteudo d={dados} abrirAba={setAba} />}
-        <p className="dp-apoio dp-rodape">Faturamento conta somente pedidos pagos.</p>
       </div>
     </div>
   );
