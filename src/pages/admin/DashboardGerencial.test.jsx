@@ -34,6 +34,15 @@ describe("Dashboard e Análise Gerencial", () => {
     expect(canais).not.toContain('class="dp-some"');
   });
 
+  it("o tempo de preparo não é distorcido por um pedido esquecido", () => {
+    const venda = (id, minutos) => ({ id, createdAtISO: new Date(2026, 11, 22, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [], preparoEmISO: new Date(2026, 11, 22, 12).toISOString(), prontoEmISO: new Date(2026, 11, 22, 12, minutos).toISOString() });
+    const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(1, 8), venda(2, 8), venda(3, 500)] });
+    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} periodos={[]} abaInicial="vendas" />);
+    expect(texto).toContain("Tempo típico de preparo");
+    expect(texto).toContain("8 min");
+    expect(texto).not.toContain("Tempo médio");
+  });
+
   it("loja sem módulo fiscal ou financeiro não vê a aba nem o resultado", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
     expect(texto).not.toMatch(/>Dinheiro<|Notas fiscais|Sobrou/);
