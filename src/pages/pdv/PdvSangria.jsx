@@ -91,6 +91,7 @@ export default function PdvSangria({
   return (
     <div onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
       <Janela
+        fecharNoFundo={false}
         titulo={t.titulo}
         tecla="F11"
         onFechar={onFechar}

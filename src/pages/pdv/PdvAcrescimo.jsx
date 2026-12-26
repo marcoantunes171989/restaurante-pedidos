@@ -83,6 +83,7 @@ export default function PdvAcrescimo({
   return (
     <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
       <Janela
+        fecharNoFundo={false}
         titulo="Acréscimo"
         tecla="F6"
         testid="modal-acrescimo"

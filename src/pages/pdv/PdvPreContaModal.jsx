@@ -27,7 +27,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
   return (
     <Janela titulo="Pré-conta" ariaLabel={titulo || "Pré-conta"} testid="modal-pre-conta" testidFechar="pre-conta-fechar" camada="z-[130]" fecharNoFundo={false} onFechar={onFechar}
       rodape={(
-        <button type="button" onClick={onImprimir} data-testid="pre-conta-imprimir" className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold">
+        <button type="button" onClick={onImprimir} autoFocus data-testid="pre-conta-imprimir" className="btn-imprimir flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold">
           <Printer size={16} aria-hidden="true" /> Imprimir
         </button>
       )}>

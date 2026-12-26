@@ -86,6 +86,7 @@ export default function PdvDesconto({
   return (
     <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
       <Janela
+        fecharNoFundo={false}
         titulo="Desconto"
         tecla="F5"
         testid="modal-desconto"

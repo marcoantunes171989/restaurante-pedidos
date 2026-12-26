@@ -21,7 +21,7 @@ export default function PdvSenhaSupervisor({ titulo = "Autorização do supervis
 
   return (
     <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
-      <Janela titulo={titulo} subtitulo={descricao} testid="modal-senha-supervisor" camada="z-[130]" onFechar={onFechar}
+      <Janela fecharNoFundo={false} titulo={titulo} subtitulo={descricao} testid="modal-senha-supervisor" camada="z-[130]" onFechar={onFechar}
         rodape={(
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={onFechar} className={botao("secundario")}>Cancelar</button>

@@ -97,7 +97,7 @@ export default function PdvCupom({
 
   return (
     <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
-      <Janela titulo="Cupom de desconto" tecla="F7" testid="modal-cupom" camada="z-[120]" subtitulo={[mesa, pedidoRef || null].filter(Boolean).join(" · ")} onFechar={onFechar}
+      <Janela fecharNoFundo={false} titulo="Cupom de desconto" tecla="F7" testid="modal-cupom" camada="z-[120]" subtitulo={[mesa, pedidoRef || null].filter(Boolean).join(" · ")} onFechar={onFechar}
         rodape={(
           <div className="space-y-2">
             <Total rotulo={<>Novo total <span className="font-normal">(antes {formatCurrency(totalSemCupom)} · taxa recalculada)</span></>} valor={formatCurrency(ehValido ? novoTotal : totalSemCupom)} />
