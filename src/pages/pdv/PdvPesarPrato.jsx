@@ -359,7 +359,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
         <div className="flex gap-2">
           {tela === "config" ? (
             <button type="button" onClick={soConfigurar ? onFechar : irParaPesagem} disabled={!config.ativa && !soConfigurar}
-              className={botao("primario", "grande", "flex-1")} data-testid="ir-para-pesagem">
+              className={botao("primario", "grande", "flex-1 !transition-opacity")} data-testid="ir-para-pesagem">
               {soConfigurar ? "Pronto" : config.ativa ? "Pronto, ir para a pesagem" : "Ligue a balança para continuar"}
             </button>
           ) : etapa === "produto" ? (
@@ -471,7 +471,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   {serialOk ? (
                     <>
                       <button type="button" disabled={escolhendoPorta} onClick={() => escolherPorta(false)} data-testid="escolher-porta"
-                        className={botao("secundario", "medio", "w-full")}>
+                        className={botao("secundario", "medio", "w-full !transition-none focus-visible:!border-[#012E46]")}>
                         {escolhendoPorta ? "Conferindo a porta…" : portaWeb ? "Testar porta da balança" : "Escolher porta da balança"}
                       </button>
                       {portaWeb ? (
