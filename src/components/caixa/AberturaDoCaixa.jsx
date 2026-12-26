@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, Printer } from "lucide-react";
-import { PrimeModal } from "../Prime";
+import { Aviso, Janela } from "./ui.jsx";
+import { botao } from "./estilos.js";
 import AssistenteAberturaCaixa from "./AssistenteAberturaCaixa";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { abrirJanelaDeImpressao, fecharJanelasDeImpressao } from "../../lib/fiscal/imprimirNota";
@@ -10,9 +11,6 @@ import { htmlComprovanteAberturaCaixa, montarHtmlCupomTermico } from "../../page
 
 // Abertura do caixa de ponta a ponta: assistente → grava → leva ao PDV e mostra "Caixa aberto"
 // com a prévia do comprovante (imprime sozinho só com impressora marcada). Fica fora das abas do App para o aviso sobreviver à troca de tela.
-
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE4E8] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 export default function AberturaDoCaixa({
   assistenteAberto, onFecharAssistente, abrirCaixa, onCaixaAberto, avisoAberto = null, onAviso,
@@ -60,23 +58,23 @@ export default function AberturaDoCaixa({
         />
       )}
       {avisoAberto && (
-        <PrimeModal
-          titulo="Caixa aberto" maxWidth="max-w-md" onFechar={() => onAviso(null)}
-          footer={(
-            <>
-              <button type="button" onClick={() => onAviso(null)} className={BTN_SECUNDARIO}>Ir para a venda</button>
-              <button type="button" autoFocus onClick={() => imprimir(avisoAberto.cupom)} className="btn-imprimir inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-[13px] font-semibold"><Printer className="h-4 w-4" aria-hidden="true" /> Imprimir</button>
-            </>
+        <Janela
+          titulo="Caixa aberto" camada="z-[110]" onFechar={() => onAviso(null)}
+          rodape={(
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => onAviso(null)} className={botao("secundario", "medio", "flex-1 sm:flex-none")}>Ir para a venda</button>
+              <button type="button" autoFocus onClick={() => imprimir(avisoAberto.cupom)} className="btn-imprimir inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-[13px] font-semibold sm:flex-none"><Printer className="h-4 w-4" aria-hidden="true" /> Imprimir</button>
+            </div>
           )}
         >
           <div className="text-center" data-testid="aviso-caixa-aberto" role="status">
-            <p className="flex items-center justify-center gap-2 text-[15px] font-semibold text-[#012E46]">
+            <p className="flex items-center justify-center gap-2 text-base font-semibold text-[#012E46]">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> Caixa aberto. Pode começar a vender.
             </p>
-            <p className="mt-1 text-[13px] text-[#667085]">
+            <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
               {[avisoAberto.operadorNome, avisoAberto.pdvNome, `abertura ${formatCurrency(avisoAberto.valor)}`].filter(Boolean).join(" · ")}
             </p>
-            {falhaImpressao && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#C81E4A]">O comprovante não saiu. Permita pop-ups e toque em Imprimir.</p>}
+            {falhaImpressao && <Aviso tipo="erro" role="alert" className="mt-2 text-left">O comprovante não saiu. Permita pop-ups e toque em Imprimir.</Aviso>}
           </div>
           {/* Prévia na largura do papel: o mesmo documento que vai para a impressora. */}
           {/* No celular a moldura avança sobre a margem da janela: a folha de 80mm precisa de ~302px. */}
@@ -91,7 +89,7 @@ export default function AberturaDoCaixa({
               className="mx-auto block max-w-full border-0 bg-white shadow-md"
             />
           </div>
-        </PrimeModal>
+        </Janela>
       )}
     </>
   );
