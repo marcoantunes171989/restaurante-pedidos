@@ -1928,6 +1928,8 @@ export default function RestaurantePedidoApp() { // componente raiz do app
                 usuarioNome={currentUser?.name || ""}
                 onAbrirCaixa={abrirAssistenteCaixa}
                 supabase={supabase}
+                lojaInfo={lojaInfo}
+                impressoras={filtraLoja(impressoras)}
               />
             </div>
           </div>
@@ -4718,7 +4720,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             onCadastrarEmpresa={() => setAdminSection("convenio-empresas")}
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
-          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
+          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
           {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}
           {ativo === "caixa-operadores" && (precisaEmpresa ? avisoEmpresa : <OperadoresCaixaAdmin operadores={operadoresCaixa} api={operadoresCaixaApi} />)}

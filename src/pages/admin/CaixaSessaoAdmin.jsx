@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { History, LockKeyhole, Unlock, Users } from "lucide-react";
+import { History, LockKeyhole, Printer, Unlock, Users } from "lucide-react";
 import { PageHeader, PrimeButton, CampoMoeda, CampoSelect, CampoTexto, PrimeModal } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
 import ResumoFiscalCaixa from "../../components/fiscal/ResumoFiscalCaixa";
@@ -7,8 +7,13 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 import { resumoDoCaixa, saiDoCaixa } from "../../lib/caixaResumo";
 import { buscarConfigPinSupervisor } from "../../lib/pinSupervisorParametro";
 import { EMISSAO_FISCAL_PDV_ATIVA } from "../../lib/fiscal/emissaoPdv";
+import ComprovanteCaixaModal from "../../components/caixa/ComprovanteCaixaModal";
+import { htmlComprovanteAberturaCaixa, htmlComprovanteSangria } from "../pdv/pdvCuponsTermicos.js";
+import { numeroDoCaixa } from "../pdv/pdvPainelCaixa";
 import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
 import { controlaFinanceiroCaixa, semControleDeCaixa, pdvPadraoDaLoja, operadorPorCodigo, validarFechamentoCaixa } from "../../lib/caixaControle.js";
+
+const BTN_COMPROVANTE = "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#DDE4E8] text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Fechamento de Caixa (migration 042)
@@ -16,7 +21,8 @@ import { controlaFinanceiroCaixa, semControleDeCaixa, pdvPadraoDaLoja, operadorP
 //  Os caixas já fechados ficam em HistoricoCaixasAdmin. Saiu do App.jsx para poder ser testada e
 //  vista sozinha; recebe o cliente `supabase` por prop (só o resumo fiscal usa).
 // ════════════════════════════════════════════════════════════
-export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", politica = null, pdvs = [], avisar = () => {}, onAbrirCaixa = () => {}, onVerHistorico = null }) {
+export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", politica = null, pdvs = [], avisar = () => {}, onAbrirCaixa = () => {}, onVerHistorico = null, lojaInfo = null, impressoras = [] }) {
+  const [comprovante, setComprovante] = useState(null); // { titulo, html }
   const [movs, setMovs] = useState([]);
   const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
   const [opValor, setOpValor] = useState(null);
@@ -42,6 +48,39 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
   const semControle = semControleDeCaixa(politica);
   const [credFechamento, setCredFechamento] = useState({ codigo: "", senha: "" });
   const nomePdv = (id) => pdvs.find((p) => p.id === id)?.nome || null;
+
+  const dadosDoComprovante = () => ({
+    lojaInfo: lojaInfo || undefined,
+    caixaNumero: numeroDoCaixa(caixaAberto),
+    operadorNome: operadores.find((o) => o.id === caixaAberto.operadorAberturaId)?.nome || "",
+  });
+
+  function verAbertura() {
+    const operador = operadores.find((o) => o.id === caixaAberto.operadorAberturaId);
+    const pdv = pdvs.find((p) => p.id === caixaAberto.pdvId);
+    setComprovante({
+      titulo: "Abertura de caixa",
+      html: htmlComprovanteAberturaCaixa({
+        ...dadosDoComprovante(), operadorCodigo: operador?.codigo || "",
+        pdvNome: pdv ? [pdv.codigo, pdv.nome].filter(Boolean).join(" — ") : "",
+        valor: caixaAberto.valorAbertura, dataHora: caixaAberto.abertoEmISO || undefined,
+      }),
+    });
+  }
+
+  // O dinheiro antes e depois sai das movimentações anteriores a esta, na ordem em que aconteceram.
+  function verMovimento(m) {
+    const antes = resumoDoCaixa(movimentos.slice(0, movimentos.indexOf(m)), caixaAberto.valorAbertura).esperadoEmDinheiro;
+    const sangria = m.tipo === "sangria";
+    const dados = {
+      ...dadosDoComprovante(), valor: m.valor, motivo: m.descricao, dataHora: m.criadoEmISO ? new Date(m.criadoEmISO) : undefined,
+      dinheiroAntes: antes, dinheiroDepois: Math.round((antes + (sangria ? -m.valor : m.valor)) * 100) / 100,
+    };
+    setComprovante({
+      titulo: `Comprovante de ${m.tipo}`,
+      html: htmlComprovanteSangria({ ...dados, tipo: m.tipo, autorizadoPorNome: m.autorizadoPorNome || "", reimpressao: true }),
+    });
+  }
 
   // Carrega as movimentações do caixa aberto (sem caixa aberto, a lista é vazia).
   useEffect(() => {
@@ -168,8 +207,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
             )}
           </section>
 
-          {/* Movimentações */}
-          {movimentos.length > 0 && (
+          {/* Movimentações e comprovantes */}
+          {(
             <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
               <h3 className="border-b border-[#E5E7EB] px-4 py-3 text-sm font-semibold text-[#012E46]">Movimentações</h3>
               <div className="max-h-64 overflow-y-auto">
@@ -178,11 +217,23 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
                     <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
                     <span className="min-w-0 flex-1 pp-cabe text-[#667085]">{m.descricao || "—"}</span>
                     <span className={`font-semibold tabular-nums ${saiDoCaixa(m) ? "text-[#B45309]" : "text-[#111111]"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
+                    {m.tipo === "sangria" || m.tipo === "suprimento"
+                      ? <button type="button" onClick={() => verMovimento(m)} aria-label={`Ver comprovante de ${m.tipo} de ${formatCurrency(m.valor)}`} title="Ver comprovante" className={BTN_COMPROVANTE}><Printer className="h-4 w-4" aria-hidden="true" /></button>
+                      : <span className="w-8 shrink-0" aria-hidden="true" />}
                   </div>
                 ))}
               </div>
+              {/* A abertura fica fora da rolagem, sempre à vista. */}
+              <div className="flex items-center gap-3 border-t border-[#E5E7EB] px-4 py-2 text-[13px]">
+                <span className="w-24 shrink-0 rounded-full bg-[#F2F4F7] px-2 py-0.5 text-center text-[11px] font-semibold text-[#475467]">Abertura</span>
+                <span className="min-w-0 flex-1 pp-cabe text-[#667085]">Fundo de troco</span>
+                <span className="font-semibold tabular-nums text-[#111111]">{formatCurrency(caixaAberto.valorAbertura)}</span>
+                <button type="button" onClick={verAbertura} aria-label="Ver comprovante de abertura" title="Ver comprovante" className={BTN_COMPROVANTE}><Printer className="h-4 w-4" aria-hidden="true" /></button>
+              </div>
             </section>
           )}
+
+          {comprovante && <ComprovanteCaixaModal {...comprovante} impressoras={impressoras} onFechar={() => setComprovante(null)} />}
         </>
       )}
 

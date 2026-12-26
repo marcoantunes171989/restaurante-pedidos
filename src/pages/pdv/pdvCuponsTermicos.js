@@ -871,12 +871,12 @@ export function htmlComprovanteAberturaCaixa(ctx = {}) {
 export function htmlComprovanteSangria(ctx = {}) {
   const {
     lojaInfo, via, caixaNumero, operadorNome, autorizadoPorNome, valor, motivo, observacao,
-    dinheiroAntes, dinheiroDepois, dataHora, tipo,
+    dinheiroAntes, dinheiroDepois, dataHora, tipo, reimpressao,
   } = comPadroes(ctx, {
     tipo: "sangria", lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
-    observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(),
+    observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(), reimpressao: false,
   });
-  const quemFica = via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
+  const quemFica = reimpressao ? "REIMPRESSÃO" : via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
   const suprimento = tipo === "suprimento";
   const nome = suprimento ? "SUPRIMENTO" : "SANGRIA";
   return documento(
