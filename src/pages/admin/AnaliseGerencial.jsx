@@ -96,7 +96,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
   const despesasAntes = intervalos
     ? resumoFinanceiro(extras.lancamentos, { desde: intervalos.anterior[0], ate: intervalos.anterior[1] }).despesasPagasPeriodo
     : financeiro.despesasPagasPeriodo;
-  const temLucro = temExtras && !extras.carregando;
+  const temLucro = temExtras && !extras.carregando && !extras.semFinanceiro;
   const faturamento = comparar(atual.faturamento, antes.faturamento);
 
   const cartoes = [
@@ -167,6 +167,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
       <CabecalhoDoPainel titulo="Análise Gerencial" lojaNome={lojaNome} filtro={filtro} dados={dados} />
       {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
+      {extras.semFinanceiro && <AvisoErro mensagem="Não foi possível carregar as despesas. O lucro líquido fica sem valor até recarregar a página." />}
       {conteudo}
     </div>
   );

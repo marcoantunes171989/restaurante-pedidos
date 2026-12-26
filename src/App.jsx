@@ -86,7 +86,7 @@ import { // acesso a dados (Supabase)
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos,
   criarUsuarioNoBanco,
-  fetchLancamentos, fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
+  fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
@@ -2211,7 +2211,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
   useEffect(() => {
     let vivo = true; setCarregando(true);
-    fetchLancamentos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); } });
+    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setMsg({ t: "error", m: "Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página." }); } });
     return () => { vivo = false; };
   }, [lojaId]);
 
@@ -2248,7 +2248,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const pedidosPagos = orders.filter((o) => o.paymentStatus === "paid");
   const vendasPagas = pedidosPagos.reduce((s, o) => s + orderTotal(o), 0);
   const autoRows = pedidosPagos.map((o) => ({
-    id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? o.createdAtISO.slice(0, 10) : hoje),
+    id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
     descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
     valor: orderTotal(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
@@ -2258,7 +2258,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
   lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehTituloDeConvenio(l)).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
-  pedidosPagos.forEach((o) => { const k = (o.createdAtISO || "").slice(0, 7); if (mesMap[k]) mesMap[k].rec += orderTotal(o); });
+  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += orderTotal(o); });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
@@ -2605,7 +2605,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // só "cancelado" fica de fora, pois não compõe nenhum relatório de cobrança).
   const relatorioEmpresaIdNum = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
   const relatorioTitulosBase = todosTitulos.filter((t) =>
-    t.empresaConvenioId != null && // só lançamentos de convênio — fetchLancamentos(lojaId) traz TODO o financeiro da loja
+    t.empresaConvenioId != null && // só lançamentos de convênio — fetchLancamentosCompletos(lojaId) traz TODO o financeiro da loja
     (!relatorioEmpresaIdNum || t.empresaConvenioId === relatorioEmpresaIdNum) &&
     (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim) &&
     (relatorioStatusFiltro === "todos" || (relatorioStatusFiltro === "aberto" ? (t.status === "pendente" && !t.fechamentoConvenioId) : !!t.fechamentoConvenioId))
