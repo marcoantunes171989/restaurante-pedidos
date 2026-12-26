@@ -235,7 +235,7 @@ import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
 import AberturaDoCaixa from "./components/caixa/AberturaDoCaixa";
@@ -294,7 +294,7 @@ import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole } from "lucide-react";
+import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus } from "lucide-react";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
@@ -1990,10 +1990,6 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
     ? [...todasAsFormas.slice(0, 5), { nome: "Demais formas", valor: todasAsFormas.slice(5).reduce((s, f) => s + f.valor, 0) }]
     : todasAsFormas;
   const maxForma = Math.max(1, ...formas.map((f) => f.valor));
-  const PALETA_FORMAS = [
-    "#012E46", "#0B5B75", "#23879D",
-    "#2E7D62", "#5A7180", "#F38525",
-  ];
 
   // ── Programa de Pontos (Fidelidade) — reflete a REGRA ATUAL em tempo real.
   // Ao salvar uma nova regra no painel Fidelidade, `fidRegra` muda e estes
@@ -2031,10 +2027,10 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       <div
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>} />
-        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
-        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
-        <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>} />
+        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<Banknote />} />
+        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<Clock />} />
+        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<TrendingUp />} />
+        <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<Receipt />} />
       </div>
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receita por forma de pagamento</h3>
@@ -2053,7 +2049,8 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
                     className="h-full rounded-full transition-[width] duration-300"
                     style={{
                       width: `${(forma.valor / maxForma) * 100}%`,
-                      backgroundColor: PALETA_FORMAS[indice % PALETA_FORMAS.length],
+                      // A forma que mais recebeu em laranja; as demais em petróleo.
+                      backgroundColor: indice === 0 ? "var(--pp-destaque)" : "var(--pp-petroleo)",
                     }}
                   />
                 </div>
@@ -2061,36 +2058,36 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
             ))}
           </div>
         )}
-        <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Contas a pagar e a receber ficam nas telas próprias do Financeiro.</p>
+        <p className="mt-4 text-xs text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Contas a pagar e a receber ficam nas telas próprias do Financeiro.</p>
       </div>
 
       {/* Programa de Pontos — espelha a regra atual da Fidelidade em tempo real */}
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Programa de Pontos (Fidelidade)</h3>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${fidAtivo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${fidAtivo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
         </div>
-        <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Regra atual: <b className="text-[var(--pp-text-body)]">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-[var(--pp-text-body)]">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
+        <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Regra atual: <b className="text-[var(--pp-text-body)]">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-[var(--pp-text-body)]">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos em circulação</p>
+            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Pontos em circulação</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidCirculante)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">emitidos − resgatados</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">emitidos − resgatados</p>
           </div>
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Passivo de pontos</p>
+            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Passivo de pontos</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{formatCurrency(fidPassivoReais)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">valor ainda resgatável em R$</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">valor ainda resgatável em R$</p>
           </div>
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
+            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[#5E8C31]">{formatCurrency(fidPagoComPontosReais)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
           </div>
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos emitidos (total)</p>
+            <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Pontos emitidos (total)</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidEmitidosTot)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">acumulados no programa</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">acumulados no programa</p>
           </div>
         </div>
       </div>
@@ -2130,15 +2127,12 @@ function LancamentoModal({
   const tituloModal = titulosPorContexto[chaveContexto][f.id ? "editar" : "novo"];
   const descricaoContexto = descricoesPorContexto[chaveContexto];
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{tituloModal}</h3>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{descricaoContexto}</p>
-          </div>
-          <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
-        </div>
-        <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
+    <PrimeModal titulo={tituloModal} subtitulo={descricaoContexto} onFechar={onFechar}
+      footer={<>
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
+      </>}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <div
             className="sm:col-span-2"
           >
@@ -2196,12 +2190,7 @@ function LancamentoModal({
             />
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }
 function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
@@ -2290,14 +2279,14 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
   }
   const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "" });
-  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
+  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[#012E46]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
   const CARDS = [
-    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#5E8C31]" },
-    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#5E8C31]" },
+    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#1F7A3D]" },
+    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#1F7A3D]" },
     { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-[#C81E4A]" },
     { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
-    { l: "A receber", v: formatCurrency(aReceber), c: "text-[var(--pp-laranja)]" },
-    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[var(--pp-laranja)]" },
+    { l: "A receber", v: formatCurrency(aReceber), c: "text-[#012E46]" },
+    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[#012E46]" },
   ];
 
   const arvoreDaTela2236 = (
@@ -2305,15 +2294,15 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       className="space-y-5"
     >
       <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
-        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
+        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento</PrimeButton>} />
 
-      {falhaAoLer && <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
-      {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
+      {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
+      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
           <div key={c.l} className="pp-cartao-valor rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
             <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{c.v}</p>
           </div>
         ))}
@@ -2348,12 +2337,12 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         >
           <FilterChip
             selected={mostrarVendas}
-            label={mostrarVendas ? "Vendas: on" : "Vendas: off"}
+            label={mostrarVendas ? "Ocultar vendas" : "Mostrar vendas"}
             onClick={() => setMostrarVendas((v) => !v)}
             tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
           />
           <input aria-label="Buscar descrição ou categoria" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
-          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
+          <PrimeButton variante="ghost" onClick={exportarCSV} disabled={filtrada.length === 0}><Download className="h-4 w-4" aria-hidden="true" /> Exportar CSV</PrimeButton>
         </div>
       </div>
 
@@ -2361,7 +2350,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         {carregando ? (
           <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}>+ Novo lançamento</PrimeButton>} />
+          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento</PrimeButton>} />
         ) : (
           <div className="overflow-x-auto">
             <table className="pp-tabela min-w-[720px]">
@@ -2371,22 +2360,22 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
               <tbody>
                 {filtrada.map((l) => (
                   <tr key={l.id}>
-                    <td className="whitespace-nowrap text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-[9px] font-semibold text-[#C81E4A]">vencida</span>}</td>
-                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
+                    <td className="whitespace-nowrap text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-xs font-semibold text-[#C81E4A]">vencida</span>}</td>
+                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-xs font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
                     <td className="text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
-                    <td className={`whitespace-nowrap text-right font-semibold ${l.tipo === "receita" ? "text-[#5E8C31]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
+                    <td className={`whitespace-nowrap text-right font-semibold ${l.tipo === "receita" ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
+                    <td><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
                     <td className="whitespace-nowrap text-right">
                       {l.auto ? (
-                        <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-[10px] font-semibold text-[#3F6420]">venda automática</span>
+                        <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-xs font-semibold text-[#3F6420]">venda automática</span>
                       ) : l.documentoFiscalId ? (
-                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">nota fiscal</span>
+                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">nota fiscal</span>
                       ) : ehTituloDeConvenio(l) ? (
-                        <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">pelo Convênio</span>
+                        <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">pelo Convênio</span>
                       ) : (<>
-                        {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">Baixar</button>}
-                        <button onClick={() => setModalAberto({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
-                        <button onClick={() => remover(l)} className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2.5 py-1 text-[11px] font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>
+                        {l.status === "pendente" && <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => mudarStatus(l, "pago")}>Baixar</PrimeButton>}
+                        <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => setModalAberto({ ...l })}>Editar</PrimeButton>
+                        <PrimeButton compacto variante="danger" onClick={() => remover(l)}>Excluir</PrimeButton>
                       </>)}
                     </td>
                   </tr>
@@ -2401,7 +2390,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         <div className={CARTAO_ADMIN}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receitas × Despesas — últimos 6 meses</h3>
-            <div className="flex items-center gap-4 text-[11px] text-[var(--pp-text-muted)]">
+            <div className="flex items-center gap-4 text-xs text-[var(--pp-text-muted)]">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#5E8C31]" /> Receitas (com vendas)</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#C81E4A]" /> Despesas</span>
             </div>
@@ -2410,10 +2399,10 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             {meses.map((m) => (
               <div key={m.key} className="flex flex-1 flex-col items-center justify-end gap-1.5">
                 <div className="flex items-end justify-center gap-1">
-                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#3F6420] to-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
-                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#8C1537] to-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
+                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
+                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
                 </div>
-                <span className="text-[10px] font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
+                <span className="text-xs font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
               </div>
             ))}
           </div>
@@ -2497,19 +2486,19 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
       <div className="mb-3">
         <label htmlFor="app-cliente-ja-cadastrado" className={lbl}>Cliente já cadastrado</label>
         {clienteEditando ? (
-          <p className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
+          <p className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
         ) : (
           <div
             className="flex gap-2"
           >
             <input id="app-cliente-ja-cadastrado" value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
-            <button type="button" onClick={buscarTelefone} disabled={buscando || !f.telefone.trim()} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
+            <PrimeButton onClick={buscarTelefone} disabled={!f.telefone.trim()} carregando={buscando} className="shrink-0">
               {buscando ? "Buscando…" : "Buscar"}
-            </button>
+            </PrimeButton>
           </div>
         )}
-        {clienteEncontrado === null && <p className="mt-1 text-[11px] font-semibold text-amber-700">Telefone novo — preencha o nome abaixo para cadastrar.</p>}
-        {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
+        {clienteEncontrado === null && <p className="mt-1 text-xs font-semibold text-[#012E46]">Telefone novo — preencha o nome abaixo para cadastrar.</p>}
+        {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
       </div>
       {(clienteEncontrado === null || (!clienteEditando && clienteEncontrado === undefined && f.telefone)) && (
         <div className="mb-3"><label htmlFor="app-nome" className={lbl}>Nome *</label><input id="app-nome" value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
@@ -2531,16 +2520,15 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.autorizouDescontoFolha} onChange={(e) => set("autorizouDescontoFolha", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Cliente autorizou o desconto em folha (termo assinado)</label>
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.podeComprarDependentes} onChange={(e) => set("podeComprarDependentes", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Pode comprar para dependentes</label>
       </div>
-      {erro && <p className="mb-3 text-[12px] font-semibold text-red-600">{erro}</p>}
+      {erro && <p className="mb-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
         {clienteEditando && (
-          <button onClick={() => onBloquear(clienteEditando)} disabled={bloqueando}
-            className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] disabled:opacity-60">
+          <PrimeButton variante="ghost" onClick={() => onBloquear(clienteEditando)} carregando={bloqueando}>
             {clienteEditando.bloqueadoConvenio ? "Desbloquear" : "Bloquear"}
-          </button>
+          </PrimeButton>
         )}
-        <PrimeButton onClick={() => podeSalvar && salvar()} disabled={!podeSalvar || salvando}>{salvando ? "Salvando…" : "Salvar vínculo"}</PrimeButton>
+        <PrimeButton onClick={() => podeSalvar && salvar()} disabled={!podeSalvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar vínculo"}</PrimeButton>
       </div>
     </>
   );
@@ -3156,18 +3144,17 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }
 
   const arvoreDaTela3373 = (
-    <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
+    <main>
       <div className="mb-4">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-        <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Convênios</h2>
-        <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
+        <PageHeader icone={<Building2 />} titulo="Convênios"
+          descricao="Empresas que pagam depois, em um fechamento único (venda a prazo). Os títulos entram em Contas a Receber ao fechar a conta com a forma Convênio." />
       </div>
-      {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
+      {msg && <div role={msg.tipo === "erro" ? "alert" : "status"} className={`mb-4 rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.texto}</div>}
 
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-[var(--pp-border)]">
+      <div role="group" aria-label="Seções do convênio" className="mb-4 flex flex-wrap gap-1 border-b border-[var(--pp-border)]">
         {[["controle", "Controle"], ["clientes", "Clientes vinculados"], ["titulos", "Títulos e fechamento"], ["relatorio", "Relatório"]].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => setAba(v)}
-            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[#F38525] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
+          <button key={v} type="button" aria-pressed={aba === v} onClick={() => setAba(v)}
+            className={`-mb-px min-h-11 rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
             {l}
           </button>
         ))}
@@ -3185,8 +3172,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[var(--pp-text)]">Clientes vinculados</h3>
-              <PrimeButton onClick={() => { setClienteSelecionado(null); setVincularClienteAberto(true); }} disabled={!empresaSelecionada} className="!px-3 !py-2 text-[12px]">
-                <span className="text-lg leading-none">+</span> Vincular cliente
+              <PrimeButton onClick={() => { setClienteSelecionado(null); setVincularClienteAberto(true); }} disabled={!empresaSelecionada}>
+                <Plus className="h-4 w-4" aria-hidden="true" /> Vincular cliente
               </PrimeButton>
             </div>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -3224,11 +3211,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 .map((c) => ({ c, resumoCli: calcResumoCliente(c, empresaSelecionada), situacao: situacaoDoCliente(c, calcResumoCliente(c, empresaSelecionada), hoje) }))
                 .filter(({ c }) => !termo || `${c.nome} ${c.documento} ${c.matriculaConvenio}`.toLowerCase().includes(termo))
                 .filter(({ situacao }) => filtroSituacaoCliente === "todos" || situacao === filtroSituacaoCliente);
-              if (clientesDaEmpresa.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>;
+              if (clientesDaEmpresa.length === 0) return <p className="rounded-xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>;
               if (linhas.length === 0) return <EmptyState compacto titulo="Nenhum cliente encontrado com esse filtro." dica="" />;
               const SITUACAO_BADGE = {
                 ativo: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-                perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
+                perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]",
                 vencido: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
                 bloqueado: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
               };
@@ -3239,41 +3226,43 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 <div className="space-y-2 sm:hidden">
                   {linhas.map(({ c, resumoCli, situacao }) => {
                     const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                    const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+                    const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                     return (
-                      <button key={c.id} type="button" onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
-                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
+                      <div key={c.id} className={`rounded-xl border p-3.5 ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
+                      <button type="button" onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }} className="block w-full text-left">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
-                            <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}{c.matriculaConvenio ? ` · ${c.matriculaConvenio}` : ""}</p>
+                            <p className="text-xs text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}{c.matriculaConvenio ? ` · ${c.matriculaConvenio}` : ""}</p>
                           </div>
-                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${SITUACAO_BADGE[situacao]}`}>
                             {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
                           </span>
                         </div>
-                        <p className="mt-2 text-[12px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
+                        <p className="mt-2 text-xs text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
                         <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="mt-2 text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
                       </button>
+                        <PrimeButton compacto variante="ghost" className="mt-2" onClick={() => { setFiltroCliente(String(c.id)); setAba("titulos"); }}>Ver títulos</PrimeButton>
+                      </div>
                     );
                   })}
                 </div>
                 <div className="hidden overflow-x-auto sm:block">
                   <table className="pp-tabela min-w-[720px]">
                     <thead><tr>
-                      <th>Cliente</th><th>Matrícula</th><th>Limite / usado no ciclo</th><th>Compras</th><th>Situação</th><th></th>
+                      <th>Cliente</th><th>Matrícula</th><th>Limite / usado no ciclo</th><th>Compras</th><th>Situação</th><th className="text-right">Ações</th>
                     </tr></thead>
                     <tbody>
                       {linhas.map(({ c, resumoCli, situacao }) => {
                         const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                        const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+                        const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                         return (
                           <tr key={c.id} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
                             className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : ""}`}>
                             <td>
-                              <p className="font-semibold text-[var(--pp-text)]">{c.nome}</p>
-                              <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}</p>
+                              {/* A linha toda é clicável; este botão dá o mesmo acesso pelo teclado. */}
+                              <button type="button" className="text-left font-semibold text-[var(--pp-text)] hover:underline">{c.nome}</button>
+                              <p className="text-xs text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}</p>
                             </td>
                             <td className="text-[var(--pp-text)]">{c.matriculaConvenio || "—"}</td>
                             <td>
@@ -3282,12 +3271,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             </td>
                             <td className="text-[var(--pp-text)]">{resumoCli.compras}</td>
                             <td>
-                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
+                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${SITUACAO_BADGE[situacao]}`}>
                                 {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
                               </span>
                             </td>
                             <td className="text-right">
-                              <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
+                              <PrimeButton compacto variante="ghost" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }}>Ver títulos</PrimeButton>
                             </td>
                           </tr>
                         );
@@ -3298,7 +3287,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 </>
               );
             })()}
-            <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">O limite é renovado no dia de fechamento da empresa. Cliente bloqueado não compra no convênio, mas o histórico e os títulos continuam visíveis.</p>
+            <p className="mt-4 text-xs text-[var(--pp-text-muted)]">O limite é renovado no dia de fechamento da empresa. Cliente bloqueado não compra no convênio, mas o histórico e os títulos continuam visíveis.</p>
           </div>
 
           {vincularClienteAberto && empresaSelecionada && (
@@ -3345,46 +3334,32 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
         const mesAtualLabel = mesAtualNome.replace(/^./, (c) => c.toUpperCase());
         const statusBadge = (t) => {
-          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Em aberto</span>;
+          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-xs font-semibold text-[#012E46]">Em aberto</span>;
           const f = loteDoTitulo(t);
           const rotulo = f?.status === "cancelado" ? "Cancelado" : f?.status === "pago" ? "Pago" : "Faturado";
-          const cor = f?.status === "cancelado" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
-          return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{rotulo}</span>;
+          const cor = f?.status === "cancelado" ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]";
+          return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${cor}`}>{rotulo}</span>;
         };
         const loteLabel = (t) => { const f = loteDoTitulo(t); return f ? `Lote ${numeroLote(f)}` : "—"; };
 
         return (
           <div className="space-y-4">
             <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-              <h3 className="page-title mb-4 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Gerar relatório</h3>
+              <h3 className="page-title mb-4 text-lg font-semibold text-[var(--pp-text)]">Gerar relatório</h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <CampoPeriodo className="contents" ini={relatorioIni} fim={relatorioFim} onIniChange={setRelatorioIni} onFimChange={setRelatorioFim} />
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Status</label>
-                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                    {[["todos", "Todos"], ["aberto", "Em aberto"], ["fechado", "Fechados (NF-e)"]].map(([v, l]) => (
-                      <button key={v} type="button" onClick={() => setRelatorioStatusFiltro(v)}
-                        className={`flex-1 rounded-xl px-2 py-2 text-[12px] font-semibold transition ${relatorioStatusFiltro === v ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>{l}</button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Selecionar por</label>
-                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                    <button type="button" onClick={() => setRelatorioSelecionarPor("empresa")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "empresa" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Empresa</button>
-                    <button type="button" onClick={() => setRelatorioSelecionarPor("cliente")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "cliente" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Cliente</button>
-                  </div>
-                </div>
+                <Segmentado rotulo="Status" valor={relatorioStatusFiltro} onMudar={setRelatorioStatusFiltro}
+                  opcoes={[["todos", "Todos"], ["aberto", "Em aberto"], ["fechado", "Fechados (NF-e)"]]} />
+                <Segmentado rotulo="Selecionar por" valor={relatorioSelecionarPor} onMudar={setRelatorioSelecionarPor}
+                  opcoes={[["empresa", "Empresa"], ["cliente", "Cliente"]]} />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
                 <span className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Atalhos</span>
-                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
-                  className="font-semibold text-[#012E46] underline hover:no-underline">{mesAtualLabel}</button>
-                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth() - 2, 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
-                  className="font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
+                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }} className="min-h-9 font-semibold text-[#012E46] underline hover:no-underline">{mesAtualLabel}</button>
+                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth() - 2, 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }} className="min-h-9 font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
               </div>
               <div className="mt-3">
-                <label htmlFor="app-empresa-conveniada-2" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
+                <label htmlFor="app-empresa-conveniada-2" className="mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
                 <select id="app-empresa-conveniada-2" value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
                   className="w-full max-w-sm rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas as empresas</option>
@@ -3397,12 +3372,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--pp-text)]">Títulos encontrados · {titulosFiltrados.length}</h3>
-                  <div className="flex items-center gap-3 text-[12px] font-semibold text-[#012E46]">
+                  <div className="flex items-center gap-3 text-xs font-semibold text-[#012E46]">
                     <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set(titulosFiltrados.map((t) => t.id)))} className="underline hover:no-underline">Marcar todos</button>
                     <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set())} className="underline hover:no-underline">Desmarcar todos</button>
                   </div>
                 </div>
-                <p className="mb-3 text-[11px] text-[var(--pp-text-muted)]">Só os marcados entram no relatório.</p>
+                <p className="mb-3 text-xs text-[var(--pp-text-muted)]">Só os marcados entram no relatório.</p>
                 {titulosFiltrados.length === 0 ? (
                   <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título encontrado para esse filtro.</p>
                 ) : (
@@ -3413,7 +3388,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                           <input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
                           <span className="flex-1 text-[13px]">
                             <span className="block font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"} · {nomeCliente(t.clienteId)}</span>
-                            <span className="block text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
+                            <span className="block text-xs text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
                             <span className="mt-1 flex items-center justify-between gap-2">
                               {statusBadge(t)}
                               <span className="font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</span>
@@ -3448,21 +3423,21 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               </div>
 
               <div className="space-y-4">
-                <div className="rounded-2xl bg-[#012E46] p-4 text-white">
-                  <p className="text-[11px] uppercase tracking-widest text-white/70">No relatório · {titulosSelecionadosObjs.length} de {titulosFiltrados.length} títulos</p>
+                <div className="rounded-xl bg-[#012E46] p-4 text-white">
+                  <p className="text-xs uppercase tracking-widest text-white/70">No relatório · {titulosSelecionadosObjs.length} de {titulosFiltrados.length} títulos</p>
                   <p className="mt-1 text-[26px] font-semibold">{formatCurrency(totalSelecionado)}</p>
-                  <p className="mt-1 text-[11px] text-white/80">Em aberto: {formatCurrency(totalAbertoSel)} · Faturado: {formatCurrency(totalFechadoSel)}</p>
+                  <p className="mt-1 text-xs text-white/80">Em aberto: {formatCurrency(totalAbertoSel)} · Faturado: {formatCurrency(totalFechadoSel)}</p>
                 </div>
 
                 <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prévia · subtotal por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prévia · subtotal por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
                   {previaGrupos.length === 0 ? (
-                    <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
+                    <p className="text-xs text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
                   ) : (
                     <ul className="space-y-1.5 text-[13px]">
                       {previaGrupos.map((g) => (
                         <li key={g.chave} className="flex items-center justify-between gap-2">
-                          <span className="text-[var(--pp-text)]">{g.nome} <span className="text-[11px] text-[var(--pp-text-muted)]">· {g.vendas} venda{g.vendas === 1 ? "" : "s"}</span></span>
+                          <span className="text-[var(--pp-text)]">{g.nome} <span className="text-xs text-[var(--pp-text-muted)]">· {g.vendas} venda{g.vendas === 1 ? "" : "s"}</span></span>
                           <span className="font-semibold text-[#012E46]">{formatCurrency(g.subtotal)}</span>
                         </li>
                       ))}
@@ -3471,7 +3446,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 </div>
 
                 <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Opções do relatório</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Opções do relatório</p>
                   <div className="space-y-2 text-[13px] text-[var(--pp-text)]">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.subtotalPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, subtotalPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Subtotal por cliente dentro da empresa</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.mostrarProdutos} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, mostrarProdutos: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Mostrar os produtos de cada venda</label>
@@ -3480,20 +3455,20 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.umaPaginaPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, umaPaginaPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Uma página por cliente (para o RH)</label>
                   </div>
                   <div className="mt-3">
-                    <label htmlFor="app-formato" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
-                    <select id="app-formato" disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
+                    <label htmlFor="app-formato" className="mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
+                    <select id="app-formato" disabled value="pdf" className="w-full cursor-not-allowed rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
                       <option value="pdf">PDF (A4)</option>
                     </select>
                   </div>
                 </div>
 
-                <PrimeButton className="!w-full !py-3 !text-[14px]" disabled={titulosSelecionadosObjs.length === 0 || gerandoRelatorio}
+                <PrimeButton className="w-full" disabled={titulosSelecionadosObjs.length === 0} carregando={gerandoRelatorio}
                   onClick={() => gerarRelatorioConvenio(titulosSelecionadosObjs, relatorioOpcoes)}>
                   {gerandoRelatorio ? "Gerando…" : "Gerar relatório"}
                 </PrimeButton>
                 <div className="grid grid-cols-2 gap-2">
                   <PrimeButton variante="ghost" disabled={titulosSelecionadosObjs.length === 0} onClick={() => enviarRelatorioPorEmail(titulosSelecionadosObjs)}>Enviar por e-mail</PrimeButton>
-                  <PrimeButton variante="ghost" disabled={relatorioSalvandoFiltro} onClick={salvarFiltroRelatorioConvenio}>{relatorioSalvandoFiltro ? "Salvando…" : "Salvar filtro"}</PrimeButton>
+                  <PrimeButton variante="ghost" carregando={relatorioSalvandoFiltro} onClick={salvarFiltroRelatorioConvenio}>{relatorioSalvandoFiltro ? "Salvando…" : "Salvar filtro"}</PrimeButton>
                 </div>
               </div>
             </div>
@@ -3504,45 +3479,38 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       {aba === "titulos" && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Em aberto no período (a fechar)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAbertoPeriodo)}</p></div>
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Faturado a receber (NF-e emitida)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalFaturadoNfe)}</p></div>
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${totalVencidoTab > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(totalVencidoTab)}</p></div>
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Recebido em {mesAtualNome}</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalRecebidoMes)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-xs text-[var(--pp-text-muted)]">Em aberto no período (a fechar)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAbertoPeriodo)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-xs text-[var(--pp-text-muted)]">Faturado a receber (NF-e emitida)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalFaturadoNfe)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-xs text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${totalVencidoTab > 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{formatCurrency(totalVencidoTab)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-xs text-[var(--pp-text-muted)]">Recebido em {mesAtualNome}</p><p className="text-[20px] font-semibold text-[#1F7A3D]">{formatCurrency(totalRecebidoMes)}</p></div>
           </div>
 
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} />
               <div>
-                <label htmlFor="app-empresa" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+                <label htmlFor="app-empresa" className="mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
                 <select id="app-empresa" value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
                   className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Ver por</label>
-                <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                  <button type="button" onClick={() => { setVerPorTitulos("empresa"); setGruposSelecionados(new Set()); setFiltroCliente(""); }}
-                    className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${verPorTitulos === "empresa" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Empresa</button>
-                  <button type="button" onClick={() => { setVerPorTitulos("cliente"); setGruposSelecionados(new Set()); }}
-                    className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${verPorTitulos === "cliente" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Cliente</button>
-                </div>
-              </div>
+              <Segmentado rotulo="Ver por" valor={verPorTitulos} opcoes={[["empresa", "Empresa"], ["cliente", "Cliente"]]}
+                onMudar={(v) => { setVerPorTitulos(v); setGruposSelecionados(new Set()); if (v === "empresa") setFiltroCliente(""); }} />
             </div>
           </div>
 
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-            <h3 className="page-title mb-3 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Títulos em aberto</h3>
+            <h3 className="page-title mb-3 text-lg font-semibold text-[var(--pp-text)]">Títulos em aberto</h3>
             {filtroCliente && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-xs font-semibold text-[#012E46]">
                 Filtrado por {nomeCliente(Number(filtroCliente))}
                 <button type="button" onClick={() => setFiltroCliente("")} className="underline hover:no-underline">limpar</button>
               </div>
             )}
             {gruposTitulosAbertos.length === 0 ? (
-              <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>
+              <EmptyState compacto titulo="Nenhum título em aberto no período." dica="Mude o período ou a empresa." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="pp-tabela min-w-[640px]">
@@ -3560,9 +3528,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         <React.Fragment key={g.chave}>
                           <tr>
                             <td>
-                              <button type="button" onClick={() => toggleGrupoTituloAberto(g.chave)} aria-expanded={aberto}
-                                className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
-                                {aberto ? "−" : "+"}
+                              <button type="button" onClick={() => toggleGrupoTituloAberto(g.chave)} aria-expanded={aberto} aria-label={`${aberto ? "Fechar" : "Abrir"} a lista de vendas`}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                                {aberto ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                               </button>
                             </td>
                             <td className="font-semibold text-[var(--pp-text)]">
@@ -3579,13 +3547,13 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             <tr><td colSpan={5} className="bg-[rgba(1,46,70,0.03)] p-0">
                               <div className="divide-y divide-[var(--pp-border)]">
                                 {g.titulos.map((t) => (
-                                  <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[12px]">
+                                  <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-xs">
                                     <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{referenciaVenda(t)}</span>
-                                    <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{dataBr(t.data)}</span>
+                                    <span className="w-20 shrink-0 text-[var(--pp-text-muted)]">{dataBr(t.data)}</span>
                                     <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text)]">{verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span>
                                     <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                                    <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
-                                    <button type="button" onClick={() => reimprimirSegundaVia(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</button>
+                                    <PrimeButton compacto variante="ghost" onClick={() => verVenda(t)}>Ver venda</PrimeButton>
+                                    <PrimeButton compacto variante="ghost" onClick={() => reimprimirSegundaVia(t)}>2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</PrimeButton>
                                   </div>
                                 ))}
                               </div>
@@ -3599,17 +3567,16 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               </div>
             )}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-4">
-              <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
+              <span className="text-xs font-semibold text-[var(--pp-text-muted)]">
                 {gruposSelecionados.size} {verPorTitulos === "cliente" ? "cliente(s)" : "empresa(s)"} selecionado(s) · {formatCurrency(totalSelecionadoTitulos)}
               </span>
               <div
                 className="flex flex-wrap gap-2"
               >
-                <button type="button" onClick={imprimirRelatorioPeriodo} disabled={gruposTitulosAbertos.length === 0}
-                  className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                <PrimeButton variante="ghost" onClick={imprimirRelatorioPeriodo} disabled={gruposTitulosAbertos.length === 0}>
                   Imprimir relatório do período
-                </button>
-                <PrimeButton onClick={fecharLoteEEmitir} disabled={gruposSelecionados.size === 0 || fechandoLote}>
+                </PrimeButton>
+                <PrimeButton onClick={fecharLoteEEmitir} disabled={gruposSelecionados.size === 0} carregando={fechandoLote}>
                   {fechandoLote ? "Fechando…" : "Fechar lote e emitir NF-e"}
                 </PrimeButton>
               </div>
@@ -3619,19 +3586,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Lotes faturados (NF-e)</h3>
-                <p className="text-[12px] text-[var(--pp-text-muted)]">Clique no + para ver as vendas de cada lote.</p>
+                <h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">Lotes faturados (NF-e)</h3>
+                <p className="text-xs text-[var(--pp-text-muted)]">Clique no + para ver as vendas de cada lote.</p>
               </div>
               {fechamentosSelecionados.size > 0 && (
-                <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
-                  className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
+                <PrimeButton onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2} carregando={mesclando}>
                   {mesclando ? "Mesclando…" : `Mesclar em 1 fechamento (${fechamentosSelecionados.size})`}
-                </button>
+                </PrimeButton>
               )}
             </div>
             <div className="space-y-2">
               {fechamentosEscopo.length === 0 ? (
-                <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum lote faturado ainda.</p>
+                <EmptyState compacto titulo="Nenhum lote faturado ainda." dica="Marque os títulos em aberto e feche o lote." />
               ) : [...fechamentosEscopo].sort((a, b) => b.id - a.id).map((f) => {
                 const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < hoje;
                 const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
@@ -3648,45 +3614,43 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         )}
                         <button type="button" onClick={() => toggleFechamentoAberto(f.id)} aria-expanded={aberto}
                           aria-label={`${aberto ? "Fechar" : "Abrir"} a lista de vendas do lote ${numeroLote(f)}`}
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
-                          {aberto ? "−" : "+"}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
+                          {aberto ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                         </button>
                         <div>
                           <p className="font-semibold">Lote {numeroLote(f)}</p>
-                          {!empresaFiltroIdNum && <p className="text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(f.empresaConvenioId)}</p>}
+                          {!empresaFiltroIdNum && <p className="text-xs text-[var(--pp-text-muted)]">{empresaNomeDe(f.empresaConvenioId)}</p>}
                         </div>
                         <span className="text-[var(--pp-text-muted)]">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)} · {titulosDoFechamento.length} venda{titulosDoFechamento.length === 1 ? "" : "s"}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : boletoVencido ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${f.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : boletoVencido ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(243,133,37,0.12)] text-[#012E46]"}`}>
                           {f.status === "pago" ? `Pago em ${dataBr(f.pagoEm?.slice(0, 10))}` : f.status === "cancelado" ? "Cancelado" : boletoVencido ? `Vencido há ${Math.floor((new Date(hoje) - new Date(f.vencimento)) / 86400000)} dias` : "A receber"}
                         </span>
-                        {f.documentoFiscalId && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">NF-e emitida</span>}
+                        {f.documentoFiscalId && <span className="rounded-full bg-[rgba(94,140,49,0.12)] px-2 py-0.5 text-xs font-semibold text-[#3F6420]">NF-e emitida</span>}
                       </div>
                       <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {f.status === "faturado" && !f.documentoFiscalId && (
-                        <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
-                          className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
+                        <PrimeButton compacto variante="ghost" onClick={() => emitirNfeFechamento(f)} carregando={emitindoNfe === f.id}>
                           {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e + boleto" : "Emitir NF-e"}
-                        </button>
+                        </PrimeButton>
                       )}
                       {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
-                        <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
-                          className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
+                        <PrimeButton compacto variante="ghost" onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} carregando={emitindoBoleto === f.id}>
                           {emitindoBoleto === f.id ? "Emitindo…" : "Boleto"}
-                        </button>
+                        </PrimeButton>
                       )}
                       {f.boletoUrl && (
-                        <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver boleto</a>
+                        <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver boleto</a>
                       )}
-                      {f.status === "faturado" && <button onClick={() => registrarBaixa(f)} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Baixar pgto</button>}
+                      {f.status === "faturado" && <PrimeButton compacto variante="ghost" onClick={() => registrarBaixa(f)}>Baixar pgto</PrimeButton>}
                     </div>
                   </div>
                   {aberto && (
                     <div className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] p-3">
-                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Vendas deste lote</p>
+                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Vendas deste lote</p>
                       {titulosDoFechamento.length === 0 ? (
-                        <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma venda encontrada (fora do filtro de período/empresa atual).</p>
+                        <p className="text-xs text-[var(--pp-text-muted)]">Nenhuma venda encontrada (fora do filtro de período/empresa atual).</p>
                       ) : (
                         <div
                           className="space-y-1.5"
@@ -3696,9 +3660,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                             key={t.id}
                             className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm"
                           >
-                              <span className="min-w-0 flex-[1_1_12rem] pp-cabe text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
+                              <span className="min-w-0 flex-[1_1_12rem] pp-cabe text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-xs text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
                               <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                              <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
+                              <PrimeButton compacto variante="ghost" onClick={() => verVenda(t)}>Ver venda</PrimeButton>
                             </div>
                           ))}
                           <div className="flex items-center justify-between rounded-xl border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] font-semibold text-[#012E46]">
@@ -3712,30 +3676,25 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 </div>
               );})}
             </div>
-            <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Cancelar a NF-e devolve as vendas do lote para "em aberto". Baixar pagamento registra o recebimento no financeiro e desbloqueia a empresa.</p>
+            <p className="mt-4 text-xs text-[var(--pp-text-muted)]">Cancelar a NF-e devolve as vendas do lote para "em aberto". Baixar pagamento registra o recebimento no financeiro e desbloqueia a empresa.</p>
           </div>
         </div>
       )}
 
       <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={concluirBaixa} formatarData={dataBr} />
       {vendaDetalhe && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-[var(--pp-text)]">Venda · {dataBr(vendaDetalhe.titulo?.data)}</h3>
-              <button onClick={() => setVendaDetalhe(null)} className="rounded-full p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
-            </div>
+        <PrimeModal titulo={`Venda · ${dataBr(vendaDetalhe.titulo?.data)}`} onFechar={() => setVendaDetalhe(null)} maxWidth="max-w-md">
             {vendaDetalhe.carregando ? (
               <CarregandoTexto />
             ) : vendaDetalhe.erro ? (
-              <p className="text-sm text-red-700">{vendaDetalhe.erro}</p>
+              <p role="alert" className="text-sm text-[#C81E4A]">{vendaDetalhe.erro}</p>
             ) : !vendaDetalhe.pedidos.length ? (
               <p className="text-sm text-[var(--pp-text-muted)]">Não encontrei os itens originais desta venda (pedido removido/arquivado).</p>
             ) : (
               <div className="space-y-3">
                 {vendaDetalhe.pedidos.map((p) => (
                   <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                    <p className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{rotuloMesa(p.table) || rotuloNumeroPedidoDia(p)}</p>
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">{rotuloMesa(p.table) || rotuloNumeroPedidoDia(p)}</p>
                     <div className="space-y-1">
                       {(p.items || []).map((it, i) => (
                         <div key={i} className="flex items-center justify-between text-sm">
@@ -3752,8 +3711,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <span className="text-[13px] font-semibold text-[var(--pp-text)]">Total da venda</span>
               <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(vendaDetalhe.titulo?.valor || 0)}</span>
             </div>
-          </div>
-        </div>
+        </PrimeModal>
       )}
     </main>
   );

@@ -301,10 +301,13 @@ const CLASSES_DA_VARIANTE_PRIME = {
   danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
 };
 const CLASSE_BOTAO_PRIME_BASE =
-  "font-display inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+  "font-display inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
 
-/** `carregando`: mostra o giro e bloqueia o clique até a operação terminar. */
-export function PrimeButton({ children, onClick, variante = "blue", className = "", disabled = false, carregando = false, type = "button", ...rest }) {
+/**
+ * `carregando`: mostra o giro e bloqueia o clique até a operação terminar.
+ * `compacto`: ação dentro de linha de tabela, lista ou cartão (36 px).
+ */
+export function PrimeButton({ children, onClick, variante = "blue", compacto = false, className = "", disabled = false, carregando = false, type = "button", ...rest }) {
   return (
     <button
       type={type}
@@ -312,11 +315,29 @@ export function PrimeButton({ children, onClick, variante = "blue", className = 
       disabled={disabled || carregando}
       aria-busy={carregando || undefined}
       {...rest}
-      className={`${CLASSE_BOTAO_PRIME_BASE} ${CLASSES_DA_VARIANTE_PRIME[variante]} ${className}`}
+      className={`${CLASSE_BOTAO_PRIME_BASE} ${compacto ? "min-h-9 px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm"} ${CLASSES_DA_VARIANTE_PRIME[variante]} ${className}`}
     >
       {carregando && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
       {children}
     </button>
+  );
+}
+
+/** Escolha única entre poucas opções, lado a lado. `opcoes`: [[valor, texto], ...]. */
+export function Segmentado({ rotulo, opcoes, valor, onMudar }) {
+  const idRotulo = useId();
+  return (
+    <div role="group" aria-labelledby={idRotulo}>
+      <p id={idRotulo} className={CAMPO_LABEL_CLS}>{rotulo}</p>
+      <div className="flex gap-1 rounded-xl border border-[var(--pp-border)] p-1">
+        {opcoes.map(([v, texto]) => (
+          <button key={v} type="button" aria-pressed={valor === v} onClick={() => onMudar(v)}
+            className={`pp-controle-livre min-h-[34px] flex-1 rounded-lg px-2 text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46] ${valor === v ? "bg-[#012E46] text-white" : "text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]"}`}>
+            {texto}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

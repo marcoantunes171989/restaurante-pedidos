@@ -60,6 +60,22 @@ describe("guarda contra toque duplo", () => {
     expect(onFinalizar).toHaveBeenCalledTimes(1);
   });
 
+  it("com uma janela por cima, o Esc não volta o recebimento: passa para o teclado do caixa", async () => {
+    const onVoltar = vi.fn();
+    const naJanela = vi.fn();
+    window.addEventListener("keydown", naJanela);
+    const esc = () => act(async () => { botaoCom("Voltar").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await montar(<PdvReceberPagamento totalCobrar={50} restante={50} coberta onVoltar={onVoltar} />);
+    await esc();
+    expect(onVoltar).not.toHaveBeenCalled();
+    expect(naJanela).toHaveBeenCalledTimes(1);
+    await montar(<PdvReceberPagamento totalCobrar={50} restante={50} onVoltar={onVoltar} />);
+    await esc();
+    expect(onVoltar).toHaveBeenCalledTimes(1);
+    expect(naJanela).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", naJanela);
+  });
+
   it("Finalizar rearma a guarda quando a janela de cima fecha; o teclado segue na hora", async () => {
     const onFinalizar = vi.fn();
     const tela = (coberta) => <PdvReceberPagamento totalCobrar={50} recebido={50} restante={0} coberta={coberta} onFinalizar={onFinalizar} />;
