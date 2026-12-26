@@ -432,7 +432,7 @@ export function montarDadosDoDashboard({
     conferindo: financeiro.situacao === "carregando" || fiscal.situacao === "carregando",
     meta,
     serie: serie.pontos,
-    preparo: preparo && { ...preparo, anterior: tempoDePreparo(anteriores)?.media ?? null },
+    preparo: preparo && { ...preparo, anterior: tempoDePreparo(anteriores)?.metade ?? null },
     horas: horasMedias(pagos, diasDaJanela(janela)),
     canais,
     produtos,

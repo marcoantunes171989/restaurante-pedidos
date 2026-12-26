@@ -50,7 +50,8 @@ function Preparo({ preparo: p }) {
   if (!p) return <Cartao titulo="Tempo de preparo" largura="12" vazio="Nenhum pedido com início e fim de preparo registrados no período." />;
   return (
     <section className="dp-12 dp-indicadores" aria-label="Tempo de preparo">
-      <Indicador rotulo="Tempo médio de preparo" valor={duracao(p.media)} menorMelhor variacao={variacaoPct(p.media, p.anterior)} antes={p.anterior == null ? null : duracao(p.anterior)} />
+      {/* O do meio, e não a média: um pedido esquecido em "preparo" não muda o número. Abaixo de 1 min não há base para percentual. */}
+      <Indicador rotulo="Tempo típico de preparo" valor={duracao(p.metade)} menorMelhor variacao={p.anterior >= 1 ? variacaoPct(p.metade, p.anterior) : null} antes={p.anterior == null ? null : duracao(p.anterior)} />
       <Indicador rotulo="9 em cada 10 pedidos" valor={duracao(p.nove)} apoio="ficam prontos em até esse tempo" />
       <Indicador rotulo="Pedidos medidos" valor={inteiro(p.medidos)} apoio={`de ${inteiro(p.pedidos)} não cancelados, os que passaram por preparo e pronto`} />
     </section>

@@ -23,6 +23,8 @@ o que pede atenção, evolução, meta, mais vendidos, canais e formas de pagame
 - Lista longa: o que não cabe vira uma linha "Demais…", para o total continuar fechando.
 - Contas em aberto: até 30 dias a partir de hoje, sem depender do período.
 
+- Tempo de preparo na tela: o do meio (mediana) e "9 em cada 10"; a média saiu porque pedido esquecido em preparo a distorce.
+
 ## Fora da tela, por falta de fonte
 - Tributos aproximados: a lista de notas não devolve o vTotTrib dividido por esfera.
 - Taxa de cartão: falta taxa por forma de pagamento (há aviso na tabela de resultado).
