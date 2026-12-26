@@ -56,7 +56,7 @@ function simularSerial({ autorizada, ocupada }) {
       let pediu = false;
       this.writable = { getWriter: () => ({ write: async () => { pediu = true; }, releaseLock() {} }) };
       this.readable = { getReader: () => ({
-        read: async () => (pediu ? (pediu = false, { value: new TextEncoder().encode("\x0200942\x03"), done: false }) : new Promise(() => {})),
+        read: async () => (pediu ? (pediu = false, { value: new TextEncoder().encode(`\x02${window.__gramas || "00942"}\x03`), done: false }) : new Promise(() => {})),
         cancel: async () => {}, releaseLock() {},
       }) };
     },
@@ -107,6 +107,12 @@ try {
     ok(await p.evaluate(() => window.__porta.aberturas >= 1 && window.__porta.readable === null), "conferiu que a porta abre e deixou fechada");
     // Volta a pesar: a leitura contínua pede o peso pela porta (ENQ) e recebe STX 00942 ETX.
     await p.getByRole("button", { name: "Pronto, ir para a pesagem" }).click();
+    // Saiu da configuração com peso na balança: nada é capturado até ela esvaziar.
+    await p.waitForFunction(() => /Tire o prato da balança/.test(document.querySelector("[data-testid=resultado-pesagem]")?.textContent || ""), null, { timeout: 8000 })
+      .then(() => ok(true, "com peso na balança, pede para tirar o prato"), () => ok(false, "com peso na balança, pede para tirar o prato"));
+    await p.evaluate(() => { window.__gramas = "00000"; });
+    await p.waitForFunction(() => /Coloque o prato/.test(document.querySelector("[data-testid=resultado-pesagem]")?.textContent || ""), null, { timeout: 8000 });
+    await p.evaluate(() => { window.__gramas = "00942"; });
     await p.waitForFunction(() => /0,942/.test(document.querySelector("[data-testid=resultado-pesagem]")?.textContent || ""), null, { timeout: 8000 })
       .then(() => ok(true, "pesagem lê 0,942 kg pela porta COM virtual"), () => ok(false, "pesagem lê 0,942 kg pela porta COM virtual"));
     await print(p, "5-pesando-pela-porta");

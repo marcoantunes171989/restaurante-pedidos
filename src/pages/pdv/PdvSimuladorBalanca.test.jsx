@@ -43,6 +43,7 @@ describe("pratos com tara e simulador", () => {
     await clicar(q("recipiente-salvar"));
     expect(q("linha-recipiente").textContent).toContain("Prato fundo · 420 g");
     await clicar(q("ir-para-pesagem"));
+    await esperar(300); // saiu da configuração: a pesagem precisa ver a balança vazia
 
     await clicar(botao("Prato fundo ·"));
     expect(lerConfigBalanca(1).taraKg).toBe(0.42);

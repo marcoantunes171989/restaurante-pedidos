@@ -77,13 +77,23 @@ try {
     const erros = [];
     p.on("pageerror", (e) => erros.push(e.message));
     const n = (nome) => `${t.largura}-${nome}`;
-    const abrir = async (perfil = "") => {
+    // No celular, com conta aberta, as ações e o caixa do turno ficam recolhidos atrás de um botão.
+    const celular = t.largura < 768;
+    const abrir = async (perfil = "", { expandir = true } = {}) => {
       await p.goto(base + (perfil ? `?perfil=${perfil}` : ""));
-      await p.waitForSelector("[data-testid=barra-acoes]");
+      await p.waitForSelector("[data-testid=barra-acoes]", { state: "attached" });
       await p.waitForTimeout(300);
+      if (celular && expandir) await p.click("[data-testid=acoes-celular]");
     };
 
-    await abrir();
+    await abrir("", { expandir: false });
+    if (celular) {
+      const [alternar] = await caixas(p, "[data-testid=acoes-celular]");
+      ok(alternar && alternar.altura >= 44 && !(await p.isVisible("[data-testid=barra-acoes]")) && !(await p.isVisible("[data-testid=turno-financeiro]")), "conta aberta: ações e caixa do turno recolhidos");
+      await conferir(p, n("01-conta-recolhida"));
+      await p.click("[data-testid=acoes-celular]");
+      ok(await p.isVisible("[data-testid=turno-financeiro]"), "um toque mostra as ações e o caixa do turno");
+    }
     await conferir(p, n("01-conta"));
     const acoes = await caixas(p, "[data-testid=barra-acoes] button");
     ok(acoes.length === 6 && acoes.every((a) => a.altura >= 44), `barra com ${acoes.length} ações de toque ≥ 44 px`);

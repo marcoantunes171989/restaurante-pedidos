@@ -93,8 +93,14 @@ describe("PDV: aba inicial gravada nas configurações", () => {
   });
 
   it("abre na aba escolhida para a loja", async () => {
-    localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "delivery", modoBalcao: false }));
+    localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "delivery", modoBalcao: false, versaoAba: 2 }));
     await montar();
     expect(abaAtiva()).toBe("lista-filtro-delivery");
+  });
+
+  it('"mesa" gravado pela versão antiga, sem ninguém escolher, abre em Todos', async () => {
+    localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "mesa", modoBalcao: false }));
+    await montar();
+    expect(abaAtiva()).toBe("lista-filtro-todos");
   });
 });

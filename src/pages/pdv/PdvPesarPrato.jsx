@@ -34,10 +34,13 @@ import {
 import {
   INTERVALO_LEITURA_MS,
   avancarPesagem,
+  balancaExigeRetirar,
   estadoInicialPesagem,
+  exigirBalancaVazia,
   marcarBalancaVazia,
   marcarPratoLancado,
 } from "../../lib/balanca/pesagemAutomatica";
+import { exigeEscolhaDoPrato } from "../../lib/balanca/recipientes";
 
 // Módulos do PDV
 import {
@@ -45,7 +48,7 @@ import {
   produtoPorPeso,
 } from "./pdvHelpers";
 import PdvSimuladorBalanca from "./PdvSimuladorBalanca";
-import { CadastroRecipientes, SeletorRecipiente } from "./PdvRecipientes";
+import { CadastroRecipientes, SeletorRecipiente, TaraEmDestaque } from "./PdvRecipientes";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Pesar prato (Ctrl+B) — comida por quilo com balança Toledo Prix ligada
@@ -75,6 +78,7 @@ const CONEXOES = [
 
 const kgParaTexto = (kg) => (Number(kg) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const RETIRE_O_PRATO = "Tire o prato da balança para pesar.";
 // Controles desta janela: azul petróleo (#012E46) com branco — sem acento laranja.
 const focoPetroleo = "outline-none focus-visible:!border-[#012E46] focus-visible:ring-2 focus-visible:ring-[#012E46]/20";
 const precoDe = (p) => (p ? (p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0) : 0);
@@ -92,6 +96,10 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   const produto = fixo || produtosPeso.find((p) => String(p.id) === String(produtoId)) || produtosPeso[0] || null;
   const precoKg = precoDe(produto);
   const auto = config.autoLancar !== false;
+  // Com 2+ tipos de prato, a escolha vale para um lançamento só.
+  const [pratoEscolhido, setPratoEscolhido] = useState(false);
+  const aguardaPrato = exigeEscolhaDoPrato(config) && !pratoEscolhido;
+  const janelaRef = useRef(null);
 
   // Modo automático: estado da pesagem (ver pesagemAutomatica.js) e do envio à comanda.
   const [st, setSt] = useState(estadoInicialPesagem);
@@ -139,7 +147,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
     let ok;
     try { ok = (await onLancar?.(produto, prato)) !== false; } catch { ok = false; }
     // Sucesso: quem abriu a janela fecha; a balança precisa esvaziar antes do próximo lançamento automático.
-    if (ok) marcarPratoLancado();
+    if (ok) { marcarPratoLancado(); setPratoEscolhido(false); }
     else setEnvio("falhou");
   }, [onLancar, produto]);
 
@@ -169,25 +177,32 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
           resposta = "";
         }
         if (!vivo) break;
-        estado = avancarPesagem(estado, interpretarRespostaToledo(resposta), { taraKg: config.taraKg, precoKg });
+        // Sem o prato escolhido, a tara do cliente anterior não vale: só a balança zerada conta como vazia.
+        estado = avancarPesagem(estado, interpretarRespostaToledo(resposta), { taraKg: aguardaPrato ? 0 : config.taraKg, precoKg });
         if (estado.fase === "aguardando") marcarBalancaVazia();
         setSt(estado);
-        if (estado.fase === "lancar") { vivo = false; await lancarPrato(estado.prato); break; }
+        if (estado.fase === "lancar" && !aguardaPrato) { vivo = false; await lancarPrato(estado.prato); break; }
         await esperar(INTERVALO_LEITURA_MS);
       }
     })();
     return () => { vivo = false; transporte?.fechar?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tela, etapa, auto, produto?.id, ciclo, config.conexao, config.porta, config.velocidade, config.taraKg, precoKg]);
+  }, [tela, etapa, auto, produto?.id, ciclo, config.conexao, config.porta, config.velocidade, config.taraKg, precoKg, aguardaPrato]);
+
+  // Entrou na configuração: o que for posto na balança lá (prato vazio para a tara) não é venda.
+  useEffect(() => { if (tela === "config") exigirBalancaVazia(); }, [tela]);
 
   // ── Leitura única (modo manual) ────────────────────────────────────────
   const pesar = useCallback(async (cfg = config) => {
     const minha = ++leituraAtual.current;
     setLeitura({ estado: "lendo" });
     const r = await lerPesoEstavel(cfg);
+    // Balança vista vazia libera a pesagem, mesmo que outra leitura já tenha sido pedida.
+    if (r.ok && !calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg }).ok) marcarBalancaVazia();
     if (minha !== leituraAtual.current) return;
     if (!r.ok) { setLeitura({ estado: "erro", mensagem: r.erro || MOTIVOS_PESO[r.motivo] || MOTIVOS_PESO.INVALIDA }); return; }
     const prato = calcularPrato({ pesoBrutoKg: r.pesoKg, taraKg: cfg.taraKg, precoKg });
+    if (prato.ok && balancaExigeRetirar()) { setLeitura({ estado: "erro", mensagem: RETIRE_O_PRATO }); return; }
     if (!prato.ok) setLeitura({ estado: "erro", mensagem: MOTIVOS_PESO[prato.motivo] });
     else setLeitura({ estado: "ok", prato });
   }, [config, precoKg]);
@@ -201,13 +216,14 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   }, [tela, etapa, auto]);
 
   // O que pode ir para a comanda agora (Enter / botão): no automático, o prato que está sendo conferido.
-  const pratoAtual = auto ? (st.prato && st.fase !== "erro" ? st.prato : null) : (leitura.estado === "ok" ? leitura.prato : null);
+  const pratoNoAutomatico = st.prato && st.fase !== "erro" && st.fase !== "retirar" ? st.prato : null;
+  const pratoAtual = aguardaPrato ? null : auto ? pratoNoAutomatico : (leitura.estado === "ok" ? leitura.prato : null);
   const podeLancarAgora = !!pratoAtual && envio !== "lancando" && !processando;
 
   function lancarAgora() {
     if (!podeLancarAgora) return;
     if (auto) lancarPrato(pratoAtual);
-    else { marcarPratoLancado(); onLancar?.(produto, pratoAtual); }
+    else { marcarPratoLancado(); setPratoEscolhido(false); onLancar?.(produto, pratoAtual); }
   }
 
   function escolherProduto(p) {
@@ -219,6 +235,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
 
   function irParaPesagem() {
     setTela("pesar");
+    setPratoEscolhido(false);
     setSt(estadoInicialPesagem());
     setCiclo((c) => c + 1);
     if (!auto && etapa === "pesando" && produto) pesar();
@@ -272,7 +289,10 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   /** Trocar o prato muda a tara: a leitura recomeça (automático) ou é refeita (manual). */
   function trocarRecipiente(mudancas) {
     salvar(mudancas);
+    setPratoEscolhido(true);
     setSt(estadoInicialPesagem());
+    // O foco sai do botão do prato, senão o Enter volta a apertá-lo em vez de lançar.
+    janelaRef.current?.focus();
     if (!auto) pesar({ ...config, ...mudancas });
   }
 
@@ -293,12 +313,16 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   );
   const aviso = (texto, cor = "text-[var(--pp-text-muted)]") => <p className={`py-2 text-center text-sm font-semibold ${cor}`}>{texto}</p>;
 
+  const pedirPrato = (brutoKg) => aviso(brutoKg > 0 ? `Escolha o prato deste cliente · na balança ${formatarKg(brutoKg)}` : "Escolha o prato deste cliente");
+
   function resultadoAutomatico() {
     if (erroConexao) return <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{erroConexao}</p>;
     if (envio === "falhou") {
       return <>{st.prato && blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">Não foi possível lançar na comanda. Confira e aperte Enter para tentar de novo.</p></>;
     }
+    if (aguardaPrato && st.fase !== "erro" && st.fase !== "retirar") return pedirPrato(st.prato?.pesoBrutoKg);
     switch (st.fase) {
+      case "retirar": return <p className="py-2 text-center text-sm font-semibold text-[#012E46]" role="alert">{RETIRE_O_PRATO}</p>;
       case "aguardando": return <>{aviso("Coloque o prato na balança")}<p className="-mt-2 pb-1 text-center text-[12px] text-[var(--pp-text-muted)]">Quando o peso parar, o prato entra na comanda sozinho.</p></>;
       case "balancando": return aviso("Prato balançando — esperando o peso parar…");
       case "erro": return <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA}</p>;
@@ -313,13 +337,15 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}>
       <div
+        ref={janelaRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Pesar prato"
         data-testid="modal-pesar-prato"
-        data-fase={tela === "pesar" ? (etapa === "produto" ? "produto" : auto ? (envio || st.fase) : leitura.estado) : "config"}
+        data-fase={tela === "pesar" ? (etapa === "produto" ? "produto" : aguardaPrato ? "escolher_prato" : auto ? (envio || st.fase) : leitura.estado) : "config"}
         onClick={(evento) => evento.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col outline-none overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2">
@@ -372,9 +398,12 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
                   <button type="button" onClick={() => setEtapa("produto")} className="ml-2 text-[12px] font-semibold text-[var(--pp-primary-text)] underline">trocar</button>
                 )}
               </p>
-              <div className="mt-1.5 empty:hidden"><SeletorRecipiente config={config} onMudar={trocarRecipiente} desabilitado={envio === "lancando"} /></div>
+              <div className="mt-1.5 empty:hidden">
+                <TaraEmDestaque config={config} pendente={aguardaPrato} />
+                <SeletorRecipiente config={config} onMudar={trocarRecipiente} desabilitado={envio === "lancando"} pendente={aguardaPrato} />
+              </div>
               <div className="mt-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5" aria-live="polite" data-testid="resultado-pesagem">
-                {auto ? resultadoAutomatico() : (<>
+                {auto ? resultadoAutomatico() : aguardaPrato ? pedirPrato() : (<>
                   {leitura.estado === "lendo" && aviso(leitura.aviso || "Lendo a balança…")}
                   {leitura.estado === "parado" && aviso(leitura.aviso || "Coloque o prato na balança e aperte Enter.")}
                   {leitura.estado === "erro" && <p className="py-1.5 text-[13px] font-semibold text-[var(--pp-danger)]" role="alert">{leitura.mensagem}</p>}

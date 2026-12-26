@@ -1850,6 +1850,9 @@ function CashierPdv({
   // ───────────────────────────────────────────────────────────────────────
 
   const haContaAberta = !!contaAtual;
+  // Celular com conta aberta: ações e caixa do turno ficam recolhidos para sobrar tela para os itens.
+  const [acoesAbertasDe, setAcoesAbertasDe] = useState(null);
+  const acoesAbertas = haContaAberta && acoesAbertasDe === contaAtual.key;
   const emiteNotaTela = lojaEmiteNfce || lojaEmiteNfe;
   // Várias ações da venda não valem no "Pagar vários" (conta com vários pedidos).
   const emPagarVarios = !!contaAtual?.multiPagamento;
@@ -1954,6 +1957,13 @@ function CashierPdv({
         pdvNome={pdvAtual ? `${pdvAtual.codigo} · ${pdvAtual.nome}` : ""}
         agora={agora}
       />
+      {haContaAberta && (
+        <button type="button" onClick={() => setAcoesAbertasDe(acoesAbertas ? null : contaAtual.key)} aria-expanded={acoesAbertas} data-testid="acoes-celular"
+          className="flex min-h-11 shrink-0 items-center justify-center border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 text-[12px] font-semibold text-[#012E46] md:hidden">
+          {acoesAbertas ? "Recolher ações e caixa do turno" : "Ações e caixa do turno"}
+        </button>
+      )}
+      <div className={haContaAberta && !acoesAbertas ? "hidden shrink-0 md:block" : "shrink-0"} data-testid="acoes-e-turno">
       <PdvBarraAcoes
         onNovaVenda={abrirNovaVendaBalcao}
         // Com conta aberta pesa nela; sem conta, pesagem por comanda (balcão de comida por quilo).
@@ -1972,6 +1982,7 @@ function CashierPdv({
           onAtualizar={recarregarMovimentosCaixa}
         />
       )}
+      </div>
       {configPdvAberta && (
         <PdvConfiguracoes
           config={configPdv}

@@ -4,6 +4,7 @@ import { useState } from "react";
 // Bibliotecas compartilhadas
 import {
   excluirRecipiente,
+  exigeEscolhaDoPrato,
   listarRecipientes,
   recipienteAtivo,
   salvarRecipiente,
@@ -21,11 +22,12 @@ const campo = `min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-
 const botao = `min-h-11 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-xs font-semibold text-[#012E46] disabled:opacity-45 ${foco}`;
 
 /** Botões de escolha do prato na pesagem. Sem nenhum tipo cadastrado, não aparece. */
-export function SeletorRecipiente({ config, onMudar, desabilitado = false }) {
+export function SeletorRecipiente({ config, onMudar, desabilitado = false, pendente = false }) {
   const lista = listarRecipientes(config);
   if (!lista.length) return null;
-  const ativo = recipienteAtivo(config);
-  const semTara = !(Number(config.taraKg) > 0);
+  // Escolha pendente: nada fica marcado, nem o que o cliente anterior usou.
+  const ativo = pendente ? null : recipienteAtivo(config);
+  const semTara = !pendente && !(Number(config.taraKg) > 0);
   const chip = (marcado) => `min-h-11 rounded-full border px-3 text-xs font-semibold disabled:opacity-45 ${foco} ${marcado ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`;
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tipo de prato (tara)" data-testid="seletor-recipiente" data-teclas-livres>
@@ -36,8 +38,20 @@ export function SeletorRecipiente({ config, onMudar, desabilitado = false }) {
         </button>
       ))}
       <button type="button" disabled={desabilitado} aria-pressed={semTara} onClick={() => onMudar(selecionarRecipiente(config, null))} className={chip(semTara)}>Sem tara</button>
-      {!ativo && !semTara && <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Tara avulsa · {gramas(config.taraKg)}</span>}
+      {!ativo && !semTara && !pendente && <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Tara avulsa · {gramas(config.taraKg)}</span>}
     </div>
+  );
+}
+
+/** Tara do cliente atual em destaque (só quando há mais de um tipo de prato para escolher). */
+export function TaraEmDestaque({ config, pendente = false }) {
+  if (!exigeEscolhaDoPrato(config)) return null;
+  const nome = recipienteAtivo(config)?.nome || (Number(config.taraKg) > 0 ? "Tara avulsa" : "Sem tara");
+  return (
+    <p className={`mb-1.5 rounded-lg border-2 px-3 py-1.5 text-base font-semibold tabular-nums ${pendente ? "border-[#F38525] bg-[#FFFBEB] text-[#012E46]" : "border-[#012E46] bg-[#EEF4F7] text-[#012E46]"}`}
+      role="status" data-testid="tara-destaque">
+      {pendente ? "Escolha o prato deste cliente" : `Tara: ${nome} · ${gramas(config.taraKg)}`}
+    </p>
   );
 }
 

@@ -12,6 +12,14 @@ describe("lerConfigPdv", () => {
     localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "lixo", modoBalcao: true }));
     expect(lerConfigPdv(9)).toEqual({ abaInicial: "aberto", modoBalcao: true });
   });
+  it("aba gravada antes da versão atual não vale; a escolhida de novo vale, mesmo sendo a mesma", () => {
+    localStorage.setItem("pedidoPrime:pdv:config:9", JSON.stringify({ abaInicial: "mesa", modoBalcao: true }));
+    expect(lerConfigPdv(9)).toEqual({ abaInicial: "aberto", modoBalcao: true });
+    salvarConfigPdv(9, { modoBalcao: false }); // mexer em outra opção não ressuscita a antiga
+    expect(lerConfigPdv(9).abaInicial).toBe("aberto");
+    salvarConfigPdv(9, { abaInicial: "mesa" });
+    expect(lerConfigPdv(9).abaInicial).toBe("mesa");
+  });
   it("JSON corrompido no storage não derruba a leitura", () => {
     localStorage.setItem("pedidoPrime:pdv:config:9", "{não é json");
     expect(lerConfigPdv(9)).toEqual(CONFIG_PDV_PADRAO);

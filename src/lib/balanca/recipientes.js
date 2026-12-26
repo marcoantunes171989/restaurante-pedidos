@@ -20,6 +20,9 @@ export function listarRecipientes(config) {
   return lista.filter((r) => r && r.id && String(r.nome || "").trim() && gramasDe(r.taraKg) > 0);
 }
 
+/** Com 2 ou mais tipos, o operador escolhe o prato de cada cliente antes de a pesagem lançar. */
+export const exigeEscolhaDoPrato = (config) => listarRecipientes(config).length >= 2;
+
 /** Tipo em uso agora, ou null (sem tara ou tara avulsa). */
 export function recipienteAtivo(config) {
   return listarRecipientes(config).find((r) => r.id === config?.recipienteId && gramasDe(r.taraKg) === gramasDe(config?.taraKg)) || null;
