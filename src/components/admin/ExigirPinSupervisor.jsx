@@ -40,7 +40,7 @@ export default function ExigirPinSupervisor({ supabase, lojaId }) {
   return (
     <LinhaConfig testid="exigir-pin-supervisor" titulo="Utiliza PIN para cancelamento como obrigatório?"
       descricao={<>
-        Vale para a empresa toda: cancelar conta, item, pagamento ou NFC-e, sangria, encerrar caixa e desconto ou acréscimo acima do limite.
+        Vale para a empresa toda: cancelar conta, item, pagamento ou NFC-e, sangria ou suprimento no caixa, encerrar caixa e desconto ou acréscimo acima do limite.
         Com <strong>Sim</strong>, a liberação só segue com o PIN de um supervisor ou fiscal de caixa (Financeiro › Fiscal de Caixa).
         Com <strong>Não</strong>, essas ações seguem sem PIN e ficam registradas em nome de quem está logado.
       </>}>

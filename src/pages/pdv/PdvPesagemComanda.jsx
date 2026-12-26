@@ -33,7 +33,6 @@ import {
 import {
   MENSAGENS_PORTA,
   abrirTransporte,
-  definirPesoSimulado,
   lerConfigBalanca,
   salvarConfigBalanca,
   simulacaoPermitida,
@@ -45,6 +44,7 @@ import {
   marcarBalancaVazia,
   marcarPratoLancado,
 } from "../../lib/balanca/pesagemAutomatica";
+import { listarRecipientes } from "../../lib/balanca/recipientes";
 
 // Módulos do PDV
 import {
@@ -55,6 +55,8 @@ import {
   produtoPorPeso,
 } from "./pdvHelpers";
 import PdvPesarPrato from "./PdvPesarPrato";
+import PdvSimuladorBalanca from "./PdvSimuladorBalanca";
+import { SeletorRecipiente } from "./PdvRecipientes";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Pesagem por comanda — tela própria do balcão de comida por quilo
@@ -134,7 +136,6 @@ export default function PdvPesagemComanda({
   const [st, setSt] = useState(estadoInicialPesagem);
   const [erroBalanca, setErroBalanca] = useState("");
   const [ciclo, setCiclo] = useState(0);
-  const [pesoSimulado, setPesoSimulado] = useState("0,942");
   const ehSimulada = config.conexao === "simulada" && simulacaoPermitida();
 
   // ── Grade de produtos de unidade ─────────────────────────────────────────
@@ -180,7 +181,8 @@ export default function PdvPesagemComanda({
   useEffect(() => { capturarRef.current = capturarPrato; });
 
   useEffect(() => {
-    if (!config.ativa || !produtoPeso) return undefined;
+    // Com a configuração aberta a leitura para: o prato vazio posto para gravar a tara não é venda.
+    if (!config.ativa || !produtoPeso || configAberta) return undefined;
     let vivo = true;
     let transporte = null;
     (async () => {
@@ -216,7 +218,7 @@ export default function PdvPesagemComanda({
     })();
     return () => { vivo = false; transporte?.fechar?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.ativa, config.conexao, config.porta, config.velocidade, config.taraKg, produtoPeso?.id, precoKg, ciclo]);
+  }, [config.ativa, config.conexao, config.porta, config.velocidade, config.taraKg, produtoPeso?.id, precoKg, ciclo, configAberta]);
 
   // ── Lançar na comanda ────────────────────────────────────────────────────
   const enviandoRef = useRef(false); // trava contra lançar duas vezes (dois "tiques" da contagem antes do render)
@@ -349,6 +351,8 @@ export default function PdvPesagemComanda({
       }
       const tag = String(evento.target?.tagName || "").toUpperCase();
       const emCampo = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      // Enter num botão do simulador ou da escolha de prato aciona o botão, não lança.
+      if (evento.key === "Enter" && evento.target?.closest?.("[data-teclas-livres]")) return;
       const tratar = () => { evento.preventDefault(); evento.stopPropagation(); };
       if (evento.key === "Escape") {
         tratar();
@@ -447,21 +451,20 @@ export default function PdvPesagemComanda({
               <button type="button" onClick={() => setConfigAberta(true)} className="min-h-9 rounded-lg bg-[#012E46] px-3 text-xs font-semibold text-white">Configurar balança</button>
             )}
             </div>
-            {ehSimulada && config.ativa && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-2" data-testid="painel-simulador">
-                <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Balança simulada (teste)</span>
-                <input value={pesoSimulado} onChange={(evento) => setPesoSimulado(evento.target.value.replace(/[^\d,]/g, ""))} inputMode="decimal" data-testid="peso-simulado"
-                  className="h-9 w-20 rounded-lg border border-[var(--pp-border)] px-2 text-right text-sm tabular-nums" aria-label="Peso do prato simulado (kg)" />
-                <button type="button" onClick={() => definirPesoSimulado(Math.max(0, Number(pesoSimulado.replace(",", ".")) || 0), 2)} data-testid="sim-colocar"
-                  className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold">Colocar prato</button>
-                <button type="button" onClick={() => definirPesoSimulado(0)} data-testid="sim-tirar"
-                  className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-2 text-[11px] font-semibold">Tirar prato</button>
+            {config.ativa && (
+              <div className="mt-2 empty:hidden">
+                <SeletorRecipiente config={config} desabilitado={temPrato}
+                  onMudar={(mudancas) => setConfig((c) => salvarConfigBalanca(lojaId, { ...c, ...mudancas }))} />
+                {temPrato && listarRecipientes(config).length > 0 && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Para trocar o tipo, tire o prato da lista.</p>}
               </div>
+            )}
+            {ehSimulada && config.ativa && (
+              <div className="mt-3"><PdvSimuladorBalanca config={config} precoKg={precoKg} /></div>
             )}
           </section>
 
           {/* Outros produtos (unidade): bebidas, sobremesas embaladas… */}
-          <section className="order-3 m-3 flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:m-4 lg:m-0 lg:min-h-0 lg:flex-1" aria-label="Outros produtos">
+          <section className="order-3 m-3 flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:m-4 lg:m-0 lg:min-h-[20rem] lg:flex-1" aria-label="Outros produtos">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-[var(--pp-text)]">Outros produtos</h2>
               <span className="text-[11px] text-[var(--pp-text-muted)]">entram na mesma comanda</span>

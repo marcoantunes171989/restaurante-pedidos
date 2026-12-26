@@ -48,11 +48,8 @@ describe("produto por peso nunca entra sem pesar", () => {
     expect(document.querySelector('[data-testid="linha-prato-pesado"]')).toBeNull();
 
     // balança simulada com 0,942 kg → 0,642 kg líquido
-    const campo = document.querySelector('[data-testid="peso-simulado"]');
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,942");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    await digitarNo("sim-gramas", "592"); // prato de teste (350 g) + 592 g de comida
+    await act(async () => { document.querySelector('[data-testid="sim-adicionar"]').click(); });
     // o cliente põe o prato: o peso para e o prato entra sozinho no carrinho (sem Enter)
     await act(async () => { document.querySelector('[data-testid="sim-colocar"]').click(); });
     for (let i = 0; i < 40 && document.querySelector('[data-testid="modal-pesar-prato"]'); i += 1) await act(async () => { await esperar(100); });

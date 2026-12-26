@@ -296,6 +296,8 @@ function descricaoDaAutorizacao(pendencia) {
       return "Estornar este pagamento exige o PIN de um supervisor.";
     case "sangria":
       return "Sangria de caixa exige o PIN de um supervisor.";
+    case "suprimento":
+      return "Suprimento de caixa exige o PIN de um supervisor.";
     case "fecharCaixa":
       return "Encerrar o caixa exige o PIN de um supervisor.";
     default:
@@ -477,6 +479,7 @@ function CashierPdv({
   const resumoCaixaSangria = useMemo(() => resumoDoCaixa(movimentosCaixa, caixaAberto?.valorAbertura || 0), [movimentosCaixa, caixaAberto?.valorAbertura]);
   const sangriasHojeMovs = useMemo(() => movimentosCaixa.filter((m) => m.tipo === "sangria"), [movimentosCaixa]);
   const sangriasHojeUltimaHora = useMemo(() => horaDaUltimaSangria(sangriasHojeMovs), [sangriasHojeMovs]);
+  const suprimentosHojeMovs = useMemo(() => movimentosCaixa.filter((m) => m.tipo === "suprimento"), [movimentosCaixa]);
   // Celular/tablet: painel visível entre Conta (produtos), Mesa e Pagar; abre em Conta.
   const [painelCelular, definirPainelCelular] = useState("conta");
   // Trava de fechamento em andamento. É ref (não estado) para valer já no mesmo clique, antes do re-render.
@@ -603,17 +606,18 @@ function CashierPdv({
     });
   }
 
-  /** Sangria (F11): grava o movimento, reimprime o comprovante em 2 vias e atualiza o resumo do caixa. */
-  async function confirmarSangria(valor, motivo, observacao, autorizadoPor) {
+  /** Sangria ou suprimento (F11): grava o movimento, imprime o comprovante em 2 vias e atualiza o resumo do caixa. */
+  async function confirmarMovimentoDoCaixa(tipo, valor, motivo, observacao, autorizadoPor) {
     if (!registrarMovimentoCaixa) return;
     const dinheiroAntes = resumoCaixaSangria.esperadoEmDinheiro;
     const descricao = [motivo, observacao].filter(Boolean).join(" — ");
-    const ok = await registrarMovimentoCaixa("sangria", valor, descricao);
+    const ok = await registrarMovimentoCaixa(tipo, valor, descricao);
     if (!ok) return;
     if (fetchMovimentosCaixa && caixaAberto?.id) {
       fetchMovimentosCaixa(caixaAberto.id).then((movimentos) => setMovimentosCaixa(movimentos || [])).catch(() => {});
     }
     imprimirComprovanteSangria({
+      tipo,
       lojaInfo,
       caixaNumero: numeroDoCaixa(caixaAberto),
       operadorNome: nomeOperadorTela,
@@ -622,7 +626,7 @@ function CashierPdv({
       motivo,
       observacao,
       dinheiroAntes,
-      dinheiroDepois: dinheiroAposSangria(dinheiroAntes, valor),
+      dinheiroDepois: dinheiroAposSangria(dinheiroAntes, tipo === "suprimento" ? -valor : valor),
     });
     setSangriaModal(false);
   }
@@ -669,8 +673,8 @@ function CashierPdv({
       } else if (pend.tipo === "estornoPagamento") {
         const re = await removerPagamentoParcial(pend.pagamentoId, r.usuario, pin);
         if (!re.ok) { erroDaAutorizacao(pendenciaDireta, re.erro); return; }
-      } else if (pend.tipo === "sangria") {
-        await confirmarSangria(pend.valor, pend.motivo, pend.observacao, r.usuario);
+      } else if (pend.tipo === "sangria" || pend.tipo === "suprimento") {
+        await confirmarMovimentoDoCaixa(pend.tipo, pend.valor, pend.motivo, pend.observacao, r.usuario);
       } else if (pend.tipo === "fecharCaixa") {
         await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais);
       }
@@ -2437,7 +2441,11 @@ function CashierPdv({
           sangriasHojeQtd={sangriasHojeMovs.length}
           sangriasHojeTotal={resumoCaixaSangria.sangrias}
           sangriasHojeUltimaHora={sangriasHojeUltimaHora}
-          onConfirmar={(valor, motivo, observacao) => pedirAutorizacaoSupervisor({ tipo: "sangria", valor, motivo, observacao })}
+          suprimentosHojeQtd={suprimentosHojeMovs.length}
+          suprimentosHojeTotal={resumoCaixaSangria.suprimentos}
+          suprimentosHojeUltimaHora={horaDaUltimaSangria(suprimentosHojeMovs)}
+          processando={autorizacaoProcessando}
+          onConfirmar={(valor, motivo, observacao, tipo) => pedirAutorizacaoSupervisor({ tipo, valor, motivo, observacao })}
           onFechar={() => setSangriaModal(false)}
         />
       )}

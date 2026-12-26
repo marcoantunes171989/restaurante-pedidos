@@ -51,12 +51,20 @@ const TAMANHOS = [
   { nome: "computador", width: 1366, height: 768, mobile: false },
 ];
 
+/** Prato da bancada (350 g) + 592 g de comida = 0,942 kg na balança simulada. */
+async function servir(p) {
+  await p.click("[data-testid=sim-tirar]");
+  if (await p.isEnabled("[data-testid=sim-esvaziar]")) await p.click("[data-testid=sim-esvaziar]");
+  await p.fill("[data-testid=sim-gramas]", "592");
+  await p.click("[data-testid=sim-adicionar]");
+  await p.click("[data-testid=sim-colocar]");
+}
+
 /** Pesa um prato na balança simulada (emulador): abre o produto por peso, coloca o prato e espera lançar. */
-async function pesar(p, produtoId = 132, peso = "0,942") {
+async function pesar(p, produtoId = 132) {
   await p.click(`[data-testid=novavenda-produto-${produtoId}]`);
   await p.waitForSelector("[data-testid=painel-simulador]");
-  await p.fill("[data-testid=peso-simulado]", peso);
-  await p.click("[data-testid=sim-colocar]");
+  await servir(p);
   await p.waitForSelector("[data-testid=modal-pesar-prato]", { state: "detached", timeout: 10000 });
 }
 
@@ -96,8 +104,7 @@ try {
       await p.fill("[data-testid=vincular-comanda]", "HAM-000303");
       await p.press("[data-testid=vincular-comanda]", "Enter");
       await p.waitForSelector("[data-testid=painel-simulador]");
-      await p.fill("[data-testid=peso-simulado]", "0,942");
-      await p.click("[data-testid=sim-colocar]");
+      await servir(p);
       await p.waitForSelector("[data-testid=modal-pesar-prato]", { state: "detached", timeout: 10000 });
       ok((await p.textContent("[data-testid=prato-comanda]")) === "Comanda HAM-000303", "prato entra já vinculado à comanda");
       await p.click("[data-testid=nova-venda-receber]");

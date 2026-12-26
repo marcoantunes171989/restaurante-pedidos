@@ -9,7 +9,8 @@
 //
 //  Comportamento:
 //    • ENQ (0x05) → STX + 5 dígitos do peso em gramas + ETX;
-//    • prato balançando → "IIIII" nas primeiras `leiturasInstaveis` respostas;
+//    • prato balançando → "IIIII" nas primeiras `leiturasInstaveis` respostas
+//      ou enquanto durar a oscilação (`oscilaMs`), como na balança de verdade;
 //    • peso negativo → "NNNNN"; acima da capacidade → "SSSSS";
 //    • qualquer outro byte é ignorado (a Prix não responde).
 // ════════════════════════════════════════════════════════════════════════
@@ -18,25 +19,30 @@ const ENQ = 0x05;
 const STX = 0x02;
 const ETX = 0x03;
 
-export function criarEmuladorPrix({ pesoKg = 0, capacidadeKg = 15, leiturasInstaveis = 0 } = {}) {
-  const estado = { pesoKg, capacidadeKg, instaveisRestantes: leiturasInstaveis, pedidos: 0 };
+export function criarEmuladorPrix({ pesoKg = 0, capacidadeKg = 15, leiturasInstaveis = 0, agora = () => Date.now() } = {}) {
+  const estado = { pesoKg, capacidadeKg, instaveisRestantes: leiturasInstaveis, oscilaAte: 0, pedidos: 0 };
+  const oscilandoPorTempo = () => estado.oscilaAte > 0 && agora() < estado.oscilaAte;
 
   function corpo() {
     if (estado.instaveisRestantes > 0) {
       estado.instaveisRestantes -= 1;
       return "IIIII";
     }
+    if (oscilandoPorTempo()) return "IIIII";
     if (estado.pesoKg < 0) return "NNNNN";
     if (estado.pesoKg > estado.capacidadeKg) return "SSSSS";
     return String(Math.round(estado.pesoKg * 1000)).padStart(5, "0");
   }
 
   return {
-    /** Coloca um peso na balança; `instavel` = quantas leituras ele ainda balança. */
-    colocar(peso, instavel = 0) {
+    /** Coloca um peso na balança; balança por `instavel` leituras e/ou por `oscilaMs` milissegundos. */
+    colocar(peso, instavel = 0, oscilaMs = 0) {
       estado.pesoKg = Number(peso) || 0;
       estado.instaveisRestantes = instavel;
+      estado.oscilaAte = oscilaMs > 0 ? agora() + oscilaMs : 0;
     },
+    get oscilando() { return estado.instaveisRestantes > 0 || oscilandoPorTempo(); },
+    get capacidadeKg() { return estado.capacidadeKg; },
     get pedidos() { return estado.pedidos; },
     get pesoAtual() { return estado.pesoKg; },
     /** Recebe bytes do computador; devolve os bytes que a balança responde (ou vazio). */

@@ -45,7 +45,29 @@ describe("PdvSangria (F11)", () => {
     await montar({ onConfirmar });
     await digitarValor("60000"); // R$ 600,00 em centavos
     await act(async () => q("sangria-confirmar").click());
-    expect(onConfirmar).toHaveBeenCalledWith(600, "Recolhimento para o cofre", "");
+    expect(onConfirmar).toHaveBeenCalledWith(600, "Recolhimento para o cofre", "", "sangria");
+  });
+
+  it("suprimento: não é limitado ao dinheiro da gaveta, soma no que fica e confirma como suprimento", async () => {
+    const onConfirmar = vi.fn();
+    await montar({ onConfirmar, suprimentosHojeQtd: 2, suprimentosHojeTotal: 80 });
+    await act(async () => q("movimento-suprimento").click());
+    expect(el.textContent).toContain("Suprimento de caixa");
+    expect(el.textContent).toMatch(/2 · R\$\s*80,00/);
+    expect(q("sangria-so-fundo")).toBeNull();
+    await digitarValor("200000"); // R$ 2.000,00, acima dos 1.045,50 da gaveta
+    expect(q("sangria-confirmar").disabled).toBe(false);
+    expect(el.textContent).toMatch(/R\$\s*3\.045,50/);
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar).toHaveBeenCalledWith(2000, "Reforço de troco", "", "suprimento");
+  });
+
+  it("trocar entre sangria e suprimento zera o valor digitado", async () => {
+    await montar();
+    await digitarValor("5000");
+    await act(async () => q("movimento-suprimento").click());
+    expect(q("sangria-valor").value).toBe("");
+    expect(q("sangria-confirmar").disabled).toBe(true);
   });
 
   it("não deixa confirmar valor maior que o dinheiro na gaveta", async () => {

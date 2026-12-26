@@ -63,7 +63,7 @@ const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno come�
   listaSemTitulo([
     "F12: abrir ou fechar o caixa.",
     "Abertura em 3 passos: Operador, PDV e Valor de abertura. Ao confirmar, o PDV mostra “Caixa aberto” com a prévia do comprovante; toque em Imprimir (com impressora marcada para o comprovante, ele já sai sozinho).",
-    "F11: sangria / suprimento. Só funciona com o caixa aberto.",
+    "F11: sangria (retirada) ou suprimento (reforço de dinheiro). Só funciona com o caixa aberto.",
     "O fechamento do caixa usa a mesma tela do administrativo (sessão do caixa).",
   ]),
 ]);
@@ -359,7 +359,7 @@ const secaoBoasPraticas = () => secao("boas-praticas", "Checklist do turno", "Ro
   lista("Durante o serviço", [
     "Identifique o cliente antes de receber: é o que garante os pontos dele.",
     "Confira o Valor que falta antes de fechar a conta.",
-    "Sangria de dinheiro do caixa em F11.",
+    "Sangria ou suprimento de dinheiro do caixa em F11.",
   ]),
   lista("Encerramento", [
     "Nenhuma mesa deve ficar aberta sem consumo real.",

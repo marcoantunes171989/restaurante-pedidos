@@ -24,6 +24,9 @@ export const CONFIG_BALANCA_PADRAO = {
   porta: "COM3",
   velocidade: VELOCIDADE_PADRAO,
   taraKg: 0,
+  // Tipos de prato/recipiente com tara ({ id, nome, taraKg }) e o escolhido (ver recipientes.js).
+  recipientes: [],
+  recipienteId: null,
   produtoId: null,
   // Lança o prato na comanda sozinho quando o peso parar (sem apertar Enter).
   autoLancar: true,
@@ -64,7 +67,7 @@ export function simulacaoPermitida(host = typeof window !== "undefined" ? window
 // Não é um atalho: o caixa manda o byte ENQ para o emulador (emuladorPrix.js)
 // e recebe de volta os bytes STX + peso + ETX, exatamente como pelo cabo.
 // Funciona em qualquer navegador (não usa porta serial nem programa instalado).
-// A tela de pesagem tem um campo para o testador mudar o peso.
+// A tela de pesagem tem o simulador (simuladorBalanca.js) para o testador mexer no peso.
 const CAPACIDADE_KG = 15;
 const emulador = criarEmuladorPrix({ pesoKg: 0, capacidadeKg: CAPACIDADE_KG });
 
@@ -78,6 +81,16 @@ export function definirPesoSimulado(valor, leiturasInstaveis = 0) {
   else if (valor === "NEGATIVO") emulador.colocar(-0.1);
   else if (valor === "SOBRECARGA") emulador.colocar(CAPACIDADE_KG + 1);
   else emulador.colocar(Math.max(0, Number(valor) || 0), leiturasInstaveis);
+}
+
+/** Muda o peso em cima da balança emulada, que oscila por `oscilaMs` antes de assentar. */
+export function mexerNaBalancaSimulada(pesoKg, oscilaMs = 0) {
+  emulador.colocar(Number(pesoKg) || 0, 0, oscilaMs);
+}
+
+/** O que a balança emulada está sentindo agora (só para o visor do simulador; não é uma leitura). */
+export function estadoDaBalancaSimulada() {
+  return { pesoKg: emulador.pesoAtual, oscilando: emulador.oscilando, capacidadeKg: emulador.capacidadeKg };
 }
 
 /** Quantas vezes o caixa já pediu o peso ao emulador (mostra na tela de teste). */

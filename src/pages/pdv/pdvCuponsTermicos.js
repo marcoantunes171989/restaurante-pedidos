@@ -865,27 +865,29 @@ export function htmlComprovanteAberturaCaixa(ctx = {}) {
   );
 }
 
-// ─── 8. Comprovante de sangria de caixa (mockup do usuário, 05/12/2026) ──
+// ─── 8. Comprovante de sangria / suprimento (mockup do usuário, 05/12/2026) ──
 // 2 vias com assinatura: 1ª fica com quem retirou o dinheiro, 2ª fica no
 // caixa (assinada pelo operador e pelo supervisor que autorizou).
 export function htmlComprovanteSangria(ctx = {}) {
   const {
     lojaInfo, via, caixaNumero, operadorNome, autorizadoPorNome, valor, motivo, observacao,
-    dinheiroAntes, dinheiroDepois, dataHora,
+    dinheiroAntes, dinheiroDepois, dataHora, tipo,
   } = comPadroes(ctx, {
-    lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
+    tipo: "sangria", lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
     observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(),
   });
   const quemFica = via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
+  const suprimento = tipo === "suprimento";
+  const nome = suprimento ? "SUPRIMENTO" : "SANGRIA";
   return documento(
-    cabecalhoCupom(lojaInfo, "COMPROVANTE DE SANGRIA", quemFica),
+    cabecalhoCupom(lojaInfo, `COMPROVANTE DE ${nome}`, quemFica),
     linhaValor("Data/Hora", esc(agoraFmt(dataHora))),
     caixaNumero ? linhaForte("Caixa", caixaNumero) : "",
     linhaValor("Operador", esc(operadorNome || "—")),
     autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : "",
     sep(),
     linhaValor("Dinheiro antes", moeda(dinheiroAntes)),
-    destaqueTexto("SANGRIA", `– ${moeda(valor)}`),
+    destaqueTexto(nome, `${suprimento ? "+" : "–"} ${moeda(valor)}`),
     linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b"),
     tituloSecao("MOTIVO"),
     `<div class="b">${esc(motivo || "—")}</div>`,
@@ -896,10 +898,11 @@ export function htmlComprovanteSangria(ctx = {}) {
   );
 }
 
-/** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
+/** Imprime as 2 vias do comprovante de sangria ou suprimento (1ª quem entregou/retirou, 2ª fica no caixa). */
 export async function imprimirComprovanteSangria(ctx = {}) {
-  const ok1 = await abrirCupomTermico("Sangria · 1ª via", htmlComprovanteSangria({ ...ctx, via: 1 }));
-  setTimeout(() => abrirCupomTermico("Sangria · 2ª via", htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
+  const nome = ctx.tipo === "suprimento" ? "Suprimento" : "Sangria";
+  const ok1 = await abrirCupomTermico(`${nome} · 1ª via`, htmlComprovanteSangria({ ...ctx, via: 1 }));
+  setTimeout(() => abrirCupomTermico(`${nome} · 2ª via`, htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
   return ok1;
 }
 
