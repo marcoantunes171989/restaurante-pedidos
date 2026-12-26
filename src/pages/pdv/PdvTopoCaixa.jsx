@@ -57,20 +57,20 @@ export default function PdvTopoCaixa({
   return (
     <header
       data-testid="topo-caixa"
-      className="flex min-h-14 shrink-0 items-center gap-2 py-1.5 border-b border-[var(--pp-border)] bg-[var(--pp-topbar,#011E2F)] px-3 text-white sm:gap-3 sm:px-4"
+      className="flex min-h-14 shrink-0 items-center gap-2 bg-[#012E46] px-3 py-1.5 text-white sm:gap-3 sm:px-5"
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="pp-cabe text-[13px] font-semibold text-white">
-          <span className="hidden min-[400px]:inline">PDV · </span>{nomeCaixa}<span className="hidden text-white/60 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
+        <p className="pp-titulo-barra pp-cabe text-[15px] font-semibold text-white">
+          <span className="hidden min-[400px]:inline">PDV · </span>{nomeCaixa}<span className="hidden font-normal text-white/70 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
         </p>
-        <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="flex items-center gap-1.5 text-[11px] font-semibold text-white/70">
+        <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/85">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
           <span className="pp-cabe leading-tight">{situacao}</span>
         </p>
       </div>
 
-      <span className="hidden shrink-0 text-[12px] font-semibold tabular-nums text-white/60 lg:inline">{dataHora}</span>
+      <span className="hidden shrink-0 text-xs font-semibold tabular-nums text-white/70 lg:inline">{dataHora}</span>
 
       <div className="flex shrink-0 items-center gap-0.5">
         {/* Administrador: volta ao painel sem sair do sistema (no celular, pelo menu). */}
