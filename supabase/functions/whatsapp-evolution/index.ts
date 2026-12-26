@@ -597,7 +597,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   if (venda) {
     const sair = pedidoOptOut === "parar";
     if (!sair && (!venda.config.ativo || roboPausado(conversa, agora))) return json({ ok: true, funil: "silencioso" });
-    const junto = await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
+    // "PARAR" vale sozinho e na hora: junto de "Quem é?" o pedido de saída se perderia no meio do texto.
+    const junto = sair ? texto : await juntarSeguidas(conversa, nova.id, texto, cfg, agora, opts);
     if (junto === null) return json({ ok: true, agrupado: true });
     // Relê: outra mensagem pode ter mudado a etapa enquanto esperava.
     const atual = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
