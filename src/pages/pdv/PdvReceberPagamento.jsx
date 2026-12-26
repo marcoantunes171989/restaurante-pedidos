@@ -187,7 +187,8 @@ export default function PdvReceberPagamento({
   // forma pela posição, seção 4.2 da V3) pronto para uso. Com o campo já focado, digitar
   // "1".."9" iria direto para o valor em vez de selecionar a forma.
   const aoTeclar = (evento) => {
-    if (evento.key !== "Escape") return;
+    // Com uma janela por cima (divisão da conta), o foco pode ter ficado aqui embaixo: o Esc é dela.
+    if (evento.key !== "Escape" || coberta) return;
     evento.stopPropagation();
     onVoltar?.();
   };
