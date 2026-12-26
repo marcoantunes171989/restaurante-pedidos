@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { pinValido, verificarPinSupervisor } from "./supervisorPdv";
+import { pinValido, verificarPinSupervisor, PIN_BLOQUEADO } from "./supervisorPdv";
 
 describe("pinValido", () => {
   it("aceita só dígitos, 4 a 8 caracteres", () => {
@@ -76,5 +76,14 @@ describe("verificarPinSupervisor — PIN obrigatório sem supervisor cadastrado"
     const r = await verificarPinSupervisor({ rpc }, { lojaId: 1, pin: "1234" });
     expect(r.ok).toBe(false);
     expect(r.motivo).toContain("Nenhum supervisor");
+  });
+});
+
+describe("bloqueio por tentativas (migration 378)", () => {
+  it("avisa do bloqueio e não consulta a segunda fonte", async () => {
+    const rpc = vi.fn(async () => ({ data: { ok: false, code: "TOO_MANY_ATTEMPTS" }, error: null }));
+    const r = await verificarPinSupervisor({ rpc }, { lojaId: 9, pin: "1234" });
+    expect(r).toEqual({ ok: false, motivo: PIN_BLOQUEADO });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 });
