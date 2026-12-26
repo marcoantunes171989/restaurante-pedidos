@@ -32,6 +32,8 @@ const CONTRATO = {
   app_fiscal_documento_para_danfe: ["'fonte'", "'xml'", "'loja_id'", "'modelo'", "'tp_emis'", "'epec_protocolo'", "'epec_dh_registro'"],
   // configuração de venda → fiscalApi (cada migration redefine: não pode perder campo)
   app_fiscal_config_venda: ["'mapa_meios'", "'taxa_servico_tratamento'", "'ibscbs_sn'", "'entrega_nfce'"],
+  // cadastro fiscal dos itens → dadosDaVenda.vendaComFiscalDoBanco
+  app_fiscal_cadastro_do_documento: ["'produtos'", "'ctx'", "'lojaFiscalRegraId'", "'lojaFiscalRegras'", "'fiscalNcm'", "'fiscalIcms'", "'fiscalCfop'", "'fiscalPis'", "'fiscalCofins'", "'fiscalIpi'", "'fiscalCest'"],
   // parâmetros por loja lidos pelo servidor de emissão
   app_fiscal_ibscbs_sn_servidor: ["'ibscbs_sn'"],
   app_fiscal_entrega_nfce_servidor: ["'entrega_nfce'"],

@@ -266,6 +266,8 @@ export function criarDeps(token) {
     ibsCbsSn: async (lojaId) => { try { const r = await doServidor("app_fiscal_ibscbs_sn_servidor", { p_loja_id: lojaId }); return r?.ok ? r.ibscbs_sn : null; } catch { return null; } },
     // 206: parâmetros da NFC-e de entrega da loja (falha → desligado, e a nota de entrega não é montada).
     entregaNfce: async (lojaId) => { try { const r = await doServidor("app_fiscal_entrega_nfce_servidor", { p_loja_id: lojaId }); return r?.ok ? r.entrega_nfce : null; } catch { return null; } },
+    // 385: cadastro fiscal dos itens, do banco (falha ou função ausente → usa o que veio na venda, como antes).
+    cadastroFiscal: async (documentoId) => { try { const r = await doServidor("app_fiscal_cadastro_do_documento", { p_documento_id: documentoId }); return r?.ok ? r : null; } catch { return null; } },
     salvarDados: (p) => doServidor("app_fiscal_documento_salvar_dados", { p_documento_id: p.documentoId, p_chave: p.chave, p_dados: p.dados }),
     // Manutenção fiscal (migration 193): quem está logado é lido do banco com o TOKEN
     // dele; a gravação (com registro no histórico) é feita só pelo servidor.
