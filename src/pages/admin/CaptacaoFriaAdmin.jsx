@@ -236,7 +236,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         </ul>
         {rascunho && (
           <div className="mt-3 space-y-2 rounded-xl border border-[var(--pp-border)] p-3" data-testid="editor-modelo">
-            <input className={campo} placeholder="Nome do modelo" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} />
+            <input aria-label="Nome do modelo" className={campo} placeholder="Nome do modelo" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} />
             <textarea className={`${CRM_TEXTAREA} min-h-[140px]`} value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} aria-label="Texto do modelo" />
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={rascunho.ativo !== false} onChange={(e) => setRascunho({ ...rascunho, ativo: e.target.checked })} /> Ativo</label>
             {validacao && !validacao.ok && <ul role="alert" className="list-disc pl-5 text-[13px] text-[#C81E4A]">{validacao.erros.map((e) => <li key={e}>{e}</li>)}</ul>}

@@ -53,7 +53,7 @@ function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <select value={p.setorId ?? ""} onChange={(e) => aoSalvar({ setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
+          <select aria-label="Setor responsável" value={p.setorId ?? ""} onChange={(e) => aoSalvar({ setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
             <option value="">Sem setor</option>
             {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
           </select>
@@ -98,7 +98,7 @@ export function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdu
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} w-full pl-11`} />
+            <input aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} w-full pl-11`} />
           </div>
           <div className="flex flex-wrap gap-1.5">
             {FILTROS.map(([chave, rotulo]) => (

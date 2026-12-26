@@ -37,8 +37,8 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, categorias }) {
         <DropdownSelect ariaLabel="Situação" valor={filtros.status} onSelecionar={(v) => definir("status", v)} className={CLASSE_DO_SELETOR}
           opcoes={[{ valor: "todos", rotulo: "Todas" }, ...Object.keys(ESTOQUE_STATUS).map((s) => ({ valor: s, rotulo: ESTOQUE_STATUS[s].label }))]} />
       </div>
-      <div><label className={ROTULO_FILTRO}>Estoque de</label><input value={filtros.min} onChange={(e) => definir("min", soDigitos(e.target.value))} placeholder="0" inputMode="numeric" className={CAMPO_FILTRO} /></div>
-      <div><label className={ROTULO_FILTRO}>Estoque até</label><input value={filtros.max} onChange={(e) => definir("max", soDigitos(e.target.value))} placeholder="999" inputMode="numeric" className={CAMPO_FILTRO} /></div>
+      <div><label htmlFor="relatorio-estoque-estoque-de" className={ROTULO_FILTRO}>Estoque de</label><input id="relatorio-estoque-estoque-de" value={filtros.min} onChange={(e) => definir("min", soDigitos(e.target.value))} placeholder="0" inputMode="numeric" className={CAMPO_FILTRO} /></div>
+      <div><label htmlFor="relatorio-estoque-estoque-ate" className={ROTULO_FILTRO}>Estoque até</label><input id="relatorio-estoque-estoque-ate" value={filtros.max} onChange={(e) => definir("max", soDigitos(e.target.value))} placeholder="999" inputMode="numeric" className={CAMPO_FILTRO} /></div>
       {ativos && (
         <button type="button" onClick={limpar} className="col-span-2 text-left text-xs font-semibold text-[#012E46] underline lg:col-span-4">Limpar filtros</button>
       )}

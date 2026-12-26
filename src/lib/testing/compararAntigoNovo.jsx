@@ -11,6 +11,10 @@ export function limpar() {
   montados.splice(0).forEach(({ root, el }) => { act(() => root.unmount()); el.remove(); });
 }
 
+// A versão nova liga cada campo ao rótulo (id, for, aria-label), o que a antiga não fazia. Só esses atributos,
+// e só em campos e rótulos, ficam fora da comparação.
+export const semNomeDoCampo = (html) => html.replace(/<(?:label|input|select|textarea)\b[^>]*>/g, (tag) => tag.replace(/ (?:id|for|aria-label)="[^"]*"/g, ""));
+
 // Monta o componente antigo e o novo lado a lado, cada um com props "frescas" (fabrica(lado)).
 export async function montarPar(Antigo, Novo, fabrica) {
   const lados = [];
@@ -26,7 +30,7 @@ export async function montarPar(Antigo, Novo, fabrica) {
   }
   const [a, b] = lados;
   const iguais = (rotulo = "") => {
-    expect(b.el.innerHTML, `HTML diferente ${rotulo}`).toBe(a.el.innerHTML);
+    expect(semNomeDoCampo(b.el.innerHTML), `HTML diferente ${rotulo}`).toBe(semNomeDoCampo(a.el.innerHTML));
     if (a.ctx.log) expect(b.ctx.log(), `chamadas diferentes ${rotulo}`).toEqual(a.ctx.log());
   };
   // Executa o mesmo roteiro nos dois lados e compara o HTML (e as chamadas registradas).

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FlaskConical, HardDrive, Printer, Share2, Wifi } from "lucide-react";
-import { PageHeader, PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, PrimeButton, CampoRotulado, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
 import { IconBusca as IconeLupa } from "../../components/PrimeIcons";
 import { TIPOS_IMPRESSORA, htmlTesteImpressora, rotuloTipoImpressora } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
@@ -19,7 +19,6 @@ const DESCRICAO_DA_TELA = "Cadastre o apontamento do driver (instalado na máqui
 const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
 
 const inp = CAMPO_INPUT_CLS;
-const lbl = CAMPO_LABEL_CLS;
 const toggleRow = [
   "flex items-center justify-between rounded-xl border border-[var(--pp-border)]",
   "bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]",
@@ -207,15 +206,6 @@ function ImpressoraFormModal({ modo, form, onChange, onSalvar, onTestar, onFecha
           <button type="button" onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:flex-none">Cancelar</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function CampoRotulado({ rotulo, children }) {
-  return (
-    <div>
-      <label className={lbl}>{rotulo}</label>
-      {children}
     </div>
   );
 }
@@ -523,7 +513,7 @@ export default function SetorImpressorasAdmin(props) {
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]">
             <IconeLupa />
           </span>
-          <input value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
+          <input aria-label="Buscar impressora, destino ou tipo" value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
         </div>
 
         {lista.length === 0 && <SemImpressoras onCadastrar={abrirCriar} />}

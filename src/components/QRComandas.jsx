@@ -364,15 +364,15 @@ function SecaoIdentidade({
       <TituloDeSecao n="1">Identidade da comanda</TituloDeSecao>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-1">
-          <span className={CLASSE_ROTULO}>Nome da empresa</span>
-          <input value={nomeEmpresa} onChange={(e) => setNomeEmpresa(e.target.value)} placeholder="Ex.: Pizzaria do Bairro" className={CLASSE_CAMPO} />
+          <label htmlFor="qrcomandas-nome-da-empresa" className={CLASSE_ROTULO}>Nome da empresa</label>
+          <input id="qrcomandas-nome-da-empresa" value={nomeEmpresa} onChange={(e) => setNomeEmpresa(e.target.value)} placeholder="Ex.: Pizzaria do Bairro" className={CLASSE_CAMPO} />
         </div>
         <div className="sm:col-span-1">
-          <span className={CLASSE_ROTULO}>Frase no rodapé</span>
-          <input value={chamada} onChange={(e) => setChamada(e.target.value)} placeholder="Escaneie e faça seu pedido" className={CLASSE_CAMPO} />
+          <label htmlFor="qrcomandas-frase-no-rodape" className={CLASSE_ROTULO}>Frase no rodapé</label>
+          <input id="qrcomandas-frase-no-rodape" value={chamada} onChange={(e) => setChamada(e.target.value)} placeholder="Escaneie e faça seu pedido" className={CLASSE_CAMPO} />
         </div>
         <div className="sm:col-span-2">
-          <span className={CLASSE_ROTULO}>Logo da empresa</span>
+          <label htmlFor="qrcomandas-logo-da-empresa" className={CLASSE_ROTULO}>Logo da empresa</label>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)]">
               {logoUrl
@@ -400,7 +400,7 @@ function SecaoIdentidade({
                 )}
               </div>
               <p className="text-[11px] text-[var(--pp-text-muted)]">PNG, JPG ou JPEG · Máx. 2 MB</p>
-              <input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="ou cole uma URL da logo…" className={`${CLASSE_CAMPO} text-xs`} />
+              <input id="qrcomandas-logo-da-empresa" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="ou cole uma URL da logo…" className={`${CLASSE_CAMPO} text-xs`} />
             </div>
           </div>
           {erroLogo && <p className="mt-1.5 text-[11px] font-semibold text-[#B91C1C]">{erroLogo}</p>}
@@ -422,8 +422,8 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
       <TituloDeSecao n="2">Numeração e lote</TituloDeSecao>
       <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <div>
-          <span className={CLASSE_ROTULO}>Prefixo</span>
-          <input
+          <label htmlFor="qrcomandas-prefixo" className={CLASSE_ROTULO}>Prefixo</label>
+          <input id="qrcomandas-prefixo"
             value={prefixo}
             onChange={(e) => setPrefixo(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, PREFIXO_MAX_LETRAS))}
             maxLength={PREFIXO_MAX_LETRAS}
@@ -431,16 +431,16 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
           />
         </div>
         <div>
-          <span className={CLASSE_ROTULO}>Número inicial</span>
-          <input type="number" min={1} max={MAX_NUMERO_COMANDA} value={inicio} onChange={(e) => setInicio(Math.min(MAX_NUMERO_COMANDA, Math.max(1, Number(e.target.value))))} className={CLASSE_CAMPO} />
+          <label htmlFor="qrcomandas-numero-inicial" className={CLASSE_ROTULO}>Número inicial</label>
+          <input id="qrcomandas-numero-inicial" type="number" min={1} max={MAX_NUMERO_COMANDA} value={inicio} onChange={(e) => setInicio(Math.min(MAX_NUMERO_COMANDA, Math.max(1, Number(e.target.value))))} className={CLASSE_CAMPO} />
         </div>
         <div>
-          <span className={CLASSE_ROTULO}>Quantidade</span>
-          <input type="number" min={1} max={maximoNoLote} value={qtdEfetiva} onChange={(e) => setQuantidade(Math.min(MAX_COMANDAS_POR_LOTE, MAX_NUMERO_COMANDA - inicio + 1, Math.max(1, Number(e.target.value))))} className={CLASSE_CAMPO} />
+          <label htmlFor="qrcomandas-quantidade" className={CLASSE_ROTULO}>Quantidade</label>
+          <input id="qrcomandas-quantidade" type="number" min={1} max={maximoNoLote} value={qtdEfetiva} onChange={(e) => setQuantidade(Math.min(MAX_COMANDAS_POR_LOTE, MAX_NUMERO_COMANDA - inicio + 1, Math.max(1, Number(e.target.value))))} className={CLASSE_CAMPO} />
         </div>
         <div>
-          <span className={CLASSE_ROTULO}>Colunas por linha</span>
-          <select
+          <label htmlFor="qrcomandas-colunas-por-linha" className={CLASSE_ROTULO}>Colunas por linha</label>
+          <select id="qrcomandas-colunas-por-linha"
             value={colunas}
             onChange={(e) => setColunas(Number(e.target.value))}
             className={CAMPO_SELECT_CLS}
@@ -475,8 +475,8 @@ function SecaoConfiguracoes({
       <TituloDeSecao n="3">Configurações inteligentes</TituloDeSecao>
       <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
         <div>
-          <span className={CLASSE_ROTULO}>Tamanho de impressão</span>
-          <select
+          <label htmlFor="qrcomandas-tamanho-de-impressao" className={CLASSE_ROTULO}>Tamanho de impressão</label>
+          <select id="qrcomandas-tamanho-de-impressao"
             value={tamanho}
             onChange={(e) => setTamanho(e.target.value)}
             className={CAMPO_SELECT_CLS}
@@ -485,8 +485,8 @@ function SecaoConfiguracoes({
           </select>
         </div>
         <div>
-          <span className={CLASSE_ROTULO}>Densidade do QR</span>
-          <select
+          <label htmlFor="qrcomandas-densidade-do-qr" className={CLASSE_ROTULO}>Densidade do QR</label>
+          <select id="qrcomandas-densidade-do-qr"
             value={densidade}
             onChange={(e) => setDensidade(e.target.value)}
             className={CAMPO_SELECT_CLS}
@@ -496,8 +496,8 @@ function SecaoConfiguracoes({
           </select>
         </div>
         <div>
-          <span className={CLASSE_ROTULO}>Layout</span>
-          <select
+          <label htmlFor="qrcomandas-layout" className={CLASSE_ROTULO}>Layout</label>
+          <select id="qrcomandas-layout"
             value={layout}
             onChange={(e) => setLayout(e.target.value)}
             className={CAMPO_SELECT_CLS}
@@ -577,7 +577,7 @@ function PreviaEmTempoReal({
     <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-dash-navy"><span className="text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"><IconBusca /></span> Pré-visualização em tempo real</p>
-        <select value={verPreview} onChange={(e) => setVerPreview(e.target.value)} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs font-semibold text-dash-navy outline-none">
+        <select aria-label="Lado da pré-visualização" value={verPreview} onChange={(e) => setVerPreview(e.target.value)} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs font-semibold text-dash-navy outline-none">
           <option value="frente">Ver frente</option>
           <option value="verso">Ver verso</option>
         </select>
@@ -842,7 +842,7 @@ function CartaoDaComandaRegistrada({
       className={`group cursor-pointer rounded-xl border p-3 transition ${selecionada ? "border-[#F38525]/60 bg-[#F38525]/[0.06]" : "border-[var(--pp-border)] bg-white hover:bg-[var(--pp-bg)]"}`}
     >
       <div className="flex items-center gap-3">
-        <input type="checkbox" checked={selecionada} onChange={aoAlternarSelecao} onClick={(e) => e.stopPropagation()} className="h-4 w-4 shrink-0 accent-[#F38525]" />
+        <input aria-label="Selecionar comanda" type="checkbox" checked={selecionada} onChange={aoAlternarSelecao} onClick={(e) => e.stopPropagation()} className="h-4 w-4 shrink-0 accent-[#F38525]" />
         <div className="min-w-0 flex-1">
           <div className="relative mb-1 inline-block">
             {qr
@@ -1080,7 +1080,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
         {filtradas.length > 0 && (
           <>
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5">
-              <input type="checkbox" checked={todasMarcadas && filtradas.length > 0} onChange={alternarTodas} className="h-4 w-4 accent-[#F38525]" />
+              <input aria-label="Selecionar todas as comandas" type="checkbox" checked={todasMarcadas && filtradas.length > 0} onChange={alternarTodas} className="h-4 w-4 accent-[#F38525]" />
               <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{todasMarcadas ? "Desmarcar todas" : `Selecionar todas (${filtradas.length})`}</span>
             </div>
 
@@ -1177,7 +1177,7 @@ export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas =
           </div>
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
-            <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={CLASSE_CAMPO_CODIGO} />
+            <input aria-label="Novo código" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={CLASSE_CAMPO_CODIGO} />
             {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Use o número da comanda (de 1 a {MAX_NUMERO_COMANDA}) ou {prefixoLoja}-NÚMERO, ex.: {prefixoLoja}-000001. Zeros à esquerda não contam.</p>}
             {duplicada && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert">Já existe a comanda {duplicada.codigo} com este número. Escolha outro.</p>}
           </div>

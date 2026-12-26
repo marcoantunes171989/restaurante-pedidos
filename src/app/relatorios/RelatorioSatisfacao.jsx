@@ -190,7 +190,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
       {/* Filtros */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={filtros.busca} onChange={(e) => definirFiltro("busca", e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
+          <input aria-label="Buscar por telefone, Pedido Nº, comentário, externo, pix" value={filtros.busca} onChange={(e) => definirFiltro("busca", e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltros((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltros || chips.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>

@@ -265,7 +265,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
       {/* Busca + filtros */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
+          <input aria-label="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <button onClick={() => setMostrarFiltros((v) => !v)}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltros || ativos ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>

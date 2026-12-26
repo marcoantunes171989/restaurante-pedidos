@@ -281,7 +281,7 @@ function CampoDesconto({ rotulo, modo, valor, placeholder, aoMudar, filtro }) {
   return (
     <>
       <span className={CAMPO_LABEL_CLS}>{rotulo}</span>
-      <input inputMode={modo} value={valor} onChange={(e) => aoMudar(e.target.value.replace(filtro, ""))} placeholder={placeholder} className={CAMPO_INPUT_CLS} />
+      <input aria-label={rotulo} inputMode={modo} value={valor} onChange={(e) => aoMudar(e.target.value.replace(filtro, ""))} placeholder={placeholder} className={CAMPO_INPUT_CLS} />
     </>
   );
 }
@@ -333,12 +333,12 @@ export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSa
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <span className={CAMPO_LABEL_CLS}>Nome da promoção *</span>
-              <input autoFocus value={f.nome} onChange={(e) => alterar({ nome: e.target.value })} placeholder="Ex.: Terça do Hambúrguer" className={CAMPO_INPUT_CLS} />
+              <label htmlFor="promocoes-nome-da-promocao" className={CAMPO_LABEL_CLS}>Nome da promoção *</label>
+              <input id="promocoes-nome-da-promocao" autoFocus value={f.nome} onChange={(e) => alterar({ nome: e.target.value })} placeholder="Ex.: Terça do Hambúrguer" className={CAMPO_INPUT_CLS} />
             </div>
             <div>
-              <span className={CAMPO_LABEL_CLS}>Descrição</span>
-              <input value={f.descricao} onChange={(e) => alterar({ descricao: e.target.value })} placeholder="Detalhes da oferta" className={CAMPO_INPUT_CLS} />
+              <label htmlFor="promocoes-descricao" className={CAMPO_LABEL_CLS}>Descrição</label>
+              <input id="promocoes-descricao" value={f.descricao} onChange={(e) => alterar({ descricao: e.target.value })} placeholder="Detalhes da oferta" className={CAMPO_INPUT_CLS} />
             </div>
           </div>
           <div>
@@ -379,9 +379,9 @@ export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSa
             </div>
           )}
           <div>
-            <span className={CAMPO_LABEL_CLS}>Produtos da oferta (opcional)</span>
+            <label htmlFor="promocoes-produtos-da-oferta-opcional" className={CAMPO_LABEL_CLS}>Produtos da oferta (opcional)</label>
             <div className="flex gap-2">
-              <select value={produtoNovo} onChange={(e) => { incluirProduto(e.target.value); setProdutoNovo(""); }} className={CAMPO_SELECT_CLS}>
+              <select id="promocoes-produtos-da-oferta-opcional" value={produtoNovo} onChange={(e) => { incluirProduto(e.target.value); setProdutoNovo(""); }} className={CAMPO_SELECT_CLS}>
                 <option value="">{produtosLivres.length ? "+ Adicionar produto…" : "Todos os produtos já adicionados"}</option>
                 {produtosLivres.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -397,17 +397,17 @@ export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSa
             ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Selecione um ou mais produtos. Deixe vazio para a oferta valer no geral.</p>}
           </div>
           <div>
-            <span className={CAMPO_LABEL_CLS}>Categoria vinculada (opcional)</span>
-            <select value={f.categoriaId} onChange={(e) => alterar({ categoriaId: e.target.value ? Number(e.target.value) : "" })} className={CAMPO_SELECT_CLS}>
+            <label htmlFor="promocoes-categoria-vinculada-opcional" className={CAMPO_LABEL_CLS}>Categoria vinculada (opcional)</label>
+            <select id="promocoes-categoria-vinculada-opcional" value={f.categoriaId} onChange={(e) => alterar({ categoriaId: e.target.value ? Number(e.target.value) : "" })} className={CAMPO_SELECT_CLS}>
               <option value="">— Nenhuma —</option>
               {categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><span className={CAMPO_LABEL_CLS}>Início</span><input type="date" min={promocao ? undefined : hoje} value={f.dataInicio || ""} onChange={(e) => alterar({ dataInicio: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(inicioRetroativo)}`} /></div>
-            <div><span className={CAMPO_LABEL_CLS}>Fim</span><input type="date" min={f.dataInicio || hoje} value={f.dataFim || ""} onChange={(e) => alterar({ dataFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(dataInvalida)}`} /></div>
-            <div><span className={CAMPO_LABEL_CLS}>Hora início</span><input type="time" value={f.horaInicio || ""} onChange={(e) => alterar({ horaInicio: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaRetroativa)}`} /></div>
-            <div><span className={CAMPO_LABEL_CLS}>Hora fim</span><input type="time" value={f.horaFim || ""} onChange={(e) => alterar({ horaFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaInvalida)}`} /></div>
+            <div><label htmlFor="promocoes-inicio" className={CAMPO_LABEL_CLS}>Início</label><input id="promocoes-inicio" type="date" min={promocao ? undefined : hoje} value={f.dataInicio || ""} onChange={(e) => alterar({ dataInicio: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(inicioRetroativo)}`} /></div>
+            <div><label htmlFor="promocoes-fim" className={CAMPO_LABEL_CLS}>Fim</label><input id="promocoes-fim" type="date" min={f.dataInicio || hoje} value={f.dataFim || ""} onChange={(e) => alterar({ dataFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(dataInvalida)}`} /></div>
+            <div><label htmlFor="promocoes-hora-inicio" className={CAMPO_LABEL_CLS}>Hora início</label><input id="promocoes-hora-inicio" type="time" value={f.horaInicio || ""} onChange={(e) => alterar({ horaInicio: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaRetroativa)}`} /></div>
+            <div><label htmlFor="promocoes-hora-fim" className={CAMPO_LABEL_CLS}>Hora fim</label><input id="promocoes-hora-fim" type="time" value={f.horaFim || ""} onChange={(e) => alterar({ horaFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaInvalida)}`} /></div>
           </div>
           {inicioRetroativo && <p className={CLASSE_ALERTA_VERMELHO}>⚠ A data de <b>Início</b> não pode ser retroativa. Use a data de hoje ({new Date(hoje + "T00:00").toLocaleDateString("pt-BR")}) ou futura.</p>}
           {horaRetroativa && <p className={CLASSE_ALERTA_VERMELHO}>⚠ Como o início é hoje, a <b>Hora início</b> não pode ser anterior ao horário atual ({horaAgora}).</p>}

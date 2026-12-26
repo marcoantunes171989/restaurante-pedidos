@@ -60,7 +60,7 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
   const [v, setV] = useState(() => ({ ...imp }));
   const set = (k, val) => setV((c) => ({ ...c, [k]: val }));
   const [erro, setErro] = useState(""); const [salvando, setSalvando] = useState(false);
-  const numInput = (label, k) => (<div><label className={PP_LBL}>{label}</label><input type="number" step="0.01" min="0" value={v[k]} onChange={(e) => set(k, e.target.value)} className={PP_INP} /></div>);
+  const numInput = (label, k) => (<div><label className={PP_LBL}>{label}</label><input aria-label={label} type="number" step="0.01" min="0" value={v[k]} onChange={(e) => set(k, e.target.value)} className={PP_INP} /></div>);
   const secTitulo = "mb-2 mt-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#012E46]";
   async function salvar() {
     setErro(""); setSalvando(true);
@@ -71,24 +71,24 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
     <FiscalModalShell titulo={`Editar — ${imp.regraNome || "regra da loja"}`} sub="Ajuste local da sua loja. Não afeta a Central nem outra loja."
       erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar rotulo="Salvar configuração">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className={PP_LBL}>Tipo de operação</label><select value={v.tipoOperacao} onChange={(e) => set("tipoOperacao", e.target.value)} className={PP_INP}><option value="">—</option>{TIPOS_OPERACAO_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div><label className={PP_LBL}>Documento</label><select value={v.modeloDocumento} onChange={(e) => set("modeloDocumento", e.target.value)} className={PP_INP}><option value="">—</option>{MODELOS_DOC_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="regra-modais-tipo-de-operacao" className={PP_LBL}>Tipo de operação</label><select id="regra-modais-tipo-de-operacao" value={v.tipoOperacao} onChange={(e) => set("tipoOperacao", e.target.value)} className={PP_INP}><option value="">—</option>{TIPOS_OPERACAO_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="regra-modais-documento" className={PP_LBL}>Documento</label><select id="regra-modais-documento" value={v.modeloDocumento} onChange={(e) => set("modeloDocumento", e.target.value)} className={PP_INP}><option value="">—</option>{MODELOS_DOC_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="grid grid-cols-2 gap-2">
-          <div><label className={PP_LBL}>UF origem</label><select value={v.ufOrigem} onChange={(e) => set("ufOrigem", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
-          <div><label className={PP_LBL}>UF destino</label><select value={v.ufDestino} onChange={(e) => set("ufDestino", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
+          <div><label htmlFor="regra-modais-uf-origem" className={PP_LBL}>UF origem</label><select id="regra-modais-uf-origem" value={v.ufOrigem} onChange={(e) => set("ufOrigem", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
+          <div><label htmlFor="regra-modais-uf-destino" className={PP_LBL}>UF destino</label><select id="regra-modais-uf-destino" value={v.ufDestino} onChange={(e) => set("ufDestino", e.target.value)} className={PP_INP}><option value="">—</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
         </div>
-        <div><label className={PP_LBL}>Âmbito</label><select value={v.ambito} onChange={(e) => set("ambito", e.target.value)} className={PP_INP}><option value="">—</option>{AMBITOS_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="regra-modais-ambito" className={PP_LBL}>Âmbito</label><select id="regra-modais-ambito" value={v.ambito} onChange={(e) => set("ambito", e.target.value)} className={PP_INP}><option value="">—</option>{AMBITOS_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
       <h4 className={secTitulo}>🏷️ Classificação</h4>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div><label className={PP_LBL}>NCM</label><input value={v.ncmCodigo} onChange={(e) => set("ncmCodigo", e.target.value)} className={PP_INP} /></div>
-        <div><label className={PP_LBL}>CEST</label><input value={v.cestCodigo} onChange={(e) => set("cestCodigo", e.target.value)} className={PP_INP} /></div>
-        <div><label className={PP_LBL}>CFOP</label><input value={v.cfopCodigo} onChange={(e) => set("cfopCodigo", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-ncm" className={PP_LBL}>NCM</label><input id="regra-modais-ncm" value={v.ncmCodigo} onChange={(e) => set("ncmCodigo", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cest" className={PP_LBL}>CEST</label><input id="regra-modais-cest" value={v.cestCodigo} onChange={(e) => set("cestCodigo", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cfop" className={PP_LBL}>CFOP</label><input id="regra-modais-cfop" value={v.cfopCodigo} onChange={(e) => set("cfopCodigo", e.target.value)} className={PP_INP} /></div>
       </div>
       <h4 className={secTitulo}>💠 ICMS</h4>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div><label className={PP_LBL}>CST ICMS</label><input value={v.cstIcms} onChange={(e) => set("cstIcms", e.target.value)} className={PP_INP} /></div>
-        <div><label className={PP_LBL}>CSOSN</label><input value={v.csosn} onChange={(e) => set("csosn", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cst-icms" className={PP_LBL}>CST ICMS</label><input id="regra-modais-cst-icms" value={v.cstIcms} onChange={(e) => set("cstIcms", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-csosn" className={PP_LBL}>CSOSN</label><input id="regra-modais-csosn" value={v.csosn} onChange={(e) => set("csosn", e.target.value)} className={PP_INP} /></div>
         {numInput("Alíquota ICMS %", "icmsAliquota")}
         {numInput("Redução base %", "icmsReducao")}
         {numInput("FCP %", "fcpAliquota")}
@@ -97,13 +97,13 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
       <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.icmsSt} onChange={(e) => set("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> ICMS ST</label>
       <h4 className={secTitulo}>💵 PIS · COFINS · IPI</h4>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div><label className={PP_LBL}>CST PIS</label><input value={v.cstPis} onChange={(e) => set("cstPis", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cst-pis" className={PP_LBL}>CST PIS</label><input id="regra-modais-cst-pis" value={v.cstPis} onChange={(e) => set("cstPis", e.target.value)} className={PP_INP} /></div>
         {numInput("PIS %", "pisAliquota")}
         <div />
-        <div><label className={PP_LBL}>CST COFINS</label><input value={v.cstCofins} onChange={(e) => set("cstCofins", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cst-cofins" className={PP_LBL}>CST COFINS</label><input id="regra-modais-cst-cofins" value={v.cstCofins} onChange={(e) => set("cstCofins", e.target.value)} className={PP_INP} /></div>
         {numInput("COFINS %", "cofinsAliquota")}
         <div />
-        <div><label className={PP_LBL}>CST IPI</label><input value={v.ipiCst} onChange={(e) => set("ipiCst", e.target.value)} className={PP_INP} /></div>
+        <div><label htmlFor="regra-modais-cst-ipi" className={PP_LBL}>CST IPI</label><input id="regra-modais-cst-ipi" value={v.ipiCst} onChange={(e) => set("ipiCst", e.target.value)} className={PP_INP} /></div>
         {numInput("IPI %", "ipiAliquota")}
       </div>
       <h4 className={secTitulo}>🆕 IBS · CBS · IS</h4>
@@ -112,7 +112,7 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
         {numInput("CBS %", "cbsAliquota")}
         {numInput("Imposto Seletivo %", "impostoSeletivo")}
       </div>
-      <div className="mt-3"><label className={PP_LBL}>Observação</label><input value={v.observacao} onChange={(e) => set("observacao", e.target.value)} className={PP_INP} /></div>
+      <div className="mt-3"><label htmlFor="regra-modais-observacao" className={PP_LBL}>Observação</label><input id="regra-modais-observacao" value={v.observacao} onChange={(e) => set("observacao", e.target.value)} className={PP_INP} /></div>
     </FiscalModalShell>
   );
 }

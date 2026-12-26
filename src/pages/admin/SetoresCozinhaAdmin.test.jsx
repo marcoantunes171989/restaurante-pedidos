@@ -4,7 +4,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import SetoresNova from "./SetoresCozinhaAdmin.jsx";
-import { achar, clicar, digitar, limpar, montarPar, tecla } from "../../lib/testing/compararAntigoNovo.jsx";
+import { achar, clicar, digitar, limpar, montarPar, tecla, semNomeDoCampo } from "../../lib/testing/compararAntigoNovo.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useMemo, useRef, useState } from "react";
 import { PrimeButton, CAMPO_INPUT_CLS } from "../../components/Prime";
@@ -56,7 +56,7 @@ const cartao = (el, nome) => [...el.querySelectorAll(".space-y-3 > div")].find((
 describe("SetoresCozinhaAdmin: novo × antigo", () => {
   it("HTML estático igual (com setores e vazio)", () => {
     for (const p of [fabrica()().props, fabrica({ lista: [] })().props]) {
-      expect(renderToStaticMarkup(<SetoresNova {...p} />)).toBe(renderToStaticMarkup(<SetoresAntiga {...p} />));
+      expect(semNomeDoCampo(renderToStaticMarkup(<SetoresNova {...p} />))).toBe(semNomeDoCampo(renderToStaticMarkup(<SetoresAntiga {...p} />)));
     }
   });
 

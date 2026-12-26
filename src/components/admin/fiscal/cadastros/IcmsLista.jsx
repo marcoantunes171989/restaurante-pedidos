@@ -48,7 +48,7 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
             const nn = ncmsPorIcms(r.id); const pp = produtosPorIcms(r.id);
             return (
               <div key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${r.ativo === false ? "opacity-60" : ""}`}>
-                <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
+                <input aria-label={`Selecionar ${r.nome || r.descricao || r.id}`} type="checkbox" checked={sel.has(r.id)} onChange={() => toggleSel(r.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{r.nome}</p>
@@ -103,7 +103,7 @@ function IcmsModal({ icms = null, api, impacto = 0, onFechar }) {
   }
   const numIn = (k, label, ph, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <input inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value.replace(/[^\d.,]/g, ""))} placeholder={ph} className={PP_INP} /></div>
+      <input aria-label={label} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value.replace(/[^\d.,]/g, ""))} placeholder={ph} className={PP_INP} /></div>
   );
   return (
     <FiscalModalShell titulo={ehEdicao ? "Editar regra de ICMS" : "Cadastrar regra de ICMS"} sub="Reutilizável: vincule esta regra a vários NCMs." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.nome.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar regra"}>
@@ -113,23 +113,23 @@ function IcmsModal({ icms = null, api, impacto = 0, onFechar }) {
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><label className={PP_LBL}>Nome / descrição *</label><input autoFocus value={d.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Simples Nacional — CSOSN 102" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>Origem</label>
-          <select value={d.origem} onChange={(e) => set("origem", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{ORIGENS_FISCAIS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
-        <div><label className={PP_LBL}>CST</label>
-          <select value={d.cst} onChange={(e) => set("cst", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{CST_ICMS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
-        <div><label className={PP_LBL}>CSOSN (Simples)</label>
-          <select value={d.csosn} onChange={(e) => set("csosn", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{CSOSN_ICMS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
+        <div className="sm:col-span-2"><label htmlFor="icms-lista-nome-descricao" className={PP_LBL}>Nome / descrição *</label><input id="icms-lista-nome-descricao" autoFocus value={d.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex.: Simples Nacional — CSOSN 102" className={PP_INP} /></div>
+        <div><label htmlFor="icms-lista-origem" className={PP_LBL}>Origem</label>
+          <select id="icms-lista-origem" value={d.origem} onChange={(e) => set("origem", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{ORIGENS_FISCAIS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
+        <div><label htmlFor="icms-lista-cst" className={PP_LBL}>CST</label>
+          <select id="icms-lista-cst" value={d.cst} onChange={(e) => set("cst", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{CST_ICMS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
+        <div><label htmlFor="icms-lista-csosn-simples" className={PP_LBL}>CSOSN (Simples)</label>
+          <select id="icms-lista-csosn-simples" value={d.csosn} onChange={(e) => set("csosn", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{CSOSN_ICMS.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
         {numIn("aliquota", "Alíquota (%)", "18,00")}
         {numIn("reducaoBase", "Redução da base (%)", "0,00")}
         {numIn("fcp", "FCP (%)", "0,00")}
         <div className="sm:col-span-2 flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-          <input type="checkbox" checked={d.icmsSt} onChange={(e) => set("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />
+          <input aria-label="ICMS-ST (substituição tributária)" type="checkbox" checked={d.icmsSt} onChange={(e) => set("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />
           <span className="text-sm font-semibold text-[var(--pp-text-body)]">ICMS-ST (substituição tributária)</span>
         </div>
         {d.icmsSt && numIn("mva", "MVA (%)", "0,00")}
-        <div><label className={PP_LBL}>UF origem</label><input value={d.ufOrigem} onChange={(e) => set("ufOrigem", e.target.value.toUpperCase().slice(0, 2))} placeholder="Ex.: SP" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>UF destino</label><input value={d.ufDestino} onChange={(e) => set("ufDestino", e.target.value.toUpperCase().slice(0, 2))} placeholder="Ex.: SP" className={PP_INP} /></div>
+        <div><label htmlFor="icms-lista-uf-origem" className={PP_LBL}>UF origem</label><input id="icms-lista-uf-origem" value={d.ufOrigem} onChange={(e) => set("ufOrigem", e.target.value.toUpperCase().slice(0, 2))} placeholder="Ex.: SP" className={PP_INP} /></div>
+        <div><label htmlFor="icms-lista-uf-destino" className={PP_LBL}>UF destino</label><input id="icms-lista-uf-destino" value={d.ufDestino} onChange={(e) => set("ufDestino", e.target.value.toUpperCase().slice(0, 2))} placeholder="Ex.: SP" className={PP_INP} /></div>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]">
         <input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Regra ativa

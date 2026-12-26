@@ -24,8 +24,8 @@ export function ModalBaixaFechamento({ baixa, aoAlterarBaixa, aoConfirmar, forma
         <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
           Confirma que a empresa pagou {formatCurrency(fechamento.valorTotal)} (período {formatarData(fechamento.periodoInicio)} a {formatarData(fechamento.periodoFim)}). Todos os títulos vinculados sobem como pagos na conta do cliente, na data abaixo.
         </p>
-        <label className="mt-4 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data da baixa *</label>
-        <input type="date" value={data} onChange={trocarData} max={hojeISO()} className={CLASSE_CAMPO_DATA} />
+        <label htmlFor="modal-baixa-fechamento-data-da-baixa" className="mt-4 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Data da baixa *</label>
+        <input id="modal-baixa-fechamento-data-da-baixa" type="date" value={data} onChange={trocarData} max={hojeISO()} className={CLASSE_CAMPO_DATA} />
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={fechar} className={CLASSE_CANCELAR}>Cancelar</button>
           <button onClick={aoConfirmar} disabled={!data} className={CLASSE_CONFIRMAR}>Confirmar baixa</button>

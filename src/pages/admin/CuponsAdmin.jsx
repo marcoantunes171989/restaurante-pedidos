@@ -60,6 +60,7 @@ function CampoCupom({ label, valor, onChange, placeholder = "", tipo = "text" })
     <div>
       <label className={CLASSE_ROTULO}>{label}</label>
       <input
+        aria-label={label}
         type={tipo}
         value={valor}
         onChange={(e) => onChange(e.target.value)}
@@ -74,7 +75,7 @@ function CampoOpcoes({ label, valor, onChange, opcoes }) {
   return (
     <div>
       <label className={CLASSE_ROTULO}>{label}</label>
-      <select value={valor} onChange={(e) => onChange(e.target.value)} className={CLASSE_SELECT}>
+      <select aria-label={label} value={valor} onChange={(e) => onChange(e.target.value)} className={CLASSE_SELECT}>
         {opcoes.map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
       </select>
     </div>

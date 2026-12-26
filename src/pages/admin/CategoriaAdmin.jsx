@@ -46,8 +46,8 @@ function CascaModal({ classeCaixa, titulo, subtitulo, rotuloFechar, classeCorpo,
 function CampoNome({ valor, onChange, onEnter, placeholder }) {
   return (
     <div>
-      <label className={PP_LBL}>Nome da categoria *</label>
-      <input autoFocus value={valor} onChange={(e) => onChange(e.target.value)} onKeyDown={onEnter} placeholder={placeholder} className={PP_INP} />
+      <label htmlFor="categoria-nome-da-categoria" className={PP_LBL}>Nome da categoria *</label>
+      <input id="categoria-nome-da-categoria" autoFocus value={valor} onChange={(e) => onChange(e.target.value)} onKeyDown={onEnter} placeholder={placeholder} className={PP_INP} />
     </div>
   );
 }
@@ -55,11 +55,11 @@ function CampoNome({ valor, onChange, onEnter, placeholder }) {
 function CampoImpressora({ impressoras, valor, onChange, avisoVazio, dica = null }) {
   return (
     <div>
-      <label className={PP_LBL}>Impressora *</label>
+      <label htmlFor="categoria-impressora" className={PP_LBL}>Impressora *</label>
       {impressoras.length === 0 ? (
         <p className={CLASSE_AVISO_SEM_IMPRESSORA}>{avisoVazio}</p>
       ) : (
-        <select value={valor} onChange={(e) => onChange(idDoSelect(e))} className={PP_INP}>
+        <select id="categoria-impressora" value={valor} onChange={(e) => onChange(idDoSelect(e))} className={PP_INP}>
           <option value="">Selecione a impressora...</option>
           {impressoras.map((i) => (
             <option key={i.id} value={i.id}>{i.nome}{i.destino ? ` · ${i.destino}` : ""}</option>
@@ -75,7 +75,7 @@ function CampoSetor({ setores, valor, onChange, rotulo, semSetor, dica = null })
   return (
     <div>
       <label className={PP_LBL}>{rotulo}</label>
-      <select value={valor} onChange={(e) => onChange(idDoSelect(e))} className={PP_INP}>
+      <select aria-label={rotulo} value={valor} onChange={(e) => onChange(idDoSelect(e))} className={PP_INP}>
         <option value="">{semSetor}</option>
         {setores.map((s) => (
           <option key={s.id} value={s.id}>{s.nome}</option>

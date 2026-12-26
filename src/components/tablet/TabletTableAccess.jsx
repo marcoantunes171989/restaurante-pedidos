@@ -104,6 +104,7 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
     <div className="space-y-3">
       <p className="text-xs text-[var(--client-text-secondary)]">Nenhuma mesa cadastrada. Informe o número da mesa deste tablet:</p>
       <input
+        aria-label="Número da mesa"
         autoFocus
         type="tel"
         inputMode="numeric"
@@ -145,7 +146,7 @@ function BuscaEFiltros({ busca, setBusca, filtro, setFiltro }) {
     <div className="mb-4 space-y-2.5">
       <div className="relative">
         <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--client-text-muted)]" />
-        <input
+        <input aria-label="Buscar mesa ou área"
           value={busca}
           onChange={(evento) => setBusca(evento.target.value)}
           placeholder="Buscar mesa ou área..."

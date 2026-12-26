@@ -38,7 +38,7 @@ export default function CampoFiscalValidado({ tipo, valor, onChange, label, obri
   return (
     <div>
       <label className={PP_LBL}>{label}{obrigatorio ? " *" : ""}</label>
-      <input value={valor || ""} onChange={(e) => handle(e.target.value)} placeholder={ph} inputMode="numeric"
+      <input aria-label={label} aria-required={obrigatorio} aria-invalid={status?.estado === "invalido"} value={valor || ""} onChange={(e) => handle(e.target.value)} placeholder={ph} inputMode="numeric"
         className={`${PP_INP.replace("border-[var(--pp-border)]", borda)}`} />
       {status && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold" style={{ color: cor }}>{icone} {status.msg}</p>}
     </div>

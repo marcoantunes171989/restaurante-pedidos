@@ -537,7 +537,7 @@ function LojaCadastroModal({
                           <button type="button" disabled={uploadando || !operacaoEditavel} onClick={() => fileLogoRef.current?.click()} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-2.5 text-[12px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-50">📁 Importar logo</button>
                           {form.logoUrl && operacaoEditavel && <button type="button" onClick={() => setField("logoUrl", "")} className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-2.5 text-[12px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.06)]">🗑️</button>}
                         </div>
-                        <input value={form.logoUrl} disabled={!operacaoEditavel} onChange={(e) => setField("logoUrl", e.target.value)} placeholder="ou cole a URL da logo…" className={`${INP} text-[12px]`} />
+                        <input aria-label="Endereço da logo (URL)" value={form.logoUrl} disabled={!operacaoEditavel} onChange={(e) => setField("logoUrl", e.target.value)} placeholder="ou cole a URL da logo…" className={`${INP} text-[12px]`} />
                       </div>
                     </div>
                     <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">PNG, JPG ou WebP · máx. 2 MB · proporção quadrada (1:1). Aparece no tablet do cliente.</p>

@@ -51,7 +51,7 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
             const uso = usoDe(x.id);
             return (
               <div key={x.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${x.ativo === false ? "opacity-60" : ""}`}>
-                <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggleSel(x.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
+                <input aria-label={`Selecionar ${x.codigo || x.descricao || x.id}`} type="checkbox" checked={sel.has(x.id)} onChange={() => toggleSel(x.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${tile.cor === "laranja" ? "bg-[rgba(243,133,37,0.12)] text-[#8A5200]" : "bg-[rgba(1,46,70,0.12)] text-[#012E46]"}`}>{tile.txt}</span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{nomeDe(x)}</p>
@@ -149,11 +149,11 @@ function CfopModal({ cfop = null, api, onFechar }) {
   return (
     <FiscalModalShell titulo={ehEdicao ? "Editar CFOP" : "Cadastrar CFOP"} sub="Reutilizável em vários produtos e operações." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.codigo.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CFOP"}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className={PP_LBL}>Código CFOP *</label><input autoFocus value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Ex.: 5.102" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>Tipo</label><select value={d.tipo} onChange={(e) => set("tipo", e.target.value)} className={PP_INP}><option value="">Selecione...</option><option>Entrada</option><option>Saída</option></select></div>
-        <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Ex.: Venda de mercadoria adquirida de terceiros" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>Tipo de operação</label><select value={d.operacao} onChange={(e) => set("operacao", e.target.value)} className={PP_INP}><option value="">Selecione...</option><option>Interna</option><option>Interestadual</option><option>Exterior</option></select></div>
-        <div><label className={PP_LBL}>Finalidade</label><input value={d.finalidade} onChange={(e) => set("finalidade", e.target.value)} placeholder="Ex.: Venda" className={PP_INP} /></div>
+        <div><label htmlFor="listas-simples-codigo-cfop" className={PP_LBL}>Código CFOP *</label><input id="listas-simples-codigo-cfop" autoFocus value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Ex.: 5.102" className={PP_INP} /></div>
+        <div><label htmlFor="listas-simples-tipo" className={PP_LBL}>Tipo</label><select id="listas-simples-tipo" value={d.tipo} onChange={(e) => set("tipo", e.target.value)} className={PP_INP}><option value="">Selecione...</option><option>Entrada</option><option>Saída</option></select></div>
+        <div className="sm:col-span-2"><label htmlFor="listas-simples-descricao" className={PP_LBL}>Descrição</label><input id="listas-simples-descricao" value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Ex.: Venda de mercadoria adquirida de terceiros" className={PP_INP} /></div>
+        <div><label htmlFor="listas-simples-tipo-de-operacao" className={PP_LBL}>Tipo de operação</label><select id="listas-simples-tipo-de-operacao" value={d.operacao} onChange={(e) => set("operacao", e.target.value)} className={PP_INP}><option value="">Selecione...</option><option>Interna</option><option>Interestadual</option><option>Exterior</option></select></div>
+        <div><label htmlFor="listas-simples-finalidade" className={PP_LBL}>Finalidade</label><input id="listas-simples-finalidade" value={d.finalidade} onChange={(e) => set("finalidade", e.target.value)} placeholder="Ex.: Venda" className={PP_INP} /></div>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> CFOP ativo</label>
     </FiscalModalShell>
@@ -176,7 +176,7 @@ function CestModal({ cest = null, api, onFechar }) {
     <FiscalModalShell titulo={ehEdicao ? "Editar CEST" : "Cadastrar CEST"} sub="Código Especificador da Substituição Tributária." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 7} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar CEST"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <CampoFiscalValidado tipo="cest" label="Código CEST" obrigatorio valor={d.codigo} onChange={(v) => set("codigo", v)} />
-        <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Descrição do CEST" className={PP_INP} /></div>
+        <div className="sm:col-span-2"><label htmlFor="listas-simples-descricao-2" className={PP_LBL}>Descrição</label><input id="listas-simples-descricao-2" value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Descrição do CEST" className={PP_INP} /></div>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> CEST ativo</label>
     </FiscalModalShell>
@@ -199,11 +199,11 @@ function TribModal({ tipo, item = null, api, onFechar }) {
   return (
     <FiscalModalShell titulo={ehEdicao ? `Editar ${tipo}` : `Cadastrar ${tipo}`} sub={`Regra de ${tipo} reutilizável nos produtos.`} erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.descricao.trim()} rotulo={ehEdicao ? "Salvar alterações" : `Cadastrar ${tipo}`}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><label className={PP_LBL}>Descrição *</label><input autoFocus value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={`Ex.: ${tipo} tributável 1,65%`} className={PP_INP} /></div>
-        <div><label className={PP_LBL}>Código</label><input value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Opcional" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>CST</label><select value={d.cst} onChange={(e) => set("cst", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{cstOpts.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
-        <div><label className={PP_LBL}>Tipo de cálculo</label><select value={d.tipoCalculo} onChange={(e) => set("tipoCalculo", e.target.value)} className={PP_INP}><option>Percentual</option><option>Valor por unidade</option></select></div>
-        <div><label className={PP_LBL}>Alíquota (%)</label><input inputMode="decimal" value={d.aliquota} onChange={(e) => set("aliquota", e.target.value.replace(/[^\d.,]/g, ""))} placeholder="Ex.: 1,65" className={PP_INP} /></div>
+        <div className="sm:col-span-2"><label htmlFor="listas-simples-descricao-3" className={PP_LBL}>Descrição *</label><input id="listas-simples-descricao-3" autoFocus value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={`Ex.: ${tipo} tributável 1,65%`} className={PP_INP} /></div>
+        <div><label htmlFor="listas-simples-codigo" className={PP_LBL}>Código</label><input id="listas-simples-codigo" value={d.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="Opcional" className={PP_INP} /></div>
+        <div><label htmlFor="listas-simples-cst" className={PP_LBL}>CST</label><select id="listas-simples-cst" value={d.cst} onChange={(e) => set("cst", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{cstOpts.map((o) => <option key={o} value={o}>{o}</option>)}</select></div>
+        <div><label htmlFor="listas-simples-tipo-de-calculo" className={PP_LBL}>Tipo de cálculo</label><select id="listas-simples-tipo-de-calculo" value={d.tipoCalculo} onChange={(e) => set("tipoCalculo", e.target.value)} className={PP_INP}><option>Percentual</option><option>Valor por unidade</option></select></div>
+        <div><label htmlFor="listas-simples-aliquota" className={PP_LBL}>Alíquota (%)</label><input id="listas-simples-aliquota" inputMode="decimal" value={d.aliquota} onChange={(e) => set("aliquota", e.target.value.replace(/[^\d.,]/g, ""))} placeholder="Ex.: 1,65" className={PP_INP} /></div>
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={d.ativo} onChange={(e) => set("ativo", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> Regra ativa</label>
     </FiscalModalShell>

@@ -99,7 +99,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
             const uso = produtosPorNcm(n.id); const rIcms = nomeIcms(n.icmsId);
             return (
               <div key={n.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${n.ativo === false ? "opacity-60" : ""}`}>
-                <input type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
+                <input aria-label={`Selecionar ${n.codigo || n.descricao || n.id}`} type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-11 w-9 shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-[#012E46]">NCM</span>
                 <div className="min-w-[160px] flex-1">
                   <p className="text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">{n.codigo}{n.exTipi ? <span className="ml-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">EX {n.exTipi}</span> : null}</p>

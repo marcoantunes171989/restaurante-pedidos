@@ -107,25 +107,25 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
             {cnpjEstado.aviso && <p className="mt-1 text-[11px] font-semibold text-amber-600">{cnpjEstado.aviso}</p>}
           </div>
         )}
-        <div><label className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Transportadora Rota Sul Ltda"} className={inp} /></div>
+        <div><label htmlFor="empresa-convenio-form-nome" className={lbl}>{pessoaFisica ? "Nome completo *" : "Razão social *"}</label><input id="empresa-convenio-form-nome" value={f.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} placeholder={pessoaFisica ? "Ex.: Marco Antonio Antunes Junior" : "Ex.: Transportadora Rota Sul Ltda"} className={inp} /></div>
         {!pessoaFisica && (
           <div>
-            <label className={lbl}>Inscrição estadual</label>
-            <input value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} />
+            <label htmlFor="empresa-convenio-form-inscricao-estadual" className={lbl}>Inscrição estadual</label>
+            <input id="empresa-convenio-form-inscricao-estadual" value={f.ie} onChange={(e) => set("ie", e.target.value)} className={inp} />
           </div>
         )}
         <div className={pessoaFisica ? "sm:col-span-2" : ""}>
           <label className={lbl}>Endereço completo</label>
           {enderecoAberto ? (
             <div className="grid gap-2 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
-              <input value={f.endereco?.CEP || ""} onChange={(e) => setEnd("CEP", e.target.value)} placeholder="CEP" className={inp} />
-              <input value={f.endereco?.xLgr || ""} onChange={(e) => setEnd("xLgr", e.target.value)} placeholder="Rua" className={inp} />
-              <input value={f.endereco?.nro || ""} onChange={(e) => setEnd("nro", e.target.value)} placeholder="Número" className={inp} />
-              <input value={f.endereco?.xCpl || ""} onChange={(e) => setEnd("xCpl", e.target.value)} placeholder="Complemento" className={inp} />
-              <input value={f.endereco?.xBairro || ""} onChange={(e) => setEnd("xBairro", e.target.value)} placeholder="Bairro" className={inp} />
-              <input value={f.endereco?.xMun || ""} onChange={(e) => setEnd("xMun", e.target.value)} placeholder="Município" className={inp} />
-              <input value={f.endereco?.UF || ""} onChange={(e) => setEnd("UF", e.target.value.toUpperCase())} maxLength={2} placeholder="UF" className={inp} />
-              <input value={f.endereco?.cMun || ""} onChange={(e) => setEnd("cMun", e.target.value)} maxLength={7} placeholder="Código IBGE" className={inp} />
+              <input aria-label="CEP" value={f.endereco?.CEP || ""} onChange={(e) => setEnd("CEP", e.target.value)} placeholder="CEP" className={inp} />
+              <input aria-label="Rua" value={f.endereco?.xLgr || ""} onChange={(e) => setEnd("xLgr", e.target.value)} placeholder="Rua" className={inp} />
+              <input aria-label="Número" value={f.endereco?.nro || ""} onChange={(e) => setEnd("nro", e.target.value)} placeholder="Número" className={inp} />
+              <input aria-label="Complemento" value={f.endereco?.xCpl || ""} onChange={(e) => setEnd("xCpl", e.target.value)} placeholder="Complemento" className={inp} />
+              <input aria-label="Bairro" value={f.endereco?.xBairro || ""} onChange={(e) => setEnd("xBairro", e.target.value)} placeholder="Bairro" className={inp} />
+              <input aria-label="Município" value={f.endereco?.xMun || ""} onChange={(e) => setEnd("xMun", e.target.value)} placeholder="Município" className={inp} />
+              <input aria-label="UF" value={f.endereco?.UF || ""} onChange={(e) => setEnd("UF", e.target.value.toUpperCase())} maxLength={2} placeholder="UF" className={inp} />
+              <input aria-label="Código IBGE" value={f.endereco?.cMun || ""} onChange={(e) => setEnd("cMun", e.target.value)} maxLength={7} placeholder="Código IBGE" className={inp} />
               {enderecoResumo && <button type="button" onClick={() => setEnderecoAberto(false)} className="sm:col-span-2 text-left text-[11px] font-semibold text-[#012E46] hover:underline">Recolher</button>}
             </div>
           ) : (
@@ -136,34 +136,34 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
         </div>
       </div>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div><label className={lbl}>E-mail para NF-e e boleto</label><input type="email" value={f.emailNfe} onChange={(e) => set("emailNfe", e.target.value)} placeholder="financeiro@empresa.com.br" className={inp} /></div>
+        <div><label htmlFor="empresa-convenio-form-e-mail-para-nf-e-e-boleto" className={lbl}>E-mail para NF-e e boleto</label><input id="empresa-convenio-form-e-mail-para-nf-e-e-boleto" type="email" value={f.emailNfe} onChange={(e) => set("emailNfe", e.target.value)} placeholder="financeiro@empresa.com.br" className={inp} /></div>
         <div className="space-y-2">
-          <div><label className={lbl}>Contato financeiro</label><input value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome" className={inp} /></div>
-          <input value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} placeholder="Telefone" className={inp} />
+          <div><label htmlFor="empresa-convenio-form-contato-financeiro" className={lbl}>Contato financeiro</label><input id="empresa-convenio-form-contato-financeiro" value={f.contatoNome} onChange={(e) => set("contatoNome", e.target.value)} placeholder="Nome" className={inp} /></div>
+          <input aria-label="Telefone do contato financeiro" value={f.contatoTelefone} onChange={(e) => set("contatoTelefone", e.target.value)} placeholder="Telefone" className={inp} />
         </div>
         <div>
-          <label className={lbl}>Natureza / CFOP padrão</label>
-          <input value={f.naturezaCfopPadrao} onChange={(e) => set("naturezaCfopPadrao", e.target.value)} placeholder="Venda a consumidor · 5.102" className={inp} />
+          <label htmlFor="empresa-convenio-form-natureza-cfop-padrao" className={lbl}>Natureza / CFOP padrão</label>
+          <input id="empresa-convenio-form-natureza-cfop-padrao" value={f.naturezaCfopPadrao} onChange={(e) => set("naturezaCfopPadrao", e.target.value)} placeholder="Venda a consumidor · 5.102" className={inp} />
         </div>
       </div>
 
       <p className={secao}>Regras do convênio</p>
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className={lbl}>Dia de fechamento</label>
-          <input type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)}
+          <label htmlFor="empresa-convenio-form-dia-de-fechamento" className={lbl}>Dia de fechamento</label>
+          <input id="empresa-convenio-form-dia-de-fechamento" type="number" min="1" max="28" value={f.diaFechamento} onChange={(e) => set("diaFechamento", Number(e.target.value) || 10)}
             disabled={f.condicaoVencimento === "prazo_dias"} className={`${inp} disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)]`} />
         </div>
         <div>
-          <label className={lbl}>Vencimento</label>
+          <label htmlFor="empresa-convenio-form-vencimento" className={lbl}>Vencimento</label>
           <div
             className="flex gap-2"
           >
-            <select value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={CAMPO_SELECT_CLS}>
+            <select id="empresa-convenio-form-vencimento" value={f.condicaoVencimento} onChange={(e) => set("condicaoVencimento", e.target.value)} className={CAMPO_SELECT_CLS}>
               {CONDICOES_VENCIMENTO_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
             {f.condicaoVencimento === "prazo_dias" && (
-              <input type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={`${inp} w-20 shrink-0 px-2 text-center`} />
+              <input aria-label="Prazo em dias" type="number" min="1" value={f.prazoDias} onChange={(e) => set("prazoDias", Number(e.target.value) || 30)} className={`${inp} w-20 shrink-0 px-2 text-center`} />
             )}
           </div>
         </div>
@@ -171,17 +171,17 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
         <CampoMoeda rotulo="Limite padrão por cliente" value={f.limiteClientePadrao} onChange={(v) => set("limiteClientePadrao", v)} placeholder="Sem limite" />
       </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div><label className={lbl}>Cobrança</label>
-          <select value={f.formaCobranca} onChange={(e) => set("formaCobranca", e.target.value)} className={CAMPO_SELECT_CLS}>
+        <div><label htmlFor="empresa-convenio-form-cobranca" className={lbl}>Cobrança</label>
+          <select id="empresa-convenio-form-cobranca" value={f.formaCobranca} onChange={(e) => set("formaCobranca", e.target.value)} className={CAMPO_SELECT_CLS}>
             {FORMAS_COBRANCA_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </div>
-        <div><label className={lbl}>Bloquear se vencido há</label>
-          <div className="relative"><input type="number" min="0" value={f.bloquearAposDiasVencido} onChange={(e) => set("bloquearAposDiasVencido", Math.max(0, Number(e.target.value) || 0))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">dias</span></div>
+        <div><label htmlFor="empresa-convenio-form-bloquear-se-vencido-ha" className={lbl}>Bloquear se vencido há</label>
+          <div className="relative"><input id="empresa-convenio-form-bloquear-se-vencido-ha" type="number" min="0" value={f.bloquearAposDiasVencido} onChange={(e) => set("bloquearAposDiasVencido", Math.max(0, Number(e.target.value) || 0))} className={inp} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[var(--pp-text-muted)]">dias</span></div>
         </div>
         <div>
-          <label className={lbl}>Identificação no PDV</label>
-          <select value={f.identificacaoPdv} onChange={(e) => set("identificacaoPdv", e.target.value)} className={CAMPO_SELECT_CLS}>
+          <label htmlFor="empresa-convenio-form-identificacao-no-pdv" className={lbl}>Identificação no PDV</label>
+          <select id="empresa-convenio-form-identificacao-no-pdv" value={f.identificacaoPdv} onChange={(e) => set("identificacaoPdv", e.target.value)} className={CAMPO_SELECT_CLS}>
             {IDENTIFICACAO_PDV_CONVENIO.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
           {f.identificacaoPdv === "cpf_pin" && <p className="mt-1 text-[11px] text-amber-700">Em implantação — o PDV ainda identifica por telefone.</p>}

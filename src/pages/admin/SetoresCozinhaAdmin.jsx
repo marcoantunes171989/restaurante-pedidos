@@ -123,12 +123,12 @@ function ModalNovoSetor({ nomeRef, nome, setNome, descricao, setDescricao, ativo
       </div>
       <div className="mt-4 space-y-3">
         <div>
-          <label className={CLASSE_ROTULO}>Nome do setor</label>
-          <input ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Pizzaria, Chapa, Bar..." className={CAMPO_INPUT_CLS} autoFocus onKeyDown={(e) => { if (e.key === "Enter") onCriar(); }} />
+          <label htmlFor="setores-cozinha-nome-do-setor" className={CLASSE_ROTULO}>Nome do setor</label>
+          <input id="setores-cozinha-nome-do-setor" ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Pizzaria, Chapa, Bar..." className={CAMPO_INPUT_CLS} autoFocus onKeyDown={(e) => { if (e.key === "Enter") onCriar(); }} />
         </div>
         <div>
-          <label className={CLASSE_ROTULO}>Descrição do setor</label>
-          <textarea value={descricao} maxLength={120} onChange={(e) => setDescricao(e.target.value)} rows={2} placeholder="Descreva a função ou os tipos de preparo deste setor..." className={`${CAMPO_INPUT_CLS} resize-none`} />
+          <label htmlFor="setores-cozinha-descricao-do-setor" className={CLASSE_ROTULO}>Descrição do setor</label>
+          <textarea id="setores-cozinha-descricao-do-setor" value={descricao} maxLength={120} onChange={(e) => setDescricao(e.target.value)} rows={2} placeholder="Descreva a função ou os tipos de preparo deste setor..." className={`${CAMPO_INPUT_CLS} resize-none`} />
         </div>
         <CampoStatus ativo={ativo} onAlternar={() => setAtivo((v) => !v)} />
       </div>
@@ -150,12 +150,12 @@ function ModalEditarSetor({ setor, onMudar, onSalvar, onFechar }) {
       </div>
       <div className="mt-4 space-y-3">
         <div>
-          <label className={CLASSE_ROTULO}>Nome do setor</label>
-          <input value={setor.nome} onChange={(e) => onMudar({ ...setor, nome: e.target.value })} className={CAMPO_INPUT_CLS} autoFocus />
+          <label htmlFor="setores-cozinha-nome-do-setor-2" className={CLASSE_ROTULO}>Nome do setor</label>
+          <input id="setores-cozinha-nome-do-setor-2" value={setor.nome} onChange={(e) => onMudar({ ...setor, nome: e.target.value })} className={CAMPO_INPUT_CLS} autoFocus />
         </div>
         <div>
-          <label className={CLASSE_ROTULO}>Descrição</label>
-          <textarea value={setor.descricao || ""} maxLength={120} rows={2} onChange={(e) => onMudar({ ...setor, descricao: e.target.value })} className={`${CAMPO_INPUT_CLS} resize-none`} />
+          <label htmlFor="setores-cozinha-descricao" className={CLASSE_ROTULO}>Descrição</label>
+          <textarea id="setores-cozinha-descricao" value={setor.descricao || ""} maxLength={120} rows={2} onChange={(e) => onMudar({ ...setor, descricao: e.target.value })} className={`${CAMPO_INPUT_CLS} resize-none`} />
         </div>
         <CampoStatus ativo={ativo} onAlternar={() => onMudar({ ...setor, ativo: setor.ativo === false })} />
       </div>
@@ -223,7 +223,7 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
           <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione os produtos que devem ser preparados em <b className="font-semibold text-[#F38525]">{setor.nome}</b>.</p>
           <div className="relative mt-3">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} pl-11`} />
+            <input aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} pl-11`} />
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-3">
@@ -384,7 +384,7 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
 
         <div className="relative mt-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar setor..." className={`${CAMPO_INPUT_CLS} pl-11`} />
+          <input aria-label="Buscar setor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar setor..." className={`${CAMPO_INPUT_CLS} pl-11`} />
         </div>
 
         {lista.length === 0 ? (

@@ -2141,8 +2141,8 @@ function LancamentoModal({
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>Descrição do lançamento *</label>
-            <input
+            <label htmlFor="app-descricao-do-lancamento" className={lbl}>Descrição do lançamento *</label>
+            <input id="app-descricao-do-lancamento"
               autoFocus
               value={f.descricao}
               onChange={(e) => set("descricao", e.target.value)}
@@ -2150,21 +2150,21 @@ function LancamentoModal({
               className={inp}
             />
           </div>
-          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div><label className={lbl}>Data do lançamento *</label>
-            <input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
+          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label htmlFor="app-valor-r" className={lbl}>Valor (R$) *</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
+          <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
+            <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
           </div>
           <div>
-            <label className={lbl}>Data de vencimento</label>
-            <input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
+            <label htmlFor="app-data-de-vencimento" className={lbl}>Data de vencimento</label>
+            <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
           </div>
-          <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
+          <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>Categoria</label>
-            <input
+            <label htmlFor="app-categoria" className={lbl}>Categoria</label>
+            <input id="app-categoria"
               value={f.categoria}
               onChange={(e) => set("categoria", e.target.value)}
               placeholder={ehEntrada ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"}
@@ -2185,8 +2185,9 @@ function LancamentoModal({
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
+            <label htmlFor="app-forma-de-pagamento" className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
             <input
+              id="app-forma-de-pagamento"
               value={f.formaPagamento}
               onChange={(e) => set("formaPagamento", e.target.value)}
               placeholder={ehEntrada ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"}
@@ -2350,7 +2351,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             onClick={() => setMostrarVendas((v) => !v)}
             tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
           />
-          <input value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
+          <input aria-label="Buscar descrição ou categoria" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
           <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
         </div>
       </div>
@@ -2493,14 +2494,14 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
   return (
     <>
       <div className="mb-3">
-        <label className={lbl}>Cliente já cadastrado</label>
+        <label htmlFor="app-cliente-ja-cadastrado" className={lbl}>Cliente já cadastrado</label>
         {clienteEditando ? (
           <p className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
         ) : (
           <div
             className="flex gap-2"
           >
-            <input value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
+            <input id="app-cliente-ja-cadastrado" value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
             <button type="button" onClick={buscarTelefone} disabled={buscando || !f.telefone.trim()} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
               {buscando ? "Buscando…" : "Buscar"}
             </button>
@@ -2510,20 +2511,20 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
         {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
       </div>
       {(clienteEncontrado === null || (!clienteEditando && clienteEncontrado === undefined && f.telefone)) && (
-        <div className="mb-3"><label className={lbl}>Nome *</label><input value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
+        <div className="mb-3"><label htmlFor="app-nome" className={lbl}>Nome *</label><input id="app-nome" value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
       )}
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoDocumentoFiscal label="CPF" obrigatorio value={f.documento} onChange={(v) => set("documento", v)} placeholder="000.000.000-00" className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
-        <div><label className={lbl}>Matrícula na empresa</label><input value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
+        <div><label htmlFor="app-matricula-na-empresa" className={lbl}>Matrícula na empresa</label><input id="app-matricula-na-empresa" value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
       </div>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoMoeda rotulo="Limite no ciclo" value={f.limiteCicloConvenio || null} onChange={(v) => set("limiteCicloConvenio", v ?? "")} placeholder={empresa?.limiteClientePadrao != null ? formatCurrency(empresa.limiteClientePadrao) : "Sem limite"} />
-        <div><label className={lbl}>Validade do vínculo</label><input type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
+        <div><label htmlFor="app-validade-do-vinculo" className={lbl}>Validade do vínculo</label><input id="app-validade-do-vinculo" type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
       </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <div><label className={lbl}>PIN para compras</label><input type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
-        <div><label className={lbl}>Setor / centro de custo</label><input value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
+        <div><label htmlFor="app-pin-para-compras" className={lbl}>PIN para compras</label><input id="app-pin-para-compras" type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
+        <div><label htmlFor="app-setor-centro-de-custo" className={lbl}>Setor / centro de custo</label><input id="app-setor-centro-de-custo" value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
       </div>
       <div className="mb-5 space-y-2">
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.autorizouDescontoFolha} onChange={(e) => set("autorizouDescontoFolha", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Cliente autorizou o desconto em folha (termo assinado)</label>
@@ -3189,21 +3190,21 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
               <div>
-                <label className={CAMPO_LABEL_CLS}>Empresa conveniada</label>
-                <select value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
+                <label htmlFor="app-empresa-conveniada" className={CAMPO_LABEL_CLS}>Empresa conveniada</label>
+                <select id="app-empresa-conveniada" value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
                   className={CAMPO_SELECT_CLS}>
                   <option value="">Selecione…</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial} · {clientesConv.filter((c) => c.empresaConvenioId === e.id).length} clientes</option>)}
                 </select>
               </div>
               <div>
-                <label className={CAMPO_LABEL_CLS}>Buscar cliente</label>
-                <input value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome, CPF ou matrícula"
+                <label htmlFor="app-buscar-cliente" className={CAMPO_LABEL_CLS}>Buscar cliente</label>
+                <input id="app-buscar-cliente" value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome, CPF ou matrícula"
                   className={CAMPO_INPUT_CLS} />
               </div>
               <div>
-                <label className={CAMPO_LABEL_CLS}>Situação</label>
-                <select value={filtroSituacaoCliente} onChange={(e) => setFiltroSituacaoCliente(e.target.value)}
+                <label htmlFor="app-situacao-2" className={CAMPO_LABEL_CLS}>Situação</label>
+                <select id="app-situacao-2" value={filtroSituacaoCliente} onChange={(e) => setFiltroSituacaoCliente(e.target.value)}
                   className={CAMPO_SELECT_CLS}>
                   <option value="todos">Todos</option>
                   <option value="ativo">Ativo</option>
@@ -3382,8 +3383,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   className="font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
               </div>
               <div className="mt-3">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
-                <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
+                <label htmlFor="app-empresa-conveniada-2" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
+                <select id="app-empresa-conveniada-2" value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
                   className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas as empresas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
@@ -3408,7 +3409,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <div className="space-y-2 sm:hidden">
                       {titulosFiltrados.map((t) => (
                         <label key={t.id} className="flex items-start gap-2.5 rounded-xl border border-[var(--pp-border)] p-3">
-                          <input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
+                          <input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
                           <span className="flex-1 text-[13px]">
                             <span className="block font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"} · {nomeCliente(t.clienteId)}</span>
                             <span className="block text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
@@ -3428,7 +3429,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         <tbody className="divide-y divide-[var(--pp-border)]">
                           {titulosFiltrados.map((t) => (
                             <tr key={t.id}>
-                              <td className="px-2 py-2"><input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
+                              <td className="px-2 py-2"><input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
                               <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"}</td>
                               <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(t.data)}</td>
                               <td className="px-2 py-2">{nomeCliente(t.clienteId)}</td>
@@ -3478,8 +3479,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.umaPaginaPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, umaPaginaPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Uma página por cliente (para o RH)</label>
                   </div>
                   <div className="mt-3">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
-                    <select disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
+                    <label htmlFor="app-formato" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
+                    <select id="app-formato" disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
                       <option value="pdf">PDF (A4)</option>
                     </select>
                   </div>
@@ -3512,8 +3513,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} />
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
-                <select value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
+                <label htmlFor="app-empresa" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+                <select id="app-empresa" value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
                   className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
@@ -4313,7 +4314,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
               className="flex items-center gap-2"
             >
               <span className="text-sm text-[var(--pp-text-muted)]">Itens por página</span>
-              <select value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
+              <select aria-label="Itens por página" value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
                 {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
@@ -4847,8 +4848,8 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
         </div>
         <div className="px-6 py-5 space-y-4">
           <div>
-            <span className={lbl}>CNPJ ou CPF da empresa *</span>
-            <input autoFocus inputMode="numeric" value={formatarDoc(doc)}
+            <label htmlFor="app-cnpj-ou-cpf-da-empresa" className={lbl}>CNPJ ou CPF da empresa *</label>
+            <input id="app-cnpj-ou-cpf-da-empresa" autoFocus inputMode="numeric" value={formatarDoc(doc)}
               onChange={(e) => setDoc(soDigitos(e.target.value).slice(0, 14))}
               placeholder="00.000.000/0000-00 ou 000.000.000-00" className={`${inp} font-mono`} />
             {empresa && (
@@ -4859,8 +4860,8 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
             )}
           </div>
           <div>
-            <span className={lbl}>Referência do tablet *</span>
-            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
+            <label htmlFor="app-referencia-do-tablet" className={lbl}>Referência do tablet *</label>
+            <input id="app-referencia-do-tablet" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
               onKeyDown={(e) => { if (e.key === "Enter") salvar(); }} />
           </div>
           {valido && (
@@ -5092,7 +5093,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                   className="flex items-center gap-2"
                 >
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-                  <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <input aria-label="Valor em reais para ganhar 1 ponto" inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">A cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras o cliente ganha <b className="text-dash-navy">1 ponto</b> · R$ {String(Math.round(vppLive * 50 * 100) / 100).replace(".", ",")} = <b className="text-dash-navy">50 pontos</b></p>
@@ -5103,7 +5104,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <div
                   className="flex items-center gap-2"
                 >
-                  <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <input aria-label="Pontos que valem R$ 1,00" inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">O cliente pode pagar a conta com pontos: <b className="text-dash-navy">{fmtInt(pprLive)} pts = R$ 1,00</b>.</p>
@@ -5318,9 +5319,9 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
           <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
         </div>
         <div className="space-y-4 px-6 py-5">
-          <div><span className={lbl}>Nome *</span><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
-          <div><span className={lbl}>Descrição</span><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
-          <div><span className={lbl}>Pontos necessários *</span><input inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
+          <div><label htmlFor="app-nome-2" className={lbl}>Nome *</label><input id="app-nome-2" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
+          <div><label htmlFor="app-descricao" className={lbl}>Descrição</label><input id="app-descricao" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
+          <div><label htmlFor="app-pontos-necessarios" className={lbl}>Pontos necessários *</label><input id="app-pontos-necessarios" inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
@@ -5965,6 +5966,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           >
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]">🔗</span>
             <input
+              aria-label="Endereço da imagem (URL)"
               value={previa ? "" : (urlAtual || "")}
               onChange={(e) => { setPrevia(""); onFileChange(null); onImageUrl(e.target.value); }}
               placeholder="ou cole uma URL de imagem..."
@@ -6192,11 +6194,11 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   );
   const fIn = (k, label, ph, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <input value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
+      <input aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
   );
   const fSel = (k, label, opts, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <select value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
+      <select aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
         <option value="">Selecione...</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}
       </select></div>
   );
@@ -6252,17 +6254,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {aba === "geral" && (<>
             {secao("ℹ️", "O essencial", "Os campos com * são os únicos obrigatórios.", <>
               <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                <div><label className={PP_LBL}>Nome do produto *</label><input autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
+                <div><label htmlFor="app-nome-do-produto" className={PP_LBL}>Nome do produto *</label><input id="app-nome-do-produto" autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
                   <NomeNaNotaFiscal nomeProduto={f.name} />
                 </div>
-                <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input id="app-preco-de-venda" inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
                 {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
                   : <SeletorCategoria valorId={f.categoriaId} aoMudar={(c) => setF((cur) => ({ ...cur, categoriaId: c.id, category: c.nome }))} categorias={categoriasAtivas} />}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Descrição (aparece no cardápio)</label>
-                <textarea value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
+              <div className="mt-3"><label htmlFor="app-descricao-aparece-no-cardapio" className={PP_LBL}>Descrição (aparece no cardápio)</label>
+                <textarea id="app-descricao-aparece-no-cardapio" value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
                 <p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
             </>)}
             {secao("🖼️", "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
@@ -6270,7 +6272,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
             </>)}
             {mais("Preparo, ingredientes e adicionais", "Opcional: tempo de preparo, o que vai no produto e extras pagos.", <>
-              <div className="sm:max-w-xs"><label className={PP_LBL}>Tempo de preparo</label><select value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
+              <div className="sm:max-w-xs"><label htmlFor="app-tempo-de-preparo" className={PP_LBL}>Tempo de preparo</label><select id="app-tempo-de-preparo" value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
               {secao("🌿", "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
               {secao("⭐", "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
             </>)}
@@ -6289,16 +6291,16 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </>)}
             {secao("🏷️", "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Custo</label><input inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Preço promocional</label><input inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><input id="app-custo" inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><input id="app-preco-promocional" inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
                 <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#2F9E52]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
             {secao("📦", "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
               <div className="mb-3">{linha("Controlar estoque deste produto", f.controlaEstoque, () => set("controlaEstoque", !f.controlaEstoque))}</div>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Estoque atual</label><input value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Estoque mínimo — alerta</label><input value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
+                <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
+                <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
                 <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
@@ -6333,9 +6335,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div
                 className="grid gap-3 sm:grid-cols-3"
               >
-                <div><label className={PP_LBL}>Setor de preparo</label><select value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Impressora</label><select value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Prioridade de produção</label><select value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+                <div><label htmlFor="app-setor-de-preparo" className={PP_LBL}>Setor de preparo</label><select id="app-setor-de-preparo" value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
+                <div><label htmlFor="app-impressora" className={PP_LBL}>Impressora</label><select id="app-impressora" value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
+                <div><label htmlFor="app-prioridade-de-producao" className={PP_LBL}>Prioridade de produção</label><select id="app-prioridade-de-producao" value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
               </div>
               {linha("Exibir no painel de preparo", f.exibirNoPainel, () => set("exibirNoPainel", !f.exibirNoPainel))}
               <div className="grid gap-5 sm:grid-cols-3 sm:gap-3">
@@ -6427,8 +6429,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               {lojaFiscalRegras.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
-                    <div className="min-w-[220px]"><label className={PP_LBL}>Parâmetro fiscal</label>
-                      <select value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
+                    <div className="min-w-[220px]"><label htmlFor="app-parametro-fiscal" className={PP_LBL}>Parâmetro fiscal</label>
+                      <select id="app-parametro-fiscal" value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
                         <option value="">Escolher depois</option>
                         {lojaFiscalRegras.map((c) => <option key={c.id} value={c.id}>{c.regraNome || `Config #${c.id}`}{c.versaoImportada ? ` (v${c.versaoImportada})` : ""}</option>)}
                       </select>
@@ -6450,8 +6452,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
-                      <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>
-                        <select value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
+                      <div className="min-w-[220px] flex-1"><label htmlFor="app-ncm-vinculado" className={PP_LBL}>NCM vinculado</label>
+                        <select id="app-ncm-vinculado" value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
                           <option value="">Sem NCM vinculado</option>
                           {fiscalNcm.filter((n) => n.ativo !== false || String(n.id) === String(ncmId)).map((n) => <option key={n.id} value={n.id}>{n.codigo}{n.descricao ? ` — ${n.descricao}` : ""}</option>)}
                         </select>
@@ -6486,7 +6488,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   <div key={campo}><label className={PP_LBL}>{rot}</label>
                     {lista.length === 0
                       ? <p className={AVISO_SEM_CADASTRO}>Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
-                      : <select value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
+                      : <select aria-label={rot} value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
                           <option value="">Sem {rot} vinculado</option>
                           {lista.filter((x) => x.ativo !== false || String(x.id) === String(vinc[campo])).map((x) => <option key={x.id} value={x.id}>{textoDe(x)}</option>)}
                         </select>}
@@ -6509,7 +6511,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 {fSel("origem", "Origem da mercadoria", ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"], true)}
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Observações fiscais</label><textarea value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
+              <div className="mt-3"><label htmlFor="app-observacoes-fiscais" className={PP_LBL}>Observações fiscais</label><textarea id="app-observacoes-fiscais" value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
               <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
@@ -6535,15 +6537,15 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
-                <div><label className={PP_LBL}>Informação complementar</label><input value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
+                <div><label htmlFor="app-descricao-resumida-no-danfe-nfc" className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input id="app-descricao-resumida-no-danfe-nfc" value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
+                <div><label htmlFor="app-informacao-complementar" className={PP_LBL}>Informação complementar</label><input id="app-informacao-complementar" value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
               </div>
             </>)}
             {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
+                <div><label htmlFor="app-observacoes-internas" className={PP_LBL}>Observações internas</label><textarea id="app-observacoes-internas" value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
               <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>

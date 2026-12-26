@@ -435,6 +435,7 @@ export default function PdvReceberDividido({
                 <div>
                   <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--pp-text-muted)]">Valor recebido</span>
                   <input
+                    aria-label="Valor recebido"
                     value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
                     onChange={(evento) => setValorRecebidoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))}
                     inputMode="numeric"

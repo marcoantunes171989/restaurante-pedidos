@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Archive, Clock, Download, Eye, FileText, Mail, MessageCircle, Printer, Receipt, SlidersHorizontal, Star, Tag, TrendingUp, Wallet, XCircle } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
+import { CampoRotulado } from "../../components/Prime.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -57,8 +58,8 @@ const CAMPOS_NUMERICOS = [
   ["tempoPrepMax", "Tempo de preparo máx. (min)", "60", /[^\d]/g, "numeric"],
 ];
 
-function CampoDoFiltro({ rotulo, children }) {
-  return <div><label className={CLASSE_DO_ROTULO}>{rotulo}</label>{children}</div>;
+function CampoDoFiltro(props) {
+  return <CampoRotulado classeDoRotulo={CLASSE_DO_ROTULO} {...props} />;
 }
 
 function opcoesComTodos(valorTodos, itens) {
@@ -188,7 +189,7 @@ function CartaoDeCupom(props) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white transition hover:shadow-[0_4px_16px_rgba(13,27,42,0.06)]">
       <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-        <input type="checkbox" className="mt-1.5" checked={selecionado} onChange={aoSelecionar} />
+        <input aria-label="Selecionar cupom" type="checkbox" className="mt-1.5" checked={selecionado} onChange={aoSelecionar} />
         <div className="min-w-0 flex-[1_1_12rem]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-semibold text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
@@ -458,7 +459,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
       {/* Busca + ordenação + filtros avançados */}
       <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
+          <input aria-label="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, externo, interno, whatsapp, pix, cliente, produto, valor…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
           <DropdownSelect ariaLabel="Ordenar por" valor={ordenacao} onSelecionar={setOrdenacao} opcoes={ORDENACOES}
             className="flex items-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-xs font-semibold text-[var(--pp-text-body)] outline-none transition hover:bg-[rgba(1,46,70,0.04)] focus:border-[#012E46]" />
