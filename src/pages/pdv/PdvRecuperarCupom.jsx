@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Printer, Search, X } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 import { montarHtmlCupomTermico } from "./pdvCuponsTermicos";
 import { filtrarCuponsRecentes } from "./pdvCuponsRecentes";
+import { Janela } from "../../components/caixa/ui.jsx";
 
 const moeda = (valor) => Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const horaDe = (quando) => new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -32,35 +33,16 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
   const externo = !!escolhida?.dados?.externo;
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onFechar}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Recuperar cupom"
-        data-testid="modal-recuperar-cupom"
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-2xl"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-2.5">
-          <div className="min-w-0">
-            <h2 className="pp-cabe text-base font-semibold text-[var(--pp-text)]">Recuperar cupom</h2>
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Últimas vendas fechadas neste aparelho (até 3 dias)</p>
-          </div>
-          <button type="button" onClick={onFechar} data-testid="recuperar-cupom-fechar" aria-label="Fechar"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] active:bg-[var(--pp-bg)]">
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-
+    <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
+      <Janela titulo="Recuperar cupom" subtitulo="Últimas vendas fechadas neste aparelho (até 3 dias)" testid="modal-recuperar-cupom" testidFechar="recuperar-cupom-fechar"
+        camada="z-[130]" tamanho="lg" rodape={null} onFechar={onFechar}>
         {vendas.length === 0 ? (
           <p data-testid="recuperar-cupom-vazio" className="px-4 py-10 text-center text-sm font-semibold text-[var(--pp-text-muted)]">
             Nenhuma venda fechada neste aparelho ainda. Depois do próximo pagamento o cupom fica disponível aqui.
           </p>
         ) : (
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:grid-rows-1">
-            <div className="flex min-h-0 flex-col border-b border-[var(--pp-border)] sm:border-b-0 sm:border-r">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+            <div className="flex min-h-0 flex-col rounded-xl border border-[#E5E7EB]">
               <label className="relative block p-2.5">
                 <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
                 <input
@@ -73,8 +55,8 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
                   className="h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white pl-8 pr-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]"
                 />
               </label>
-              <ul className="max-h-40 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5 sm:max-h-none" data-testid="recuperar-cupom-lista">
-                {filtradas.length === 0 && <li className="px-1 py-3 text-[12px] font-semibold text-[var(--pp-text-muted)]">Nada encontrado.</li>}
+              <ul className="max-h-48 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5 sm:max-h-[52dvh]" data-testid="recuperar-cupom-lista">
+                {filtradas.length === 0 && <li className="px-1 py-3 text-xs font-semibold text-[var(--pp-text-muted)]">Nada encontrado.</li>}
                 {filtradas.map((venda) => {
                   const ativa = venda.codigo === escolhida?.codigo;
                   return (
@@ -88,7 +70,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
                       >
                         <span className="min-w-0">
                           <span className="block pp-cabe text-[13px] font-semibold">{rotuloDa(venda)}</span>
-                          <span className={`block text-[11px] font-semibold ${ativa ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{horaDe(venda.quando)}</span>
+                          <span className={`block text-xs font-semibold ${ativa ? "text-white/70" : "text-[var(--pp-text-muted)]"}`}>{horaDe(venda.quando)}</span>
                         </span>
                         <span className="shrink-0 text-[13px] font-semibold tabular-nums">{moeda(venda.dados?.total)}</span>
                       </button>
@@ -98,13 +80,13 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
               </ul>
             </div>
 
-            <div className="flex min-h-0 flex-col">
+            <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[#E5E7EB]">
               {!externo && (
                 <div className="flex gap-1.5 border-b border-[var(--pp-border)] p-2.5" role="group" aria-label="Modelo do cupom">
                   {MODELOS.map((m) => (
                     <button key={m.id} type="button" onClick={() => setModelo(m.id)} aria-pressed={modelo === m.id}
                       data-testid={`recuperar-cupom-modelo-${m.id}`}
-                      className={`min-h-9 rounded-lg border px-3 text-[12px] font-semibold ${modelo === m.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
+                      className={`min-h-9 rounded-lg border px-3 text-xs font-semibold ${modelo === m.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
                       {m.rotulo}
                     </button>
                   ))}
@@ -114,7 +96,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
                 {cupom ? (
                   <FolhaDoCupom titulo={cupom.titulo} html={cupom.html} />
                 ) : (
-                  <p className="py-8 text-center text-[12px] font-semibold text-[var(--pp-text-muted)]">Escolha uma venda para ver o cupom.</p>
+                  <p className="py-8 text-center text-xs font-semibold text-[var(--pp-text-muted)]">Escolha uma venda para ver o cupom.</p>
                 )}
               </div>
               <div className="border-t border-[var(--pp-border)] p-2.5">
@@ -131,7 +113,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
             </div>
           </div>
         )}
-      </div>
+      </Janela>
     </div>
   );
 }

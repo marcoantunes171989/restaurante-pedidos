@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bike, X } from "lucide-react";
+import { ArrowLeft, Bike } from "lucide-react";
 import { listarEntregadores, despacharPedido, mensagemDeErroEntrega, resumoDespacho } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 import { rotuloStatusPedido } from "./pdvHelpers";
 import OrdersBusca from "../../components/orders/OrdersBusca";
 import { pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
+import { Janela } from "../../components/caixa/ui.jsx";
 
 /** "2x Burger, 1x Coca" — resumo curto dos itens para reconhecer o pedido. */
 function resumoItens(pedido) {
@@ -72,27 +73,15 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
     : `${listaPedidos.length} pedidos prontos; cada um sai com seu entregador e código.`;
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onFechar}>
-      <div role="dialog" aria-modal="true" aria-label="Despachar pedido" onClick={(ev) => ev.stopPropagation()}
-        className="w-full max-w-sm rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-xl sm:rounded-2xl"
-        style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-1.5">
-            {varios && escolhido && (
-              <button type="button" onClick={() => { setEscolhidoId(null); setErro(""); }} disabled={!!enviando}
-                aria-label="Voltar para os pedidos" data-testid="despacho-voltar"
-                className="mt-0.5 rounded-lg p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)] disabled:opacity-60">
-                <ArrowLeft size={16} />
-              </button>
-            )}
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h2>
-              <p className="text-[11px] text-[var(--pp-text-muted)]">{ajuda}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"><X size={16} /></button>
-        </div>
-        {erro && <p role="alert" className="mb-2 text-[11px] font-semibold text-[#C81E4A]">{erro}</p>}
+    <Janela titulo={titulo} ariaLabel="Despachar pedido" subtitulo={ajuda} camada="z-[130]" rodape={null} onFechar={onFechar}
+      icone={varios && escolhido ? (
+        <button type="button" onClick={() => { setEscolhidoId(null); setErro(""); }} disabled={!!enviando} aria-label="Voltar para os pedidos" data-testid="despacho-voltar"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#E5E7EB] text-[#012E46] hover:bg-[#F7F9FA] disabled:opacity-60">
+          <ArrowLeft size={16} />
+        </button>
+      ) : <Bike size={18} aria-hidden="true" className="shrink-0 text-[#012E46]" />}>
+      <div>
+        {erro && <p role="alert" className="mb-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
 
         {!escolhido && listaPedidos.length >= 4 && <OrdersBusca valor={busca} onChange={setBusca} chips={false} className="mb-2" placeholder="Buscar pedido por Pedido Nº, cliente, item…" />}
 
@@ -104,20 +93,20 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => { setEscolhidoId(p.id); setErro(""); }} data-testid="despacho-pedido"
-                    className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--pp-border)] px-3 py-2 text-left transition hover:border-[#012E46]">
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#E5E7EB] shadow-sm px-3 py-2 text-left transition hover:border-[#012E46]">
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{numeroPedido(p)}</span>
-                        <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase ${st.chip}`}>{st.label}</span>
+                        <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold uppercase ${st.chip}`}>{st.label}</span>
                       </span>
-                      <span className="block pp-cabe text-[11px] text-[var(--pp-text-body)]">{resumoItens(p) || "Sem itens"}</span>
+                      <span className="block pp-cabe text-xs text-[var(--pp-text-body)]">{resumoItens(p) || "Sem itens"}</span>
                       {d && (
-                        <span className="block pp-cabe text-[11px] font-semibold text-[#012E46]" data-testid="despacho-pedido-saiu">
+                        <span className="block pp-cabe text-xs font-semibold text-[#012E46]" data-testid="despacho-pedido-saiu">
                           Saiu com {d.entregadorNome}{d.codigo ? ` · código ${d.codigo}` : ""}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)]">{d ? "Trocar" : "Despachar"}</span>
+                    <span className="shrink-0 text-xs font-semibold text-[var(--pp-text-muted)]">{d ? "Trocar" : "Despachar"}</span>
                   </button>
                 </li>
               );
@@ -132,16 +121,16 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
             {lista.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => escolher(e)} disabled={!!enviando}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[var(--pp-border)] px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
+                  className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#E5E7EB] shadow-sm px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
                   <Bike size={15} aria-hidden="true" className="shrink-0 text-[#012E46]" />
                   <span className="flex-1 pp-cabe">{e.nome}</span>
-                  {enviando === e.id && <span className="text-[11px] text-[var(--pp-text-muted)]">Despachando…</span>}
+                  {enviando === e.id && <span className="text-xs text-[var(--pp-text-muted)]">Despachando…</span>}
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
-    </div>
+    </Janela>
   );
 }

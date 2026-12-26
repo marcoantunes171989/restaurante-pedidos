@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { formatCurrency } from "./pdvHelpers";
+import { Janela, Tecla, Total } from "../../components/caixa/ui.jsx";
+import { botao } from "../../components/caixa/estilos.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Cupom de desconto (F7) — mockup do usuário, 04/12/2026. Mostra tudo que
@@ -94,42 +96,34 @@ export default function PdvCupom({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}
-    >
-      <form
-        onSubmit={confirmar}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cupom-titulo"
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-2xl"
-        data-testid="modal-cupom"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 id="cupom-titulo" className="text-base font-semibold text-[var(--pp-text)]">Cupom de desconto</h2>
-            <kbd className="rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white">F7</kbd>
+    <div className="contents" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onFechar?.(); } }}>
+      <Janela titulo="Cupom de desconto" tecla="F7" testid="modal-cupom" camada="z-[120]" subtitulo={[mesa, pedidoRef || null].filter(Boolean).join(" · ")} onFechar={onFechar}
+        rodape={(
+          <div className="space-y-2">
+            <Total rotulo={<>Novo total <span className="font-normal">(antes {formatCurrency(totalSemCupom)} · taxa recalculada)</span></>} valor={formatCurrency(ehValido ? novoTotal : totalSemCupom)} />
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={onFechar} className={botao("secundario")}>Cancelar <Tecla className="hidden sm:inline">Esc</Tecla></button>
+              <button type="submit" form="form-cupom" disabled={!pode} data-testid="cupom-confirmar" style={{ backgroundColor: "#F38525" }} className={botao("destaque", "medio", "flex-wrap")}>
+                {processando ? "Aplicando…" : "Aplicar cupom"} <Tecla className="hidden sm:inline">Enter</Tecla>
+              </button>
+            </div>
+            {cupomAtual && onRemover && <button type="button" onClick={onRemover} className={botao("perigo", "medio", "w-full")}>Remover cupom atual</button>}
           </div>
-          {(mesa || pedidoRef) && (
-            <p className="pt-1 text-sm font-semibold text-[var(--pp-text-muted)]">
-              {[mesa, pedidoRef || null].filter(Boolean).join(" · ")}
-            </p>
-          )}
-        </div>
-
+        )}>
+        <form id="form-cupom" onSubmit={confirmar}>
         <label className="mt-3 block">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Código do cupom</span>
+          <span className="mb-1 block text-[13px] font-medium text-[var(--pp-text-muted)]">Código do cupom</span>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               ref={inputRef}
+              autoFocus
               value={codigo}
               onChange={(e) => mudarCodigo(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); validarAgora(); } }}
               placeholder="Ex.: BEMVINDO10"
               autoComplete="off"
               data-testid="cupom-codigo"
-              className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[var(--pp-primary-text)] px-3 text-lg font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none"
+              className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[#012E46] px-3 text-lg font-semibold uppercase tabular-nums text-[var(--pp-text)] outline-none"
             />
             <button
               type="button"
@@ -164,33 +158,8 @@ export default function PdvCupom({
           );
         })()}
 
-        <div className="mt-4 space-y-1 border-t border-dashed border-[var(--pp-border)] pt-3 text-sm">
-          <div className="flex items-end justify-between pt-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Novo total <span className="font-semibold normal-case">(antes {formatCurrency(totalSemCupom)} · taxa recalculada)</span></span>
-            <span className="text-2xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(ehValido ? novoTotal : totalSemCupom)}</span>
-          </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]">
-            Cancelar <kbd className="hidden rounded bg-[var(--pp-bg)] px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Esc</kbd>
-          </button>
-          <button
-            type="submit"
-            disabled={!pode}
-            data-testid="cupom-confirmar"
-            style={{ backgroundColor: "#F38525" }}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46] disabled:opacity-50"
-          >
-            {processando ? "Aplicando…" : "Aplicar cupom"} <kbd className="hidden rounded bg-black/10 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
-          </button>
-        </div>
-        {cupomAtual && onRemover && (
-          <button type="button" onClick={onRemover} className="mt-3 w-full text-center text-xs font-semibold text-[var(--pp-danger)] underline">
-            Remover cupom atual
-          </button>
-        )}
-      </form>
+        </form>
+      </Janela>
     </div>
   );
 }
