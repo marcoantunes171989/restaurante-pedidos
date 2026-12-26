@@ -26,7 +26,7 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
   const emLote = async (ativo) => { for (const id of sel) await api.editarIcms(id, { ativo }); setSel(new Set()); };
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Regras de ICMS</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Defina a regra uma vez e vincule a vários NCMs — alterar aqui reflete em todos os produtos afetados.</p></div>
@@ -69,7 +69,7 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
             );
           })}
         </div>
-        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" tema="claro" />
+        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" />
       </>)}
 
       {criando && <IcmsModal api={api} onFechar={() => setCriando(false)} />}

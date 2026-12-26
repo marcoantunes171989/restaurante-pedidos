@@ -7,6 +7,7 @@ import PainelNota from "./PainelNota";
 import useEmissaoDaVenda from "./useEmissaoDaVenda";
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
 import { intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
+import { EmptyState } from "../../Estados.jsx";
 
 // Tela "Venda Balcão": vendas JÁ PAGAS que ainda não têm nota fiscal. A venda é consultada (cupom) e transformada em NFC-e ou NF-e
 // com os MESMOS itens, valores e formas de pagamento do caixa: nada disso é editável aqui. Emitir de novo nunca duplica (a chave de
@@ -72,7 +73,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
         </div>
       )}
 
-      {!dados.carregando && !dados.erro && vendas.length === 0 && <p className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-[13px] text-[var(--pp-text-muted)]" data-testid="vsn-vazio">Nenhuma venda paga sem nota neste período.</p>}
+      {!dados.carregando && !dados.erro && vendas.length === 0 && <EmptyState compacto className="mt-3" data-testid="vsn-vazio" titulo="Nenhuma venda paga sem nota neste período." dica="" />}
 
       {vendas.length > 0 && (
         <ul className="mt-3 space-y-2" data-testid="vsn-lista">

@@ -11,7 +11,7 @@ import {
 // Agente de vendas do Pedido Prime (menu WhatsApp → Agente de vendas, só super admin):
 // liga o agente, acompanha os possíveis clientes e a agenda de apresentações, e testa a conversa.
 
-const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
+const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4";
 const botaoLinha = "min-h-[44px] rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-50";
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const ABAS = [["agenda", "Início"], ["leads", "Clientes"], ["testar", "Testar"], ["config", "Ajustes"]];

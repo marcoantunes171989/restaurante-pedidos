@@ -6,6 +6,7 @@ import {
   CAMPO_LABEL_CLS as CLASSE_ROTULO,
   CAMPO_SELECT_CLS as CLASSE_SELECT,
 } from "../../Prime";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Tributos (IBPT)" da Configuração Fiscal (migration 190).
@@ -15,7 +16,7 @@ import {
 // ════════════════════════════════════════════════════════════
 
 const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const cartao = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
+const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ESTADO = {
   vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
   vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[var(--pp-laranja)]" },
@@ -109,7 +110,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
           imprime no cupom da NFC-e. A tabela vale para <b>todas as lojas da mesma UF</b> e tem vigência (normalmente semestral): sem tabela
           vigente, a nota sai <b>sem</b> o valor.
         </p>
-        {carregando && <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Carregando…</p>}
+        {carregando && <CarregandoTexto className="mt-3" />}
         {erro && <p role="alert" className="mt-3 text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
         {!carregando && !erro && semTabelaDaLoja && (
           <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
@@ -118,18 +119,18 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
         )}
         {!carregando && !erro && mostradas.length > 0 && (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[12px]">
-              <thead><tr className="border-b border-[var(--pp-border)] text-[11px] uppercase text-[var(--pp-text-muted)]">
-                <th className="py-1.5 pr-3">UF</th><th className="pr-3">Versão</th><th className="pr-3">Vigência</th><th className="pr-3">NCMs</th><th className="pr-3">Situação</th><th>Importada em</th>
+            <table className="pp-tabela">
+              <thead><tr>
+                <th>UF</th><th>Versão</th><th>Vigência</th><th>NCMs</th><th>Situação</th><th>Importada em</th>
               </tr></thead>
               <tbody>
                 {mostradas.map((t) => (
-                  <tr key={t.uf} className="border-b border-[var(--pp-border)] last:border-0">
-                    <td className="py-1.5 pr-3 font-semibold">{t.uf}</td>
-                    <td className="pr-3">{t.versao}{t.chave ? ` · ${t.chave}` : ""}</td>
-                    <td className="pr-3">{t.vigenciaInicio || "—"} a {t.vigenciaFim || "—"}</td>
-                    <td className="pr-3">{Number(t.qtdNcm).toLocaleString("pt-BR")}</td>
-                    <td className="pr-3"><Selo meta={{ vigenciaFim: t.vigenciaFim }} /></td>
+                  <tr key={t.uf}>
+                    <td className="font-semibold">{t.uf}</td>
+                    <td>{t.versao}{t.chave ? ` · ${t.chave}` : ""}</td>
+                    <td>{t.vigenciaInicio || "—"} a {t.vigenciaFim || "—"}</td>
+                    <td>{Number(t.qtdNcm).toLocaleString("pt-BR")}</td>
+                    <td><Selo meta={{ vigenciaFim: t.vigenciaFim }} /></td>
                     <td>{t.importadoEm ? new Date(t.importadoEm).toLocaleDateString("pt-BR") : "—"}</td>
                   </tr>
                 ))}
@@ -177,11 +178,11 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             {conferencia.resumo.exemplos.length > 0 && (
               <div className="overflow-x-auto">
                 <p className="mb-1 text-[11px] font-semibold uppercase text-[var(--pp-text-muted)]">Exemplos de alíquotas (federal nacional · estadual · municipal)</p>
-                <table className="w-full text-left text-[12px]">
+                <table className="pp-tabela">
                   <tbody>
                     {conferencia.resumo.exemplos.map((x) => (
-                      <tr key={x.ncm} className="border-b border-[var(--pp-border)] last:border-0">
-                        <td className="py-1 pr-3 font-mono">{x.ncm}</td><td className="pr-3">{pct(x.nf)}</td><td className="pr-3">{pct(x.est)}</td><td>{pct(x.mun)}</td>
+                      <tr key={x.ncm}>
+                        <td className="font-mono">{x.ncm}</td><td>{pct(x.nf)}</td><td>{pct(x.est)}</td><td>{pct(x.mun)}</td>
                       </tr>
                     ))}
                   </tbody>

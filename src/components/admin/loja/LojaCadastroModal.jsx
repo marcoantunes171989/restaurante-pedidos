@@ -26,6 +26,7 @@ import { normalizarFuncionamento } from "../../../lib/horarioFuncionamentoServic
 import LojaHorarioFuncionamento from "./LojaHorarioFuncionamento";
 import { consultarCnpj, aplicarDadosCnpj, NAO_VEM_DA_RECEITA } from "../../../lib/cnpjLookup";
 import { camposFaltando, metaCampo, usosDoCampo, CAMPOS_CADASTRO } from "../../../lib/fiscal/camposCadastro";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 const LBL = "mb-1 block text-[12px] font-semibold text-[var(--pp-text)]";
 const INP = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
@@ -351,7 +352,7 @@ function LojaCadastroModal({
         {/* Conteúdo rolável */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {carregando ? (
-            <p className="py-16 text-center text-sm text-[var(--pp-text-muted)]">Carregando cadastro…</p>
+            <CarregandoTexto rotulo="Carregando cadastro…" />
           ) : (
             <>
               {/* ══ EMPRESA ══ */}
@@ -419,7 +420,7 @@ function LojaCadastroModal({
                     </select>
                     {form.crt && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Selecionado: {rotuloCrt(form.crt)}</p>}
                   </div>
-                  <div className="sm:col-span-2 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <div className="sm:col-span-2 rounded-xl border border-[var(--pp-border)] bg-white p-4">
                     <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#012E46]">Configuração fiscal — {pct}%</p>
                     <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] text-[var(--pp-text)] sm:grid-cols-3">
                       {[["CNPJ/CPF", "CNPJ/CPF"], ["Razão Social", "Razão Social"], ["Inscrição Estadual", "Inscrição Estadual"], ["Regime Tributário (CRT)", "Regime Tributário (CRT)"], ["Endereço", "Logradouro"], ["Código IBGE do Município", "Código IBGE do Município"], ["UF", "UF"], ["Série NFC-e", "Série NFC-e"]].map(([lbl, chave]) => {
@@ -463,7 +464,7 @@ function LojaCadastroModal({
               {/* ══ NF-e / NFC-e ══ */}
               {aba === "documentos" && (
                 <div role="tabpanel" id="panel-documentos" aria-labelledby="tab-documentos" className="space-y-4">
-                  <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]"><span>🧾</span>NFC-e — Modelo 65</h4>
                       <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]"><input type="checkbox" checked={form.nfceHabilitada === true} onChange={(e) => setField("nfceHabilitada", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Habilitar NFC-e nesta loja</label>
@@ -493,7 +494,7 @@ function LojaCadastroModal({
                     )}
                     <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Situação: <b>{rotuloAmbienteNfce(form.nfceAmbiente)}</b>. Produção liberada após homologação; certificado e CSC serão necessários antes da transmissão à SEFAZ.</p>
                   </section>
-                  <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                  <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]"><span>📄</span>NF-e — Modelo 55</h4>
                       <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[var(--pp-text)]"><input type="checkbox" checked={form.nfeHabilitada === true} onChange={(e) => setField("nfeHabilitada", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Habilitar NF-e nesta loja</label>

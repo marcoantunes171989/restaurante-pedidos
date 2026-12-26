@@ -3,7 +3,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { readFileSync } from "node:fs"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { CampoMoeda, CampoRotulado, CampoTexto, FilterChip, PrimeButton, PrimeModal } from "./Prime"
+import { CampoMoeda, CampoRotulado, CampoTexto, EmptyState, FilterChip, PrimeButton, PrimeModal } from "./Prime"
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -182,5 +182,13 @@ describe("PrimeModal", () => {
     act(() => raizReact.render(null))
     expect(document.activeElement).toBe(abrir)
     abrir.remove()
+  })
+})
+
+describe("EmptyState", () => {
+  it("mostra título e dica, repassa data-testid e não cria linha vazia sem dica", () => {
+    const area = montar(<><EmptyState titulo="Nada aqui" dica="Cadastre o primeiro." data-testid="vazio" /><EmptyState compacto titulo="Só título" dica="" /></>)
+    expect(area.querySelector('[data-testid="vazio"]').textContent).toBe("Nada aquiCadastre o primeiro.")
+    expect(area.lastElementChild.querySelectorAll("p")).toHaveLength(1)
   })
 })

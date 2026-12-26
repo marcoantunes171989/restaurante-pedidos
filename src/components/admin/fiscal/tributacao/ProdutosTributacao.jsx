@@ -44,7 +44,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
     return <EmptyState titulo="Importe uma configuração primeiro" dica="Vá em “Minha loja” / “Biblioteca” e importe uma regra para poder vinculá-la aos produtos." />;
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Selecione os produtos e a configuração da loja a aplicar. O vínculo é em lote — não altera os campos fiscais legados.</p></div>
       <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
         <input aria-label="Buscar produto" value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
@@ -68,7 +68,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
 
       {/* Crédito do Simples (%) em lote: obrigatório nos produtos em CSOSN 101; o valor vem do contador (0,01 a 5%). */}
       {api?.aplicarCredito && (
-        <div className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
+        <div className="mb-3 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
           <div>
             <label htmlFor="credito-simples-lote" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
             <input id="credito-simples-lote" inputMode="decimal" value={creditoLote} onChange={(e) => setCreditoLote(e.target.value.replace(/[^0-9,.]/g, "").slice(0, 5))} placeholder="Ex.: 1,25"
@@ -114,7 +114,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
             );
           })}
         </div>
-        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={filtrados.length} porPagina={POR} onMudar={setPag} rotulo="produto(s)" tema="claro" />
+        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={filtrados.length} porPagina={POR} onMudar={setPag} rotulo="produto(s)" />
       </>)}
     </div>
   );

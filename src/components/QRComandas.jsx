@@ -123,10 +123,10 @@ function imprimirComandas(comandas, opcoes = {}) {
 const CLASSE_ROTULO = CAMPO_LABEL_CLS;
 const CLASSE_CAMPO = CAMPO_INPUT_CLS;
 
-const CLASSE_ABA_ATIVA = "bg-[#012E46] text-white shadow-sm";
+const CLASSE_ABA_ATIVA = "bg-[#012E46] text-white";
 const CLASSE_ABA_INATIVA = "border border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]";
 const CLASSE_ABA_BASE = "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition";
-const CLASSE_SECAO = "space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-5";
+const CLASSE_SECAO = "space-y-4 rounded-xl border border-[var(--pp-border)] bg-white p-5";
 const CLASSE_BOTAO_ACAO_BASE =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]";
 const CLASSE_ICONE_PEQUENO = "[&>svg]:h-4 [&>svg]:w-4";
@@ -294,7 +294,7 @@ function PassoDeUso({ passo, comSeta }) {
 function PassosDeUso() {
   const indiceDoUltimo = PASSOS_DE_USO.length - 1;
   return (
-    <div className="grid gap-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:grid-cols-3 sm:items-stretch">
+    <div className="grid gap-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:grid-cols-3 sm:items-stretch">
       {PASSOS_DE_USO.map((passo, i) => (
         <PassoDeUso key={passo.n} passo={passo} comSeta={i < indiceDoUltimo} />
       ))}
@@ -344,7 +344,7 @@ function calcularIndicadores(comandasRegistradas, prefixoLoja) {
 function CartaoIndicador({ indicador }) {
   const { rot, val, sub, cor, Icone, mono } = indicador;
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
+    <div className="flex items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${cor}1A`, color: cor }}><Icone /></span>
       <div className="min-w-0">
         <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{rot}</p>
@@ -516,7 +516,7 @@ function SecaoConfiguracoes({
 
 function SecaoAcoes({ lote, gerando, prefixo, aviso, aoSalvarModelo, aoGerarPdf, aoImprimirTeste, aoGerar }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+    <section className="space-y-3 rounded-xl border border-[var(--pp-border)] bg-white p-5">
       <TituloDeSecao n="4">Ações</TituloDeSecao>
       <div className="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-4">
         <button onClick={aoSalvarModelo} className={CLASSE_BOTAO_ACAO}><IconCheck /> Salvar modelo</button>
@@ -574,7 +574,7 @@ function PreviaEmTempoReal({
     { r: "Status", v: lote.length ? "Pronto para imprimir" : "Aguardando geração", ok: lote.length > 0 },
   ];
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-dash-navy"><span className="text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"><IconBusca /></span> Pré-visualização em tempo real</p>
         <select aria-label="Lado da pré-visualização" value={verPreview} onChange={(e) => setVerPreview(e.target.value)} className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1.5 text-xs font-semibold text-dash-navy outline-none">
@@ -584,7 +584,7 @@ function PreviaEmTempoReal({
       </div>
 
       <div
-        className="mx-auto w-full max-w-[240px] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_8px_24px_rgba(1, 46, 70,0.12)]"
+        className="mx-auto w-full max-w-[240px] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white"
       >
         <div
           className="h-1.5 w-full bg-[#012E46]"
@@ -609,7 +609,7 @@ function PreviaEmTempoReal({
 
 function LoteGerado({ lote }) {
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <p className="mb-3 text-sm font-semibold text-dash-navy">Lote gerado ({lote.length})</p>
       <div className="grid grid-cols-3 gap-2">
         {lote.slice(0, MAX_MINIATURAS_DO_LOTE).map(({ codigo, qrUrl }) => (
@@ -1044,7 +1044,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-lg font-semibold text-dash-navy">Comandas registradas</h3>
           <p className="mt-0.5 text-sm text-[var(--pp-text-muted)]">
@@ -1062,7 +1062,7 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
         <label className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2.5">
           <span className="text-[var(--pp-text-muted)] [&>svg]:h-4 [&>svg]:w-4"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar comanda pelo código…" className="w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />

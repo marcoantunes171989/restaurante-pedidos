@@ -126,29 +126,29 @@ function TabelaDeClientes({ clientes, ordenacao, aoOrdenar, botoes, aoVerPerfil 
     return ordenacao.dir === "desc" ? " ▼" : " ▲";
   };
   return (
-    <table className="hidden w-full border-collapse text-[13px] xl:table">
-      <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
+    <table className="pp-tabela hidden xl:table">
+      <thead>
         <tr>
           {COLUNAS_CLIENTES.map(([campo, rotulo]) => (
-            <th key={campo} aria-sort={sentidoAria(campo)} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
+            <th key={campo} aria-sort={sentidoAria(campo)}>
               <button type="button" onClick={() => aoOrdenar(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{setaDaColuna(campo)}</button>
             </th>
           ))}
-          <th className="border-b border-[var(--pp-border)] px-2 py-2 text-left">Ações</th>
+          <th>Ações</th>
         </tr>
       </thead>
       <tbody className="tabular-nums">
         {clientes.map((c) => (
-          <tr key={c.cliente} onClick={() => aoVerPerfil(c)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
-            <td className="px-2 py-2"><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
-            <td className="px-2 py-2 text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
-            <td className="px-2 py-2 font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{textoDiasSemComprar(c)}</td>
-            <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
-            <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
-            <td className="px-2 py-2">{botoes(c)}</td>
+          <tr key={c.cliente} onClick={() => aoVerPerfil(c)} className="cursor-pointer">
+            <td><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
+            <td className="text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
+            <td className="font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
+            <td className="text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
+            <td className="text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
+            <td className="text-[var(--pp-text-muted)]">{textoDiasSemComprar(c)}</td>
+            <td><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
+            <td><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
+            <td>{botoes(c)}</td>
           </tr>
         ))}
       </tbody>

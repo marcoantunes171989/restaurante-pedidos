@@ -89,7 +89,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           {/* Cartão de visualização */}
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-5 text-center text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-5 text-center text-[var(--pp-text)]">
             <div className="flex items-center justify-center gap-3">
               {imgUrl
                 ? <img src={imgUrl} alt="" className="h-16 w-16 rounded-2xl object-cover border border-[var(--pp-border)]" />

@@ -9,6 +9,7 @@ import MetaFaturamento from "../../components/admin/MetaFaturamento";
 import ParametroQrLogin from "../../components/admin/ParametroQrLogin";
 import { GrupoConfig, LinhaConfig } from "../../components/admin/LayoutConfig";
 import { ehAdministrador } from "../../lib/telasExternasFiscais.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const AtalhosCaixaAdmin = lazy(() => import("./AtalhosCaixaAdmin"));
 
@@ -74,7 +75,7 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
   if (atalhos) {
     return (
       <main>
-        <Suspense fallback={<p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>}>
+        <Suspense fallback={<CarregandoTexto />}>
           <AtalhosCaixaAdmin lojaInfo={lojaInfo} />
         </Suspense>
       </main>

@@ -12,7 +12,7 @@ const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em at
 
 const BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
 const BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
@@ -229,23 +229,23 @@ function ClientesAssinaturas({ assinaturas, planos, lojas }) {
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--pp-border)]">
-        <table className="w-full min-w-[680px] text-left text-[13px]">
-          <thead className="bg-[#F7F9FA] text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
+        <table className="pp-tabela min-w-[680px]">
+          <thead>
             <tr>
-              <th className="px-3 py-2.5">Empresa</th><th className="px-3 py-2.5">Plano</th><th className="px-3 py-2.5">Status</th>
-              <th className="px-3 py-2.5">Cliente desde</th><th className="px-3 py-2.5 text-right">Valor/mês</th><th className="px-3 py-2.5">Próx. vencimento</th>
+              <th>Empresa</th><th>Plano</th><th>Status</th>
+              <th>Cliente desde</th><th className="text-right">Valor/mês</th><th>Próx. vencimento</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--pp-border)]">
-            {linhas.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
+          <tbody>
+            {linhas.length === 0 && <tr><td colSpan={6} className="text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
             {linhas.map((a) => (
               <tr key={a.id} data-testid="assinatura-linha" className="text-[var(--pp-text-body)]">
-                <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{nomeLoja(a.lojaId)}</td>
-                <td className="px-3 py-2.5">{nomePlano(a.planoId)}</td>
-                <td className="px-3 py-2.5"><Selo tom={tomDe(a.status)}>{STATUS_PT[a.status] || a.status}</Selo></td>
-                <td className="px-3 py-2.5">{dataBR(a.inicio)}<span className="block text-xs text-[var(--pp-text-muted)]">{permanencia(a.inicio)}</span></td>
-                <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-[var(--pp-text)]">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
-                <td className="px-3 py-2.5">{dataBR(a.dataFim)}</td>
+                <td className="font-semibold text-[var(--pp-text)]">{nomeLoja(a.lojaId)}</td>
+                <td>{nomePlano(a.planoId)}</td>
+                <td><Selo tom={tomDe(a.status)}>{STATUS_PT[a.status] || a.status}</Selo></td>
+                <td>{dataBR(a.inicio)}<span className="block text-xs text-[var(--pp-text-muted)]">{permanencia(a.inicio)}</span></td>
+                <td className="text-right font-semibold tabular-nums text-[var(--pp-text)]">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
+                <td>{dataBR(a.dataFim)}</td>
               </tr>
             ))}
           </tbody>

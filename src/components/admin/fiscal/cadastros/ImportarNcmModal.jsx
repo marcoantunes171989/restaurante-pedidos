@@ -63,7 +63,7 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
       titulo="Importar Tabela TIPI" subtitulo="Arquivo .xlsx com colunas NCM · Descrição · Alíquota (tipo)." onFechar={onFechar}
       rodape={(
         <div className="flex gap-2 sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">{concluido != null ? "Fechar" : "Cancelar"}</button>
+          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">{concluido != null ? "Fechar" : "Cancelar"}</button>
           {concluido == null && (
             <button type="button" onClick={fazerImport} disabled={!resultado?.validos.length || importando || analisando} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none sm:min-w-[12rem]">
               {importando ? `Importando… ${pct}%` : `Importar ${resultado?.validos.length || 0} NCM(s)`}
@@ -88,7 +88,7 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
                 <p className="text-2xl font-semibold text-[#2F9E52]">{resultado.validos.length}</p>
                 <p className="text-xs font-semibold text-[var(--pp-text-body)]">NCM(s) válidos para importar</p>
               </div>
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                 <p className="text-sm text-[var(--pp-text-muted)]">De <b className="text-[var(--pp-text)]">{resultado.total}</b> linhas no arquivo.</p>
                 <ul className="mt-1 space-y-0.5 text-[12px] text-[var(--pp-text-muted)]">
                   <li>• {resultado.incompleto} ignorado(s) — NCM incompleto (capítulo/posição)</li>
@@ -98,7 +98,7 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
               </div>
             </div>
             {resultado.validos.length > 0 && (
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Prévia (primeiros 6)</p>
                 <div className="space-y-1">
                   {resultado.validos.slice(0, 6).map((v) => (

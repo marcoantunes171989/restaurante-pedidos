@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { listarEntregadores, salvarEntregador, vincularUsuarioEntregador, mensagemDeErroEntrega } from "../lib/entregadoresApi";
 import { mascaraTelefone } from "../lib/masks";
+import { CarregandoTexto } from "./Estados.jsx";
 
-const inp = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.15)]";
+const inp = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.15)]";
 
 // `usuarios` + `definirAcessos` (opcionais): ligam o entregador ao usuário do aplicativo
 // (módulo "Entregas" da Operação Mobile, migration 292) e liberam esse acesso.
@@ -70,11 +71,11 @@ export default function EntregadoresCadastro({ lojaId = null, semTitulo = false,
       </div>
       {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{erro}</p>}
       {carregando ? (
-        <p className="text-xs text-[var(--pp-text-muted)]">Carregando…</p>
+        <CarregandoTexto />
       ) : lista.length === 0 ? (
         <p className="text-xs text-[var(--pp-text-muted)]">Nenhum entregador cadastrado.</p>
       ) : (
-        <ul className="divide-y divide-[var(--pp-border)] rounded-2xl border border-[var(--pp-border)] bg-white">
+        <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white">
           {lista.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
               <div className="min-w-0">

@@ -188,7 +188,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
       </BarraDeAcoes>
 
       {/* Filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input aria-label="Buscar por telefone, Pedido Nº, comentário, externo, pix" value={filtros.busca} onChange={(e) => definirFiltro("busca", e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
@@ -277,7 +277,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
       <div>
         <h3 className="page-title mb-3 text-base font-semibold text-[var(--pp-text)]">Insights e oportunidades</h3>
         {insights.length === 0 ? (
-          <p className="rounded-2xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum insight disponível para o período.</p>
+          <p className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum insight disponível para o período.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {insights.map((ins, i) => (
@@ -289,7 +289,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
       </div>
 
       {/* Comentários dos clientes */}
-      <div ref={comentariosRef} className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
+      <div ref={comentariosRef} className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-5 py-3.5">
           <div>
             <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Comentários dos clientes</h3>
@@ -305,7 +305,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
         ))}
       </div>
       <Paginacao pagina={paginaAtual} totalPaginas={totalPaginas} total={comentariosOrdenados.length} porPagina={porPagina}
-        onMudar={setPagina} rotulo="comentário(s)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
+        onMudar={setPagina} rotulo="comentário(s)" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
 
       {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} />}
       {aviso && (

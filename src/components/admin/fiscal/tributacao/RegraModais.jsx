@@ -33,8 +33,8 @@ export function CompararVersaoModal({ imp, nova, api, onFechar }) {
       onFechar={onFechar}
       rodape={(
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Ignorar</button>
-          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} className="flex-1 h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Manter atual</button>
+          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} className="flex-1 h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Ignorar</button>
+          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} className="flex-1 h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Manter atual</button>
           <button type="button" disabled={salvando} onClick={() => run(() => api.aplicarVersao(imp.id, { versao: nova.versao, snapshot: nova }))} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none">{salvando ? "Salvando…" : `Atualizar para v${nova.versao}`}</button>
         </div>
       )}>

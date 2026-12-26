@@ -135,35 +135,35 @@ function TabelaDeAtendimentos({ itens, vazio, ordenacao, aoOrdenar, aoAbrir }) {
   const celula = "px-3 py-2.5 text-[var(--pp-text-muted)]";
   return (
     <div className="hidden max-h-[520px] overflow-auto xl:block">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="pp-tabela">
         <thead className="sticky top-0 z-10 bg-[rgba(1,46,70,0.04)]">
-          <tr className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
+          <tr>
             {COLUNAS_DA_TABELA.map(([campo, rotulo]) => (
-              <th key={campo} className="whitespace-nowrap border-b border-[var(--pp-border)] px-3 py-2.5 text-left">
+              <th key={campo} className="whitespace-nowrap">
                 <button onClick={() => aoOrdenar(campo)} className={ORDENAR_CABECALHO}>
                   {rotulo}{ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : ""}
                 </button>
               </th>
             ))}
-            <th className="border-b border-[var(--pp-border)] px-3 py-2.5 text-left">Ação</th>
+            <th>Ação</th>
           </tr>
         </thead>
         <tbody>
           {itens.length === 0 && (
-            <tr><td colSpan={10} className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)]">{vazio}</td></tr>
+            <tr><td colSpan={10} className="text-center text-sm text-[var(--pp-text-muted)]">{vazio}</td></tr>
           )}
           {itens.map((c, i) => (
-            <tr key={i} onClick={() => aoAbrir(c)} className="cursor-pointer border-b border-[#F1F5F9] transition hover:bg-[rgba(1,46,70,0.04)]">
-              <td className="px-3 py-2.5 font-mono font-semibold text-[var(--pp-text)]">{c.comanda}</td>
+            <tr key={i} onClick={() => aoAbrir(c)} className="cursor-pointer transition">
+              <td className="font-mono font-semibold text-[var(--pp-text)]">{c.comanda}</td>
               <td className={celula}>{c.mesa || "Balcão"}</td>
               <td className={celula}>{dataHoraCurta(c.inicio)}</td>
               <td className={celula}>{dataHoraCurta(c.fim)}</td>
-              <td className="px-3 py-2.5 font-semibold" style={{ color: COR_DO_TEMPO[c.status] || "var(--pp-text)" }}>{formatarDuracaoMin(c.minutos)}</td>
-              <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{formatCurrency(c.valor)}</td>
+              <td className="font-semibold" style={{ color: COR_DO_TEMPO[c.status] || "var(--pp-text)" }}>{formatarDuracaoMin(c.minutos)}</td>
+              <td className="font-semibold text-[var(--pp-text)]">{formatCurrency(c.valor)}</td>
               <td className={celula}>{formatCurrency(c.ticketMedio)}</td>
-              <td className="px-3 py-2.5 font-mono text-[var(--pp-text-body)]">{c.itens}</td>
-              <td className="px-3 py-2.5"><BadgeEstoque status={c.status} /></td>
-              <td className="px-3 py-2.5">
+              <td className="font-mono text-[var(--pp-text-body)]">{c.itens}</td>
+              <td><BadgeEstoque status={c.status} /></td>
+              <td>
                 <button onClick={(e) => { e.stopPropagation(); aoAbrir(c); }} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver detalhes</button>
               </td>
             </tr>
@@ -263,7 +263,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
         textoPico={textoPicoDeFaturamento(pedidos, maisDemorado)} />
 
       {/* Busca + filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3.5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <input aria-label="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
             className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
@@ -278,7 +278,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
       </div>
 
       {/* Detalhe por comanda */}
-      <div className="overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white">
+      <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="border-b border-[var(--pp-border)] px-5 py-3.5">
           <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Detalhe por comanda</h3>
           <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{ordenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
@@ -288,7 +288,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
         <TabelaDeAtendimentos itens={visiveis} vazio={vazioDaTabela} ordenacao={ordenacao} aoOrdenar={alternarOrdem} aoAbrir={setComandaAberta} />
       </div>
       <Paginacao pagina={paginaAtual} totalPaginas={totalPaginas} total={ordenada.length} porPagina={porPagina}
-        onMudar={setPagina} rotulo="comanda(s)" tema="claro" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
+        onMudar={setPagina} rotulo="comanda(s)" porPaginaOpcoes={[10, 20, 50, 100]} onMudarPorPagina={setPorPagina} mostrarExtremos />
 
       {comandaAberta && (
         <ModalDetalheComanda comanda={comandaAberta} mediaGeralMinutos={mediaGeral} mediaTicketGeral={mediaTicketGeral}

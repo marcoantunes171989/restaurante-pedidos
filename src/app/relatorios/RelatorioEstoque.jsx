@@ -76,11 +76,11 @@ function TabelaDeProdutos({ itens, ordenacao, aoOrdenar, aoAbrir }) {
   const seta = (campo) => (ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : "");
   const apagada = "px-2 py-2.5 text-[var(--pp-text-muted)]";
   return (
-    <table className="hidden w-full border-collapse text-[13px] xl:table">
-      <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
+    <table className="pp-tabela hidden xl:table">
+      <thead>
         <tr>
           {COLUNAS_DO_ESTOQUE.map(([campo, rotulo]) => (
-            <th key={campo} aria-sort={sentidoDaColuna(campo)} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
+            <th key={campo} aria-sort={sentidoDaColuna(campo)}>
               <button type="button" onClick={() => aoOrdenar(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{seta(campo)}</button>
             </th>
           ))}
@@ -88,17 +88,17 @@ function TabelaDeProdutos({ itens, ordenacao, aoOrdenar, aoAbrir }) {
       </thead>
       <tbody className="tabular-nums">
         {itens.map((l) => (
-          <tr key={l.nome} onClick={() => aoAbrir(l)} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-            <td className="px-2 py-2.5"><button type="button" className="text-left font-semibold text-[#012E46]">{l.nome}</button></td>
+          <tr key={l.nome} onClick={() => aoAbrir(l)} className="cursor-pointer">
+            <td><button type="button" className="text-left font-semibold text-[#012E46]">{l.nome}</button></td>
             <td className={apagada}>{l.categoria}</td>
-            <td className="px-2 py-2.5 font-semibold text-[#012E46]">{l.vendido}</td>
-            <td className="px-2 py-2.5 font-semibold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
+            <td className="font-semibold text-[#012E46]">{l.vendido}</td>
+            <td className="font-semibold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
             <td className={apagada}>{l.controla ? l.minimo : "—"}</td>
             <td className={apagada}>{emDias(l.cobertura)}</td>
             <td className={apagada}>{l.giro == null ? "—" : `${l.giro.toFixed(2).replace(".", ",")}×`}</td>
             <td className={apagada}>{moedaOuTraco(l.custoUnit)}</td>
-            <td className="px-2 py-2.5 text-[var(--pp-text)]">{moedaOuTraco(l.valorEstoque)}</td>
-            <td className="px-2 py-2.5"><BadgeEstoque status={l.status} /></td>
+            <td className="text-[var(--pp-text)]">{moedaOuTraco(l.valorEstoque)}</td>
+            <td><BadgeEstoque status={l.status} /></td>
           </tr>
         ))}
       </tbody>
@@ -204,7 +204,7 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
       </div>
 
       {demandaDobrou.length > 0 && (
-        <p className="rounded-2xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
+        <p className="rounded-xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
           <b className="text-[#012E46]">Saída mais que dobrou</b> em relação a {rotuloComparacao(periodo)}: {demandaDobrou.map((l) => `${l.nome} (${vendidoAntes[l.nome]} → ${l.vendido})`).join(", ")}. Confira se a demanda subiu ou se houve erro de baixa.
         </p>
       )}

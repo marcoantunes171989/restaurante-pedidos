@@ -78,7 +78,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
   return (
     <div className="space-y-4">
       {/* 1 — Filtros */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.12)] text-sm font-semibold text-[#012E46]">1</span>
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Selecione os produtos</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Combine os filtros para atingir só os produtos desejados.</p></div>
@@ -132,7 +132,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
       </div>
 
       {/* 2 — Alterações */}
-      <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">2</span>
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Defina o que alterar</h3><p className="text-[12px] text-[var(--pp-text-muted)]">Deixe em “Não alterar” os vínculos que devem permanecer como estão.</p></div>
@@ -170,7 +170,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
             <div className="mt-4 space-y-2">
               {afetados.length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum produto seria alterado — os selecionados já possuem esses vínculos.</p> : (<>
                 {vis.map((p) => (
-                  <div key={p.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+                  <div key={p.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
                     <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {LOTE_CAMPOS.filter(({ campo }) => campo in alter && String(p[campo] ?? "") !== String(alter[campo] ?? "")).map(({ campo, rot, lista }) => (
@@ -184,7 +184,7 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
                     </div>
                   </div>
                 ))}
-                <Paginacao pagina={pag} totalPaginas={totalPag} total={afetados.length} porPagina={POR} onMudar={setPagSim} rotulo="produto(s) afetado(s)" tema="claro" />
+                <Paginacao pagina={pag} totalPaginas={totalPag} total={afetados.length} porPagina={POR} onMudar={setPagSim} rotulo="produto(s) afetado(s)" />
               </>)}
             </div>
           );

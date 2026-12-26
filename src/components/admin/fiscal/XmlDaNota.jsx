@@ -9,6 +9,7 @@ import {
   linhasDoResumo,
 } from "./xml/apoioDoXml";
 import { EscolhaDeExibicao, TagsEncontradas, XmlIndentado } from "./xml/PecasDoXml";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 /*
  * Painel "XML da nota": consulta as tags, pesquisa dentro delas (nome, valor ou caminho) e baixa o arquivo.
@@ -124,7 +125,7 @@ export default function XmlDaNota({ buscar, nota, onFechar }) {
       {aviso && (
         <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>
       )}
-      {leituraDoXml.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Carregando o XML…</p>}
+      {leituraDoXml.carregando && <CarregandoTexto rotulo="Carregando o XML…" className="mt-2" />}
       {leituraDoXml.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
       {analise.erro && (
         <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>

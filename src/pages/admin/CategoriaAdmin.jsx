@@ -219,7 +219,7 @@ function LinhaCategoria({ categoria: c, usos, nomeSetor, nomeImpressora, onEdita
   const ativa = c.active !== false;
   return (
     <div onClick={onEditar}
-      className="group flex cursor-pointer flex-wrap items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/40 hover:bg-[rgba(1,46,70,0.03)] sm:flex-nowrap">
+      className="group flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/40 hover:bg-[rgba(1,46,70,0.03)] sm:flex-nowrap">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-[#012E46] transition group-hover:bg-[rgba(1,46,70,0.14)]"><IconCategorias /></span>
       <div className="min-w-0 flex-[1_1_11rem]">
         <p className="pp-cabe text-[14px] font-semibold text-[var(--pp-text)]">{c.nome}</p>
@@ -295,12 +295,12 @@ export default function CategoriaAdmin({ categoriasDb, produtos, setores = [], i
       />
 
       {/* Busca + lista */}
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Lista de categorias">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Lista de categorias">
         <div className={CAIXA_BUSCA}>
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar categoria..."
             aria-label="Buscar por categoria, impressora, setor ou status"
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-[13px] text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46]" />
+            className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-[13px] text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46]" />
           {busca && <button type="button" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[12px] font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.05)]">Limpar</button>}
         </div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">

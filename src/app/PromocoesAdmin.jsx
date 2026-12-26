@@ -35,7 +35,7 @@ function CartaoPromocao({ promocao: p, vigente, nomesProdutos, nomeCategoria, ao
   const formatarData = (iso) => (iso ? dataLocal(iso).toLocaleDateString("pt-BR") : "—");
 
   return (
-    <article className={`flex flex-col rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:-translate-y-0.5 hover:shadow-md ${p.ativo ? "" : "opacity-70"}`}>
+    <article className={`flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-5 transition hover:-translate-y-0.5 ${p.ativo ? "" : "opacity-70"}`}>
       <div className="flex items-start justify-between gap-2">
         <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#012E46]">{rotuloDoTipo(p.tipo)}</span>
         <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${p.ativo ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{p.ativo ? "Ativa" : "Inativa"}</span>
@@ -144,7 +144,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
         ))}
       </div>
 
-      <section className="rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5" aria-label="Pesquisa e filtros de promoções">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Pesquisa e filtros de promoções">
         <div className="relative mb-4">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input
@@ -152,7 +152,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar promoção por nome, descrição ou tipo..."
             aria-label="Buscar promoção"
-            className="w-full rounded-2xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-16 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]"
+            className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-16 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]"
           />
           {busca && (
             <button type="button" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.05)]">Limpar</button>
@@ -351,7 +351,7 @@ export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSa
                     key={t.id}
                     type="button"
                     onClick={() => alterar({ tipo: t.id })}
-                    className={`rounded-xl border px-2 py-2.5 text-center transition ${escolhido ? "border-[#F38525] bg-[#F38525]/10 shadow-sm" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.04)]"}`}
+                    className={`rounded-xl border px-2 py-2.5 text-center transition ${escolhido ? "border-[#F38525] bg-[#F38525]/10" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.04)]"}`}
                   >
                     <p className="text-base leading-none">{t.icon}</p>
                     <p className={`mt-1 text-[10px] font-semibold ${escolhido ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
@@ -432,7 +432,7 @@ export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSa
         </div>
 
         <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] bg-white px-5 py-4 sm:px-6">
-          <button onClick={onFechar} className="flex-1 rounded-2xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
+          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
           <button
             onClick={() => valido && onSalvar(f)}
             disabled={!valido}

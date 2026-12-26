@@ -11,6 +11,7 @@ import { enderecoEmLinha } from "../../../lib/enderecoEntrega";
 import { embedGoogleMaps, haQuantoTempo, linkGoogleMaps, linkRotaGoogleMaps } from "../../../lib/geo";
 import { carregarGoogleMaps, temChaveGoogleMaps } from "../../../lib/googleMaps";
 import { hora } from "../../../lib/relatorios/analiseEntregas.js";
+import { CarregandoTexto } from "../../../components/Estados.jsx";
 
 const CORES_MAPA = [CORES.laranja, CORES.petroleo, CORES.rampa[2], CORES.sucesso, CORES.rampa[0], CORES.perigo];
 const corDe = (i) => CORES_MAPA[i % CORES_MAPA.length];
@@ -108,7 +109,7 @@ function MapaGoogle({ entregadores, selecionado, onFalha }) {
 function MapaEmbutido({ entregador }) {
   if (!entregador?.posicao) {
     return (
-      <div className="flex h-[300px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D0D5DD] px-4 text-center sm:h-[400px]">
+      <div className="flex h-[300px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--pp-border)] px-4 text-center sm:h-[400px]">
         <Crosshair className="h-6 w-6 text-[#98A2B3]" aria-hidden="true" />
         <p className="text-sm font-semibold text-[#475467]">Aguardando o GPS do entregador</p>
         <p className="text-xs text-[#667085]">A posição aparece quando ele abrir "Entregas" no celular com a localização liberada.</p>
@@ -181,12 +182,12 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
 
   return (
     <Cartao titulo="Mapa ao vivo" descricao="Onde cada entregador está agora, o caminho desde a saída e a ordem das entregas. Atualiza sozinho a cada 10 segundos."
-      acao={<button type="button" onClick={() => setVersao((v) => v + 1)} aria-label="Atualizar o mapa" className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#012E46] hover:border-[#012E46]"><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>}>
+      acao={<button type="button" onClick={() => setVersao((v) => v + 1)} aria-label="Atualizar o mapa" className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]"><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>}>
       <div data-testid="mapa-ao-vivo">
         {semBanco ? (
           <p className="rounded-xl bg-[#F1F4F6] px-3 py-2 text-xs font-semibold text-[#344054]">O acompanhamento por GPS precisa da migration 306 aplicada no banco deste ambiente.</p>
         ) : dados === null ? (
-          <p className="py-6 text-center text-sm text-[#667085]">Carregando…</p>
+          <CarregandoTexto />
         ) : lista.length === 0 ? (
           <Vazio titulo="Nenhum entregador na rua agora." dica="O mapa mostra a posição do despacho até a última entrega ser confirmada com o código." compactoAltura />
         ) : (
@@ -203,7 +204,7 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
                 const kmh = e.posicao?.velocidade != null ? Math.round(e.posicao.velocidade * 3.6) : null;
                 const velha = e.posicao && agora - new Date(e.posicao.em).getTime() > 120000;
                 return (
-                  <li key={e.entregadorId} className={`rounded-2xl border p-3 transition ${ativo ? "border-[#012E46] bg-[rgba(1,46,70,0.03)]" : "border-[#E5E7EB] bg-white"}`} data-testid="entregador-mapa">
+                  <li key={e.entregadorId} className={`rounded-2xl border p-3 transition ${ativo ? "border-[#012E46] bg-[rgba(1,46,70,0.03)]" : "border-[var(--pp-border)] bg-white"}`} data-testid="entregador-mapa">
                     <button type="button" onClick={() => setSelecionado(ativo && selecionado != null ? null : e.entregadorId)} aria-pressed={ativo} className="flex w-full items-start gap-2.5 text-left">
                       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold uppercase text-white" style={{ background: cor }} aria-hidden="true">{String(e.nome || "?").charAt(0)}</span>
                       <span className="min-w-0 flex-1">

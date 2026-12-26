@@ -31,9 +31,9 @@ const CONFIG_PADRAO = {
   horarios: { seg: "", ter: "", qua: "", qui: "", sex: "", sab: "", dom: "" }, bloquearForaHorario: false,
 };
 
-const CLASSE_CAMPO = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+const CLASSE_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
 const CLASSE_ROTULO = "mb-1.5 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-const CLASSE_PAINEL_ABA = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)] space-y-3";
+const CLASSE_PAINEL_ABA = "rounded-xl border border-[var(--pp-border)] bg-white p-5 space-y-3";
 const CLASSE_BOTAO_PETROLEO = "shrink-0 rounded-xl bg-[#012E46] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]";
 const CLASSE_AVISO_LARANJA = "mt-4 rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]";
 
@@ -65,7 +65,7 @@ async function gerarQr(texto) {
 
 function Toggle({ on, onClick, label, hint }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
+    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
       <span><span className="text-sm font-semibold text-[var(--pp-text)]">{label}</span>{hint && <span className="block text-[11px] text-[var(--pp-text-muted)]">{hint}</span>}</span>
       <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></span>
     </button>
@@ -172,7 +172,7 @@ function AbaQrPorMesa({ podeMesa, mesasAtivas, selecionadas, disponiveis, valorS
               value={valorSelect}
               onChange={(e) => aoAdicionar(e.target.value)}
               disabled={disponiveis.length === 0}
-              className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50"
+              className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] disabled:opacity-50"
             >
               <option value="">{disponiveis.length === 0 ? "Todas as mesas já selecionadas" : "Selecione uma mesa…"}</option>
               {disponiveis.map((m) => <option key={m.numero} value={m.numero}>Mesa {String(m.numero).padStart(2, "0")}{m.nome ? ` — ${m.nome}` : ""}</option>)}
@@ -189,7 +189,7 @@ function AbaQrPorMesa({ podeMesa, mesasAtivas, selecionadas, disponiveis, valorS
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {selecionadas.map((n) => (
-              <div key={n} className="flex flex-col items-center rounded-3xl border border-[var(--pp-border)] bg-white p-4">
+              <div key={n} className="flex flex-col items-center rounded-xl border border-[var(--pp-border)] bg-white p-4">
                 <div className="flex w-full items-center justify-between">
                   <span className="text-sm font-semibold text-[var(--pp-text)]">Mesa Nº {String(n).padStart(2, "0")}</span>
                   <button onClick={() => aoRemover(n)} title="Remover" className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">✕</button>
@@ -372,7 +372,7 @@ function AbaHorarios({ lojaInfo, horariosPadrao, aoEditar }) {
         {DIAS_DA_SEMANA.map(([chave, rotulo]) => {
           const intervalos = grade[chave] || [];
           return (
-            <div key={chave} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
+            <div key={chave} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm">
               <span className="w-24 shrink-0 font-semibold text-[var(--pp-text)]">{rotulo}</span>
               {intervalos.length
                 ? <span className="text-[var(--pp-text-body)]">{intervalos.map((iv) => `${iv.abre}–${iv.fecha}`).join("  ·  ")}</span>

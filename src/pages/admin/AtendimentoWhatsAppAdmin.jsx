@@ -160,7 +160,7 @@ function OrigemCliente({ origem }) {
   const { aparelho, regiao, localizacao } = origem;
   const linha = "flex items-start gap-2.5 py-2";
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="De onde o cliente fala" data-testid="origem-cliente">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3" aria-label="De onde o cliente fala" data-testid="origem-cliente">
       <div className={FAIXA_TITULO}>
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">De onde fala</p>
         <button type="button" onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda}
@@ -240,7 +240,7 @@ function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, onResolver
       <NotasInternas key={sel.id} lojaId={lojaId} conversaId={sel.id} api={api} nomeUsuario={nomeUsuario} />
       <div>
         <p className={`${rotuloSecao} mb-2`}>Pedidos recentes</p>
-        {pedidosCliente.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum pedido recente com este telefone.</p>}
+        {pedidosCliente.length === 0 && <EmptyState compacto titulo="Nenhum pedido recente com este telefone." dica="" />}
         <div className="space-y-2">
           {pedidosCliente.map((p) => {
             const [rot, cls] = STATUS_PEDIDO[p.status] || [p.status, "bg-[rgba(1,46,70,0.08)] text-[#012E46]"];
@@ -504,7 +504,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px] 2xl:grid-cols-[360px_1fr_340px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] xl:grid-cols-[320px_1fr_300px] 2xl:grid-cols-[360px_1fr_340px]">
         {/* ── Lista de conversas ── */}
         <section className={`min-h-0 flex-col border-r border-[var(--pp-border)] ${podeEscrever ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
           <div className="space-y-2 border-b border-[var(--pp-border)] p-3">

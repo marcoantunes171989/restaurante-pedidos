@@ -210,7 +210,7 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
       )}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
-        {f.id && <button onClick={() => onInativar(f)} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA]">{f.ativo === false ? "Reativar convênio" : "Inativar convênio"}</button>}
+        {f.id && <button onClick={() => onInativar(f)} className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA]">{f.ativo === false ? "Reativar convênio" : "Inativar convênio"}</button>}
         <PrimeButton onClick={() => (valido ? onSalvar(f) : setTentouSalvar(true))} disabled={salvando}>{salvando ? "Salvando…" : "Salvar empresa"}</PrimeButton>
       </div>
     </>

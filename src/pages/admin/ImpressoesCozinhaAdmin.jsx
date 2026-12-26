@@ -29,7 +29,6 @@ const FILTROS_DA_FILA = [
 ];
 
 // ---- Aparência (classes por extenso para o Tailwind enxergar) --------------------------------
-const SOMBRA_LEVE = "shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 const BORDA_PADRAO = "border border-[var(--pp-border)]";
 const CARTAO_BRANCO = `rounded-2xl ${BORDA_PADRAO} bg-white`;
 const TEXTO_APOIO_PEQUENO = "text-xs text-[var(--pp-text-muted)]";
@@ -152,9 +151,9 @@ function TituloDaTela() {
 }
 
 function Cabecalho({ onRecarregar }) {
-  const classeDoBotao = `inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] ${SOMBRA_LEVE} transition hover:bg-[rgba(1,46,70,0.04)]`;
+  const classeDoBotao = `inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]`;
   return (
-    <div className={`relative overflow-hidden rounded-[2rem] ${BORDA_PADRAO} bg-white p-6 ${SOMBRA_LEVE}`}>
+    <div className={`relative overflow-hidden rounded-[2rem] ${BORDA_PADRAO} bg-white p-6`}>
       <div
         className="relative flex flex-wrap items-start justify-between gap-4"
       >
@@ -223,7 +222,7 @@ function Resumo({ impressoes, emAtencao }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {indicadores.map(({ rotulo, valor, cor }) => (
-        <div key={rotulo} className={`${CARTAO_BRANCO} p-3.5 ${SOMBRA_LEVE}`}>
+        <div key={rotulo} className={`${CARTAO_BRANCO} p-3.5`}>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
           <p className="mt-1.5 text-xl font-semibold tabular-nums" style={{ color: cor }}>{valor}</p>
         </div>
@@ -233,7 +232,7 @@ function Resumo({ impressoes, emAtencao }) {
 }
 
 function BotaoDaFila({ estilo, travado, onClick, children }) {
-  const classe = `rounded-xl border ${estilo.borda} bg-white px-3 py-1.5 text-xs font-semibold ${estilo.texto} ${SOMBRA_LEVE} transition ${estilo.hover} disabled:opacity-50`;
+  const classe = `rounded-xl border ${estilo.borda} bg-white px-3 py-1.5 text-xs font-semibold ${estilo.texto} transition ${estilo.hover} disabled:opacity-50`;
   return (
     <button type="button" disabled={travado} onClick={onClick} className={classe}>
       {children}
@@ -249,7 +248,7 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
   const podeCancelar = fila.status !== "cancelado" && fila.status !== "impresso";
 
   return (
-    <li className={`${CARTAO_BRANCO} p-4 shadow-[0_1px_2px_rgba(1,46,70,0.04)]`}>
+    <li className={`${CARTAO_BRANCO} p-4`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div
           className="min-w-0"
@@ -310,7 +309,7 @@ function Paginacao({ atual, total, registros, onIr }) {
   const classeDoNumero = (numero) => (numero === atual ? NUMERO_PAGINA_ATUAL : NUMERO_PAGINA_OUTRO);
 
   return (
-    <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3`}>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3">
       <p className="text-[11px] text-[var(--pp-text-muted)]">Página {atual} de {total} · {registros} registro(s)</p>
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
@@ -366,7 +365,7 @@ function paginarFilas(filas, paginaPedida) {
 // Quadro branco com as filas da página (ou o aviso de lista vazia) e a paginação.
 function QuadroDasFilas({ filas, pagina, acoes, processandoId, onIrParaPagina }) {
   return (
-    <div className={`rounded-[2rem] ${BORDA_PADRAO} bg-white p-5 ${SOMBRA_LEVE}`}>
+    <div className={`rounded-[2rem] ${BORDA_PADRAO} bg-white p-5`}>
       {filas.length === 0 ? (
         <ListaVazia />
       ) : (

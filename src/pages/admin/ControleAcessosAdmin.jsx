@@ -12,9 +12,10 @@ import { ACCESS_ALERT_TYPES as TIPOS_DE_ALERTA, ACCESS_SECURITY_TYPES as TIPOS_D
 import { formatarDuracao, formatarDataHora } from "../../lib/accessControl/sessionDuration.js";
 import { rotuloDispositivo } from "../../lib/accessControl/deviceInfo.js";
 import * as exportacao from "../../lib/accessControl/export.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "mt-1 min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
@@ -422,7 +423,7 @@ function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, loj
 
 // Carregando, vazio ou a lista da visão.
 function CorpoDaLista({ carregando, vazio, nomeEmpresa, aba, ...lista }) {
-  if (carregando) return <p className="py-10 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>;
+  if (carregando) return <CarregandoTexto />;
   if (vazio) {
     return (
       <EmptyState

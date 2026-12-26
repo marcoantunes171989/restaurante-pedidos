@@ -16,7 +16,7 @@ const PASSO_DA_SETA_PX = 160;
 const ESPERA_DA_ROLAGEM_SUAVE_MS = 260;
 
 const CLASSE_DEGRADE = "pointer-events-none absolute inset-y-0 z-10 w-8";
-const CLASSE_NAVEGACAO = "mb-4 rounded-2xl border border-[var(--pp-border)] bg-white p-2";
+const CLASSE_NAVEGACAO = "mb-4 rounded-xl border border-[var(--pp-border)] bg-white p-2";
 const CLASSE_SETA = "absolute top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--pp-border)] bg-white text-[var(--pp-text)] shadow-sm";
 
 /** Degradê de uma das bordas, avisando que há mais abas escondidas daquele lado. */

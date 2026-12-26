@@ -7,7 +7,7 @@ export function GrupoConfig({ titulo, children }) {
   return (
     <div className="space-y-2">
       <h2 className="px-1 text-sm font-semibold text-[#012E46]">{titulo}</h2>
-      <div className="divide-y divide-[var(--pp-border)] rounded-2xl border border-[var(--pp-border)] bg-white">{children}</div>
+      <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)] bg-white">{children}</div>
     </div>
   );
 }

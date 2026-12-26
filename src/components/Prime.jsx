@@ -4,6 +4,8 @@
 import { Children, cloneElement, isValidElement, memo, useEffect, useId, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import ModalCentral from "./ModalCentral.jsx";
+
+export { EmptyState } from "./Estados.jsx";
 import { soDigitos, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
 
 // Junta classes ignorando valores vazios.
@@ -191,7 +193,7 @@ export const FilterGroup = memo(function FilterGroup(props) {
   const contadorDa = (opcao) => (contagens ? (contagens[opcao.id] ?? null) : (opcao.badge ?? null));
   return (
     <div
-      className={`pp-filter-panel rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05)] ${className}`}
+      className={`pp-filter-panel rounded-[14px] border border-[var(--pp-border)] bg-white p-4 ${className}`}
     >
       <CabecalhoDoGrupo icone={icone} titulo={titulo} descricao={descricao} />
       <div className="my-3 h-px bg-[#EEF1F4]" />
@@ -265,7 +267,7 @@ function Indicador({ indicador, primeiro }) {
 // Cabeçalho de página: título, descrição curta, indicadores e ação principal.
 export function PageHeader({ icone = null, titulo, descricao, indicadores = [], acao = null }) {
   return (
-    <header className="pp-page-header rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+    <header className="pp-page-header rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 sm:flex-[1_1_16rem]">
           <h1 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#012E46]">
@@ -274,7 +276,7 @@ export function PageHeader({ icone = null, titulo, descricao, indicadores = [], 
             )}
             {titulo}
           </h1>
-          {descricao && <p className="mt-1 text-[13px] leading-5 text-[#667085]">{descricao}</p>}
+          {descricao && <p className="mt-1 text-[13px] leading-5 text-[var(--pp-text-muted)]">{descricao}</p>}
         </div>
         {acao && <div className="min-w-0 max-w-full pp-page-header-action">{acao}</div>}
       </div>
@@ -318,25 +320,6 @@ export function PrimeButton({ children, onClick, variante = "blue", className = 
   );
 }
 
-// Estado vazio padrão: uma mensagem útil no lugar de "Sem dados".
-export function EmptyState({
-  icone = null,
-  titulo = "Nenhuma informação encontrada para este período.",
-  dica = "Altere os filtros ou aguarde novas movimentações.",
-  acao = null,
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D0D5DD] px-4 py-10 text-center">
-      {icone && (
-        <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#012E46]/[0.07] text-[#012E46] [&>svg]:h-6 [&>svg]:w-6">{icone}</span>
-      )}
-      <p className="text-sm font-semibold text-[#475467]">{titulo}</p>
-      <p className="max-w-sm text-xs leading-5 text-[#667085]">{dica}</p>
-      {acao && <div className="mt-2">{acao}</div>}
-    </div>
-  );
-}
-
 // Selo de status padronizado.
 const ESTILO_SELO = {
   ok: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
@@ -360,10 +343,10 @@ export function StatusBadge({ tipo = "neutro", children }) {
 //  recriar um "inp"/"lbl" local (a maior fonte de inconsistência entre telas).
 // ═══════════════════════════════════════════════════════════
 export const CAMPO_LABEL_CLS = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
-export const CAMPO_INPUT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
+export const CAMPO_INPUT_CLS = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)] placeholder:text-[var(--pp-text-muted)]";
 // Select/combo: mesma caixa do input com a fonte um degrau menor, para não
 // concorrer visualmente com o valor/rótulo ao lado.
-export const CAMPO_SELECT_CLS = "w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
+export const CAMPO_SELECT_CLS = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
 
 /** Rótulo ligado ao primeiro campo de `children`; dicas e avisos podem vir depois dele. */
 export function CampoRotulado({ rotulo, className = "", classeDoRotulo = CAMPO_LABEL_CLS, children }) {

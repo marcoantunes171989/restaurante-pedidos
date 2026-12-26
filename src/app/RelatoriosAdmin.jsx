@@ -79,7 +79,7 @@ function AtalhoRelatorio({ icone: Icone, titulo, texto, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex min-w-0 items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
+      className="flex min-w-0 items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/10 text-[#012E46]"><Icone className="h-4 w-4" aria-hidden="true" /></span>
       <span className="min-w-0">

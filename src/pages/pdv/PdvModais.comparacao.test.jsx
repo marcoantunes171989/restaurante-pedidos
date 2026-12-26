@@ -5,7 +5,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Novo from './PdvModais.jsx'
-import { digitar, semNomeDoCampo } from '../../lib/testing/compararAntigoNovo.jsx'
+import { digitar, semAjusteVisual } from '../../lib/testing/compararAntigoNovo.jsx'
 // Importações usadas pela referência do código antigo (no fim do arquivo).
 import { useState } from 'react'
 import { BadgeCheck, Search } from 'lucide-react'
@@ -122,7 +122,7 @@ describe('PdvModais: versão nova × antiga', () => {
       expect(antigo.quadros.length).toBeGreaterThan(3)
       expect(novo.chamadas).toEqual(antigo.chamadas)
       for (let posicao = 0; posicao < antigo.quadros.length; posicao++) {
-        expect(semNomeDoCampo(novo.quadros[posicao]), `${nomeDaJanela} quadro ${posicao}`).toBe(semNomeDoCampo(antigo.quadros[posicao]))
+        expect(semAjusteVisual(novo.quadros[posicao]), `${nomeDaJanela} quadro ${posicao}`).toBe(semAjusteVisual(antigo.quadros[posicao]))
       }
     })
   }

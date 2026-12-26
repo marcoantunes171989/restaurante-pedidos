@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import CuponsNova from "./CuponsAdmin.jsx";
 import { act } from "react";
-import { achar, clicar, digitar, limpar, montarPar, semNomeDoCampo } from "../../lib/testing/compararAntigoNovo.jsx";
+import { achar, clicar, digitar, limpar, montarPar, semAjusteVisual } from "../../lib/testing/compararAntigoNovo.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useEffect, useState } from "react";
 import { PageHeader, EmptyState } from "../../components/Prime";
@@ -39,7 +39,7 @@ async function correr(ms) { await act(async () => { await vi.advanceTimersByTime
 describe("CuponsAdmin: novo × antigo", () => {
   it("HTML estático igual (com cupons, vazio, com erro)", () => {
     for (const p of [fabrica()().props, fabrica({ lista: [] })().props, fabrica({ erro: "falhou" })().props]) {
-      expect(semNomeDoCampo(renderToStaticMarkup(<CuponsNova {...p} />))).toBe(semNomeDoCampo(renderToStaticMarkup(<CuponsAntiga {...p} />)));
+      expect(semAjusteVisual(renderToStaticMarkup(<CuponsNova {...p} />))).toBe(semAjusteVisual(renderToStaticMarkup(<CuponsAntiga {...p} />)));
     }
   });
 

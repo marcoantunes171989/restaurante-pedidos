@@ -94,30 +94,30 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
           </Cartao>
           <Cartao titulo="Detalhe por PDV" descricao="Ordenado pelo faturamento.">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-[13px]">
+              <table className="pp-tabela min-w-[640px]">
                 <thead>
-                  <tr className="text-left text-[11px] font-semibold uppercase tracking-widest text-[#667085]">
-                    <th className="py-2 pr-3">PDV</th><th className="px-2 py-2 text-right">Pedidos</th><th className="px-2 py-2 text-right">Valor</th>
-                    <th className="px-2 py-2 text-right">Ticket</th><th className="px-2 py-2 text-right">Cancel.</th><th className="pl-3 py-2">Formas de pagamento</th>
+                  <tr>
+                    <th>PDV</th><th className="text-right">Pedidos</th><th className="text-right">Valor</th>
+                    <th className="text-right">Ticket</th><th className="text-right">Cancel.</th><th>Formas de pagamento</th>
                   </tr>
                 </thead>
                 <tbody>
                   {r.linhas.map((l) => (
-                    <tr key={l.id} className="border-t border-[#F2F4F7] align-top" data-testid={`linha-pdv-${l.id}`}>
-                      <td className="py-2 pr-3 font-semibold text-[#012E46]">{l.rotulo}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{inteiro(l.pedidos)}</td>
-                      <td className="px-2 py-2 text-right font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{moedaOuTraco(l.ticket)}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{inteiro(l.cancelados)}</td>
-                      <td className="py-2 pl-3 text-[12px] text-[#667085]">{l.formas.length ? l.formas.map((f) => `${f.forma} ${formatCurrency(f.valor)}`).join(" · ") : "—"}</td>
+                    <tr key={l.id} className="align-top" data-testid={`linha-pdv-${l.id}`}>
+                      <td className="font-semibold text-[#012E46]">{l.rotulo}</td>
+                      <td className="text-right tabular-nums">{inteiro(l.pedidos)}</td>
+                      <td className="text-right font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</td>
+                      <td className="text-right tabular-nums">{moedaOuTraco(l.ticket)}</td>
+                      <td className="text-right tabular-nums">{inteiro(l.cancelados)}</td>
+                      <td className="text-[12px] text-[#667085]">{l.formas.length ? l.formas.map((f) => `${f.forma} ${formatCurrency(f.valor)}`).join(" · ") : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-[#012E46] font-semibold text-[#012E46]">
-                    <td className="py-2 pr-3">Total</td><td className="px-2 py-2 text-right tabular-nums">{inteiro(r.totalPedidos)}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{formatCurrency(r.totalValor)}</td><td className="px-2 py-2 text-right tabular-nums">{moedaOuTraco(r.ticket)}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{inteiro(r.cancelados)}</td><td />
+                    <td>Total</td><td className="text-right tabular-nums">{inteiro(r.totalPedidos)}</td>
+                    <td className="text-right tabular-nums">{formatCurrency(r.totalValor)}</td><td className="text-right tabular-nums">{moedaOuTraco(r.ticket)}</td>
+                    <td className="text-right tabular-nums">{inteiro(r.cancelados)}</td><td />
                   </tr>
                 </tfoot>
               </table>

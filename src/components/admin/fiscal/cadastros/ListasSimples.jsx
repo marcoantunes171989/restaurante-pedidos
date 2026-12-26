@@ -30,7 +30,7 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
   const emLote = async (ativo) => { for (const id of sel) await api.editar(id, { ativo }); setSel(new Set()); };
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h3><p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p></div>
         <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> {novoRotulo}</button>
@@ -69,7 +69,7 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
             );
           })}
         </div>
-        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="registro(s)" tema="claro" />
+        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="registro(s)" />
       </>)}
 
       {criando && renderModal(null, () => setCriando(false))}

@@ -4,6 +4,7 @@ import LojaCadastroModal from "../loja/LojaCadastroModal";
 import { buscarEmitenteFiscal } from "../../../lib/fiscal/fiscalApi";
 import { pendenciasEmitenteNfce, percentualCadastroFiscal } from "../../../lib/emitenteFiscalService";
 import { secoesDadosFiscais, totalFaltando } from "../../../lib/fiscal/dadosEmpresaFiscal";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Dados da Empresa (etapa 4) — quem emite a nota. A tela MOSTRA os dados
@@ -65,13 +66,13 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
   }, [abrirEdicao, estado.carregando, secoes, emitenteApi, onEdicaoAberta]);
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
-  if (estado.carregando) return <p className="text-[13px] text-[var(--pp-text-muted)]">Carregando dados fiscais…</p>;
+  if (estado.carregando) return <CarregandoTexto rotulo="Carregando dados fiscais…" />;
 
   const pronto = pend.length === 0;
 
   return (
     <div className="space-y-3" data-testid="dados-empresa-fiscal">
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Situação do cadastro fiscal">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Situação do cadastro fiscal">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold" style={{ background: `${barra}1A`, color: barra }} aria-hidden="true">{pct}%</span>
@@ -96,7 +97,7 @@ export default function DadosEmpresaFiscal({ supabase, lojaInfo, emitenteApi = n
           const faltaNaSecao = s.campos.filter((c) => c.faltando).length;
           const Icone = ICONE_SECAO[s.id] || Receipt;
           return (
-            <section key={s.id} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={s.titulo}>
+            <section key={s.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={s.titulo}>
               <div className={CLASSE_CABECALHO_DA_SECAO}>
                 <h3 className="flex min-w-0 flex-[1_1_12rem] flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-[#012E46]">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06] text-[#012E46]" aria-hidden="true"><Icone size={16} /></span>

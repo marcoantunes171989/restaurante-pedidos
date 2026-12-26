@@ -6,7 +6,6 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 
 const CLASSE_ROTULO = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const CLASSE_SELECT = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
-const CLASSE_SOMBRA_CARTAO = "shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
 
 const FORM_VAZIO = {
   codigo: "", descricao: "", tipo: "percentual", valor: "", minimoCompra: "",
@@ -87,7 +86,7 @@ function CartaoCupom({ cupom: c, onEditar, onAlternar, onExcluir }) {
   const esgotado = restantes != null && restantes <= 0;
   const canalLabel = ROTULO_CANAL[c.canal] || "Interno e externo";
   return (
-    <article className={`flex flex-col rounded-[1.5rem] border bg-white p-5 ${CLASSE_SOMBRA_CARTAO} transition hover:-translate-y-0.5 hover:shadow-md ${c.ativo && !esgotado ? "border-[rgba(1,46,70,0.35)]" : "border-[var(--pp-border)] opacity-75"}`}>
+    <article className={`flex flex-col rounded-xl border bg-white p-5 transition hover:-translate-y-0.5 ${c.ativo && !esgotado ? "border-[rgba(1,46,70,0.35)]" : "border-[var(--pp-border)] opacity-75"}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="pp-cabe font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
@@ -241,7 +240,7 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
           { valor: totalEsgotados, rotulo: "esgotados", tom: totalEsgotados ? "erro" : "gold" },
         ]} />
 
-      <section className={`rounded-[1.75rem] border border-[var(--pp-border)] bg-white p-4 ${CLASSE_SOMBRA_CARTAO} sm:p-5`} aria-label={emEdicao ? "Editar cupom" : "Novo cupom"}>
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={emEdicao ? "Editar cupom" : "Novo cupom"}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div><h3 className="text-base font-semibold text-[#012E46]">{emEdicao ? "Editar cupom" : "Novo cupom"}</h3><p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Campos com regras de aplicação são conferidos novamente no fechamento.</p></div>
           {emEdicao && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#012E46]">Modo de edição</span>}
@@ -297,7 +296,7 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
       </section>
 
       {cuponsErro ? (
-        <div className={`rounded-[2rem] border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-14 text-center ${CLASSE_SOMBRA_CARTAO}`}>
+        <div className="rounded-[2rem] border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-14 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(200,30,74,0.12)] text-[#C81E4A]"><IconPromocao /></span>
           <p className="mt-3 font-semibold text-[#C81E4A]">Falha ao carregar os cupons.</p>
           <p className="mx-auto max-w-md px-4 text-sm text-[#C81E4A]">{cuponsErro}</p>

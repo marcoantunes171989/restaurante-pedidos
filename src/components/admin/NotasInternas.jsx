@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { PrimeButton } from "../Prime";
 import { CRM_ROTULO as rotulo, CRM_TEXTAREA } from "./CrmUi";
+import { CarregandoTexto } from "../Estados.jsx";
 
 // Notas internas de uma conversa do WhatsApp (migration 315): recados da EQUIPE para o próximo
 // atendente. Nunca são enviadas ao cliente. Usado no Atendimento e no CRM passivo.
@@ -60,7 +61,7 @@ export default function NotasInternas({ lojaId, conversaId, api, nomeUsuario = "
       </PrimeButton>
       {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">⚠ {erro}</p>}
       {notas === null
-        ? <p className="text-xs text-[var(--pp-text-muted)]">Carregando notas…</p>
+        ? <CarregandoTexto rotulo="Carregando notas…" />
         : notas.length === 0
           ? <p className="text-xs text-[var(--pp-text-muted)]">Nenhuma nota ainda.</p>
           : (

@@ -8,7 +8,7 @@ import { PERIODOS, dataBr, intervaloDoPeriodo, lerValor, rotuloOrigem } from "..
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (parte, todo) => (todo > 0 ? `${Math.round((parte / todo) * 100)}%` : "0%");
-const caixa = "space-y-2 rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4";
+const caixa = "space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4";
 const rotulo = "block text-xs font-semibold text-[var(--pp-text-body)]";
 
 function Tabela({ titulo, colunas, linhas, vazio }) {
@@ -17,10 +17,10 @@ function Tabela({ titulo, colunas, linhas, vazio }) {
       <p className={rotuloSecao}>{titulo}</p>
       {linhas.length === 0 ? <p className="text-xs text-[var(--pp-text-muted)]">{vazio}</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead><tr>{colunas.map((c, i) => <th key={c} className={`py-1 text-[11px] font-semibold text-[var(--pp-text-muted)] ${i ? "pl-3 text-right" : ""}`}>{c}</th>)}</tr></thead>
-            <tbody className="divide-y divide-[var(--pp-border)]">
-              {linhas.map((l) => <tr key={l[0]}>{l.map((v, i) => <td key={i} className={`py-1.5 text-[var(--pp-text)] ${i ? "whitespace-nowrap pl-3 text-right tabular-nums" : ""}`}>{v}</td>)}</tr>)}
+          <table className="pp-tabela">
+            <thead><tr>{colunas.map((c, i) => <th key={c} className={`${i ? "text-right" : ""}`}>{c}</th>)}</tr></thead>
+            <tbody>
+              {linhas.map((l) => <tr key={l[0]}>{l.map((v, i) => <td key={i} className={`text-[var(--pp-text)] ${i ? "whitespace-nowrap text-right tabular-nums" : ""}`}>{v}</td>)}</tr>)}
             </tbody>
           </table>
         </div>

@@ -38,7 +38,7 @@ function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
   const temAdicionais = (p.adicionais || []).length > 0;
 
   return (
-    <div className={`rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${noQr ? "" : "opacity-60"}`}>
+    <div className={`rounded-xl border border-[var(--pp-border)] bg-white p-3 transition ${noQr ? "" : "opacity-60"}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
@@ -94,7 +94,7 @@ export function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdu
         acao={<PrimeButton variante="ghost" onClick={irParaProdutos}>Editar produtos</PrimeButton>}
       />
 
-      <div className="pp-page-header rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+      <div className="pp-page-header rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>

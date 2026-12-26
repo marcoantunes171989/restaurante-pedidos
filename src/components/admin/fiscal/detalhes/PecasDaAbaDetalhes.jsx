@@ -1,6 +1,7 @@
 // Blocos da aba "Detalhes": validação na SEFAZ, baixa do número, explicação e ações da tela.
 import { linhaDoHistorico } from "../../../../lib/fiscal/notasFiscais";
 import { CLASSE_ACAO_DISCRETA, CLASSE_TITULO_MINUSCULO, CLASSE_CAIXA_CLARA, CLASSE_COR_FALHA, CLASSE_COR_SUCESSO, dataHoraCurta } from "./apoioDetalhes";
+import { CarregandoTexto } from "../../../Estados.jsx";
 
 export function ValidacaoNaSefaz({ ultimaConferencia, conferencia, onConferir }) {
   const linhaConferida = ultimaConferencia ? linhaDoHistorico(ultimaConferencia) : null;
@@ -28,7 +29,7 @@ export function BaixaDoNumero({ nota, baixa }) {
       <p className={CLASSE_TITULO_MINUSCULO}>{nota.protocolo ? "Número inutilizado na SEFAZ" : "Número não usado"}</p>
       {baixa
         ? <p className="mt-0.5 text-[12px] text-[var(--pp-text-body)]">{dataHoraCurta(baixa.criado_em)} · {linhaDoHistorico(baixa).texto}</p>
-        : <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Carregando o registro…</p>}
+        : <CarregandoTexto rotulo="Carregando o registro…" className="mt-0.5" />}
     </div>
   );
 }
