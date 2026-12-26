@@ -484,7 +484,7 @@ export default function CardapioPublico() {
         .filter((i) => i._uid !== item._uid) // sai o item escolhido
         .map((i) =>
           i.comboId === item.comboId
-            ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined } // os demais voltam ao normal
+            ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined, comboPromoId: undefined } // os demais voltam ao normal
             : i,
         ),
     );

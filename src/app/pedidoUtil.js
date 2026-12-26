@@ -38,10 +38,15 @@ export function pedidoAguardandoPagamento(pedido) {
   return pedidoExigePagamentoAntesDeEntregar(pedido) && pedido?.paymentStatus !== "paid";
 }
 
-// "Sem: …", "Adicionar: …" e "Obs.: …" do item, separados por " • ".
+// Escolhas do produto (ponto da carne, sabor, tamanho…), só os nomes.
+export const nomesDasOpcoes = (item) => (item?.selectedOptions || []).map((o) => o?.nome).filter(Boolean).join(", ");
+
+// "Opções: …", "Sem: …", "Adicionar: …" e "Obs.: …" do item, separados por " • ".
 export function itemDetails(item) {
   const lista = (rotulo, itens) => (itens?.length ? `${rotulo}: ${itens.join(", ")}` : null);
+  const opcoes = nomesDasOpcoes(item);
   return [
+    opcoes ? `Opções: ${opcoes}` : null,
     lista("Sem", item.removedIngredients),
     lista("Adicionar", item.extraIngredients),
     item.observation ? `Obs.: ${item.observation}` : null,

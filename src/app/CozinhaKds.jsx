@@ -20,7 +20,7 @@ import {
 import { useBuscaPersistida } from "../lib/useBuscaPersistida";
 import { whatsappAutomaticoApi } from "../lib/whatsappAutomatico";
 import { MOTIVOS_DE_CANCELAMENTO } from "../lib/motivosCancelamento.js";
-import { pedidoAguardandoPagamento } from "./pedidoUtil";
+import { nomesDasOpcoes, pedidoAguardandoPagamento } from "./pedidoUtil";
 import { entrarTelaCheia, sairTelaCheia } from "./telaCheia";
 
 const MINUTOS_PARA_ATRASO = 20; // sem finalizar: o pedido é marcado como atrasado
@@ -124,7 +124,8 @@ function ItensDoCartao({ pedido, itens, outrosSetores }) {
       {itens.map((item, idx) => {
         const retirados = item.removedIngredients?.length ? item.removedIngredients.join(", ") : "";
         const adicionados = item.extraIngredients?.length ? item.extraIngredients.join(", ") : "";
-        const temDetalhe = retirados || adicionados || item.observation;
+        const opcoes = nomesDasOpcoes(item);
+        const temDetalhe = opcoes || retirados || adicionados || item.observation;
         return (
           <li key={`${pedido.id}-${idx}`} className="flex gap-2.5">
             <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-[#012E46] px-1 text-[12px] font-semibold tabular-nums text-white">
@@ -134,6 +135,11 @@ function ItensDoCartao({ pedido, itens, outrosSetores }) {
               <p className="break-words text-sm font-semibold leading-6 text-[#012E46]">{item.name}</p>
               {temDetalhe && (
                 <div className="mt-1 space-y-0.5 break-words rounded-md border-l-[3px] border-[#F38525] bg-[#FFF4E5] px-2 py-1 text-[12px] leading-snug text-[#012E46]">
+                  {opcoes && (
+                    <p>
+                      <span className="font-semibold">Opções:</span> {opcoes}
+                    </p>
+                  )}
                   {retirados && (
                     <p>
                       <span className="font-semibold">Sem:</span> {retirados}
