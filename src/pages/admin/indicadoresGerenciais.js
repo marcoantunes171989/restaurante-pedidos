@@ -5,6 +5,7 @@ import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { clientesNoPeriodo, mesasAbertasAgora, prioridades } from "../../lib/dashboard/analiseDashboard.js";
 import { abaixoDoMinimo, intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo, rankingProdutos, resumoEstoque, resumoVendas, serieTemporal } from "../../lib/relatorios/analiseVendas.js";
 import { resumoFinanceiro } from "../../lib/financeiro.js";
+import { resultadoDoPeriodo } from "./dashboard/dadosDoDashboard.js";
 import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
 import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
 import { fetchLancamentosCompletos } from "../../lib/supabase.js";
@@ -72,10 +73,14 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     () => resumoFiscalPeriodo(extras.documentosFiscais, extras.registrosCaixa, intervaloAtual),
     [extras.documentosFiscais, extras.registrosCaixa, intervaloAtual],
   );
-  const lucroLiquido = atual.margem == null || extras.semFinanceiro ? null : atual.margem - financeiro.despesasPagasPeriodo;
+  // A mesma conta do "Sobrou" do Dashboard, para as duas telas darem o mesmo número.
+  const sobrou = useMemo(
+    () => (extras.semFinanceiro ? null : resultadoDoPeriodo(atual, extras.lancamentos, intervaloAtual ?? intervaloPeriodo("tudo")).resultado),
+    [atual, extras.semFinanceiro, extras.lancamentos, intervaloAtual],
+  );
 
   return {
     periodo, dados, extras, temExtras, atual, anterior, serie, topProdutos, reposicao, mesas, identificados, acoes,
-    semDados, estoque, financeiro, fiscal, lucroLiquido,
+    semDados, estoque, financeiro, fiscal, sobrou,
   };
 }

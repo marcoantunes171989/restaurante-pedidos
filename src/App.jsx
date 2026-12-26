@@ -267,7 +267,7 @@ import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
-import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
+import { intervaloPeriodo, totalPedido } from "./lib/relatorios/analiseVendas.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { hojeISO as hojeLocal } from "./lib/periodos.js";
@@ -1978,12 +1978,16 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
   const filtrados = orders.filter((o) => noPeriodo(o.createdAtISO));
   const pagos = filtrados.filter((o) => o.paymentStatus === "paid");
   const abertos = filtrados.filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid");
-  const receita = pagos.reduce((s, o) => s + orderTotal(o), 0);
-  const emAberto = abertos.reduce((s, o) => s + orderTotal(o), 0);
+  const receita = pagos.reduce((s, o) => s + totalPedido(o), 0);
+  const emAberto = abertos.reduce((s, o) => s + totalPedido(o), 0);
   const ticket = pagos.length ? receita / pagos.length : 0;
   const porForma = {};
-  pagos.forEach((o) => { const f = (o.pagamentoForma || "Não informado"); porForma[f] = (porForma[f] || 0) + orderTotal(o); });
-  const formas = Object.entries(porForma).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  pagos.forEach((o) => { const f = (o.pagamentoForma || "Não informado"); porForma[f] = (porForma[f] || 0) + totalPedido(o); });
+  const todasAsFormas = Object.entries(porForma).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  // As combinações de pagamento viram uma linha só, para a lista caber numa olhada.
+  const formas = todasAsFormas.length > 6
+    ? [...todasAsFormas.slice(0, 5), { nome: "Demais formas", valor: todasAsFormas.slice(5).reduce((s, f) => s + f.valor, 0) }]
+    : todasAsFormas;
   const maxForma = Math.max(1, ...formas.map((f) => f.valor));
   const PALETA_FORMAS = [
     "#012E46", "#0B5B75", "#23879D",
@@ -2250,11 +2254,11 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
   // Vendas (pedidos pagos) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
   const pedidosPagos = orders.filter((o) => o.paymentStatus === "paid");
-  const vendasPagas = pedidosPagos.reduce((s, o) => s + orderTotal(o), 0);
+  const vendasPagas = pedidosPagos.reduce((s, o) => s + totalPedido(o), 0);
   const autoRows = pedidosPagos.map((o) => ({
     id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
     descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
-    valor: orderTotal(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
+    valor: totalPedido(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
   const saldo = receitasPagas + vendasPagas - despesasPagas;
 
@@ -2262,7 +2266,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
   lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehTituloDeConvenio(l)).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
-  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += orderTotal(o); });
+  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += totalPedido(o); });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
