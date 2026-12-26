@@ -989,43 +989,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   font-size: 13px !important;
 }
 
-/* Login em telas baixas: o respiro diminui por degraus de altura para caber
-   sem rolar; se ainda não couber, só a coluna do formulário rola. */
-@media (min-width: 768px) and (max-height: 1000px) {
-  .pp-login-shell .pp-login-card {
-    padding: 1rem 2.5rem;
-  }
-
-  .pp-login-shell .pp-login-card h1 {
-    margin-bottom: 1.25rem;
-  }
-}
-
-@media (min-width: 768px) and (max-height: 860px) {
-  .pp-login-shell .pp-login-card {
-    padding: 0.25rem 2.25rem;
-  }
-}
-
-@media (min-width: 768px) and (max-height: 760px) {
-  .pp-login-shell .pp-login-main > div {
-    padding-top: 3rem;
-  }
-
-  .pp-login-shell .pp-login-main > div > div.shrink-0 {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-}
-
-/* Celular deitado ou tela muito baixa: sem cabeçalho, formulário direto. */
-@media (max-height: 500px) {
-  .pp-login-shell .pp-login-header-celular,
-  .pp-login-shell .pp-login-header-tablet {
-    display: none;
-  }
-}
-
 /* Superfícies brancas no admin (skill superficies-brancas-admin): caixinhas,
    tiles, chips e itens internos que usam o off-white da paleta (--pp-bg)
    passam a branco, para não destoar do fundo; a separação fica na borda e na

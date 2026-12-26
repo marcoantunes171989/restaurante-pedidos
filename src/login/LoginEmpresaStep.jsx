@@ -3,9 +3,8 @@ import { Building2 } from "lucide-react";
 import { identificarEmpresaLogin } from "../lib/supabase";
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "../lib/emitenteFiscalService";
 import { mascaraCnpjAlfanumerico } from "../lib/masks";
-import {
-  CabecalhoEtapa, CampoLogin, BotaoPrincipal,
-} from "./LoginUi";
+import { CabecalhoEtapa, CaixaLembrar, CampoLogin, BotaoPrincipal } from "./LoginUi";
+import { FORM as TEXTOS, VALIDACAO } from "./content";
 
 const MENSAGEM_ERRO = {
   DOCUMENTO_INVALIDO: "Informe um CNPJ válido.",
@@ -17,11 +16,13 @@ const TAMANHO_CNPJ = 14;
 // ════════════════════════════════════════════════════════════
 //  Etapa 1 do login: identificar a empresa pelo CNPJ ANTES do usuário
 //  e senha (regra de 06/12/2026). Só CNPJ (pedido de 22/12/2026), com
-//  máscara durante a digitação e "Lembrar esta empresa".
+//  máscara durante a digitação e "Lembrar neste aparelho". O botão fica
+//  sempre ativo: ao tocar, o campo diz o que falta.
 // ════════════════════════════════════════════════════════════
 export default function LoginEmpresaStep({ onIdentificada }) {
   const [documento, setDocumento] = useState("");
   const [tocado, setTocado] = useState(false);
+  const [jaTentou, setJaTentou] = useState(false);
   const [lembrar, setLembrar] = useState(true);
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState("");
@@ -30,9 +31,12 @@ export default function LoginEmpresaStep({ onIdentificada }) {
   useEffect(() => { campoRef.current?.focus(); }, []);
 
   const completo = documento.length === TAMANHO_CNPJ;
-  const validacao = completo ? validarDocumentoFiscal(documento) : null;
-  const docValido = !!validacao?.valido;
-  const erroCampo = erro || ((tocado && completo && !docValido) ? "CNPJ inválido. Confira os números." : "");
+  const docValido = completo && !!validarDocumentoFiscal(documento)?.valido;
+
+  // Incompleto só é cobrado depois de tocar em Continuar; inválido, ao sair do campo.
+  let erroCampo = erro;
+  if (!erroCampo && jaTentou && !completo) erroCampo = VALIDACAO.cnpjIncompleto;
+  if (!erroCampo && (tocado || jaTentou) && completo && !docValido) erroCampo = VALIDACAO.cnpjInvalido;
 
   function aoDigitar(e) {
     setDocumento(normalizarDocumentoFiscal(e.target.value).slice(0, TAMANHO_CNPJ));
@@ -41,8 +45,11 @@ export default function LoginEmpresaStep({ onIdentificada }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setTocado(true);
-    if (!docValido || buscando) return;
+    setJaTentou(true);
+    if (!docValido || buscando) {
+      campoRef.current?.focus();
+      return;
+    }
     setBuscando(true);
     setErro("");
     const r = await identificarEmpresaLogin(documento);
@@ -63,8 +70,8 @@ export default function LoginEmpresaStep({ onIdentificada }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa flex flex-1 flex-col">
-      <CabecalhoEtapa titulo="Sua empresa" />
+    <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa flex flex-col">
+      <CabecalhoEtapa titulo={TEXTOS.tituloEmpresa} subtitulo={TEXTOS.subtituloEmpresa} />
 
       <CampoLogin
         ref={campoRef}
@@ -84,17 +91,15 @@ export default function LoginEmpresaStep({ onIdentificada }) {
         className="tabular-nums tracking-[0.04em]"
       />
 
-      <label className="mt-4 flex min-h-[40px] cursor-pointer select-none items-center justify-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
-        <input
-          type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)}
-          className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
-        />
-        Lembrar neste aparelho
-      </label>
+      <div className="mt-3">
+        <CaixaLembrar id="login-lembrar-empresa" marcada={lembrar} aoMudar={setLembrar}>
+          {TEXTOS.lembrarEmpresa}
+        </CaixaLembrar>
+      </div>
 
       <div className="pp-login-acoes mt-5 flex flex-col gap-3">
-        <BotaoPrincipal carregando={buscando} textoCarregando="Buscando empresa…" disabled={!docValido}>
-          Continuar
+        <BotaoPrincipal carregando={buscando} textoCarregando={TEXTOS.botaoBuscando}>
+          {TEXTOS.botaoContinuar}
         </BotaoPrincipal>
       </div>
     </form>

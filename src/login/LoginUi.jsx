@@ -2,14 +2,33 @@ import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
 //  Peças visuais da tela de login, visual limpo: petróleo #012E46
-//  (ação/títulos/links), cinzas neutros e Inter. O laranja #F38525 fica só
-//  na marca (ver LoginBrandPanel). Só aparência — nenhuma regra de login aqui.
+//  (ação/títulos/links), cinzas neutros e Inter. Só aparência — nenhuma
+//  regra de login aqui.
 // ════════════════════════════════════════════════════════════
 
-/** Título da etapa, centralizado, em todos os tamanhos de tela. */
-export function CabecalhoEtapa({ titulo }) {
+/** Título da etapa e uma frase curta dizendo o que fazer. */
+export function CabecalhoEtapa({ titulo, subtitulo = "" }) {
   return (
-    <h1 className="mb-6 text-center text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
+    <div className="mb-6 text-center">
+      <h1 className="text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
+      {subtitulo && <p className="mt-2 text-[13px] leading-5 text-[#5B6B7C]">{subtitulo}</p>}
+    </div>
+  );
+}
+
+/** Caixa de marcar "lembrar", igual nas duas etapas. */
+export function CaixaLembrar({ id, marcada, aoMudar, children }) {
+  return (
+    <label htmlFor={id} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
+      <input
+        id={id}
+        type="checkbox"
+        checked={marcada}
+        onChange={(evento) => aoMudar(evento.target.checked)}
+        className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
+      />
+      {children}
+    </label>
   );
 }
 

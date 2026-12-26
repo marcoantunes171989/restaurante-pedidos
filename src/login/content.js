@@ -1,73 +1,36 @@
 // ────────────────────────────────────────────────────────────
-//  Textos da tela de login, reunidos num só lugar. Linguagem direta,
-//  sem promessa exagerada e sem número inventado.
+//  Textos da tela de login, reunidos num só lugar. Frases curtas, no
+//  vocabulário de quem usa o sistema no balcão, no salão e na cozinha.
 // ────────────────────────────────────────────────────────────
 
-const SELO = "Gestão gastronômica inteligente";
-const HEADLINE = "Gestão que acompanha o ritmo da sua operação.";
-const DESCRICAO =
-  "Pedidos, salão, cozinha, caixa e indicadores conectados em uma experiência simples para a equipe e completa para a gestão.";
-const RODAPE_INSTITUCIONAL = "Plataforma segura · acesso por usuário e permissão";
-const BENEFICIOS = [
-  ["central", "Operação centralizada"],
-  ["tempo", "Visão em tempo real"],
-  ["dados", "Gestão orientada por dados"],
-];
-
-/** Textos institucionais exibidos no painel de marca. */
-export const INSTITUCIONAL = {
-  selo: SELO,
-  headline: HEADLINE,
-  descricao: DESCRICAO,
-  beneficios: BENEFICIOS.map(([icon, texto]) => ({ icon, texto })),
-  rodape: RODAPE_INSTITUCIONAL,
+/** Rótulos, botões e avisos da tela de acesso. */
+export const FORM = {
+  marca: "Pedido Prime",
+  tituloEmpresa: "Qual é a sua empresa?",
+  subtituloEmpresa: "Digite o CNPJ. Se deixar lembrado, este aparelho não pede de novo.",
+  lembrarEmpresa: "Lembrar neste aparelho",
+  botaoContinuar: "Continuar",
+  botaoBuscando: "Buscando empresa…",
+  tituloAcesso: "Entrar",
+  empresaSemNome: "Sua empresa",
+  trocarEmpresa: "Trocar",
+  labelUsuario: "Usuário",
+  placeholderUsuario: "Seu usuário",
+  labelSenha: "Senha",
+  esqueciSenha: "Esqueci minha senha",
+  avisoSenha: "Peça uma nova senha ao responsável pelo sistema na sua loja.",
+  manterConectado: "Lembrar usuário e senha",
+  botaoEntrar: "Entrar",
+  botaoEntrando: "Entrando…",
+  botaoQr: "Entrar com QR Code",
+  ajuda: "Precisa de ajuda?",
+  falarSuporte: "Falar com o suporte",
+  voltarSite: "Voltar ao site",
+  offline: "Sem conexão com o servidor. Confira a internet ou fale com o suporte.",
 };
-
-// Tipos de negócio atendidos: mostra, no login, para quem o sistema foi feito.
-// Emoji como ícone; a cor de destaque fica só no ponto/realce.
-const NEGOCIOS_ATENDIDOS = [
-  ["🍔", "Hamburgueria"],
-  ["🍕", "Pizzaria"],
-  ["🍣", "Japonês & Sushi"],
-  ["🍽️", "Restaurante"],
-  ["🍧", "Açaiteria"],
-  ["☕", "Cafeteria"],
-  ["🍢", "Espetaria"],
-  ["🍺", "Bar & Boteco"],
-];
-
-export const ESTABELECIMENTOS = {
-  titulo: "Feito para o seu negócio gastronômico",
-  itens: NEGOCIOS_ATENDIDOS.map(([icon, nome]) => ({ icon, nome })),
-};
-
-// Pares [chave, texto] do formulário; a ordem das chaves é a do objeto exportado.
-const PARES_FORM = [
-  ["titulo", "Bem-vindo ao Pedido Prime"],
-  ["subtitulo", "Entre com suas credenciais para acessar seu ambiente de gestão."],
-  ["fraseValorMobile", "Pedidos, cozinha, caixa e gestão conectados."],
-  ["labelUsuario", "Usuário"],
-  ["placeholderUsuario", "seu usuário"],
-  ["labelSenha", "Senha"],
-  ["esqueciSenha", "Esqueci minha senha"],
-  ["avisoSenha", "Entre em contato com o administrador do sistema para redefinir sua senha."],
-  ["botaoEntrar", "Entrar na plataforma"],
-  ["botaoEntrando", "Validando acesso…"],
-  ["manterConectado", "Lembrar usuário e senha"],
-  ["botaoQr", "Entrar com QR Code"],
-  ["seguranca", "Conexão criptografada · Dados protegidos conforme a LGPD"],
-  ["segurancaCurta", "Conexão criptografada · LGPD"],
-  ["ajuda", "Precisa de ajuda?"],
-  ["falarSuporte", "Falar com o suporte"],
-  ["voltarSite", "← Voltar ao site"],
-  ["offline", "Sistema offline — não foi possível conectar ao servidor. Acione o suporte."],
-];
-
-/** Rótulos, botões e avisos do formulário de acesso. */
-export const FORM = Object.fromEntries(PARES_FORM);
 
 const MSG_USUARIO_VAZIO = "Informe seu usuário.";
-const MSG_USUARIO_EMAIL = "O acesso agora é pelo usuário, não pelo e-mail. Ex.: Administrador ou caixa.loja";
+const MSG_USUARIO_EMAIL = "O acesso é pelo usuário, não pelo e-mail. Ex.: Administrador ou caixa.loja";
 const MSG_SENHA_VAZIA = "Digite sua senha.";
 
 /** Mensagens de validação dos campos (o acesso é por usuário, migration 298). */
@@ -75,4 +38,6 @@ export const VALIDACAO = {
   usuarioVazio: MSG_USUARIO_VAZIO,
   usuarioEhEmail: MSG_USUARIO_EMAIL,
   senhaVazia: MSG_SENHA_VAZIA,
+  cnpjIncompleto: "Digite o CNPJ completo, com 14 caracteres.",
+  cnpjInvalido: "CNPJ inválido. Confira os números.",
 };
