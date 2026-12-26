@@ -79,6 +79,56 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(api.fechar).toHaveBeenCalledWith(90, 100, -10, 1);
   });
 
+  it("fechar caixa: não confirma sem o valor contado, mas aceita zero digitado", async () => {
+    const api = await montar({ caixaAberto: ABERTO });
+    await clicar(botao("Fechar caixa"));
+    expect(botao("Confirmar fechamento").disabled).toBe(true);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "0");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(0, 100, -100, 1);
+  });
+
+  it("fechar caixa: venda que entrou com a tela aberta atualiza o esperado e pede nova confirmação", async () => {
+    const venda = { id: 1, tipo: "venda", valor: 50, descricao: "Venda (Dinheiro)", formaPagamento: "Dinheiro" };
+    const avisar = vi.fn();
+    const api = { movimentar: vi.fn(), fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([venda]) };
+    await montar({ caixaAberto: ABERTO, api, avisar });
+    await clicar(botao("Fechar caixa"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledWith(expect.stringContaining("movimento novo"));
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(150, 150, 0, 1);
+  });
+
+  it("fechar caixa: sem resposta do banco não fecha nem perde as vendas da tela", async () => {
+    const venda = { id: 1, tipo: "venda", valor: 500, descricao: "Venda Dinheiro" };
+    const avisar = vi.fn();
+    const api = { fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([venda]).mockRejectedValue(new Error("rede")) };
+    await montar({ caixaAberto: ABERTO, api, avisar });
+    await clicar(botao("Fechar caixa"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "600");
+    await clicar(botao("Confirmar fechamento"));
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledWith(expect.stringContaining("Não foi possível conferir"));
+    expect(document.body.textContent).toMatch(/Diferença:\s*R\$\s*0,00/);
+  });
+
+  it("sangria: dois cliques seguidos registram uma vez só", async () => {
+    let concluir;
+    const api = { fetchMovimentos: vi.fn(async () => []), movimentar: vi.fn(() => new Promise((r) => { concluir = r; })) };
+    await montar({ caixaAberto: ABERTO, api });
+    await clicar(botao("− Sangria"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "30");
+    const registrar = botao("Registrar");
+    await clicar(registrar);
+    await clicar(registrar);
+    expect(api.movimentar).toHaveBeenCalledTimes(1);
+    await act(async () => concluir(true));
+  });
+
   it("botão Operadores de caixa só existe quando a loja tem a API de operadores", async () => {
     await montar({ operadoresApi: { criar: vi.fn(), editar: vi.fn(), remover: vi.fn() } });
     expect(botao("Operadores de caixa")).toBeTruthy();

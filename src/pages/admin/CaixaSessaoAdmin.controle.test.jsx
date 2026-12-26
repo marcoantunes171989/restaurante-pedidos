@@ -40,6 +40,7 @@ describe("Fechamento de Caixa com controle financeiro LIGADO", () => {
     expect(api.fechar).not.toHaveBeenCalled();
     await digitar(document.querySelector('input[placeholder="Ex.: 001"]'), "007");
     await digitar(document.querySelector('input[type="password"]'), "1234");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "0"); // o valor contado é obrigatório; zero vale
     await clicar(botao("Confirmar fechamento"));
     expect(api.fechar).toHaveBeenCalledWith(0, 0, 0, 7, null, "1234");
   });

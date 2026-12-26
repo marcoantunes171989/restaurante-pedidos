@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { History, LockKeyhole, Unlock, Users } from "lucide-react";
 import { PageHeader, PrimeButton, CampoMoeda, CampoSelect, CampoTexto, PrimeModal } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
@@ -52,24 +52,46 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
 
   const { suprimentos, sangrias, porForma: vendasPorForma, totalVendido: vendas, quantidadeDeVendas, totalEstornado, esperadoEmDinheiro: esperadoDinheiro } = resumoDoCaixa(movimentos, caixaAberto?.valorAbertura || 0);
 
-  async function recarregar() { if (caixaAberto && api?.fetchMovimentos) setMovs(await api.fetchMovimentos(caixaAberto.id).catch(() => [])); }
-  async function confirmarOp() {
+  // Sem resposta do banco, fica o que já estava na tela.
+  async function recarregar() { if (caixaAberto && api?.fetchMovimentos) await api.fetchMovimentos(caixaAberto.id).then((m) => setMovs(m || [])).catch(() => {}); }
+  // Uma gravação por vez: o segundo clique com a rede lenta não registra de novo.
+  const gravandoRef = useRef(false);
+  const [gravando, setGravando] = useState(false);
+  async function umaVez(acao) {
+    if (gravandoRef.current) return;
+    gravandoRef.current = true;
+    setGravando(true);
+    try { await acao(); } finally { gravandoRef.current = false; setGravando(false); }
+  }
+  const confirmarOp = () => umaVez(async () => {
     const ok = await api.movimentar(opTipo, opValor || 0, opDesc);
     if (ok) { setOpTipo(null); setOpValor(null); setOpDesc(""); await recarregar(); }
+  });
+  // O esperado é relido na hora de fechar: pode ter entrado venda com esta tela aberta.
+  async function esperadoAgora() {
+    if (!api?.fetchMovimentos) return esperadoDinheiro;
+    const atuais = (await api.fetchMovimentos(caixaAberto.id)) || [];
+    setMovs(atuais);
+    return resumoDoCaixa(atuais, caixaAberto.valorAbertura || 0).esperadoEmDinheiro;
   }
-  async function confirmarFechamento() {
-    const c = contado || 0;
-    if (!controla) {
-      const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operadorFechamento ? Number(operadorFechamento) : null);
-      if (ok) { setFechando(false); setContado(null); }
-      return;
+  const confirmarFechamento = () => umaVez(async () => {
+    if (contado == null) return avisar("Informe o valor contado na gaveta. Se não houver dinheiro, digite 0.");
+    let operador = null;
+    if (controla) {
+      operador = operadorPorCodigo(operadores, credFechamento.codigo);
+      const v = validarFechamentoCaixa({ operador, senha: credFechamento.senha });
+      if (!v.ok) return avisar(v.motivo);
     }
-    const operador = operadorPorCodigo(operadores, credFechamento.codigo);
-    const v = validarFechamentoCaixa({ operador, senha: credFechamento.senha });
-    if (!v.ok) return avisar(v.motivo);
-    const ok = await api.fechar(c, esperadoDinheiro, c - esperadoDinheiro, operador.id, null, credFechamento.senha);
+    let esperado;
+    try { esperado = await esperadoAgora(); } catch { return avisar("Não foi possível conferir as movimentações do caixa. Tente de novo."); }
+    if (Math.abs(esperado - esperadoDinheiro) > 0.004) {
+      return avisar("Entrou movimento novo neste caixa e o valor esperado mudou. Confira a diferença e confirme de novo.");
+    }
+    const ok = controla
+      ? await api.fechar(contado, esperado, contado - esperado, operador.id, null, credFechamento.senha)
+      : await api.fechar(contado, esperado, contado - esperado, operadorFechamento ? Number(operadorFechamento) : null);
     if (ok) { setFechando(false); setContado(null); setCredFechamento({ codigo: "", senha: "" }); }
-  }
+  });
   // "Eu mesmo" (valor vazio) é sempre válido: o próprio usuário logado é o operador/vendedor.
   // A escolha só aparece quando a loja tem operadores cadastrados; nunca bloqueia a abertura.
   const mostraSeletorOperador = operadoresAtivos.length > 0;
@@ -167,7 +189,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           footer={(
             <>
               <button type="button" onClick={() => setOpTipo(null)} className={CAIXA_BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" onClick={confirmarOp} className={CAIXA_BTN_PRIMARIO}>Registrar</button>
+              <button type="button" onClick={confirmarOp} disabled={gravando} className={CAIXA_BTN_PRIMARIO}>Registrar</button>
             </>
           )}
         >
@@ -187,7 +209,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           footer={(
             <>
               <button type="button" onClick={() => setFechando(false)} className={CAIXA_BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" onClick={confirmarFechamento} className={CAIXA_BTN_PRIMARIO}>Confirmar fechamento</button>
+              <button type="button" onClick={confirmarFechamento} disabled={gravando || contado == null} className={CAIXA_BTN_PRIMARIO}>Confirmar fechamento</button>
             </>
           )}
         >
