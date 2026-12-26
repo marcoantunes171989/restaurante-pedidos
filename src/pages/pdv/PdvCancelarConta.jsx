@@ -27,7 +27,7 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
   }, [onFechar]);
 
   return (
-    <Janela titulo="Cancelar conta" testid="modal-cancelar-conta" camada="z-[125]" onFechar={onFechar} icone={<Ban size={18} aria-hidden="true" className="text-[var(--pp-danger)]" />}
+    <Janela fecharNoFundo={false} titulo="Cancelar conta" testid="modal-cancelar-conta" camada="z-[125]" onFechar={onFechar} icone={<Ban size={18} aria-hidden="true" className="text-[var(--pp-danger)]" />}
       subtitulo={<><b className="font-semibold text-[var(--pp-text)]">{titulo}</b> · {qtdPedidos > 1 ? `${qtdPedidos} pedidos · ` : ""}{formatCurrency(total)}</>}
       rodape={(
         <div className="flex gap-2">
