@@ -4,6 +4,7 @@
 import { PIN_BLOQUEADO } from "./supervisorPdv";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { funcaoAusente, mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
+import { centavosDoItem } from "./valorDoItem";
 
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
 const qtd4 = (v) => Math.round((Number(v) || 0) * 10000) / 10000;
@@ -78,7 +79,7 @@ export function demonstrativoDaConta(pedidos = [], pagamentos = []) {
   const abertos = linhas
     .map((l) => ({ ...l, qtdAberta: qtd4(l.qtd - l.qtdPaga) }))
     .filter((l) => l.qtdAberta >= QTD_MINIMA)
-    .map((l) => ({ ...l, valorAberto: Math.round(centavos(l.preco) * l.qtdAberta) / 100 }));
+    .map((l) => ({ ...l, valorAberto: centavosDoItem(l.preco, l.qtdAberta) / 100 }));
   const totalPago = pagamentos.reduce((s, p) => s + centavos(p.valor), 0) / 100;
   return { pagos: [...pagos.values()], abertos, pagoSemItem: semItem / 100, totalPago };
 }

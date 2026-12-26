@@ -15,6 +15,7 @@ import {
 } from "../../../components/graficos/Graficos.jsx";
 import { CORES } from "../../../components/graficos/cores.js";
 import {
+  composicaoDoFaturamento,
   intervaloAnterior,
   pedidosNoIntervalo,
   ehPago,
@@ -113,7 +114,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
       </style></head><body>
       <h1>Relatório de Vendas — ${empresa}</h1>
       <p>Período: <b>${escHtml(rotuloPeriodo)}</b> · Emitido em ${new Date().toLocaleString("pt-BR")}</p>
-      <p>Faturamento: <b>${formatCurrency(atual.faturamento)}</b> (produtos ${formatCurrency(atual.subtotal)} + taxa ${formatCurrency(atual.taxa)}) · Pedidos pagos: <b>${atual.qtdPagos}</b> · Itens: <b>${atual.itens}</b></p>
+      <p>Faturamento: <b>${formatCurrency(atual.faturamento)}</b> (${composicaoDoFaturamento(atual).map((l) => `${l.rotulo}: ${formatCurrency(l.valor)}`).join(" · ")}) · Pedidos pagos: <b>${atual.qtdPagos}</b> · Itens: <b>${atual.itens}</b></p>
       <h2>Produtos</h2>
       ${tabela(["Produto", "Classe", "Qtd", "Faturamento", "%"], ranking.map((p) => [p.nome, p.classe, p.qtd, formatCurrency(p.valor), pct(p.participacao)]))}
       <h2>Categorias</h2>

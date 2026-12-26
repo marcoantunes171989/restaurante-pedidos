@@ -86,8 +86,8 @@ function BotoesDoCliente({ cliente: c, carregandoAcao, aoVerPerfil, aoWhatsApp, 
     <div className="flex shrink-0 items-center gap-1.5">
       <IconAcaoCliente icone={<Eye className="h-4 w-4" />} label="Ver perfil" onClick={() => aoVerPerfil(c)} />
       <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={temTelefone ? "Enviar WhatsApp" : SEM_TELEFONE} disabled={!temTelefone} onClick={() => aoWhatsApp(c)} />
-      <IconAcaoCliente icone={<Phone className="h-4 w-4" />} label={temTelefone ? "Copiar telefone" : SEM_TELEFONE} disabled={!temTelefone} carregando={carregandoAcao === `telefone:${c.cliente}`} onClick={() => aoCopiarTelefone(c)} />
-      <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label="Copiar cadastro" carregando={carregandoAcao === `cadastro:${c.cliente}`} onClick={() => aoCopiarCadastro(c)} />
+      <IconAcaoCliente icone={<Phone className="h-4 w-4" />} label={temTelefone ? "Copiar telefone" : SEM_TELEFONE} disabled={!temTelefone} carregando={carregandoAcao === `telefone:${c.chave}`} onClick={() => aoCopiarTelefone(c)} />
+      <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label="Copiar cadastro" carregando={carregandoAcao === `cadastro:${c.chave}`} onClick={() => aoCopiarCadastro(c)} />
     </div>
   );
 }
@@ -96,7 +96,7 @@ function CartoesDeClientes({ clientes, botoes, aoVerPerfil }) {
   return (
     <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
       {clientes.map((c) => (
-        <li key={c.cliente} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
+        <li key={c.chave} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-[1_1_9rem]">
               <button type="button" onClick={() => aoVerPerfil(c)} className="text-left text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{c.cliente}</button>
@@ -139,7 +139,7 @@ function TabelaDeClientes({ clientes, ordenacao, aoOrdenar, botoes, aoVerPerfil 
       </thead>
       <tbody className="tabular-nums">
         {clientes.map((c) => (
-          <tr key={c.cliente} onClick={() => aoVerPerfil(c)} className="cursor-pointer">
+          <tr key={c.chave} onClick={() => aoVerPerfil(c)} className="cursor-pointer">
             <td><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
             <td className="text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
             <td className="font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
@@ -166,7 +166,7 @@ function ListaDeAcoesSugeridas({ acoes, aoAbrir }) {
           <p className="text-xs text-[var(--pp-text-muted)]">{grupo.acao}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {grupo.lista.slice(0, 4).map((c) => (
-              <button key={c.cliente} type="button" onClick={() => aoAbrir(c)} className="max-w-full pp-cabe rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
+              <button key={c.chave} type="button" onClick={() => aoAbrir(c)} className="max-w-full pp-cabe rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
             ))}
             {grupo.lista.length > 4 && <span className="self-center text-[11px] text-[var(--pp-text-muted)]">+{grupo.lista.length - 4}</span>}
           </div>
@@ -207,7 +207,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   const analise = analisarClientes({ orders, products, filtrados, periodo, ini, fim, agora: Date.now() });
   const { ranking, resumo, acoes, canais, formas } = analise;
 
-  const clientesFiltrados = filtrarClientes(ranking, { busca, ...filtros }, analise.pedidosPorTelefone);
+  const clientesFiltrados = filtrarClientes(ranking, { busca, ...filtros }, analise.pedidosPorCliente);
   const ordenados = ordenarClientes(clientesFiltrados, ordenacao);
   const totalPaginas = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA_CLIENTES));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -241,7 +241,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   }
   function copiarTelefone(c) {
     if (!digitosDoTelefone(c.telefone)) { mostrarAviso("Cliente sem telefone válido cadastrado.", "error"); return; }
-    copiarParaAreaDeTransferencia(`telefone:${c.cliente}`, c.telefone, "Telefone copiado.");
+    copiarParaAreaDeTransferencia(`telefone:${c.chave}`, c.telefone, "Telefone copiado.");
   }
   function copiarCadastro(c) {
     const linhas = [
@@ -249,7 +249,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
       `Faturamento: ${formatCurrency(c.faturamentoTotal)}`, `Ticket médio: ${formatCurrency(c.ticketMedioVida)}`,
       `Última compra: ${c.ultima ? c.ultima.toLocaleDateString("pt-BR") : "—"}`, `Status: ${CLIENTE_STATUS[c.status]?.label || c.status}`,
     ];
-    copiarParaAreaDeTransferencia(`cadastro:${c.cliente}`, linhas.join("\n"), "Cadastro copiado.");
+    copiarParaAreaDeTransferencia(`cadastro:${c.chave}`, linhas.join("\n"), "Cadastro copiado.");
   }
   function abrirWhatsApp(c) {
     const digitos = digitosDoTelefone(c.telefone);
@@ -283,7 +283,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   const botoes = (c) => (
     <BotoesDoCliente cliente={c} carregandoAcao={carregandoAcao} aoVerPerfil={setPerfil} aoWhatsApp={abrirWhatsApp} aoCopiarTelefone={copiarTelefone} aoCopiarCadastro={copiarCadastro} />
   );
-  const abrirPorNome = (nome) => setPerfil(ranking.find((c) => c.cliente === nome) || null);
+  const abrirPorChave = (chave) => setPerfil(ranking.find((c) => c.chave === chave) || null);
 
   // Indicadores do topo.
   const contar = (condicao) => ranking.filter(condicao).length;
@@ -348,8 +348,8 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
         <Cartao titulo="Clientes que mais compraram" descricao="No período · toque para abrir o perfil">
           <Ranking
             vazio="Sem clientes identificados no período."
-            aoClicar={(item) => abrirPorNome(item.chave)}
-            itens={analise.maisValiosos.map((c) => ({ chave: c.cliente, rotulo: c.cliente, valor: c.faturamentoPeriodo, detalhe: `${c.pedidosPeriodo} pedido(s)${c.produtoFavorito ? ` · prefere ${c.produtoFavorito}` : ""}` }))}
+            aoClicar={(item) => abrirPorChave(item.chave)}
+            itens={analise.maisValiosos.map((c) => ({ chave: c.chave, rotulo: c.cliente, valor: c.faturamentoPeriodo, detalhe: `${c.pedidosPeriodo} pedido(s)${c.produtoFavorito ? ` · prefere ${c.produtoFavorito}` : ""}` }))}
           />
         </Cartao>
         <Cartao titulo="Ações sugeridas" descricao="Quem procurar e por quê">

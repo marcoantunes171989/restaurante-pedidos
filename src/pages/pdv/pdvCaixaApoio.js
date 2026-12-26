@@ -12,6 +12,7 @@ import {
   ehMesaBalcao,
   itemPorPeso,
 } from "./pdvHelpers";
+import { centavosDoItem } from "../../lib/valorDoItem.js";
 
 // ── Anotação interna (fica só neste aparelho) ───────────────────────
 
@@ -77,8 +78,8 @@ export function separacaoAtingeParteJaPaga({ itens = [], pagos = [], pagamentos 
   });
   if (produtoPago) return true;
   // Pagamento só por valor: o que fica na conta precisa cobrir o que já foi recebido. Cada parcela arredonda até 1 centavo.
-  const valor = (lista) => lista.reduce((t, item) => t + (Number(item.price) || 0) * quantidadeDe(item), 0);
-  return totalCom(valor(naConta) - valor(marcados)) < totalPago - 0.01 * pagamentos.length - 0.005;
+  const valor = (lista) => lista.reduce((t, item) => t + centavosDoItem(item.price, quantidadeDe(item)), 0);
+  return totalCom((valor(naConta) - valor(marcados)) / 100) < totalPago - 0.01 * pagamentos.length - 0.005;
 }
 
 /** Itens do pedido com a nova quantidade na posição `index`; zero ou menos tira o item. */
@@ -114,7 +115,7 @@ export function linhasDaDivisao(itens, abertos, { taxaPct, taxaRemovida }) {
       name: item.name,
       quantity: item.quantity,
       qtdAberta,
-      total: (Number(item.price) || 0) * (Number(item.quantity) || 0) * fatorTaxa,
+      total: (centavosDoItem(item.price, item.quantity) / 100) * fatorTaxa,
     };
   });
 }

@@ -19,6 +19,12 @@ const INTERVALO_POLLING_PEDIDOS_MS = 4000;
 // Menor telefone (com DDD) aceito para buscar os pedidos de um cliente externo.
 const DIGITOS_MINIMOS_TELEFONE = 10;
 
+// QR de mesa respeita visivelQr; o link geral respeita visivelExterno
+// (migration 034). Loja e ativo já vêm garantidos pela RPC (escopo da
+// empresa e só itens ativos), então só a regra de canal é aplicada aqui.
+const visiveisNoCanal = (produtos, mesaURL) =>
+  (produtos || []).filter((produto) => (mesaURL ? produto.visivelQr !== false : produto.visivelExterno !== false));
+
 // Dados do cardápio público (cliente anônimo): empresa, catálogo e os pedidos
 // acompanhados. Concentra a leitura e a atualização ao vivo; a tela só consome.
 //
@@ -87,12 +93,7 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
         rpcSetoresPublico(lojaEncontrada.id).then((lista) => {
           if (vivo) setSetores(lista);
         });
-        // QR de mesa respeita visivelQr; o link geral respeita visivelExterno
-        // (migration 034). Loja e ativo já vêm garantidos pela RPC (escopo da
-        // empresa e só itens ativos), então só a regra de canal é aplicada aqui.
-        const visivelNoCanal = (produto) =>
-          mesaURL ? produto.visivelQr !== false : produto.visivelExterno !== false;
-        setProdutos((prods || []).filter(visivelNoCanal));
+        setProdutos(visiveisNoCanal(prods, mesaURL));
         setCategorias(cats || []);
         // loja, ativo e mostrarCardapio também já vêm garantidos por
         // pub_promocoes_publico.
@@ -105,6 +106,23 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
       vivo = false;
     };
   }, [prefixo]);
+
+  // Preços e promoções de agora, lidos de novo antes do envio do pedido. Qualquer
+  // falha sobe: quem chama decide usar o que já estava na tela.
+  async function recarregarPrecos() {
+    const [prods, promos, grupos, ops] = await Promise.all([
+      fetchProdutosPublicos(loja.id),
+      fetchPromocoesPublicas(loja.id),
+      fetchGruposOpcoesPublicos(loja.id),
+      fetchOpcoesPublicas(loja.id),
+    ]);
+    const visiveis = visiveisNoCanal(prods, mesaURL);
+    setProdutos(visiveis);
+    setPromocoes(promos);
+    setGruposOpcoes(grupos);
+    setOpcoes(ops);
+    return { produtos: visiveis, promocoes: promos, opcoes: ops };
+  }
 
   // Config da empresa ao vivo (modo de uso, horários, pagamento...): se o
   // admin salvar, o cardápio do cliente reflete sem recarregar.
@@ -194,5 +212,6 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
     setOrders,
     pedidosOffline,
     pedidosSync,
+    recarregarPrecos,
   };
 }

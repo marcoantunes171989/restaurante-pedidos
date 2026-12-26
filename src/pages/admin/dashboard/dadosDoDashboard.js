@@ -3,9 +3,11 @@
 // comparação sem base vai como null (a tela mostra "—", nunca um percentual inventado).
 import {
   chaveDia, ehCancelado, intervaloAnterior, intervaloPeriodo, mapaCalor, media, pedidosNoIntervalo, percentil, porCanal,
-  porFormaPagamento, rankingProdutos, resumoVendas, serieTemporal, totalPedido, variacaoPct, vendasPorHoraDoDia,
+  porFormaPagamento, rankingProdutos, resumoVendas, serieTemporal, variacaoPct, vendasPorHoraDoDia,
 } from "../../../lib/relatorios/analiseVendas.js";
 import { filtrarPorAmbiente, naoUsada, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
+import { chaveDoCliente } from "../../../lib/chaveDoCliente.js";
+import { categoriaPadrao, convenioRecebido, diaDoDinheiro, recebidoNaVenda, vendasComConvenioInformado } from "../../../lib/financeiro.js";
 import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
@@ -146,7 +148,6 @@ function produtosComparados(pagos, anteriores, products) {
   return lista.length ? lista : null;
 }
 
-const quemE = (o) => o.clienteTelefone || o.customer; // mesma identificação de clientesNoPeriodo
 
 /** As maiores linhas; o que passar de `limite` vira uma linha só, para o total da tabela continuar fechando. */
 export function comDemais(lista, limite, campo, rotulo) {
@@ -158,13 +159,13 @@ export function comDemais(lista, limite, campo, rotulo) {
 function clientesPorBloco(orders, pagos, blocos) {
   const primeiro = new Map();
   orders.forEach((o) => {
-    const id = quemE(o);
+    const id = chaveDoCliente(o);
     if (!id || ehCancelado(o) || !o.createdAtISO) return;
     const t = new Date(o.createdAtISO).getTime();
     if (!primeiro.has(id) || t < primeiro.get(id)) primeiro.set(id, t);
   });
   const lista = blocos.map((b) => {
-    const ids = new Set(pagos.filter((o) => quemE(o) && dentro(new Date(o.createdAtISO), [b.inicio, b.fim])).map(quemE));
+    const ids = new Set(pagos.filter((o) => chaveDoCliente(o) && dentro(new Date(o.createdAtISO), [b.inicio, b.fim])).map(chaveDoCliente));
     const novos = [...ids].filter((id) => primeiro.get(id) >= b.inicio.getTime()).length;
     return { rotulo: b.rotulo, dica: b.dica, novos, recorrentes: ids.size - novos };
   });
@@ -197,11 +198,13 @@ function formasDePagamento(pagos) {
 // ── Financeiro ────────────────────────────────────────────────
 const vale = (l) => l.status !== "cancelado";
 const jaEhVenda = (l) => !!(l.documentoFiscalId || l.pagamentoId || l.empresaConvenioId || l.fechamentoConvenioId);
-const diaDe = (l) => (l.data ? dataLocal(l.data) : null);
+const diaDe = (l) => { const dia = diaDoDinheiro(l); return dia ? dataLocal(dia) : null; }; // o dia em que foi pago
 const pagasNoPeriodo = (lancamentos, janela) => lancamentos.filter((l) => l.status === "pago" && dentro(diaDe(l), janela));
 
 /** Lançamento de despesa que entra no resultado: pago no período e que não veio de nota fiscal de venda. */
-const despesasPagas = (lancamentos, janela) => pagasNoPeriodo(lancamentos, janela).filter((l) => l.tipo === "despesa" && !l.documentoFiscalId);
+// A categoria é texto livre: a mesma escrita de outro jeito ("insumos ") vale como a da lista, para não descontar duas vezes.
+const despesasPagas = (lancamentos, janela) => pagasNoPeriodo(lancamentos, janela).filter((l) => l.tipo === "despesa" && !l.documentoFiscalId)
+  .map((l) => ({ ...l, categoria: categoriaPadrao(l.categoria) }));
 
 /**
  * Da receita ao resultado. A margem segue a regra de Relatórios: só os produtos com custo cadastrado, sem a taxa de
@@ -236,13 +239,15 @@ function despesasPorCategoria(lancamentos, janela) {
   return lista.length ? comDemais(lista.map((x) => ({ rotulo: x.rotulo, valor: x.total })), 8, "valor", "Demais categorias") : null;
 }
 
-function fluxoDeCaixa(pagos, lancamentos, blocos) {
+/** Dinheiro que entrou e saiu. Venda em convênio só entra quando a empresa conveniada paga o fechamento. */
+function fluxoDeCaixa(pagos, lancamentos, blocos, informadas) {
+  const entrou = (l) => l.tipo === "receita" && (!jaEhVenda(l) || convenioRecebido(l, informadas));
   const lista = blocos.map((b) => {
     const doBloco = pagasNoPeriodo(lancamentos, [b.inicio, b.fim]);
     return {
       rotulo: b.dica,
-      entradas: soma(pagos.filter((o) => dentro(new Date(o.createdAtISO), [b.inicio, b.fim])), totalPedido)
-        + soma(doBloco.filter((l) => l.tipo === "receita" && !jaEhVenda(l)), (l) => l.valor),
+      entradas: soma(pagos.filter((o) => dentro(new Date(o.createdAtISO), [b.inicio, b.fim])), recebidoNaVenda)
+        + soma(doBloco.filter(entrou), (l) => l.valor),
       saidas: soma(doBloco.filter((l) => l.tipo === "despesa"), (l) => l.valor),
     };
   });
@@ -393,6 +398,10 @@ export function montarDadosDoDashboard({
   const temFin = financeiro.situacao === "ok";
   const temNotas = fiscal.situacao === "ok";
   const lancamentos = temFin ? financeiro.lancamentos.filter(vale) : [];
+  const informadas = vendasComConvenioInformado(orders);
+  // Venda do período com título de convênio, mas sem a parte dele informada: conta inteira, e a tela avisa.
+  const daJanela = new Set(pagos.filter((o) => o.cobrado?.convenio == null).flatMap((o) => [chaveDia(o.createdAtISO), chaveDia(mais(o.createdAtISO, 1))])); // a conta pode fechar depois da meia-noite
+  const convenioNaoConferido = lancamentos.some((l) => l.empresaConvenioId && l.pagamentoId && !informadas.has(String(l.pagamentoId)) && l.data && daJanela.has(l.data));
   const porDocumento = resumoFiscalPeriodo(notas, [], janela);
 
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
@@ -444,7 +453,8 @@ export function montarDadosDoDashboard({
     pagamentos: formasDePagamento(pagos),
     resultado: temFin ? { atual: resultado, anterior: resultadoAntes } : null,
     despesas: temFin ? despesasPorCategoria(lancamentos, janela) : null,
-    fluxo: temFin ? fluxoDeCaixa(pagos, lancamentos, blocos) : null,
+    fluxo: temFin ? fluxoDeCaixa(pagos, lancamentos, blocos, informadas) : null,
+    convenioNaoConferido,
     contas,
     notasDia: temNotas ? notasDia : null,
     notas: situacaoNotas,

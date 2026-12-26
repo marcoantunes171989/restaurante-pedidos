@@ -143,7 +143,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
   const diferencaContada = contado != null ? contado - esperadoDinheiro : null;
   const abrirOperacao = (tipo) => {
     setOpTipo(tipo); setOpValor(null); setOpDesc(""); setOpPin("");
-    if (tipo === "sangria") buscarConfigPinSupervisor(supabase, caixaAberto?.lojaId ?? null).then((c) => setPedePin(c?.exigir === true)).catch(() => {});
+    // Sem conseguir ler o parâmetro, mostra o campo: o servidor pode exigir o PIN e a tela precisa ter onde digitar.
+    if (tipo === "sangria") buscarConfigPinSupervisor(supabase, caixaAberto?.lojaId ?? null).then((c) => setPedePin(c ? c.exigir === true : !!supabase?.rpc)).catch(() => setPedePin(true));
   };
 
   return (

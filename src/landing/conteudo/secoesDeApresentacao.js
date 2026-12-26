@@ -106,8 +106,8 @@ const GRUPOS_DE_RECURSOS = [
   ),
   moldeCartao(
     "receiptText",
-    "NFC-e e NF-e na venda",
-    "A nota é emitida automaticamente ao finalizar a venda, conforme a configuração da loja. Cancelamento, XMLs e cadastros tributários no mesmo sistema.",
+    "Módulo de NFC-e e NF-e",
+    "Ativado conforme a configuração fiscal da empresa: emissão a partir da venda, cancelamento, XMLs e cadastros tributários no mesmo sistema.",
   ),
   moldeCartao("wallet", "Financeiro e caixa", "Fechamento de caixa, sangrias e suprimentos, lançamentos, contas a pagar e contas a receber."),
   acrescentar(
@@ -133,34 +133,34 @@ export const RECURSOS_PRODUTO = acrescentar(
 
 const ETAPAS_DA_NOTA = [
   moldeCartao("shoppingCart", "Venda finalizada", "O pagamento é registrado no PDV: mesa, comanda, balcão ou delivery."),
-  moldeCartao("receipt", "Nota emitida automaticamente", "NFC-e ou NF-e, de acordo com a configuração fiscal da loja."),
-  moldeCartao("fileCheck", "DANFE e XML prontos", "Imprima o documento e envie o XML por e-mail ou WhatsApp."),
+  moldeCartao("receipt", "Nota a partir da venda", "NFC-e ou NF-e, depois da ativação fiscal da empresa."),
+  moldeCartao("fileCheck", "DANFE e XML prontos", "Com a nota autorizada, imprima o documento e baixe o XML."),
 ];
 
 const RECURSOS_DA_NOTA = [
-  "Emissão automática a partir da venda",
-  "Contingência com reenvio automático",
+  "Emissão a partir da venda, após a ativação",
+  "Contingência da NFC-e",
   "Cancelamento de NFC-e e NF-e",
-  "XMLs guardados e enviados por e-mail ou WhatsApp",
+  "XMLs guardados e prontos para baixar",
   "Consulta da nota na SEFAZ",
   "Venda Balcão para emitir a nota depois",
   "Cadastros tributários: NCM, CFOP, ICMS, PIS e COFINS",
   "Tributos aproximados (IBPT) na nota",
 ];
 
-// O destaque fiscal está comprovado em src/pages/pdv/CashierPdv.jsx e em src/lib/fiscal/*.
+// Descreve o que o módulo fiscal faz no código; a emissão depende da ativação fiscal de cada empresa.
 export const FISCAL = acrescentar(
   moldeCabecalho(
     "Nota fiscal sem retrabalho",
-    "NFC-e e NF-e emitidas",
-    "direto da venda.",
-    "Ao finalizar a venda no PDV, o Pedido Prime emite a nota fiscal automaticamente, conforme a configuração da sua loja. Sem digitar tudo de novo em outro sistema.",
+    "Módulo de NFC-e e NF-e",
+    "ligado ao seu PDV.",
+    "Depois da configuração fiscal da sua empresa, a nota pode sair direto da venda no PDV, sem digitar tudo de novo em outro sistema. Fale com um consultor sobre a ativação.",
   ),
   {
     etapas: ETAPAS_DA_NOTA,
     recursos: RECURSOS_DA_NOTA,
     observacao:
-      "A emissão segue a configuração fiscal de cada loja (certificado digital e dados do emitente). A NF-e está disponível para estabelecimentos de São Paulo.",
+      "A emissão é ativada por empresa, depois da configuração fiscal (certificado digital, dados do emitente e testes em homologação). Nesta fase, a NF-e é voltada a estabelecimentos de São Paulo.",
   },
 );
 

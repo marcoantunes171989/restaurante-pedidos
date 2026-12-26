@@ -7,13 +7,17 @@
  * "—" em vez de inventar um número.
  */
 import { cobraTaxaServico } from "../taxaServico.js";
+import { centavosDoItem, somaDosItens } from "../valorDoItem.js";
 import { ehPedidoExterno } from "../../pages/pdv/pdvHelpers.js";
 
 const DIA_MS = 864e5;
 
 // ── Pedido ────────────────────────────────────────────────────
+const valorDoItem = (it) => centavosDoItem(it.price, it.quantity) / 100;
+
+/** Soma dos itens, com cada um arredondado ao centavo: a mesma conta do caixa e do banco. */
 export function subtotalPedido(o) {
-  return (o?.items || []).reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0);
+  return somaDosItens(o?.items);
 }
 
 /**
@@ -29,7 +33,11 @@ export function taxaPedido(o) {
   return o?.cobrado ? o.cobrado.taxa : totalPedido(o) - subtotalPedido(o);
 }
 
-/** Acréscimo menos descontos do pedido (negativo = desconto). */
+export function entregaPedido(o) {
+  return Number(o?.cobrado?.entrega) || 0;
+}
+
+/** O que o total tem além de itens e serviço: acréscimo e entrega, menos descontos (negativo = desconto). */
 export function ajustePedido(o) {
   return Math.round((totalPedido(o) - subtotalPedido(o) - taxaPedido(o)) * 100) / 100;
 }
@@ -180,7 +188,7 @@ export function margemDosPedidos(pagos, mapa) {
   let subtotal = 0;
   pagos.forEach((o) => (o.items || []).forEach((it) => {
     const qtd = Number(it.quantity) || 0;
-    const valor = (Number(it.price) || 0) * qtd;
+    const valor = valorDoItem(it);
     subtotal += valor;
     const c = mapa.get(it.name)?.custo;
     if (c != null) {
@@ -233,6 +241,8 @@ export function resumoVendas(orders, products = []) {
   const emAberto = abertos.filter((o) => o.paymentStatus !== "requested");
   const subtotal = soma(pagos.map(subtotalPedido));
   const faturamento = soma(pagos.map(totalPedido));
+  const taxa = soma(pagos.map(taxaPedido));
+  const entrega = soma(pagos.map(entregaPedido));
   const itens = soma(pagos.map(itensPedido));
   const grupo = (lista) => ({ qtd: lista.length, valor: soma(lista.map(totalPedido)) });
   return {
@@ -241,7 +251,9 @@ export function resumoVendas(orders, products = []) {
     qtdPagos: pagos.length,
     subtotal,
     faturamento,
-    taxa: faturamento - subtotal,
+    taxa,
+    entrega,
+    ajustes: Math.round((faturamento - subtotal - taxa - entrega) * 100) / 100,
     ticket: pagos.length ? faturamento / pagos.length : null,
     itens,
     itensPorPedido: pagos.length ? itens / pagos.length : null,
@@ -252,6 +264,16 @@ export function resumoVendas(orders, products = []) {
     pctCancelados: todos.length ? (cancelados.length / todos.length) * 100 : null,
     ...margemDosPedidos(pagos, mapaDeProdutos(products)),
   };
+}
+
+/** Do que é feito o faturamento: as linhas somam o total. Entrega e ajustes só aparecem quando existem. */
+export function composicaoDoFaturamento({ subtotal, taxa, entrega, ajustes }) {
+  return [
+    { rotulo: "Produtos", valor: subtotal },
+    { rotulo: "Taxa de serviço", valor: taxa },
+    ...(entrega ? [{ rotulo: "Taxa de entrega", valor: entrega }] : []),
+    ...(ajustes ? [{ rotulo: "Descontos e acréscimos", valor: ajustes }] : []),
+  ];
 }
 
 // ── Séries no tempo ───────────────────────────────────────────
@@ -414,7 +436,7 @@ function itensAgrupados(pagos, chaveDe) {
     const chave = chaveDe(it);
     const qtd = Number(it.quantity) || 0;
     const cur = mapa.get(chave) || { rotulo: chave, valor: 0, qtd: 0 };
-    cur.valor += (Number(it.price) || 0) * qtd;
+    cur.valor += valorDoItem(it);
     cur.qtd += qtd;
     mapa.set(chave, cur);
   }));

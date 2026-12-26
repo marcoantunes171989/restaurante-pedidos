@@ -12,7 +12,7 @@ o que pede atenção, evolução, meta, mais vendidos, canais e formas de pagame
 ## Regras dos números
 - Faturamento: só pedidos pagos, pelo valor cobrado. Canais, pagamentos, série e fluxo fecham com esse total.
 - Margem bruta: a mesma de Relatórios (venda − custo, só dos produtos com custo cadastrado, sem taxa de serviço). Custo incompleto vira ponto de atenção; sem nenhum custo, margem e resultado aparecem como "—".
-- Resultado estimado = margem + produtos sem custo + taxa de serviço e ajustes − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo e a tabela do Financeiro usam a mesma conta.
+- Resultado estimado = margem + produtos sem custo + taxa de serviço e ajustes − impostos − despesas pagas. Insumos ficam fora (já estão no custo). O indicador do topo, a tabela do Financeiro e o "Lucro líquido" da Análise Gerencial usam a mesma conta (`resultadoDoPeriodo`).
 - Comparação: os dias imediatamente anteriores, na mesma quantidade. Em "Hoje", ontem até a mesma hora (o gráfico mostra ontem inteiro e a tela não aponta queda de canal). Loja sem venda até o primeiro dia do período anterior não ganha comparação.
 - "Sobrou" mostra aviso quando falta custo de produto ou não há despesa paga no período fora impostos e insumos. Em "Hoje" ele não é comparado (o lançamento não guarda a hora).
 - Pontos de atenção: queda de canal a partir de 3%; margem baixa só abaixo de 30%; cancelamentos quando sobem.

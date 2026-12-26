@@ -8,6 +8,7 @@
 //  saber, nunca um palpite.
 // ════════════════════════════════════════════════════════════════════════
 import { resumoDoCaixa, resumoPorFinalizadora } from "./caixaResumo";
+import { somaDosItens } from "./valorDoItem.js";
 
 const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const soma = (lista, pega) => arred(lista.reduce((s, x) => s + (Number(pega(x)) || 0), 0));
@@ -63,7 +64,7 @@ export function montarRelatorioFechamento(ctx) {
   const vendasCanceladasIds = auditoriaSessao.filter((a) => a.acao === "cancelar" && a.entidade === "pedido").map((a) => a.dados?.pedido).filter(Boolean);
   const vendasCanceladasValor = soma(
     orders.filter((o) => vendasCanceladasIds.includes(o.id)),
-    (o) => (o.items || []).reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0),
+    (o) => somaDosItens(o.items),
   );
 
   const resumoVendas = {

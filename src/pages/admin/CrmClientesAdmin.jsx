@@ -19,6 +19,7 @@ import { rotuloPeriodoSelecionado } from "../../lib/periodos.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { itemCombinaBusca } from "../../lib/buscaPedido";
 import { rotuloNumeroPedido, rotuloMesa, rotuloComanda, comandaVisivel } from "../../lib/numeroPedido";
+import { somaDosItens } from "../../lib/valorDoItem.js";
 
 // Regras configuráveis do CRM (VIP / inatividade) — persistidas no banco (config_crm da empresa).
 const CRM_CFG_PADRAO = { vipPedidos: 5, vipValor: 200, inatividadeDias: 30 };
@@ -51,7 +52,7 @@ function formatarTelefone(t) {
   return t || "—";
 }
 const linkWhats = (tel) => `https://wa.me/55${String(tel || "").replace(/\D/g, "")}`;
-const totalDoPedido = (o) => o.items.reduce((a, i) => a + i.price * i.quantity, 0);
+const totalDoPedido = (o) => somaDosItens(o.items);
 const chaveCliente = (c) => `${c.telefone}|${c.id}`;
 const inicial = (nome) => (nome || "?").trim().charAt(0);
 

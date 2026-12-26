@@ -12,8 +12,8 @@ import {
   PrimeButton,
 } from "../components/Prime";
 import { CARTAO_INDICADOR } from "../lib/estilosAdmin.js";
-import { dataLocal, hojeISO as hojeLocal, horaCurta } from "../lib/periodos.js";
-import { DIAS_CURTOS, TIPOS_PROMOCAO, promoResumoDesconto, promocaoVigente, rotuloDoTipo } from "./promocaoRegras.js";
+import { dataLocal, horaCurta } from "../lib/periodos.js";
+import { DIAS_CURTOS, TIPOS_PROMOCAO, promoResumoDesconto, promocaoVigente, relogioDaLoja, rotuloDoTipo } from "./promocaoRegras.js";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Promoções (migration 039)
@@ -75,7 +75,7 @@ function BotaoNovaPromocao({ aoClicar }) {
   return <PrimeButton onClick={aoClicar}><span className="text-lg leading-none">+</span> Nova promoção</PrimeButton>;
 }
 
-export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [], addPromocao, editarPromocao, togglePromocao, removerPromocao }) {
+export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categoriasDb = [], addPromocao, editarPromocao, togglePromocao, removerPromocao }) {
   const [filtroStatus, setFiltroStatus] = useState("todas"); // todas | ativas | inativas
   const [filtroTipo, setFiltroTipo] = useState("todos");
   const [busca, setBusca] = useState("");
@@ -93,7 +93,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
 
   const totalAtivas = promocoes.filter((p) => p.ativo).length;
   const totalInativas = promocoes.length - totalAtivas;
-  const totalVigentes = promocoes.filter((p) => promocaoVigente(p)).length;
+  const totalVigentes = promocoes.filter((p) => promocaoVigente(p, new Date(), fuso)).length;
   const semFiltro = filtroStatus === "todas" && filtroTipo === "todos" && !termo;
 
   const nomeDoProduto = (id) => produtos.find((x) => x.id === id)?.name || null;
@@ -189,7 +189,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
             <CartaoPromocao
               key={p.id}
               promocao={p}
-              vigente={p.ativo && promocaoVigente(p)}
+              vigente={p.ativo && promocaoVigente(p, new Date(), fuso)}
               nomesProdutos={idsDeProdutos(p).map(nomeDoProduto).filter(Boolean)}
               nomeCategoria={nomeDaCategoria(p.categoriaId)}
               aoAlternar={() => togglePromocao(p.id)}
@@ -202,6 +202,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
 
       {emEdicao && (
         <PromocaoModal
+          fuso={fuso}
           promocao={emEdicao === "novo" ? null : emEdicao}
           produtos={produtos}
           categoriasDb={categoriasDb}
@@ -286,12 +287,11 @@ function CampoDesconto({ rotulo, modo, valor, placeholder, aoMudar, filtro }) {
   );
 }
 
-export function PromocaoModal({ promocao, produtos = [], categoriasDb = [], onSalvar, onFechar }) {
+export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = [], onSalvar, onFechar }) {
   const [f, setF] = useState(() => formularioInicial(promocao));
   const [produtoNovo, setProdutoNovo] = useState(""); // select temporário p/ adicionar produto
 
-  const hoje = hojeLocal();
-  const horaAgora = new Date().toTimeString().slice(0, 5);
+  const { data: hoje, horaMinuto: horaAgora } = relogioDaLoja(new Date(), fuso);
   const { dataInvalida, horaInvalida, inicioRetroativo, horaRetroativa, beneficioInvalido, valido } = validarFormulario(f, promocao, hoje, horaAgora);
   const alterar = (parcial) => setF((atual) => ({ ...atual, ...parcial }));
 

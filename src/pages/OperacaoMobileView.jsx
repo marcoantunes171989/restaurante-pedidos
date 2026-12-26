@@ -14,6 +14,7 @@ import { OP_MODULOS, OP_MODULO_ENTREGAS } from "../lib/modulosOperacionais.js";
 import { numeroPedidoDigitos } from "../lib/numeroPedido";
 import { taxaDaMesa, totalDoPedido } from "../lib/parametrosCaixa";
 import { abrirCupomTermico, htmlPedidoProducao } from "./pdv/pdvCuponsTermicos";
+import { somaDosItens } from "../lib/valorDoItem.js";
 
 // Telas de cada módulo: baixadas só no primeiro uso.
 const CentralDoCaixa = preguicoso(() => import("./CentralDoCaixa"));
@@ -109,7 +110,7 @@ function numerarPedidos(orders) {
 }
 
 // Soma dos itens, sem taxas.
-const subtotalDoPedido = (order) => somar(order.items, (item) => item.price * item.quantity);
+const subtotalDoPedido = (order) => somaDosItens(order.items);
 
 const rotuloAcesso = (perms, liberados) => (perms.total ? "Acesso total" : (liberados.map((m) => m.label).join(" · ") || "Sem acesso"));
 

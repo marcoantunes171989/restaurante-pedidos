@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { dadosNFeDaVenda } from "../../src/lib/fiscal/nfeDaVenda.js";
+import { centavosDoItem } from "../../src/lib/valorDoItem.js";
 import { tabelaIbpt } from "./ibptTabela.js";
 import { resolverFiscalProduto, pendenciasFiscais } from "../../src/lib/fiscalService.js";
 
@@ -26,7 +27,7 @@ export function somaItensPedidos(pedidos = []) {
     for (const it of Array.isArray(p?.itens) ? p.itens : []) {
       const q = Number(it?.quantity ?? it?.quantidade ?? 0);
       if (!(q > 0)) continue;
-      total += Math.round(centavos(it?.price ?? it?.valorUnitario) * q);
+      total += centavosDoItem(centavos(it?.price ?? it?.valorUnitario) / 100, q);
     }
   }
   return total;

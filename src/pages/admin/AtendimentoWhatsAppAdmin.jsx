@@ -13,6 +13,7 @@ import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../component
 import ModalCentral from "../../components/ModalCentral";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
+import { somaDosItens } from "../../lib/valorDoItem.js";
 
 // ════════════════════════════════════════════════════════════
 //  Atendimento WhatsApp (menu lateral → WhatsApp → Atendimento)
@@ -41,7 +42,7 @@ const FILTROS = [
 const CORES_AVATAR = ["#012E46", "#5E8C31", "#F38525", "#3B5B7A", "#7A3B69", "#2F6F6A"];
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const totalPedido = (p) => (p?.items || p?.itens || []).reduce((s, i) => s + (Number(i?.price) || 0) * (Number(i?.quantity) || 0), 0);
+const totalPedido = (p) => somaDosItens(p?.items || p?.itens);
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
 const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
 const quando = (iso) => {

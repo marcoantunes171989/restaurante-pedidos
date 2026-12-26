@@ -83,6 +83,12 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(api.movimentar.mock.calls[0]).toEqual(esperado);
   });
 
+  it("sangria: se não der para ler o parâmetro do PIN, mostra o campo", async () => {
+    await montar({ caixaAberto: ABERTO, supabase: { rpc: vi.fn(async () => ({ data: null, error: new Error("rede") })) } });
+    await clicar(botao("− Sangria"));
+    expect(document.querySelector('input[type="password"]')).toBeTruthy();
+  });
+
   it("fechar caixa: mostra a diferença contado × esperado e confirma com o valor contado", async () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("Fechar caixa"));

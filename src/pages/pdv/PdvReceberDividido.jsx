@@ -166,7 +166,7 @@ export default function PdvReceberDividido({
   const valorDigitado = Number(valorDigitadoTxt || 0) / 100;
   const produtos = useMemo(() => produtosComSaldo(itens), [itens]);
   const produtosMarcados = produtos.filter((it) => itensSelecionados.has(it.key) && !it.quitado);
-  const valorItensSelecionados = produtosMarcados.reduce((soma, it) => soma + it.totalAberto, 0);
+  const valorItensSelecionados = Math.round(produtosMarcados.reduce((soma, it) => soma + it.totalAberto, 0) * 100) / 100;
   // Item compartilhado: a soma dos itens marcados é repartida entre as pessoas do grupo.
   // Por itens / por pessoa lançada: quem paga leva cada item marcado inteiro.
   const valorItemCompartilhado = valorDoItemCompartilhado(produtosMarcados, pessoas);
