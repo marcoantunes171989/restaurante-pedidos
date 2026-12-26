@@ -7,6 +7,7 @@ import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
 import { alertasFiscais } from "../../../lib/fiscal/alertasFiscais";
 import { passosAtivacao } from "../../../lib/fiscal/ativacaoFiscal";
 import { indicadoresNotas, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "../../../lib/fiscal/painelFiscal";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Painel Fiscal (etapa 2) — visão geral SÓ DE LEITURA: nada aqui grava.
@@ -87,8 +88,8 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
   }, [estado.dados, formas, produtos, regrasLoja, ctxFiscal, lojaInfo?.documento]);
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
-  if (estado.carregando) return <p className="text-[13px] text-[var(--pp-text-muted)]">Carregando painel fiscal…</p>;
-  if (estado.erro || !calc) return <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro || "Sem dados."}</p></div>;
+  if (estado.carregando) return <CarregandoTexto rotulo="Carregando painel fiscal…" />;
+  if (estado.erro || !calc) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro || "Sem dados."}</p></div>;
 
   const { ativacao, alertas, ind, status } = calc;
   const amb = estado.dados.emitente?.nfceAmbiente;
@@ -113,7 +114,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
         </div>
       </div>
 
-      <div className="grid grid-cols-1 divide-x min-[430px]:grid-cols-2 divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white lg:grid-cols-4 lg:divide-y-0" data-testid="painel-indicadores">
+      <div className="grid grid-cols-1 divide-x min-[430px]:grid-cols-2 divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white lg:grid-cols-4 lg:divide-y-0" data-testid="painel-indicadores">
         <Indicador valor={ind.hoje} rotulo="notas hoje" Icone={FileText} />
         <Indicador valor={brl(ind.valorHoje)} rotulo="autorizado hoje" Icone={Wallet} />
         <Indicador valor={ind.comProblema} rotulo="com problema (7 dias)" tom={ind.comProblema ? "erro" : undefined} Icone={AlertTriangle} />
@@ -137,7 +138,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
         </section>
       )}
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="painel-passos">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="painel-passos">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="painel-passos" className="text-base font-semibold tracking-tight text-[#012E46]">{ativacao.ligada && ativacao.prontos ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
           <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>

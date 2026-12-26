@@ -1,5 +1,6 @@
 import { Bell, Check, X } from "lucide-react";
 import { CLASSES, descreverIdade, ESTILO_FUNDO_MOBILE, visualDoTipo } from "./apresentacaoSino";
+import { CarregandoTexto } from "../Estados.jsx";
 
 function SemNotificacoes() {
   return (
@@ -46,7 +47,7 @@ function LinhaDeNotificacao({ notificacao, aoAbrir }) {
 }
 
 function ConteudoDaLista({ carregando, erro, itens, aoAbrir }) {
-  if (carregando) return <div className="p-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</div>;
+  if (carregando) return <CarregandoTexto />;
   if (erro) return <div role="alert" className="p-6 text-center text-sm text-[var(--pp-danger)]">{erro}</div>;
   if (!itens.length) return <SemNotificacoes />;
   return (

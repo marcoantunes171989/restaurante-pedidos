@@ -35,16 +35,16 @@ export default function LojaFiscalSugestoes({ templates = [], templateRegras = [
   const selCls = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Informe o perfil da sua loja e veja templates fiscais compatíveis para importar de uma vez.</p></div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div><label className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Segmento</label>
-          <select value={perfil.segmento} onChange={(e) => setP("segmento", e.target.value)} className={selCls}><option value="">Todos</option>{SEGMENTOS_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div><label className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">UF</label>
-          <select value={perfil.uf} onChange={(e) => setP("uf", e.target.value)} className={selCls}><option value="">Todas</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div><label className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Regime tributário</label>
-          <select value={perfil.regime} onChange={(e) => setP("regime", e.target.value)} className={selCls}><option value="">Todos</option>{REGIMES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="sugestoes-segmento-segmento" className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Segmento</label>
+          <select id="sugestoes-segmento-segmento" value={perfil.segmento} onChange={(e) => setP("segmento", e.target.value)} className={selCls}><option value="">Todos</option>{SEGMENTOS_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="sugestoes-segmento-uf" className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">UF</label>
+          <select id="sugestoes-segmento-uf" value={perfil.uf} onChange={(e) => setP("uf", e.target.value)} className={selCls}><option value="">Todas</option>{UFS_BR.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div><label htmlFor="sugestoes-segmento-regime-tributario" className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Regime tributário</label>
+          <select id="sugestoes-segmento-regime-tributario" value={perfil.regime} onChange={(e) => setP("regime", e.target.value)} className={selCls}><option value="">Todos</option>{REGIMES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
 
       <p className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">As sugestões são referência e não garantem o enquadramento tributário — confirme com o seu contador antes de emitir.</p>

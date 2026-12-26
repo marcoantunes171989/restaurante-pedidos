@@ -41,7 +41,7 @@ export default function GraficosEntregadores({ atuais = [], anteriores = null, i
         <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Gráficos de</span>
         {[{ chave: "todos", nome: "Todos" }, ...grupos].map((g) => (
           <button key={g.chave} type="button" onClick={() => setFoco(g.chave)} aria-pressed={foco === g.chave}
-            className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition ${foco === g.chave ? "bg-[#012E46] text-white" : "border border-[#E5E7EB] bg-white text-[#012E46] hover:border-[#012E46]"}`}>
+            className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition ${foco === g.chave ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]"}`}>
             {g.nome}
           </button>
         ))}

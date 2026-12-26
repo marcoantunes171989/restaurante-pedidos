@@ -1908,7 +1908,7 @@ function CashierPdv({
     pagamentosDaConta, pagamentosPorConta, pedidosDaConta, pedirEstornoPagamento, pedirExclusaoItem, preContaPreview,
     prevalidarCupomDigitado, recarregarMovimentosCaixa, registrarPagamentoParcial, sangriaModal,
     selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct: taxaPctDaConta, taxaRemovida,
-    teclaDaPaleta, temProdutoPorPeso, ultimaNota, vendaConcluida,
+    teclaDaPaleta, temProdutoPorPeso, ultimaNota, vendaConcluida, restanteDaConta, valorACobrar,
   };
   // As ações só leem os refs quando o operador aciona uma função, nunca durante o render.
   // eslint-disable-next-line react-hooks/refs
@@ -2191,6 +2191,7 @@ function CashierPdv({
             cliente: contaAtual ? { nome: contaAtual.cliente, telefone: contaAtual.telefone } : null,
             caixaNumero: numeroCaixaTela,
             bufferEntrada: valorDigitado,
+            coberta: !!(janelaAtual || preContaPreview),
           }}
           fechar={{
             pedidoComEndereco: enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null,

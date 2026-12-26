@@ -79,7 +79,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
   const rotulo = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" data-testid="cadastro-comandas-manual">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" data-testid="cadastro-comandas-manual">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">

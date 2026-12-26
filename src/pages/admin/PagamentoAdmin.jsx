@@ -117,7 +117,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
         acao={<PrimeButton onClick={() => setAbrindoCadastro(true)}><span className="text-lg leading-none">+</span> Cadastrar forma</PrimeButton>}
       />
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         {formasPagamento.length > 0 && (
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />

@@ -42,7 +42,7 @@ function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
   const largura = total ? Math.max(n ? 6 : 0, Math.round((n / total) * 100)) : 0;
   return (
     <button type="button" role="tab" aria-selected={ativo} title={etapa.dica} onClick={onClick}
-      className={`min-h-[64px] rounded-2xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.25)] active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
+      className={`min-h-[64px] rounded-xl border bg-white p-3 text-left transition active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
       <span className="flex items-baseline justify-between gap-2">
         <span className="pp-cabe text-[11px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{n}</span>
@@ -80,7 +80,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
   const copiar = () => { try { navigator.clipboard?.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Captação automática" data-testid="captacao-painel">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white" aria-label="Captação automática" data-testid="captacao-painel">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
@@ -392,7 +392,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         <p className="ml-auto text-xs text-[var(--pp-text-muted)]" aria-live="polite">{lista.length} contato(s){etapa !== "todas" ? ` · ${ETAPA_POR_ID[etapa]?.rotulo}` : ""}{soAbordar ? " · para abordar" : ""}</p>
       </div>
 
-      <div className="grid min-h-[320px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className="grid min-h-[320px] grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
         <ul className="max-h-[65vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[70vh]" aria-label="Contatos">
           {lista.length === 0 && (
             <li className="p-3">

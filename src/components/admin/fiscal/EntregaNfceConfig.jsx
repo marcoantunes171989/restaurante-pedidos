@@ -41,7 +41,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
   );
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-entrega" data-testid="entrega-nfce">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-entrega" data-testid="entrega-nfce">
       <h3 id="emissao-entrega" className="text-base font-semibold tracking-tight text-[#012E46]">Entrega a domicílio na NFC-e</h3>
       <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
         Ligado, o caixa pode marcar a venda como entrega: a nota sai como venda não presencial, com CPF/CNPJ, nome e endereço do cliente

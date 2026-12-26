@@ -10,7 +10,7 @@ export default function TelaManutencao({ status, onSair }) {
   const previsao = textoPrevisaoRetorno(status?.previsaoFim);
   return (
     <div data-theme="light" data-manutencao="ativa" className="tema-claro-area flex min-h-screen items-center justify-center bg-[#F7F8FA] px-6 text-[#182230]" style={{ minHeight: "100dvh" }}>
-      <div role="status" aria-live="polite" className="w-full max-w-md rounded-[2rem] border border-[#D0E3EC] bg-white p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]">
+      <div role="status" aria-live="polite" className="w-full max-w-md rounded-xl border border-[#D0E3EC] bg-white p-7 text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E8F1F5] text-3xl" aria-hidden="true">🛠️</div>
         <h1 className="page-title text-xl font-semibold text-[#012E46]">{MANUTENCAO_TITULO}</h1>
         <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">{status?.mensagem || MANUTENCAO_MENSAGEM_PADRAO}</p>
@@ -20,7 +20,7 @@ export default function TelaManutencao({ status, onSair }) {
           Verificando automaticamente…
         </div>
         {onSair && (
-          <button onClick={onSair} className="mt-5 w-full rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
+          <button onClick={onSair} className="mt-5 w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
         )}
       </div>
     </div>

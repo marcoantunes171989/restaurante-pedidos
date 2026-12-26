@@ -9,6 +9,7 @@ import { enderecoEmLinha } from "../../../lib/enderecoEntrega";
 import { distanciaMetros, distanciaPercorrida, formatarDistancia, linkGoogleMaps, linkRotaGoogleMaps, linkTrajetoGoogleMaps, situacaoDistancia } from "../../../lib/geo";
 import { carregarGoogleMaps, geocodificar, temChaveGoogleMaps } from "../../../lib/googleMaps";
 import { hora } from "../../../lib/relatorios/analiseEntregas.js";
+import { CarregandoTexto } from "../../../components/Estados.jsx";
 
 const TOM = {
   perto: { cor: "#1F7A3D", fundo: "#DFF3E6", Icone: CheckCircle2 },
@@ -92,7 +93,7 @@ export default function TrajetoEntrega({ pedidoId, carregar = trajetoDaEntrega }
   const falhaMapa = useMemo(() => () => setSemMapa(true), []);
 
   if (erro) return <p className="text-xs font-semibold text-[#667085]">{erro}</p>;
-  if (!dados) return <p className="text-xs text-[#667085]">Carregando o trajeto…</p>;
+  if (!dados) return <CarregandoTexto rotulo="Carregando o trajeto…" />;
   if (!dados.ok) return null;
 
   const distancia = comprovante && destino ? distanciaMetros(comprovante, destino) : null;
@@ -108,7 +109,7 @@ export default function TrajetoEntrega({ pedidoId, carregar = trajetoDaEntrega }
   else comprovanteTexto = `Código confirmado às ${hora(dados.entregueEm)} neste ponto (precisão de ${Math.round(comprovante.precisao ?? 0)} m).`;
 
   return (
-    <div className="space-y-2 rounded-xl border border-[#E5E7EB] bg-white p-3" data-testid="trajeto-entrega">
+    <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="trajeto-entrega">
       <p className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold" style={{ background: tom.fundo, color: tom.cor }} data-testid="comprovante-entrega">
         <tom.Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{comprovanteTexto}</span>

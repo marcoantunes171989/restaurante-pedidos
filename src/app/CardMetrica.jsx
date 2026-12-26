@@ -12,7 +12,7 @@ const COR_VARIACAO = {
 
 export function CardMetrica({ titulo, valor, sub, icon, variacao = null, compact = false, cor = null, escuro = false }) {
   const tema = escuro ? COR_VARIACAO.escuro : COR_VARIACAO.claro;
-  const moldura = escuro ? "border-white/10 bg-white/[0.04]" : "border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
+  const moldura = escuro ? "border-white/10 bg-white/[0.04]" : "border-[var(--pp-border)] bg-white";
   const folga = compact ? "p-3 sm:p-4" : "p-4 sm:p-5";
   const corDoValor = cor || (escuro ? "text-white" : "text-[#012E46]");
 

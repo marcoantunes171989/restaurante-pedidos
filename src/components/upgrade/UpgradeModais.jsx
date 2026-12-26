@@ -86,17 +86,17 @@ export function ConsultorModal({ modulo = "Fidelidade", assuntoInicial = "", onF
 
           {/* Coluna formulário */}
           <div className="space-y-3">
-            <div><span className={lbl}>Nome completo</span><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Digite seu nome completo" className={inp} /></div>
-            <div><span className={lbl}>E-mail</span><input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="seu@email.com" className={inp} /></div>
-            <div><span className={lbl}>Telefone / WhatsApp</span><input value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} placeholder="(11) 99999-9999" className={inp} /></div>
-            <div><span className={lbl}>Assunto</span>
-              <select value={f.assunto} onChange={(e) => setF({ ...f, assunto: e.target.value })} className={inp}>
+            <div><label htmlFor="upgrade-modais-nome-completo" className={lbl}>Nome completo</label><input id="upgrade-modais-nome-completo" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Digite seu nome completo" className={inp} /></div>
+            <div><label htmlFor="upgrade-modais-e-mail" className={lbl}>E-mail</label><input id="upgrade-modais-e-mail" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="seu@email.com" className={inp} /></div>
+            <div><label htmlFor="upgrade-modais-telefone-whatsapp" className={lbl}>Telefone / WhatsApp</label><input id="upgrade-modais-telefone-whatsapp" value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} placeholder="(11) 99999-9999" className={inp} /></div>
+            <div><label htmlFor="upgrade-modais-assunto" className={lbl}>Assunto</label>
+              <select id="upgrade-modais-assunto" value={f.assunto} onChange={(e) => setF({ ...f, assunto: e.target.value })} className={inp}>
                 <option value="">Selecione um assunto</option>
                 {ASSUNTOS_CONSULTOR.map((a) => <option key={a} value={a}>{a}</option>)}
                 {assuntoInicial && !ASSUNTOS_CONSULTOR.includes(assuntoInicial) && <option value={assuntoInicial}>{assuntoInicial}</option>}
               </select>
             </div>
-            <div><span className={lbl}>Mensagem</span><textarea rows={3} value={f.mensagem} onChange={(e) => setF({ ...f, mensagem: e.target.value })} placeholder="Descreva sua dúvida ou necessidade..." className={`${inp} resize-none`} /></div>
+            <div><label htmlFor="upgrade-modais-mensagem" className={lbl}>Mensagem</label><textarea id="upgrade-modais-mensagem" rows={3} value={f.mensagem} onChange={(e) => setF({ ...f, mensagem: e.target.value })} placeholder="Descreva sua dúvida ou necessidade..." className={`${inp} resize-none`} /></div>
             {erro && <p className="text-xs font-semibold text-red-400">{erro}</p>}
             <button onClick={enviar} disabled={!valido}
               className="font-display flex w-full items-center justify-center gap-2 rounded-2xl bg-gold-400 py-3.5 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-lg shadow-gold-900/30 disabled:opacity-50 disabled:cursor-not-allowed">

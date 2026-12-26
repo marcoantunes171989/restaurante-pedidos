@@ -27,9 +27,10 @@ O CTA de cabeçalho ("Cadastrar mesa", "Cadastrar categoria", "Novo lançamento"
   Nunca `text-sm font-bold`/`font-black`.
 - **Forma:** `rounded-xl px-4 py-2.5`, `inline-flex items-center gap-2`,
   `active:scale-95`, `disabled:opacity-40`.
-- **Variantes:** `blue`/`gold` = ação (o código ainda traz laranja e o CSS do painel e do caixa
-  o troca por petróleo; corrigir no componente é a etapa 2); `ghost` = branco com borda
-  (secundário); `danger` = branco com borda/text vermelho.
+- **Variantes:** `blue` (padrão) = petróleo, ação principal; `destaque` = laranja com texto petróleo,
+  só para ação que precisa chamar atenção; `ghost` = branco com borda e texto petróleo (secundário);
+  `danger` = branco com borda e texto vermelhos.
+- **Processando:** `carregando={salvando}` mostra o giro e bloqueia o clique. Não trocar por emoji.
 
 ## Uso (copie/cole)
 

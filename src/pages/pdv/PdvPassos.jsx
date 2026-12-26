@@ -1,16 +1,17 @@
 // Indicador de etapas da conta no painel do caixa.
 import { Check } from "lucide-react";
+import { FOCO } from "../../components/caixa/estilos.js";
 
 const ETAPAS = ["Produtos", "Pagamento", "Fechar"];
 
-const CLASSE_BOTAO = "flex min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 min-[480px]:flex-row min-[480px]:gap-2 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60";
-const CLASSE_BOLA = "grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold";
+const CLASSE_BOTAO = `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 min-[400px]:flex-row min-[400px]:gap-1.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`;
+const CLASSE_BOLA = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold";
 
 function aparenciaDaEtapa(atual, concluida) {
-  if (atual) return { botao: "bg-[#012E46] text-white", bola: "pp-badge-laranja-branco bg-[#F38525] text-white" };
+  if (atual) return { botao: "bg-[#EEF4F7] text-[#012E46]", bola: "bg-[#012E46] text-white" };
   return {
-    botao: "bg-[var(--pp-bg)] text-[var(--pp-text-body)]",
-    bola: concluida ? "bg-[#1F7A3D] text-white" : "bg-[var(--pp-border)] text-[var(--pp-text)]",
+    botao: "text-[var(--pp-text-muted)] enabled:hover:bg-[#F7F9FA]",
+    bola: concluida ? "bg-[var(--pp-success)]/15 text-[var(--pp-success)]" : "bg-[#F2F4F7] text-[var(--pp-text-muted)]",
   };
 }
 
@@ -27,7 +28,7 @@ function BotaoDaEtapa({ id, rotulo, atual, concluida, travada, onEscolher }) {
       className={`${CLASSE_BOTAO} ${visual.botao}`}
     >
       <span className={`${CLASSE_BOLA} ${visual.bola}`}>
-        {concluida ? <Check size={12} aria-hidden="true" /> : id + 1}
+        {concluida ? <Check size={13} aria-hidden="true" /> : id + 1}
       </span>
       {rotulo}
     </button>
@@ -39,7 +40,7 @@ function BotaoDaEtapa({ id, rotulo, atual, concluida, travada, onEscolher }) {
 // que o total está coberto.
 export default function PdvPassos({ onPasso, passo = 0, maxPasso = 2, desabilitado = false }) {
   return (
-    <nav aria-label="Passos da conta" className="flex min-w-0 max-w-[560px] flex-1 gap-1.5" data-testid="passos-pdv">
+    <nav aria-label="Passos da conta" className="flex w-full min-w-0 max-w-[560px] gap-1.5" data-testid="passos-pdv">
       {ETAPAS.map((rotulo, id) => (
         <BotaoDaEtapa
           key={id}

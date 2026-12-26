@@ -6,9 +6,10 @@ import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { celulaCsv } from "../../lib/celulaCsv.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { supabase as clienteSupabase } from "../../lib/supabase.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
@@ -287,7 +288,7 @@ function LandingAnalyticsAdmin() {
         </div>
       )}
 
-      {loading && <p className={`${CARTAO} text-center text-sm text-[var(--pp-text-muted)]`}>Carregando indicadores…</p>}
+      {loading && <CarregandoTexto rotulo="Carregando indicadores…" />}
 
       {!loading && data && (
         <>

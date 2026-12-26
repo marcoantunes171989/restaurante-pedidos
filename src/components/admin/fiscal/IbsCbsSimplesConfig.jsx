@@ -41,7 +41,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
   );
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
       <h3 id="emissao-ibscbs" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS do Simples Nacional</h3>
       <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
         Para empresa do Simples (CRT 1) sem regime regular de IBS/CBS. Preencha com o contador: o sistema não escolhe códigos nem alíquotas.

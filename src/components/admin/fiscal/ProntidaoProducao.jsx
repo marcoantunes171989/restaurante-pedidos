@@ -5,7 +5,7 @@ export default function ProntidaoProducao({ resultado }) {
   const { itens, bloqueios, avisos, pronto, emProducao } = resultado;
   const faltam = itens.filter((i) => !i.ok);
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="prontidao-prod" data-testid="prontidao-producao">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="prontidao-prod" data-testid="prontidao-producao">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="prontidao-prod" className="text-base font-semibold tracking-tight text-[#012E46]">Prontidão para PRODUÇÃO (nota com valor fiscal)</h3>
         <span

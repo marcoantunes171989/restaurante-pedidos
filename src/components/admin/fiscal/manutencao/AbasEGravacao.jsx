@@ -6,6 +6,7 @@ import {
   CLASSE_ROTULO_MINUSCULO,
   dataHoraBrasil,
 } from "./apoioManutencao";
+import { CarregandoTexto } from "../../../Estados.jsx";
 
 export function AbaDoXml({ xml }) {
   return (
@@ -32,7 +33,7 @@ export function AbaDoLog({ log, carregando }) {
       className="mt-2"
       data-testid="manutencao-log"
     >
-      {carregando && <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o log…</p>}
+      {carregando && <CarregandoTexto rotulo="Carregando o log…" />}
       {log.erro && <p className="text-[12px] text-[var(--pp-laranja)]">{log.erro}</p>}
       {vazio && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma manutenção registrada nesta nota.</p>}
       <ol

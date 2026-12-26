@@ -4,6 +4,7 @@ import { MessageCircle, Plus, X } from "lucide-react";
 import { chaveCampanha } from "../../../../supabase/functions/whatsapp-evolution/campanha.js";
 import { REGRAS, CONFIG_PADRAO } from "../../../../supabase/functions/whatsapp-evolution/sefazAviso.js";
 import { DOCUMENTOS } from "../../../lib/fiscal/sefazMapa";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  "Avisar no WhatsApp quando a SEFAZ cair" (migration 349).
@@ -71,10 +72,10 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
     setOcupado(false);
   };
 
-  if (estado.carregando) return <p className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 text-[13px] text-[var(--pp-text-muted)]">Carregando o aviso por WhatsApp…</p>;
+  if (estado.carregando) return <CarregandoTexto rotulo="Carregando o aviso por WhatsApp…" />;
   if (estado.erro) {
     return (
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4" data-testid="aviso-sefaz-erro">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid="aviso-sefaz-erro">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><MessageCircle size={16} aria-hidden="true" />Avisar no WhatsApp quando a SEFAZ cair</p>
         <p className="mt-2 text-[12px] font-semibold text-[#8A5300]">{estado.erro}</p>
         <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Este recurso precisa que a função do WhatsApp esteja atualizada neste ambiente e que você seja gestor da empresa.</p>
@@ -86,7 +87,7 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
   const salvo = estado.dados.config.telefones?.length > 0;
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4" aria-label="Aviso por WhatsApp" data-testid="aviso-sefaz">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label="Aviso por WhatsApp" data-testid="aviso-sefaz">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><MessageCircle size={16} aria-hidden="true" />Avisar no WhatsApp quando a SEFAZ cair</p>
         <span className={`rounded-full border px-3 py-1 text-[12px] font-semibold ${estado.dados.config.ativo ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-estado">

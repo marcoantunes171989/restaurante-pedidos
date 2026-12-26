@@ -773,7 +773,7 @@ function ObservacoesDosItens({ observacoes }) {
 /** Caixa de texto da nota interna, sem redimensionar. */
 function CampoDaNota({ valor, onMudar }) {
   return (
-    <textarea value={valor} onChange={(evento) => onMudar(evento.target.value)} rows={4}
+    <textarea aria-label="Nota interna da operação" value={valor} onChange={(evento) => onMudar(evento.target.value)} rows={4}
       placeholder="Nota interna da operação (visível só no caixa)…" className={`${CAMPO} resize-none py-2.5`} />
   );
 }

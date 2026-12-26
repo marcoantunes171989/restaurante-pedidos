@@ -14,10 +14,11 @@ import { buscarCotacaoDolar, cotacaoPrecisaAtualizar } from "../../lib/cotacao.j
 import {
   SERVICOS, csvDoPainel, dataIso, fmtBrl, fmtNumero, fmtUsd, montarPainel, serieDiaria,
 } from "../../lib/integracoes.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:bg-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
@@ -347,7 +348,7 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
       <div className="flex justify-end"><FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="w-full lg:w-auto" /></div>
 
       {erro && <p role="alert" className="rounded-2xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
-      {carregando && !dados && !erro && <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>}
+      {carregando && !dados && !erro && <CarregandoTexto />}
 
       {dados && (
         <>
@@ -391,23 +392,23 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
 
             {lojas.length > 0 && (
               <div className="mt-3 hidden overflow-x-auto xl:block">
-                <table className="w-full text-[13px]">
+                <table className="pp-tabela">
                   <thead>
-                    <tr className="border-b border-[var(--pp-border)]">
-                      <th className={`${ROTULO} py-2 text-left`}>Empresa</th>
-                      {colunas.map(([nome]) => <th key={nome} className={`${ROTULO} px-2 py-2 text-right`}>{nome}</th>)}
-                      <th className={`${ROTULO} py-2 text-right`}>Alertas</th>
+                    <tr>
+                      <th className={`${ROTULO} `}>Empresa</th>
+                      {colunas.map(([nome]) => <th key={nome} className={`${ROTULO} text-right`}>{nome}</th>)}
+                      <th className={`${ROTULO} text-right`}>Alertas</th>
                     </tr>
                   </thead>
                   <tbody>
                     {lojas.map((l) => (
-                      <tr key={l.id ?? "plataforma"} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[#F4F7F8]" onClick={() => setAberta(l.id)}>
-                        <td className="py-3">
+                      <tr key={l.id ?? "plataforma"} className="cursor-pointer" onClick={() => setAberta(l.id)}>
+                        <td>
                           <button type="button" className="text-left font-semibold text-[#012E46]" onClick={(e) => { e.stopPropagation(); setAberta(l.id); }}>{l.nome}</button>
                           {l.ativo === false && <span className="ml-2"><Selo>Inativa</Selo></span>}
                         </td>
-                        {colunas.map(([nome, valor]) => <td key={nome} className="px-2 py-3 text-right tabular-nums text-[var(--pp-text-body)]">{valor(l)}</td>)}
-                        <td className="py-3 text-right">{alertasDaLoja(l) > 0 ? <Selo tom="atencao">{alertasDaLoja(l)}</Selo> : <span className="text-[var(--pp-text-muted)]">—</span>}</td>
+                        {colunas.map(([nome, valor]) => <td key={nome} className="text-right tabular-nums text-[var(--pp-text-body)]">{valor(l)}</td>)}
+                        <td className="text-right">{alertasDaLoja(l) > 0 ? <Selo tom="atencao">{alertasDaLoja(l)}</Selo> : <span className="text-[var(--pp-text-muted)]">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>

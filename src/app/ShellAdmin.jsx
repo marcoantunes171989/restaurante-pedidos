@@ -97,7 +97,7 @@ export function GavetaMobileDoAdmin({ aberta, aoFechar, gatilhoRef, navegacao, r
 // Cabeçalho do celular/tablet: botão que abre a gaveta + ações do usuário.
 export function CabecalhoMobileAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, currentUser, isSuperAdmin, lojaInfo, onSair }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DDE4E8] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
+    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           ref={gatilhoRef}
@@ -105,7 +105,7 @@ export function CabecalhoMobileAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, curr
           aria-label="Abrir menu de navegação"
           aria-expanded={menuAberto}
           aria-controls="drawer-admin-mobile"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4E8] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
         </button>

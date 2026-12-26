@@ -44,10 +44,10 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
     return <EmptyState titulo="Importe uma configuração primeiro" dica="Vá em “Minha loja” / “Biblioteca” e importe uma regra para poder vinculá-la aos produtos." />;
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Selecione os produtos e a configuração da loja a aplicar. O vínculo é em lote — não altera os campos fiscais legados.</p></div>
       <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-        <input value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
+        <input aria-label="Buscar produto" value={busca} onChange={(e) => buscarSet(e.target.value)} placeholder="Buscar produto..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" aria-pressed={soPendentes} data-testid="filtro-so-pendentes" onClick={() => { setSoPendentes((v) => !v); setPag(1); }}
           className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${soPendentes ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
@@ -59,7 +59,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
       {/* Barra de ação em lote */}
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
         <span className="text-xs font-semibold text-[#012E46]">{sel.size} selecionado(s)</span>
-        <select value={alvo} onChange={(e) => setAlvo(e.target.value)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
+        <select aria-label="Configuração a aplicar" value={alvo} onChange={(e) => setAlvo(e.target.value)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
           <option value="">Desvincular (sem configuração)</option>
           {importadas.map((c) => <option key={c.id} value={c.id}>{c.regraNome || `Config #${c.id}`}{c.versaoImportada ? ` (v${c.versaoImportada})` : ""}</option>)}
         </select>
@@ -68,7 +68,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
 
       {/* Crédito do Simples (%) em lote: obrigatório nos produtos em CSOSN 101; o valor vem do contador (0,01 a 5%). */}
       {api?.aplicarCredito && (
-        <div className="mb-3 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
+        <div className="mb-3 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
           <div>
             <label htmlFor="credito-simples-lote" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
             <input id="credito-simples-lote" inputMode="decimal" value={creditoLote} onChange={(e) => setCreditoLote(e.target.value.replace(/[^0-9,.]/g, "").slice(0, 5))} placeholder="Ex.: 1,25"
@@ -98,7 +98,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
             const nome = nomeConfig(p.lojaFiscalRegraId);
             return (
               <div key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
-                <input type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
+                <input aria-label={`Selecionar ${p.name || p.nome || p.id}`} type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <img src={p.imageUrl || fallbackImage} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
                 <div className="min-w-[160px] flex-1">
                   <p className="text-sm font-semibold text-[var(--pp-text)]">{p.name}</p>
@@ -114,7 +114,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
             );
           })}
         </div>
-        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={filtrados.length} porPagina={POR} onMudar={setPag} rotulo="produto(s)" tema="claro" />
+        <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={filtrados.length} porPagina={POR} onMudar={setPag} rotulo="produto(s)" />
       </>)}
     </div>
   );

@@ -14,10 +14,10 @@ export default function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, imp
     await api.importar({ regraGlobalId: regra.id, regraNome: regra.nome, versao: pub.versao, snapshot: pub });
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Regras publicadas pela Central. Visualize e importe para a sua loja — cria uma cópia própria e editável.</p></div>
       <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar regra publicada..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
+        <input aria-label="Buscar regra publicada" value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar regra publicada..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
       {f.filtrados.length === 0 ? (
         <EmptyState titulo="Nenhuma regra publicada" dica="A Central Fiscal ainda não publicou regras para importar." />
       ) : (
@@ -43,7 +43,7 @@ export default function LojaFiscalBiblioteca({ publicadas = [], publicadaDe, imp
               </div>
             );
           })}
-          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" tema="claro" />
+          <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" />
         </div>
       )}
       {ver && <LojaRegraVerModal titulo={ver.titulo} dados={ver.dados} onFechar={() => setVer(null)} />}

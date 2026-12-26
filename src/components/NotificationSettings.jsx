@@ -34,6 +34,7 @@ import {
   TEXTO_FALHA_ATIVACAO,
   TEXTO_RESULTADO,
 } from "./notificacoes/textosConfiguracao";
+import { CarregandoTexto } from "./Estados.jsx";
 
 const resultado = (tipo, texto) => ({ tipo, texto });
 
@@ -175,7 +176,7 @@ function useConfiguracaoNotificacoes(lojaId, botaoRef, painelRef) {
 
 function ConteudoDaJanela({ s }) {
   if (s.carregando) {
-    return <div className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</div>;
+    return <CarregandoTexto />;
   }
   const { guia } = s;
   return (

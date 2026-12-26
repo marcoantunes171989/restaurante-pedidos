@@ -21,6 +21,7 @@ import { refazerFiscalDaVenda } from "../../../lib/fiscal/vendaFiscal";
 import { emitirReservada } from "../../../lib/fiscal/emissaoPdv";
 import { imprimirNotaFiscal } from "../../../lib/fiscal/imprimirNota";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Notas emitidas" (Etapa E6): lista as notas da loja e permite
@@ -366,11 +367,11 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const trocarPorPagina = (q) => { setPorPagina(q); gravarPorPagina(q); setPagina(1); };
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
-  if (estado.carregando) return <p className="text-[13px] text-[var(--pp-text-muted)]">Carregando…</p>;
-  if (estado.erro) return <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro}</p></div>;
+  if (estado.carregando) return <CarregandoTexto />;
+  if (estado.erro) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro}</p></div>;
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-[var(--pp-text-muted)]" data-testid="notas-empresa">Empresa: {lojaInfo?.nome || "—"} (código {lojaId})</p>
         <button type="button" className={botaoLeve} onClick={recarregar}><RefreshCw size={13} aria-hidden="true" />Atualizar</button>

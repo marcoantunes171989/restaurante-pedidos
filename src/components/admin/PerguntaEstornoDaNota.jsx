@@ -37,7 +37,7 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
     <ModalCentral ariaLabel="Estornar também a venda" titulo="Nota cancelada" subtitulo="A venda ainda está valendo." tamanho="md" onFechar={onFechar}
       rodape={(
         <div className="flex justify-end">
-          <button type="button" data-testid="so-a-nota" onClick={onFechar} className="h-11 w-full rounded-xl border border-[#D0D5DD] px-6 text-sm font-semibold text-[#344054] sm:w-auto">
+          <button type="button" data-testid="so-a-nota" onClick={onFechar} className="h-11 w-full rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[#344054] sm:w-auto">
             {estornadas.length ? "Fechar" : "Só a nota"}
           </button>
         </div>
@@ -49,7 +49,7 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
           <p className="text-[13px] text-[#1F2933]">Deseja estornar também a venda? O estorno devolve o estoque, desfaz os pontos e registra a saída no caixa.</p>
           <ul className="space-y-2">
             {vendas.map((v) => (
-              <li key={v.vendaId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] p-3">
+              <li key={v.vendaId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] p-3">
                 <span className="min-w-0 text-[13px] text-[#1F2933]">
                   <span className="font-semibold">{formatCurrency(v.total)}</span> · {dataHora(v.quando)}
                   <span className="block text-[11px] text-[#667085]">{[v.cliente, (v.pedidos || []).join(", ")].filter(Boolean).join(" · ")}</span>

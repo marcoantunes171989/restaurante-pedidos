@@ -57,16 +57,16 @@ export function NcmModal({ ncm = null, icms = [], api, onFechar }) {
     <FiscalModalShell titulo={ehEdicao ? "Editar NCM" : "Cadastrar NCM"} sub="NCM centraliza classificação, CEST e regra de ICMS." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={soDigitos(d.codigo).length === 8} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar NCM"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <CampoFiscalValidado tipo="ncm" label="Código NCM" obrigatorio valor={d.codigo} onChange={(v) => set("codigo", v)} />
-        <div><label className={PP_LBL}>EX TIPI</label><input value={d.exTipi} onChange={(e) => set("exTipi", e.target.value)} placeholder="Ex.: 01" className={PP_INP} /></div>
-        <div className="sm:col-span-2"><label className={PP_LBL}>Descrição</label><input value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Descrição do NCM" className={PP_INP} /></div>
-        <div className="sm:col-span-2"><label className={PP_LBL}>Tipo / Alíquota (TIPI)</label><input value={d.tipo} onChange={(e) => set("tipo", e.target.value)} placeholder="Ex.: NT, 0, 5" className={PP_INP} /></div>
-        <div><label className={PP_LBL}>Unidade</label>
-          <select value={d.unidade} onChange={(e) => set("unidade", e.target.value)} className={PP_INP}>
+        <div><label htmlFor="ncm-modais-ex-tipi" className={PP_LBL}>EX TIPI</label><input id="ncm-modais-ex-tipi" value={d.exTipi} onChange={(e) => set("exTipi", e.target.value)} placeholder="Ex.: 01" className={PP_INP} /></div>
+        <div className="sm:col-span-2"><label htmlFor="ncm-modais-descricao" className={PP_LBL}>Descrição</label><input id="ncm-modais-descricao" value={d.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder="Descrição do NCM" className={PP_INP} /></div>
+        <div className="sm:col-span-2"><label htmlFor="ncm-modais-tipo-aliquota-tipi" className={PP_LBL}>Tipo / Alíquota (TIPI)</label><input id="ncm-modais-tipo-aliquota-tipi" value={d.tipo} onChange={(e) => set("tipo", e.target.value)} placeholder="Ex.: NT, 0, 5" className={PP_INP} /></div>
+        <div><label htmlFor="ncm-modais-unidade" className={PP_LBL}>Unidade</label>
+          <select id="ncm-modais-unidade" value={d.unidade} onChange={(e) => set("unidade", e.target.value)} className={PP_INP}>
             <option value="">Selecione...</option>{UNIDADES_FISCAIS.map((u) => <option key={u} value={u}>{u}</option>)}
           </select></div>
         <CampoFiscalValidado tipo="cest" label="CEST (quando aplicável)" valor={d.cest} onChange={(v) => set("cest", v)} />
-        <div className="sm:col-span-2"><label className={PP_LBL}>Regra de ICMS vinculada</label>
-          <select value={d.icmsId ?? ""} onChange={(e) => set("icmsId", e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
+        <div className="sm:col-span-2"><label htmlFor="ncm-modais-regra-de-icms-vinculada" className={PP_LBL}>Regra de ICMS vinculada</label>
+          <select id="ncm-modais-regra-de-icms-vinculada" value={d.icmsId ?? ""} onChange={(e) => set("icmsId", e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
             <option value="">Sem regra de ICMS</option>
             {icms.filter((r) => r.ativo !== false || String(r.id) === String(d.icmsId)).map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
           </select>

@@ -37,7 +37,7 @@ function Diferenca({ dado, formatar, inverter = false }) {
 function CartaoComparado({ rotulo, dado, formatar, inverter }) {
   const texto = (v) => (v == null ? "—" : formatar(v));
   return (
-    <article className="pp-cartao-valor flex min-w-0 flex-col gap-1.5 rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4">
+    <article className="pp-cartao-valor flex min-w-0 flex-col gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
       <h3 className="text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[#667085]">{rotulo}</h3>
       <p className="pp-valor-cartao font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]">{texto(dado.atual)}</p>
       <p className="text-[12px] tabular-nums text-[#667085]">Antes: {texto(dado.anterior)}</p>
@@ -119,7 +119,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
   } else {
     conteudo = (
       <>
-        <div className="rounded-2xl border border-[#E5E7EB] bg-[rgba(1,46,70,0.035)] px-4 py-3">
+        <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
           <p className="text-[13px] font-semibold text-[#012E46]" data-testid="periodos-comparados">
             {textoDoIntervalo(intervalos.atual)} comparado com {textoDoIntervalo(intervalos.anterior)}
             {periodo === "hoje" && " (ontem, dia inteiro)"}

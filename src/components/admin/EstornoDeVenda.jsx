@@ -35,7 +35,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
     setGravando(false);
   }
 
-  const secundario = "h-11 rounded-xl border border-[#D0D5DD] px-6 text-sm font-semibold text-[#344054] disabled:opacity-40";
+  const secundario = "h-11 rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[#344054] disabled:opacity-40";
   const principal = "h-11 rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
@@ -79,7 +79,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
               <label className="block text-[13px] font-semibold text-[#344054]">Justificativa do estorno
                 <textarea aria-label="Justificativa do estorno" value={motivo} maxLength={255} rows={3} disabled={confirmando}
                   onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: cliente desistiu da compra"
-                  className="mt-1 w-full rounded-xl border border-[#D0D5DD] bg-white p-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46] disabled:bg-[#F7F9FA]" />
+                  className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46] disabled:bg-[#F7F9FA]" />
                 {faltam > 0 && <span className="mt-1 block text-xs font-medium text-[#667085]">Faltam {faltam} letra(s).</span>}
               </label>
             </>

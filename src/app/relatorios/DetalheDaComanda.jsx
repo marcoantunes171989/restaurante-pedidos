@@ -14,7 +14,7 @@ import { TimelineVenda } from "./cupomVisual.jsx";
 import { minutosEntreISO } from "./tempoEContato.js";
 
 const TITULO_DA_SECAO = "mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]";
-const CAIXA_DE_LISTA = "divide-y divide-[#F1F5F9] rounded-2xl border border-[#E2E8F0]";
+const CAIXA_DE_LISTA = "divide-y divide-[#F1F5F9] rounded-2xl border border-[var(--pp-border)]";
 const LINHA_FINANCEIRA = "flex items-center justify-between px-3.5 py-2 text-sm";
 
 function Secao({ titulo, children }) {
@@ -24,7 +24,7 @@ function Secao({ titulo, children }) {
 // Cartão pequeno [rótulo, valor] das grades de auditoria e histórico.
 function CartaoDeFato({ rotulo, valor }) {
   return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-[#F8FAFC] p-2.5">
       <p className="text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{rotulo}</p>
       <p className="mt-0.5 pp-cabe text-xs font-semibold text-[#0D1B2A]">{valor}</p>
     </div>
@@ -47,7 +47,7 @@ export function ItemComandaDetalheE({ item }) {
   );
   const seta = temDetalhe ? (aberto ? "▾ " : "▸ ") : "";
   return (
-    <div className="rounded-xl border border-[#E2E8F0]">
+    <div className="rounded-xl border border-[var(--pp-border)]">
       <button type="button" onClick={() => temDetalhe && setAberto((v) => !v)}
         className={`grid w-full grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-3 py-2.5 text-left text-xs sm:grid-cols-[1fr_60px_70px_80px_90px] ${temDetalhe ? "cursor-pointer hover:bg-[#F8FAFC]" : "cursor-default"}`}>
         <span className="pp-cabe font-semibold text-[#0D1B2A]">{seta}{item.name}</span>
@@ -140,7 +140,7 @@ export function ModalDetalheComanda({
     ["Criado por", "—"], ["Alterado por", "—"], ["Cancelado por", "—"],
     ["Reimpresso por", "—"], ["Última alteração", dataHora(c.fim)], ["Qtde. reimpressões", "—"],
   ];
-  const botaoDoTopo = "rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs font-semibold";
+  const botaoDoTopo = "rounded-xl border border-[var(--pp-border)] px-3 py-2 text-xs font-semibold";
 
   return (
     <PainelDetalhe aberto={!!comanda} ariaLabel={`Detalhe da comanda ${c.comanda}`} onFechar={onFechar} colunas={2} tamanho="xl"
@@ -164,7 +164,7 @@ export function ModalDetalheComanda({
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#E2E8F0] p-4">
+      <div className="rounded-2xl border border-[var(--pp-border)] p-4">
         <p className={TITULO_DA_SECAO.replace("mb-2", "mb-3")}>Linha do tempo</p>
         <TimelineVenda pedido={pedidoDaLinhaDoTempo} />
       </div>
@@ -172,7 +172,7 @@ export function ModalDetalheComanda({
       <Secao titulo="Resumo">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {resumo.map(([icone, titulo, valor, desc]) => (
-            <div key={titulo} className="rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-sm">
+            <div key={titulo} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
               <span className="text-sm" aria-hidden="true">{icone}</span>
               <p className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{titulo}</p>
               <p className="mt-0.5 pp-cabe text-sm font-semibold text-[#0D1B2A]" title={valor}>{valor}</p>

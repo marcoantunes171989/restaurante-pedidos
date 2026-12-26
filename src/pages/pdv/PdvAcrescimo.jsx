@@ -125,6 +125,7 @@ export default function PdvAcrescimo({
           </div>
           {motivo === "Outro (descrever)" && (
             <input
+              aria-label="Descreva o motivo"
               value={motivoCustom}
               onChange={(e) => setMotivoCustom(e.target.value.slice(0, 120))}
               placeholder="Descreva o motivo"

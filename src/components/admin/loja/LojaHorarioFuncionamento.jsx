@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { DIAS, DIAS_ROTULO, validarGrade, gradeVazia } from "../../../lib/horarioFuncionamentoService";
 
-const TIME = "rounded-lg border border-[#D1D5DB] bg-white px-2 py-1.5 text-sm text-[#111111] outline-none focus:border-[#012E46]";
+const TIME = "rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-sm text-[#111111] outline-none focus:border-[#012E46]";
 const TIME_ERR = "border-[#C81E4A] focus:border-[#C81E4A]";
 
 const gradeIgual = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
@@ -19,12 +19,12 @@ const gradeIgual = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {})
 function DiaLinha({ dia, intervalos, erros, readOnly, onToggle, onSetIv, onAddIv, onRemoveIv, onCopiar }) {
   const aberto = intervalos.length > 0;
   return (
-    <div className="rounded-xl border border-[#D1D5DB] bg-white p-3">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="min-w-[72px] text-[13px] font-semibold text-[#012E46]">{DIAS_ROTULO[dia]}</span>
           <button type="button" disabled={readOnly} onClick={() => onToggle(dia, !aberto)} aria-pressed={aberto}
-            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${aberto ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[#D1D5DB] bg-white text-[#6B7280]"} ${readOnly ? "opacity-60" : ""}`}>
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${aberto ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[#6B7280]"} ${readOnly ? "opacity-60" : ""}`}>
             {aberto ? "Aberto" : "Fechado"}
           </button>
         </div>
@@ -110,7 +110,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
   const canalUnico = modoUso === "externo" ? "externo" : "interno";
 
   return (
-    <section className="rounded-2xl border border-[#D1D5DB] bg-white p-4">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <h4 className="text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Horário de funcionamento</h4>
       <p className="mt-0.5 text-[12px] text-[#6B7280]">Fonte única do horário da empresa. O cardápio externo e o atendimento interno consultam esta configuração.</p>
 
@@ -134,7 +134,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
               const sel = String(f.unificado === true) === v;
               return (
                 <button key={v} type="button" role="radio" aria-checked={sel} disabled={readOnly} onClick={() => escolherUnificado(v === "true")}
-                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-[12px] font-semibold transition ${sel ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[#D1D5DB] bg-white text-[#111111] hover:bg-[#F9FAFB]"} ${readOnly ? "opacity-60" : ""}`}>
+                  className={`flex-1 rounded-xl border px-3 py-2.5 text-left text-[12px] font-semibold transition ${sel ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[#111111] hover:bg-[#F9FAFB]"} ${readOnly ? "opacity-60" : ""}`}>
                   <span className="mr-1">{sel ? "●" : "○"}</span>{rot}
                 </button>
               );
@@ -149,7 +149,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={() => aplicarUnificado("interno")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-semibold text-white">Usar Interno</button>
                 <button type="button" onClick={() => aplicarUnificado("externo")} className="rounded-lg bg-[#012E46] px-3 py-1.5 text-[12px] font-semibold text-white">Usar Externo</button>
-                <button type="button" onClick={() => setConfirmarUnificar(false)} className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111111]">Cancelar</button>
+                <button type="button" onClick={() => setConfirmarUnificar(false)} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111111]">Cancelar</button>
               </div>
             </div>
           )}
@@ -162,7 +162,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
             </div>
           ) : (
             <div className="mt-3">
-              <div role="tablist" aria-label="Canais" className="mb-2 flex gap-1 border-b border-[#D1D5DB]">
+              <div role="tablist" aria-label="Canais" className="mb-2 flex gap-1 border-b border-[var(--pp-border)]">
                 {[["interno", "Atendimento Interno"], ["externo", "Atendimento Externo"]].map(([id, rot]) => (
                   <button key={id} role="tab" aria-selected={subaba === id} type="button" onClick={() => setSubaba(id)}
                     className={`border-b-2 px-3 py-2 text-[12px] font-semibold transition ${subaba === id ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[#6B7280] hover:text-[#111111]"}`}>{rot}</button>

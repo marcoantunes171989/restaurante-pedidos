@@ -6,6 +6,7 @@ import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { formatarDataBR } from "../../lib/formatarDataBR.js";
 import { diasAte } from "../../lib/periodos.js";
 import { fetchLicencaHistorico } from "../../lib/supabase";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const POR_PAGINA = 20;
 const DIAS_AVISO = 7;
@@ -14,7 +15,7 @@ const BTN = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl b
 const BTN_PRIMARIO = `${BTN} border-[#012E46] bg-[#012E46] text-white hover:border-[#0B4561] hover:bg-[#0B4561]`;
 const BTN_SECUNDARIO = `${BTN} border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]`;
 const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.3)] bg-white text-[#C81E4A] hover:border-[#C81E4A]`;
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 const SELO = {
   ok: "bg-[#5E8C31]/10 text-[#3F6420]",
@@ -163,7 +164,7 @@ export default function LicencasAdmin({ lojas = [], usuarios = [], setLicencaEmp
                     </div>
                     {aberto === l.id && (
                       <div className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2.5" data-testid="licenca-historico">
-                        {historico.status === "carregando" && <p className="text-xs text-[var(--pp-text-muted)]">Carregando histórico…</p>}
+                        {historico.status === "carregando" && <CarregandoTexto rotulo="Carregando histórico…" />}
                         {historico.status === "erro" && <p className="text-xs text-[#C81E4A]">Não foi possível carregar o histórico agora.</p>}
                         {historico.status === "ok" && historico.itens.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Nenhum registro de licença ainda.</p>}
                         {historico.status === "ok" && historico.itens.length > 0 && (

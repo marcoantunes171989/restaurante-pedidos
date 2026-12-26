@@ -295,6 +295,7 @@ import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
 import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole } from "lucide-react";
+import { CarregandoTexto } from "./components/Estados.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
@@ -399,7 +400,7 @@ const MENSAGEM_VAZIA = { type: "", text: "" };
 function CartaoIndicador({ label, value }) {
   const arvoreDaTela382 = (
     <div
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-white p-4"
     >
       <p
         className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"
@@ -1636,7 +1637,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
         style={{ minHeight: "100dvh" }}
       >
         <div
-          className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]"
+          className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center"
         >
           <div
             className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-3xl"
@@ -1649,7 +1650,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           </p>
           <a href={`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso liberar o acesso ao Pedido Prime (${bloqueioEmpresa.titulo}).`)}`} target="_blank" rel="noopener noreferrer"
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#22A06B] py-3.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-[#2DBE7E]">💬 Falar com o consultor / suporte</a>
-          <button onClick={logout} className="mt-2 w-full rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
+          <button onClick={logout} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
         </div>
       </div>
     );
@@ -1807,7 +1808,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
             data-theme="light"
             className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6"
           >
-            <div className="flex justify-end"><button type="button" onClick={logout} className="rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-[13px] font-semibold text-[#012E46]">Sair</button></div>
+            <div className="flex justify-end"><button type="button" onClick={logout} className="rounded-xl border border-[var(--pp-border)] px-4 py-2.5 text-[13px] font-semibold text-[#012E46]">Sair</button></div>
             <ModuloBloqueado slug={activeTab} liberacoes={liberacoesAtuais} />
           </div>
         )}
@@ -2035,7 +2036,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
         <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
         <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>} />
       </div>
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receita por forma de pagamento</h3>
         {formas.length === 0 ? (
           <EmptyState titulo="Sem receitas no período" dica="Não há pedidos pagos no período selecionado." />
@@ -2064,29 +2065,29 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       </div>
 
       {/* Programa de Pontos — espelha a regra atual da Fidelidade em tempo real */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Programa de Pontos (Fidelidade)</h3>
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${fidAtivo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
         </div>
         <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Regra atual: <b className="text-[var(--pp-text-body)]">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-[var(--pp-text-body)]">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos em circulação</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidCirculante)}</p>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">emitidos − resgatados</p>
           </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Passivo de pontos</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{formatCurrency(fidPassivoReais)}</p>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">valor ainda resgatável em R$</p>
           </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[#5E8C31]">{formatCurrency(fidPagoComPontosReais)}</p>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
           </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos emitidos (total)</p>
             <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidEmitidosTot)}</p>
             <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">acumulados no programa</p>
@@ -2141,8 +2142,8 @@ function LancamentoModal({
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>Descrição do lançamento *</label>
-            <input
+            <label htmlFor="app-descricao-do-lancamento" className={lbl}>Descrição do lançamento *</label>
+            <input id="app-descricao-do-lancamento"
               autoFocus
               value={f.descricao}
               onChange={(e) => set("descricao", e.target.value)}
@@ -2150,21 +2151,21 @@ function LancamentoModal({
               className={inp}
             />
           </div>
-          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div><label className={lbl}>Data do lançamento *</label>
-            <input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
+          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label htmlFor="app-valor-r" className={lbl}>Valor (R$) *</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
+          <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
+            <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
           </div>
           <div>
-            <label className={lbl}>Data de vencimento</label>
-            <input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
+            <label htmlFor="app-data-de-vencimento" className={lbl}>Data de vencimento</label>
+            <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
           </div>
-          <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
+          <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>Categoria</label>
-            <input
+            <label htmlFor="app-categoria" className={lbl}>Categoria</label>
+            <input id="app-categoria"
               value={f.categoria}
               onChange={(e) => set("categoria", e.target.value)}
               placeholder={ehEntrada ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"}
@@ -2185,8 +2186,9 @@ function LancamentoModal({
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
+            <label htmlFor="app-forma-de-pagamento" className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
             <input
+              id="app-forma-de-pagamento"
               value={f.formaPagamento}
               onChange={(e) => set("formaPagamento", e.target.value)}
               placeholder={ehEntrada ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"}
@@ -2195,7 +2197,7 @@ function LancamentoModal({
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
+          <button onClick={onFechar} className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
           <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</button>
         </div>
       </div>
@@ -2310,14 +2312,14 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
-          <div key={c.l} className="pp-cartao-valor rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+          <div key={c.l} className="pp-cartao-valor rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
             <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{c.v}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div
           className="flex flex-wrap gap-2"
         >
@@ -2350,31 +2352,31 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             onClick={() => setMostrarVendas((v) => !v)}
             tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
           />
-          <input value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
-          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
+          <input aria-label="Buscar descrição ou categoria" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
+          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+      <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         {carregando ? (
-          <p className="py-14 text-center text-sm text-[var(--pp-text-muted)]">Carregando lançamentos…</p>
+          <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
           <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}>+ Novo lançamento</PrimeButton>} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead><tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                <th className="px-5 py-3">Data</th><th className="px-3 py-3">Descrição</th><th className="px-3 py-3">Categoria</th><th className="px-3 py-3 text-right">Valor</th><th className="px-3 py-3">Status</th><th className="px-5 py-3 text-right">Ações</th>
+            <table className="pp-tabela min-w-[720px]">
+              <thead><tr>
+                <th>Data</th><th>Descrição</th><th>Categoria</th><th className="text-right">Valor</th><th>Status</th><th className="text-right">Ações</th>
               </tr></thead>
-              <tbody className="divide-y divide-[var(--pp-border)]">
+              <tbody>
                 {filtrada.map((l) => (
-                  <tr key={l.id} className="hover:bg-[rgba(1,46,70,0.03)]">
-                    <td className="whitespace-nowrap px-5 py-3 text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-[9px] font-semibold text-[#C81E4A]">vencida</span>}</td>
-                    <td className="px-3 py-3"><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
-                    <td className="px-3 py-3 text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
-                    <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${l.tipo === "receita" ? "text-[#5E8C31]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right">
+                  <tr key={l.id}>
+                    <td className="whitespace-nowrap text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-[9px] font-semibold text-[#C81E4A]">vencida</span>}</td>
+                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
+                    <td className="text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
+                    <td className={`whitespace-nowrap text-right font-semibold ${l.tipo === "receita" ? "text-[#5E8C31]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
+                    <td><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
+                    <td className="whitespace-nowrap text-right">
                       {l.auto ? (
                         <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-[10px] font-semibold text-[#3F6420]">venda automática</span>
                       ) : l.documentoFiscalId ? (
@@ -2493,14 +2495,14 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
   return (
     <>
       <div className="mb-3">
-        <label className={lbl}>Cliente já cadastrado</label>
+        <label htmlFor="app-cliente-ja-cadastrado" className={lbl}>Cliente já cadastrado</label>
         {clienteEditando ? (
           <p className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
         ) : (
           <div
             className="flex gap-2"
           >
-            <input value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
+            <input id="app-cliente-ja-cadastrado" value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
             <button type="button" onClick={buscarTelefone} disabled={buscando || !f.telefone.trim()} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
               {buscando ? "Buscando…" : "Buscar"}
             </button>
@@ -2510,20 +2512,20 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
         {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
       </div>
       {(clienteEncontrado === null || (!clienteEditando && clienteEncontrado === undefined && f.telefone)) && (
-        <div className="mb-3"><label className={lbl}>Nome *</label><input value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
+        <div className="mb-3"><label htmlFor="app-nome" className={lbl}>Nome *</label><input id="app-nome" value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
       )}
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoDocumentoFiscal label="CPF" obrigatorio value={f.documento} onChange={(v) => set("documento", v)} placeholder="000.000.000-00" className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
-        <div><label className={lbl}>Matrícula na empresa</label><input value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
+        <div><label htmlFor="app-matricula-na-empresa" className={lbl}>Matrícula na empresa</label><input id="app-matricula-na-empresa" value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
       </div>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoMoeda rotulo="Limite no ciclo" value={f.limiteCicloConvenio || null} onChange={(v) => set("limiteCicloConvenio", v ?? "")} placeholder={empresa?.limiteClientePadrao != null ? formatCurrency(empresa.limiteClientePadrao) : "Sem limite"} />
-        <div><label className={lbl}>Validade do vínculo</label><input type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
+        <div><label htmlFor="app-validade-do-vinculo" className={lbl}>Validade do vínculo</label><input id="app-validade-do-vinculo" type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
       </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <div><label className={lbl}>PIN para compras</label><input type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
-        <div><label className={lbl}>Setor / centro de custo</label><input value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
+        <div><label htmlFor="app-pin-para-compras" className={lbl}>PIN para compras</label><input id="app-pin-para-compras" type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
+        <div><label htmlFor="app-setor-centro-de-custo" className={lbl}>Setor / centro de custo</label><input id="app-setor-centro-de-custo" value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
       </div>
       <div className="mb-5 space-y-2">
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.autorizouDescontoFolha} onChange={(e) => set("autorizouDescontoFolha", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Cliente autorizou o desconto em folha (termo assinado)</label>
@@ -2534,7 +2536,7 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
         {clienteEditando && (
           <button onClick={() => onBloquear(clienteEditando)} disabled={bloqueando}
-            className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] disabled:opacity-60">
+            className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] disabled:opacity-60">
             {clienteEditando.bloqueadoConvenio ? "Desbloquear" : "Bloquear"}
           </button>
         )}
@@ -3171,7 +3173,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         ))}
       </div>
 
-      {aba === "controle" && (carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : (
+      {aba === "controle" && (carregando ? <CarregandoTexto /> : (
         <ControleConvenio empresas={empresas} titulos={todosTitulos} fechamentos={todosFechamentos} clientes={clientesConv} hoje={hoje}
           onCadastrarEmpresa={onCadastrarEmpresa}
           onVerTitulos={(e) => { setFiltroEmpresaTitulos(String(e.id)); setFiltroCliente(""); setGruposSelecionados(new Set()); setIni(""); setAba("titulos"); }}
@@ -3180,7 +3182,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {aba === "clientes" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[var(--pp-text)]">Clientes vinculados</h3>
               <PrimeButton onClick={() => { setClienteSelecionado(null); setVincularClienteAberto(true); }} disabled={!empresaSelecionada} className="!px-3 !py-2 text-[12px]">
@@ -3189,21 +3191,21 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
               <div>
-                <label className={CAMPO_LABEL_CLS}>Empresa conveniada</label>
-                <select value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
+                <label htmlFor="app-empresa-conveniada" className={CAMPO_LABEL_CLS}>Empresa conveniada</label>
+                <select id="app-empresa-conveniada" value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
                   className={CAMPO_SELECT_CLS}>
                   <option value="">Selecione…</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial} · {clientesConv.filter((c) => c.empresaConvenioId === e.id).length} clientes</option>)}
                 </select>
               </div>
               <div>
-                <label className={CAMPO_LABEL_CLS}>Buscar cliente</label>
-                <input value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome, CPF ou matrícula"
+                <label htmlFor="app-buscar-cliente" className={CAMPO_LABEL_CLS}>Buscar cliente</label>
+                <input id="app-buscar-cliente" value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome, CPF ou matrícula"
                   className={CAMPO_INPUT_CLS} />
               </div>
               <div>
-                <label className={CAMPO_LABEL_CLS}>Situação</label>
-                <select value={filtroSituacaoCliente} onChange={(e) => setFiltroSituacaoCliente(e.target.value)}
+                <label htmlFor="app-situacao-2" className={CAMPO_LABEL_CLS}>Situação</label>
+                <select id="app-situacao-2" value={filtroSituacaoCliente} onChange={(e) => setFiltroSituacaoCliente(e.target.value)}
                   className={CAMPO_SELECT_CLS}>
                   <option value="todos">Todos</option>
                   <option value="ativo">Ativo</option>
@@ -3215,7 +3217,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
 
             {!empresaSelecionada ? (
-              <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa para ver os clientes vinculados.</p>
+              <EmptyState compacto titulo="Selecione uma empresa para ver os clientes vinculados." dica="" />
             ) : (() => {
               const termo = buscaCliente.trim().toLowerCase();
               const linhas = clientesDaEmpresa
@@ -3223,7 +3225,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 .filter(({ c }) => !termo || `${c.nome} ${c.documento} ${c.matriculaConvenio}`.toLowerCase().includes(termo))
                 .filter(({ situacao }) => filtroSituacaoCliente === "todos" || situacao === filtroSituacaoCliente);
               if (clientesDaEmpresa.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>;
-              if (linhas.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente encontrado com esse filtro.</p>;
+              if (linhas.length === 0) return <EmptyState compacto titulo="Nenhum cliente encontrado com esse filtro." dica="" />;
               const SITUACAO_BADGE = {
                 ativo: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
                 perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
@@ -3258,33 +3260,33 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   })}
                 </div>
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full min-w-[720px] text-left text-[13px]">
-                    <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                      <th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Limite / usado no ciclo</th><th className="px-3 py-2">Compras</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2"></th>
+                  <table className="pp-tabela min-w-[720px]">
+                    <thead><tr>
+                      <th>Cliente</th><th>Matrícula</th><th>Limite / usado no ciclo</th><th>Compras</th><th>Situação</th><th></th>
                     </tr></thead>
-                    <tbody className="divide-y divide-[var(--pp-border)]">
+                    <tbody>
                       {linhas.map(({ c, resumoCli, situacao }) => {
                         const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
                         const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                         return (
                           <tr key={c.id} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
-                            className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : "hover:bg-[var(--pp-bg)]"}`}>
-                            <td className="px-3 py-2.5">
+                            className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : ""}`}>
+                            <td>
                               <p className="font-semibold text-[var(--pp-text)]">{c.nome}</p>
                               <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}</p>
                             </td>
-                            <td className="px-3 py-2.5 text-[var(--pp-text)]">{c.matriculaConvenio || "—"}</td>
-                            <td className="px-3 py-2.5">
+                            <td className="text-[var(--pp-text)]">{c.matriculaConvenio || "—"}</td>
+                            <td>
                               <p className="text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"}</p>
                               <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
                             </td>
-                            <td className="px-3 py-2.5 text-[var(--pp-text)]">{resumoCli.compras}</td>
-                            <td className="px-3 py-2.5">
+                            <td className="text-[var(--pp-text)]">{resumoCli.compras}</td>
+                            <td>
                               <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
                                 {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
                               </span>
                             </td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td className="text-right">
                               <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
                             </td>
                           </tr>
@@ -3353,7 +3355,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
         return (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
               <h3 className="page-title mb-4 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Gerar relatório</h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <CampoPeriodo className="contents" ini={relatorioIni} fim={relatorioFim} onIniChange={setRelatorioIni} onFimChange={setRelatorioFim} />
@@ -3382,9 +3384,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   className="font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
               </div>
               <div className="mt-3">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
-                <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
-                  className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                <label htmlFor="app-empresa-conveniada-2" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
+                <select id="app-empresa-conveniada-2" value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
+                  className="w-full max-w-sm rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas as empresas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
                 </select>
@@ -3392,7 +3394,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
 
             <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--pp-text)]">Títulos encontrados · {titulosFiltrados.length}</h3>
                   <div className="flex items-center gap-3 text-[12px] font-semibold text-[#012E46]">
@@ -3408,7 +3410,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <div className="space-y-2 sm:hidden">
                       {titulosFiltrados.map((t) => (
                         <label key={t.id} className="flex items-start gap-2.5 rounded-xl border border-[var(--pp-border)] p-3">
-                          <input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
+                          <input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
                           <span className="flex-1 text-[13px]">
                             <span className="block font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"} · {nomeCliente(t.clienteId)}</span>
                             <span className="block text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
@@ -3421,21 +3423,21 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                       ))}
                     </div>
                     <div className="hidden overflow-x-auto sm:block">
-                      <table className="w-full min-w-[680px] text-left text-[13px]">
-                        <thead><tr className="border-b border-[var(--pp-border)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                          <th className="w-8 px-2 py-2"></th><th className="px-2 py-2">Venda</th><th className="px-2 py-2">Data</th><th className="px-2 py-2">Cliente</th><th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Status</th><th className="px-2 py-2">Lote / NF-e</th><th className="px-2 py-2 text-right">Valor</th>
+                      <table className="pp-tabela min-w-[680px]">
+                        <thead><tr>
+                          <th className="w-8"></th><th>Venda</th><th>Data</th><th>Cliente</th><th>Empresa</th><th>Status</th><th>Lote / NF-e</th><th className="text-right">Valor</th>
                         </tr></thead>
-                        <tbody className="divide-y divide-[var(--pp-border)]">
+                        <tbody>
                           {titulosFiltrados.map((t) => (
                             <tr key={t.id}>
-                              <td className="px-2 py-2"><input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
-                              <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(t.data)}</td>
-                              <td className="px-2 py-2">{nomeCliente(t.clienteId)}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)}</td>
-                              <td className="px-2 py-2">{statusBadge(t)}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{loteLabel(t)}</td>
-                              <td className="px-2 py-2 text-right font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</td>
+                              <td><input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
+                              <td className="font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"}</td>
+                              <td className="text-[var(--pp-text-muted)]">{dataBr(t.data)}</td>
+                              <td>{nomeCliente(t.clienteId)}</td>
+                              <td className="text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)}</td>
+                              <td>{statusBadge(t)}</td>
+                              <td className="text-[var(--pp-text-muted)]">{loteLabel(t)}</td>
+                              <td className="text-right font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -3452,7 +3454,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   <p className="mt-1 text-[11px] text-white/80">Em aberto: {formatCurrency(totalAbertoSel)} · Faturado: {formatCurrency(totalFechadoSel)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prévia · subtotal por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
                   {previaGrupos.length === 0 ? (
                     <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
@@ -3468,7 +3470,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+                <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Opções do relatório</p>
                   <div className="space-y-2 text-[13px] text-[var(--pp-text)]">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.subtotalPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, subtotalPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Subtotal por cliente dentro da empresa</label>
@@ -3478,8 +3480,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.umaPaginaPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, umaPaginaPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Uma página por cliente (para o RH)</label>
                   </div>
                   <div className="mt-3">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
-                    <select disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
+                    <label htmlFor="app-formato" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
+                    <select id="app-formato" disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
                       <option value="pdf">PDF (A4)</option>
                     </select>
                   </div>
@@ -3502,19 +3504,19 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       {aba === "titulos" && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Em aberto no período (a fechar)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAbertoPeriodo)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Faturado a receber (NF-e emitida)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalFaturadoNfe)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${totalVencidoTab > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(totalVencidoTab)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Recebido em {mesAtualNome}</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalRecebidoMes)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Em aberto no período (a fechar)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAbertoPeriodo)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Faturado a receber (NF-e emitida)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalFaturadoNfe)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${totalVencidoTab > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(totalVencidoTab)}</p></div>
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Recebido em {mesAtualNome}</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalRecebidoMes)}</p></div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} />
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
-                <select value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
-                  className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+                <label htmlFor="app-empresa" className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
+                <select id="app-empresa" value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
+                  className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
                   <option value="">Todas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
                 </select>
@@ -3531,7 +3533,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <h3 className="page-title mb-3 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Títulos em aberto</h3>
             {filtroCliente && (
               <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
@@ -3543,35 +3545,35 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-[13px]">
-                  <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                    <th className="w-10 px-2 py-2"></th>
-                    <th className="px-2 py-2">{verPorTitulos === "cliente" ? "Cliente" : "Empresa"}</th>
-                    <th className="px-2 py-2">Vendas</th>
-                    <th className="px-2 py-2">Período</th>
-                    <th className="px-2 py-2 text-right">Valor</th>
+                <table className="pp-tabela min-w-[640px]">
+                  <thead><tr>
+                    <th className="w-10"></th>
+                    <th>{verPorTitulos === "cliente" ? "Cliente" : "Empresa"}</th>
+                    <th>Vendas</th>
+                    <th>Período</th>
+                    <th className="text-right">Valor</th>
                   </tr></thead>
                   <tbody>
                     {gruposTitulosAbertos.map((g) => {
                       const aberto = gruposTituloAbertos.has(g.chave);
                       return (
                         <React.Fragment key={g.chave}>
-                          <tr className="border-t border-[var(--pp-border)]">
-                            <td className="px-2 py-2">
+                          <tr>
+                            <td>
                               <button type="button" onClick={() => toggleGrupoTituloAberto(g.chave)} aria-expanded={aberto}
                                 className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
                                 {aberto ? "−" : "+"}
                               </button>
                             </td>
-                            <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">
+                            <td className="font-semibold text-[var(--pp-text)]">
                               <label className="flex items-center gap-2">
                                 <input type="checkbox" checked={gruposSelecionados.has(g.chave)} onChange={() => toggleGrupoSelecionado(g.chave)} className="h-4 w-4 accent-[#012E46]" />
                                 {g.nome}
                               </label>
                             </td>
-                            <td className="px-2 py-2 text-[var(--pp-text)]">{g.vendas}</td>
-                            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(g.periodoInicio)} a {dataBr(g.periodoFim)}</td>
-                            <td className="px-2 py-2 text-right font-semibold text-[#012E46]">{formatCurrency(g.valor)}</td>
+                            <td className="text-[var(--pp-text)]">{g.vendas}</td>
+                            <td className="text-[var(--pp-text-muted)]">{dataBr(g.periodoInicio)} a {dataBr(g.periodoFim)}</td>
+                            <td className="text-right font-semibold text-[#012E46]">{formatCurrency(g.valor)}</td>
                           </tr>
                           {aberto && (
                             <tr><td colSpan={5} className="bg-[rgba(1,46,70,0.03)] p-0">
@@ -3614,7 +3616,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Lotes faturados (NF-e)</h3>
@@ -3636,7 +3638,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                 const titulosDoFechamento = titulosEscopo.filter((t) => t.fechamentoConvenioId === f.id);
                 const aberto = fechamentosAbertos.has(f.id);
                 return ( // cartão do fechamento
-                <div key={f.id} className={`overflow-hidden rounded-2xl border bg-white ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
+                <div key={f.id} className={`overflow-hidden rounded-xl border bg-white ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
                   <div className="p-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
@@ -3724,7 +3726,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <button onClick={() => setVendaDetalhe(null)} className="rounded-full p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
             </div>
             {vendaDetalhe.carregando ? (
-              <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+              <CarregandoTexto />
             ) : vendaDetalhe.erro ? (
               <p className="text-sm text-red-700">{vendaDetalhe.erro}</p>
             ) : !vendaDetalhe.pedidos.length ? (
@@ -4156,7 +4158,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
+          <div key={k.rot} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
             <div className="min-w-0">
               <p className="text-xs leading-tight font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
@@ -4172,14 +4174,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       >
         {CHIPS.map((c) => (
           <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
             {c.label}{c.dot && <span className={`${PONTO_BASE_6} ${filtro === c.id ? FUNDO_BRANCO : FUNDO_LARANJA}`} />}
           </button>
         ))}
       </div>
 
       {/* Barra de filtros */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
         <label className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
           <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
           <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
@@ -4211,21 +4213,21 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       {totalItens === 0 ? (
         <EmptyState titulo="Nenhum pedido encontrado" dica="Ajuste os filtros ou aguarde novas movimentações no salão." />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+        <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-sm">
+            <table className="pp-tabela min-w-[1080px]">
               <thead>
-                <tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                  <th className="py-3 pl-4 pr-3">Comanda</th>
-                  <th className="py-3 pr-3">Cliente/Origem</th>
-                  <th className="py-3 pr-3">Status</th>
-                  <th className="py-3 pr-3">Itens</th>
-                  <th className="py-3 pr-3">Horário</th>
-                  <th className="py-3 pr-3">Tempo/Duração</th>
-                  <th className="py-3 pr-3">Financeiro</th>
-                  <th className="py-3 pr-3 text-right">Total</th>
-                  <th className="py-3 pr-3">Última movimentação</th>
-                  <th className="py-3 pr-4 text-right">Ações</th>
+                <tr>
+                  <th>Comanda</th>
+                  <th>Cliente/Origem</th>
+                  <th>Status</th>
+                  <th>Itens</th>
+                  <th>Horário</th>
+                  <th>Tempo/Duração</th>
+                  <th>Financeiro</th>
+                  <th className="text-right">Total</th>
+                  <th>Última movimentação</th>
+                  <th className="text-right">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -4240,7 +4242,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                       const td = totaisPorDia[g.diaKey] || { count: 0, taxa: 0, total: 0 };
                       linhas.push(
                         <tr key={`dia-${g.diaKey}`} className="bg-[var(--pp-bg)]">
-                          <td colSpan={10} className="border-y border-[var(--pp-border)] px-4 py-2.5">
+                          <td colSpan={10} className="border-y border-[var(--pp-border)]">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="flex items-center gap-2 text-[13px] font-semibold text-dash-navy">
                                 <span className={ICONE_LARANJA_6}><IconRelogio /></span>
@@ -4263,37 +4265,37 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     const preview = itensPed.map((it) => `${it.quantity}× ${it.name}`);
                     const previewTxt = preview.slice(0, 2).join(", ") + (preview.length > 2 ? ` +${preview.length - 2}` : "");
                     linhas.push(
-                      <tr key={g.chave} className="border-b border-[var(--pp-border)] last:border-0 transition hover:bg-[var(--pp-bg)]">
-                        <td className="py-3 pl-4 pr-3 font-mono text-[13px] font-semibold text-dash-navy">{g.comanda || `Mesa ${g.mesa || "—"}`}</td>
-                        <td className="py-3 pr-3">
+                      <tr key={g.chave} className="transition">
+                        <td className="font-mono text-[13px] font-semibold text-dash-navy">{g.comanda || `Mesa ${g.mesa || "—"}`}</td>
+                        <td>
                           <p className="font-semibold text-dash-navy">{g.mesa ? `${g.mesa}` : "Externo"}{g.cliente ? ` · ${g.cliente}` : ""}</p>
                           <p className="text-xs text-[var(--pp-text-muted)]">{g.externo ? "Externo" : "Atendimento local"}</p>
                         </td>
-                        <td className="py-3 pr-3"><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sit.cls}`}>{sit.label}</span></td>
-                        <td className="py-3 pr-3">
+                        <td><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sit.cls}`}>{sit.label}</span></td>
+                        <td>
                           <p className="font-semibold text-dash-navy">{g.itens} {g.itens === 1 ? "item" : "itens"}</p>
                           {previewTxt && <p className="max-w-[220px] pp-cabe text-xs text-[var(--pp-text-muted)]" title={preview.join(", ")}>{previewTxt}</p>}
                         </td>
-                        <td className="py-3 pr-3"><p className="font-medium text-dash-navy">{fmtHoraComanda(g.iso)}</p></td>
-                        <td className="py-3 pr-3">
+                        <td><p className="font-medium text-dash-navy">{fmtHoraComanda(g.iso)}</p></td>
+                        <td>
                           <p className="font-semibold" style={{ color: corTempo }}>
                             {g.finalizado ? `${sit.label} · ${fmtDuracaoComanda(g.duracao)}` : `${g.sit === "em_preparo" ? "Em preparo há" : g.sit === "pronta" ? "Pronta há" : g.sit === "aguardando_pagamento" ? "Aguardando há" : "Aberto há"} ${fmtDuracaoComanda(g.mins)}`}
                           </p>
                           <p className="text-xs text-[var(--pp-text-muted)]">{g.finalizado ? "Duração total" : acimaMedia ? "Acima da média" : "Dentro da média"}</p>
                         </td>
-                        <td className="py-3 pr-3">
+                        <td>
                           <p className="font-medium text-dash-navy">{formatCurrency(g.totalComTaxa)}</p>
                           {g.taxa > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(g.total)} + taxa {formatCurrency(g.taxa)}</p>}
                           <p className={`text-xs font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
                             {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
                           </p>
                         </td>
-                        <td className="py-3 pr-3 text-right font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa)}</td>
-                        <td className="py-3 pr-3">
+                        <td className="text-right font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa)}</td>
+                        <td>
                           <p className="font-medium text-dash-navy">{fmtRelativoComanda(g.movMs)}</p>
                           <p className="text-xs text-[var(--pp-text-muted)]">{MOV_COMANDA[g.sit] || "—"}</p>
                         </td>
-                        <td className="py-3 pr-4 text-right">
+                        <td className="text-right">
                           <button onClick={(e) => abrirMenu(e, g.chave)} aria-label="Ações do pedido" aria-haspopup="menu" aria-expanded={menu?.chave === g.chave}
                             className={`${MENU_ACAO_BASE} ${menu?.chave === g.chave ? MENU_ACAO_ABERTO : MENU_ACAO_FECHADO}`}>⋮</button>
                         </td>
@@ -4313,7 +4315,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
               className="flex items-center gap-2"
             >
               <span className="text-sm text-[var(--pp-text-muted)]">Itens por página</span>
-              <select value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
+              <select aria-label="Itens por página" value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
                 {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
@@ -4847,8 +4849,8 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
         </div>
         <div className="px-6 py-5 space-y-4">
           <div>
-            <span className={lbl}>CNPJ ou CPF da empresa *</span>
-            <input autoFocus inputMode="numeric" value={formatarDoc(doc)}
+            <label htmlFor="app-cnpj-ou-cpf-da-empresa" className={lbl}>CNPJ ou CPF da empresa *</label>
+            <input id="app-cnpj-ou-cpf-da-empresa" autoFocus inputMode="numeric" value={formatarDoc(doc)}
               onChange={(e) => setDoc(soDigitos(e.target.value).slice(0, 14))}
               placeholder="00.000.000/0000-00 ou 000.000.000-00" className={`${inp} font-mono`} />
             {empresa && (
@@ -4859,8 +4861,8 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
             )}
           </div>
           <div>
-            <span className={lbl}>Referência do tablet *</span>
-            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
+            <label htmlFor="app-referencia-do-tablet" className={lbl}>Referência do tablet *</label>
+            <input id="app-referencia-do-tablet" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
               onKeyDown={(e) => { if (e.key === "Enter") salvar(); }} />
           </div>
           {valido && (
@@ -5065,7 +5067,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {KPIS.map((k) => (
-          <div key={k.rot} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
+          <div key={k.rot} className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
               <div className="min-w-0">
@@ -5082,7 +5084,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {/* Regra de Pontuação */}
-          <section ref={regraRef} className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section ref={regraRef} className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="flex items-center gap-1.5 text-base font-semibold text-dash-navy">Regra de Pontuação <span className="text-[var(--pp-text-muted)] [&>svg]:h-3.5 [&>svg]:w-3.5" title="A cada R$ gasto o cliente acumula pontos."><FidIco.info /></span></h3>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               {/* Ganho */}
@@ -5092,7 +5094,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                   className="flex items-center gap-2"
                 >
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-                  <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <input aria-label="Valor em reais para ganhar 1 ponto" inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">A cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras o cliente ganha <b className="text-dash-navy">1 ponto</b> · R$ {String(Math.round(vppLive * 50 * 100) / 100).replace(".", ",")} = <b className="text-dash-navy">50 pontos</b></p>
@@ -5103,7 +5105,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <div
                   className="flex items-center gap-2"
                 >
-                  <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
+                  <input aria-label="Pontos que valem R$ 1,00" inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
                   <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">O cliente pode pagar a conta com pontos: <b className="text-dash-navy">{fmtInt(pprLive)} pts = R$ 1,00</b>.</p>
@@ -5129,7 +5131,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           </section>
 
           {/* Recompensas Disponíveis */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <div
               className="flex flex-wrap items-center justify-between gap-2"
             >
@@ -5137,31 +5139,31 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
             </div>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
+              <table className="pp-tabela min-w-[560px]">
                 <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
-                    <th className="pb-2 pr-3">Recompensa</th><th className="pb-2 pr-3">Descrição</th><th className="pb-2 pr-3">Pontos Necessários</th><th className="pb-2 pr-3">Status</th><th className="pb-2 text-right">Ações</th>
+                  <tr>
+                    <th>Recompensa</th><th>Descrição</th><th>Pontos Necessários</th><th>Status</th><th className="text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {recompensas.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-[var(--pp-text-muted)]">Nenhuma recompensa cadastrada.</td></tr>}
+                  {recompensas.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhuma recompensa cadastrada.</td></tr>}
                   {recVisiveis.map((r) => (
-                    <tr key={r.id} className="border-b border-[var(--pp-border)] last:border-0">
-                      <td className="py-3 pr-3">
+                    <tr key={r.id}>
+                      <td>
                         <span className="flex items-center gap-2 font-semibold text-dash-navy">
                           <span className={ICONE_LARANJA_7}><FidIco.presente /></span>
                           {r.nome}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{r.descricao || "—"}</td>
-                      <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
-                      <td className="py-3 pr-3">
+                      <td className="text-[var(--pp-text-muted)]">{r.descricao || "—"}</td>
+                      <td className="font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
+                      <td>
                         <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
                           {r.ativo === false ? "Inativa" : "Ativa"}
                         </button>
                       </td>
-                      <td className="py-3">
+                      <td>
                         <div className="flex items-center justify-end gap-1.5">
                           <button onClick={() => setModalRec(r)} title="Editar" className={BOTAO_EDITAR_RECOMPENSA}><FidIco.lapis /></button>
                           <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
@@ -5180,7 +5182,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           </section>
 
           {/* Clientes com Mais Pontos */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <div
               className="flex items-center justify-between gap-2"
             >
@@ -5188,27 +5190,27 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
             </div>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
+              <table className="pp-tabela min-w-[560px]">
                 <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
-                    <th className="pb-2 pr-3">Posição</th><th className="pb-2 pr-3">Cliente</th><th className="pb-2 pr-3">Pontos</th><th className="pb-2 pr-3">Última Compra</th><th className="pb-2 text-right">Total Gasto</th>
+                  <tr>
+                    <th>Posição</th><th>Cliente</th><th>Pontos</th><th>Última Compra</th><th className="text-right">Total Gasto</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {ranking.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
+                  {ranking.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
                   {ranking.slice(0, 5).map((c, i) => {
                     const medalha = [LARANJA, "#9CA3AF", PETROLEO][i];
                     return (
-                      <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
-                        <td className="py-3 pr-3">
+                      <tr key={c.id}>
+                        <td>
                           <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
                         </td>
-                        <td className="py-3 pr-3 font-semibold text-dash-navy">
+                        <td className="font-semibold text-dash-navy">
                           <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
                         </td>
-                        <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(c.pontos)} pts</td>
-                        <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{c.ultimo ? new Date(c.ultimo).toLocaleDateString("pt-BR") : "—"}</td>
-                        <td className="py-3 text-right font-semibold text-dash-navy">{formatCurrency(c.total)}</td>
+                        <td className="font-semibold text-dash-navy">{fmtInt(c.pontos)} pts</td>
+                        <td className="text-[var(--pp-text-muted)]">{c.ultimo ? new Date(c.ultimo).toLocaleDateString("pt-BR") : "—"}</td>
+                        <td className="text-right font-semibold text-dash-navy">{formatCurrency(c.total)}</td>
                       </tr>
                     );
                   })}
@@ -5221,7 +5223,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         {/* Coluna lateral */}
         <div className="space-y-5">
           {/* Como funciona */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="text-base font-semibold text-dash-navy">Como funciona?</h3>
             <div className="mt-4 space-y-4">
               {COMO.map((c, i) => (
@@ -5238,7 +5240,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           </section>
 
           {/* Dicas */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="text-base font-semibold text-dash-navy">Dicas para engajar mais</h3>
             <ul className="mt-3 space-y-2.5">
               {DICAS.map((d) => (
@@ -5251,7 +5253,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           </section>
 
           {/* Exportar Relatórios */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
+          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
             <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
@@ -5318,9 +5320,9 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
           <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
         </div>
         <div className="space-y-4 px-6 py-5">
-          <div><span className={lbl}>Nome *</span><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
-          <div><span className={lbl}>Descrição</span><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
-          <div><span className={lbl}>Pontos necessários *</span><input inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
+          <div><label htmlFor="app-nome-2" className={lbl}>Nome *</label><input id="app-nome-2" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
+          <div><label htmlFor="app-descricao" className={lbl}>Descrição</label><input id="app-descricao" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
+          <div><label htmlFor="app-pontos-necessarios" className={lbl}>Pontos necessários *</label><input id="app-pontos-necessarios" inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
@@ -5530,7 +5532,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
+          <div key={k.rot} className="flex items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
             <div className="min-w-0">
               <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
@@ -5542,7 +5544,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       </div>
 
       {/* Barra de filtros */}
-      <div className="space-y-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
+      <div className="space-y-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
           <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
             <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
@@ -5552,13 +5554,13 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           <div className="flex flex-wrap items-center gap-1.5">
             {CHIP_TIPOS.map(([id, label]) => (
               <button key={id} onClick={() => comReset(setFTipo)(id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50"}`}>{label}</button>
+                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50"}`}>{label}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {CHIP_ESTADOS.map(([id, label]) => (
               <button key={id} onClick={() => comReset(setFEstado)(fEstado === id ? "abertos" : id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fEstado === id ? "border-[#012E46] bg-[#012E46] text-white shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/40"}`}>{label}</button>
+                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fEstado === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/40"}`}>{label}</button>
             ))}
           </div>
         </div>
@@ -5606,7 +5608,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                 const critico = c.prioridade === "critico";
                 const aberto = expandido === c.id;
                 return (
-                  <div key={c.id} className={`rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)] transition ${critico ? "border-[rgba(200,30,74,0.4)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)]"}`}>
+                  <div key={c.id} className={`rounded-xl border bg-white p-4 transition ${critico ? "border-[rgba(200,30,74,0.4)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)]"}`}>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <div className="min-w-[120px]">
                         <p className="page-title text-base font-semibold text-dash-navy">{c.mesa || "Mesa —"}</p>
@@ -5655,7 +5657,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
         </div>
 
         {/* Visão analítica */}
-        <div className="space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
+        <div className="space-y-4 rounded-xl border border-[var(--pp-border)] bg-white p-4">
           <h3 className="page-title text-lg font-semibold text-dash-navy">Visão analítica <span className="text-xs font-semibold text-[var(--pp-text-muted)]">· {periodoBaixo}</span></h3>
 
           {/* Chamados por tipo (rosca) */}
@@ -5760,29 +5762,29 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
 
       {/* Atendidos recentemente */}
       {recentes.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+        <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
           <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3">
             <h3 className="page-title flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-dash-navy"><IconCheck /> Atendidos recentemente</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="pp-tabela min-w-[720px]">
               <thead>
-                <tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                  <th className="py-2.5 pl-5 pr-3">Mesa</th><th className="py-2.5 pr-3">Tipo</th><th className="py-2.5 pr-3">Responsável</th>
-                  <th className="py-2.5 pr-3">Horário</th><th className="py-2.5 pr-3">Tempo de resposta</th><th className="py-2.5 pr-5">Origem</th>
+                <tr>
+                  <th>Mesa</th><th>Tipo</th><th>Responsável</th>
+                  <th>Horário</th><th>Tempo de resposta</th><th>Origem</th>
                 </tr>
               </thead>
               <tbody>
                 {recentes.map((c) => {
                   const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
                   return (
-                    <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
-                      <td className="py-2.5 pl-5 pr-3 font-semibold text-dash-navy">{c.mesa || "—"}</td>
-                      <td className="py-2.5 pr-3"><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span></td>
-                      <td className="py-2.5 pr-3 text-dash-navy">{c.responsavel || "—"}</td>
-                      <td className="py-2.5 pr-3 text-[var(--pp-text-muted)]">{fmtHoraChamado(c.atendidoEmISO)}</td>
-                      <td className="py-2.5 pr-3 font-semibold text-dash-navy">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</td>
-                      <td className="py-2.5 pr-5 text-[var(--pp-text-muted)]">{c.origem}</td>
+                    <tr key={c.id}>
+                      <td className="font-semibold text-dash-navy">{c.mesa || "—"}</td>
+                      <td><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span></td>
+                      <td className="text-dash-navy">{c.responsavel || "—"}</td>
+                      <td className="text-[var(--pp-text-muted)]">{fmtHoraChamado(c.atendidoEmISO)}</td>
+                      <td className="font-semibold text-dash-navy">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</td>
+                      <td className="text-[var(--pp-text-muted)]">{c.origem}</td>
                     </tr>
                   );
                 })}
@@ -5951,7 +5953,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
             className="flex gap-2"
           >
             <button type="button" onClick={() => fileRef.current?.click()}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.05)]">
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.05)]">
               ⬆ {exibir ? "Trocar foto" : "Escolher foto"}
             </button>
             {exibir && (
@@ -5965,6 +5967,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           >
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]">🔗</span>
             <input
+              aria-label="Endereço da imagem (URL)"
               value={previa ? "" : (urlAtual || "")}
               onChange={(e) => { setPrevia(""); onFileChange(null); onImageUrl(e.target.value); }}
               placeholder="ou cole uma URL de imagem..."
@@ -6163,7 +6166,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   );
   // Bloco recolhido: o que é opcional ou avançado fica a um toque, sem encher a tela.
   const mais = (titulo, desc, children) => (
-    <details className="group rounded-2xl border border-[var(--pp-border)] bg-white" data-testid="produto-mais">
+    <details className="group rounded-xl border border-[var(--pp-border)] bg-white" data-testid="produto-mais">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{titulo}</span><span className="block text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</span></span>
         <span aria-hidden="true" className="shrink-0 text-lg text-[var(--pp-text-muted)] transition group-open:rotate-180">⌄</span>
@@ -6172,7 +6175,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     </details>
   );
   const secao = (icon, titulo, desc, children) => (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-4">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
       <div className="mb-3 flex items-start gap-2.5">
         <span className={ICONE_PETROLEO_7}>{icon}</span>
         <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
@@ -6192,11 +6195,11 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   );
   const fIn = (k, label, ph, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <input value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
+      <input aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
   );
   const fSel = (k, label, opts, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <select value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
+      <select aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
         <option value="">Selecione...</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}
       </select></div>
   );
@@ -6252,17 +6255,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
           {aba === "geral" && (<>
             {secao("ℹ️", "O essencial", "Os campos com * são os únicos obrigatórios.", <>
               <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                <div><label className={PP_LBL}>Nome do produto *</label><input autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
+                <div><label htmlFor="app-nome-do-produto" className={PP_LBL}>Nome do produto *</label><input id="app-nome-do-produto" autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
                   <NomeNaNotaFiscal nomeProduto={f.name} />
                 </div>
-                <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input id="app-preco-de-venda" inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
                 {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
                   : <SeletorCategoria valorId={f.categoriaId} aoMudar={(c) => setF((cur) => ({ ...cur, categoriaId: c.id, category: c.nome }))} categorias={categoriasAtivas} />}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Descrição (aparece no cardápio)</label>
-                <textarea value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
+              <div className="mt-3"><label htmlFor="app-descricao-aparece-no-cardapio" className={PP_LBL}>Descrição (aparece no cardápio)</label>
+                <textarea id="app-descricao-aparece-no-cardapio" value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
                 <p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
             </>)}
             {secao("🖼️", "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
@@ -6270,7 +6273,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
             </>)}
             {mais("Preparo, ingredientes e adicionais", "Opcional: tempo de preparo, o que vai no produto e extras pagos.", <>
-              <div className="sm:max-w-xs"><label className={PP_LBL}>Tempo de preparo</label><select value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
+              <div className="sm:max-w-xs"><label htmlFor="app-tempo-de-preparo" className={PP_LBL}>Tempo de preparo</label><select id="app-tempo-de-preparo" value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
               {secao("🌿", "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
               {secao("⭐", "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
             </>)}
@@ -6289,16 +6292,16 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </>)}
             {secao("🏷️", "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Custo</label><input inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Preço promocional</label><input inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><input id="app-custo" inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><input id="app-preco-promocional" inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
                 <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#2F9E52]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
             {secao("📦", "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
               <div className="mb-3">{linha("Controlar estoque deste produto", f.controlaEstoque, () => set("controlaEstoque", !f.controlaEstoque))}</div>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Estoque atual</label><input value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Estoque mínimo — alerta</label><input value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
+                <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
+                <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
                 <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
@@ -6333,9 +6336,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div
                 className="grid gap-3 sm:grid-cols-3"
               >
-                <div><label className={PP_LBL}>Setor de preparo</label><select value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Impressora</label><select value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Prioridade de produção</label><select value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+                <div><label htmlFor="app-setor-de-preparo" className={PP_LBL}>Setor de preparo</label><select id="app-setor-de-preparo" value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
+                <div><label htmlFor="app-impressora" className={PP_LBL}>Impressora</label><select id="app-impressora" value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
+                <div><label htmlFor="app-prioridade-de-producao" className={PP_LBL}>Prioridade de produção</label><select id="app-prioridade-de-producao" value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
               </div>
               {linha("Exibir no painel de preparo", f.exibirNoPainel, () => set("exibirNoPainel", !f.exibirNoPainel))}
               <div className="grid gap-5 sm:grid-cols-3 sm:gap-3">
@@ -6385,7 +6388,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   const ops = opcoesDe(g);
                   const nd = novaOpcao[chaveGrupo(g)] || { nome: "", precoDelta: "" };
                   return (
-                    <div key={chaveGrupo(g)} className="rounded-2xl border border-[var(--pp-border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-3.5">
+                    <div key={chaveGrupo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5 sm:p-3.5">
                       {/* Celular: duas colunas alinhadas; do tablet para cima, uma linha só. */}
                       <div className="grid grid-cols-2 items-end gap-2 sm:flex">
                         <div className="col-span-2 min-w-0 sm:flex-1"><label className={PP_LBL}>Nome do grupo</label><InputAoSair valor={g.nome} onConfirmar={(v) => editGrupo(g, { nome: v })} aria-label="Nome do grupo" className={PP_INP} /></div>
@@ -6427,8 +6430,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               {lojaFiscalRegras.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
-                    <div className="min-w-[220px]"><label className={PP_LBL}>Parâmetro fiscal</label>
-                      <select value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
+                    <div className="min-w-[220px]"><label htmlFor="app-parametro-fiscal" className={PP_LBL}>Parâmetro fiscal</label>
+                      <select id="app-parametro-fiscal" value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
                         <option value="">Escolher depois</option>
                         {lojaFiscalRegras.map((c) => <option key={c.id} value={c.id}>{c.regraNome || `Config #${c.id}`}{c.versaoImportada ? ` (v${c.versaoImportada})` : ""}</option>)}
                       </select>
@@ -6450,8 +6453,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
-                      <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>
-                        <select value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
+                      <div className="min-w-[220px] flex-1"><label htmlFor="app-ncm-vinculado" className={PP_LBL}>NCM vinculado</label>
+                        <select id="app-ncm-vinculado" value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
                           <option value="">Sem NCM vinculado</option>
                           {fiscalNcm.filter((n) => n.ativo !== false || String(n.id) === String(ncmId)).map((n) => <option key={n.id} value={n.id}>{n.codigo}{n.descricao ? ` — ${n.descricao}` : ""}</option>)}
                         </select>
@@ -6486,7 +6489,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   <div key={campo}><label className={PP_LBL}>{rot}</label>
                     {lista.length === 0
                       ? <p className={AVISO_SEM_CADASTRO}>Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
-                      : <select value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
+                      : <select aria-label={rot} value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
                           <option value="">Sem {rot} vinculado</option>
                           {lista.filter((x) => x.ativo !== false || String(x.id) === String(vinc[campo])).map((x) => <option key={x.id} value={x.id}>{textoDe(x)}</option>)}
                         </select>}
@@ -6509,7 +6512,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 {fSel("origem", "Origem da mercadoria", ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"], true)}
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Observações fiscais</label><textarea value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
+              <div className="mt-3"><label htmlFor="app-observacoes-fiscais" className={PP_LBL}>Observações fiscais</label><textarea id="app-observacoes-fiscais" value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
               <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
@@ -6535,15 +6538,15 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
-                <div><label className={PP_LBL}>Informação complementar</label><input value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
+                <div><label htmlFor="app-descricao-resumida-no-danfe-nfc" className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input id="app-descricao-resumida-no-danfe-nfc" value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
+                <div><label htmlFor="app-informacao-complementar" className={PP_LBL}>Informação complementar</label><input id="app-informacao-complementar" value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
               </div>
             </>)}
             {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
+                <div><label htmlFor="app-observacoes-internas" className={PP_LBL}>Observações internas</label><textarea id="app-observacoes-internas" value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
               <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>

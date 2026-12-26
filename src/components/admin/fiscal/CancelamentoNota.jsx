@@ -4,6 +4,7 @@ import { buscarEmitenteFiscal as buscarEmitente } from "../../../lib/fiscal/fisc
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
 import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
+import { CarregandoTexto } from "../../Estados.jsx";
 
 /*
  * Tela de cancelamento (NFC-e e NF-e): lista SOMENTE as notas que ainda podem ser canceladas, com a contagem
@@ -214,9 +215,9 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="mt-3 rounded-lg bg-[#E8F5EC] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>);
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
       <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-regra">{regras.regra(estado.uf)}</p>
-      {buscando && <p className={`mt-3 text-[13px] ${CLASSE_TEXTO_MUDO}`}>Carregando…</p>}
+      {buscando && <CarregandoTexto className="mt-3" />}
       {falhaNaBusca && <p className="mt-3 text-[13px] font-semibold text-[#C81E4A]" data-testid="canc-erro">{falhaNaBusca}</p>}
       {!buscando && !falhaNaBusca && (
         <Fragment>

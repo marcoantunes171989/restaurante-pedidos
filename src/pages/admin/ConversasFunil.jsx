@@ -243,7 +243,7 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
         <PrimeButton disabled={ocupado} onClick={onLigarRobo}>Ligar robô</PrimeButton>
       </div>
     )}
-    <div ref={painel} data-testid="conversas-funil" className="flex h-[calc(100dvh-9rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
+    <div ref={painel} data-testid="conversas-funil" className="flex h-[calc(100dvh-9rem)] min-h-[34rem] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
       <section aria-label="Clientes do funil" className={`min-h-0 w-full flex-col border-r border-[var(--pp-border)] md:w-72 md:shrink-0 ${aberto ? "hidden md:flex" : "flex"}`}>
         <div className="flex flex-col gap-2 border-b border-[var(--pp-border)] p-3">
           <input type="search" className={campo} aria-label="Buscar cliente do funil" placeholder="Buscar cliente" value={busca} onChange={(e) => setBusca(e.target.value)} />

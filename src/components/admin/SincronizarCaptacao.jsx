@@ -4,6 +4,7 @@ import { FilterChip, PrimeButton } from "../Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO } from "./CrmUi";
 import { agenteVendasApi } from "../../lib/agenteVendasApi";
 import { SEGMENTO_POR_ID } from "../../lib/captacaoFria";
+import { CarregandoTexto } from "../Estados.jsx";
 
 // Leva contatos da Captação ativa para o agente de vendas e para o funil (migration 340).
 // Só coloca na fila: quem decide se sai mensagem é o Agente de vendas.
@@ -48,7 +49,7 @@ export default function SincronizarCaptacao({ lojaId, api = agenteVendasApi, onF
         <p className="rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-[13px] text-[var(--pp-text-body)]">
           Sincronizar <strong>não envia mensagem</strong>. O 1º contato só sai com a opção ligada em WhatsApp → Agente de vendas → Configuração.
         </p>
-        {!dados && !aviso && <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>}
+        {!dados && !aviso && <CarregandoTexto />}
         {dados && (segmentos.length === 0
           ? <p className="text-sm text-[var(--pp-text-muted)]">Não há contatos novos na captação. Importe mais em WhatsApp → Captação ativa.</p>
           : (

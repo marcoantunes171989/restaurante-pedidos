@@ -18,7 +18,7 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
   const cancelado = p.status === "cancelado";
   const nomeDoBotao = p.tipo === "DELIVERY" ? (p.entregue_por === "MERCHANT" ? "Saiu para entrega" : "Entregue ao motoboy") : "Entregue ao cliente";
   return (
-    <article className={`rounded-2xl border bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] ${p.estorno_pendente ? "border-[#C81E4A]" : "border-[var(--pp-border)]"}`} data-testid="cartao-ifood">
+    <article className={`rounded-xl border bg-white p-3 ${p.estorno_pendente ? "border-[#C81E4A]" : "border-[var(--pp-border)]"}`} data-testid="cartao-ifood">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-[#012E46]">#{p.numero_ifood || p.id}{p.teste && <span className={`${chip} ml-1.5`}>teste</span>}</p>

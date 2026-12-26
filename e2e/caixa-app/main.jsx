@@ -39,7 +39,12 @@ const movimentos = [
   { tipo: "sangria", valor: 100, descricao: "Recolhimento para o cofre", criadoEmISO: haMinutos(30) },
 ];
 const mesas = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, numero: i + 1, active: true, capacidade: 4 }));
-const operador = new URLSearchParams(location.search).get("perfil") === "operador";
+const busca = new URLSearchParams(location.search);
+const operador = busca.get("perfil") === "operador";
+// ?banco=1: banco de mentira só com o pagamento parcial (migration 324), para a tela dele aparecer.
+const bancoFalso = busca.get("banco") ? {
+  rpc: async (nome) => (nome === "app_conta_parciais" ? { data: [], error: null } : { data: null, error: { code: "PGRST202", message: "could not find the function" } }),
+} : undefined;
 
 createRoot(document.getElementById("root")).render(
   <CashierPdv
@@ -49,6 +54,7 @@ createRoot(document.getElementById("root")).render(
     caixaAberto={{ id: 19, valorAbertura: 200, abertoEmISO: haMinutos(300) }}
     fetchMovimentosCaixa={async () => movimentos} registrarMovimentoCaixa={async () => true} fecharCaixa={async () => null}
     comandasRegistradas={[101, 102, 103].map((n) => ({ codigo: `HAM-000${n}`, lojaId: 9, ativo: true }))}
+    supabase={bancoFalso} baixarComandas={async () => ({ alertas: [] })}
     onSair={() => {}} onVoltarPainelAdmin={operador ? undefined : () => {}}
   />,
 );

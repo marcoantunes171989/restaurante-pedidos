@@ -61,14 +61,14 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
   return (
     <div className={`min-w-0 ${className}`}>
       <button type="button" onClick={() => setAberto(true)} aria-haspopup="dialog" aria-expanded={aberto} data-testid="filtro-periodo"
-        className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-[#D8E0E5] bg-white px-3.5 text-left text-sm font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:hidden">
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#D8E0E5] bg-white px-3.5 text-left text-sm font-semibold text-[#012E46] lg:hidden">
         <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1 pp-cabe"><span className="text-[#667085]">Período: </span>{rotuloPeriodoSelecionado(valor, ini, fim)}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-[#667085]" aria-hidden="true" />
       </button>
 
       <div className="hidden flex-col items-end gap-2 lg:flex">
-        <div role="group" aria-label="Período" className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-[#E1E7EB] bg-[#F4F7F8] p-1">
+        <div role="group" aria-label="Período" className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-[var(--pp-border)] bg-[#F4F7F8] p-1">
           {PERIODOS.map((p) => {
             const sel = valor === p.id;
             return (
@@ -94,7 +94,7 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
             className="pp-folha max-h-[85dvh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-base font-semibold text-[#012E46]">Período</p>
-              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E1E7EB] text-[#012E46]"><X className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--pp-border)] text-[#012E46]"><X className="h-4 w-4" aria-hidden="true" /></button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {PERIODOS.map((p) => {

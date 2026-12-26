@@ -9,6 +9,7 @@ import { BulkBar, FiltroSituacaoBusca } from "./BarrasDeLista.jsx";
 import { useFiltroLista } from "./useFiltroLista.js";
 import { VinculosNcmModal, NcmModal } from "./NcmModais.jsx";
 import ImportarNcmModal from "./ImportarNcmModal.jsx";
+import { CarregandoTexto } from "../../../Estados.jsx";
 
 const CLASSE_ACOES_DO_CABECALHO = "flex flex-wrap gap-2";
 
@@ -64,7 +65,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
   }
 
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Cadastro de NCM</h3>
           <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
@@ -77,7 +78,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
       <BulkBar n={sel.size} onAtivar={() => emLote("ativar")} onInativar={() => emLote("inativar")} onExcluir={() => emLote("excluir")} onLimpar={() => setSel(new Set())} />
 
       {carregando ? (
-        <p className="py-8 text-center text-[13px] text-[var(--pp-text-muted)]" role="status">Carregando NCMs…</p>
+        <CarregandoTexto rotulo="Carregando NCMs…" />
       ) : f.filtrados.length === 0 ? (
         <EmptyState titulo={ncm.length === 0 ? "Nenhum NCM cadastrado" : "Nenhum NCM encontrado"}
           dica={ncm.length === 0 ? "Cadastre o primeiro NCM e vincule uma regra de ICMS. Requer a migration 081 aplicada no Supabase." : "Ajuste a busca ou o filtro de situação."}
@@ -99,7 +100,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
             const uso = produtosPorNcm(n.id); const rIcms = nomeIcms(n.icmsId);
             return (
               <div key={n.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${n.ativo === false ? "opacity-60" : ""}`}>
-                <input type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
+                <input aria-label={`Selecionar ${n.codigo || n.descricao || n.id}`} type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
                 <span className="flex h-11 w-9 shrink-0 items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-[#012E46]">NCM</span>
                 <div className="min-w-[160px] flex-1">
                   <p className="text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">{n.codigo}{n.exTipi ? <span className="ml-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">EX {n.exTipi}</span> : null}</p>
@@ -120,7 +121,7 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
             );
           })}
         </div>
-        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="NCM(s)" tema="claro" />
+        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="NCM(s)" />
       </>)}
 
       {cadastroAberto && <NcmModal icms={icms} api={api} onFechar={() => setCadastroAberto(false)} />}

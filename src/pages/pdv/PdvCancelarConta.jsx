@@ -47,7 +47,7 @@ export default function PdvCancelarConta({ titulo = "", total = 0, qtdPedidos = 
           ))}
         </div>
         {motivo === "Outro" && (
-          <input ref={ref} value={outro} onChange={(e) => setOutro(e.target.value.slice(0, 120))} placeholder="Escreva o motivo" data-testid="motivo-outro" className={`mt-2 ${CAMPO}`} />
+          <input ref={ref} aria-label="Escreva o motivo" value={outro} onChange={(e) => setOutro(e.target.value.slice(0, 120))} placeholder="Escreva o motivo" data-testid="motivo-outro" className={`mt-2 ${CAMPO}`} />
         )}
       </div>
     </Janela>

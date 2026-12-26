@@ -29,7 +29,7 @@ export default function LinkVendasFunil({ numero, roboLigado }) {
     } catch { setAviso("Não foi possível gerar o QR Code."); }
   };
   return (
-    <section aria-label="Link e QR Code de vendas" className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <section aria-label="Link e QR Code de vendas" className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div>
         <h3 className="font-semibold text-[var(--pp-text)]">Link e QR Code de vendas</h3>
         <p className="text-xs text-[var(--pp-text-muted)]">Quem escreve por aqui entra direto no funil, e o robô responde na hora. Escolha onde vai divulgar para saber de onde veio cada cliente.</p>

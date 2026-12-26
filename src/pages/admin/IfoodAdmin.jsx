@@ -112,7 +112,7 @@ export default function IfoodAdmin({
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {colunas.map((col) => (
-          <div key={col.id} className="min-w-0 rounded-2xl border border-[var(--pp-border)] bg-white p-2" data-testid={`coluna-${col.id}`}>
+          <div key={col.id} className="min-w-0 rounded-xl border border-[var(--pp-border)] bg-white p-2" data-testid={`coluna-${col.id}`}>
             <h2 className="pp-titulo-item flex items-center justify-between px-1 py-1 text-[13px] font-semibold text-[#012E46]">
               {col.titulo}
               <span className={`rounded-full px-2 py-0.5 text-[12px] ${col.id === "novos" && col.pedidos.length ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}>{col.pedidos.length}</span>

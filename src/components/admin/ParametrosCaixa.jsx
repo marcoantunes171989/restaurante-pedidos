@@ -7,6 +7,7 @@ import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
 import ExigirPinSupervisor from "./ExigirPinSupervisor";
 import ImpressaoComprovante from "./ImpressaoComprovante";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
+import { CarregandoTexto } from "../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Parâmetros › Parâmetros do caixa — por empresa, gravados no banco (migration 218).
@@ -100,8 +101,8 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
   const comFinanceiro = (conteudo) => (financeiro
     ? <div className="space-y-5"><GrupoConfig titulo="Operação do caixa">{financeiro}</GrupoConfig>{conteudo}</div>
     : conteudo);
-  if (lojaId == null) return comFinanceiro(<p className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 text-sm text-[var(--pp-text-body)]">Selecione uma empresa para configurar o caixa.</p>);
-  if (estado.fase === "carregando") return comFinanceiro(<p className="text-sm text-[var(--pp-text-muted)]">Carregando parâmetros…</p>);
+  if (lojaId == null) return comFinanceiro(<p className="rounded-xl border border-[var(--pp-border)] bg-white p-4 text-sm text-[var(--pp-text-body)]">Selecione uma empresa para configurar o caixa.</p>);
+  if (estado.fase === "carregando") return comFinanceiro(<CarregandoTexto rotulo="Carregando parâmetros…" />);
   if (estado.fase === "erro") return comFinanceiro(<p role="alert" className="rounded-2xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-4 text-sm text-[#A0173B]">{estado.texto}</p>);
   if (estado.fase === "sem-banco") return comFinanceiro(semBanco);
 

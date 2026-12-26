@@ -40,7 +40,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="ativar-nota-titulo" data-testid="assistente-ativacao-fiscal">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="ativar-nota-titulo" data-testid="assistente-ativacao-fiscal">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="ativar-nota-titulo" className="text-base font-semibold tracking-tight text-[#012E46]">{ligada ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
         <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{feitos} de {total} passos</span>

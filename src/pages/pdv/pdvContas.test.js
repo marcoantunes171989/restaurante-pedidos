@@ -94,6 +94,11 @@ describe("valores e pagamentos", () => {
     expect(somaDosPagamentos([{ valor: 60 }], 50)).toEqual({ recebido: 60, pontosUsados: 0, restante: 0, troco: 10 });
   });
 
+  it("três parcelas de 10,05 quitam 30,15 sem troco nem falta residual", () => {
+    const parcelas = [{ valor: 10.05 }, { valor: 10.05 }, { valor: 10.05 }];
+    expect(somaDosPagamentos(parcelas, 30.15)).toEqual({ recebido: 30.15, pontosUsados: 0, restante: 0, troco: 0 });
+  });
+
   it("usa Dinheiro como padrão e volta a ele se a forma escolhida sumir", () => {
     const formas = [{ id: 1, nome: "PIX" }, { id: 2, nome: "Dinheiro" }];
     const padrao = formaPadraoDe(formas);

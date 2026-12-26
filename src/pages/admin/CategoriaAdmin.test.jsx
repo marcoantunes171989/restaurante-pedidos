@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import CategoriaNova from './CategoriaAdmin.jsx'
-import { achar, clicar, digitar, limpar, montarPar, tecla } from '../../lib/testing/compararAntigoNovo.jsx'
+import { achar, clicar, digitar, limpar, montarPar, semAjusteVisual, tecla } from '../../lib/testing/compararAntigoNovo.jsx'
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useState } from 'react'
 import { PageHeader } from '../../components/Prime'
@@ -47,7 +47,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
   it('HTML estático igual (lista, vazia, sem impressoras)', () => {
     for (const lista of [categoriasDb, []]) {
       const p = fabrica({ lista })().props
-      expect(renderToStaticMarkup(<CategoriaNova {...p} />)).toBe(renderToStaticMarkup(<CategoriaAntiga {...p} />))
+      expect(semAjusteVisual(renderToStaticMarkup(<CategoriaNova {...p} />))).toBe(semAjusteVisual(renderToStaticMarkup(<CategoriaAntiga {...p} />)))
     }
   })
 

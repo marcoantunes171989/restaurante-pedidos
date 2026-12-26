@@ -2,7 +2,7 @@
 // (disponível, ocupada, inativa) e as janelas de cadastro e edição. Mesa não é
 // excluída: o ciclo de vida é só ativar e desativar, para preservar o histórico.
 import { useState } from "react";
-import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, PageHeader, PrimeButton } from "../components/Prime";
+import { CAMPO_INPUT_CLS, CampoRotulado, PageHeader, PrimeButton } from "../components/Prime";
 import { IconBusca, IconMesas } from "../components/PrimeIcons";
 import {
   BOTAO_FECHAR_JANELA, CAMPO_BUSCA_ARREDONDADO_2XL, CARTAO_FILTROS_MESA, CARTAO_INDICADOR,
@@ -168,7 +168,7 @@ export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, tog
           className="relative mb-4"
         >
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
+          <input aria-label="Buscar por número ou nome" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} placeholder="Buscar por número ou nome..."
             className={CAMPO_BUSCA_ARREDONDADO_2XL} />
         </div>
         <div
@@ -190,31 +190,27 @@ export function MesaAdmin({ mesas = [], mesasErro = "", addMesa, editarMesa, tog
   );
 }
 
-function CampoDaMesa({ rotulo, children }) {
-  return <div><label className={CAMPO_LABEL_CLS}>{rotulo}</label>{children}</div>;
-}
-
 export function MesaFormCampos({ form, setForm, onEnter }) {
   const mudar = (campo, valor) => setForm({ ...form, [campo]: valor });
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <CampoDaMesa rotulo="Número *">
+        <CampoRotulado rotulo="Número *">
           <input autoFocus value={form.numero} onChange={(e) => mudar("numero", soDigitos(e.target.value, 3))}
             onKeyDown={(e) => { if (e.key === "Enter") onEnter?.(); }}
             type="tel" inputMode="numeric" placeholder="Ex.: 1" className={CAMPO_INPUT_CLS} />
-        </CampoDaMesa>
-        <CampoDaMesa rotulo="Capacidade">
+        </CampoRotulado>
+        <CampoRotulado rotulo="Capacidade">
           <input value={form.capacidade} onChange={(e) => mudar("capacidade", soDigitos(e.target.value, 2))}
             type="tel" inputMode="numeric" placeholder="Nº de lugares" className={CAMPO_INPUT_CLS} />
-        </CampoDaMesa>
+        </CampoRotulado>
       </div>
-      <CampoDaMesa rotulo="Nome / Identificação">
+      <CampoRotulado rotulo="Nome / Identificação">
         <input value={form.nome} onChange={(e) => mudar("nome", e.target.value)} placeholder="Ex.: Varanda, VIP, Área externa" className={CAMPO_INPUT_CLS} />
-      </CampoDaMesa>
-      <CampoDaMesa rotulo="Localização">
+      </CampoRotulado>
+      <CampoRotulado rotulo="Localização">
         <input value={form.localizacao} onChange={(e) => mudar("localizacao", e.target.value)} placeholder="Ex.: Salão principal, 2º andar, próximo à janela" className={CAMPO_INPUT_CLS} />
-      </CampoDaMesa>
+      </CampoRotulado>
     </>
   );
 }

@@ -28,12 +28,14 @@ export default function ModalCentral({ aberto = true, ...resto }) {
 // janela que está sendo fechada no mesmo clique (ex.: "Enviar" no cupom fecha o cupom e abre o envio).
 function Posicionada(props) {
   const [pai, setPai] = useState(undefined);
+  // Guardado antes de a janela nascer: um campo com autoFocus já teria levado o foco embora.
+  const [focoAnterior] = useState(() => document.activeElement);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- o lugar só é conhecido depois que as janelas fechadas saíram
   useLayoutEffect(() => { setPai(pilha[pilha.length - 1]?.el || null); }, []);
-  return pai === undefined ? null : <Janela {...props} pai={pai} />;
+  return pai === undefined ? null : <Janela {...props} pai={pai} focoAnterior={focoAnterior} />;
 }
 
-function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", colunas = 1, camada = "z-[110]", testid, testidFechar, dadosDoDialogo, fecharNoFundo = true, onFechar, children }) {
+function Janela({ pai, focoAnterior, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, acoes, rodape, tamanho = "lg", largura = null, colunas = 1, camada = "z-[110]", testid, testidFechar, dadosDoDialogo, fecharNoFundo = true, onFechar, children }) {
   const painelRef = useRef(null);
   const itemRef = useRef(null);
   // Quem abre costuma passar uma função nova a cada atualização: guardada aqui, não reinicia o foco (o que travava a rolagem no celular).
@@ -53,7 +55,6 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
   }, []);
 
   useEffect(() => {
-    const focoAnterior = document.activeElement;
     const painel = painelRef.current;
     // Campo com autoFocus dentro da janela mantém o cursor (o caixa digita direto na comanda ou na busca).
     if (!painel?.contains(document.activeElement)) (painel?.querySelector("[data-fechar]") || painel)?.focus({ preventScroll: true });
@@ -72,7 +73,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
       document.removeEventListener("keydown", aoTeclado);
       focoAnterior?.focus?.({ preventScroll: true });
     };
-  }, []);
+  }, [focoAnterior]);
 
   const aoClicarFundo = (e) => {
     e.stopPropagation();
@@ -87,7 +88,7 @@ function Janela({ pai, ariaLabel, icone, titulo, badges, subtitulo, statsLinha, 
       <div ref={painelRef} role="dialog" aria-modal="true" aria-label={ariaLabel} data-testid={testid} {...dadosDoDialogo} tabIndex={-1}
         className={`pp-modal-painel relative flex h-full w-full flex-col overflow-hidden bg-white text-left shadow-2xl outline-none sm:rounded-2xl sm:border sm:border-[#E5E7EB] ${pai
           ? "sm:max-h-full"
-          : `sm:h-auto sm:max-h-[92dvh] ${tamanho === "md" ? "" : "sm:min-h-[min(40rem,86dvh)]"}`} ${TAMANHOS[tamanho] || TAMANHOS.lg}`}>
+          : `sm:h-auto sm:max-h-[92dvh] ${largura || tamanho === "md" ? "" : "sm:min-h-[min(40rem,86dvh)]"}`} ${largura || TAMANHOS[tamanho] || TAMANHOS.lg}`}>
         <div className="shrink-0 border-b border-[#E5E7EB] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             {pai && (

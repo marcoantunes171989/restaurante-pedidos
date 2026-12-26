@@ -150,7 +150,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
 
       <div className="space-y-3" aria-live="polite">
         {conversa.map((m) => (
-          <article key={m.chave} className="pp-menu rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" data-testid="copiloto-resposta">
+          <article key={m.chave} className="pp-menu rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid="copiloto-resposta">
             <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{m.pergunta}</p>
             {m.local && (
               <>

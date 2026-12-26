@@ -38,9 +38,9 @@ const SELO = {
   destaque: "border-[rgba(243,133,37,0.45)] bg-[var(--pp-destaque-soft)] text-[#012E46]",
   alerta: "border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.07)] text-[#C81E4A]",
   positivo: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]",
-  neutro: "border-[#E5E7EB] bg-[#F7F9FA] text-[#475467]",
+  neutro: "border-[var(--pp-border)] bg-[#F7F9FA] text-[#475467]",
 };
-const CARTAO = "rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ROTULO = "text-[11px] font-semibold uppercase tracking-wide text-[#667085] max-sm:tracking-normal";
 const COLUNAS = "xl:grid xl:grid-cols-[2.25rem_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,0.7fr)_4.5rem_6.5rem_7rem_1rem] xl:items-center xl:gap-3";
 
@@ -70,7 +70,7 @@ function Selos({ tags }) {
 
 function Numero({ rotulo, valor, apoio }) {
   return (
-    <div className="pp-cartao-valor min-w-0 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <div className="pp-cartao-valor min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3">
       <p className={ROTULO}>{rotulo}</p>
       <p className="pp-valor-cartao mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
       {apoio && <p className="pp-cabe text-xs text-[#667085]">{apoio}</p>}
@@ -279,7 +279,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
       </section>
 
       {/* Abas */}
-      <div role="tablist" aria-label="Seções do CRM" className="flex gap-1 border-b border-[#E5E7EB]">
+      <div role="tablist" aria-label="Seções do CRM" className="flex gap-1 border-b border-[var(--pp-border)]">
         {[["clientes", "Clientes", dados.length], ["oportunidades", "Oportunidades", oportunidades.length]].map(([v, t, n]) => (
           <button key={v} type="button" role="tab" aria-selected={aba === v} onClick={() => setAba(v)}
             className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-semibold transition ${aba === v ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[#667085] hover:text-[#012E46]"}`}>
@@ -314,7 +314,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
           </div>
 
           {filtrosAbertos && (
-            <div className="mt-2 grid gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F9FA] p-3 sm:grid-cols-3">
+            <div className="mt-2 grid gap-3 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-3 sm:grid-cols-3">
               {FILTROS_EXTRAS.map((f) => (
                 <label key={f.chave} className="min-w-0">
                   <span className={CAMPO_LABEL_CLS}>{f.rotulo}</span>
@@ -341,7 +341,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
             </div>
           ) : (
             <>
-              <div aria-hidden="true" className={`mt-2 hidden border-b border-[#E5E7EB] pb-2 pl-3 pr-16 ${ROTULO} ${COLUNAS}`}>
+              <div aria-hidden="true" className={`mt-2 hidden border-b border-[var(--pp-border)] pb-2 pl-3 pr-16 ${ROTULO} ${COLUNAS}`}>
                 <span>#</span><span>Cliente</span><span>Classificação</span><span>Último pedido</span>
                 <span className="text-right">Pedidos</span><span className="text-right">Ticket médio</span><span className="text-right">Total gasto</span><span />
               </div>
@@ -350,7 +350,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
                   const posicao = (paginaAtual - 1) * POR_PAGINA + i + 1;
                   const primeiro = posicao === 1 && (ordem === "pedidos" || ordem === "valor" || ordem === "ticket");
                   return (
-                    <li key={chaveCliente(c)} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] pr-2 transition hover:bg-[#F7F9FA] xl:rounded-none xl:border-0 xl:border-b">
+                    <li key={chaveCliente(c)} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] pr-2 transition hover:bg-[#F7F9FA] xl:rounded-none xl:border-0 xl:border-b">
                       <button type="button" onClick={() => setSelecionado(chaveCliente(c))} aria-label={`Abrir cliente ${c.nome}`}
                         className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 p-3 text-left ${COLUNAS}`}>
                         <span className={`hidden text-xs font-semibold tabular-nums xl:block ${primeiro ? "flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--pp-destaque-soft)] text-[#012E46] xl:flex" : "text-[#667085]"}`}>{posicao}º</span>
@@ -473,7 +473,7 @@ function ClienteModal({ cliente: c, tags, acao, recompensas, lancarPontos, statu
       </div>
 
       {c.qtd > 0 && (
-        <dl className="grid gap-3 rounded-2xl border border-[#E5E7EB] p-4 sm:grid-cols-3">
+        <dl className="grid gap-3 rounded-2xl border border-[var(--pp-border)] p-4 sm:grid-cols-3">
           {[["Produto favorito", c.favorito ? `${c.favorito.nome} (${c.favorito.qtd}×)` : "—"], ["Horário preferido", c.horario], ["Origem", c.canal]].map(([r, v]) => (
             <div key={r} className="min-w-0"><dt className={ROTULO}>{r}</dt><dd className="text-sm font-semibold text-[#1F2933] [overflow-wrap:anywhere]">{v}</dd></div>
           ))}
@@ -487,7 +487,7 @@ function ClienteModal({ cliente: c, tags, acao, recompensas, lancarPontos, statu
         {c.pedidos.length === 0 && <p className="mt-1 text-xs text-[#667085]">Sem pedidos neste período.</p>}
         <div className="mt-2 space-y-2">
           {c.pedidos.map((o) => (
-            <div key={o.id} className="rounded-xl border border-[#E5E7EB] p-3">
+            <div key={o.id} className="rounded-xl border border-[var(--pp-border)] p-3">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
                 <span className="text-xs font-semibold text-[#667085]">
                   {rotuloNumeroPedido(o)} • {new Date(o.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
@@ -504,7 +504,7 @@ function ClienteModal({ cliente: c, tags, acao, recompensas, lancarPontos, statu
                   <span className="shrink-0 tabular-nums text-[#1F2933]">{formatCurrency(it.price * it.quantity)}</span>
                 </div>
               ))}
-              <div className="mt-1.5 flex justify-between border-t border-[#E5E7EB] pt-1.5 text-[13px] font-semibold">
+              <div className="mt-1.5 flex justify-between border-t border-[var(--pp-border)] pt-1.5 text-[13px] font-semibold">
                 <span className="text-[#667085]">Total do pedido</span>
                 <span className="tabular-nums text-[#012E46]">{formatCurrency(totalDoPedido(o))}</span>
               </div>
@@ -522,12 +522,12 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
   const n = Number(valor) || 0;
   const ativas = recompensas.filter((r) => r.ativo !== false);
   return (
-    <div className="rounded-2xl border border-[#E5E7EB] p-4">
+    <div className="rounded-2xl border border-[var(--pp-border)] p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-semibold text-[#012E46]">Fidelidade: <span className="tabular-nums">{pontos}</span> ponto(s)</p>
         <div className="ml-auto flex items-center gap-2">
           <input inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))} placeholder="Qtd." aria-label="Quantidade de pontos"
-            className="h-11 w-20 rounded-xl border border-[#D0D5DD] bg-white px-2 text-center text-sm text-[#1F2933] outline-none focus:border-[#012E46]" />
+            className="h-11 w-20 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-center text-sm text-[#1F2933] outline-none focus:border-[#012E46]" />
           <PrimeButton variante="ghost" disabled={n <= 0} onClick={() => { lancarPontos(cliente.id, n, "adjust", "Ajuste manual"); setValor(""); }}>Lançar</PrimeButton>
           <PrimeButton variante="ghost" disabled={n <= 0 || n > pontos} onClick={() => { lancarPontos(cliente.id, -n, "redeem", "Resgate manual"); setValor(""); }}>Resgatar</PrimeButton>
         </div>
@@ -536,7 +536,7 @@ function FidelidadePainelCliente({ cliente, pontos, recompensas = [], lancarPont
         <div className="mt-3 flex flex-wrap gap-1.5">
           {ativas.map((r) => (
             <button key={r.id} type="button" disabled={pontos < r.pontosNecessarios} onClick={() => lancarPontos(cliente.id, -r.pontosNecessarios, "redeem", `Resgate: ${r.nome}`, r.id)}
-              className="min-h-9 rounded-full border border-[#D0D5DD] bg-white px-3 text-xs font-semibold text-[#012E46] transition hover:bg-[#F2F4F7] disabled:bg-[#F7F9FA] disabled:text-[#98A2B3]">
+              className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white px-3 text-xs font-semibold text-[#012E46] transition hover:bg-[#F2F4F7] disabled:bg-[#F7F9FA] disabled:text-[#98A2B3]">
               Resgatar {r.nome} · {r.pontosNecessarios} pts
             </button>
           ))}
@@ -564,7 +564,7 @@ function ConfigCrmModal({ cfg, onSalvar, onFechar }) {
           <PrimeButton onClick={() => onSalvar({ vipPedidos: num(f.vipPedidos), vipValor: num(f.vipValor), inatividadeDias: num(f.inatividadeDias) })}>Salvar regras</PrimeButton>
         </div>
       )}>
-      <div className="rounded-2xl border border-[#E5E7EB] p-4">
+      <div className="rounded-2xl border border-[var(--pp-border)] p-4">
         <p className="text-sm font-semibold text-[#012E46]">Cliente VIP</p>
         <p className="mt-0.5 text-xs text-[#667085]">É VIP quem atingir qualquer um dos critérios.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -572,7 +572,7 @@ function ConfigCrmModal({ cfg, onSalvar, onFechar }) {
           {campo("vipValor", "Total gasto em R$ (mínimo)")}
         </div>
       </div>
-      <div className="rounded-2xl border border-[#E5E7EB] p-4">
+      <div className="rounded-2xl border border-[var(--pp-border)] p-4">
         <p className="text-sm font-semibold text-[#012E46]">Cliente inativo</p>
         <p className="mb-3 mt-0.5 text-xs text-[#667085]">É inativo quem está sem comprar há mais dias que o informado.</p>
         {campo("inatividadeDias", "Dias sem comprar")}
@@ -619,7 +619,7 @@ function CampanhaModal({ lojaId, api, clientes = [], rotuloSegmento = "Todos", o
           </div>
           <textarea value={msg} onChange={(e) => setMsg(e.target.value)} rows={5} aria-label="Mensagem da campanha" className={`${CAMPO_INPUT_CLS} mt-2 resize-none !rounded-xl`} />
           <p className="mt-1 text-xs text-[#667085]">Use <code className="rounded bg-[#F2F4F7] px-1 text-[#012E46]">{"{nome}"}</code> para personalizar.</p>
-          <p className="mt-2 rounded-xl border border-[#E5E7EB] bg-[#F7F9FA] p-3 text-[13px] leading-5 text-[#475467]">{personalizar(comTel[0]?.nome || "Maria Silva")}</p>
+          <p className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-3 text-[13px] leading-5 text-[#475467]">{personalizar(comTel[0]?.nome || "Maria Silva")}</p>
           <PrimeButton variante="ghost" onClick={copiarMsg} className="mt-2">{copiado ? "Copiado ✓" : "Copiar mensagem"}</PrimeButton>
         </section>
 
@@ -636,7 +636,7 @@ function CampanhaModal({ lojaId, api, clientes = [], rotuloSegmento = "Todos", o
             {comTel.map((c) => {
               const enviado = enviados.has(c.telefone);
               return (
-                <div key={chaveCliente(c)} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] px-3 py-2">
+                <div key={chaveCliente(c)} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] px-3 py-2">
                   <div className="min-w-0">
                     <p className="pp-cabe text-sm font-semibold text-[#1F2933]">{c.nome || "Cliente"}</p>
                     <p className="text-xs text-[#667085]">{telMasc(c.telefone)} · {c.qtd} pedido(s)</p>

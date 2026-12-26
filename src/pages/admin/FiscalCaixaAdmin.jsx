@@ -309,7 +309,7 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
           </button>
         </form>
       ) : (
-        <div className="rounded-xl border border-dashed border-[#D0D5DD] p-4 text-center text-sm text-[var(--pp-text-muted)]">
+        <div className="rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-sm text-[var(--pp-text-muted)]">
           <ScanLine className="mx-auto mb-2 h-6 w-6" aria-hidden="true" />
           Passe o cartão no leitor ou escaneie o QR Code agora.
         </div>
@@ -396,7 +396,7 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
       {erro && <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm text-[#C81E4A]" role="alert">{erro}</div>}
 
       {carregando ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] bg-white py-10 text-sm text-[var(--pp-text-muted)]">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white py-10 text-sm text-[var(--pp-text-muted)]">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Carregando…
         </div>
       ) : vazio ? (
@@ -407,7 +407,7 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
           acao={<PrimeButton onClick={() => setModal({ modo: "novo" })}><Plus className="h-4 w-4" /> Novo autorizador</PrimeButton>}
         />
       ) : (
-        <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+        <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
           <ul className="space-y-2">
             {lista.map((a) => (
               <li key={a.id} data-testid="autorizador-linha"

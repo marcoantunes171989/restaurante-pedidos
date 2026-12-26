@@ -54,6 +54,7 @@ const AcoesReauth = ({ senhaVazia, onCancelar }) => (
 
 const CampoSenhaReauth = ({ valor, aoDigitar }) => (
   <input
+    aria-label="Sua senha"
     type="password"
     autoFocus
     value={valor}
@@ -108,6 +109,7 @@ export function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) 
     <div>
       <div className="flex gap-2">
         <input
+          aria-label="Adicionar item"
           value={digitado}
           onChange={(e) => setDigitado(e.target.value)}
           onKeyDown={aoTeclar}

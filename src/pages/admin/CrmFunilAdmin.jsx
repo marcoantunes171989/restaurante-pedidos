@@ -325,7 +325,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
               onDragOver={(e) => { e.preventDefault(); setSobre(etapa.id); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSobre(null); }}
               onDrop={(e) => { e.preventDefault(); setSobre(null); if (arrastando) mover(arrastando, etapa.id); setArrastando(null); }}
-              className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-2xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
+              className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
               <header className="rounded-t-2xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
                 <p className="flex items-center justify-between gap-2">
                   <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
@@ -343,7 +343,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                       <button type="button" draggable onClick={() => setAberta(o)}
                         onDragStart={(e) => { e.dataTransfer?.setData("text/plain", String(o.id)); setArrastando(o.id); }}
                         onDragEnd={() => { setArrastando(null); setSobre(null); }}
-                        className={`w-full cursor-grab rounded-xl border p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.06)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.3)] active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
+                        className={`w-full cursor-grab rounded-xl border p-3 text-left transition active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
                         {o.contato_nome && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
                         {tarefa && <span className={`mt-1 block pp-cabe text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
@@ -363,7 +363,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
           ))}
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white" aria-label={ver === "ganha" ? "Negócios ganhos" : "Negócios perdidos"}>
+        <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white" aria-label={ver === "ganha" ? "Negócios ganhos" : "Negócios perdidos"}>
           {fechadas.length === 0 && <li className="p-3"><EmptyState icone={<KanbanSquare />} titulo={ver === "ganha" ? "Nenhum negócio ganho" : "Nenhum negócio perdido"} dica="Aparecem aqui os fechados nos últimos 90 dias." /></li>}
           {fechadas.map((o) => (
             <li key={o.id}>

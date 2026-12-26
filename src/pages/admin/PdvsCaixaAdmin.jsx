@@ -8,7 +8,7 @@ import { validarPdv, proximoNumeroPdv, NUMERO_PDV_MAX, podeInativarOuExcluirPdv,
 //  Cada ponto de venda da loja (ex.: Caixa 01, Balcão, Delivery). Com o controle financeiro LIGADO, o caixa
 //  é aberto num PDV; com ele DESLIGADO, o PDV padrão é o usado em toda venda (e é obrigatório ter 1 ativo).
 // ════════════════════════════════════════════════════════════
-const BTN = "rounded-lg border border-[#DDE4E8] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-50";
+const BTN = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId = null }) {
   const [editando, setEditando] = useState(null); // null | {} (novo) | pdv
@@ -55,11 +55,11 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
         </p>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+      <section className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="hidden grid-cols-[80px_120px_1fr_auto] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Número</span><span>Código</span><span>Nome</span><span className="text-right">Ações</span></div>
         {pdvs.length === 0 && <p className="px-4 py-4 text-[13px] text-[#667085]">Nenhum PDV cadastrado ainda.</p>}
         {ordenados.map((p) => (
-          <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[80px_120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
+          <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[80px_120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
             <span className="font-semibold tabular-nums text-[#012E46]"><span className="font-normal text-[#667085] sm:hidden">PDV nº </span>{p.numero ?? "—"}</span>
             <span className="font-semibold tabular-nums text-[#012E46]">{p.codigo}</span>
             <span className="pp-cabe text-[#111111]">

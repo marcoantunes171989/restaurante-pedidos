@@ -131,6 +131,8 @@ export function tratarTeclaDoCaixa(e, c) {
   }
   // 1–9 escolhem a forma de pagamento pela posição (fora de campo de texto).
   if (/^[1-9]$/.test(combinacao) && c.passo === 1 && c.contaAtual && foraDeCampoDeTexto(e)) {
+    // Conta quitada: as formas estão fora da tela; trocar às cegas mudaria o aviso de troco.
+    if (c.valorACobrar > 0 && c.restanteDaConta <= 0.001) return;
     const forma = c.formasComPontos[Number(combinacao) - 1];
     if (forma) c.selecionarForma(forma);
     return;

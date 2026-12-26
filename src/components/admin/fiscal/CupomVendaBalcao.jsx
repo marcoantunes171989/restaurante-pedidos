@@ -59,7 +59,7 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
       titulo="Cupom fiscal" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
       rodape={(
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">Fechar</button>
+          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">Fechar</button>
           <button type="button" onClick={imprimir} className="btn-imprimir h-11 rounded-xl px-5 text-[13px] font-semibold">Imprimir prévia</button>
         </div>
       )}>

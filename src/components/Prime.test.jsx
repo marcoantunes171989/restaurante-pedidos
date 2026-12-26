@@ -2,8 +2,8 @@
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { readFileSync } from "node:fs"
-import { afterEach, describe, expect, it } from "vitest"
-import { FilterChip } from "./Prime"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { CampoMoeda, CampoRotulado, CampoTexto, EmptyState, FilterChip, PrimeButton, PrimeModal } from "./Prime"
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -126,5 +126,69 @@ describe("FilterChip: garantias de contraste", () => {
       expect(trechoSuperficies).toBeTruthy()
       expect(trechoSuperficies[0]).not.toContain("bg-\\[\\#012E46\\]")
     })
+  })
+})
+
+function montar(elemento) {
+  areaMontagem = document.createElement("div")
+  document.body.appendChild(areaMontagem)
+  raizReact = createRoot(areaMontagem)
+  act(() => raizReact.render(elemento))
+  return areaMontagem
+}
+
+describe("PrimeButton", () => {
+  it("a ação principal é petróleo com texto branco e o destaque é laranja com texto petróleo", () => {
+    const [principal, destaque] = montar(<><PrimeButton>Salvar</PrimeButton><PrimeButton variante="destaque">Chamar</PrimeButton></>).querySelectorAll("button")
+    expect(principal.className).toContain("bg-[#012E46] text-white")
+    expect(destaque.className).toContain("bg-[var(--pp-laranja)] text-[#012E46]")
+  })
+
+  it("carregando bloqueia o clique e avisa o leitor de tela", () => {
+    const aoClicar = vi.fn()
+    const botao = montar(<PrimeButton carregando onClick={aoClicar}>Salvando…</PrimeButton>).querySelector("button")
+    act(() => botao.click())
+    expect(aoClicar).not.toHaveBeenCalled()
+    expect(botao.getAttribute("aria-busy")).toBe("true")
+  })
+})
+
+describe("campos com rótulo", () => {
+  it("cada rótulo aponta para o próprio campo, com ids diferentes", () => {
+    const area = montar(<>
+      <CampoTexto rotulo="Nome" />
+      <CampoMoeda rotulo="Valor" value={null} onChange={() => {}} />
+      <CampoRotulado rotulo="Situação"><select id="meu-id" /><p>dica</p></CampoRotulado>
+    </>)
+    const campos = [...area.querySelectorAll("label")].map((rotulo) => rotulo.control)
+    expect(campos.map((campo) => campo?.tagName)).toEqual(["INPUT", "INPUT", "SELECT"])
+    expect(new Set(campos.map((campo) => campo.id)).size).toBe(3)
+    expect(campos[2].id).toBe("meu-id")
+  })
+})
+
+describe("PrimeModal", () => {
+  it("é um diálogo com nome, fecha no Esc e devolve o foco a quem abriu", () => {
+    const aoFechar = vi.fn()
+    const abrir = document.createElement("button")
+    document.body.appendChild(abrir)
+    abrir.focus()
+    const area = montar(<PrimeModal titulo="Nova mesa" onFechar={aoFechar}><input autoFocus /></PrimeModal>)
+    const dialogo = area.querySelector('[role="dialog"]')
+    expect(dialogo.getAttribute("aria-label")).toBe("Nova mesa")
+    expect(dialogo.contains(document.activeElement)).toBe(true)
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })))
+    expect(aoFechar).toHaveBeenCalledTimes(1)
+    act(() => raizReact.render(null))
+    expect(document.activeElement).toBe(abrir)
+    abrir.remove()
+  })
+})
+
+describe("EmptyState", () => {
+  it("mostra título e dica, repassa data-testid e não cria linha vazia sem dica", () => {
+    const area = montar(<><EmptyState titulo="Nada aqui" dica="Cadastre o primeiro." data-testid="vazio" /><EmptyState compacto titulo="Só título" dica="" /></>)
+    expect(area.querySelector('[data-testid="vazio"]').textContent).toBe("Nada aquiCadastre o primeiro.")
+    expect(area.lastElementChild.querySelectorAll("p")).toHaveLength(1)
   })
 })

@@ -3,6 +3,7 @@ import { PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../Prime";
 import { buscarMetas, formularioDoAno, metasAlteradas, salvarMetas } from "../../lib/metaFaturamento";
 import { mensagemDeRecusaDoCaixa } from "../../lib/parametrosCaixa";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
+import { CarregandoTexto } from "../Estados.jsx";
 
 // Parâmetros › Meta de faturamento: um valor por mês, por empresa (migration 367).
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -57,7 +58,7 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
     <form onSubmit={salvar} data-testid="meta-faturamento">
       <GrupoConfig titulo="Metas">
         <LinhaConfig titulo="Meta de faturamento" descricao="Valor esperado em cada mês. No Dashboard, o mês é dividido igualmente pelos dias e somado no período escolhido. Mês em branco fica sem meta.">
-          {estado.fase === "carregando" && <p className="text-sm text-[var(--pp-text-muted)]">Carregando metas…</p>}
+          {estado.fase === "carregando" && <CarregandoTexto rotulo="Carregando metas…" />}
           {estado.fase === "erro" && <p role="alert" className="rounded-xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-3 text-sm text-[#A0173B]">{estado.texto}</p>}
           {estado.fase === "pronto" && (
             <>

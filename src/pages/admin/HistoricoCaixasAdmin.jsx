@@ -7,7 +7,7 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 // Separado do Fechamento de Caixa, que mostra só a sessão atual.
 
 const BTN_PRIMARIO = "inline-flex items-center justify-center rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
+const BTN_SECUNDARIO = "inline-flex items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = [] }) {
   const [conferindoCaixa, setConferindoCaixa] = useState(null);
@@ -29,13 +29,13 @@ export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = []
       />
 
       {fechados.length === 0 ? (
-        <p className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-4 text-[13px] text-[#667085]">Nenhum caixa fechado ainda.</p>
+        <p className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-4 text-[13px] text-[#667085]">Nenhum caixa fechado ainda.</p>
       ) : (
-        <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-          <h3 className="border-b border-[#E5E7EB] px-4 py-3 text-sm font-semibold text-[#012E46]">Caixas fechados</h3>
+        <section className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
+          <h3 className="border-b border-[var(--pp-border)] px-4 py-3 text-sm font-semibold text-[#012E46]">Caixas fechados</h3>
           <div className="hidden grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Período</span><span className="text-right">Esperado</span><span className="text-right">Contado</span><span className="text-right">Diferença</span><span className="text-right">Tesouraria</span></div>
           {fechados.map((c) => (
-            <div key={c.id} className="grid grid-cols-3 items-center gap-x-1.5 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] max-[360px]:px-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+            <div key={c.id} className="grid grid-cols-3 items-center gap-x-1.5 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2.5 text-[13px] max-[360px]:px-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
               <span className="col-span-3 text-[#111111] sm:col-span-1">
                 {c.abertoEmISO ? new Date(c.abertoEmISO).toLocaleDateString("pt-BR") : "—"} {c.fechadoEmISO ? `· fechou ${new Date(c.fechadoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
                 {(nomeOperador(c.operadorAberturaId) || nomeOperador(c.operadorFechamentoId)) && (

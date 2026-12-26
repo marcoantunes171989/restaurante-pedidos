@@ -53,15 +53,15 @@ function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabas
   const sigla = siglaDoModelo(nota.modelo);
   return (
     <>
-      <tr className="border-t border-[var(--pp-border)] align-top" data-testid="xmls-linha" data-nota={nota.id}>
-        <td className="px-2 py-1.5"><input type="checkbox" checked={marcada} onChange={onMarcar} aria-label={`Selecionar ${sigla} ${nota.numero}`} /></td>
-        <td className="whitespace-nowrap px-2 py-1.5">{formatarDataHora(nota.quando)}</td>
-        <td className="whitespace-nowrap px-2 py-1.5 font-semibold text-[var(--pp-text)]">{sigla} {nota.numero}/{nota.serie}</td>
-        <td className="break-all px-2 py-1.5 font-mono text-[11px]">{nota.chave}</td>
-        <td className="whitespace-nowrap px-2 py-1.5">{formatarMoeda(nota.valorTotal)}</td>
-        <td className="px-2 py-1.5"><SeloDaSituacao nota={nota} /></td>
+      <tr className="align-top" data-testid="xmls-linha" data-nota={nota.id}>
+        <td><input type="checkbox" checked={marcada} onChange={onMarcar} aria-label={`Selecionar ${sigla} ${nota.numero}`} /></td>
+        <td className="whitespace-nowrap">{formatarDataHora(nota.quando)}</td>
+        <td className="whitespace-nowrap font-semibold text-[var(--pp-text)]">{sigla} {nota.numero}/{nota.serie}</td>
+        <td className="break-all font-mono text-[11px]">{nota.chave}</td>
+        <td className="whitespace-nowrap">{formatarMoeda(nota.valorTotal)}</td>
+        <td><SeloDaSituacao nota={nota} /></td>
         <td
-          className="whitespace-nowrap px-2 py-1.5 text-right"
+          className="whitespace-nowrap text-right"
         >
           <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onBaixar}>Baixar</button>{" "}
           <button type="button" className={CLASSE_BOTAO_LEVE} aria-expanded={aberta} onClick={onVer}>{aberta ? "Ocultar tags" : "Ver tags"}</button>
@@ -69,7 +69,7 @@ function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabas
       </tr>
       {aberta && (
         <tr>
-          <td colSpan={7} className="px-2 pb-2">
+          <td colSpan={7}>
             <XmlDaNota nota={{ id: nota.id, modelo: nota.modelo, numero: nota.numero }} buscar={(corpo) => postarApiFiscal(supabase, corpo)} onFechar={onVer} />
           </td>
         </tr>
@@ -84,18 +84,18 @@ function TabelaDeNotas({ visiveis, marcadas, todasMarcadas, onAlternarTodas, onA
       className="mt-2 overflow-x-auto rounded-lg border border-[var(--pp-border)]"
     >
       <table
-        className="w-full text-left text-[12px]"
+        className="pp-tabela"
         data-testid="xmls-tabela"
       >
         <thead>
-          <tr className="bg-[var(--pp-bg)] text-[var(--pp-text-muted)]">
-            <th className="px-2 py-1.5"><input type="checkbox" checked={todasMarcadas} onChange={onAlternarTodas} aria-label="Selecionar todas" data-testid="xmls-todas" /></th>
+          <tr>
+            <th><input type="checkbox" checked={todasMarcadas} onChange={onAlternarTodas} aria-label="Selecionar todas" data-testid="xmls-todas" /></th>
             <th className={CLASSE_CABECALHO}>Data</th>
             <th className={CLASSE_CABECALHO}>Nota</th>
             <th className={CLASSE_CABECALHO}>Chave de acesso</th>
             <th className={CLASSE_CABECALHO}>Valor</th>
             <th className={CLASSE_CABECALHO}>Situação</th>
-            <th className="px-2 py-1.5" />
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -335,7 +335,7 @@ export default function XmlsFiscais({ lojaInfo, supabase }) {
     : "Nenhum XML encontrado para esse período e essa busca.";
 
   return (
-    <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
+    <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <form onSubmit={pesquisar} className="space-y-2" data-testid="xmls-form">
         <div
           className="flex flex-wrap items-end gap-2"

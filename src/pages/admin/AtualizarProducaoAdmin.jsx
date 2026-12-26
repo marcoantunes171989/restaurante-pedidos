@@ -36,6 +36,7 @@ import {
   MINUTOS_OPCOES,
 } from "../../lib/controleAtualizacao";
 import { MANUTENCAO_MENSAGEM_PADRAO, textoPrevisaoRetorno } from "../../lib/sistemaStatus";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Atualizar Produção (/admin/atualizar-producao) — só super admin.
@@ -79,7 +80,7 @@ const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.3)] bg-white text-[#C81E4A] 
 
 function Cartao({ titulo, icone = null, children, acao = null }) {
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{icone}{titulo}</h2>
         {acao}
@@ -187,7 +188,7 @@ function AmbienteCard({ ambiente, envData, healthData }) {
         <Selo tipo={HEALTH_TIPO[statusGeral] || "neutro"}>{HEALTH_LABEL[statusGeral] || "Desconhecido"}</Selo>
       </div>
       {!envData ? (
-        <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+        <CarregandoTexto />
       ) : (
         <dl className="text-sm">
           <div className="flex items-center justify-between gap-2 py-0.5">
@@ -481,7 +482,7 @@ function HistoricoReleasesSecao() {
   return (
     <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}>
       {
-        itens === null ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+        itens === null ? <CarregandoTexto />
         : itens.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma publicação registrada ainda.</p>
         : (
           <>
@@ -778,7 +779,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
           </div>
         )}
         {erroConferencia && <div role="alert" className="mb-3"><Caixa tipo="erro">{erroConferencia}</Caixa></div>}
-        {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : (
+        {carregando ? <CarregandoTexto /> : (
           <>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <div><p className="text-xs text-[var(--pp-text-muted)]">Homologação</p><CopiarSha sha={preflight?.source?.sha} /></div>
