@@ -1,18 +1,9 @@
 import { Printer as IconeImpressora } from "lucide-react";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 
-import { Cartao } from "../../components/caixa/ui.jsx";
+import { Cartao, LinhaResumo, Total, Troco } from "../../components/caixa/ui.jsx";
 import PdvNotaFiscalCampos from "./PdvNotaFiscalCampos.jsx";
 import { formatCurrency } from "./pdvHelpers";
-
-const LINHA = "flex justify-between gap-3";
-const COLUNA_DE_VALORES = "space-y-1.5 text-[13px]";
-
-/** Uma linha "rótulo ........ valor" do resumo; `cor` é uma classe de texto opcional. */
-function LinhaDoResumo({ rotulo, valor, cor = "", extra = "" }) {
-  const classes = [LINHA, cor, extra].filter(Boolean).join(" ");
-  return <div className={classes}><span>{rotulo}</span><strong className="shrink-0 font-semibold tabular-nums">{valor}</strong></div>;
-}
 
 function AvisoDaNota({ nfe }) {
   return (
@@ -28,28 +19,38 @@ function AvisoDaNota({ nfe }) {
   );
 }
 
-/** Bloco de valores da etapa Fechar: da soma dos itens até o troco e os pontos. */
-function ValoresDoFechamento(props) {
-  const {
-    subtotal, taxaPct, taxaRemovida, taxaValor, taxaEntrega, acrescimo, descontoManual, descontoCupom, cupomCodigo,
-    total, pagamentos, recebido, troco, pontosGanhar,
-  } = props;
+/** Uma linha do resumo com a cor do ajuste (acréscimo, desconto, cupom, pontos). */
+function Ajuste({ rotulo, valor, cor }) {
+  return <div className={`flex items-baseline justify-between gap-3 text-[13px] ${cor}`}><span>{rotulo}</span><strong className="shrink-0 font-semibold tabular-nums">{valor}</strong></div>;
+}
+
+/** O que forma o total da conta. */
+function ComposicaoDoTotal(props) {
+  const { subtotal, taxaPct, taxaRemovida, taxaValor, taxaEntrega, acrescimo, descontoManual, descontoCupom, cupomCodigo, total } = props;
   const rotuloTaxa = taxaRemovida ? `Taxa ${taxaPct}% (removida)` : `Taxa ${taxaPct}%`;
   return (
-    <div className={COLUNA_DE_VALORES}>
-      <LinhaDoResumo rotulo="Subtotal" valor={formatCurrency(subtotal)} />
-      {taxaPct > 0 && <LinhaDoResumo rotulo={rotuloTaxa} valor={formatCurrency(taxaValor)} />}
-      {taxaEntrega > 0 && <LinhaDoResumo rotulo="Taxa de entrega" valor={formatCurrency(taxaEntrega)} />}
-      {acrescimo > 0 && <LinhaDoResumo rotulo="Acréscimo" valor={`+${formatCurrency(acrescimo)}`} cor="text-[#1F7A3D]" />}
-      {descontoManual > 0 && <LinhaDoResumo rotulo="Desconto" valor={`−${formatCurrency(descontoManual)}`} cor="text-[var(--pp-danger)]" />}
-      {descontoCupom > 0 && <LinhaDoResumo rotulo={`Cupom ${cupomCodigo}`} valor={`−${formatCurrency(descontoCupom)}`} cor="text-[#1F7A3D]" />}
-      <div className="flex items-end justify-between gap-3 rounded-xl bg-[#EEF4F7] px-3 py-2 text-[#012E46]"><span className="font-semibold">Total a pagar</span><strong className="text-2xl font-semibold tabular-nums">{formatCurrency(total)}</strong></div>
+    <div className="space-y-1.5">
+      <LinhaResumo rotulo="Subtotal" valor={formatCurrency(subtotal)} />
+      {taxaPct > 0 && <LinhaResumo rotulo={rotuloTaxa} valor={formatCurrency(taxaValor)} />}
+      {taxaEntrega > 0 && <LinhaResumo rotulo="Taxa de entrega" valor={formatCurrency(taxaEntrega)} />}
+      {acrescimo > 0 && <Ajuste rotulo="Acréscimo" valor={`+${formatCurrency(acrescimo)}`} cor="text-[#1F7A3D]" />}
+      {descontoManual > 0 && <Ajuste rotulo="Desconto" valor={`−${formatCurrency(descontoManual)}`} cor="text-[var(--pp-danger)]" />}
+      {descontoCupom > 0 && <Ajuste rotulo={`Cupom ${cupomCodigo}`} valor={`−${formatCurrency(descontoCupom)}`} cor="text-[#1F7A3D]" />}
+      <Total rotulo="Total a pagar" valor={formatCurrency(total)} />
+    </div>
+  );
+}
+
+/** Como a conta foi paga, o troco em destaque e os pontos. */
+function Recebimentos({ pagamentos, recebido, troco, pontosGanhar }) {
+  return (
+    <div className="space-y-1.5">
       {pagamentos.map((pagto) => (
-        <LinhaDoResumo key={pagto.id} rotulo={pagto.forma} valor={formatCurrency(pagto.valor)} cor="text-[var(--pp-text-body)]" />
+        <LinhaResumo key={pagto.id} rotulo={pagto.forma} valor={formatCurrency(pagto.valor)} />
       ))}
-      <LinhaDoResumo rotulo="Recebido" valor={formatCurrency(recebido)} extra="border-t border-[var(--pp-border)] pt-1.5" />
-      {troco > 0 && <LinhaDoResumo rotulo="Troco" valor={formatCurrency(troco)} cor="text-[var(--pp-primary-text)]" />}
-      {pontosGanhar > 0 && <LinhaDoResumo rotulo="Pontos ao cliente" valor={pontosGanhar} cor="text-[#1F7A3D]" />}
+      <div className="border-t border-[#E5E7EB] pt-1.5"><LinhaResumo rotulo="Recebido" valor={formatCurrency(recebido)} /></div>
+      {troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} />}
+      {pontosGanhar > 0 && <Ajuste rotulo="Pontos ao cliente" valor={pontosGanhar} cor="text-[#1F7A3D]" />}
     </div>
   );
 }
@@ -87,31 +88,37 @@ function PdvPassoFechar({
   const tipo = mostraNota ? tipoDaNota(notaCaixa, { nfceDisponivel: emiteNota, nfeDisponivel }) : null;
   const nfeEscolhida = tipo === "nfe";
   const valores = {
-    subtotal, taxaPct, taxaRemovida, taxaValor, taxaEntrega, acrescimo,
-    descontoManual, descontoCupom, cupomCodigo, total, pagamentos, recebido, troco, pontosGanhar,
+    subtotal, taxaPct, taxaRemovida, taxaValor, taxaEntrega, acrescimo, descontoManual, descontoCupom, cupomCodigo, total,
   };
-  const classeDoPasso = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-[#F7F9FA] p-3";
   const nomeDaMesa = conta?.mesa;
   const comandasJuntas = conta?.comandas?.join(", ");
   return (
-    <div className={classeDoPasso} data-testid="passo-fechar">
-      <Cartao>
-        <p className="mb-2 pp-cabe text-sm font-semibold text-[#012E46]">{nomeDaMesa} · {comandasJuntas}</p>
-        <ValoresDoFechamento {...valores} />
-      </Cartao>
-      {mostraNota && (
-        <PdvNotaFiscalCampos
-          valor={notaCaixa}
-          onChange={onNotaChange}
-          nfceDisponivel={emiteNota}
-          nfeDisponivel={nfeDisponivel}
-          entregaDisponivel={entregaDisponivel}
-          pedidoDeEntrega={/entreg/i.test(conta?.mesa || "")}
-          pedidoComEndereco={pedidoComEndereco}
-          entregaConfig={entregaConfig}
-        />
-      )}
-      {(tipo === "nfce" || nfeEscolhida) && <AvisoDaNota nfe={nfeEscolhida} />}
+    <div className="h-full overflow-y-auto bg-[#F7F9FA] p-3 sm:p-4" data-testid="passo-fechar">
+      {/* Com nota fiscal, duas colunas no computador: valores de um lado, nota do outro. */}
+      <div className={`mx-auto grid w-full grid-cols-1 gap-3 lg:items-start ${mostraNota ? "max-w-[960px] lg:grid-cols-2" : "max-w-[560px]"}`}>
+        <Cartao className="min-w-0">
+          <p className="mb-2 pp-cabe text-sm font-semibold text-[#012E46]">{nomeDaMesa} · {comandasJuntas}</p>
+          <div className="space-y-3">
+            <ComposicaoDoTotal {...valores} />
+            <Recebimentos pagamentos={pagamentos} recebido={recebido} troco={troco} pontosGanhar={pontosGanhar} />
+          </div>
+        </Cartao>
+        {mostraNota && (
+          <div className="min-w-0 space-y-3">
+            <PdvNotaFiscalCampos
+              valor={notaCaixa}
+              onChange={onNotaChange}
+              nfceDisponivel={emiteNota}
+              nfeDisponivel={nfeDisponivel}
+              entregaDisponivel={entregaDisponivel}
+              pedidoDeEntrega={/entreg/i.test(conta?.mesa || "")}
+              pedidoComEndereco={pedidoComEndereco}
+              entregaConfig={entregaConfig}
+            />
+            {(tipo === "nfce" || nfeEscolhida) && <AvisoDaNota nfe={nfeEscolhida} />}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

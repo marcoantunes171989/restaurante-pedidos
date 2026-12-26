@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { CheckCircle2, Minus, Plus, Printer } from "lucide-react";
+import { BarraDeTela, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
+import { botao, BOTAO_BARRA, CAMPO, chip, FOCO, ROTULO } from "../../components/caixa/estilos.js";
 import { rotuloFracao } from "../../lib/contaParcial.js";
 import {
   cotaParaBaixo,
@@ -10,10 +12,8 @@ import {
 } from "./pdvDivisaoConta";
 import { formatCurrency, numeroParaMoeda } from "./pdvHelpers";
 
-// Tela cheia "Receber · dividir a conta", feita conforme o mockup de 04/12/2026:
-// cabeçalho escuro com operador e caixa; à esquerda os 6 modos de divisão e a grade
-// de partes; à direita o fechamento (forma, valor da parte, valor recebido, troco,
-// lançar e pagamentos já lançados). Troca o modal antigo (PdvDividirConta.jsx) só aqui.
+// Tela cheia "Receber · dividir a conta". À esquerda, como dividir (6 modos) e quem paga o quê; à direita,
+// quanto falta e o pagamento da parte (nome, forma, valor, troco). Embaixo, sempre à vista, a ação do momento.
 const MODOS = [
   { id: "partesIguais", titulo: "Partes iguais", subtitulo: "Total ÷ nº de pessoas" },
   { id: "porItens", titulo: "Por itens", subtitulo: "Cada um paga o que consumiu" },
@@ -23,11 +23,9 @@ const MODOS = [
   { id: "itemCompartilhado", titulo: "Item compartilhado", subtitulo: "Ex.: porção ÷ 3 pessoas" },
 ];
 
-const VALORES_RAPIDOS = [60, 70, 100];
-
-const CAMPO_NOME_BLOCO = "mb-2.5 block";
-const CAMPO_NOME_TITULO = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const CAMPO_NOME_ENTRADA = "h-10 w-full rounded-lg border border-[var(--pp-border)] bg-white px-2.5 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
+const PERCENTUAIS = [10, 20, 25, 50, 75, 100];
+const CAMPO_DINHEIRO = `${CAMPO} text-right !text-lg tabular-nums`;
+const soDigitos = (texto) => texto.replace(/\D/g, "").slice(0, 9);
 
 /** Sufixo do pagamento na lista: quem pagou, ou a parte quando não há nome. */
 function complementoDoPagamento(pagamento) {
@@ -41,24 +39,12 @@ const MODOS_POR_PRODUTO = ["porItens", "porPessoaLancada", "itemCompartilhado"];
 function Stepper({ valor, min = 1, max = 30, onChange }) {
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(min, valor - 1))}
-        disabled={valor <= min}
-        aria-label="Diminuir pessoas"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] disabled:opacity-40"
-      >
-        <Minus size={15} />
+      <button type="button" onClick={() => onChange(Math.max(min, valor - 1))} disabled={valor <= min} aria-label="Diminuir pessoas" className={botao("secundario", "icone")}>
+        <Minus size={16} aria-hidden="true" />
       </button>
-      <span className="text-xl font-semibold tabular-nums text-[var(--pp-text)]">{valor}</span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(max, valor + 1))}
-        disabled={valor >= max}
-        aria-label="Aumentar pessoas"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] disabled:opacity-40"
-      >
-        <Plus size={15} />
+      <span className="min-w-8 text-center text-xl font-semibold tabular-nums text-[var(--pp-text)]">{valor}</span>
+      <button type="button" onClick={() => onChange(Math.min(max, valor + 1))} disabled={valor >= max} aria-label="Aumentar pessoas" className={botao("secundario", "icone")}>
+        <Plus size={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -66,6 +52,7 @@ function Stepper({ valor, min = 1, max = 30, onChange }) {
 
 /** Item da lista de escolha: o que já foi pago aparece marcado e travado; o pago em parte exibe o valor restante. */
 function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
+  const fundo = marcado ? "border-[#012E46] bg-[#EEF4F7]" : item.quitado ? "border-[#E5E7EB] bg-[#F7F9FA]" : "border-[#E5E7EB] bg-white";
   return (
     <button
       type="button"
@@ -73,18 +60,65 @@ function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
       onClick={aoAlternar}
       aria-pressed={marcado}
       data-testid={item.quitado ? "dividir-item-pago" : "dividir-item"}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed ${marcado ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : item.quitado ? "border-[var(--pp-border)] bg-[var(--pp-bg)]" : "border-[var(--pp-border)] bg-white"}`}
+      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left disabled:cursor-not-allowed ${FOCO} ${fundo}`}
     >
       <span className="min-w-0">
-        <span className={`block pp-cabe text-[12px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
+        <span className={`block pp-cabe text-[13px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
         {!item.quitado && item.paga > 0 && (
-          <span className="block text-[11px] font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
+          <span className="block text-xs font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
         )}
       </span>
       {!item.quitado
-        ? <span className="shrink-0 text-[12px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>
-        : <span className="shrink-0 text-[12px] font-semibold text-[#1F7A3D]">✓ Pago</span>}
+        ? <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>
+        : <span className="shrink-0 text-xs font-semibold text-[#1F7A3D]">✓ Pago</span>}
     </button>
+  );
+}
+
+/** Cada quadro é uma pessoa: quanto paga e se já pagou. */
+function GradeDePartes({ partes, selecionada, onSelecionar }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+      {partes.map((p, i) => {
+        const sel = i === selecionada && !p.quitada;
+        const fundo = sel ? "border-[#012E46] bg-[#EEF4F7]" : p.quitada ? "border-[#BBE5C8] bg-[#ECF8F0]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40";
+        return (
+          <button key={p.numero} type="button" onClick={() => onSelecionar(i)} aria-pressed={sel}
+            className={`min-w-0 rounded-xl border-2 px-2.5 py-2 text-left transition ${FOCO} ${fundo}`}>
+            <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Parte {p.numero}{sel ? " · recebendo" : ""}</span>
+            <span className="block text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+            {p.quitada
+              ? <span className="block text-xs font-semibold text-[#1F7A3D]">✓ Pago · {p.forma}</span>
+              : <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Pendente</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PagamentosLancados({ pagamentos, onEstornar }) {
+  return (
+    <Cartao titulo={`Pagamentos lançados${pagamentos.length > 0 ? ` (${pagamentos.length})` : ""}`}>
+      {pagamentos.length === 0 ? (
+        <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Nenhum pagamento ainda.</p>
+      ) : (
+        <ul>
+          {pagamentos.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] text-[13px] last:border-0">
+              <span className="min-w-0 break-words font-semibold text-[var(--pp-text-body)]">{p.forma}{complementoDoPagamento(p)}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
+                <button type="button" onClick={() => onEstornar?.(p.id)} className="min-h-11 px-1 text-xs font-semibold text-[var(--pp-danger)] underline lg:min-h-9">
+                  estornar
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-[var(--pp-text-muted)]">A conta só finaliza (e emite a NFC-e) quando Falta = R$ 0,00.</p>
+    </Cartao>
   );
 }
 
@@ -112,8 +146,7 @@ export default function PdvReceberDividido({
   const [valorRecebidoTxt, setValorRecebidoTxt] = useState("");
   const [nomePagador, setNomePagador] = useState(""); // quem está pagando esta parte (opcional)
 
-  // Estado dos modos por valor, por percentual, item compartilhado e por itens
-  // (mesma ideia do modal antigo, PdvDividirConta.jsx).
+  // Estado dos modos por valor, por percentual, item compartilhado e por itens.
   const [percentual, setPercentual] = useState(50);
   const [valorDigitadoTxt, setValorDigitadoTxt] = useState("");
   const [itensSelecionados, setItensSelecionados] = useState(() => new Set());
@@ -148,7 +181,6 @@ export default function PdvReceberDividido({
   };
   const valorAReceber = Object.hasOwn(valorPorModo, modo) ? valorPorModo[modo] : valorItensSelecionados; // porItens / porPessoaLancada
 
-  const valorDestaParteTxt = numeroParaMoeda(valorAReceber);
   const valorRecebido = Number(valorRecebidoTxt || 0) / 100;
   const troco = Math.max(0, Math.round((valorRecebido - valorAReceber) * 100) / 100);
 
@@ -176,6 +208,8 @@ export default function PdvReceberDividido({
 
   // Nada a receber: a conta já está coberta ou a parte escolhida já foi paga.
   const nadaAReceber = !(falta > 0) || (modo === "partesIguais" && !!parteAtual.quitada);
+  const quitada = falta <= 0 && total > 0;
+  const percentualPago = total > 0 ? Math.min(100, Math.round((recebido / total) * 100)) : 0;
 
   function lancarPagamento() {
     if (!formaSel || nadaAReceber) return;
@@ -212,294 +246,189 @@ export default function PdvReceberDividido({
     });
   }
 
+  const listaDeProdutos = (soOQueFalta) => produtos.map((it) => (
+    <LinhaDoProduto key={it.key} item={it} marcado={!it.quitado && itensSelecionados.has(it.key)} soOQueFalta={soOQueFalta} aoAlternar={() => alternarItem(it.key)} />
+  ));
+
   return (
-    <div className="pdv-toque fixed inset-0 z-[130] flex flex-col overflow-hidden bg-[var(--pp-bg)]">
-      {/* Cabeçalho escuro */}
-      <header className="flex shrink-0 items-center justify-between gap-3 bg-[#012E46] px-3 py-2 sm:px-6">
-        <button
-          type="button"
-          onClick={onFechar}
-          className="flex h-9 items-center gap-1.5 rounded-lg border border-white/30 px-3 text-[12px] font-semibold text-white"
-        >
-          ← Voltar <span className="hidden text-white/60 sm:inline">· Esc</span>
-        </button>
-        <h1 className="pp-titulo-barra min-w-0 pp-cabe text-sm font-semibold text-white sm:text-base">
-          Receber · {mesa}
-        </h1>
-        <p className="hidden shrink-0 text-right text-[12px] font-semibold text-white/80 sm:block">
-          Operador: <span className="font-semibold text-white">{operadorNome || "—"}</span> · Caixa {caixaNumero || "—"}
-        </p>
-      </header>
+    <div data-testid="tela-dividir-conta" className="pdv-toque fixed inset-0 z-[130] flex flex-col overflow-hidden bg-[#F7F9FA]">
+      <BarraDeTela titulo={`Receber · ${mesa}`} apoio={`Operador: ${operadorNome || "—"} · Caixa ${caixaNumero || "—"}`}>
+        <button type="button" onClick={onFechar} className={BOTAO_BARRA}>← Voltar <Tecla clara className="hidden sm:inline">Esc</Tecla></button>
+      </BarraDeTela>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-3 p-3 lg:grid-cols-[1fr_360px] lg:p-4">
-          {/* Coluna esquerda */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 lg:p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-[#012E46]">Como dividir a conta?</h2>
-              <p className="hidden shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:block">
-                Atalho: <span className="ml-1 rounded bg-[#012E46] px-1.5 py-0.5 text-[10px] font-semibold text-white">F8</span> alterna o modo
-              </p>
-            </div>
+        {/* Celular: quanto falta → como dividir → pagamento. Telas largas: divisão à esquerda. */}
+        <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+            <ResumoDaConta rotuloFalta="Falta" rotuloPago="Já recebido" falta={formatCurrency(falta)} total={formatCurrency(total)} pago={formatCurrency(recebido)} percentual={percentualPago} quitado={quitada} />
+          </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {MODOS.map((m) => {
-                const on = modo === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setModo(m.id)}
-                    aria-pressed={on}
-                    title={m.subtitulo}
-                    className={`min-h-10 rounded-lg border px-2.5 text-left text-[12.5px] font-semibold leading-tight transition ${
-                      on ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
-                    }`}
-                  >
+          <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <Cartao titulo="Como dividir a conta?" apoio={MODOS.find((m) => m.id === modo)?.subtitulo}>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {MODOS.map((m) => (
+                  <button key={m.id} type="button" onClick={() => setModo(m.id)} aria-pressed={modo === m.id} title={m.subtitulo} className={chip(modo === m.id, "leading-tight !px-2")}>
                     {m.titulo}
                   </button>
-                );
-              })}
-            </div>
-
-            <p className="mt-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{MODOS.find((m) => m.id === modo)?.subtitulo}</p>
-
-            {modo === "partesIguais" && (
-              <div className="mt-3 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-                  <span className="text-[12px] font-semibold text-[var(--pp-text-body)]">Pessoas</span>
-                  <Stepper valor={pessoas} min={1} max={30} onChange={(n) => { setPessoas(n); setParteSelecionada(0); }} />
-                  <span className="text-[11.5px] font-semibold text-[var(--pp-text-muted)]">
-                    {formatCurrency(cota)} cada · o centavo de diferença vai para a última parte
-                  </span>
-                </div>
-
-                <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                  <input checked={taxaPorPessoa} type="checkbox" onChange={(evento) => setTaxaPorPessoa(evento.target.checked)} className="h-4 w-4 accent-[#012E46]" />
-                  Taxa de serviço por pessoa (pode recusar)
-                </label>
-
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                  {partes.map((p, i) => {
-                    const sel = i === parteSelecionada;
-                    return (
-                      <button
-                        key={p.numero}
-                        type="button"
-                        onClick={() => setParteSelecionada(i)}
-                        className={`rounded-lg border-2 px-2.5 py-2 text-left transition ${
-                          sel && !p.quitada ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : p.quitada ? "border-[var(--pp-border)] bg-white" : "border-[var(--pp-border)] bg-white hover:border-[#012E46]/30"
-                        }`}
-                      >
-                        <span className="block text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                          Parte {p.numero}{sel && !p.quitada ? " · recebendo" : ""}
-                        </span>
-                        <span className="block text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-                        {p.quitada ? (
-                          <span className="mt-0.5 block text-[11px] font-semibold text-[#1F7A3D]">✓ Pago · {p.forma}</span>
-                        ) : sel ? null : (
-                          <span className="mt-0.5 block text-[11px] font-semibold text-[var(--pp-text-muted)]">Pendente</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {modo === "porPercentual" && (
-              <div className="mt-4 space-y-3">
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {[10, 20, 25, 50, 75, 100].map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPercentual(p)}
-                      aria-pressed={percentual === p}
-                      className={`h-10 rounded-lg border text-[12px] font-semibold ${percentual === p ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
-                    >
-                      {p}%
-                    </button>
-                  ))}
-                </div>
-                <p className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                  {percentual}% de {formatCurrency(total)} = {formatCurrency(valorPercentual)}
-                </p>
-              </div>
-            )}
-
-            {modo === "porValor" && (
-              <div className="mt-4 space-y-2">
-                <label className="block">
-                  <span className="mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]">Quanto esta pessoa vai pagar</span>
-                  <input
-                    value={valorDigitadoTxt === "" ? "" : numeroParaMoeda(valorDigitado)}
-                    onChange={(evento) => setValorDigitadoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))}
-                    inputMode="numeric"
-                    placeholder="0,00"
-                    className="h-11 w-48 rounded-lg border-2 border-[#012E46] px-3 text-right text-lg font-semibold tabular-nums outline-none"
-                  />
-                </label>
-              </div>
-            )}
-
-            {(modo === "porItens" || modo === "porPessoaLancada") && (
-              <div className="mt-4 space-y-1.5">
-                {modo === "porPessoaLancada" && (
-                  <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
-                    Os itens ainda não têm P1/P2 marcados no pedido — selecione abaixo o que esta pessoa consumiu.
-                  </p>
-                )}
-                {itens.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">Nenhum item lançado.</p>
-                )}
-                {produtos.map((it) => (
-                  <LinhaDoProduto key={it.key} item={it} marcado={!it.quitado && itensSelecionados.has(it.key)} soOQueFalta={true} aoAlternar={() => alternarItem(it.key)} />
                 ))}
               </div>
-            )}
 
-            {modo === "itemCompartilhado" && (
-              <div className="mt-4 space-y-1.5">
-                <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Marque os itens que entram nesta divisão (ex.: porção ÷ pessoas).</p>
-                {produtos.map((it) => (
-                  <LinhaDoProduto key={it.key} item={it} marcado={!it.quitado && itensSelecionados.has(it.key)} soOQueFalta={false} aoAlternar={() => alternarItem(it.key)} />
-                ))}
-                {itensSelecionados.size > 0 && (
-                  <Stepper valor={pessoas} min={2} max={30} onChange={setPessoas} />
+              <div className="mt-3 border-t border-[#E5E7EB] pt-3">
+                {modo === "partesIguais" && (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-[13px] font-semibold text-[var(--pp-text-body)]">Pessoas</span>
+                      <Stepper valor={pessoas} min={1} max={30} onChange={(n) => { setPessoas(n); setParteSelecionada(0); }} />
+                      <span className="min-w-0 flex-[1_1_12rem] text-xs font-semibold text-[var(--pp-text-muted)]">
+                        {formatCurrency(cota)} cada · o centavo de diferença vai para a última parte
+                      </span>
+                    </div>
+                    <GradeDePartes partes={partes} selecionada={parteSelecionada} onSelecionar={setParteSelecionada} />
+                    <label className="flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--pp-text-body)]">
+                      <input checked={taxaPorPessoa} type="checkbox" onChange={(evento) => setTaxaPorPessoa(evento.target.checked)} className="h-5 w-5 shrink-0 accent-[#012E46]" />
+                      Taxa de serviço por pessoa (pode recusar)
+                    </label>
+                  </div>
+                )}
+
+                {modo === "porPercentual" && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      {PERCENTUAIS.map((p) => (
+                        <button key={p} type="button" onClick={() => setPercentual(p)} aria-pressed={percentual === p} className={chip(percentual === p, "!px-2")}>
+                          {p}%
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-sm font-semibold text-[var(--pp-text-body)]">
+                      {percentual}% de {formatCurrency(total)} = {formatCurrency(valorPercentual)}
+                    </p>
+                  </div>
+                )}
+
+                {modo === "porValor" && (
+                  <label className="block max-w-[16rem]">
+                    <span className={ROTULO}>Quanto esta pessoa vai pagar</span>
+                    <input
+                      value={valorDigitadoTxt === "" ? "" : numeroParaMoeda(valorDigitado)}
+                      onChange={(evento) => setValorDigitadoTxt(soDigitos(evento.target.value))}
+                      inputMode="numeric"
+                      placeholder="0,00"
+                      className={`${CAMPO_DINHEIRO} !border-2 !border-[#012E46]`}
+                    />
+                  </label>
+                )}
+
+                {(modo === "porItens" || modo === "porPessoaLancada") && (
+                  <div className="space-y-1.5">
+                    {modo === "porPessoaLancada" && (
+                      <p className="text-xs font-semibold text-[var(--pp-text-muted)]">
+                        Os itens ainda não têm P1/P2 marcados no pedido — selecione abaixo o que esta pessoa consumiu.
+                      </p>
+                    )}
+                    {itens.length === 0 && (
+                      <p className="rounded-xl border border-dashed border-[#E5E7EB] px-3 py-4 text-center text-xs text-[var(--pp-text-muted)]">Nenhum item lançado.</p>
+                    )}
+                    {listaDeProdutos(true)}
+                  </div>
+                )}
+
+                {modo === "itemCompartilhado" && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Marque os itens que entram nesta divisão (ex.: porção ÷ pessoas).</p>
+                    {listaDeProdutos(false)}
+                    {itensSelecionados.size > 0 && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <span className="text-[13px] font-semibold text-[var(--pp-text-body)]">Pessoas</span>
+                        <Stepper valor={pessoas} min={2} max={30} onChange={setPessoas} />
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </Cartao>
 
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--pp-border)] pt-2.5">
-              <button type="button" onClick={() => onImprimirPreContaPorParte?.(dadosParteAtual())} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                Imprimir pré-conta por parte
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <button type="button" onClick={() => onImprimirPreContaPorParte?.(dadosParteAtual())} className={botao("secundario", "medio")}>
+                <Printer size={15} className="shrink-0" aria-hidden="true" /> Imprimir pré-conta por parte
               </button>
-              <button type="button" onClick={onEmitirUmaNfcePorParte} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={onEmitirUmaNfcePorParte} className={botao("secundario", "medio")}>
                 Uma NFC-e por parte
               </button>
-              <button type="button" onClick={onDeixarParteEmAberto} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={onDeixarParteEmAberto} className={botao("secundario", "medio")}>
                 Deixar parte em aberto na mesa
               </button>
             </div>
-          </section>
+          </div>
 
-          {/* Coluna direita */}
-          <section className="flex flex-col gap-3">
-            <div className="rounded-xl bg-[#012E46] p-3">
-              <div className="flex items-baseline justify-between text-white">
-                <span className="text-[12px] font-semibold text-white/70">Total da conta</span>
-                <span className="text-[15px] font-semibold tabular-nums">{formatCurrency(total)}</span>
-              </div>
-              <div className="mt-1 flex items-baseline justify-between text-white">
-                <span className="text-[12px] font-semibold text-white/70">Já recebido</span>
-                <span className="text-[15px] font-semibold tabular-nums">{formatCurrency(recebido)}</span>
-              </div>
-              <div className="mt-2 flex items-baseline justify-between border-t border-white/15 pt-2">
-                <span className="text-[13px] font-semibold uppercase tracking-wide text-[#F38525]">Falta</span>
-                <span className="text-xl font-semibold tabular-nums text-[#F38525]">{formatCurrency(falta)}</span>
-              </div>
-            </div>
+          <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2">
+            {quitada ? (
+              <Cartao className="text-center">
+                <CheckCircle2 size={40} className="mx-auto text-[#1F7A3D]" aria-hidden="true" />
+                <p className="mt-2 text-base font-semibold text-[#012E46]">Todas as partes foram pagas</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">Volte para finalizar a venda.</p>
+              </Cartao>
+            ) : (
+              <Cartao titulo="Pagamento desta parte">
+                <div className="space-y-2.5">
+                  <label className="block">
+                    <span className={ROTULO}>Nome de quem paga (opcional)</span>
+                    <input value={nomePagador} onChange={(evento) => setNomePagador(evento.target.value.slice(0, 30))}
+                      placeholder="Ex.: Marco" autoComplete="off" data-testid="dividir-nome-pagador" className={CAMPO} />
+                  </label>
+                  <FormasDePagamento
+                    formas={formasPagamento.slice(0, 6)}
+                    marcada={(f) => (formaSel?.id != null ? formaSel.id === f.id : formaSel?.nome === f.nome)}
+                    onEscolher={setFormaSel}
+                    className="sm:!grid-cols-3"
+                  />
 
-            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-              <label className={CAMPO_NOME_BLOCO}>
-                <span className={CAMPO_NOME_TITULO}>Nome de quem paga (opcional)</span>
-                <input value={nomePagador} onChange={(evento) => setNomePagador(evento.target.value.slice(0, 30))}
-                  placeholder="Ex.: Marco" autoComplete="off" data-testid="dividir-nome-pagador" className={CAMPO_NOME_ENTRADA} />
-              </label>
-              <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma de pagamento</h3>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {formasPagamento.slice(0, 6).map((f, i) => {
-                  const on = formaSel?.id != null ? formaSel.id === f.id : formaSel?.nome === f.nome;
-                  return (
-                    <button
-                      key={f.id ?? f.nome}
-                      type="button"
-                      onClick={() => setFormaSel(f)}
-                      aria-pressed={on}
-                      className={`h-10 rounded-lg border px-1.5 text-[11.5px] font-semibold ${on ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] text-[var(--pp-text-body)]"}`}
-                    >
-                      {i + 1} · {f.nome}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <div>
-                  <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--pp-text-muted)]">Valor desta parte</span>
-                  <div className="flex h-10 items-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">
-                    {valorDestaParteTxt}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <span className={ROTULO}>Valor desta parte</span>
+                      <p data-testid="dividir-valor-parte" className="flex min-h-11 items-center justify-end rounded-xl bg-[#EEF4F7] px-3 text-lg font-semibold tabular-nums text-[#012E46]">
+                        {numeroParaMoeda(valorAReceber)}
+                      </p>
+                    </div>
+                    <label className="block min-w-0">
+                      <span className={ROTULO}>Valor recebido</span>
+                      <input
+                        value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
+                        onChange={(evento) => setValorRecebidoTxt(soDigitos(evento.target.value))}
+                        inputMode="numeric"
+                        placeholder="0,00"
+                        className={CAMPO_DINHEIRO}
+                      />
+                    </label>
                   </div>
-                </div>
-                <div>
-                  <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--pp-text-muted)]">Valor recebido</span>
-                  <input
-                    value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
-                    onChange={(evento) => setValorRecebidoTxt(evento.target.value.replace(/\D/g, "").slice(0, 9))}
-                    inputMode="numeric"
-                    placeholder="0,00"
-                    className="h-10 w-full rounded-lg border-2 border-[#012E46] px-2.5 text-right text-[15px] font-semibold tabular-nums outline-none"
+
+                  <Cedulas
+                    className="grid grid-cols-3"
+                    onEscolher={(reais) => setValorRecebidoTxt(String(reais * 100))}
+                    antes={<button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(valorAReceber * 100)))} className={chip(false, "flex-[2] whitespace-nowrap !px-2")}>Valor exato</button>}
                   />
                 </div>
-              </div>
-
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {VALORES_RAPIDOS.map((v) => (
-                  <button key={v} type="button" onClick={() => setValorRecebidoTxt(String(v * 100))} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                    R$ {v}
-                  </button>
-                ))}
-                <button type="button" onClick={() => setValorRecebidoTxt(String(Math.round(valorAReceber * 100)))} className="min-h-9 rounded-lg border border-[var(--pp-border)] px-3 py-1 text-[12px] font-semibold text-[var(--pp-text-body)]">
-                  Valor exato
-                </button>
-              </div>
-
-              {troco > 0 && (
-                <div className="mt-2 flex items-baseline justify-between rounded-lg bg-[var(--pp-primary-soft)] px-3 py-2">
-                  <span className="text-[12px] font-semibold text-[var(--pp-primary-text)]">Troco</span>
-                  <span className="text-[15px] font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(troco)}</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={lancarPagamento}
-                disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
-                className="btn-laranja mt-3 h-11 w-full rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Lançar pagamento <span className="ml-1 hidden opacity-70 sm:inline">Enter</span>
-              </button>
-
-              <div className="mt-3 border-t border-[var(--pp-border)] pt-3">
-                <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Pagamentos lançados</h4>
-                {pagamentos.length === 0 ? (
-                  <p className="text-[11.5px] font-semibold text-[var(--pp-text-muted)]">Nenhum pagamento ainda.</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {pagamentos.map((p) => (
-                      <li key={p.id} className="flex items-center justify-between text-[12px]">
-                        <span className="font-semibold text-[var(--pp-text-body)]">
-                          {p.forma}{complementoDoPagamento(p)}
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
-                          <button type="button" onClick={() => onEstornarPagamento?.(p.id)} className="text-[11px] font-semibold text-[var(--pp-danger)] underline">
-                            estornar
-                          </button>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-2 text-[10.5px] font-semibold text-[var(--pp-text-muted)]">
-                  A conta só finaliza (e emite a NFC-e) quando Falta = R$ 0,00.
-                </p>
-              </div>
-            </div>
-          </section>
+              </Cartao>
+            )}
+            <PagamentosLancados pagamentos={pagamentos} onEstornar={onEstornarPagamento} />
+          </div>
         </div>
       </div>
+
+      <RodapeDeAcao>
+        <div className="mx-auto grid w-full max-w-[1176px] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="space-y-2 lg:col-start-2">
+            {!quitada && troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} data-testid="dividir-troco" />}
+            <button type="button" data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
+              className={botao("primario", "grande", quitada ? "!hidden" : "w-full")}>
+              Lançar pagamento{!nadaAReceber && valorAReceber > 0 ? ` · ${formatCurrency(Math.min(valorAReceber, falta))}` : ""}
+            </button>
+            {quitada && (
+              <button type="button" data-testid="dividir-voltar-finalizar" onClick={onFechar} className={botao("primario", "grande", "w-full")}>Voltar para finalizar</button>
+            )}
+          </div>
+        </div>
+      </RodapeDeAcao>
     </div>
   );
 }

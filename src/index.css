@@ -838,6 +838,12 @@ body.pp-scroll-locked {
   }
 }
 
+/* Campo do valor recebido: número grande também no toque (o piso de 16px acima é só contra o zoom). */
+.pdv-toque input.pp-campo-valor.pp-campo-valor:not([type="checkbox"]) {
+  font-size: 1.875rem !important;
+  line-height: 1.2;
+}
+
 
 /* =====================================================================
    9. FILTROS E UTILITÁRIOS DE PREENCHIMENTO
