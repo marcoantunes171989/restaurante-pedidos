@@ -60,6 +60,27 @@ export function retiradaAtingeParteJaPaga({ alvo, novaQtd, pagos, pedidos }) {
   return naConta - (quantidadeDe(alvo) - novaQtd) < pago.qtd - 0.005;
 }
 
+/**
+ * Separar itens para outra mesa não pode levar o que já foi pago: o pagamento fica na conta de origem e o destino
+ * cobraria de novo. `itens`: linhas marcadas; `pagamentos`: o que já entrou; `totalCom(subtotal)`: quanto a conta
+ * passaria a cobrar (com taxa, desconto, acréscimo e cupom dela).
+ */
+export function separacaoAtingeParteJaPaga({ itens = [], pagos = [], pagamentos = [], pedidos = [], totalCom = (subtotal) => subtotal }) {
+  const totalPago = pagamentos.reduce((t, p) => t + (Number(p.valor) || 0), 0);
+  if (!(totalPago > 0)) return false;
+  const marcados = itens.map((i) => (pedidos.find((p) => p.id === i.orderId)?.items || [])[i.index]).filter(Boolean);
+  const naConta = pedidos.flatMap((pedido) => pedido.items || []);
+  const produtoPago = pagos.some((pago) => {
+    const mesmoProduto = (item) => item.name === pago.nome && Number(item.price) === Number(pago.preco);
+    const qtd = (lista) => lista.filter(mesmoProduto).reduce((t, item) => t + quantidadeDe(item), 0);
+    return qtd(marcados) > 0 && qtd(naConta) - qtd(marcados) < pago.qtd - 0.005;
+  });
+  if (produtoPago) return true;
+  // Pagamento só por valor: o que fica na conta precisa cobrir o que já foi recebido. Cada parcela arredonda até 1 centavo.
+  const valor = (lista) => lista.reduce((t, item) => t + (Number(item.price) || 0) * quantidadeDe(item), 0);
+  return totalCom(valor(naConta) - valor(marcados)) < totalPago - 0.01 * pagamentos.length - 0.005;
+}
+
 /** Itens do pedido com a nova quantidade na posição `index`; zero ou menos tira o item. */
 export function itensComQuantidade(itens, index, novaQtd) {
   const proximos = [...itens];

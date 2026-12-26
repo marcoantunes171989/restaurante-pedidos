@@ -179,10 +179,8 @@ export function montarContaDeVarios({ ids, orders, taxaPct, clientes, configCrm 
 /** Pedidos em aberto da conta escolhida, sempre lidos da lista atual. */
 export function pedidosDaContaEscolhida(conta, orders) {
   if (!conta) return [];
-  const daConta = conta.multiPagamento
-    ? (o) => conta.pedidosIds.includes(o.id)
-    : (o) => conta.comandas.includes(o.command);
-  return orders.filter((o) => daConta(o) && emAberto(o));
+  // Pelos pedidos, não pela comanda: a mesma comanda pode ter conta em duas mesas, e a outra não entra na cobrança.
+  return orders.filter((o) => conta.pedidosIds.includes(o.id) && emAberto(o));
 }
 
 /** Outras contas de mesa que podem entrar na conta atual. Com pagamento lançado, aparece bloqueada. */

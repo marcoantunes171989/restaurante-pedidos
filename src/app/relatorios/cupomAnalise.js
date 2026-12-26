@@ -73,17 +73,23 @@ const FILTROS_DE_TEXTO = [
   ["cupomId", (o) => o.id],
 ];
 
+// "1.234,50", "50,00" e "50.5" digitados no filtro → número. Com vírgula, o ponto é de milhar.
+export function numeroDigitado(texto) {
+  const t = String(texto).trim();
+  return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+}
+
 // Faixas numéricas: [filtro mínimo, filtro máximo, valor do pedido (nulo = sem dado)].
 function dentroDasFaixas(o, f, custoPorNome) {
   const valor = totalComTaxa(o);
   const lucro = margemDoCupom(o, custoPorNome);
   const preparo = tempoDePreparo(o);
-  if (f.valorMin.trim() && valor < Number(f.valorMin)) return false;
-  if (f.valorMax.trim() && valor > Number(f.valorMax)) return false;
-  if (f.lucroMin.trim() && lucro < Number(f.lucroMin)) return false;
-  if (f.lucroMax.trim() && lucro > Number(f.lucroMax)) return false;
-  if (f.tempoPrepMin.trim() && (preparo == null || preparo < Number(f.tempoPrepMin))) return false;
-  if (f.tempoPrepMax.trim() && (preparo == null || preparo > Number(f.tempoPrepMax))) return false;
+  if (f.valorMin.trim() && valor < numeroDigitado(f.valorMin)) return false;
+  if (f.valorMax.trim() && valor > numeroDigitado(f.valorMax)) return false;
+  if (f.lucroMin.trim() && lucro < numeroDigitado(f.lucroMin)) return false;
+  if (f.lucroMax.trim() && lucro > numeroDigitado(f.lucroMax)) return false;
+  if (f.tempoPrepMin.trim() && (preparo == null || preparo < numeroDigitado(f.tempoPrepMin))) return false;
+  if (f.tempoPrepMax.trim() && (preparo == null || preparo > numeroDigitado(f.tempoPrepMax))) return false;
   return true;
 }
 

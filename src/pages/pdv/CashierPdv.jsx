@@ -633,10 +633,13 @@ function CashierPdv({
   // Sem a janela de PIN (parâmetro desmarcado) o erro precisa aparecer como aviso.
   function erroDaAutorizacao(semJanela, texto) { if (semJanela) notify("error", texto); else setAutorizacaoErro(texto); }
 
+  // Uma ação do caixa por vez (sangria, fechamento, cancelamento): o segundo clique com a rede lenta não grava de novo.
+  const autorizandoRef = useRef(false);
   /** Verifica o PIN digitado e, se válido, segue com a ação que estava pendente (desconto/acréscimo acima do limite, ou cancelar item). */
   async function confirmarAutorizacaoSupervisor(pin, pendenciaDireta = null) {
     const pend = pendenciaDireta || autorizacaoPendente;
-    if (!pend) return;
+    if (!pend || autorizandoRef.current) return;
+    autorizandoRef.current = true;
     setAutorizacaoProcessando(true);
     setAutorizacaoErro("");
     try {
@@ -679,6 +682,7 @@ function CashierPdv({
       }
       setAutorizacaoPendente(null);
     } finally {
+      autorizandoRef.current = false;
       setAutorizacaoProcessando(false);
     }
   }
@@ -1651,7 +1655,12 @@ function CashierPdv({
     // Busca os movimentos direto do banco aqui (não o estado movimentosCaixa, que só recarrega
     // na abertura do caixa ou ao abrir Sangria/F12 — ver recarregarMovimentosCaixa) pra garantir
     // que o esperado e o relatório usam a última venda feita, mesmo a poucos segundos do clique.
-    const movimentosFrescos = fetchMovimentosCaixa ? await fetchMovimentosCaixa(caixaAberto.id).catch(() => movimentosCaixa) : movimentosCaixa;
+    // Sem essa leitura não dá para fechar: a lista da tela pode estar vazia ou velha, e o esperado sairia errado.
+    let movimentosFrescos = movimentosCaixa;
+    if (fetchMovimentosCaixa) {
+      movimentosFrescos = await fetchMovimentosCaixa(caixaAberto.id).catch(() => null);
+      if (!movimentosFrescos) { notify("error", "Não foi possível conferir as movimentações do caixa. Confira a internet e tente fechar de novo."); return; }
+    }
     const resumoFresco = resumoPorFinalizadora(movimentosFrescos, caixaAberto.valorAbertura || 0, formasAtivas);
     const porFormaEsperado = Object.fromEntries(resumoFresco.map((r) => [r.forma, r.esperado]));
     const nomeDinheiro = Object.keys(informados).find((f) => /dinheiro/i.test(f)) || "Dinheiro";
@@ -1835,6 +1844,10 @@ function CashierPdv({
   // Cliente, transferir, juntar e separar (pdvAcoesMesa.js). Ctrl+J abre o juntar mesas.
   const { salvarCliente, identificarCliente, confirmarTransferencia, confirmarJuntada, confirmarSeparacao } = acoesDaMesa({
     contaSel: contaAtual, pedidosSel: pedidosDaConta, contasAbertas, pagamentosPorConta,
+    jaPago: {
+      pagos: demonstrativoAtual.pagos, pagamentos: pagamentosDaConta,
+      totalCom: (subtotal) => valoresDaConta({ conta: { ...contaAtual, subtotal }, ajuste: ajusteDaConta, cupom: cupomDaConta, pedidos: pedidosDaConta, taxaPct }).totalCobrar,
+    },
     atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos, notify, auditar, setAvisoCliente,
     setProcessando: definirAcaoEmAndamento, setModal: definirJanela, setSelecionadaKey: definirChaveSelecionada,
     setAjustePorConta, setCupomPorConta, setItensCanceladosPorConta, setBloqueioProdutos,
@@ -2387,6 +2400,7 @@ function CashierPdv({
       {sangriaModal && (
         <PdvSangria
           exigePin={pinSupervisorExigido}
+          processando={autorizacaoProcessando}
           caixaNumero={numeroCaixaTela}
           dinheiroNaGaveta={resumoCaixaSangria.esperadoEmDinheiro}
           fundoCaixa={caixaAberto?.valorAbertura || 0}

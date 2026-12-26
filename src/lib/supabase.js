@@ -1664,10 +1664,12 @@ export async function fetchCaixas(lojaId, limite = 60) {
   if (error || !data) return []
   return data.map(dbParaCaixa)
 }
+/** Todas as movimentações do caixa, em páginas. A falha sobe: lista vazia faria o caixa fechar com o esperado errado. */
 export async function fetchMovimentosCaixa(caixaId) {
-  const { data, error } = await supabase.from('tab_caixa_mov').select('*').eq('caixa_id', caixaId).order('criado_em', { ascending: true })
-  if (error || !data) return []
-  return data.map(dbParaCaixaMov)
+  const consulta = () => supabase.from('tab_caixa_mov').select('*').eq('caixa_id', caixaId).order('criado_em', { ascending: true }).order('id', { ascending: true })
+  const { data, error } = await lerAte(consulta, 100000)
+  if (error) throw error
+  return (data || []).map(dbParaCaixaMov)
 }
 async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes, pdvId, senhaOperador }) {
   const linha = {
@@ -3900,16 +3902,7 @@ function lancamentoParaDb(l) {
     forma_pagamento: l.formaPagamento || null, observacao: l.observacao || null,
   }
 }
-export async function fetchLancamentos(lojaId = null) {
-  try {
-    let q = supabase.from('tab_lancamentos').select('*').order('data', { ascending: false })
-    if (lojaId != null) q = q.eq('loja_id', lojaId)
-    const { data, error } = await q
-    if (error) return []
-    return (data || []).map(dbParaLancamento)
-  } catch { return [] }
-}
-/** Todos os lançamentos da loja, em páginas. Diferente de fetchLancamentos: a falha sobe, para a tela avisar. */
+/** Todos os lançamentos da loja, em páginas. A falha sobe, para a tela avisar. */
 export async function fetchLancamentosCompletos(lojaId) {
   const consulta = () => supabase.from('tab_lancamentos').select('*').eq('loja_id', lojaId).order('data', { ascending: false }).order('id', { ascending: false })
   const { data, error } = await lerAte(consulta, 100000)

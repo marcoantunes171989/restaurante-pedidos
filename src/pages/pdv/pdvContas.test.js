@@ -59,6 +59,21 @@ describe("contas abertas", () => {
   });
 });
 
+describe("mesma comanda em dois lugares", () => {
+  it("fechar o Balcão não leva o pedido da mesa junto", () => {
+    const orders = [
+      pedido("A", { items: [{ name: "Pizza", price: 50, quantity: 1 }] }),
+      pedido("B", { table: "Balcão", items: [{ name: "Suco", price: 20, quantity: 1 }] }),
+    ];
+    const contas = contasDe(orders);
+    expect(contas).toHaveLength(2);
+    for (const conta of contas) {
+      expect(pedidosDaContaEscolhida(conta, orders).map((o) => o.id)).toEqual(conta.pedidosIds);
+      expect(conta.pedidosIds).toHaveLength(1);
+    }
+  });
+});
+
 describe("valores e pagamentos", () => {
   const conta = { mesa: "Mesa 01", subtotal: 65.8 };
 

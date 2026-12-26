@@ -34,6 +34,7 @@ import {
   produtosEmDestaque,
   situacaoDaConta,
   validadeDaOferta,
+  noCarrinhoDoProduto,
 } from "./tabletLogica";
 
 // A mesa do tablet não é mais gravada no aparelho (ver efeito de limpeza abaixo).
@@ -426,11 +427,11 @@ export default function TabletCliente({
       item={item}
       promo={melhorPromocaoDoProduto(item, promocoes, nomePorIdCategoria)}
       etiqueta={(item.isFeatured && item.featuredLabel) || item.badge || tagAuto}
-      noCarrinho={cart.find((c) => c.id === item.id)}
+      noCarrinho={noCarrinhoDoProduto(cart, item.id)}
       indisponivel={item.disponivelHoje === false}
       personalizavel={produtoPersonalizavel(item, gruposOpcoes)}
       onAbrir={abrirProduto}
-      onRemover={(it) => removeFromCart(it.id)}
+      onRemover={removeFromCart}
     />
   );
 

@@ -7,9 +7,9 @@ import {
   ehPedidoExterno,
 } from "./pdvHelpers";
 
-/** Conta onde está o pedido (pela comanda ou pelo próprio pedido). */
+/** Conta onde está o pedido: pelo próprio pedido (a comanda pode ter conta em dois lugares) ou, na falta, pela comanda. */
 export const contaDoPedido = (contas, pedido) =>
-  contas.find((c) => c.comandas.includes(pedido.command) || c.pedidosIds?.includes(pedido.id));
+  contas.find((c) => c.pedidosIds?.includes(pedido.id)) || contas.find((c) => c.comandas.includes(pedido.command));
 
 /** Ao ligar "Pagar vários" com uma entrega aberta, ela já entra marcada. */
 export function entregaJaAberta(conta, orders) {

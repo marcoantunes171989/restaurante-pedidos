@@ -174,8 +174,11 @@ export default function PdvReceberDividido({
     }
   }
 
+  // Nada a receber: a conta já está coberta ou a parte escolhida já foi paga.
+  const nadaAReceber = !(falta > 0) || (modo === "partesIguais" && !!parteAtual.quitada);
+
   function lancarPagamento() {
-    if (!formaSel) return;
+    if (!formaSel || nadaAReceber) return;
     const valor = valorAReceber;
     if (!(valor > 0)) return;
     // Identificação desta parte no cupom: os produtos escolhidos ou, na falta deles, a fração da conta.
@@ -186,7 +189,7 @@ export default function PdvReceberDividido({
     onLancarPagamento?.({
       forma: formaSel.nome,
       formaId: formaSel.id ?? null,
-      valor: Math.min(valor, falta || valor),
+      valor: Math.min(valor, falta),
       parte: modo === "partesIguais" ? parteAtual.numero : null,
       escolhidos,
       rotulo: descricao || null,
@@ -462,7 +465,7 @@ export default function PdvReceberDividido({
               <button
                 type="button"
                 onClick={lancarPagamento}
-                disabled={!formaSel || !(valorAReceber > 0)}
+                disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
                 className="btn-laranja mt-3 h-11 w-full rounded-xl text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Lançar pagamento <span className="ml-1 hidden opacity-70 sm:inline">Enter</span>

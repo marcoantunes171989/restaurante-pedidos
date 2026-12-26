@@ -244,7 +244,10 @@ export function criarAcoesPromocoes(ctx) {
     if (!ctx.dbReady) return;
     try {
       await servicos.atualizarPromocao(id, { ...promocao, ativo, lojaId: promocao?.lojaId ?? ctx.lojaAtual });
-    } catch { /* falha aqui não impede o restante */ }
+    } catch (e) {
+      alterar(id, { ativo: !ativo }); // o banco recusou: a tela volta ao que está valendo
+      ctx.notify("error", "Não foi possível alterar a promoção: " + mensagemDe(e));
+    }
   }
 
   async function removerPromocao(id) {

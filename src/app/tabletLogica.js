@@ -29,6 +29,12 @@ export function iconeCategoria(nome) {
   return regra ? regra[1] : "🍴";
 }
 
+// Unidades do produto no carrinho (fora de combo), somando as linhas com personalização diferente. null = nenhuma.
+export function noCarrinhoDoProduto(cart, produtoId) {
+  const quantity = cart.filter((c) => c.id === produtoId && !c.comboId).reduce((soma, c) => soma + c.quantity, 0);
+  return quantity > 0 ? { quantity } : null;
+}
+
 // { idDaCategoria: nomeDaCategoria } a partir das categorias do banco.
 export function nomesDeCategoriaPorId(categoriasDb) {
   const mapa = {};

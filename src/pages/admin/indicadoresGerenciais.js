@@ -7,7 +7,7 @@ import { abaixoDoMinimo, intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo
 import { resumoFinanceiro } from "../../lib/financeiro.js";
 import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
 import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
-import { fetchLancamentos } from "../../lib/supabase.js";
+import { fetchLancamentosCompletos } from "../../lib/supabase.js";
 
 export const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 export const decimal = (v) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
@@ -38,11 +38,12 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     if (!temExtras) return undefined;
     let vivo = true;
     Promise.all([
-      fetchLancamentos(lojaId),
+      // Falha vira null: sem as despesas, o lucro fica sem valor em vez de sair maior que o real.
+      fetchLancamentosCompletos(lojaId).catch(() => null),
       listarVendasCaixa(supabase, lojaId).then((r) => (r.ok ? r.vendas : [])),
       listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
     ]).then(([lancamentos, registrosCaixa, documentosFiscais]) => {
-      if (vivo) setExtras({ carregando: false, lancamentos, registrosCaixa, documentosFiscais });
+      if (vivo) setExtras({ carregando: false, semFinanceiro: !lancamentos, lancamentos: lancamentos || [], registrosCaixa, documentosFiscais });
     });
     return () => { vivo = false; };
   }, [temExtras, supabase, lojaId]);
@@ -71,7 +72,7 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     () => resumoFiscalPeriodo(extras.documentosFiscais, extras.registrosCaixa, intervaloAtual),
     [extras.documentosFiscais, extras.registrosCaixa, intervaloAtual],
   );
-  const lucroLiquido = atual.margem == null ? null : atual.margem - financeiro.despesasPagasPeriodo;
+  const lucroLiquido = atual.margem == null || extras.semFinanceiro ? null : atual.margem - financeiro.despesasPagasPeriodo;
 
   return {
     periodo, dados, extras, temExtras, atual, anterior, serie, topProdutos, reposicao, mesas, identificados, acoes,
