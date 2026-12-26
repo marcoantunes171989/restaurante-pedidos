@@ -68,6 +68,21 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(document.body.textContent).not.toContain("Registrar suprimento");
   });
 
+  it.each([
+    [true, ["sangria", 40, "", "4321"]],
+    [false, ["sangria", 40, ""]],
+  ])("sangria com PIN obrigatório = %s: pede o PIN só quando a empresa exige", async (exigir, esperado) => {
+    const supabase = { rpc: vi.fn(async () => ({ data: { exigir, temSupervisor: true }, error: null })) };
+    const api = await montar({ caixaAberto: ABERTO, supabase });
+    await clicar(botao("− Sangria"));
+    const pin = () => document.querySelector('input[type="password"]');
+    expect(Boolean(pin())).toBe(exigir);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
+    if (exigir) await digitar(pin(), "4321");
+    await clicar(botao("Registrar"));
+    expect(api.movimentar.mock.calls[0]).toEqual(esperado);
+  });
+
   it("fechar caixa: mostra a diferença contado × esperado e confirma com o valor contado", async () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("Fechar caixa"));

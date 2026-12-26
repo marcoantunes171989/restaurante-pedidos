@@ -604,11 +604,12 @@ function CashierPdv({
   }
 
   /** Sangria (F11): grava o movimento, reimprime o comprovante em 2 vias e atualiza o resumo do caixa. */
-  async function confirmarSangria(valor, motivo, observacao, autorizadoPor) {
+  async function confirmarSangria(valor, motivo, observacao, autorizadoPor, pin) {
     if (!registrarMovimentoCaixa) return;
     const dinheiroAntes = resumoCaixaSangria.esperadoEmDinheiro;
     const descricao = [motivo, observacao].filter(Boolean).join(" — ");
-    const ok = await registrarMovimentoCaixa("sangria", valor, descricao);
+    // O PIN vai junto: o servidor confere de novo antes de gravar (migration 380).
+    const ok = await registrarMovimentoCaixa("sangria", valor, descricao, pin);
     if (!ok) return;
     if (fetchMovimentosCaixa && caixaAberto?.id) {
       fetchMovimentosCaixa(caixaAberto.id).then((movimentos) => setMovimentosCaixa(movimentos || [])).catch(() => {});
@@ -670,7 +671,7 @@ function CashierPdv({
         const re = await removerPagamentoParcial(pend.pagamentoId, r.usuario, pin);
         if (!re.ok) { erroDaAutorizacao(pendenciaDireta, re.erro); return; }
       } else if (pend.tipo === "sangria") {
-        await confirmarSangria(pend.valor, pend.motivo, pend.observacao, r.usuario);
+        await confirmarSangria(pend.valor, pend.motivo, pend.observacao, r.usuario, pin);
       } else if (pend.tipo === "fecharCaixa") {
         await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais);
       }

@@ -1686,7 +1686,29 @@ async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId
   }
   return dbParaCaixa(await inserirUm('tab_caixas', linha))
 }
-export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId }) {
+// Recusas de app_caixa_movimentar (migration 380).
+const RECUSA_MOVIMENTO_CAIXA = {
+  FORBIDDEN: 'Sem permissão para movimentar o caixa.',
+  CASH_NOT_FOUND: 'Caixa não encontrado ou sem permissão para movimentá-lo.',
+  CASH_CLOSED: 'Este caixa já foi fechado.',
+  INVALID_TYPE: 'Tipo de movimento inválido.',
+  INVALID_VALUE: 'Informe um valor maior que zero, com até 2 casas.',
+  NOT_ENOUGH_CASH: 'Valor maior do que o dinheiro na gaveta.',
+  INVALID_INPUT: 'Informe o PIN do supervisor (4 a 8 dígitos).',
+  INVALID_PIN: 'PIN incorreto.',
+  NO_SUPERVISOR: 'Nenhum supervisor ou fiscal de caixa com PIN cadastrado. Cadastre em Financeiro › Fiscal de Caixa ou mude o parâmetro para Não.',
+  TOO_MANY_ATTEMPTS: 'Muitas tentativas de PIN. Aguarde alguns minutos.',
+}
+export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId, pin }) {
+  // Sangria e suprimento são conferidos e gravados pelo servidor (migration 380); quem faz e quem autorizou saem de lá.
+  if (tipo === 'sangria' || tipo === 'suprimento') {
+    const r = await supabase.rpc('app_caixa_movimentar', { p_caixa_id: caixaId, p_tipo: tipo, p_valor: Number(valor) || 0, p_descricao: descricao || null, p_pin: pin ? String(pin) : null })
+    if (!r.error) {
+      if (!r.data?.ok) throw new Error(RECUSA_MOVIMENTO_CAIXA[r.data?.code] || 'O servidor recusou o movimento.')
+      return dbParaCaixaMov(r.data.movimento)
+    }
+    if (r.error.code !== 'PGRST202' && r.error.code !== '42883') throw r.error // banco sem a 380: como antes
+  }
   const { data, error } = await supabase.from('tab_caixa_mov').insert([{ caixa_id: caixaId, loja_id: lojaId ?? null, tipo, valor: Number(valor) || 0, forma_pagamento_id: formaPagamentoId ?? null, descricao: descricao || null, usuario_id: usuarioId ?? null }]).select().single()
   if (error) throw error
   return dbParaCaixaMov(data)

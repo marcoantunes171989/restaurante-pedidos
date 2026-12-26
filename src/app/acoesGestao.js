@@ -358,15 +358,15 @@ export function criarAcoesCaixa(ctx) {
     }
   }
 
-  async function movimentarCaixaFn(tipo, valor, descricao) {
+  async function movimentarCaixaFn(tipo, valor, descricao, pin) {
     if (!ctx.caixaAberto) return ctx.notify("error", "Nenhum caixa aberto.");
     if (!(Number(valor) > 0)) return ctx.notify("error", "Informe um valor válido.");
     try {
-      await servicos.registrarMovimentoCaixa({ caixaId: ctx.caixaAberto.id, lojaId: ctx.lojaAtual, tipo, valor, descricao, usuarioId: idDoUsuario() });
+      await servicos.registrarMovimentoCaixa({ caixaId: ctx.caixaAberto.id, lojaId: ctx.lojaAtual, tipo, valor, descricao, usuarioId: idDoUsuario(), pin });
       ctx.notify("success", tipo === "suprimento" ? "Suprimento registrado." : "Sangria registrada.");
       return true;
     } catch (e) {
-      ctx.notify("error", "Erro ao registrar: " + mensagemDe(e));
+      ctx.notify("error", "Erro ao registrar: " + textoDoErro(e));
     }
   }
 
