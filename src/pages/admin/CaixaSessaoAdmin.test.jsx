@@ -149,3 +149,33 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(botao("Operadores de caixa")).toBeTruthy();
   });
 });
+
+describe("CaixaSessaoAdmin — comprovantes em janela", () => {
+  const caixa = { id: 56, valorAbertura: 200, abertoEmISO: "2026-12-23T17:20:00Z" };
+  const movs = [
+    { id: 1, tipo: "suprimento", valor: 50, descricao: "Troco extra", criadoEmISO: "2026-12-23T18:00:00Z" },
+    { id: 2, tipo: "sangria", valor: 30, descricao: "Cofre", autorizadoPorNome: "Gestor", criadoEmISO: "2026-12-23T19:00:00Z" },
+  ];
+  async function abrir(rotulo) {
+    await montar({ caixaAberto: caixa, api: { fetchMovimentos: async () => movs }, lojaInfo: { nome: "Loja A" } });
+    await clicar(document.querySelector(`[aria-label*="${rotulo}"]`));
+    return document.querySelector("[data-testid=comprovante-caixa]").getAttribute("srcdoc");
+  }
+
+  it("sangria: reimpressão com quem autorizou e o dinheiro antes e depois", async () => {
+    const html = await abrir("comprovante de sangria");
+    expect(html).toContain(new Date(movs[1].criadoEmISO).toLocaleString("pt-BR"));
+    expect(html).not.toContain(movs[1].criadoEmISO);
+    for (const t of ["COMPROVANTE DE SANGRIA", "REIMPRESSÃO", "Gestor", "Cofre", "250,00", "220,00"]) expect(html).toContain(t);
+  });
+
+  it("suprimento: reimpressão do mesmo comprovante do PDV", async () => {
+    const html = await abrir("comprovante de suprimento");
+    for (const t of ["COMPROVANTE DE SUPRIMENTO", "REIMPRESSÃO", "Troco extra", "200,00", "250,00"]) expect(html).toContain(t);
+  });
+
+  it("abertura: fundo de troco da sessão", async () => {
+    const html = await abrir("comprovante de abertura");
+    for (const t of ["ABERTURA DE CAIXA", "LOJA A", "200,00"]) expect(html).toContain(t);
+  });
+});

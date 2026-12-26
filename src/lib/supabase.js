@@ -1651,7 +1651,7 @@ function escutarOperadoresCaixa(onMudanca, lojaId = null) {
   return assinarTabela('ch_operadores_caixa_', 'tab_operadores_caixa', reload)
 }
 function dbParaCaixaMov(r) {
-  return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em }
+  return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em, autorizadoPorNome: r.autorizado_por_nome ?? null }
 }
 export async function fetchCaixaAberto(lojaId) {
   let q = supabase.from('tab_caixas').select('*').eq('status', 'aberto').order('aberto_em', { ascending: false }).limit(1)
