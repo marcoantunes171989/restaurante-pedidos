@@ -137,7 +137,7 @@ export default function PdvPagamentoParcial({
             {troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} data-testid="parcial-troco" />}
             {(erro || acima) && <p role="alert" className="text-center text-xs font-semibold text-[var(--pp-danger)]">{erro || `O valor passa do que está em aberto (${formatCurrency(restante)}).`}</p>}
             <button type="button" data-testid="parcial-confirmar" onClick={confirmar} disabled={!pode} className={botao("primario", "grande", "w-full")}>
-              {gravando ? "Gravando…" : valor > 0 && !acima ? `Receber ${formatCurrency(valor)} · fica em aberto ${formatCurrency(faltaDepois)}` : "Receber"}
+              {gravando ? "Gravando…" : valor > 0 && !acima ? `Receber ${formatCurrency(valor)}${forma ? ` em ${forma.nome}` : ""} · fica em aberto ${formatCurrency(faltaDepois)}` : "Receber"}
             </button>
           </div>
         )}>

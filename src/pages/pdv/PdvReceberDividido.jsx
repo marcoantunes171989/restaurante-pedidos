@@ -380,7 +380,7 @@ export default function PdvReceberDividido({
                       placeholder="Ex.: Marco" autoComplete="off" data-testid="dividir-nome-pagador" className={CAMPO} />
                   </label>
                   <FormasDePagamento
-                    formas={formasPagamento.slice(0, 6)}
+                    formas={formasPagamento}
                     marcada={(f) => (formaSel?.id != null ? formaSel.id === f.id : formaSel?.nome === f.nome)}
                     onEscolher={setFormaSel}
                     className="sm:!grid-cols-3"
@@ -424,7 +424,8 @@ export default function PdvReceberDividido({
             {!quitada && troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} data-testid="dividir-troco" />}
             <BotaoGuardado acao={pagamentos.length} data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
               className={botao("primario", "grande", quitada ? "!hidden" : "w-full")}>
-              Lançar pagamento{aLancar > 0 ? ` · ${formatCurrency(aLancar)}` : ""}
+              {/* A forma vai no botão: no celular as formas ficam fora da tela e a primeira já vem marcada. */}
+              Lançar pagamento{aLancar > 0 ? ` · ${formatCurrency(aLancar)}` : ""}{formaSel ? ` em ${formaSel.nome}` : ""}
             </BotaoGuardado>
             {quitada && (
               <BotaoGuardado data-testid="dividir-voltar-finalizar" onClick={onFechar} className={botao("primario", "grande", "w-full")}>Voltar para finalizar</BotaoGuardado>

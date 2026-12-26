@@ -117,6 +117,30 @@ describe("guarda contra toque duplo", () => {
   });
 });
 
+describe("forma de pagamento à vista", () => {
+  const OITO = ["Dinheiro", "PIX", "Crédito", "Débito", "Vale-refeição", "Vale-alimentação", "Cheque", "Convênio"].map((nome, i) => ({ id: i + 1, nome }));
+  const texto = (alvo) => alvo.textContent.replace(/\s+/g, " ");
+
+  it("a divisão mostra todas as formas e o botão diz em qual vai lançar", async () => {
+    const onLancarPagamento = vi.fn();
+    await montar(<PdvReceberDividido total={100} formasPagamento={OITO} onLancarPagamento={onLancarPagamento} />);
+    const grupo = el.querySelector('[aria-label="Forma de pagamento"]');
+    expect([...grupo.querySelectorAll("button")].map((b) => b.textContent)).toEqual(OITO.map((f) => f.nome));
+    expect(texto(q("dividir-lancar"))).toBe("Lançar pagamento · R$ 25,00 em Dinheiro");
+    await teclar(botaoCom("Cheque"));
+    expect(texto(q("dividir-lancar"))).toBe("Lançar pagamento · R$ 25,00 em Cheque");
+    await teclar(q("dividir-lancar"));
+    expect(onLancarPagamento).toHaveBeenCalledWith(expect.objectContaining({ forma: "Cheque", formaId: 7, valor: 25 }));
+  });
+
+  it("o pagamento parcial também diz a forma no botão", async () => {
+    await montar(<PdvPagamentoParcial demonstrativo={{ abertos: [], totalPago: 0 }} total={50} restante={50} formasPagamento={OITO} onFechar={() => {}} />);
+    await teclar(botaoCom("PIX"));
+    await digitar(q("parcial-valor"), "3000");
+    expect(texto(q("parcial-confirmar"))).toBe("Receber R$ 30,00 em PIX · fica em aberto R$ 20,00");
+  });
+});
+
 describe("troco", () => {
   const FORMAS = [{ id: 1, nome: "Dinheiro" }, { id: 2, nome: "PIX" }];
 

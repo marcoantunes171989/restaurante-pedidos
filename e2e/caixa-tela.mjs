@@ -239,6 +239,11 @@ try {
       await conferirRecebimento(p, t, n(`13-${i + 1}-dividir`), dividir);
     }
     await p.click(`${DIVIDIR} button[title]:has-text("Partes iguais")`);
+    // A forma marcada vai escrita no botão fixo, inclusive a de nome comprido em 320 px.
+    await p.click(`${DIVIDIR} [aria-label='Forma de pagamento'] button:has-text("Cartão de crédito")`);
+    ok(/em Cartão de crédito$/.test((await p.textContent("[data-testid=dividir-lancar]")).trim()), "o botão de lançar diz a forma escolhida");
+    await conferirRecebimento(p, t, n("13-9-dividir-forma"), { raizDaTela: DIVIDIR, principal: "[data-testid=dividir-lancar]" });
+    await p.click(`${DIVIDIR} [aria-label='Forma de pagamento'] button:has-text("Dinheiro")`);
     await p.fill(`${DIVIDIR} input[placeholder='0,00']`, "10000");
     await conferirRecebimento(p, t, n("13-7-dividir-troco"), dividir);
     ok(!(await foraDaVista(p, ["[data-testid=dividir-troco]"])).length, "troco da parte à vista junto do botão");
