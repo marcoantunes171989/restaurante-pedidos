@@ -233,7 +233,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             className="h-11 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] pl-8 pr-8 text-[12px] font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-primary)] focus:bg-[var(--pp-surface)]"
           />
           {busca && (
-            <button type="button" onClick={() => onBuscaChange?.("")} aria-label="Limpar busca" className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
+            <button type="button" onClick={() => onBuscaChange?.("")} aria-label="Limpar busca" className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
               <X size={13} />
             </button>
           )}
@@ -279,7 +279,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
           type="button"
           data-testid="btn-pagar-varios"
           onClick={() => onToggleDeliveryMulti(!deliveryMultiAtivo)}
-          className={`min-h-9 shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${deliveryMultiAtivo ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
+          className={`min-h-11 shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${deliveryMultiAtivo ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}
         >
           {deliveryMultiAtivo ? `Pagar vários (${deliveryIdsSel.length})` : "Pagar vários"}
         </button>

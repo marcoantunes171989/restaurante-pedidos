@@ -2022,7 +2022,7 @@ function CashierPdv({
             central de atendimento em abas (Mesas/Delivery/Comandas/Em aberto/Clientes) das
             etapas anteriores. No modo balcão (seção 10 da V3) fica escondida e a grade de itens
             ocupa a tela toda, como no layout da V2. */}
-        <main className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[240px] md:flex-none md:p-3 lg:w-[320px]`}>
+        <main className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[220px] md:flex-none md:p-2.5 lg:w-[320px]`}>
           <PdvListaUnica
             onToggleDeliveryMulti={toggleDeliveryMulti}
             onSelecionarDelivery={selecionarDelivery}
@@ -2114,7 +2114,7 @@ function CashierPdv({
                 pago={totalRecebido}
                 onPreConta={imprimirPreConta}
                 onPagamentoParcial={pagamentoParcialDisponivel && !emPagarVarios && restanteDaConta > 0.001 ? abrirPagamentoParcial : undefined}
-                className="md:w-[240px] md:flex-none lg:w-[320px] xl:w-[360px]"
+                className="md:w-[220px] md:flex-none lg:w-[320px] xl:w-[360px]"
               />
             </>
           ) : (

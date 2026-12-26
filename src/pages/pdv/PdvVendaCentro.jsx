@@ -126,12 +126,12 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
       {podeEditar && !item.porPeso ? (
         <div className="flex shrink-0 items-center gap-0.5">
           <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity - 1)} aria-label="Diminuir quantidade"
-            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+            className="grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
             <Minus size={13} aria-hidden="true" />
           </button>
           <span className="min-w-6 text-center text-[12px] font-semibold tabular-nums text-[var(--pp-text)]">{item.quantity}</span>
           <button type="button" onClick={() => aoAlterarQtd?.(item.orderId, item.index, item.quantity + 1)} aria-label="Aumentar quantidade"
-            className="grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+            className="grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
             <Plus size={13} aria-hidden="true" />
           </button>
         </div>
@@ -149,13 +149,13 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
       <span className="shrink-0 pt-0.5 text-right text-[12px] font-semibold tabular-nums text-[var(--pp-text)] max-lg:ml-auto max-lg:self-center">{formatCurrency(item.total)}</span>
       {podeEditar && aoEditar && !item.porPeso && (
         <button type="button" onClick={() => aoEditar(item.orderId, item.index)} aria-label="Editar opções do item" title="Editar opções do item"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7">
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9">
           <Pencil size={13} aria-hidden="true" />
         </button>
       )}
       {podeEditar && (
         <button type="button" onClick={() => aoRemover?.(item.orderId, item.index)} aria-label="Remover item"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7">
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-9 lg:w-9">
           <Trash2 size={13} aria-hidden="true" />
         </button>
       )}
@@ -263,7 +263,7 @@ export default function PdvVendaCentro({
               type="button"
               onClick={onVoltarMesas}
               data-testid="voltar-mesas"
-              className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-xs font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]"
+              className="ml-auto inline-flex min-h-11 lg:min-h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-xs font-semibold text-[#012E46] hover:bg-[var(--pp-bg)]"
             >
               <X size={14} aria-hidden="true" /> Sair
             </button>
@@ -281,7 +281,7 @@ export default function PdvVendaCentro({
             <span className="pp-cabe font-semibold text-[var(--pp-text)]">{conta.cliente || "Cliente identificado"}</span>
             {conta.telefone && <span className="font-semibold tabular-nums text-[var(--pp-text-muted)]">· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === "function" && (
-              <button type="button" onClick={onEditarCliente} className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]">
+              <button type="button" onClick={onEditarCliente} className="inline-flex h-11 shrink-0 items-center gap-0.5 lg:h-6 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]">
                 <Pencil size={9} aria-hidden="true" /> Trocar
               </button>
             )}
@@ -324,7 +324,7 @@ export default function PdvVendaCentro({
           )}
           {typeof onCancelarConta === "function" && (
             <button type="button" onClick={onCancelarConta} data-testid="botao-cancelar-conta"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]">
+              className="inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]">
               <Ban size={13} aria-hidden="true" /> Cancelar conta
             </button>
           )}
@@ -423,7 +423,7 @@ function BotaoAcao({ Icon, rotulo, tecla, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
+      className="inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]"
     >
       <Icon size={13} aria-hidden="true" /> {rotulo}
       {tecla && <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-muted)]">{tecla}</kbd>}

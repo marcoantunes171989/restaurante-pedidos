@@ -90,6 +90,12 @@ try {
     const [receber] = await caixas(p, "[data-testid=btn-finalizar-f12]");
     ok(receber && receber.altura >= 44 && receber.topo >= 0 && receber.base <= t.altura + 1, `"Receber pagamento" à vista sem rolar (${receber ? Math.round(receber.base) : "?"} ≤ ${t.altura})`);
 
+    if (t.mobile) {
+      const pequenos = await p.$$eval("[data-testid=painel-conta] button:not([role=switch]), [data-testid=lista-unica] button, [data-testid=topo-caixa] + div button", (els) => els
+        .map((e) => ({ nome: (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 25), r: e.getBoundingClientRect() }))
+        .filter((e) => e.r.width > 0 && e.r.height < 43.5).map((e) => `${e.nome} ${Math.round(e.r.height)}`));
+      ok(!pequenos.length, `toque ≥ 44 px na conta, na lista e nas ações${pequenos.length ? `: ${pequenos.join(" | ")}` : ""}`);
+    }
     await p.click("[data-testid=turno-ver-gaveta]");
     await p.click("[data-testid=turno-detalhar]");
     await conferir(p, n("02-caixa-do-turno"));

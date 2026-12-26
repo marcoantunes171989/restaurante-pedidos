@@ -103,12 +103,12 @@ describe('PdvVendaCentro: versão nova × antiga', () => {
 // ---- Referência do código antigo (comportamento do HEAD antes da reescrita), usada só para comparação ----
 
 // Classes de estilo repetidas da referência (mesmas strings do componente original).
-const CLASSE_BOTAO_AUXILIAR = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7'
-const CLASSE_BOTAO_REMOVER = 'grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7'
+const CLASSE_BOTAO_AUXILIAR = 'grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9'
+const CLASSE_BOTAO_REMOVER = 'grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-9 lg:w-9'
 const CLASSE_LINHA_BASE = 'flex items-start gap-2 border-b max-lg:flex-wrap max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors'
 const CLASSE_LINHA_EM_FOCO = 'bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]'
 const CLASSE_LINHA_DESTACADA = 'bg-[var(--pp-primary-soft)]'
-const CLASSE_BOTAO_CANCELAR_CONTA = 'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]'
+const CLASSE_BOTAO_CANCELAR_CONTA = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]'
 
 const arredondarCentavos = (valor) => Math.round(valor * 100) / 100
 
@@ -233,7 +233,7 @@ function Antiga({
             <span className='pp-cabe font-semibold text-[var(--pp-text)]'>{conta.cliente || 'Cliente identificado'}</span>
             {conta.telefone && <span className='font-semibold tabular-nums text-[var(--pp-text-muted)]'>· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === 'function' && (
-              <button type='button' onClick={onEditarCliente} className='inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]'>
+              <button type='button' onClick={onEditarCliente} className='inline-flex h-11 shrink-0 items-center gap-0.5 lg:h-6 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]'>
                 <Pencil size={9} aria-hidden='true' /> Trocar
               </button>
             )}
@@ -443,7 +443,7 @@ function BotaoAcao({ Icone, rotulo, tecla, aoClicar }) {
     <button
       type='button'
       onClick={aoClicar}
-      className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]'
+      className='inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]'
     >
       <Icone size={13} aria-hidden='true' /> {rotulo}
       {tecla && <kbd className='rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-muted)]'>{tecla}</kbd>}
