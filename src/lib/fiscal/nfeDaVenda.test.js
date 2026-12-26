@@ -387,7 +387,7 @@ describe("CSOSN 900 e ST (201/202/203)", () => {
     const r = dadosNFeDaVenda({ ...BASE, venda: venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn }] } }) });
     expect(r.ok).toBe(false);
     expect(r.erro).toContain(`CSOSN ${csosn} (substituição tributária cobrada na nota)`);
-    expect(r.erro).toMatch(/vNF/);
+    expect(r.erro).toMatch(/substituição tributária cobrada na nota/);
     expect(r.erro).toMatch(/CSOSN 500/);
   });
   it("101 com 12% no campo de ICMS da regra (caso real de PROD) NÃO vira crédito: recusa pedindo o campo próprio", () => {

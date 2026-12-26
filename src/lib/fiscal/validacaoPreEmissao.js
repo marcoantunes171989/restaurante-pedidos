@@ -198,14 +198,38 @@ function problemasMeiDoItem(item, cfop, modelo, acrescentar) {
   }
 }
 
+/**
+ * Códigos válidos na lei, mas que o emissor ainda não monta (ver nfeDaVenda.js). Barra ANTES de reservar número: sem isto,
+ * a recusa só aparecia no servidor, com o número já reservado. Ao ensinar um código novo ao emissor, tirar daqui.
+ */
+function problemaDeImpostoNaoSuportado(fiscal, simples) {
+  if (!simples) {
+    const cst = String(fiscal.cstIcms ?? "").trim();
+    if (!CST_ICMS_VALIDOS.has(cst) || cst === "00") return null;
+    return `CST de ICMS ${cst} ainda não é emitido pelo sistema (hoje só o 00, tributado integralmente). Fale com o suporte antes de emitir.`;
+  }
+  const csosn = String(fiscal.csosn ?? "").trim();
+  if (["201", "202", "203"].includes(csosn)) {
+    return `CSOSN ${csosn} (substituição tributária cobrada na nota) ainda não é emitido pelo sistema. Se a mercadoria já veio com o imposto pago por ST, o contador deve indicar o CSOSN 500.`;
+  }
+  if (csosn === "900" && fiscal.icmsSt) return "CSOSN 900 com substituição tributária ainda não é emitido pelo sistema. Fale com o contador.";
+  return null;
+}
+
 /** Imposto do item: CSOSN para o Simples/MEI, CST de ICMS para os demais regimes; depois PIS, COFINS e CEST. */
-function problemasDeImpostoDoItem(fiscal, simples, acrescentar) {
+function problemasDeImpostoDoItem(fiscal, simples, modelo, acrescentar) {
   if (simples) {
     if (!CSOSN_VALIDOS.has(String(fiscal.csosn ?? "").trim())) {
       acrescentar("CSOSN", `CSOSN ${fiscal.csosn || "(vazio)"} inválido para empresa do Simples Nacional (aceitos: ${[...CSOSN_VALIDOS].join(", ")}).`);
     }
   } else if (!CST_ICMS_VALIDOS.has(String(fiscal.cstIcms ?? "").trim())) {
     acrescentar("CST_ICMS", `CST de ICMS "${fiscal.cstIcms || ""}" inválido.`);
+  }
+  const naoSuportado = problemaDeImpostoNaoSuportado(fiscal, simples);
+  if (naoSuportado) acrescentar("ICMS_NAO_SUPORTADO", naoSuportado);
+  // Regra N23-10 (rejeição 806): a fonte consultada só a confirma para o modelo 55; na NFC-e não barra.
+  if (ehModelo(modelo, MODELO_NFE) && simples && String(fiscal.csosn ?? "").trim() === "500" && !somenteDigitos(fiscal.cest)) {
+    acrescentar("CEST_FALTA", "CSOSN 500 (imposto já pago por substituição tributária) exige o CEST do produto na NF-e: a SEFAZ rejeitaria com 806.");
   }
   if (!CST_PIS_COFINS_VALIDOS.has(String(fiscal.cstPis ?? "").trim())) acrescentar("CST_PIS", `CST do PIS "${fiscal.cstPis || ""}" inválido ou não informado.`);
   if (!CST_PIS_COFINS_VALIDOS.has(String(fiscal.cstCofins ?? "").trim())) acrescentar("CST_COFINS", `CST da COFINS "${fiscal.cstCofins || ""}" inválido ou não informado.`);
@@ -235,7 +259,7 @@ export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE }
       acrescentar("CFOP_NFCE", `CFOP ${cfop} não serve para NFC-e (venda ao consumidor dentro do estado: 5.xxx).`);
     }
     if (String(crt) === CRT_MEI) problemasMeiDoItem(item, cfop, modelo, acrescentar);
-    problemasDeImpostoDoItem(fiscal, simples, acrescentar);
+    problemasDeImpostoDoItem(fiscal, simples, modelo, acrescentar);
   }
   return problemas;
 }
