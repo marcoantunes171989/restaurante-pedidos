@@ -14,7 +14,7 @@ const ABAS_DA_NAVEGACAO = [
 
 const BASE_ABA = "flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 rounded-lg px-1 py-1 text-xs font-semibold transition active:scale-[0.98]";
 const ABA_ATIVA = "btn-laranja text-[#012E46]";
-const ABA_INATIVA = "bg-white text-[var(--pp-text-body)]";
+const ABA_INATIVA = "bg-[var(--pp-bg)] text-[var(--pp-text-body)]";
 
 function BotaoAba({ aba: [id, rotulo, Icone, dica], ativa, total, aoEscolher }) {
   const corTotal = ativa ? "text-[#012E46]" : "text-[var(--pp-primary-text)]";
