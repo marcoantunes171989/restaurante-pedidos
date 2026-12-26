@@ -91,6 +91,19 @@ try {
       const [alternar] = await caixas(p, "[data-testid=acoes-celular]");
       ok(alternar && alternar.altura >= 44 && !(await p.isVisible("[data-testid=barra-acoes]")) && !(await p.isVisible("[data-testid=turno-financeiro]")), "conta aberta: ações e caixa do turno recolhidos");
       await conferir(p, n("01-conta-recolhida"));
+      // Sem rolar a página: pelo menos um item inteiro da conta acima do total e do "Receber".
+      const itens = await p.evaluate(() => {
+        const rodape = document.querySelector("[data-testid=resumo-rodape]")?.getBoundingClientRect().top ?? innerHeight;
+        return [...document.querySelectorAll("[data-testid^=linha-item], [data-testid=item-recem-lancado]")].map((el) => {
+          const r = el.getBoundingClientRect();
+          let topo = 0, base = Math.min(innerHeight, rodape);
+          for (let a = el.parentElement; a; a = a.parentElement) {
+            if (/(auto|scroll|hidden)/.test(getComputedStyle(a).overflowY)) { const c = a.getBoundingClientRect(); topo = Math.max(topo, c.top); base = Math.min(base, c.bottom); }
+          }
+          return { inteiro: r.height > 0 && r.top >= topo - 1 && r.bottom <= base + 1, altura: Math.round(r.height), sobra: Math.round(base - r.top) };
+        });
+      });
+      ok(itens.some((i) => i.inteiro), `um item inteiro da conta à vista sem rolar (${JSON.stringify(itens.slice(0, 2))})`);
       await p.click("[data-testid=acoes-celular]");
       ok(await p.isVisible("[data-testid=turno-financeiro]"), "um toque mostra as ações e o caixa do turno");
     }
@@ -111,7 +124,7 @@ try {
     await conferir(p, n("02-caixa-do-turno"));
     await abrir("operador");
     await p.click("[data-testid=turno-detalhar]");
-    ok((await p.$("[data-testid=turno-vendas]")) === null && (await p.textContent("[data-testid=turno-gaveta]")).includes("••"), "operador: sem vendas por forma e gaveta escondida");
+    ok((await p.$("[data-testid=turno-vendas]")) === null && (await p.$("[data-testid=turno-ver-gaveta]")) === null, "operador: sem vendas por forma e sem o dinheiro na gaveta");
 
     await abrir();
     if (t.largura < 768) {
@@ -139,7 +152,7 @@ try {
     await conferir(p, n("07-fechamento"));
 
     await abrir();
-    await p.click("[data-testid=acao-pesar]");
+    await p.click("[data-testid=botao-pesar-prato]");
     await p.waitForSelector("[data-testid=painel-simulador]");
     if (await p.isEnabled("[data-testid=sim-esvaziar]")) await p.click("[data-testid=sim-esvaziar]");
     await p.fill("[data-testid=sim-gramas]", "592");
@@ -151,6 +164,13 @@ try {
     await p.waitForSelector("[data-testid=cadastro-recipientes]");
     await p.locator("[data-testid=cadastro-recipientes]").scrollIntoViewIfNeeded();
     await conferir(p, n("09-cadastro-de-pratos"));
+
+    for (const [acao, janela, nome] of [["acao-pesagem", "tela-pesagem-comanda", "10-pesagem-por-comanda"]]) {
+      await abrir();
+      await p.click(`[data-testid=${acao}]`);
+      await p.waitForSelector(`[data-testid=${janela}]`);
+      await conferir(p, n(nome));
+    }
 
     ok(erros.length === 0, `sem erro de JavaScript${erros.length ? `: ${erros.slice(0, 3).join(" | ")}` : ""}`);
     await ctx.close();

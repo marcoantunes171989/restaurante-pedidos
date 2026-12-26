@@ -543,7 +543,7 @@ export default function PdvPesagemComanda({
                 className={`${CAMPO} !pl-9`} />
             </label>
             {!busca && (
-              <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Categorias">
+              <div className="mt-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Categorias">
                 {categoriasComUnidade.map((c) => (
                   <button key={c.nome} type="button" role="tab" aria-selected={aba === c.nome} onClick={() => setAbaAtiva(c.nome)}
                     className={chip(aba === c.nome, "shrink-0")}>
