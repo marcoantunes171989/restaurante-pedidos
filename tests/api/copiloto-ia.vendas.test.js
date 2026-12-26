@@ -62,3 +62,9 @@ it("forma de pagamento sem o troco: conta de 50 paga com 100 conta 50 em dinheir
   const venda = { id: 1, total: 50, troco: 50, criado_em: "2026-12-20T15:00:00Z", detalhes: [{ forma: "Dinheiro", valor: 100 }] };
   expect(await usar("vendas_resumo", { tab_pagamentos: [venda] })).toMatchObject({ total: 50, por_forma_pagamento: { Dinheiro: 50 } });
 });
+
+it("troco sai também de outra forma que permite troco", async () => {
+  const venda = { id: 1, total: 50, troco: 50, criado_em: "2026-12-20T15:00:00Z", detalhes: [{ forma: "Moeda", valor: 100 }] };
+  const r = await usar("vendas_resumo", { tab_pagamentos: [venda], tab_formas_pagamento: [{ nome: "Moeda", permite_troco: true }] });
+  expect(r.por_forma_pagamento).toEqual({ Moeda: 50 });
+});

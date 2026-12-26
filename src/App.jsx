@@ -2208,10 +2208,11 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const [modalAberto, setModalAberto] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mostrarVendas, setMostrarVendas] = useState(false);
+  const [falhaAoLer, setFalhaAoLer] = useState(false); // separado de `msg`, que some em 2 segundos
 
   useEffect(() => {
-    let vivo = true; setCarregando(true);
-    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setMsg({ t: "error", m: "Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página." }); } });
+    let vivo = true; setCarregando(true); setFalhaAoLer(false);
+    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
     return () => { vivo = false; };
   }, [lojaId]);
 
@@ -2297,6 +2298,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
         acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
 
+      {falhaAoLer && <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
       {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">

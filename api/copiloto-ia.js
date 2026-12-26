@@ -256,13 +256,16 @@ const FERRAMENTAS = {
   async vendas_resumo(args, ctx) {
     const { inicio, fim, label } = resolverIntervalo(args.periodo);
     const rows = await pagamentosValidos("total,troco,detalhes", `criado_em=gte.${inicio}&criado_em=lte.${fim}`, inicio, ctx);
+    const formas = rows.some((r) => Number(r.troco) > 0)
+      ? (await restSelect("tab_formas_pagamento", `select=nome,permite_troco&or=(loja_id.eq.${ctx.lojaId},loja_id.is.null)`, ctx.sinal)).map((f) => ({ nome: f.nome, permiteTroco: f.permite_troco === true }))
+      : [];
     const total = rows.reduce((s, r) => s + Number(r.total || 0), 0);
     const pedidos = rows.length;
     const porForma = {};
     for (const r of rows) {
       // `detalhes` guarda o valor entregue: sem tirar o troco, R$ 100 dados numa conta de 50 contariam como 100.
       const parcelas = (Array.isArray(r.detalhes) ? r.detalhes : []).map((d) => ({ forma: String(d.forma || "Outro"), valor: d.valor }));
-      for (const { forma, valor } of Number(r.troco) > 0 ? parcelasNoCaixa(parcelas, r.total) : parcelas) {
+      for (const { forma, valor } of Number(r.troco) > 0 ? parcelasNoCaixa(parcelas, r.total, formas) : parcelas) {
         porForma[forma] = round2((porForma[forma] || 0) + Number(valor || 0));
       }
     }

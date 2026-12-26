@@ -630,10 +630,13 @@ function CashierPdv({
   // Sem a janela de PIN (parâmetro desmarcado) o erro precisa aparecer como aviso.
   function erroDaAutorizacao(semJanela, texto) { if (semJanela) notify("error", texto); else setAutorizacaoErro(texto); }
 
+  // Uma ação do caixa por vez (sangria, fechamento, cancelamento): o segundo clique com a rede lenta não grava de novo.
+  const autorizandoRef = useRef(false);
   /** Verifica o PIN digitado e, se válido, segue com a ação que estava pendente (desconto/acréscimo acima do limite, ou cancelar item). */
   async function confirmarAutorizacaoSupervisor(pin, pendenciaDireta = null) {
     const pend = pendenciaDireta || autorizacaoPendente;
-    if (!pend) return;
+    if (!pend || autorizandoRef.current) return;
+    autorizandoRef.current = true;
     setAutorizacaoProcessando(true);
     setAutorizacaoErro("");
     try {
@@ -676,6 +679,7 @@ function CashierPdv({
       }
       setAutorizacaoPendente(null);
     } finally {
+      autorizandoRef.current = false;
       setAutorizacaoProcessando(false);
     }
   }
@@ -2439,6 +2443,7 @@ function CashierPdv({
       {sangriaModal && (
         <PdvSangria
           exigePin={pinSupervisorExigido}
+          processando={autorizacaoProcessando}
           caixaNumero={numeroCaixaTela}
           dinheiroNaGaveta={resumoCaixaSangria.esperadoEmDinheiro}
           fundoCaixa={caixaAberto?.valorAbertura || 0}
