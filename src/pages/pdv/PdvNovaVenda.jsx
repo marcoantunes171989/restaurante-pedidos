@@ -32,6 +32,8 @@ import {
   produtoPorPeso,
 } from "./pdvHelpers";
 import PdvConsultaPreco from "./PdvConsultaPreco";
+import { BarraDeTela, Tecla, Total } from "../../components/caixa/ui.jsx";
+import { BOTAO_BARRA, CAMPO, botao, chip } from "../../components/caixa/estilos.js";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvVincularComanda from "./PdvVincularComanda";
 
@@ -291,36 +293,35 @@ export default function PdvNovaVenda({
   }, [consultaPrecoAberta, pesando, cameraAberta, vinculando, comandaTravada, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
 
   const ATALHOS_RODAPE = [
-    ["F1", "Atalhos"], ["F2", "Pedidos abertos"], ["F3", "Consultar preço"],
-    ["F5", "Desconto"], ["F6", "Acréscimo"], ["F7", "Cupom"], ["F9", "Receber"],
-    ["Ctrl K", "Cliente"], ["Ctrl M", "Comanda"], ["Ctrl S", "Enviar à cozinha"], ["Esc", "Voltar"],
+    // Só o que não tem botão na tela (F2, F9 e Ctrl K/M/S aparecem no próprio botão ou campo).
+    ["F1", "Atalhos"], ["F3", "Consultar preço"], ["F5", "Desconto"], ["F6", "Acréscimo"], ["F7", "Cupom"], ["Esc", "Voltar"],
   ];
 
   return (
-    <div className="pdv-tema pdv-toque fixed inset-0 z-[120] flex flex-col overflow-hidden bg-[var(--pp-surface)]">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-nav,#012E46)] px-4 py-2.5 text-white">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold">PDV</span>
-          <span className="text-sm font-semibold text-white/80">Caixa {caixaNumero || "—"} · Salão</span>
-          {caixaAbertoDesde && (
-            <span className="hidden items-center gap-1.5 text-xs font-semibold text-white/70 sm:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" /> Caixa aberto desde {caixaAbertoDesde}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          {operadorNome && <span className="hidden text-xs font-semibold text-white/80 sm:inline">Operador <b className="text-white">{operadorNome}</b></span>}
-          {typeof onAbrirPesagemComanda === "function" && (
-            <button type="button" onClick={onAbrirPesagemComanda} data-testid="nova-venda-ir-pesagem"
-              className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold">
-              <Scale size={14} aria-hidden="true" /> <span className="hidden sm:inline">Pesagem por comanda</span><span className="sm:hidden">Pesagem</span>
-            </button>
-          )}
-          <button type="button" onClick={onAbrirPedidosAbertos} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold">
-            ← Pedidos abertos <kbd className="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">F2</kbd>
+    <div className="pdv-tema pdv-toque fixed inset-0 z-[120] flex flex-col overflow-hidden bg-[#F7F9FA]">
+      <BarraDeTela
+        titulo="PDV"
+        selo={(
+          <>
+            <span className="text-sm font-semibold text-white/80">Caixa {caixaNumero || "—"} · Salão</span>
+            {caixaAbertoDesde && (
+              <span className="hidden items-center gap-1.5 text-xs font-semibold text-white/70 sm:flex">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" /> Caixa aberto desde {caixaAbertoDesde}
+              </span>
+            )}
+          </>
+        )}
+      >
+        {operadorNome && <span className="hidden text-xs font-semibold text-white/80 sm:inline">Operador <b className="text-white">{operadorNome}</b></span>}
+        {typeof onAbrirPesagemComanda === "function" && (
+          <button type="button" onClick={onAbrirPesagemComanda} data-testid="nova-venda-ir-pesagem" className={BOTAO_BARRA}>
+            <Scale size={14} aria-hidden="true" /> <span className="hidden sm:inline">Pesagem por comanda</span><span className="sm:hidden">Pesagem</span>
           </button>
-        </div>
-      </div>
+        )}
+        <button type="button" onClick={onAbrirPedidosAbertos} className={BOTAO_BARRA}>
+          ← Pedidos abertos <Tecla clara>F2</Tecla>
+        </button>
+      </BarraDeTela>
 
       {/* <lg: empilhado, a LINHA toda rola (nada força a grade de produtos a
           0 de altura); >=lg: duas colunas, cada uma com sua própria rolagem
@@ -344,10 +345,10 @@ export default function PdvNovaVenda({
                 }}
                 placeholder="Código, nome ou leitor de código de barras"
                 data-testid="nova-venda-busca"
-                className="min-h-11 w-full rounded-lg border border-[var(--pp-border)] bg-white py-2 pl-10 pr-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+                className={`${CAMPO} !pl-10`}
               />
             </label>
-            <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3">
+            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3">
               <span className="text-xs font-semibold uppercase text-[var(--pp-text-muted)]">Qtd</span>
               <input
                 value={qtdAtual}
@@ -368,7 +369,7 @@ export default function PdvNovaVenda({
                 key={aba}
                 type="button"
                 onClick={() => { setCategoriaAtiva(aba); setBusca(""); }}
-                className={`min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition ${abaAtiva === aba && !busca ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                className={chip(abaAtiva === aba && !busca, "shrink-0 whitespace-nowrap")}
               >
                 {aba}
               </button>
@@ -388,14 +389,14 @@ export default function PdvNovaVenda({
                     disabled={indisponivel}
                     onClick={() => adicionarProduto(p, qtdAtual)}
                     data-testid={`novavenda-produto-${p.id}`}
-                    className={`relative rounded-xl border bg-white p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho ? "border-[#F38525] bg-[#FFF7EF]" : "border-[var(--pp-border)] hover:border-[var(--pp-primary)]"}`}
+                    className={`relative min-h-20 rounded-xl border p-3 text-left shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho ? "border-[#F38525] bg-[#FFF7EF]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}
                   >
                     {noCarrinho && (
                       <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#F38525] text-xs font-semibold text-white">
                         {noCarrinho.quantidade}
                       </span>
                     )}
-                    <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{String(p.id).padStart(4, "0")}</p>
+                    <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{String(p.id).padStart(4, "0")}</p>
                     <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--pp-text)]">{p.name}</p>
                     <p className="mt-2 text-sm font-semibold text-[var(--pp-primary-text)]">
                       {indisponivel ? <span className="font-semibold text-[var(--pp-text-muted)]">Esgotado</span> : formatCurrency(preco)}
@@ -414,10 +415,10 @@ export default function PdvNovaVenda({
           </p>
         </div>
 
-        <div className="flex w-full shrink-0 flex-col border-t border-[var(--pp-border)] bg-white p-4 lg:w-[400px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
+        <div className="flex w-full shrink-0 flex-col border-t border-[#E5E7EB] bg-white p-4 lg:w-[400px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-[var(--pp-text)]">Nova venda</h2>
-            <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">F4</kbd>
+            <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-xs font-semibold text-white sm:inline">F4</kbd>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -426,7 +427,8 @@ export default function PdvNovaVenda({
                 key={c.id}
                 type="button"
                 onClick={() => setCanal(c.id)}
-                className={`min-h-10 rounded-xl border text-xs font-semibold transition ${canal === c.id ? "border-[var(--pp-primary-text)] bg-[var(--pp-primary-text)] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}
+                aria-pressed={canal === c.id}
+                className={chip(canal === c.id, "!px-2")}
               >
                 {c.label}
               </button>
@@ -442,7 +444,7 @@ export default function PdvNovaVenda({
                 inputMode="numeric"
                 placeholder="Ex.: 04"
                 data-testid="nova-venda-mesa"
-                className="min-h-10 w-20 rounded-lg border border-[var(--pp-border)] px-2 text-center font-semibold outline-none focus:border-[var(--pp-primary)]"
+                className={`${CAMPO} !w-24 text-center`}
               />
             </label>
           )}
@@ -452,7 +454,7 @@ export default function PdvNovaVenda({
 
           <div className="mt-2" data-testid="nova-venda-bloco-comanda">
             <label className="block">
-              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+              <span className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
                 <span>Comanda do cliente <span className="normal-case tracking-normal">(obrigatória<span className="hidden sm:inline"> · antes dos produtos</span>)</span></span>
                 <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
               </span>
@@ -483,7 +485,7 @@ export default function PdvNovaVenda({
                 <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
                   {comandaTravada ? (
                     <button type="button" onClick={trocarComanda} data-testid="nova-venda-trocar-comanda"
-                      className="h-9 rounded-lg border border-[var(--pp-border)] bg-white px-3 text-xs font-semibold text-[#012E46]">
+                      className={botao("secundario", "compacto")}>
                       Trocar
                     </button>
                   ) : (
@@ -501,7 +503,7 @@ export default function PdvNovaVenda({
               )}
               {comanda && comandaOk && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="nova-venda-comanda-vinculo">
-                  <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-white">{comanda}</span>
+                  <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-xs font-semibold text-white">{comanda}</span>
                   {situacaoCmd.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
                   {contaExistente
                     ? <span>{contaExistente.mesmaConta ? <>Já tem conta aberta ({formatCurrency(contaExistente.total)}): os itens entram nela.</> : <>Esta comanda está em <b>{contaExistente.titulo}</b>; a venda balcão fica numa conta separada.</>}</span>
@@ -518,7 +520,7 @@ export default function PdvNovaVenda({
               onChange={(evento) => setCliente(evento.target.value)}
               placeholder={precisaCliente ? "Cliente: nome e telefone (obrigatório)" : "Cliente (opcional): nome ou telefone"}
               data-testid="nova-venda-cliente"
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 pr-14 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+              className={`${CAMPO} !pr-14`}
             />
             <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">Ctrl K</kbd>
           </label>
@@ -535,14 +537,14 @@ export default function PdvNovaVenda({
               {carrinho.map((l) => {
                 if (l.prato) {
                   return (
-                    <li key={l.key} className="flex items-center gap-2" data-testid="linha-prato-pesado">
-                      <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Remover prato" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
+                    <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-sm" data-testid="linha-prato-pesado">
+                      <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Remover prato" className={botao("secundario", "icone")}>
                         <Minus size={14} aria-hidden="true" />
                       </button>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
-                        <span className="block pp-cabe text-[11px] font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
+                        <span className="block pp-cabe text-xs font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
                     </li>
@@ -550,12 +552,12 @@ export default function PdvNovaVenda({
                 }
                 const preco = l.produto.precoPromocional != null ? Number(l.produto.precoPromocional) : Number(l.produto.price) || 0;
                 return (
-                  <li key={l.key} className="flex items-center gap-2">
-                    <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Diminuir quantidade" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
+                  <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-sm">
+                    <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Diminuir quantidade" className={botao("secundario", "icone")}>
                       <Minus size={14} aria-hidden="true" />
                     </button>
                     <span className="w-5 shrink-0 text-center text-sm font-semibold tabular-nums">{l.quantidade}</span>
-                    <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, 1)} aria-label="Aumentar quantidade" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[var(--pp-text-body)]">
+                    <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, 1)} aria-label="Aumentar quantidade" className={botao("secundario", "icone")}>
                       <Plus size={14} aria-hidden="true" />
                     </button>
                     <span className="min-w-0 flex-1 pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
@@ -572,15 +574,12 @@ export default function PdvNovaVenda({
               value={observacao}
               onChange={(evento) => setObservacao(evento.target.value.slice(0, 200))}
               placeholder="Ex.: embalar para viagem"
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)]"
+              className={CAMPO}
             />
           </label>
 
           {/* Sem desconto/acréscimo nesta tela, Subtotal = Total: uma linha só. */}
-          <div className="mt-3 flex items-end justify-between border-t border-dashed border-[var(--pp-border)] pt-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Total <span className="font-semibold normal-case">· {qtdItens} {qtdItens === 1 ? "item" : "itens"}</span></span>
-            <span className="text-xl font-semibold tabular-nums text-[var(--pp-primary-text)]">{formatCurrency(subtotal)}</span>
-          </div>
+          <Total className="mt-3" rotulo={<>Total <span className="font-normal">· {qtdItens} {qtdItens === 1 ? "item" : "itens"}</span></>} valor={formatCurrency(subtotal)} />
 
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
@@ -588,9 +587,9 @@ export default function PdvNovaVenda({
               disabled={!podeFinalizar}
               onClick={() => finalizar("cozinha")}
               data-testid="nova-venda-cozinha"
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)] disabled:cursor-not-allowed disabled:opacity-50"
+              className={botao("secundario", "grande", "!px-3")}
             >
-              Enviar à cozinha <kbd className="rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold">Ctrl S</kbd>
+              Enviar à cozinha <Tecla>Ctrl S</Tecla>
             </button>
             <button
               type="button"
@@ -598,7 +597,7 @@ export default function PdvNovaVenda({
               onClick={() => finalizar("receber")}
               data-testid="nova-venda-receber"
               style={{ backgroundColor: "#F38525" }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50"
+              className={botao("destaque", "grande", "!px-3")}
             >
               {processando ? "Enviando…" : "Receber"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">F9</kbd>
             </button>
@@ -607,7 +606,7 @@ export default function PdvNovaVenda({
             <button
               type="button"
               onClick={() => { setCarrinho([]); setObservacao(""); }}
-              className="mt-3 text-center text-xs font-semibold text-[var(--pp-danger)] underline"
+              className={botao("perigo", "medio", "mt-3 w-full")}
             >
               Cancelar venda (pede confirmação)
             </button>
