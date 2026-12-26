@@ -120,7 +120,7 @@ describe("ação danfe da NF-e", () => {
 });
 
 describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)", () => {
-  const IBS_CBS_SN = { ativo: true, cst: "200", cClassTrib: "000001", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" };
+  const IBS_CBS_SN = { ativo: true, cst: "200", cClassTrib: "200047", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" };
   const rSn = dadosNFeDaVenda({ venda, emitente: EMIT, documento: "12345678000195", modelo: 55, serie: 1, numero: 43, ambiente: "homologacao",
     dhEmi: "2026-11-16T18:30:00.000Z", cNF: "48213580", destinatario: DEST, ibsCbsSn: IBS_CBS_SN });
   const nfeSn = montarXmlNFe(rSn.dados).xml;
@@ -137,7 +137,7 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
     expect(rSn.ok, rSn.erro).toBe(true);
     const d = dadosDanfeNfe({ xml: PROC_SN, fonte: "autorizada" });
     expect(d.emitente.crt).toBe("1");
-    expect(d.itens[0].ibscbs).toMatchObject({ cClassTrib: "000001", sn: { pIBSSN: 0.1, pCBSSN: 0.9 } });
+    expect(d.itens[0].ibscbs).toMatchObject({ cClassTrib: "200047", sn: { pIBSSN: 0.1, pCBSSN: 0.9 } });
     expect(d.ibsCbsIs.sn.vIBSSN).toBeGreaterThan(0);
     expect(d.ibsCbsIs.sn.vCBSSN).toBeGreaterThan(0);
   });
@@ -150,7 +150,7 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
     expect(h).toContain("Total do IBS/CBS/IS");
     expect(h).toContain("Valor do IBS (Simples)");
     expect(h).toContain("Valor da CBS (Simples)");
-    expect(h).toContain("cClassTrib 000001");
+    expect(h).toContain("cClassTrib 200047");
   });
 });
 

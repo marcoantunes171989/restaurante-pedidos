@@ -11,7 +11,7 @@ import { pendenciasEmitenteNfce } from "../emitenteFiscalService.js";
 import { resolverFiscalProduto } from "../fiscalService.js";
 import { situacaoCertificado, conferirMapaMeios, textoProblemasMeios } from "./emissaoConfig.js";
 import { problemasDosItens } from "./validacaoPreEmissao.js";
-import { normalizarIbsCbsSn, pendenciasIbsCbsSn } from "./ibsCbsSimples.js";
+import { normalizarIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens, aliquotaDesatualizada } from "./ibsCbsSimples.js";
 
 const AMB = "producao";
 
@@ -94,6 +94,15 @@ export function prontidaoProducao({
     const falta = pendenciasIbsCbsSn(sn);
     itens.push({ id: "ibscbs-sn", rotulo: "IBS/CBS do Simples Nacional configurado", ok: sn.ativo && falta.length === 0, bloqueia: false,
       dica: `Preencha e ligue em IBS/CBS do Simples Nacional (início previsto: ${sn.inicio.split("-").reverse().join("/")}). Confirme os códigos e as alíquotas com o contador.` });
+    if (sn.ativo && falta.length === 0) {
+      itens.push({ id: "ibscbs-mes", rotulo: "Alíquotas de IBS/CBS conferidas neste mês", ok: !aliquotaDesatualizada(sn, agora), bloqueia: false,
+        dica: "A alíquota efetiva muda com a receita dos últimos 12 meses. Peça a do mês ao contador e atualize em IBS/CBS do Simples Nacional." });
+      const ctx = { ...ctxFiscal, lojaFiscalRegras: regrasLoja };
+      const ruins = problemasIbsCbsDosItens(produtos.filter((p) => p && p.active !== false && p.ativo !== false)
+        .map((p) => ({ nome: p.name ?? p.nome, fiscal: resolverFiscalProduto(p, ctx) })), sn);
+      if (ruins.length) itens.push({ id: "ibscbs-produtos", rotulo: "Produtos com CST e cClassTrib que combinam", ok: false, bloqueia: false,
+        dica: `${ruins.length} produto(s) não sairiam em nota, por exemplo: ${ruins.slice(0, 3).map((x) => `${x.nome}: ${x.problema}`).join(" ")}` });
+    }
   }
   const bloqueios = itens.filter((i) => !i.ok && i.bloqueia).length;
   const avisos = itens.filter((i) => !i.ok && !i.bloqueia).length;

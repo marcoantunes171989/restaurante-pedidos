@@ -48,7 +48,7 @@ export function resumoFiscalProduto(rascunho, ctx = {}, crt = "") {
 const ROTULO_COLUNA = { ncm_id: "NCM vinculado", cfop_id: "CFOP", pis_id: "PIS", cofins_id: "COFINS", ipi_id: "IPI", cest_id: "CEST", loja_fiscal_regra_id: "Parâmetro fiscal" };
 const ROTULO_FISCAL = {
   ncm: "NCM", cest: "CEST", cfop: "CFOP", origem: "Origem", unidadeComercial: "Vendido por", unidadeTributavel: "Unidade tributável", cstIcms: "CST/CSOSN do ICMS",
-  creditoSnAliquota: "Crédito do Simples (%)", cstPis: "CST do PIS", cstCofins: "CST da COFINS", cstIbsCbs: "CST de IBS/CBS", cClassTrib: "cClassTrib", gtin: "Código de barras",
+  creditoSnAliquota: "Crédito do Simples (%)", cstPis: "CST do PIS", cstCofins: "CST da COFINS", cstIbsCbs: "CST de IBS/CBS", cClassTrib: "cClassTrib", cAtivSN: "Atividade no Simples", gtin: "Código de barras",
 };
 const vazio = (v) => v == null || v === "";
 

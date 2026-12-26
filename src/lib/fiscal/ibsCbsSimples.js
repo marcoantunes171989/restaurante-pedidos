@@ -2,7 +2,8 @@
 //  IBS/CBS do Simples Nacional (CRT 1, SEM regime regular de IBS/CBS) — NT 2026.005.
 //  Parâmetros POR LOJA (migration 205), DESLIGADOS por padrão: os códigos e as alíquotas efetivas vêm do contador.
 //  Cada item leva cAtivSN e o grupo IBSCBS com CST, cClassTrib e gTribSN; os totais levam gTribSN.
-//  MEI (CRT 4) não informa o grupo. CRT 2 e opção pelo regime regular NÃO são atendidos aqui.
+//  MEI (CRT 4) não informa o grupo. CRT 2, opção pelo regime regular e combustível monofásico (CST 620) NÃO são atendidos aqui.
+//  Os 3 primeiros números do cClassTrib são o CST (Informe Técnico 2025.002); par diferente é a rejeição 1024.
 //
 //  PREMISSAS A CONFIRMAR (norma oficial não lida; ver Documentacao/Fiscal/27, seção 7):
 //   • base de cálculo do item = valor do produto − desconto + outras despesas;
@@ -36,7 +37,46 @@ export function normalizarIbsCbsSn(c) {
     inicio: /^\d{4}-\d{2}-\d{2}$/.test(texto(x.inicio)) ? texto(x.inicio) : INICIO_PADRAO,
     cst: texto(x.cst), cClassTrib: texto(x.cClassTrib), cAtivSN: texto(x.cAtivSN),
     pIBSSN: texto(x.pIBSSN).replace(",", "."), pCBSSN: texto(x.pCBSSN).replace(",", "."),
+    mesAliquota: /^\d{4}-(0[1-9]|1[0-2])$/.test(texto(x.mesAliquota)) ? texto(x.mesAliquota) : "",
   };
+}
+
+const CST_MONOFASICO = "620"; // combustíveis: usa gIBSCBSMono, nunca gTribSN
+const parConfere = (cst, cClassTrib) => cClassTrib.startsWith(cst);
+const ATIVIDADE_VALIDA = (v) => ATIVIDADES_SN.some(([cod]) => cod === v);
+
+/** As alíquotas efetivas são de outro mês (ou sem mês informado)? Elas mudam com a receita dos últimos 12 meses. */
+export function aliquotaDesatualizada(c, agora = new Date()) {
+  const mes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date(agora)).slice(0, 7);
+  return normalizarIbsCbsSn(c).mesAliquota < mes;
+}
+
+/**
+ * CST, cClassTrib e atividade de UM item: o par do produto vale inteiro ou não vale. Só o cClassTrib no produto já define o CST;
+ * só o CST, diferente do da loja, não define o cClassTrib, e aí o item fica com problema em vez de sair com um par inventado.
+ * @returns {{ cst: string, cClassTrib: string, cAtivSN: string, problema: string|null }}
+ */
+export function classificacaoDoItem(config, fiscal = {}) {
+  const x = normalizarIbsCbsSn(config);
+  const f = fiscal || {};
+  const cst = /^\d{3}$/.test(texto(f.cstIbsCbs)) ? texto(f.cstIbsCbs) : "";
+  const cClassTrib = /^\d{6}$/.test(texto(f.cClassTrib)) ? texto(f.cClassTrib) : "";
+  const r = {
+    cst: cst || (cClassTrib ? cClassTrib.slice(0, 3) : x.cst), cClassTrib: cClassTrib || x.cClassTrib,
+    cAtivSN: ATIVIDADE_VALIDA(texto(f.cAtivSN)) ? texto(f.cAtivSN) : x.cAtivSN, problema: null,
+  };
+  if (r.cst === CST_MONOFASICO) r.problema = "combustível monofásico (CST 620) ainda não é atendido.";
+  else if (!parConfere(r.cst, r.cClassTrib)) {
+    r.problema = cst && !cClassTrib
+      ? `o produto tem o CST de IBS/CBS ${cst}, mas falta o cClassTrib dele.`
+      : `o cClassTrib ${r.cClassTrib} não combina com o CST ${r.cst}: os 3 primeiros números precisam ser iguais.`;
+  }
+  return r;
+}
+
+/** Itens da venda cuja classificação de IBS/CBS a SEFAZ rejeitaria: [{ nome, problema }]. Use com a loja já sem pendências. */
+export function problemasIbsCbsDosItens(itens, config) {
+  return (itens || []).map((it) => ({ nome: it?.nome || "Produto", problema: classificacaoDoItem(config, it?.fiscal).problema })).filter((x) => x.problema);
 }
 
 /** O que falta para os parâmetros da loja gerarem o grupo (lista vazia = completo). */
@@ -45,7 +85,8 @@ export function pendenciasIbsCbsSn(c) {
   const p = [];
   if (!/^\d{3}$/.test(x.cst)) p.push("CST de IBS/CBS (3 números)");
   if (!/^\d{6}$/.test(x.cClassTrib)) p.push("classificação tributária cClassTrib (6 números)");
-  if (!ATIVIDADES_SN.some(([cod]) => cod === x.cAtivSN)) p.push("código de atividade do Simples");
+  else if (/^\d{3}$/.test(x.cst) && !parConfere(x.cst, x.cClassTrib)) p.push("cClassTrib que comece com os 3 números do CST");
+  if (!ATIVIDADE_VALIDA(x.cAtivSN)) p.push("código de atividade do Simples");
   if (aliquota(x.pIBSSN) === null) p.push("alíquota efetiva do IBS (%)");
   if (aliquota(x.pCBSSN) === null) p.push("alíquota efetiva da CBS (%)");
   return p;
@@ -62,7 +103,7 @@ export function aplicaIbsCbsSn({ config, crt, ambiente, data = new Date() } = {}
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 /**
- * Acrescenta cAtivSN e ibscbs a um item já montado do XML. CST e cClassTrib do PRODUTO (quando válidos) valem sobre os da loja.
+ * Acrescenta cAtivSN e ibscbs a um item já montado do XML. O par CST/cClassTrib e a atividade do PRODUTO valem sobre os da loja.
  * @param {object} item    item do XML ({ vProd, vDesc?, vOutro?, … })
  * @param {object} config  parâmetros da loja (já sem pendências)
  * @param {object} fiscal  fiscal resolvido do produto
@@ -71,13 +112,13 @@ export function itemComIbsCbsSn(item, config, fiscal = {}) {
   const x = normalizarIbsCbsSn(config);
   const base = r2(Number(item.vProd || 0) - Number(item.vDesc || 0) + Number(item.vOutro || 0));
   const pIBSSN = aliquota(x.pIBSSN), pCBSSN = aliquota(x.pCBSSN);
-  const doProduto = (v, re) => (re.test(texto(v)) ? texto(v) : "");
+  const c = classificacaoDoItem(x, fiscal);
   return {
     ...item,
-    cAtivSN: x.cAtivSN,
+    cAtivSN: c.cAtivSN,
     ibscbs: {
-      CST: doProduto(fiscal.cstIbsCbs, /^\d{3}$/) || x.cst,
-      cClassTrib: doProduto(fiscal.cClassTrib, /^\d{6}$/) || x.cClassTrib,
+      CST: c.cst,
+      cClassTrib: c.cClassTrib,
       sn: { pIBSSN, vIBSSN: r2(base * pIBSSN / 100), pCBSSN, vCBSSN: r2(base * pCBSSN / 100) },
     },
   };
