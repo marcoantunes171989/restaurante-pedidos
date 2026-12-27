@@ -18,8 +18,8 @@
 --  Depende de 332, 335, 376 e 402. Idempotente.
 --  Ordem: publicar a função whatsapp-evolution, publicar o site, aplicar esta.
 --
---  Rollback: rodar de novo app_crm_funil_quadro e app_crm_funil_iniciar (331), app_crm_pendencias (332)
---  e pub_criar_lead_com_aceite (335); as tabelas e funções removidas voltam pelas 319, 321, 334 e 340.
+--  Rollback: rodar de novo app_crm_funil_quadro e app_crm_funil_iniciar (331), app_crm_pendencias (332),
+--  pub_criar_lead_com_aceite (335) e app_agente_formulario_trigger (334); as tabelas e funções removidas voltam pelas 319, 321, 334 e 340.
 --    drop function if exists public.app_funil_bloquear(bigint, text);
 -- ════════════════════════════════════════════════════════════
 
@@ -57,6 +57,8 @@ begin
   -- O gatilho da 319 leva para a lista de bloqueio. Se a pessoa escrever VOLTAR, os dois são desfeitos.
   insert into public.tab_whatsapp_crm_contato (loja_id, telefone, funil, nao_contatar) values (p_loja_id, v_tel, 'captacao', true)
   on conflict (loja_id, telefone) do update set nao_contatar = true, atualizado_em = now();
+  update public.tab_whatsapp_crm_contato set nao_contatar = true, atualizado_em = now()
+   where loja_id = p_loja_id and telefone = any (v_tels) and nao_contatar is not true;
   update public.tab_captacao_lead set status = 'opt_out', status_em = now()
    where loja_id = p_loja_id and telefone = any (v_tels) and status not in ('convertido', 'opt_out');
   update public.tab_agente_agendamento a set status = 'cancelado' from public.tab_agente_lead l
@@ -117,14 +119,19 @@ begin
     -- Já estava no funil (ex.: base de CNPJ) e agora autorizou: vai para a fila. Em conversa: avisa no cartão.
     select * into v_lead from public.tab_agente_lead l where l.loja_id = v_loja and l.telefone = any (v_variantes) order by l.id limit 1;
     if v_lead.id is not null then
-      if v_lead.estado in ('para_contatar', 'a_contatar', 'encerrado') then
+      if v_lead.estado in ('para_contatar', 'a_contatar') then
         update public.tab_agente_lead
            set estado = 'para_contatar', origem = 'site', consentimento_em = now(), consentimento_como = 'Marcou o aceite no formulário do site',
                nome = coalesce(nullif(split_part(btrim(coalesce(p_nome, '')), ' ', 1), ''), nome),
                mensagem_inicial = null, arquivado_em = null, followups = 0, motivo_equipe = null, proxima_acao_em = now(), atualizado_em = now()
          where id = v_lead.id;
       else
-        update public.tab_agente_lead set motivo_equipe = 'Pediu contato pelo site', atualizado_em = now() where id = v_lead.id;
+        -- O número do formulário não é confirmado: quem foi encerrado volta para uma pessoa decidir, sem envio sozinho.
+        update public.tab_agente_lead
+           set estado = case when estado = 'encerrado' then 'humano' else estado end, arquivado_em = null,
+               consentimento_em = coalesce(consentimento_em, now()), consentimento_como = coalesce(consentimento_como, 'Marcou o aceite no formulário do site'),
+               motivo_equipe = coalesce(motivo_equipe, 'Pediu contato pelo site'), atualizado_em = now()
+         where id = v_lead.id;
       end if;
       return;
     end if;
@@ -142,6 +149,28 @@ end $$;
 
 revoke all on function public.pub_criar_lead_com_aceite(text, text, text, text, integer, text) from public;
 grant execute on function public.pub_criar_lead_com_aceite(text, text, text, text, integer, text) to anon, authenticated, service_role;
+
+-- O formulário do CRM é do cliente da loja (encomenda, evento). Com o funil no mesmo número, não vira contato de vendas.
+create or replace function public.app_agente_formulario_trigger()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_tel text := regexp_replace(coalesce(new.telefone, ''), '\D', '', 'g');
+begin
+  if length(v_tel) in (12, 13) and left(v_tel, 2) = '55' then v_tel := substr(v_tel, 3); end if;
+  if length(v_tel) not in (10, 11)
+     or not exists (select 1 from public.tab_agente_config where loja_id = new.loja_id and ativo and nullif(config->>'numero_loja_id', '') is null)
+     or exists (select 1 from public.tab_whatsapp_crm_contato where loja_id = new.loja_id and telefone = v_tel and nao_contatar) then
+    return null;
+  end if;
+  insert into public.tab_agente_lead (loja_id, telefone, nome, origem, consentimento_em, consentimento_como, proxima_acao_em, oportunidade_id)
+  values (new.loja_id, v_tel, nullif(split_part(btrim(coalesce(new.contato_nome, '')), ' ', 1), ''), 'formulario', now(),
+          'Aceite no formulário público', now(), new.id)
+  on conflict (loja_id, telefone) do nothing;
+  return null;
+exception when others then
+  return null; -- o agente nunca impede o envio do formulário
+end $$;
+
+revoke all on function public.app_agente_formulario_trigger() from public, anon, authenticated;
 
 -- ── 3) CRM da loja sem a cópia do funil de vendas ────────────
 -- O nome é o que app_agente_lead_trigger usa para criar e achar a cópia.

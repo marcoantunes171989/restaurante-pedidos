@@ -4,6 +4,7 @@ import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton, BotaoIcone, CampoMoeda } from "../../components/Prime";
 import { DESTINOS, MOTIVOS_PERDA, MOTIVO_BLOQUEIO, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, estaNaLoja, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { mensagemDoSite } from "../../../supabase/functions/whatsapp-evolution/linkVendas.js";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel, rotuloHorario } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -54,7 +55,7 @@ function Chat({ lead, reuniao, conversa, lojaId, api, conectado, numero, roboLig
     if (!fila && !Object.keys(dados).length) return;
     api.editar(lojaId, lead.id, { ...(fila && t.trim() ? { mensagem: t } : {}), ...dados }).then(onMudou).catch(() => setAviso({ tipo: "erro", texto: "A alteração não foi salva no cartão." }));
   };
-  const gerar = (nome) => { const t = primeiraMensagem({ ...lead, nome, destaque: lead.perfil?.destaque }, versao.current); setTexto(t); return t; };
+  const gerar = (nome) => { const t = mensagemDoSite({ ...lead, nome }) || primeiraMensagem({ ...lead, nome, destaque: lead.perfil?.destaque }, versao.current); setTexto(t); return t; };
   const [texto, setTexto] = useState(() => (primeira ? pronta() : retornoPronto(lead)));
   const [mensagens, setMensagens] = useState([]);
   const [ocupado, setOcupado] = useState(false);

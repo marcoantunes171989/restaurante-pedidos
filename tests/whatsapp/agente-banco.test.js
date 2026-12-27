@@ -374,6 +374,12 @@ describe("funil no mesmo número da loja modelo", () => {
       expect(m.enviados[0].texto).toMatch(/^Oi, Ana! Sou o assistente virtual do Marco Antônio[\s\S]*pediu nosso contato pelo site[\s\S]*Pizzaria Exemplo/);
       expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "contatado", mensagem_inicial: m.enviados[0].texto });
     });
+    it("link digitado no formulário do site não vai para a mensagem", async () => {
+      const m = montarFunil([naFila(1, { origem: "site", mensagem_inicial: null, nome: "https://golpe.exemplo/x", estabelecimento: "Acesse golpe.exemplo", consentimento_como: "Marcou o aceite no formulário do site" })], { auto_ativo: true });
+      await m.agente.rotina(AGORA);
+      expect(m.enviados[0].texto).toMatch(/^Oi! Sou o assistente/);
+      expect(m.enviados[0].texto).not.toMatch(/golpe|http/);
+    });
     it("nunca envia sem autorização, fora do horário, em feriado ou a quem recusou", async () => {
       const m = montarFunil([naFila(1, { consentimento_em: null }), naFila(2, { proxima_acao_em: null }), naFila(3, { estado: "a_contatar", origem: "captacao" })], { auto_ativo: true });
       expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 0 });

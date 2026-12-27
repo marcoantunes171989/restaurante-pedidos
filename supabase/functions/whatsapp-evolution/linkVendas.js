@@ -41,10 +41,16 @@ export function lembreteDoLink(lead, inicio) {
   return `Oi${pessoa ? `, ${pessoa}` : ""}! Sua apresentação do Pedido Prime continua marcada: *${rotuloHorario(inicio)}*.${link ? `\n📍 ${link}` : ""}\n\nSe precisar mudar, escreva *remarcar* ou *cancelar*.`;
 }
 
+// O formulário é público e o número não é confirmado: link, domínio ou telefone digitado no nome não vai para a mensagem.
+const nomeSeguro = (s) => {
+  const t = String(s || "").trim();
+  return t.length <= 60 && /^[\p{L}\p{M}\d '’&.-]+$/u.test(t) && !/\p{L}\.\p{L}{2,}|\d{5,}|\bwww\b/iu.test(t) ? t : "";
+};
+
 /** 1ª mensagem a quem pediu contato no formulário do site. "" se não veio do site. */
 export function mensagemDoSite(lead) {
   if (lead?.origem !== "site") return "";
-  const pessoa = String(lead.nome || "").trim().split(/\s+/)[0];
-  const casa = nomeAmigavel(lead.estabelecimento);
+  const pessoa = nomeSeguro(lead.nome).split(/\s+/)[0];
+  const casa = nomeSeguro(nomeAmigavel(lead.estabelecimento));
   return `Oi${pessoa ? `, ${pessoa}` : ""}! Sou o assistente virtual do Marco Antônio, do Pedido Prime. 😊 Você pediu nosso contato pelo site.\n\nQuer ver o sistema funcionando${casa ? `, já pensando na rotina de ${casa}` : ""}? A apresentação é online.\n\nSe não quiser receber mensagens, é só avisar.`;
 }
