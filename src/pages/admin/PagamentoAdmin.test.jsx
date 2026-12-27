@@ -36,17 +36,15 @@ describe("PagamentoAdmin — Formas de Pagamento (admin)", () => {
   it("lista as formas com o resumo de ativas e inativas", async () => {
     await montar();
     expect(document.querySelectorAll('[data-testid="forma-linha"]')).toHaveLength(3);
-    const texto = document.body.textContent;
-    expect(texto).toContain("3 formas");
-    expect(texto).toContain("2 ativas");
-    expect(texto).toContain("1 inativa");
-    expect(texto).toContain("permite troco");
+    const filtro = document.querySelector('[role="group"][aria-label="Situação"]');
+    expect([...filtro.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Todas3", "Ativas2", "Inativas1"]);
+    expect(document.body.textContent).toContain("permite troco");
   });
 
-  it("a chave Ativa/Inativa reflete o estado e chama toggle", async () => {
+  it("a linha mostra a situação e o botão chama toggle", async () => {
     const acoes = await montar();
-    expect(porRotulo("Ativar Dinheiro").getAttribute("aria-checked")).toBe("false");
-    expect(porRotulo("Desativar PIX da casa").getAttribute("aria-checked")).toBe("true");
+    expect(porRotulo("Ativar Dinheiro").closest("li").textContent).toContain("Inativa");
+    expect(porRotulo("Desativar PIX da casa").closest("li").textContent).toContain("Ativa");
     await clicar(porRotulo("Desativar PIX da casa"));
     expect(acoes.toggleFormaPagamento).toHaveBeenCalledWith(3);
   });

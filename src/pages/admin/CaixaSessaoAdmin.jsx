@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { History, LockKeyhole, Plus, Printer, Unlock, Users } from "lucide-react";
+import { LockKeyhole, Printer, Unlock } from "lucide-react";
 import { PageHeader, PrimeButton, CampoMoeda, CampoSelect, CampoTexto, PrimeModal, BotaoIcone } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
 import ResumoFiscalCaixa from "../../components/fiscal/ResumoFiscalCaixa";
@@ -160,13 +160,13 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
     <main className="space-y-3">
       <PageHeader
         icone={<IconPagamento />}
-        titulo="Fechamento de Caixa"
+        titulo="Fechamento de caixa"
         descricao="Abra o caixa, registre suprimentos e sangrias e feche com a conferência de valores."
         acao={onVerHistorico || podeAbrirOutro || (operadoresApi && !controla) ? (
           <div className="flex flex-wrap gap-2">
-            {podeAbrirOutro && <PrimeButton variante="ghost" onClick={onAbrirCaixa}><Plus className="h-4 w-4" aria-hidden="true" /> Abrir outro caixa</PrimeButton>}
-            {onVerHistorico && <PrimeButton variante="ghost" onClick={onVerHistorico}><History className="h-4 w-4" aria-hidden="true" /> Histórico de caixas</PrimeButton>}
-            {operadoresApi && !controla && <PrimeButton variante="ghost" onClick={() => setModalOperadores(true)}><Users className="h-4 w-4" aria-hidden="true" /> Operadores de caixa</PrimeButton>}
+            {podeAbrirOutro && <PrimeButton variante="ghost" onClick={onAbrirCaixa}>Abrir outro caixa</PrimeButton>}
+            {onVerHistorico && <PrimeButton variante="ghost" onClick={onVerHistorico}>Histórico de caixas</PrimeButton>}
+            {operadoresApi && !controla && <PrimeButton variante="ghost" onClick={() => setModalOperadores(true)}>Operadores de caixa</PrimeButton>}
           </div>
         ) : null}
       />
