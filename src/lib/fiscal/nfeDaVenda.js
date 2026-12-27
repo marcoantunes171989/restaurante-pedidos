@@ -13,6 +13,7 @@ import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { dataHoraFiscal } from "./nfeXml.js";
+import { informaValorFinal } from "./valorFinal.js";
 import { UFS, codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
@@ -272,8 +273,8 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     if (pis.erro) return falha(pis.erro);
     if (cofins.erro) return falha(cofins.erro);
     itens.push({
-      // O NCM do cadastro do produto pode trazer pontos ("1006.30.11"); o XML aceita só dígitos (ver nfeXml.js).
-      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: f.cest || "", CFOP: f.cfop,
+      // NCM e CEST do cadastro podem trazer pontos ("1006.30.11", "17.016.00"); o XML aceita só dígitos.
+      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: apenasDigitos(f.cest), CFOP: f.cfop,
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
     });
@@ -404,6 +405,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     },
     dest: dest.dest,
     itens,
+    ...(informaValorFinal({ ambiente, crt, data: dh }) ? { valorFinal: true } : {}),
     ...(transp ? { transp } : {}),
     pag: { detPag, vTroco: venda.totais.vTroco },
     ...(intermed ? { intermediador: intermed } : {}),

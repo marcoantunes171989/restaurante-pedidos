@@ -89,7 +89,7 @@ export function criarDepsMonitor({ token, segredoCertificado, fetchFn = fetch })
   const conexao = { ca: cadeiaConfiavelSefaz(), timeoutMs: 10000 };
   return {
     db: criarBanco(fetchFn),
-    baixar: (url) => baixarPagina(url),
+    baixar: (url, opcoes) => baixarPagina(url, opcoes),
     consultar: (p) => statusServico({ ...conexao, ...p }),
     credencial: (lojaId) => credencialDoCofre({ segredoCertificado }, lojaId),
     logado: async () => !!token && (await doUsuario("/auth/v1/user", token, fetchFn)).ok,

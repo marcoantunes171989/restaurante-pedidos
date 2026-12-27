@@ -115,7 +115,9 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
     ...valoresDoComprovante(dados),
     pagamentos: dados.pagamentosCupom || detalhes,
     troco: dados.troco || 0,
+    // A referência gravada no banco (396) identifica o recebimento; sem ela, o código da tela, como antes.
     pagamentoId: codigo || "",
+    ...(dados.referencia ? { referencia: dados.referencia } : {}),
     caixaId: caixaId ? String(caixaId).slice(-6) : "",
     pdvId: "PDV-CAIXA",
     atendimento: externo ? "Delivery / Retirada" : "Salão",

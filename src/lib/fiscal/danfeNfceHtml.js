@@ -318,7 +318,7 @@ export function escreverDanfeNfce(
 ) {
   const faixaImprimir = imprimir ? "" : BARRA_VISUALIZAR;
   const script = imprimir ? SCRIPT_IMPRIMIR_AO_CARREGAR : "";
-  const ocultarBarraNaImpressao = "@media print{.pp-barra{display:none}}";
+  const ocultarBarraNaImpressao = "@media print{.pp-barra{display:none!important}}";
   janela.document.open();
   janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}${ocultarBarraNaImpressao}</style></head><body>${faixaImprimir}${htmlDanfeNfce(d, { qrDataUrl })}${script}</body></html>`);
   janela.document.close();

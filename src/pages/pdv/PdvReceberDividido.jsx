@@ -1,3 +1,4 @@
+import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Minus, Plus, Printer } from "lucide-react";
 import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
@@ -257,7 +258,7 @@ export default function PdvReceberDividido({
 
   return (
     <div data-testid="tela-dividir-conta" className="pdv-toque fixed inset-0 z-[130] flex flex-col overflow-hidden bg-[#F7F9FA]">
-      <BarraDeTela titulo={`Receber · ${mesa}`} apoio={`Operador: ${operadorNome || "—"} · Caixa ${caixaNumero || "—"}`}>
+      <BarraDeTela titulo={`Receber · ${mesa}`} apoio={`Operador: ${operadorNome || "—"} · ${rotuloDoCaixa(caixaNumero || "—")}`}>
         <button type="button" onClick={onFechar} className={BOTAO_BARRA}>← Voltar <Tecla clara className="hidden sm:inline">Esc</Tecla></button>
       </BarraDeTela>
 

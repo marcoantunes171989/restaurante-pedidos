@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, HelpCircle, LayoutDashboard, LogOut, Receipt, Settings } from "lucide-react";
+import { ChevronDown, HelpCircle, LayoutDashboard, LogOut, Plus, Receipt, Settings } from "lucide-react";
 import NotificationBell from "../../components/NotificationBell";
 import { useOutsideClick } from "../../lib/useOutsideClick";
 
@@ -23,6 +23,8 @@ export default function PdvTopoCaixa({
   // Sem controle financeiro do caixa (migration 360): não há abrir/fechar; mostra o PDV padrão da venda.
   semControleCaixa = false,
   pdvNome = "",
+  // Vários caixas abertos (migration 394): { varios, nome, trocar, abrirOutro }.
+  caixaDoPc = null,
 }) {
   const aberto = !!caixaAberto;
   const horaAbertura = caixaAberto?.abertoEmISO
@@ -35,8 +37,9 @@ export default function PdvTopoCaixa({
     ? `${agora.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}, ${agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · ${agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
     : "";
   const nomeOperador = operadorCaixaAtual?.nome || currentUser?.name || "Operador";
-  const nomeCaixa = caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa";
-  const situacao = semControleCaixa ? (pdvNome ? `PDV ${pdvNome}` : "PDV padrão") : aberto ? `Aberto desde ${horaAbertura || "—"}` : "Caixa fechado";
+  const varios = !semControleCaixa && !!caixaDoPc?.varios;
+  const nomeCaixa = varios && aberto ? caixaDoPc.nome : caixaAberto?.id != null ? `Caixa ${String(caixaAberto.id).slice(-2).padStart(2, "0")}` : "Caixa";
+  const situacao = semControleCaixa ? (pdvNome ? `PDV ${pdvNome}` : "PDV padrão") : aberto ? `Aberto desde ${horaAbertura || "—"}` : varios ? "Nenhum caixa neste computador" : "Caixa fechado";
 
   const [menuAberto, setMenuAberto] = useState(false);
   const menuRef = useRef(null);
@@ -61,9 +64,16 @@ export default function PdvTopoCaixa({
       style={{ paddingLeft: "max(0.75rem, env(safe-area-inset-left))", paddingRight: "max(0.75rem, env(safe-area-inset-right))" }}
     >
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="pp-titulo-barra pp-cabe text-[15px] font-semibold text-white">
-          <span className="hidden min-[400px]:inline">PDV · </span>{nomeCaixa}<span className="hidden font-normal text-white/70 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
-        </p>
+        {varios ? (
+          <button type="button" onClick={caixaDoPc.trocar} data-testid="trocar-caixa" aria-haspopup="dialog" title="Trocar o caixa deste computador"
+            className="pp-titulo-barra -ml-1.5 flex min-h-8 max-w-full items-center gap-1 rounded-lg px-1.5 text-left text-[15px] font-semibold text-white transition hover:bg-white/10">
+            <span className="pp-cabe min-w-0">{aberto ? nomeCaixa : "Escolher caixa"}</span><ChevronDown size={16} aria-hidden="true" className="shrink-0 text-white/70" />
+          </button>
+        ) : (
+          <p className="pp-titulo-barra pp-cabe text-[15px] font-semibold text-white">
+            <span className="hidden min-[400px]:inline">PDV · </span>{nomeCaixa}<span className="hidden font-normal text-white/70 sm:inline"> · {lojaInfo?.ambiente || "Salão"}</span>
+          </p>
+        )}
         <p data-testid="status-caixa" title={aberto && fundoTroco ? `Fundo de troco ${fundoTroco}` : undefined} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/85">
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${aberto ? "bg-[#1FB15C]" : "bg-white/40"}`} />
           <span className="pp-cabe leading-tight">{situacao}</span>
@@ -121,6 +131,7 @@ export default function PdvTopoCaixa({
             <div className="p-1.5">
               {typeof onVoltarPainelAdmin === "function" && <ItemMenu Icone={LayoutDashboard} onClick={escolher(onVoltarPainelAdmin)} className="sm:hidden">Painel admin</ItemMenu>}
               {typeof onAbrirAjuda === "function" && <ItemMenu Icone={HelpCircle} onClick={escolher(onAbrirAjuda)} className="sm:hidden">Ajuda do PDV</ItemMenu>}
+              {aberto && !semControleCaixa && typeof caixaDoPc?.abrirOutro === "function" && <ItemMenu Icone={Plus} onClick={escolher(caixaDoPc.abrirOutro)}>Abrir outro caixa</ItemMenu>}
               {typeof onAbrirConfiguracoes === "function" && <ItemMenu Icone={Settings} onClick={escolher(onAbrirConfiguracoes)} rotuloAria="Configurações do PDV">Configurações do PDV</ItemMenu>}
               {typeof onSair === "function" && <ItemMenu Icone={LogOut} onClick={escolher(onSair)} rotuloAria="Sair e voltar ao login">Sair do sistema</ItemMenu>}
             </div>

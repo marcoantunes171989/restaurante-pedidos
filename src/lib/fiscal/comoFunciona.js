@@ -58,6 +58,7 @@ export const BLOCOS = [
         tela: "xmls-fiscais",
       },
       { id: "monitor", titulo: "Monitor SEFAZ", texto: "Mostra NFC-e, NF-e e CT-e de todos os estados (operando, instável ou indisponível), a contingência ativa e o que fazer na UF da sua loja.", tela: "monitor-sefaz" },
+      { id: "atualizacoes", titulo: "Atualizações fiscais", texto: "Mostra as mudanças oficiais já conferidas e diz se afetam a sua loja, pelo regime, pelo documento e pelo estado. Nada muda sozinho no sistema.", tela: "atualizacoes-fiscais" },
       { id: "contingencia", titulo: "Se a SEFAZ cair", texto: "A NFC-e entra em contingência e o caixa reenvia sozinho; confira o prazo em Notas Emitidas.", tela: "notas-fiscais" },
     ],
   },

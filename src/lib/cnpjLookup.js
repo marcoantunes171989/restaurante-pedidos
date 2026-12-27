@@ -148,3 +148,26 @@ export async function consultarCnpj(cnpj, { fetchImpl = globalThis.fetch, timeou
     if (timer) clearTimeout(timer);
   }
 }
+
+export const URL_IE = "https://publica.cnpj.ws/cnpj/";
+
+/**
+ * Inscrição Estadual ATIVA do CNPJ no estado (base pública CNPJ.ws). Empresa com IE ativa e nota sem ela é a rejeição 232.
+ * É só ajuda de preenchimento: nunca lança e, sem resposta clara, devolve ok:false para a pessoa preencher à mão.
+ * @returns {Promise<{ ok:true, ie:string } | { ok:false }>} ie "" = o estado não tem inscrição ativa para este CNPJ
+ */
+export async function consultarInscricaoEstadual(cnpj, uf, { fetchImpl = globalThis.fetch, timeoutMs = TIMEOUT_MS } = {}) {
+  const d = normalizarDocumentoFiscal(cnpj);
+  if (!/^\d{14}$/.test(d) || !/^[A-Z]{2}$/.test(String(uf || ""))) return { ok: false };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetchImpl(`${URL_IE}${d}`, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+    if (!resp.ok) return { ok: false };
+    const lista = (await resp.json())?.estabelecimento?.inscricoes_estaduais;
+    if (!Array.isArray(lista)) return { ok: false };
+    const ativas = [...new Set(lista.filter((i) => i?.ativo === true && i?.estado?.sigla === uf).map((i) => so(i.inscricao_estadual, 14)).filter(Boolean))];
+    // Mais de uma IE ativa no estado: a pessoa escolhe.
+    return ativas.length > 1 ? { ok: false } : { ok: true, ie: ativas[0] || "" };
+  } catch { return { ok: false }; } finally { clearTimeout(timer); }
+}

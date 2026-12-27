@@ -6,7 +6,7 @@
   "baixado_em": "2026-11-15",
   "zip_sha256": "82a26d04a778fc214bf8c6c6e5c65ea577721e32ed5efa9a11a80098b8f9802f",
   "zip_bytes": 45617,
-  "uso": "Só as mensagens de comunicação (status, envio, consulta). Leiaute da NF-e, tipos básicos e assinatura vêm do PL_010h_v1.03 (vigente).",
+  "uso": "Só as mensagens de comunicação (status, envio, consulta). Leiaute da NF-e, tipos básicos e assinatura vêm do PL_010i_v1.03 (vigente).",
   "arquivos": {
     "consSitNFe_v4.00.xsd": "44d816a725553a0c53508be919629c9235b42c5d41c358a05be8fdf61945f5c1",
     "consStatServ_v4.00.xsd": "20c2cae522ac79ea52353ca66d7595c6616a46a491e561b076145fe8574b8773",

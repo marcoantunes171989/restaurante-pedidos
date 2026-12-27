@@ -1,4 +1,5 @@
 // Integração iFood no navegador: chamada da API e regras puras da tela.
+import { funcaoAusente } from "./parametrosCaixa.js";
 
 export const COLUNAS = [
   { id: "novos", titulo: "Novos", status: ["novo"], vazio: "Nenhum pedido aguardando aceite." },
@@ -31,8 +32,18 @@ const MENSAGENS_BAIXA = {
   forbidden: "Seu usuário não tem permissão de caixa para finalizar a venda.",
   ifood_pedido_cancelado: "Este pedido foi cancelado.",
   pedido_cancelado_nao_pode_ser_pago: "Este pedido foi cancelado na loja.",
+  escolha_o_caixa: "Há mais de um caixa aberto. Escolha o caixa deste computador antes de despachar.",
+  caixa_invalido: "O caixa escolhido não está mais aberto. Escolha outro.",
   venda_nao_pode_zerar: "O valor da venda ficou zerado: confira o pedido.",
 };
+
+/** Fecha a venda do iFood no caixa informado (migration 394). Banco sem a 394: repete sem o caixa. */
+export async function baixarPedidoDoIfood(supabase, pedidoId, caixaId = null) {
+  const args = { p_ifood_pedido_id: pedidoId };
+  if (caixaId == null) return supabase.rpc("app_ifood_baixar", args);
+  const r = await supabase.rpc("app_ifood_baixar", { ...args, p_caixa_id: caixaId });
+  return funcaoAusente(r.error) ? supabase.rpc("app_ifood_baixar", args) : r;
+}
 
 export function mensagemDaBaixa(erro) {
   const texto = String(erro?.message || erro || "");

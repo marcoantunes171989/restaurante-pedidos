@@ -10,15 +10,16 @@ const itensDe = (pedidos) => pedidos.flatMap((o) => o.items || []);
 /**
  * Por que a conta não pode fechar agora, ou null. `abrirAjuste` diz qual janela abrir para corrigir.
  * Os limites são conferidos de novo porque a conta pode ter mudado depois do desconto ou acréscimo.
+ * `autorizado` ({ desconto, acrescimo }): até quanto o supervisor liberou acima do limite (migration 395).
  */
-export function impedimentoDoFechamento({ recebido, totalCobrar, desconto, limiteDesconto, acrescimo, limiteAcrescimo, motivo }) {
+export function impedimentoDoFechamento({ recebido, totalCobrar, desconto, limiteDesconto, acrescimo, limiteAcrescimo, motivo, autorizado = {} }) {
   if (!(recebido > 0) || recebido + 0.001 < totalCobrar) {
     return { erro: "Valor inválido para fechamento. Registre recebimentos que cubram o total." };
   }
-  if (emCentavos(desconto) > emCentavos(limiteDesconto)) {
+  if (emCentavos(desconto) > Math.max(emCentavos(limiteDesconto), emCentavos(autorizado.desconto))) {
     return { erro: `Desconto acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteDesconto)}.` };
   }
-  if (emCentavos(acrescimo) > emCentavos(limiteAcrescimo)) {
+  if (emCentavos(acrescimo) > Math.max(emCentavos(limiteAcrescimo), emCentavos(autorizado.acrescimo))) {
     return { erro: `Acréscimo acima do limite da empresa. Máximo nesta conta: ${formatCurrency(limiteAcrescimo)}.` };
   }
   if ((desconto > 0 || acrescimo > 0) && motivo.trim().length < 3) {
@@ -45,7 +46,7 @@ export function montarBaixa({ conta, pedidos, pagamentos, parciais, parcelasLoca
     // Cada pagamento é uma linha: é o que separa o rateio por forma no caixa e nos relatórios.
     detalhes: pagamentos.map(({ forma, valor }) => ({ forma, valor })),
     // Só para o comprovante (quem pagou e o quê).
-    pagamentosCupom: pagamentos.map(({ forma, valor, pagador, itens, criadoEm }) => ({ forma, valor, pagador, itens, criadoEm })),
+    pagamentosCupom: pagamentos.map(({ forma, valor, pagador, itens, criadoEm, referencia }) => ({ forma, valor, pagador, itens, criadoEm, ...(referencia ? { referencia } : {}) })),
     comandas: [...conta.comandas],
     taxaServico: taxaValor,
     ...(taxaEntrega > 0 ? { taxaEntrega } : {}),
@@ -109,6 +110,7 @@ export function dadosDaVendaConcluida({ conta, pedidos, info, valores, pontosGan
     descontoManual,
     pontosGanhos,
     codigo,
+    referencia: baixa?.referencia || "",
     alertasEstoque: baixa?.alertas || [],
     cliente: conta.cliente || "",
     telefone: conta.telefone || "",

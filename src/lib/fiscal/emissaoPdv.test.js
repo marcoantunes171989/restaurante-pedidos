@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import { webcrypto } from "node:crypto";
-import { emissaoPdvAtivaPorEnv, ambienteNfceDaLoja, chaveIdempotenciaVenda, emitirNotaDaVenda, JUSTIFICATIVA_CONTINGENCIA } from "./emissaoPdv.js";
+import { emissaoPdvAtivaPorEnv, ambienteNfceDaLoja, chaveIdempotenciaVenda, emitirNotaDaVenda, JUSTIFICATIVA_CONTINGENCIA, problemasDeNcm } from "./emissaoPdv.js";
 
 const subtle = webcrypto.subtle;
 const REGRA = { id: 50, ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102", cstPis: "49", cstCofins: "49" };
@@ -42,6 +42,24 @@ const resposta = (...corpos) => {
   return vi.fn(async () => ({ ok: true, status: 200, json: async () => fila.shift() }));
 };
 
+// A conferência do NCM (migration 388) vem antes da reserva: os testes olham a chamada da reserva pelo nome.
+const reservaDe = (s) => s.rpc.mock.calls.find(([nome]) => nome === "app_fiscal_reservar_documento");
+
+describe("NCM na tabela oficial, antes de reservar o número", () => {
+  const com = (ncm) => ({ ...supa(), rpc: vi.fn(async (nome) => (nome === "app_fiscal_ncm_conferir" ? ncm() : { data: { ok: true, documento_id: "d1", modelo: 65, serie: 1, numero: 7, ambiente: "homologacao", status: "reservado" }, error: null })) });
+  it("inexistente: não reserva e diz o produto e onde corrigir", async () => {
+    const s = com(() => ({ data: { ok: true, conferido: true, problemas: [{ codigo: "21069090", motivo: "INEXISTENTE" }] } }));
+    const r = await emitirNotaDaVenda({ ...BASE, supabase: s });
+    expect(r).toMatchObject({ estado: "pendente", detalhe: expect.stringMatching(/X-Burger: o NCM 21069090 não existe na tabela oficial.*Produtos/) });
+    expect(reservaDe(s)).toBeUndefined();
+  });
+  it("sem a migration, com erro ou sem resposta: não impede a venda", async () => {
+    expect(await problemasDeNcm(com(() => ({ data: null, error: { code: "PGRST202" } })), [{ fiscal: { ncm: "1" } }])).toBe("");
+    expect(await problemasDeNcm(com(() => { throw new Error("rede"); }), [])).toBe("");
+    expect(await problemasDeNcm(com(() => new Promise(() => {})), [], 5)).toBe("");
+  });
+});
+
 describe("chave e ambiente", () => {
   it("liga só com VITE_FISCAL_EMISSAO_PDV=true", () => {
     expect(emissaoPdvAtivaPorEnv({ VITE_FISCAL_EMISSAO_PDV: "true" })).toBe(true);
@@ -79,7 +97,7 @@ describe("emitirNotaDaVenda", () => {
     const fetchFn = resposta({ ok: true, situacao: "autorizada", numero: 7 });
     const r = await emitirNotaDaVenda({ ...BASE, supabase: s, fetchFn, cpf: "123.456.789-09" });
     expect(r).toMatchObject({ estado: "autorizada", numero: 7 });
-    const [nome, p] = s.rpc.mock.calls[0];
+    const [nome, p] = reservaDe(s);
     expect(nome).toBe("app_fiscal_reservar_documento");
     expect(p).toMatchObject({ p_loja_id: 7, p_modelo: 65, p_ambiente: "homologacao", p_pedidos_ids: ["PED-1"], p_valor_total: 30, p_qtd_itens: 1 });
     expect(p.p_rascunho).toMatchObject({ versao: 1, origem: "pdv", cpf: "12345678909" });
@@ -161,7 +179,7 @@ describe("emitirNotaDaVenda — NF-e", () => {
     const s = supa({ documento_id: "d1", modelo: 55, serie: 1, numero: 9, ambiente: "homologacao", status: "reservado" });
     const r = await emitirNotaDaVenda({ ...BASE, emitente: EMIT55, supabase: s, modelo: 55, destinatario: dest, fetchFn: resposta({ ok: true, situacao: "autorizada", numero: 9 }) });
     expect(r).toMatchObject({ estado: "autorizada", titulo: "NF-e nº 9 autorizada" });
-    const p = s.rpc.mock.calls[0][1];
+    const p = reservaDe(s)[1];
     expect(p).toMatchObject({ p_modelo: 55 });
     expect(p.p_rascunho.dest).toEqual(dest);
     expect(p.p_rascunho.cpf).toBe("");
@@ -260,7 +278,7 @@ describe("venda com CPF e pagamento parte em Pontos (fidelidade)", () => {
     const f = resposta({ ok: true, situacao: "autorizada", numero: 7 });
     const r = await emitirNotaDaVenda({ ...venda([{ forma: "Cartão de Débito", valor: 22.9 }, { forma: "Pontos", valor: 10 }]), supabase: s, fetchFn: f });
     expect(r, JSON.stringify(r)).toMatchObject({ estado: "autorizada" });
-    const rascunho = s.rpc.mock.calls[0][1].p_rascunho;
+    const rascunho = reservaDe(s)[1].p_rascunho;
     expect(rascunho.cpf).toBe("52998224725");
     expect(rascunho.venda.totais).toMatchObject({ vNF: 22.9 });
   });

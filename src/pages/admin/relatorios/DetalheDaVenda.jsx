@@ -31,7 +31,7 @@ function QuadroQuemPagou({ pagamentosDaConta }) {
               <span className="min-w-0 break-words font-semibold">{[pagamento.pagador || "Não informado", pagamento.forma].join(" · ")}</span>
               <span className="shrink-0 font-semibold tabular-nums">{valorOuZero(pagamento.valor)}</span>
             </div>
-            {pagamento.criadoEm && <span className="block text-xs text-[var(--pp-text-muted)]">{dataHora(pagamento.criadoEm)}</span>}
+            {pagamento.criadoEm && <span className="block text-xs text-[var(--pp-text-muted)]">{[pagamento.referencia, dataHora(pagamento.criadoEm)].filter(Boolean).join(" · ")}</span>}
             {(pagamento.itens || []).map((item, posicao) => (
               <span key={posicao} className="flex justify-between gap-3 text-xs text-[var(--pp-text-muted)]">
                 <span className="min-w-0">{quantidadeDoItem(item)} {item.nome}</span>
@@ -89,6 +89,9 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
               <Dado rotulo="Operador">{v.operador_nome || "—"}</Dado>
               <Dado rotulo="Registro">{v.origem === "reconstruida" ? "Reconstruído de venda anterior" : "Gravado na venda"}</Dado>
               <Dado rotulo="Pagamento">{textoDasFormas(v.formas)}</Dado>
+              {/* Referência e caixa (migration 396): venda anterior a ela não tem número. */}
+              {dados.recebimento && <Dado rotulo="Referência">{dados.recebimento.referencia || "Anterior à numeração"}</Dado>}
+              {dados.recebimento?.referencia && <Dado rotulo="Caixa">{dados.recebimento.caixaId == null ? "Recebido sem caixa" : dados.recebimento.pdv || `Caixa ${dados.recebimento.caixaId}`}</Dado>}
             </dl>
           </Cartao>
           {temQuemPagou && <QuadroQuemPagou pagamentosDaConta={pagamentosDaConta} />}
@@ -103,6 +106,9 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
               <Dado rotulo="Troco">{dinheiro(v.troco)}</Dado>
               <Dado rotulo="Custo dos itens">{dinheiro(v.custo_total)}</Dado>
               <Dado rotulo="Motivo do ajuste">{v.motivo_ajuste || "—"}</Dado>
+              {(dados.autorizacoes || []).map((a, i) => (
+                <Dado key={i} rotulo={a.tipo === "desconto" ? "Desconto autorizado por" : "Acréscimo autorizado por"}>{a.por}<span className="block text-xs font-medium text-[var(--pp-text-muted)]">até {dinheiro(a.valor)}{a.pediu ? ` · pedido por ${a.pediu}` : ""} · {dataHora(a.quando)}</span></Dado>
+              ))}
             </dl>
           </Cartao>
           <Cartao titulo="Itens">

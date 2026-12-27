@@ -90,7 +90,7 @@ describe("caixa", () => {
     expect(desligada.estado).toBe("pendente");
     expect(supabase.rpc).not.toHaveBeenCalled();
     await emitirNotaDaVenda({ ...base, config: { mapaMeios: { dinheiro: "01" }, entregaNfce: LIGADA } });
-    expect(supabase.rpc.mock.calls[0][1].p_rascunho).toMatchObject({ entrega: true, cpf: "12345678909", dest: NO_CAIXA.destinatario });
+    expect(supabase.rpc.mock.calls.find(([nome]) => nome === "app_fiscal_reservar_documento")[1].p_rascunho).toMatchObject({ entrega: true, cpf: "12345678909", dest: NO_CAIXA.destinatario });
   });
 });
 
