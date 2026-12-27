@@ -412,7 +412,7 @@ export default async function handler(req, res) {
   }
   if (body?.acao === "fiscal_publicacoes_ler") {
     const { baixar, superAdmin } = criarDepsMonitor({ token, segredoCertificado: null });
-    const r = await processarPublicacoes({ baixar, superAdmin, gravar: (p) => rpc("app_fiscal_publicacoes_gravar", p, serviceKey()) }, { agendado });
+    const r = await processarPublicacoes({ baixar, superAdmin, gravar: (p) => rpc("app_fiscal_publicacoes_gravar", p, serviceKey()), gravarNcm: (p) => rpc("app_fiscal_ncm_gravar", p, serviceKey()) }, { agendado });
     return json(res, r.status, r.corpo);
   }
   // O segredo do agendador só vale para o monitor e para a leitura das publicações oficiais.

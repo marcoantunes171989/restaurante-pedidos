@@ -10,6 +10,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { chaveCampanha } from "./campanha.js";
+import { validarAvisoFiscal } from "./fiscalAviso.js";
 import { UFS_SEFAZ, DOCUMENTOS, autorizadorDe, contingenciaDe } from "./sefazMapa.js";
 
 export const REGRAS = {
@@ -39,6 +40,7 @@ const quemAtende = (documento, uf) => {
 /** Config padrão (loja que nunca salvou nada): desligado. */
 export const CONFIG_PADRAO = Object.freeze({
   ativo: false, telefones: [], documentos: ["nfce", "nfe"], avisar_instavel: false, minutos_instavel: REGRAS.minutosInstavel.padrao, avisar_volta: true,
+  avisar_atualizacoes: false, emails: [],
 });
 
 /** Valida o que o gestor mandou. @returns {{erro:string}|{campos:object}} */
@@ -60,7 +62,14 @@ export function validarConfig(entrada = {}) {
   if (!Number.isFinite(m) || m < REGRAS.minutosInstavel.min || m > REGRAS.minutosInstavel.max) {
     return { erro: `Tempo de instabilidade entre ${REGRAS.minutosInstavel.min} e ${REGRAS.minutosInstavel.max} minutos.` };
   }
-  return { campos: { ativo, telefones, documentos, avisar_instavel: entrada.avisar_instavel === true, minutos_instavel: m, avisar_volta: entrada.avisar_volta !== false } };
+  // Aviso de mudança fiscal (388): só entra quando a tela manda, para não quebrar banco sem as colunas novas.
+  let fiscal = {};
+  if ("avisar_atualizacoes" in entrada) {
+    const v = validarAvisoFiscal(entrada);
+    if (v.erro) return v;
+    fiscal = v.campos;
+  }
+  return { campos: { ...fiscal, ativo, telefones, documentos, avisar_instavel: entrada.avisar_instavel === true, minutos_instavel: m, avisar_volta: entrada.avisar_volta !== false } };
 }
 
 /**
@@ -123,19 +132,23 @@ const semTabela = (e) => /tab_sefaz_aviso|42P01|PGRST205/.test(`${e?.code} ${e?.
  * @param {{ db, enviar, conversaDe, ufDaLoja:(lojaId)=>Promise<string>, agora?:()=>Date }} deps
  */
 export function criarSefazAvisos({ db, enviar, conversaDe, ufDaLoja, agora: relogio = () => new Date() }) {
-  const lerConfig = async (lojaId) => ({ ...CONFIG_PADRAO, ...(ok(await db.from("tab_sefaz_aviso_config").select("*").eq("loja_id", lojaId).maybeSingle()).data || {}) });
+  const lerLinha = async (lojaId) => ok(await db.from("tab_sefaz_aviso_config").select("*").eq("loja_id", lojaId).maybeSingle()).data || null;
+  const lerConfig = async (lojaId) => ({ ...CONFIG_PADRAO, ...(await lerLinha(lojaId)) });
   const lerWhatsapp = async (lojaId) => ok(await db.from("tab_whatsapp_config").select("*").eq("loja_id", lojaId).maybeSingle()).data || null;
 
   async function situacao(lojaId) {
     try {
-      const [config, whatsapp, avisos, uf] = await Promise.all([
-        lerConfig(lojaId), lerWhatsapp(lojaId),
+      const [linha, whatsapp, avisos, uf, colunas] = await Promise.all([
+        lerLinha(lojaId), lerWhatsapp(lojaId),
         db.from("tab_sefaz_aviso").select("id, tipo, documento, uf, status, enviados, falhas, criado_em").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(10),
         ufDaLoja(lojaId).catch(() => ""),
+        db.from("tab_sefaz_aviso_config").select("avisar_atualizacoes").limit(1),
       ]);
+      const config = { ...CONFIG_PADRAO, ...linha };
       return {
         ok: true, uf: UFS_SEFAZ.includes(uf) ? uf : "",
         config: { ...config, telefones: [...(config.telefones || [])] },
+        aviso_fiscal: !colunas.error, // a migration 388 já está neste banco?
         whatsapp_conectado: whatsapp?.status === "conectado",
         avisos: ok(avisos).data || [],
       };

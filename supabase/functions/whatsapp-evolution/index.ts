@@ -66,6 +66,7 @@ import { criarAgente } from "./agente.js";
 import { lerRetornoIA, promptRetorno } from "./retornoFunil.js";
 import { criarCampanhas } from "./campanha.js";
 import { criarSefazAvisos } from "./sefazAviso.js";
+import { criarFiscalAvisos } from "./fiscalAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
 import { promptDuvida, limparDuvida, promptConversa, lerConversaIA, variantesTelefone } from "./agenteVendas.js";
 
@@ -450,6 +451,37 @@ const campanhas = criarCampanhas({ db: admin, enviar, conversaDe, roboPausado, l
 const sefazAvisos = criarSefazAvisos({
   db: admin, enviar, conversaDe,
   ufDaLoja: async (lojaId: number) => String(((await admin.rpc("app_fiscal_loja_servidor", { p_loja_id: lojaId })).data as any)?.emitente?.uf || "").toUpperCase(),
+});
+
+// Aviso de mudança fiscal aprovada (migration 388): mesmos números do aviso de SEFAZ. O e-mail usa os segredos da função email-lead.
+const RESEND = { chave: Deno.env.get("RESEND_API_KEY") || "", remetente: Deno.env.get("EMAIL_REMETENTE") || "" };
+const fiscalAvisos = criarFiscalAvisos({
+  db: admin,
+  emitenteDaLoja: async (lojaId: number) => {
+    // deno-lint-ignore no-explicit-any
+    const e = ((await admin.rpc("app_fiscal_loja_servidor", { p_loja_id: lojaId })).data as any)?.emitente;
+    return e ? { crt: e.crt, uf: String(e.uf || "").toUpperCase(), nfce: e.nfce_habilitada === true, nfe: e.nfe_habilitada === true } : null;
+  },
+  enviarWhatsapp: async (lojaId: number, telefones: string[], texto: string) => {
+    const { data: cfg } = await admin.from("tab_whatsapp_config").select("*").eq("loja_id", lojaId).maybeSingle();
+    if (!cfg || cfg.status !== "conectado") return false;
+    let algum = false;
+    for (const tel of telefones) {
+      try {
+        const conversa = await conversaDe(lojaId, `55${tel}@s.whatsapp.net`, `55${tel}`, "Aviso fiscal");
+        await enviar(cfg, conversa, texto, "sistema", null, { cru: true, semReenvio: true });
+        algum = true;
+      } catch { /* tenta o próximo número */ }
+    }
+    return algum;
+  },
+  enviarEmail: RESEND.chave && RESEND.remetente ? async (para: string[], assunto: string, texto: string) => {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${RESEND.chave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: RESEND.remetente, to: para, subject: assunto.slice(0, 200), text: texto }),
+    });
+    return r.ok;
+  } : null,
 });
 
 // Opções da recuperação (migration 253): mensagem que chegou atrasada (servidor,
@@ -1873,7 +1905,7 @@ Deno.serve(async (req) => {
       if (body?.evento === "recuperar_mensagens") return await recuperarMensagens();
       if (body?.evento === "agente_vendas") return json({ ok: true, ...(await agente.rotina()) });
       if (body?.evento === "campanhas") return json({ ok: true, ...(await campanhas.rotina()) });
-      if (body?.evento === "avisos_sefaz") return json({ ok: true, ...(await sefazAvisos.rotina()) });
+      if (body?.evento === "avisos_sefaz") return json({ ok: true, ...(await sefazAvisos.rotina()), fiscal: await fiscalAvisos.rotina().catch(() => null) });
       if (body?.evento === "itens_pedido") return await eventoItensPedido(body);
       return await eventoPedido(body);
     }

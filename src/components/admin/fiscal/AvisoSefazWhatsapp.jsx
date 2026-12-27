@@ -24,7 +24,7 @@ const nomeDoc = (id) => DOCUMENTOS.find((d) => d.id === id)?.nome || id;
 /** @param {{ lojaId:number, api:{situacao:Function, salvar:Function, testar:Function} }} p */
 export default function AvisoSefazWhatsapp({ lojaId, api }) {
   const [estado, setEstado] = useState({ carregando: true, erro: "", dados: null });
-  const [form, setForm] = useState({ ...CONFIG_PADRAO, telefones: [""] });
+  const [form, setForm] = useState({ ...CONFIG_PADRAO, telefones: [""], emails: "" });
   const [aviso, setAviso] = useState({ tom: "", texto: "" });
   const [ocupado, setOcupado] = useState(false);
 
@@ -32,7 +32,7 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
     try {
       const d = await api.situacao(lojaId);
       setEstado({ carregando: false, erro: "", dados: d });
-      setForm({ ...CONFIG_PADRAO, ...d.config, telefones: d.config?.telefones?.length ? d.config.telefones.map(formatar) : [""] });
+      setForm({ ...CONFIG_PADRAO, ...d.config, telefones: d.config?.telefones?.length ? d.config.telefones.map(formatar) : [""], emails: (d.config?.emails || []).join(", ") });
     } catch (e) {
       setEstado({ carregando: false, erro: e?.message || "Não foi possível carregar.", dados: null });
     }
@@ -50,7 +50,8 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
   const salvar = async (ativo = form.ativo) => {
     setOcupado(true);
     try {
-      const r = await api.salvar(lojaId, { ...form, ativo, telefones: numeros });
+      const { avisar_atualizacoes: fiscal, emails, ...base } = form;
+      const r = await api.salvar(lojaId, { ...base, ativo, telefones: numeros, ...(estado.dados.aviso_fiscal ? { avisar_atualizacoes: fiscal, emails: String(emails).split(/[\s,;]+/).filter(Boolean) } : {}) });
       setAviso({ tom: "ok", texto: ativo ? "Aviso ligado e salvo." : "Configuração salva." });
       setForm((f) => ({ ...f, ativo, telefones: (r.config?.telefones?.length ? r.config.telefones : numeros).map(formatar) }));
       await carregar();
@@ -145,6 +146,15 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
           </select>
         </label>
       </div>
+
+      {estado.dados.aviso_fiscal && (
+        <div className="mt-3 space-y-2 border-t border-[var(--pp-border)] pt-3" data-testid="aviso-fiscal">
+          <CampoSimNao rotulo="Avisar também sobre mudanças fiscais que afetam a loja?" valor={form.avisar_atualizacoes} onChange={(v) => mudar("avisar_atualizacoes", v)} testid="aviso-atualizacoes" />
+          <p className="text-[12px] text-[var(--pp-text-muted)]">Só mudanças já conferidas em Fiscal › Atualizações fiscais, para os mesmos números. Precisa do aviso ligado.</p>
+          <label className="block text-[12px] font-semibold text-[var(--pp-text)]" htmlFor="aviso-emails">E-mails (opcional, separados por vírgula)</label>
+          <input id="aviso-emails" className={CAMPO} type="text" inputMode="email" value={form.emails} onChange={(e) => mudar("emails", e.target.value)} />
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {form.ativo

@@ -5,21 +5,12 @@ export const REGIMES = [["1", "Simples Nacional"], ["2", "Simples com excesso de
 export const MODELOS = [["nfce", "NFC-e"], ["nfe", "NF-e"]];
 export const NOME_FONTE = {
   nfe: "Portal Nacional da NF-e", "svrs-avisos": "Avisos da SEFAZ RS", "cgibs-atos": "Atos conjuntos da Receita e do Comitê Gestor do IBS",
-  "cgibs-tecnicos": "Atos técnicos da Receita e do Comitê Gestor do IBS",
+  "ncm-siscomex": "Tabela de NCM (Siscomex)", "cgibs-tecnicos": "Atos técnicos da Receita e do Comitê Gestor do IBS",
 };
 export const nomeFonte = (id) => NOME_FONTE[id] || id;
 
-/**
- * A publicação aprovada afeta esta loja? Sem o regime (ou sem o estado, quando a regra é de alguns estados) não dá para dizer.
- * @returns {"afeta"|"nao_afeta"|"sem_cadastro"}
- */
-export function afetaLoja(pub, loja) {
-  const crt = String(loja?.crt || "");
-  const ufs = pub?.ufs || [];
-  if (!crt || (ufs.length > 0 && !loja?.uf)) return "sem_cadastro";
-  const documento = (pub?.modelos || []).some((m) => loja?.[m] === true);
-  return documento && (pub?.regimes || []).includes(crt) && (ufs.length === 0 || ufs.includes(loja.uf)) ? "afeta" : "nao_afeta";
-}
+// A mesma regra decide o selo da tela e quem recebe o aviso por mensagem.
+export { afetaLoja } from "../../../supabase/functions/whatsapp-evolution/fiscalAviso.js";
 
 /** Fontes com falha na última leitura, ou sem leitura boa há mais de 48 h: a tela avisa, em vez de parecer que não há novidade. */
 export function fontesSemLeitura(leituras, agora = new Date()) {

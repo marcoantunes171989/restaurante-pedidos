@@ -41,6 +41,15 @@ export function chaveNotaTecnica(titulo) {
   return `nt:${m[1]}.${m[2].padStart(3, "0")}:${v ? `${v[1]}.${v[2].padEnd(2, "0")}${v[3].toLowerCase()}` : "1.00"}`;
 }
 
+/** Tabela oficial de NCM (API pública do Siscomex): só os códigos completos, de 8 dígitos. */
+export function lerNcmSiscomex(json) {
+  let d;
+  try { d = JSON.parse(json); } catch { return []; }
+  return (Array.isArray(d?.Nomenclaturas) ? d.Nomenclaturas : [])
+    .map((n) => ({ codigo: String(n?.Codigo || "").replace(/\D/g, ""), descricao: textoLimpo(n?.Descricao).replace(/^[-\s]+/, ""), inicio: dataIso(n?.Data_Inicio), fim: dataIso(n?.Data_Fim) }))
+    .filter((n) => n.codigo.length === 8 && n.descricao);
+}
+
 /** Portal Nacional da NF-e, lista de notas técnicas (traz o link do PDF). */
 export function lerPortalNfe(html, base) {
   const itens = [];

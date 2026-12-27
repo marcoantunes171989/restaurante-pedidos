@@ -1,7 +1,7 @@
 // Leitores com trechos REAIS das páginas oficiais (baixados em 26/12/2026) e o serviço com dependências falsas.
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { chaveNotaTecnica, lerAtosCgibs, lerAvisosSvrs, lerNotasSvrs, lerPortalNfe } from "./leitores.js";
+import { chaveNotaTecnica, lerAtosCgibs, lerAvisosSvrs, lerNcmSiscomex, lerNotasSvrs, lerPortalNfe } from "./leitores.js";
 import { FONTES, processarPublicacoes } from "./servico.js";
 
 const pagina = (n) => readFileSync(new URL(`./__fixtures__/${n}.html`, import.meta.url), "utf8");
@@ -58,5 +58,16 @@ describe("serviço", () => {
   it("sem a migration 386: avisa em vez de falhar sem explicação", async () => {
     const r = await processarPublicacoes(deps({ gravar: async () => { throw new Error("RPC app_fiscal_publicacoes_gravar HTTP 404"); } }), { agendado: true });
     expect(r).toMatchObject({ status: 503, corpo: { code: "MIGRACAO_PENDENTE" } });
+  });
+  it("tabela de NCM: grava os códigos de 8 dígitos; falha nela não derruba as publicações", async () => {
+    const json = JSON.stringify({ Nomenclaturas: [{ Codigo: "22.02", Descricao: "Águas" }, { Codigo: "2202.10.00", Descricao: "- Águas <i>gaseificadas</i>", Data_Inicio: "01/04/2022", Data_Fim: "31/12/9999" }] });
+    expect(lerNcmSiscomex(json)).toEqual([{ codigo: "22021000", descricao: "Águas gaseificadas", inicio: "2022-04-01", fim: "9999-12-31" }]);
+    expect(lerNcmSiscomex("<html>")).toEqual([]);
+    const gravarNcm = vi.fn(async () => ({ ok: true, gravados: 1 }));
+    const baixar = vi.fn(async (u) => (/siscomex/.test(u) ? json : porUrl(u)));
+    expect((await processarPublicacoes(deps({ baixar, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 4, ncm: { ok: true, codigos: 1 } });
+    const caiu = vi.fn(async (u) => { if (/siscomex/.test(u)) throw new Error("fora"); return porUrl(u); });
+    expect((await processarPublicacoes(deps({ baixar: caiu, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 4, ncm: { ok: false } });
+    expect(gravarNcm).toHaveBeenLastCalledWith({ p_itens: [], p_erro: "fora" });
   });
 });
