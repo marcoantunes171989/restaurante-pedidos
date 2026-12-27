@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { RefreshCw, Settings, ShoppingBag } from "lucide-react";
-import { PageHeader } from "../../components/Prime.jsx";
+import { PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import CartaoIfood from "../../components/ifood/CartaoIfood.jsx";
 import useIfoodPedidos from "../../components/ifood/useIfoodPedidos.jsx";
 import ConexaoIfood, { PORTAL_PARCEIRO } from "../../components/ifood/ConexaoIfood.jsx";
-import { botao, botaoLeve } from "../../components/ifood/estilosIfood";
 import { chamarIfood, ehFormaIfood, hora } from "../../lib/ifood";
 import { inserirFormaPagamento } from "../../lib/supabase";
 import { buscarConfigFiscalVenda, salvarConfigFiscalVenda } from "../../lib/fiscal/fiscalApi";
@@ -82,30 +81,30 @@ export default function IfoodAdmin({
         indicadores={config ? [{ valor: situacao.valor, rotulo: config.ultimaSincronizacao ? `· atualizado ${hora(config.ultimaSincronizacao)}` : "", tom: situacao.tom }] : []}
         acao={
           <div className="flex gap-2">
-            <button type="button" className={botaoLeve} disabled={ocupado} onClick={() => carregar(true)}><RefreshCw size={15} aria-hidden="true" />Atualizar</button>
-            {dados.podeConfigurar && <button type="button" className={botao} onClick={() => { setErroConfig(""); setConfigAberta(true); }}><Settings size={15} aria-hidden="true" />Configurar</button>}
+            <PrimeButton variante="ghost" disabled={ocupado} onClick={() => carregar(true)}><RefreshCw size={16} aria-hidden="true" />Atualizar</PrimeButton>
+            {dados.podeConfigurar && <PrimeButton onClick={() => { setErroConfig(""); setConfigAberta(true); }}><Settings size={16} aria-hidden="true" />Configurar</PrimeButton>}
           </div>
         }
       />
 
       {dados.erro && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{dados.erro}</p>}
-      {config?.ultimoErro && <p className="text-[12px] font-semibold text-[#C81E4A]">Última busca no iFood: {config.ultimoErro}</p>}
+      {config?.ultimoErro && <p className="text-xs font-semibold text-[#C81E4A]">Última busca no iFood: {config.ultimoErro}</p>}
       {msg && <p role="status" className="text-[13px] font-semibold text-[#8A5200]">{msg}</p>}
       {avisoNota}
       {config?.merchantId && !config.confirmado && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F38525] bg-[#FFF4E5] p-3 text-[13px] text-[#012E46]">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F38525] bg-[#FFF4E5] p-3 text-[13px] text-[#012E46]">
           <p className="min-w-0 flex-[1_1_12rem]">
             <span className="font-semibold">A ligação do ID {config.merchantId} aguarda confirmação.</span>{" "}
             {dados.superAdmin ? "Confirme só depois de conferir que o ID é mesmo desta empresa." : "O suporte do Pedido Prime precisa confirmar; até lá os pedidos do iFood não chegam."}
           </p>
           {dados.superAdmin && (
-            <button type="button" className={botao} disabled={ocupado || salvando} onClick={() => confirmarLoja(config.merchantId)}>Confirmar esta loja</button>
+            <PrimeButton disabled={ocupado || salvando} onClick={() => confirmarLoja(config.merchantId)}>Confirmar esta loja</PrimeButton>
           )}
         </div>
       )}
       {!dados.carregando && config && !config.merchantId && (
-        <div className="rounded-2xl border border-dashed border-[var(--pp-border)] p-5 text-center">
-          <p className="text-[14px] font-semibold text-[#012E46]">Ligue sua loja ao iFood</p>
+        <div className="rounded-xl border border-dashed border-[var(--pp-border)] p-5 text-center">
+          <p className="text-sm font-semibold text-[#012E46]">Ligue sua loja ao iFood</p>
           <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Toque em Configurar e siga os 4 passos. O ID da loja está no <a className="font-semibold underline" href={PORTAL_PARCEIRO} target="_blank" rel="noreferrer">Portal do Parceiro</a>.</p>
         </div>
       )}
@@ -115,10 +114,10 @@ export default function IfoodAdmin({
           <div key={col.id} className="min-w-0 rounded-xl border border-[var(--pp-border)] bg-white p-2" data-testid={`coluna-${col.id}`}>
             <h2 className="pp-titulo-item flex items-center justify-between px-1 py-1 text-[13px] font-semibold text-[#012E46]">
               {col.titulo}
-              <span className={`rounded-full px-2 py-0.5 text-[12px] ${col.id === "novos" && col.pedidos.length ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}>{col.pedidos.length}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${col.id === "novos" && col.pedidos.length ? "bg-[#012E46] text-white" : "border border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`}>{col.pedidos.length}</span>
             </h2>
             <div className="mt-1 space-y-2">
-              {col.pedidos.length === 0 && <p className="px-1 py-4 text-center text-[12px] text-[var(--pp-text-muted)]">{dados.carregando ? "Carregando…" : col.vazio}</p>}
+              {col.pedidos.length === 0 && <p className="px-1 py-4 text-center text-xs text-[var(--pp-text-muted)]">{dados.carregando ? "Carregando…" : col.vazio}</p>}
               {col.pedidos.map((p) => <CartaoIfood key={p.id} {...propsDoCartao(p)} coluna={col.id} />)}
             </div>
           </div>

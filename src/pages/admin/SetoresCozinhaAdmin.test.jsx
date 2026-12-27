@@ -4,7 +4,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import SetoresNova from "./SetoresCozinhaAdmin.jsx";
-import { achar, clicar, digitar, limpar, montarPar, tecla, semAjusteVisual } from "../../lib/testing/compararAntigoNovo.jsx";
+import { achar, clicar, digitar, limpar, montarPar, tecla, telaParaAPessoa } from "../../lib/testing/compararAntigoNovo.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useMemo, useRef, useState } from "react";
 import { PrimeButton, CAMPO_INPUT_CLS } from "../../components/Prime";
@@ -49,20 +49,30 @@ function fabrica({ lista = setores, falha = false, falhaVinculo = false } = {}) 
     };
   };
 }
+// As janelas passaram ao PrimeModal: "Cancelar" vem antes de "Salvar", então a ordem não entra na comparação.
+function retrato(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  const textos = [];
+  const andar = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+  for (let n = andar.nextNode(); n; n = andar.nextNode()) if (n.textContent.replace(/[\s+✓]/g, "")) textos.push(n.textContent.trim());
+  const { campos, botoes } = telaParaAPessoa(html);
+  return { textos: textos.sort(), campos, botoes: botoes.map((b) => b.join("|")).filter((b) => !b.startsWith("|") && !b.startsWith("Setorativo")).sort() };
+}
 const modal = (el) => el.querySelector(".fixed.inset-0");
 async function correr(ms) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 const cartao = (el, nome) => [...el.querySelectorAll(".space-y-3 > div")].find((d) => d.querySelector("p")?.textContent === nome);
 
 describe("SetoresCozinhaAdmin: novo × antigo", () => {
-  it("HTML estático igual (com setores e vazio)", () => {
+  it("mesmo conteúdo (com setores e vazio)", () => {
     for (const p of [fabrica()().props, fabrica({ lista: [] })().props]) {
-      expect(semAjusteVisual(renderToStaticMarkup(<SetoresNova {...p} />))).toBe(semAjusteVisual(renderToStaticMarkup(<SetoresAntiga {...p} />)));
+      expect(retrato(renderToStaticMarkup(<SetoresNova {...p} />))).toEqual(retrato(renderToStaticMarkup(<SetoresAntiga {...p} />)));
     }
   });
 
   it("busca e ações do cartão (filtrar cozinha, ativar, inativar com confirmação)", async () => {
     for (const falha of [false, true]) {
-      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }));
+      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }), retrato);
       for (const t of ["coz", "zzz", ""]) await par.passo(`busca ${t}`, (el) => digitar(achar(el, "input"), t));
       await par.passo("filtrar", (el) => clicar(achar(cartao(el, "Cozinha"), "button", "Filtrar cozinha")));
       await par.passo("ativar", (el) => clicar(achar(cartao(el, "Bar"), "button", "Ativar")));
@@ -81,18 +91,18 @@ describe("SetoresCozinhaAdmin: novo × antigo", () => {
 
   it("cadastro: validações, duplicado, limpar, status, Enter e salvar", async () => {
     for (const falha of [false, true]) {
-      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }));
+      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }), retrato);
       await par.passo("abrir", (el) => clicar(achar(el, "button", "Cadastrar setor")));
       await par.passo("salvar vazio", (el) => clicar(achar(modal(el), "button", "Cadastrar setor")));
       await par.passo("Enter vazio", (el) => tecla(modal(el).querySelector("input"), "Enter"));
       await par.passo("nome duplicado", (el) => digitar(modal(el).querySelector("input"), " cozinha "));
       await par.passo("Enter duplicado", (el) => tecla(modal(el).querySelector("input"), "Enter"));
       await par.passo("descrição", (el) => digitar(modal(el).querySelector("textarea"), "Pizzas no forno"));
-      await par.passo("status", (el) => clicar(modal(el).querySelector("button[type=button]")));
+      await par.passo("status", (el) => clicar(modal(el).querySelector("button[role=switch], .rounded-full.w-11")));
       await par.passo("limpar", (el) => clicar(achar(modal(el), "button", "Limpar")));
       await par.passo("nome", (el) => digitar(modal(el).querySelector("input"), "Pizzaria"));
       await par.passo("descrição", (el) => digitar(modal(el).querySelector("textarea"), " Forno "));
-      await par.passo("status", (el) => clicar(modal(el).querySelector("button[type=button]")));
+      await par.passo("status", (el) => clicar(modal(el).querySelector("button[role=switch], .rounded-full.w-11")));
       await par.passo("salvar", (el) => clicar(achar(modal(el), "button", "Cadastrar setor")));
       await correr(2100);
       par.iguais("após 2s");
@@ -102,16 +112,16 @@ describe("SetoresCozinhaAdmin: novo × antigo", () => {
   });
 
   it("cadastro por lista vazia e fechar pelo X e pelo fundo", async () => {
-    const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ lista: [] }));
+    const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ lista: [] }), retrato);
     await par.passo("criar primeiro", (el) => clicar(achar(el, "button", "Criar primeiro setor")));
-    await par.passo("X", (el) => clicar([...modal(el).querySelectorAll("button")].find((b) => b.querySelector("svg") && !b.getAttribute("aria-label"))));
+    await par.passo("X", (el) => clicar([...modal(el).querySelectorAll("button")].find((b) => b.querySelector("svg"))));
     await par.passo("criar primeiro", (el) => clicar(achar(el, "button", "Criar primeiro setor")));
     await par.passo("fundo", (el) => clicar(modal(el).querySelector("button[aria-label=Fechar]")));
   });
 
   it("edição: validações, duplicado, status, salvar, falha e cancelar", async () => {
     for (const falha of [false, true]) {
-      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }));
+      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falha }), retrato);
       await par.passo("editar", (el) => clicar(achar(cartao(el, "Cozinha"), "button", "Editar")));
       await par.passo("nome vazio", (el) => digitar(modal(el).querySelector("input"), "  "));
       await par.passo("salvar vazio", (el) => clicar(achar(el, "button", "Salvar alterações")));
@@ -119,8 +129,8 @@ describe("SetoresCozinhaAdmin: novo × antigo", () => {
       await par.passo("salvar dup", (el) => clicar(achar(el, "button", "Salvar alterações")));
       await par.passo("nome", (el) => digitar(modal(el).querySelector("input"), " Cozinha Nova "));
       await par.passo("desc", (el) => digitar(modal(el).querySelector("textarea"), " desc "));
-      await par.passo("status", (el) => clicar(modal(el).querySelector("button[type=button]")));
-      await par.passo("status", (el) => clicar(modal(el).querySelector("button[type=button]")));
+      await par.passo("status", (el) => clicar(modal(el).querySelector("button[role=switch], .rounded-full.w-11")));
+      await par.passo("status", (el) => clicar(modal(el).querySelector("button[role=switch], .rounded-full.w-11")));
       await par.passo("salvar", (el) => clicar(achar(el, "button", "Salvar alterações")));
       await correr(2100);
       await par.passo("editar sem descrição", (el) => clicar(achar(cartao(el, "Chapa"), "button", "Editar")));
@@ -132,7 +142,7 @@ describe("SetoresCozinhaAdmin: novo × antigo", () => {
 
   it("vincular produtos: busca, marcar/desmarcar, salvar (com e sem falha) e cancelar", async () => {
     for (const falhaVinculo of [false, true]) {
-      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falhaVinculo }));
+      const par = await montarPar(SetoresAntiga, SetoresNova, fabrica({ falhaVinculo }), retrato);
       await par.passo("abrir", (el) => clicar(achar(cartao(el, "Cozinha"), "button", "Vincular produtos")));
       expect(par.b.el.textContent).toContain("Vincular produtos ao setor");
       await par.passo("busca", (el) => digitar(modal(el).querySelector("input"), "pi"));
@@ -157,7 +167,7 @@ describe("SetoresCozinhaAdmin: novo × antigo", () => {
     const par = await montarPar(SetoresAntiga, SetoresNova, () => {
       const f = fabrica()();
       return { ...f, props: { ...f.props, produtos: produtos.filter((p) => p.setorId === 2) } };
-    });
+    }, retrato);
     await par.passo("abrir", (el) => clicar(achar(cartao(el, "Chapa"), "button", "Vincular produtos")));
     expect(par.b.el.textContent).toContain("Nenhum produto disponível");
   });

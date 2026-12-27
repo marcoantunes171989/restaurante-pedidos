@@ -2,7 +2,7 @@
 // ficou aberto até o pagamento, por faixa, dia da semana e horário, com busca,
 // filtros, ordenação e a janela de detalhe de cada comanda.
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Clock, Download, Hourglass, Printer, Repeat, SlidersHorizontal, Snowflake, Wallet } from "lucide-react";
+import { AlertTriangle, Clock, Download, Hourglass, Printer, Repeat, SlidersHorizontal, Snowflake, Wallet, X } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
 import { ORDENAR_CABECALHO } from "../../lib/estilosAdmin.js";
@@ -23,9 +23,10 @@ import {
   htmlDaPermanencia, media, mediaDePreparoDosPedidos, ordenarAtendimentos, permanenciaPorDiaDaSemana, permanenciaPorHora,
   textoPicoDeFaturamento,
 } from "./permanenciaAnalise.js";
+import { PrimeButton } from "../../components/Prime.jsx";
 
 const CLASSE_DO_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
-const CLASSE_DO_ROTULO = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+const CLASSE_DO_ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 const CLASSE_DO_SELETOR = `${CLASSE_DO_CAMPO} flex items-center justify-between text-left`;
 const COLUNAS_DA_TABELA = [
   ["comanda", "Comanda"], ["mesa", "Mesa/Canal"], ["inicio", "Abertura"], ["fim", "Fechamento"],
@@ -57,7 +58,7 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, mesas, canais }) {
       {seletor("faixa", "Faixa de permanência", filtros.faixa, (v) => definir("faixa", v),
         [{ valor: "todas", rotulo: "Todas" }, ...FAIXAS_DE_PERMANENCIA.map((f) => ({ valor: f.rotulo, rotulo: f.rotulo }))])}
       {ativos && (
-        <button onClick={limpar} className="self-end text-left text-[11px] font-semibold text-[#012E46] hover:text-[#012E46] sm:col-span-2 lg:col-span-4">✕ Limpar filtros</button>
+        <PrimeButton onClick={limpar} variante="ghost" compacto className="justify-self-start self-end sm:col-span-2 lg:col-span-4"><X className="h-3.5 w-3.5" aria-hidden="true" />Limpar filtros</PrimeButton>
       )}
     </div>
   );
@@ -102,7 +103,7 @@ function GraficosDePermanencia({ distribuicao, dias, horarios, textoPico }) {
 function ListaEmCartoes({ itens, ordenacao, aoOrdenar, aoAbrir }) {
   return (
     <div className="p-3 xl:hidden">
-      <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ordenar por
+      <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ordenar por
         <select value={ordenacao.campo} onChange={(e) => aoOrdenar({ campo: e.target.value, dir: "desc" })} className={`${CAMPO_FILTRO} mt-1 normal-case`}>
           <option value="minutos">Maior permanência</option><option value="valor">Maior valor</option><option value="inicio">Mais recente</option><option value="itens">Mais itens</option>
         </select>
@@ -114,7 +115,7 @@ function ListaEmCartoes({ itens, ordenacao, aoOrdenar, aoAbrir }) {
               <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{rotuloComanda(c.comanda)}</span>
-                  <span className="block text-[11px] text-[var(--pp-text-muted)]">{c.mesa || "Balcão"} · {dataHoraCurta(c.inicio)}</span>
+                  <span className="block text-xs text-[var(--pp-text-muted)]">{c.mesa || "Balcão"} · {dataHoraCurta(c.inicio)}</span>
                 </span>
                 <BadgeEstoque status={c.status} />
               </span>
@@ -164,7 +165,7 @@ function TabelaDeAtendimentos({ itens, vazio, ordenacao, aoOrdenar, aoAbrir }) {
               <td className="font-mono text-[var(--pp-text-body)]">{c.itens}</td>
               <td><BadgeEstoque status={c.status} /></td>
               <td>
-                <button onClick={(e) => { e.stopPropagation(); aoAbrir(c); }} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver detalhes</button>
+                <PrimeButton onClick={(e) => { e.stopPropagation(); aoAbrir(c); }} variante="ghost" compacto>Ver detalhes</PrimeButton>
               </td>
             </tr>
           ))}
@@ -281,7 +282,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="border-b border-[var(--pp-border)] px-5 py-3.5">
           <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Detalhe por comanda</h3>
-          <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{ordenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
+          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{ordenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
         </div>
         {visiveis.length === 0 && <p className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)] xl:hidden">{vazioDaLista}</p>}
         {visiveis.length > 0 && <ListaEmCartoes itens={visiveis} ordenacao={ordenacao} aoOrdenar={setOrdenacao} aoAbrir={setComandaAberta} />}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, History, Lock, Search, Unlock } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
 import { IconLicencas } from "../../components/PrimeIcons";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { formatarDataBR } from "../../lib/formatarDataBR.js";
@@ -11,19 +11,15 @@ import { CarregandoTexto } from "../../components/Estados.jsx";
 const POR_PAGINA = 20;
 const DIAS_AVISO = 7;
 
-const BTN = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_PRIMARIO = `${BTN} border-[#012E46] bg-[#012E46] text-white hover:border-[#0B4561] hover:bg-[#0B4561]`;
-const BTN_SECUNDARIO = `${BTN} border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]`;
-const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.3)] bg-white text-[#C81E4A] hover:border-[#C81E4A]`;
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 const SELO = {
   ok: "bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
+  alerta: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
   erro: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]",
   neutro: "bg-[#012E46]/[0.07] text-[#012E46]",
 };
-const Selo = ({ tom = "neutro", children }) => <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${SELO[tom]}`}>{children}</span>;
+const Selo = ({ tom = "neutro", children }) => <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${SELO[tom]}`}>{children}</span>;
 
 const ACOES = { suspensa: ["Suspensa", "erro"], liberada: ["Liberada", "ok"], renovada: ["Validade alterada", "neutro"] };
 
@@ -146,16 +142,16 @@ export default function LicencasAdmin({ lojas = [], usuarios = [], setLicencaEmp
                           className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
                         {mudou && (
                           <>
-                            <button type="button" className={BTN_PRIMARIO} disabled={salvando === l.id || (validade !== "" && validade < "2000-01-01")} onClick={() => salvarValidade(l.id)}>
+                            <PrimeButton  disabled={salvando === l.id || (validade !== "" && validade < "2000-01-01")} onClick={() => salvarValidade(l.id)}>
                               {validade ? "Salvar data" : "Remover data"}
-                            </button>
-                            <button type="button" className={BTN_SECUNDARIO} disabled={salvando === l.id} onClick={() => esquecerRascunho(l.id)}>Desfazer</button>
+                            </PrimeButton>
+                            <PrimeButton variante="ghost" disabled={salvando === l.id} onClick={() => esquecerRascunho(l.id)}>Desfazer</PrimeButton>
                           </>
                         )}
-                        <button type="button" className={bloqueada ? BTN_PRIMARIO : BTN_PERIGO} onClick={() => setConfirmar({ loja: l, bloquear: !bloqueada })}>
+                        <PrimeButton variante={bloqueada ? "blue" : "ghost"} onClick={() => setConfirmar({ loja: l, bloquear: !bloqueada })}>
                           {bloqueada ? <Unlock size={15} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
                           {bloqueada ? "Liberar" : "Suspender"}
-                        </button>
+                        </PrimeButton>
                         <button type="button" aria-label={`Histórico de ${l.nome}`} title="Ver histórico" aria-expanded={aberto === l.id} onClick={() => alternarHistorico(l.id)}
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white text-[#012E46] transition hover:border-[#012E46] ${aberto === l.id ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
                           <History size={16} aria-hidden="true" />
@@ -190,9 +186,9 @@ export default function LicencasAdmin({ lojas = [], usuarios = [], setLicencaEmp
           )}
           {paginas > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</button>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]">Página {atual} de {paginas} · {lista.length} empresas</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></button>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></PrimeButton>
             </div>
           )}
         </div>

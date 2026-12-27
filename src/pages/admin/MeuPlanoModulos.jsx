@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Check, Clock, Lock, Settings2 } from "lucide-react";
 import ModalCentral from "../../components/ModalCentral";
-import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../../components/Prime";
+import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, PrimeButton } from "../../components/Prime";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { dataLocal } from "../../lib/periodos.js";
 import { planoIncluiTela, telaLiberadaNaEmpresa } from "../../lib/plans.js";
@@ -16,15 +16,11 @@ import { CarregandoTexto } from "../../components/Estados.jsx";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-const BTN = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_CHEIO = `${BTN} border-[#012E46] bg-[#012E46] text-white hover:bg-[#0B4561]`;
-const BTN_LINHA = `${BTN} border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]`;
-const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.35)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]`;
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const TOM = {
   ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]",
-  destaque: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
+  destaque: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
   erro: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]",
   neutro: "bg-[#F2F4F5] text-[var(--pp-text-muted)]",
 };
@@ -38,7 +34,7 @@ function lerValor(texto) {
 }
 
 const dataBR = (v) => (v ? dataLocal(v).toLocaleDateString("pt-BR") : "—");
-const Selo = ({ tom = "neutro", children }) => <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${TOM[tom]}`}>{children}</span>;
+const Selo = ({ tom = "neutro", children }) => <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TOM[tom]}`}>{children}</span>;
 
 // Como a tela está para a empresa, em poucas palavras.
 function estadoDaTela(t) {
@@ -87,8 +83,8 @@ function CartaoModulo({ s, gerenciar, adquirir }) {
       )}
       {(gerenciar || (adquirir && falta)) && (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
-          {gerenciar && <button type="button" className={`${BTN_LINHA} w-full sm:w-auto`} onClick={gerenciar}><Settings2 size={14} aria-hidden="true" />Gerenciar</button>}
-          {adquirir && falta && <button type="button" className={`${BTN_CHEIO} w-full sm:w-auto`} onClick={adquirir}>Quero adquirir</button>}
+          {gerenciar && <PrimeButton variante="ghost" compacto className="w-full sm:w-auto" onClick={gerenciar}><Settings2 size={14} aria-hidden="true" />Gerenciar</PrimeButton>}
+          {adquirir && falta && <PrimeButton compacto className="w-full sm:w-auto" onClick={adquirir}>Quero adquirir</PrimeButton>}
         </div>
       )}
     </article>
@@ -148,11 +144,11 @@ function JanelaModulo({ s, empresa, onAcao, onFechar }) {
           </label>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-          <button type="button" disabled={salvando} className={BTN_CHEIO} onClick={() => agir("modulo", m.id, "contratar")}>Ativar como adicional</button>
-          {!tudo && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("modulo", m.id, "incluir")}>Incluir sem cobrança</button>}
-          {!tudo && foraDoPlano && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("modulo", m.id, "demo")}>Demonstração de {DIAS_DEMO} dias</button>}
-          {(s.liberadas > 0 || s.demoAtiva) && <button type="button" disabled={salvando} className={BTN_PERIGO} onClick={() => agir("modulo", m.id, "remover")}>{remover("modulo", m.id)}</button>}
-          {s.ajuste && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("modulo", m.id, "restaurar")}>Voltar ao padrão do plano</button>}
+          <PrimeButton disabled={salvando} compacto onClick={() => agir("modulo", m.id, "contratar")}>Ativar como adicional</PrimeButton>
+          {!tudo && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("modulo", m.id, "incluir")}>Incluir sem cobrança</PrimeButton>}
+          {!tudo && foraDoPlano && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("modulo", m.id, "demo")}>Demonstração de {DIAS_DEMO} dias</PrimeButton>}
+          {(s.liberadas > 0 || s.demoAtiva) && <PrimeButton disabled={salvando} variante="danger" compacto onClick={() => agir("modulo", m.id, "remover")}>{remover("modulo", m.id)}</PrimeButton>}
+          {s.ajuste && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("modulo", m.id, "restaurar")}>Voltar ao padrão do plano</PrimeButton>}
         </div>
         {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
         {comAjusteProprio > 0 && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">{comAjusteProprio} tela(s) com ajuste próprio: ele vale acima do módulo. Use “Padrão” na tela para seguir o módulo.</p>}
@@ -172,10 +168,10 @@ function JanelaModulo({ s, empresa, onAcao, onFechar }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {!t.liberada && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("tela", t.id, "incluir")}>Incluir</button>}
-                  {!t.liberada && !t.noPlano && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("tela", t.id, "demo")}>Demo {DIAS_DEMO} dias</button>}
-                  {t.liberada && <button type="button" disabled={salvando} className={BTN_PERIGO} onClick={() => agir("tela", t.id, "remover")}>{remover("tela", t.id)}</button>}
-                  {t.proprio && <button type="button" disabled={salvando} className={BTN_LINHA} onClick={() => agir("tela", t.id, "restaurar")}>Padrão</button>}
+                  {!t.liberada && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("tela", t.id, "incluir")}>Incluir</PrimeButton>}
+                  {!t.liberada && !t.noPlano && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("tela", t.id, "demo")}>Demo {DIAS_DEMO} dias</PrimeButton>}
+                  {t.liberada && <PrimeButton disabled={salvando} variante="danger" compacto onClick={() => agir("tela", t.id, "remover")}>{remover("tela", t.id)}</PrimeButton>}
+                  {t.proprio && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("tela", t.id, "restaurar")}>Padrão</PrimeButton>}
                 </div>
               </li>
             );
@@ -219,7 +215,7 @@ function Historico({ lojaId, carregar, versao }) {
           ))}
         </ul>
       )}
-      {linhas?.length > 8 && <button type="button" className={`${BTN_LINHA} mt-2`} onClick={() => setTodas((v) => !v)}>{todas ? "Ver menos" : `Ver todas (${linhas.length})`}</button>}
+      {linhas?.length > 8 && <PrimeButton variante="ghost" compacto className="mt-2" onClick={() => setTodas((v) => !v)}>{todas ? "Ver menos" : `Ver todas (${linhas.length})`}</PrimeButton>}
     </section>
   );
 }

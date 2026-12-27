@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowUpCircle, MessageCircle } from "lucide-react";
-import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import { IconLicencas } from "../../components/PrimeIcons";
 import { PLANO_WHATS } from "../../lib/contatoComercial.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -10,17 +10,15 @@ import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
 
-const BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const TOM_SELO = {
   ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]",
-  trial: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
-  alerta: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
+  trial: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
+  alerta: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
   erro: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]",
   neutro: "bg-[#F2F4F5] text-[var(--pp-text-muted)]",
 };
@@ -154,7 +152,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
           <span className={CAMPO_LABEL_CLS}>Fim do trial {form.status === "trial" && obrigatorio}</span>
           <input type="date" name="trial" disabled={form.status !== "trial"} value={form.dataTrialFim || ""} onChange={(e) => setForm({ ...form, dataTrialFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${form.status !== "trial" ? travado : ""}`} />
           {diasTrial != null && (
-            <span className={`mt-1 block text-[11px] font-semibold ${diasTrial < 0 ? "text-[#C81E4A]" : diasTrial <= 7 ? "text-[#F38525]" : "text-[#3F6420]"}`}>
+            <span className={`mt-1 block text-xs font-semibold ${diasTrial < 0 ? "text-[#C81E4A]" : diasTrial <= 7 ? "text-[#012E46]" : "text-[#3F6420]"}`}>
               {diasTrial < 0 ? `Trial vencido há ${Math.abs(diasTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasTrial} dia(s) para o vencimento`}
             </span>
           )}
@@ -181,7 +179,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
         <textarea name="observacoes" rows={2} value={form.observacoes || ""} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} placeholder="Descreva o motivo do bloqueio ou o pagamento pendente (o cliente vê na mensagem)." className={`${CAMPO_INPUT_CLS} resize-none`} />
       </label>
       {form.status === "overdue" && (
-        <p className="mt-2 text-xs font-semibold text-[#F38525]">Ao salvar como "Em atraso", a empresa terá 7 dias com aviso aos usuários; depois o acesso é bloqueado automaticamente.</p>
+        <p className="mt-2 text-xs font-semibold text-[#012E46]">Ao salvar como "Em atraso", a empresa terá 7 dias com aviso aos usuários; depois o acesso é bloqueado automaticamente.</p>
       )}
       {erro && (
         <p role="alert" className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
@@ -189,7 +187,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
         </p>
       )}
       <div className="mt-4 flex justify-end">
-        <button type="submit" className={`${BTN_PRIMARIO} w-full sm:w-auto`}>Salvar assinatura</button>
+        <PrimeButton type="submit" className="w-full sm:w-auto">Salvar assinatura</PrimeButton>
       </div>
     </form>
   );
@@ -218,7 +216,7 @@ function ClientesAssinaturas({ assinaturas, planos, lojas }) {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} rotuloIni="Vencimento de" />
-          {(ini || fim) && <button type="button" onClick={() => { setIni(""); setFim(""); }} className={BTN_SECUNDARIO}>Limpar</button>}
+          {(ini || fim) && <PrimeButton onClick={() => { setIni(""); setFim(""); }} variante="ghost">Limpar</PrimeButton>}
         </div>
       </div>
 
@@ -265,12 +263,12 @@ export default function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = []
         descricao="Plano contratado, status da assinatura e módulos liberados para a sua empresa."
         acao={(
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso de suporte com o Pedido Prime.`)}>
+            <PrimeButton variante="ghost" onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso de suporte com o Pedido Prime.`)}>
               <MessageCircle size={15} aria-hidden="true" />Falar com suporte
-            </button>
-            <button type="button" className={BTN_PRIMARIO} onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e quero fazer upgrade do meu plano no Pedido Prime.`)}>
+            </PrimeButton>
+            <PrimeButton  onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e quero fazer upgrade do meu plano no Pedido Prime.`)}>
               <ArrowUpCircle size={15} aria-hidden="true" />Solicitar upgrade
-            </button>
+            </PrimeButton>
           </div>
         )}
       />

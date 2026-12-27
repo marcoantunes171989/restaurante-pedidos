@@ -1,18 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
 import { Activity, Download, Search, Trash2 } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import { PageHeader, EmptyState } from "../../components/Prime.jsx";
+import { PageHeader, EmptyState, PrimeButton, BotaoIcone } from "../../components/Prime.jsx";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { celulaCsv } from "../../lib/celulaCsv.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { supabase as clienteSupabase } from "../../lib/supabase.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 // Intervalo enviado à API de acessos (início e fim do período escolhido).
 function intervaloDaConsulta(periodo, ini, fim) {
@@ -75,9 +74,9 @@ function PorDia({ dias }) {
         <div className="mt-4 flex h-40 items-end gap-1.5">
           {dias.map((r, i) => (
             <div key={r.date} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${r.date}: ${r.value}`}>
-              <span className="hidden text-[10px] font-semibold text-[#012E46] group-hover:block">{r.value}</span>
+              <span className="hidden text-xs font-semibold text-[#012E46] group-hover:block">{r.value}</span>
               <div className="w-full rounded-t" style={{ height: `${Math.max(4, r.value / peak * 100)}%`, background: i === topo ? "var(--pp-destaque)" : "#012E46" }} />
-              <span className="hidden text-[10px] text-[var(--pp-text-muted)] md:block">{r.date.slice(8)}/{r.date.slice(5, 7)}</span>
+              <span className="hidden text-xs text-[var(--pp-text-muted)] md:block">{r.date.slice(8)}/{r.date.slice(5, 7)}</span>
             </div>
           ))}
         </div>
@@ -101,10 +100,10 @@ function Visita({ v, onExcluir }) {
           {[v.device_name || v.device_type, navegador(v), resolucao(v), v.ip_address].filter(Boolean).join(" · ") || "—"}
         </p>
       </div>
-      <button type="button" aria-label="Excluir registro" title="Excluir registro" onClick={() => onExcluir(v)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#C81E4A] transition hover:border-[#C81E4A]">
+      <BotaoIcone aria-label="Excluir registro" title="Excluir registro" onClick={() => onExcluir(v)}
+        perigo>
         <Trash2 size={16} aria-hidden="true" />
-      </button>
+      </BotaoIcone>
     </li>
   );
 }
@@ -275,16 +274,16 @@ function LandingAnalyticsAdmin() {
         acao={(
           <div className="flex flex-wrap items-center gap-2">
             <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} />
-            <button type="button" className={BTN_SECUNDARIO} onClick={exportarCsv}><Download size={15} aria-hidden="true" />Exportar CSV</button>
+            <PrimeButton variante="ghost" onClick={exportarCsv}><Download size={15} aria-hidden="true" />Exportar CSV</PrimeButton>
           </div>
         )}
       />
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
+        <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
           <p>Não foi possível carregar a audiência.</p>
           <p className="mt-1 font-normal">{error}</p>
-          <button type="button" className={`${BTN_SECUNDARIO} mt-3`} onClick={() => load()}>Tentar novamente</button>
+          <PrimeButton variante="ghost" className="mt-3" onClick={() => load()}>Tentar novamente</PrimeButton>
         </div>
       )}
 
@@ -298,7 +297,7 @@ function LandingAnalyticsAdmin() {
                 <div key={rotulo} className="min-w-0">
                   <p className={ROTULO}>{rotulo}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
-                  <p className="text-[11px] text-[var(--pp-text-muted)]">{apoio}</p>
+                  <p className="text-xs text-[var(--pp-text-muted)]">{apoio}</p>
                 </div>
               ))}
             </div>
@@ -340,7 +339,7 @@ function LandingAnalyticsAdmin() {
             <option value="active">Em andamento</option>
             <option value="finished">Finalizados</option>
           </select>
-          <button type="button" className={BTN_SECUNDARIO} onClick={clearFilters}>Limpar</button>
+          <PrimeButton variante="ghost" onClick={clearFilters}>Limpar</PrimeButton>
         </div>
 
         {data && (
@@ -354,8 +353,8 @@ function LandingAnalyticsAdmin() {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[var(--pp-text-muted)]">Página {data.page} de {data.totalPages}</p>
               <div className="flex gap-2">
-                <button type="button" className={BTN_SECUNDARIO} disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</button>
-                <button type="button" className={BTN_SECUNDARIO} disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Próxima</button>
+                <PrimeButton variante="ghost" disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</PrimeButton>
+                <PrimeButton variante="ghost" disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Próxima</PrimeButton>
               </div>
             </div>
           </div>

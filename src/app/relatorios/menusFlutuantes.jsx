@@ -179,7 +179,7 @@ export function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, classNa
       <button ref={btnRef} type="button" onClick={() => setAberto((v) => !v)}
         aria-haspopup="listbox" aria-expanded={aberto} aria-label={ariaLabel} className={className}>
         <span className="pp-cabe">{atual?.rotulo || ""}</span>
-        <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[var(--pp-text-muted)]">▾</span>
+        <span aria-hidden="true" className="ml-1.5 shrink-0 text-xs text-[var(--pp-text-muted)]">▾</span>
       </button>
       {aberto && pos && createPortal(
         <div ref={menuRef} role="listbox" aria-label={ariaLabel} style={estiloFixo(pos)}

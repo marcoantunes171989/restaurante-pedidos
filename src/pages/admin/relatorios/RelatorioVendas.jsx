@@ -28,7 +28,7 @@ import {
 import { baixarCsv, escHtml } from "../../../lib/relatorios/exportacao.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 
-const COR_CLASSE = { A: CORES.petroleo, B: CORES.rampa[1], C: CORES.rampa[0] };
+const COR_CLASSE = { A: CORES.petroleo, B: CORES.rampa[2], C: CORES.rampa[0] };
 const TEXTO_CLASSE = {
   A: "Classe A — sustentam o resultado",
   B: "Classe B — intermediários",
@@ -47,7 +47,7 @@ const pct = (v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
 
 function Selo({ classe }) {
   return (
-    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold"
+    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
       style={{ background: COR_CLASSE[classe], color: classe === "C" ? CORES.petroleo : "#FFFFFF" }}
       title={TEXTO_CLASSE[classe]}>{classe}</span>
   );
@@ -209,7 +209,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
                     <Selo classe={p.classe} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug text-[#012E46] [overflow-wrap:anywhere]">{p.nome}</p>
-                      <p className="text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</p>
+                      <p className="text-xs text-[var(--pp-text-muted)]">{p.categoria}</p>
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-[#012E46]">{formatCurrency(p.valor)}</p>
                   </div>
@@ -243,7 +243,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
                         <Selo classe={p.classe} />
                         <span className="min-w-0">
                           <span className="block font-semibold text-[#012E46]">{p.nome}</span>
-                          <span className="block text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</span>
+                          <span className="block text-xs text-[var(--pp-text-muted)]">{p.categoria}</span>
                         </span>
                       </span>
                     </td>

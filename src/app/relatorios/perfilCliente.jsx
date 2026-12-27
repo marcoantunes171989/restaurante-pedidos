@@ -14,6 +14,7 @@ import { BadgeCliente, IconAcaoCliente } from "./emblemas.jsx";
 import { CLIENTE_STATUS, CLIENTE_TIER, SCORE_CLASSIFICACAO_CORES } from "./coresDosEmblemas.js";
 import { telefoneValidoParaBadgeE } from "./tempoEContato.js";
 import { GradeDeFatos, NotaDeRodape, TituloDeSecao } from "./fatos.jsx";
+import { PrimeButton } from "../../components/Prime.jsx";
 
 function proximaAcaoRecomendada(c) {
   if (c.status === "inativo") return "Enviar oferta de reativação";
@@ -28,12 +29,12 @@ function iniciaisDe(nome) {
 }
 
 function ScoreDeRelacionamento({ c, cor }) {
-  const classeDoCartao = "rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4";
+  const classeDoCartao = "rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-4";
   return (
     <div className={classeDoCartao}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Score de relacionamento</p>
-        {c.scoreClassificacao && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: `${cor}1A`, color: cor }}>{c.scoreClassificacao}</span>}
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Score de relacionamento</p>
+        {c.scoreClassificacao && <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: `${cor}1A`, color: cor }}>{c.scoreClassificacao}</span>}
       </div>
       {c.score == null ? (
         <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Sem dados suficientes para calcular o score (nenhuma compra paga registrada).</p>
@@ -46,7 +47,7 @@ function ScoreDeRelacionamento({ c, cor }) {
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--pp-border)]">
             <div className="h-full rounded-full transition-all" style={{ width: `${c.score}%`, background: cor }} />
           </div>
-          <p className="mt-1.5 text-[10px] text-[var(--pp-text-muted)]">Baseado em recência, recorrência, ticket e valor acumulado — dados reais deste cliente.</p>
+          <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">Baseado em recência, recorrência, ticket e valor acumulado — dados reais deste cliente.</p>
         </>
       )}
     </div>
@@ -65,14 +66,14 @@ function PedidoDoHistorico({ p, onAbrirCupom }) {
         <span className="pp-cabe font-semibold text-[var(--pp-text)]" title={quando ? quando.toLocaleString("pt-BR") : ""}>{horario} · Cupom · {rotuloNumeroPedidoDia(p)}</span>
         <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
-        <span className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold ${statusMap[p.status]?.chip}`}>{statusMap[p.status]?.label}</span>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--pp-text-muted)]">
+        <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${statusMap[p.status]?.chip}`}>{statusMap[p.status]?.label}</span>
         <span>{canalMesa}</span>
         <span>{itens} item(ns)</span>
         <span>{p.pedidoObj?.pagamentoForma || "Não informado"}</span>
         {onAbrirCupom && (
-          <button onClick={() => onAbrirCupom(p.pedidoObj)} title="Ver cupom" aria-label="Ver detalhe deste cupom"
-            className="ml-auto rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[10px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver cupom</button>
+          <PrimeButton onClick={() => onAbrirCupom(p.pedidoObj)} title="Ver cupom" aria-label="Ver detalhe deste cupom"
+            variante="ghost" compacto className="ml-auto">Ver cupom</PrimeButton>
         )}
       </div>
     </div>
@@ -160,9 +161,9 @@ export function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTel
 
       <div ref={historicoRef}>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Histórico de pedidos</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Histórico de pedidos</p>
           {onExportarHistorico && (
-            <button onClick={() => onExportarHistorico(c)} className="text-[11px] font-semibold text-[#012E46] transition hover:text-[#012E46]">Exportar</button>
+            <button onClick={() => onExportarHistorico(c)} className="text-xs font-semibold text-[#012E46] transition hover:text-[#012E46]">Exportar</button>
           )}
         </div>
         {todosPedidos.length === 0 ? (
@@ -173,7 +174,7 @@ export function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTel
               {pedidosExibidos.map((p, i) => <PedidoDoHistorico key={i} p={p} onAbrirCupom={onAbrirCupom} />)}
             </div>
             {!verTodosPedidos && todosPedidos.length > 5 && (
-              <button onClick={() => setVerTodosPedidos(true)} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Ver todos ({todosPedidos.length})</button>
+              <PrimeButton onClick={() => setVerTodosPedidos(true)} variante="ghost" className="mt-2 w-full">Ver todos ({todosPedidos.length})</PrimeButton>
             )}
           </>
         )}

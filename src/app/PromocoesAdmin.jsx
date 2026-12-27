@@ -14,7 +14,7 @@ import {
   PrimeModal,
   BotaoIcone,
 } from "../components/Prime";
-import { CARTAO_INDICADOR } from "../lib/estilosAdmin.js";
+import { CARTAO_USUARIO } from "../lib/estilosAdmin.js";
 import { dataLocal, hojeISO as hojeLocal, horaCurta } from "../lib/periodos.js";
 import { DIAS_CURTOS, TIPOS_PROMOCAO, promoResumoDesconto, promocaoVigente, rotuloDoTipo } from "./promocaoRegras.js";
 
@@ -134,7 +134,7 @@ export function PromocoesAdmin({ promocoes = [], produtos = [], categoriasDb = [
       {/* KPIs — superfícies brancas, acento na paleta oficial */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {indicadores.map(({ l, v, cor }) => (
-          <div key={l} className={CARTAO_INDICADOR}>
+          <div key={l} className={CARTAO_USUARIO}>
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{l}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: cor }}>{v}</p>
           </div>

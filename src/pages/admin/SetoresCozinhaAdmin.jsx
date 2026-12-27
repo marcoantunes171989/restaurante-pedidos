@@ -1,55 +1,26 @@
+import { Check, ChefHat, Filter, Flame, Layers, Lightbulb, Link2, Package, Pencil, Plus, Power } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { PrimeButton, CAMPO_INPUT_CLS } from "../../components/Prime";
+import { PrimeButton, CAMPO_INPUT_CLS, PageHeader, PrimeModal } from "../../components/Prime";
 import { IconBusca } from "../../components/PrimeIcons";
-import { useScrollLock } from "../../lib/scrollLock";
 
 // Setores de Cozinha (tab_setores_cozinha + produtos.setor_id): cadastro, gestão e vínculo de produtos.
-
-// ── Ícones do módulo ────────────────────────────────────────────────────────────────────
-const propsSvg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-const criarIcone = (...caminhos) => (p) => (<svg {...propsSvg} {...p}>{caminhos.map((d) => <path key={d} d={d} />)}</svg>);
-const IcoChef = criarIcone("M7 21h10M6 11a4 4 0 0 1 1-7.5 4 4 0 0 1 10 0A4 4 0 0 1 18 11", "M6 11h12v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6Z");
-const IcoLayers = criarIcone("m12 3 9 5-9 5-9-5 9-5Z", "m3 12 9 5 9-5M3 16l9 5 9-5");
-const IcoBox = criarIcone("M21 8 12 3 3 8v8l9 5 9-5V8Z", "m3 8 9 5 9-5M12 13v8");
-const IcoFogo = criarIcone("M12 3c1 3.5-2 4.5-2 7a2 2 0 0 0 4 0c0-.7-.2-1.2-.4-1.7C16 10 17 12.5 17 15a5 5 0 0 1-10 0c0-3.5 3-6 5-12Z");
-const IcoBulb = criarIcone("M9 18h6M10 21h4", "M12 3a6 6 0 0 0-3.5 10.9c.5.4.5.9.5 1.6h6c0-.7 0-1.2.5-1.6A6 6 0 0 0 12 3Z");
-const IcoEditSet = criarIcone("M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z");
-const IcoLinkSet = criarIcone("M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1", "M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1");
-const IcoFiltro = criarIcone("M3 5h18l-7 8v6l-4-2v-4L3 5Z");
-const IcoPower = criarIcone("M12 4v8", "M6.3 7.3a8 8 0 1 0 11.4 0");
-const IcoFechaSet = criarIcone("m6 6 12 12M18 6 6 18");
 
 const brl = (v) => `R$ ${(Number(v) || 0).toFixed(2).replace(".", ",")}`;
 
 // ── Classes repetidas ───────────────────────────────────────────────────────────────────
-const CLASSE_ROTULO = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const CLASSE_FECHAR = "flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)] [&>svg]:h-4 [&>svg]:w-4";
-const CLASSE_CANCELAR = "rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]";
-const CLASSE_ACAO_CARD = "inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] [&>svg]:h-3.5 [&>svg]:w-3.5";
+const CLASSE_ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 const CLASSE_CARTAO_BRANCO = "rounded-xl border border-[var(--pp-border)] bg-white p-5";
 
 const mesmoTexto = (a, b) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();
-
-// Janela centralizada: o fundo clicável fecha.
-function JanelaSetor({ corFundo, onFechar, children }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className={`absolute inset-0 ${corFundo} backdrop-blur-sm`} />
-      <div className="relative w-full max-w-md rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function CampoStatus({ ativo, onAlternar }) {
   return (
     <div className="flex items-center justify-between rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5">
       <span className="text-sm font-semibold text-[var(--pp-text-body)]">Status</span>
-      <button type="button" onClick={onAlternar} className={`relative h-6 w-11 rounded-full transition ${ativo ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${ativo ? "left-[22px]" : "left-0.5"}`} />
+      <button type="button" role="switch" aria-checked={ativo} aria-label="Setor ativo" onClick={onAlternar} className={`relative h-6 w-11 rounded-full transition ${ativo ? "bg-[#1F7A3D]" : "bg-[var(--pp-border)]"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${ativo ? "left-[22px]" : "left-0.5"}`} />
       </button>
-      <span className={`w-14 text-right text-xs font-semibold ${ativo ? "text-[#2F9E52]" : "text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
+      <span className={`w-14 text-right text-xs font-semibold ${ativo ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
     </div>
   );
 }
@@ -58,11 +29,11 @@ function CartaoResumo({ rotulo, valor, sub, icone, cor }) {
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&>svg]:h-[18px] [&>svg]:w-[18px]" style={{ background: `${cor}14`, color: cor }}>{icone}</span>
       </div>
       <p className="mt-1.5 text-xl font-semibold tabular-nums" style={{ color: cor }}>{valor}</p>
-      <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{sub}</p>
+      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{sub}</p>
     </div>
   );
 }
@@ -70,29 +41,29 @@ function CartaoResumo({ rotulo, valor, sub, icone, cor }) {
 function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVincular, onFiltrarCozinha, onInativar, onAtivar }) {
   const ativo = s.ativo !== false;
   return (
-    <div className={`rounded-2xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white hover:border-[rgba(1,46,70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
+    <div className={`rounded-xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white hover:border-[rgba(1,46,70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"><IcoChef /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.1)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><ChefHat aria-hidden="true" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="page-title pp-cabe text-sm font-semibold text-[var(--pp-text)]">{s.nome}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
             </div>
             <p className="mt-0.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{s.descricao || "Sem descrição."}</p>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--pp-text-muted)]">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--pp-text-muted)]">
               <span><b className="font-semibold text-[#012E46]">{produtosVinculados}</b> produto(s) vinculado(s)</span>
-              <span><b className="font-semibold text-[#F38525]">{emPreparo}</b> pedido(s) em preparo</span>
+              <span><b className="font-semibold text-[#012E46]">{emPreparo}</b> pedido(s) em preparo</span>
             </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
-          <button onClick={onEditar} className={CLASSE_ACAO_CARD}><IcoEditSet /> Editar</button>
-          <button onClick={onVincular} className={CLASSE_ACAO_CARD}><IcoLinkSet /> Vincular produtos</button>
-          <button onClick={onFiltrarCozinha} className={CLASSE_ACAO_CARD}><IcoFiltro /> Filtrar cozinha</button>
+          <PrimeButton onClick={onEditar} variante="ghost" compacto><Pencil className="h-4 w-4" aria-hidden="true" /> Editar</PrimeButton>
+          <PrimeButton onClick={onVincular} variante="ghost" compacto><Link2 className="h-4 w-4" aria-hidden="true" /> Vincular produtos</PrimeButton>
+          <PrimeButton onClick={onFiltrarCozinha} variante="ghost" compacto><Filter className="h-4 w-4" aria-hidden="true" /> Filtrar cozinha</PrimeButton>
           {ativo
-            ? <button onClick={onInativar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-3 py-1.5 text-xs font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Inativar</button>
-            : <button onClick={onAtivar} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(47,158,82,0.3)] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F9E52] transition hover:bg-[rgba(47,158,82,0.08)] [&>svg]:h-3.5 [&>svg]:w-3.5"><IcoPower /> Ativar</button>}
+            ? <PrimeButton onClick={onInativar} variante="danger" compacto><Power className="h-4 w-4" aria-hidden="true" /> Inativar</PrimeButton>
+            : <PrimeButton onClick={onAtivar} variante="ghost" compacto><Power className="h-4 w-4" aria-hidden="true" /> Ativar</PrimeButton>}
         </div>
       </div>
     </div>
@@ -101,27 +72,26 @@ function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVinc
 
 function ListaVazia({ onCriar }) {
   return (
-    <div className="mt-4 rounded-2xl border border-dashed border-[var(--pp-border)] py-12 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-7 [&>svg]:w-7"><IcoChef /></span>
+    <div className="mt-4 rounded-xl border border-dashed border-[var(--pp-border)] py-12 text-center">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#012E46] [&>svg]:h-7 [&>svg]:w-7"><ChefHat aria-hidden="true" /></span>
       <p className="mt-3 font-semibold text-[var(--pp-text)]">Nenhum setor cadastrado ainda.</p>
       <p className="mx-auto mt-1 max-w-md text-sm text-[var(--pp-text-muted)]">Crie setores para organizar o preparo dos pedidos e facilitar o controle da cozinha.</p>
       <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Exemplos: Bar, Pizzaria, Chapa, Cozinha, Sobremesas e Bebidas.</p>
-      <button onClick={onCriar} className="btn-laranja mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#012E46]">Criar primeiro setor</button>
+      <PrimeButton onClick={onCriar} className="mt-4">Criar primeiro setor</PrimeButton>
     </div>
   );
 }
 
 function ModalNovoSetor({ nomeRef, nome, setNome, descricao, setDescricao, ativo, setAtivo, salvando, onCriar, onLimpar, onFechar }) {
   return (
-    <JanelaSetor corFundo="bg-black/50" onFechar={onFechar}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[rgba(243,133,37,0.12)] text-[#F38525] [&>svg]:h-[18px] [&>svg]:w-[18px]"><IcoChef /></span>
-          <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Novo setor</h4>
-        </div>
-        <button onClick={onFechar} className={CLASSE_FECHAR}><IcoFechaSet /></button>
-      </div>
-      <div className="mt-4 space-y-3">
+    <PrimeModal titulo="Novo setor" onFechar={onFechar} maxWidth="max-w-md"
+      footer={(
+        <>
+          <PrimeButton onClick={onLimpar} variante="ghost">Limpar</PrimeButton>
+          <PrimeButton onClick={onCriar} carregando={salvando}>{salvando ? "Criando…" : "Cadastrar setor"}</PrimeButton>
+        </>
+      )}>
+      <div className="space-y-3">
         <div>
           <label htmlFor="setores-cozinha-nome-do-setor" className={CLASSE_ROTULO}>Nome do setor</label>
           <input id="setores-cozinha-nome-do-setor" ref={nomeRef} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Pizzaria, Chapa, Bar..." className={CAMPO_INPUT_CLS} autoFocus onKeyDown={(e) => { if (e.key === "Enter") onCriar(); }} />
@@ -132,23 +102,21 @@ function ModalNovoSetor({ nomeRef, nome, setNome, descricao, setDescricao, ativo
         </div>
         <CampoStatus ativo={ativo} onAlternar={() => setAtivo((v) => !v)} />
       </div>
-      <div className="mt-5 flex gap-2">
-        <button onClick={onLimpar} className={CLASSE_CANCELAR}>Limpar</button>
-        <PrimeButton onClick={onCriar} disabled={salvando} className="flex-1"><span className="text-lg leading-none">+</span> {salvando ? "Criando…" : "Cadastrar setor"}</PrimeButton>
-      </div>
-    </JanelaSetor>
+    </PrimeModal>
   );
 }
 
 function ModalEditarSetor({ setor, onMudar, onSalvar, onFechar }) {
   const ativo = setor.ativo !== false;
   return (
-    <JanelaSetor corFundo="bg-black/60" onFechar={onFechar}>
-      <div className="flex items-center justify-between">
-        <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Editar setor</h4>
-        <button onClick={onFechar} className={CLASSE_FECHAR}><IcoFechaSet /></button>
-      </div>
-      <div className="mt-4 space-y-3">
+    <PrimeModal titulo="Editar setor" onFechar={onFechar} maxWidth="max-w-md"
+      footer={(
+        <>
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton onClick={onSalvar}>Salvar alterações</PrimeButton>
+        </>
+      )}>
+      <div className="space-y-3">
         <div>
           <label htmlFor="setores-cozinha-nome-do-setor-2" className={CLASSE_ROTULO}>Nome do setor</label>
           <input id="setores-cozinha-nome-do-setor-2" value={setor.nome} onChange={(e) => onMudar({ ...setor, nome: e.target.value })} className={CAMPO_INPUT_CLS} autoFocus />
@@ -159,31 +127,27 @@ function ModalEditarSetor({ setor, onMudar, onSalvar, onFechar }) {
         </div>
         <CampoStatus ativo={ativo} onAlternar={() => onMudar({ ...setor, ativo: setor.ativo === false })} />
       </div>
-      <div className="mt-5 flex gap-2">
-        <button onClick={onSalvar} className="btn-laranja flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#012E46]">Salvar alterações</button>
-        <button onClick={onFechar} className={CLASSE_CANCELAR}>Cancelar</button>
-      </div>
-    </JanelaSetor>
+    </PrimeModal>
   );
 }
 
 function ModalInativarSetor({ setor, onConfirmar, onFechar }) {
   return (
-    <JanelaSetor corFundo="bg-black/60" onFechar={onFechar}>
-      <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Deseja realmente inativar este setor?</h4>
-      <p className="mt-2 text-sm leading-6 text-[var(--pp-text-muted)]">Setores inativos não aparecerão como opção principal no painel da cozinha, mas permanecerão no histórico do sistema.</p>
+    <PrimeModal titulo="Deseja realmente inativar este setor?" onFechar={onFechar} maxWidth="max-w-md"
+      footer={(
+        <>
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton onClick={onConfirmar} variante="danger">Confirmar inativação</PrimeButton>
+        </>
+      )}>
+      <p className="text-sm leading-6 text-[var(--pp-text-muted)]">Setores inativos não aparecerão como opção principal no painel da cozinha, mas permanecerão no histórico do sistema.</p>
       <p className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-3 py-2 text-sm font-semibold text-[var(--pp-text)]">{setor.nome}</p>
-      <div className="mt-5 flex gap-2">
-        <button onClick={onConfirmar} className="flex-1 rounded-xl bg-[#C81E4A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B01A40]">Confirmar inativação</button>
-        <button onClick={onFechar} className={CLASSE_CANCELAR}>Cancelar</button>
-      </div>
-    </JanelaSetor>
+    </PrimeModal>
   );
 }
 
 // Modal de vínculo produto → setor de cozinha. Regra: 1 produto = 1 setor.
 function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, onSalvar }) {
-  useScrollLock(); // trava a rolagem do fundo enquanto o modal está aberto
   const [busca, setBusca] = useState("");
   const [sel, setSel] = useState(() => new Set(produtos.filter((p) => p.setorId === setor.id).map((p) => p.id)));
   const [salvando, setSalvando] = useState(false);
@@ -212,21 +176,20 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
     setSalvando(false);
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative flex max-h-[85dvh] w-full max-w-lg flex-col rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
-        <div className="border-b border-[var(--pp-border)] px-6 py-4">
-          <div className="flex items-center justify-between">
-            <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Vincular produtos ao setor</h4>
-            <button onClick={onFechar} className={CLASSE_FECHAR}><IcoFechaSet /></button>
+    <PrimeModal titulo="Vincular produtos ao setor" onFechar={onFechar} maxWidth="max-w-lg"
+      subtitulo={<>Selecione os produtos que devem ser preparados em <b className="font-semibold text-[#012E46]">{setor.nome}</b>.</>}
+      footer={(
+        <>
+          <span className="mr-auto self-center text-xs text-[var(--pp-text-muted)]"><b className="font-semibold text-[var(--pp-text)]">{sel.size}</b> selecionado(s)</span>
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton onClick={salvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar vínculos"}</PrimeButton>
+        </>
+      )}>
+      <div>
+          <div className="sticky -top-4 z-10 -mt-4 bg-white pb-2 pt-4 sm:-top-5 sm:-mt-5 sm:pt-5">
+            <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
+            <input aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} pl-11`} /></div>
           </div>
-          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Selecione os produtos que devem ser preparados em <b className="font-semibold text-[#F38525]">{setor.nome}</b>.</p>
-          <div className="relative mt-3">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} pl-11`} />
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto px-6 py-3">
           {lista.length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">{termo ? "Nenhum produto encontrado." : "Nenhum produto disponível — os demais já estão vinculados a outros setores."}</p>
           ) : lista.map((p) => {
@@ -234,29 +197,21 @@ function VincularProdutosModal({ setor, produtos = [], setores = [], onFechar, o
             const vinculado = p.setorId === setor.id;
             const ativo = p.active !== false;
             return (
-              <button key={p.id} onClick={() => alternar(p.id)} className="flex w-full items-center gap-3 border-b border-[var(--pp-border)] py-2.5 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${marcado ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)]"}`}>{marcado && <span className="text-[11px] font-semibold">✓</span>}</span>
+              <button key={p.id} type="button" role="checkbox" aria-checked={marcado} onClick={() => alternar(p.id)} className="flex w-full items-center gap-3 border-b border-[var(--pp-border)] py-2.5 text-left transition hover:bg-[rgba(1,46,70,0.03)]">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${marcado ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)]"}`}>{marcado && <Check className="h-3.5 w-3.5" aria-hidden="true" />}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
-                  <span className="block pp-cabe text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {brl(p.price)}</span>
+                  <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {brl(p.price)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  {vinculado && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">{nomeSetor(p.setorId)}</span>}
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ativo ? "bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
+                  {vinculado && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">{nomeSetor(p.setorId)}</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ativo ? "bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
                 </span>
               </button>
             );
           })}
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <span className="text-xs text-[var(--pp-text-muted)]"><b className="font-semibold text-[var(--pp-text)]">{sel.size}</b> selecionado(s)</span>
-          <div className="flex gap-2">
-            <button onClick={onFechar} className={CLASSE_CANCELAR}>Cancelar</button>
-            <button onClick={salvar} disabled={salvando} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold text-[#012E46] disabled:opacity-50">{salvando ? "Salvando…" : "Salvar vínculos"}</button>
-          </div>
-        </div>
       </div>
-    </div>
+    </PrimeModal>
   );
 }
 
@@ -336,10 +291,10 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
   }
 
   const resumo = [
-    { rotulo: "Total de setores", valor: totalSetores, sub: "Setores cadastrados", icone: <IcoLayers />, cor: "#012E46" },
-    { rotulo: "Setores ativos", valor: setoresAtivos, sub: `${pctAtivos}% dos setores ativos`, icone: <IcoChef />, cor: "#2F9E52" },
-    { rotulo: "Produtos vinculados", valor: produtosVinculados, sub: "Em todos os setores", icone: <IcoBox />, cor: "#012E46" },
-    { rotulo: "Pedidos em preparo", valor: pedidosPreparoTotal, sub: "Agora na cozinha", icone: <IcoFogo />, cor: "#F38525" },
+    { rotulo: "Total de setores", valor: totalSetores, sub: "Setores cadastrados", icone: <Layers aria-hidden="true" />, cor: "#012E46" },
+    { rotulo: "Setores ativos", valor: setoresAtivos, sub: `${pctAtivos}% dos setores ativos`, icone: <ChefHat aria-hidden="true" />, cor: "#1F7A3D" },
+    { rotulo: "Produtos vinculados", valor: produtosVinculados, sub: "Em todos os setores", icone: <Package aria-hidden="true" />, cor: "#012E46" },
+    { rotulo: "Pedidos em preparo", valor: pedidosPreparoTotal, sub: "Agora na cozinha", icone: <Flame aria-hidden="true" />, cor: "#8A5200" },
   ];
   const abrirCadastro = () => setCriando(true);
 
@@ -347,25 +302,12 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
     <main className="space-y-5">
       {/* Toast de feedback */}
       {msg && (
-        <div className={`fixed right-5 top-5 z-[60] rounded-2xl border px-4 py-3 text-sm font-semibold shadow-xl ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"}`}>{msg.texto}</div>
+        <div role={msg.tipo === "ok" ? "status" : "alert"} className={`fixed right-5 top-5 z-[210] rounded-xl border px-4 py-3 text-sm font-semibold ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.4)] bg-white text-[#1F7A3D]" : "border-[rgba(200,30,74,0.4)] bg-white text-[#C81E4A]"}`}>{msg.texto}</div>
       )}
 
-      {/* ── Cabeçalho — botão de cadastro no topo direito (padrão Mesas) ── */}
-      <div className="relative overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white p-6">
-        <span className="pointer-events-none absolute -right-6 -top-6 text-[rgba(243,133,37,0.06)] [&>svg]:h-44 [&>svg]:w-44"><IcoChef /></span>
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-6 [&>svg]:w-6"><IcoChef /></span>
-            <div className="min-w-0">
-              <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Setores de Produtos</h3>
-              <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">
-                Organize a cozinha por setores e vincule produtos. A impressora é configurada em Operação → Setor Impressoras e ligada na categoria/produto.
-              </p>
-            </div>
-          </div>
-          <div className="shrink-0"><PrimeButton onClick={abrirCadastro}><span className="text-lg leading-none">+</span> Cadastrar setor</PrimeButton></div>
-        </div>
-      </div>
+      <PageHeader icone={<ChefHat aria-hidden="true" />} titulo="Setores de Produtos"
+        descricao="Organize a cozinha por setores e vincule produtos. A impressora é configurada em Operação → Setor Impressoras e ligada na categoria/produto."
+        acao={<PrimeButton onClick={abrirCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar setor</PrimeButton>} />
 
       {/* ── Cards de resumo ───────────────────────────────── */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -404,8 +346,8 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
 
       {/* ── Como funciona (largura total, informativo) ────── */}
       <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-white p-5">
-        <div className="flex items-center gap-2 text-[#F38525]">
-          <span className="[&>svg]:h-5 [&>svg]:w-5"><IcoBulb /></span>
+        <div className="flex items-center gap-2 text-[#012E46]">
+          <span className="[&>svg]:h-5 [&>svg]:w-5"><Lightbulb aria-hidden="true" /></span>
           <h4 className="page-title text-sm font-semibold">Como funciona</h4>
         </div>
         <p className="mt-2 text-xs leading-5 text-[var(--pp-text-body)]">O setor organiza o painel da cozinha (produto → categoria). A impressora é cadastrada em <b className="font-semibold">Setor Impressoras</b> e vinculada na categoria (obrigatório) ou no produto (opcional). Monitore impresso/pendente/reimpressão em Operação → Impressões Setores.</p>

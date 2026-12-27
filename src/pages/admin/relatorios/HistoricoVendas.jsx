@@ -96,12 +96,12 @@ export default function HistoricoVendas({ supabase, lojaId, periodo, ini, fim })
                   className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,1fr)_7rem]">
                   <dl className="contents">
                     <Dado rotulo="Data">{dataHora(v.quando)}</Dado>
-                    <Dado rotulo="Cliente">{v.cliente || "Não identificado"}<span className="block text-[11px] font-medium text-[#667085]">{CANAIS[v.canal] || v.canal} · {(v.pedidos || []).join(", ")}</span></Dado>
-                    <Dado rotulo="Pagamento">{textoDasFormas(v.formas)}{v.cupom && <span className="block text-[11px] font-medium text-[#667085]">Cupom {v.cupom}</span>}</Dado>
+                    <Dado rotulo="Cliente">{v.cliente || "Não identificado"}<span className="block text-xs font-medium text-[var(--pp-text-muted)]">{CANAIS[v.canal] || v.canal} · {(v.pedidos || []).join(", ")}</span></Dado>
+                    <Dado rotulo="Pagamento">{textoDasFormas(v.formas)}{v.cupom && <span className="block text-xs font-medium text-[var(--pp-text-muted)]">Cupom {v.cupom}</span>}</Dado>
                     <Dado rotulo="Nota fiscal">{textoDaNota(v.notas?.[0])}</Dado>
                     <Dado rotulo="Total">
                       <span className={v.estorno ? "line-through opacity-60" : ""}>{formatCurrency(v.total)}</span>
-                      {v.estorno && <span className="block text-[11px] font-semibold text-[#C81E4A]">Estornada</span>}
+                      {v.estorno && <span className="block text-xs font-semibold text-[#C81E4A]">Estornada</span>}
                     </Dado>
                   </dl>
                 </button>
