@@ -9,7 +9,7 @@ import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../.
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, GradeIndicadores, Indicador, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
 import {
   CABECALHO_CSV, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, filtrosNaTela, fraseDaDiferenca, itensDoCaixa, linhaCsv, mensagemDaAuditoria, minuscula, resumoDosAlertas, textoDaDiferenca, textoDaSequencia,
-  textoDasFormas, textoDoTipo, textoValido, umAUm, validarRecebimentos,
+  textoDasFormas, textoDoTipo, textoValido, validarRecebimentos,
 } from "../../lib/auditoriaRecebimentos.js";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -59,7 +59,7 @@ function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onValidarComObserva
             </div>
             {c.conferido && c.juntos.length > 0 && <PrimeButton className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarJuntos(c)}>{c.juntos.length === 1 ? "Validar o sem pendência" : `Validar os ${c.juntos.length} sem pendência`}</PrimeButton>}
             {c.conferido && c.comDiferenca?.length > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarComObservacao(c)}>{c.comDiferenca.length === 1 ? "Validar com observação" : `Validar os ${c.comDiferenca.length} com observação`}</PrimeButton>}
-            {c.conferido && umAUm(c) > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={() => onVerResto(c)}>Ver {umAUm(c)} para conferir um a um</PrimeButton>}
+            {c.conferido && c.umAUm > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={() => onVerResto(c)}>Ver {c.umAUm} para conferir um a um</PrimeButton>}
             {!c.conferido && !c.aberto && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={onTesouraria}>Ir para a tesouraria</PrimeButton>}
           </li>
         ))}
@@ -155,7 +155,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
   async function validarComObservacao(c) {
     const observacao = await confirmar({
       titulo: `Validar ${plural(c.comDiferenca.length, "recebimento", "recebimentos")}`, confirmar: "Marcar como conferidos", desistir: "Cancelar", perigo: false,
-      mensagem: `A tesouraria de ${c.nome} não bateu. ${fraseDaDiferenca(c.tesouraria)}${umAUm(c) > 0 ? ` ${umAUm(c) === 1 ? "Outro 1 fica" : `Outros ${umAUm(c)} ficam`} para conferir um a um.` : ""} A sua observação fica gravada em cada recebimento, com o seu nome, data e hora.`,
+      mensagem: `A tesouraria de ${c.nome} não bateu. ${fraseDaDiferenca(c.tesouraria)}${c.umAUm > 0 ? ` ${c.umAUm === 1 ? "Outro 1 fica" : `Outros ${c.umAUm} ficam`} para conferir um a um.` : ""} A sua observação fica gravada em cada recebimento, com o seu nome, data e hora.`,
       campo: { rotulo: `Observação (pelo menos ${TEXTO_MINIMO} letras)`, obrigatorio: true, valido: textoValido },
     });
     if (observacao !== null) await fazer(() => validarRecebimentos(supabase, lojaId, itensDoCaixa(c, c.comDiferenca), observacao), textoDoLote);

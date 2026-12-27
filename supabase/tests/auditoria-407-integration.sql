@@ -39,13 +39,14 @@ select pg_temp.entra('bia@c.com');
 select pg_temp.vale('tesouraria com falta', pg_temp.confere(96501, 1, '{"Dinheiro": 100, "PIX": 20}', 'Sangria não lançada') = 'ok');
 select pg_temp.vale('tesouraria que bate', pg_temp.confere(96502, 1, '{"Dinheiro": 40}', null) = 'ok');
 select pg_temp.vale('tesouraria com formas trocadas', pg_temp.confere(96503, 1, '{"Dinheiro": 5, "PIX": 15}', 'Venda lançada na forma errada') = 'ok');
-select pg_temp.vale('quem conferiu a tesouraria não ganha o botão', pg_temp.caixa(96501) -> 'comDiferenca' = '[]' and pg_temp.erro($$select public.app_auditoria_validar(9651, '{REC-000001}', 'eu mesma conferi')$$) = 'auditoria_propria');
+select pg_temp.vale('quem conferiu a tesouraria não ganha o botão', pg_temp.caixa(96501) -> 'comDiferenca' = '[]' and pg_temp.caixa(96501) ->> 'umAUm' = '0' and pg_temp.erro($$select public.app_auditoria_validar(9651, '{REC-000001}', 'eu mesma conferi')$$) = 'auditoria_propria');
 
 select pg_temp.entra('caio@c.com');
 select pg_temp.vale('mostra quanto faltou, em que forma e por quê', pg_temp.caixa(96501) -> 'tesouraria' = '{"diferenca": -20, "justificativa": "Sangria não lançada", "formas": [{"forma": "Dinheiro", "diferenca": -20}]}');
 select pg_temp.vale('formas trocadas: total zero, mas não bateu', pg_temp.caixa(96503) -> 'tesouraria' = '{"diferenca": 0, "justificativa": "Venda lançada na forma errada", "formas": [{"forma": "Dinheiro", "diferenca": -5}, {"forma": "PIX", "diferenca": 5}]}');
 select pg_temp.vale('caixa que bateu segue como antes', pg_temp.caixa(96502) -> 'tesouraria' = 'null' and pg_temp.caixa(96502) -> 'juntos' = '["REC-000004"]' and pg_temp.linha('REC-000004') -> 'alertas' = '[]');
-select pg_temp.vale('caixa que não bateu sai da validação sem observação', pg_temp.caixa(96501) -> 'juntos' = '[]' and pg_temp.caixa(96501) -> 'comDiferenca' = '["REC-000001", "REC-000002"]');
+select pg_temp.vale('caixa que não bateu sai da validação sem observação', pg_temp.caixa(96501) -> 'juntos' = '[]' and pg_temp.caixa(96501) -> 'comDiferenca' = '["REC-000001", "REC-000002"]' and pg_temp.caixa(96501) ->> 'umAUm' = '1');
+select pg_temp.vale('lote que ficou com um só não leva o que tem desconto', public.app_auditoria_conferir(9651, jsonb_build_array(jsonb_build_object('referencia', 'REC-000003', 'visto', pg_temp.linha('REC-000003') ->> 'visto'), '{"referencia": "REC-000001", "visto": "velho"}'::jsonb), 'observação do lote') = '{"validados": 0, "pulados": 2}');
 select pg_temp.vale('filtro', (pg_temp.lista() #>> '{filtros,diferenca}')::int = 5 and (pg_temp.lista('diferenca') ->> 'total')::int = 5);
 select pg_temp.vale('linha e detalhe trazem o resultado', (pg_temp.linha('REC-000001') #>> '{tesourariaResultado,diferenca}')::numeric = -20 and pg_temp.linha('REC-000004') -> 'tesourariaResultado' = 'null'
   and (public.app_auditoria_recebimento(9651, 'REC-000001') #>> '{tesourariaResultado,justificativa}') = 'Sangria não lançada');

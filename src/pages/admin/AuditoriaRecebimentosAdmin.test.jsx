@@ -85,7 +85,7 @@ describe("tela", () => {
   describe("tesouraria que não bateu (407)", () => {
     const tesouraria = { diferenca: -86.8, justificativa: "Sangria não lançada", formas: [{ forma: "Dinheiro", diferenca: -96.8 }, { forma: "PIX", diferenca: 10 }] };
     const comDiferenca = { ...LISTA, filtros: { ...LISTA.filtros, diferenca: 2 },
-      caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], vistos: { "REC-000001": "v1", "REC-000003": "v3" }, validar: 3, tesouraria }], linhas: [receb(1, { visto: "v1", alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
+      caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], vistos: { "REC-000001": "v1", "REC-000003": "v3" }, validar: 3, umAUm: 1, tesouraria }], linhas: [receb(1, { visto: "v1", alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
     it("mostra quanto faltou e por quê, e não oferece a validação sem observação", async () => {
       await abre(banco({ app_auditoria_recebimentos: { data: comDiferenca } }));
       const caixa = reais(document.querySelector('[data-testid="auditoria-caixa"]').textContent);

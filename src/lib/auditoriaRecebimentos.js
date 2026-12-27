@@ -87,9 +87,6 @@ const diferencaPorForma = (t) => (t.formas || []).map((f) => `${f.forma}: ${Numb
 /** "Faltaram R$ 86,80. Justificativa: Sangria não lançada." */
 export const fraseDaDiferenca = (t) => `${textoDaDiferenca(t)}.${t?.justificativa ? ` Justificativa: ${t.justificativa.replace(/[.\s]+$/, "")}.` : ""}`;
 
-/** Quantos do caixa ainda pedem conferência um a um, fora dos que vão juntos. */
-export const umAUm = (c) => c.validar - (c.juntos?.length || 0) - (c.comDiferenca?.length || 0);
-
 /** O que merece atenção, em frases: { chave, texto, detalhe, tom }. */
 export function alertasDoRecebimento(r) {
   const autorizacoes = r.autorizacoes || [];

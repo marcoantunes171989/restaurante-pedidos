@@ -175,11 +175,12 @@ begin
     'caixas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nome', public.app_pp_auditoria_nome_do_caixa(k.id), 'aberto', k.status is distinct from 'fechado', 'fechadoEm', k.fechado_em,
         'diferenca', k.diferenca, 'conferido', k.tesouraria_status = 'conferido', 'conferidoEm', k.tesouraria_conferido_em,
         'conferidoPor', (select u.nome from public.tab_usuarios u where u.id = k.tesouraria_conferido_por), 'validar', q.validar,
-        'juntos', q.juntos, 'comDiferenca', q.com_diferenca, 'vistos', q.vistos, 'tesouraria', public.app_pp_auditoria_diferenca(k.id)) order by q.validar = 0, k.fechado_em desc nulls last, k.id desc)
+        'juntos', q.juntos, 'comDiferenca', q.com_diferenca, 'vistos', q.vistos, 'umAUm', q.um_a_um, 'tesouraria', public.app_pp_auditoria_diferenca(k.id)) order by q.validar = 0, k.fechado_em desc nulls last, k.id desc)
       from (select r.caixa_id, count(*) filter (where r.situacao = 'validar') as validar,
                    coalesce(jsonb_agg(r.referencia order by r.quando, r.referencia) filter (where r.situacao = 'validar' and cardinality(r.alertas) = 0 and not r.proprio), '[]'::jsonb) as juntos,
                    coalesce(jsonb_agg(r.referencia order by r.quando, r.referencia) filter (where r.situacao = 'validar' and r.alertas = array['tesouraria_diferenca'] and not r.proprio), '[]'::jsonb) as com_diferenca,
-                   coalesce(jsonb_object_agg(r.referencia, public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em)) filter (where r.situacao = 'validar' and not r.proprio), '{}'::jsonb) as vistos
+                   coalesce(jsonb_object_agg(r.referencia, public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em)) filter (where r.situacao = 'validar' and r.alertas <@ array['tesouraria_diferenca'] and not r.proprio), '{}'::jsonb) as vistos,
+                   count(*) filter (where r.situacao = 'validar' and not r.alertas <@ array['tesouraria_diferenca'] and not r.proprio) as um_a_um
               from periodo r where r.caixa_id is not null group by 1) q join public.tab_caixas k on k.id = q.caixa_id), '[]'::jsonb),
     'temSemCaixa', exists (select 1 from periodo r where r.caixa_id is null),
     'linhas', coalesce((select jsonb_agg(jsonb_build_object('referencia', r.referencia, 'tipo', r.tipo, 'quando', r.quando, 'mesa', r.mesa, 'cliente', r.cliente, 'valor', r.valor, 'formas', r.formas,
@@ -277,6 +278,8 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_total integer;
   v_iguais text[];
+  v_eu bigint := public.app_usuario_id();
+  v_obs boolean := length(regexp_replace(coalesce(p_observacao, ''), '[^[:alnum:]]', '', 'g')) >= 5;
   v_res jsonb;
 begin
   if p_loja_id is null or not coalesce(public.app_pp_financeiro_pode(p_loja_id), false) then raise exception 'forbidden'; end if;
@@ -289,7 +292,10 @@ begin
   select count(distinct i ->> 'referencia') into v_total from jsonb_array_elements(p_itens) i;
   select array_agg(distinct r.referencia) into v_iguais
     from public.app_pp_recebimentos(p_loja_id, null, null, (select array_agg(i ->> 'referencia') from jsonb_array_elements(p_itens) i)) r
-    join jsonb_array_elements(p_itens) i on i ->> 'referencia' = r.referencia and i ->> 'visto' = public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em);
+    join jsonb_array_elements(p_itens) i on i ->> 'referencia' = r.referencia and i ->> 'visto' = public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em)
+   -- Lote continua lote mesmo que só sobre um: vale a regra dos que podem ir juntos.
+   where v_total = 1 or (r.situacao = 'validar' and (r.alertas = '{}' or (r.alertas = array['tesouraria_diferenca'] and v_obs))
+                         and not public.app_pp_recebimento_proprio(p_loja_id, v_eu, r.usuario_id, r.tesouraria_por));
   if v_iguais is null then
     if v_total <= 1 then raise exception 'auditoria_mudou'; end if;
     return jsonb_build_object('validados', 0, 'pulados', v_total);
