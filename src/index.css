@@ -478,35 +478,34 @@ body.pp-scroll-locked {
      Cardápio digital, produto, carrinho, checkout, pagamento e
      acompanhamento (celular e tablet); fonte única, ver
      src/CardapioPublico.jsx e ProdutoModal em src/App.jsx. Papéis (não
-     intercambiáveis): laranja = ação; verde-oferta = promoção real;
-     azul = andamento; verde-sucesso = confirmação; crimson = erro. Os dois
-     verdes são distintos: oferta (#5E8C31) x concluído/pago (#17824B). */
+     intercambiáveis): petróleo = ação e andamento; laranja = destaque e
+     promoção real; verde = confirmação; crimson = erro. */
   --client-background: var(--pp-fundo);
   --client-background-soft: var(--pp-fundo);
 
-  --client-border: #E5DBD3;
-  --client-border-strong: #D5C6BB;
-  --client-surface: #FFFDFC;
-  --client-surface-secondary: #F3ECE6;
-  --client-text-muted: #71655E;
+  --client-border: #D1D5DB;
+  --client-border-strong: #9CA3AF;
+  --client-surface: #FFFFFF;
+  --client-surface-secondary: #F3F4F6;
+  --client-text-muted: #6B7280;
 
-  --client-text-primary: #211814;
-  --client-text-secondary: #6F625B;
+  --client-text-primary: #111111;
+  --client-text-secondary: #4B5563;
 
-  /* Ação do cliente = laranja oficial. Hoje os três tons coincidem. */
-  --client-primary: var(--pp-laranja);
-  --client-primary-active: var(--pp-laranja);
-  --client-primary-border: #F5C48A;
-  --client-primary-hover: var(--pp-laranja);
-  --client-primary-soft: #FCEFE1;
+  /* Ação do cliente = azul-petróleo com texto branco, como no resto do
+     sistema; o laranja fica no destaque (--pp-destaque) e nas ofertas. */
+  --client-primary: var(--pp-petroleo);
+  --client-primary-active: var(--pp-petroleo);
+  --client-primary-border: #9BB4C0;
+  --client-primary-hover: var(--pp-petroleo);
+  --client-primary-soft: #E8EDF0;
 
-  /* Oferta, economia e combo: verde oficial (#5E8C31), que contrasta com o
-     laranja de ação e comunica economia. Fundos sólidos e textos sobre
-     claro usam o tom -hover (AA); o base serve a acentos sobre o soft. */
-  --client-offer: #5E8C31;
-  --client-offer-border: #C3D9A2;
-  --client-offer-hover: #46691F;
-  --client-offer-soft: #EDF3E1;
+  /* Oferta, economia e combo: laranja de destaque. O tom -hover é o que serve
+     de texto e de fundo com letra branca (5,8:1), igual ao cardápio externo. */
+  --client-offer: var(--pp-laranja);
+  --client-offer-border: #F5C48A;
+  --client-offer-hover: #A84A05;
+  --client-offer-soft: #FCEFE1;
 
   /* Informação, recebido e andamento: petróleo oficial (~9:1 com texto
      branco), distinto do verde de sucesso. */
@@ -529,11 +528,11 @@ body.pp-scroll-locked {
   --client-error-border: #E8AEC1;
   --client-error-soft: #FBE7EE;
 
-  --client-focus-primary: rgba(243, 133, 37, 0.22);
-  --client-shadow-floating: 0 18px 48px rgba(57, 40, 31, 0.14);
-  --client-shadow-md: 0 12px 32px rgba(57, 40, 31, 0.10);
+  --client-focus-primary: rgba(1, 46, 70, 0.22);
+  --client-shadow-floating: 0 18px 48px rgba(1, 46, 70, 0.14);
+  --client-shadow-md: 0 12px 32px rgba(1, 46, 70, 0.10);
 
-  --client-shadow-sm: 0 4px 14px rgba(57, 40, 31, 0.06);
+  --client-shadow-sm: 0 4px 14px rgba(1, 46, 70, 0.06);
   --client-warning: var(--pp-laranja);
   --client-warning-border: #F1C77D;
   --client-warning-soft: #FFF1D9;

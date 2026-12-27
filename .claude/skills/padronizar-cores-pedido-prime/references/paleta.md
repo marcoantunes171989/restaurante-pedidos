@@ -4,8 +4,8 @@
 > ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
 > laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
 > (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
-> **Transição:** tablet, cozinha e telas do cliente que ainda têm botão laranja mudam na etapa da
-> própria tela, sempre fundo **e** texto juntos. Não trocar só o token `--client-primary` ou
+> **Transição:** telas que ainda têm botão laranja mudam na etapa da própria tela, sempre fundo
+> **e** texto juntos (cozinha e tablet da mesa já mudaram). Não trocar só o token
 > `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
 
 Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são

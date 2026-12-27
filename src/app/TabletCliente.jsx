@@ -21,7 +21,6 @@ import { isValidCommand } from "./comanda";
 import { ProdutoModal } from "./ProdutoModal";
 import { entrarTelaCheia, sairTelaCheia } from "./telaCheia";
 import {
-  TAGS_DESTAQUE,
   agruparPorComanda,
   etapaMaisAvancada,
   iconeCategoria,
@@ -53,8 +52,8 @@ function iconeDaOferta(promo) {
 function FaixaDeOfertas({ promocoes, resumoDesconto, aoClicar }) {
   return (
     <div className="mb-5">
-      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">
-        <Tag aria-hidden="true" size={13} /> Ofertas de hoje
+      <p className="mb-2 flex items-center gap-1.5 text-base font-semibold text-[var(--client-text-primary)]">
+        <Tag aria-hidden="true" size={18} className="text-[var(--client-offer)]" /> Ofertas de hoje
       </p>
       <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
         {promocoes.map((promo) => {
@@ -65,16 +64,16 @@ function FaixaDeOfertas({ promocoes, resumoDesconto, aoClicar }) {
               key={promo.id}
               type="button"
               onClick={() => aoClicar(promo)}
-              className="group flex min-w-[210px] max-w-[min(20rem,85vw)] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
+              className="group flex min-w-[210px] max-w-[min(20rem,85vw)] shrink-0 items-center gap-3 rounded-xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-[var(--client-info)]">
                 <Icone aria-hidden="true" size={18} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{promo.nome}</p>
                 <p className="pp-cabe text-xs font-semibold text-[var(--client-offer-hover)]">{resumoDesconto(promo)}</p>
                 {validade && (
-                  <p className="pp-cabe text-[10px] font-semibold text-[var(--client-text-muted)]">{validade}</p>
+                  <p className="pp-cabe text-xs font-semibold text-[var(--client-text-muted)]">{validade}</p>
                 )}
               </div>
               <ChevronRight
@@ -96,15 +95,15 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
     {combos.map((combo) => (
       <div
         key={combo.promo.id}
-        className="flex flex-col rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4"
+        className="flex flex-col rounded-xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4"
       >
         <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-[var(--client-info)]">
             <Gift aria-hidden="true" size={17} />
           </span>
           <div className="min-w-0">
             <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{combo.promo.nome}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p>
+            <p className="text-xs font-semibold text-[var(--client-offer-hover)]">Combo</p>
           </div>
         </div>
         <p className="mt-2 text-xs text-[var(--client-text-secondary)]">
@@ -113,7 +112,7 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
         <div className="mt-2 flex items-end justify-between">
           <div className="leading-none">
             {combo.precoCombo < combo.somaOriginal && (
-              <p className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">
+              <p className="text-xs font-semibold text-[var(--client-text-muted)] line-through">
                 {formatCurrency(combo.somaOriginal)}
               </p>
             )}
@@ -123,7 +122,7 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
         <button
           type="button"
           onClick={() => aoAdicionar(combo)}
-          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--client-offer-hover)] text-sm font-semibold text-white transition active:scale-95 hover:brightness-95"
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl btn-petroleo text-sm font-semibold text-white transition active:scale-95"
         >
           Adicionar combo
         </button>
@@ -134,10 +133,10 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
 
 function VitrineVazia() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 opacity-70">
+    <div className="flex h-full flex-col items-center justify-center gap-3">
       <SearchX aria-hidden="true" size={44} className="text-[var(--client-text-muted)]" />
       <p className="text-base font-semibold text-[var(--client-text-primary)]">Nenhum produto encontrado</p>
-      <p className="text-sm text-[var(--client-text-muted)]">Tente outra categoria</p>
+      <p className="text-sm text-[var(--client-text-muted)]">Chame um atendente para ajudar com o seu pedido</p>
     </div>
   );
 }
@@ -145,13 +144,12 @@ function VitrineVazia() {
 function CabecalhoDaSecao({ titulo, quantidade }) {
   return (
     <div className="mb-4 flex items-center gap-3">
-      <h2 className="shrink-0 text-base font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">
+      <h2 className="min-w-0 text-xl font-semibold text-[var(--client-text-primary)]">
         {titulo}
       </h2>
       <span className="shrink-0 text-xs font-semibold text-[var(--client-text-muted)]">
         {quantidade} {quantidade === 1 ? "item" : "itens"}
       </span>
-      <div className="h-px flex-1 bg-[var(--client-border)]" />
     </div>
   );
 }
@@ -168,7 +166,7 @@ function VitrineDeProdutos({ itens, categoriasVisiveis, renderizarCard }) {
         <section id="cat-Todos" data-cat-section="Todos" className="scroll-mt-4">
           <CabecalhoDaSecao titulo="Destaques da casa" quantidade={destaques.length} />
           <div className={GRADE_DE_PRODUTOS}>
-            {destaques.map((item, i) => renderizarCard(item, TAGS_DESTAQUE[i % TAGS_DESTAQUE.length]))}
+            {destaques.map((item) => renderizarCard(item))}
           </div>
         </section>
       )}
@@ -421,12 +419,12 @@ export default function TabletCliente({
     }
     setSelectedCategory("Todos");
   };
-  const renderizarCard = (item, tagAuto = null) => (
+  const renderizarCard = (item) => (
     <TabletProductCard
       key={item.id}
       item={item}
       promo={melhorPromocaoDoProduto(item, promocoes, nomePorIdCategoria)}
-      etiqueta={(item.isFeatured && item.featuredLabel) || item.badge || tagAuto}
+      etiqueta={(item.isFeatured && (item.featuredLabel || "Destaque")) || item.badge}
       noCarrinho={noCarrinhoDoProduto(cart, item.id)}
       indisponivel={item.disponivelHoje === false}
       personalizavel={produtoPersonalizavel(item, gruposOpcoes)}
@@ -549,7 +547,7 @@ export default function TabletCliente({
         </main>
 
         {/* Carrinho fixo (desktop e tablet na horizontal) */}
-        <aside className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--client-border)] lg:flex xl:w-[380px]">
+        <aside className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--client-border)] lg:flex xl:w-[360px]">
           <TabletCartPanel {...propsDoCarrinho} onAbrirAcompanhamento={() => setVerConta(true)} />
         </aside>
       </div>
@@ -564,12 +562,12 @@ export default function TabletCliente({
       {/* Gaveta do carrinho (tablet na vertical e celular) */}
       {carrinhoAberto && (
         <div
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4 lg:hidden"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(1,46,70,0.45)] backdrop-blur-sm sm:items-center sm:p-4 lg:hidden"
           onClick={() => setCarrinhoAberto(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] shadow-[var(--client-shadow-floating)] sm:max-w-lg sm:rounded-[28px]"
+            className="flex h-[92dvh] max-h-[92dvh] w-full sm:h-auto flex-col overflow-hidden rounded-t-xl sm:max-w-lg sm:rounded-xl"
           >
             <TabletCartPanel
               {...propsDoCarrinho}
@@ -625,6 +623,8 @@ export default function TabletCliente({
       {confirmarConta && (
         <ConfirmModal
           perigo={false}
+          tema="claro"
+          textoCancelar="Voltar"
           titulo={contaSolicitada ? "Reenviar conta ao caixa?" : "Enviar conta ao caixa?"}
           mensagem={
             contaSolicitada
@@ -644,6 +644,8 @@ export default function TabletCliente({
       {cancelandoPedido && (
         <ConfirmModal
           perigo={true}
+          tema="claro"
+          textoCancelar="Voltar"
           titulo="Cancelar este pedido?"
           mensagem={`Deseja cancelar o ${rotuloNumeroPedido(cancelandoPedido)}? Isso só é possível enquanto o pedido está na fila ou em preparo.`}
           confirmar="Sim, cancelar pedido"

@@ -48,7 +48,7 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
 
   return (
     <div
-      className="group relative h-full w-full overflow-hidden rounded-[20px] bg-[var(--client-surface-secondary)]"
+      className="group relative h-full w-full overflow-hidden rounded-xl bg-[var(--client-surface-secondary)]"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
@@ -65,11 +65,11 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
       ))}
 
       {/* Overlay suave só para garantir leitura do texto sobre a imagem */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "linear-gradient(to top, rgba(33,24,20,0.72), rgba(33,24,20,0.05) 70%, transparent)" }} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "linear-gradient(to top, rgba(1,46,70,0.72), rgba(1,46,70,0.05) 70%, transparent)" }} />
 
       <div className="pp-sobre-foto absolute inset-x-0 bottom-0 p-5 sm:p-6">
         {p.isFeatured && (
-          <span className="mb-2 inline-flex items-center rounded-full bg-[var(--client-primary-hover)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--client-info)]">Destaque</span>
+          <span className="mb-2 inline-flex items-center rounded-full bg-[var(--pp-destaque)] px-2.5 py-1 text-xs font-semibold text-[var(--client-info)]">Destaque</span>
         )}
         <h3 className="text-xl font-semibold leading-tight text-white sm:text-2xl">{p.name}</h3>
         {p.description && <p className="mt-1 max-w-md text-sm leading-snug text-white/85">{p.description}</p>}
@@ -80,13 +80,15 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
       </div>
 
       {total > 1 && (
-        <div role="tablist" aria-label="Produtos em destaque" className="absolute right-5 top-5 flex gap-1.5">
+        <div role="tablist" aria-label="Produtos em destaque" className="absolute right-4 top-3 flex gap-0.5">
           {produtos.map((_, i) => (
             <button
               key={i} type="button" role="tab" aria-selected={i === indice} aria-label={`Ver destaque ${i + 1} de ${total}`}
               onClick={() => irPara(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === indice ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/75"}`}
-            />
+              className="group/p flex h-11 min-w-6 items-center justify-center"
+            >
+              <span aria-hidden="true" className={`block h-2 rounded-full transition-all duration-300 ${i === indice ? "w-6 bg-white" : "w-2 bg-white/60"}`} />
+            </button>
           ))}
         </div>
       )}

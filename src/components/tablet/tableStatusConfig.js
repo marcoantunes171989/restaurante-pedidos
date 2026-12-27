@@ -12,8 +12,8 @@
 export const TABLE_STATUS = {
   available: { label: "Disponível", variant: "success" },
   occupiedOrder: { label: "Ocupada", variant: "warning" },
-  occupiedDevice: { label: "Em uso em outro dispositivo", variant: "error" },
-  current: { label: "Selecionada", variant: "primary" },
+  occupiedDevice: { label: "Em uso em outro dispositivo", curto: "Em uso", variant: "error" },
+  current: { label: "Selecionada", curto: "Escolhida", variant: "primary" },
 };
 
 // Classes por variante — usadas tanto no selo/legenda quanto no card da mesa.

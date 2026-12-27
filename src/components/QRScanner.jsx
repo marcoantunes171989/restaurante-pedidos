@@ -210,8 +210,8 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
   const lendo = status === "lendo";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4" style={{ fontFamily: FONTE_DO_MODAL }}>
-      <div className={`w-full max-w-sm rounded-[2rem] border shadow-2xl overflow-hidden transition-colors ${bordaDoModal(status)}`}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(1,46,70,0.45)] p-4" style={{ fontFamily: FONTE_DO_MODAL }}>
+      <div className={`w-full max-w-sm overflow-hidden rounded-xl border transition-colors ${bordaDoModal(status)}`}>
         <Cabecalho ehLogin={ehLogin} aoFechar={leitor.fechar} />
 
         {/* O vídeo fica sempre no DOM para o ref funcionar. */}
@@ -245,7 +245,7 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         {status !== "erro" && (
           <div className={`px-5 py-3 text-center text-sm font-semibold transition-all
             ${barraDeMensagem(status)}`}>
-            {lendo ? "🔍 " + mensagem : mensagem.split("\n")[0]}
+            {lendo ? mensagem : mensagem.split("\n")[0]}
           </div>
         )}
 

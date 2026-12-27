@@ -19,7 +19,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const TEXTO_SUCESSO = "Tablet configurado com sucesso"
 const TEXTO_FALHA = "Não foi possível configurar este tablet agora"
-const SELETOR_CONFIRMAR = "button.btn-laranja"
+const SELETOR_CONFIRMAR = "button.btn-petroleo"
 
 let raiz = null
 let recipiente = null

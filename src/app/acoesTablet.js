@@ -160,7 +160,7 @@ export function criarAcoesTablet(ctx) {
     ctx.setCustomerName("");
     ctx.setCart([]);
     ctx.setCommandCode("");
-    ctx.notify("success", `✅ Pedido enviado! Comanda ${codigo} vinculada à ${ctx.currentTable}.`);
+    ctx.notify("success", `Pedido enviado! Comanda ${codigo} vinculada à ${ctx.currentTable}.`);
     return true;
   }
 
