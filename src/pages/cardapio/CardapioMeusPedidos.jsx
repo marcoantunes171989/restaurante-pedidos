@@ -2,6 +2,7 @@ import { useState } from "react";
 import { numeroPedidoDigitos, rotuloComanda, rotuloMesa } from "../../lib/numeroPedido";
 import { formatCurrency } from "../../App";
 import { textoDoPercentual } from "../../lib/parametrosCaixa";
+import { somaDosItens } from "../../lib/valorDoItem";
 import { useScrollLock } from "../../lib/scrollLock";
 import { resumoDoItem } from "../../lib/resumoDoItem";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
@@ -14,7 +15,7 @@ import CardapioRastreioEntregador from "./CardapioRastreioEntregador.jsx";
 
 const numeroDoPedido = (o) => numeroPedidoDigitos(o);
 const hora = (iso) => { if (!iso) return ""; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
-const totalDoPedido = (o) => (o.items || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);
+const totalDoPedido = (o) => somaDosItens(o.items);
 const ROTULO_MODO = { entrega: "Entrega", retirada: "Retirada", local: "No local", mesa: "Mesa" };
 const PROGRESSO = { received: 10, preparing: 30, ready: 62, delivered: 100 };
 const PROGRESSO_EM_ROTA = 80;

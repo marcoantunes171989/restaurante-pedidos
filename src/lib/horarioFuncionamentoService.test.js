@@ -61,6 +61,15 @@ describe("validarGrade", () => {
     expect(r.ok).toBe(false);
     expect(r.erros["seg:1"]).toMatch(/sobrep/i);
   });
+  it("madrugada do turno anterior cabe no mesmo dia do turno que vira a meia-noite", () => {
+    const seg = [{ abre: "00:00", fecha: "01:00" }, { abre: "18:00", fecha: "02:00" }];
+    expect(validarGrade({ seg }).ok).toBe(true);
+    expect(validarGrade({ seg: [...seg].reverse() }).ok).toBe(true);
+  });
+  it("sobreposição antes da meia-noite continua recusada", () => {
+    expect(validarGrade({ seg: [{ abre: "18:00", fecha: "02:00" }, { abre: "22:00", fecha: "23:00" }] }).erros["seg:1"]).toMatch(/sobrep/i);
+    expect(validarGrade({ seg: [{ abre: "18:00", fecha: "02:00" }, { abre: "20:00", fecha: "01:00" }] }).ok).toBe(false);
+  });
   it("horário inválido e abre=fecha falham", () => {
     expect(validarGrade({ seg: [{ abre: "25:00", fecha: "26:00" }] }).ok).toBe(false);
     expect(validarGrade({ seg: [{ abre: "18:00", fecha: "18:00" }] }).ok).toBe(false);
@@ -87,6 +96,14 @@ describe("aberto/fechado (timezone da loja)", () => {
     const f = func({ externo: { sex: [{ abre: "18:00", fecha: "02:00" }] } });
     expect(estaAbertoAgora(f, "externo", SEX_20H)).toBe(true); // sexta 20:00
     expect(estaAbertoAgora(f, "externo", SAB_01H)).toBe(true); // sábado 01:00 (veio de sexta)
+  });
+  it("madrugada é do turno de ontem: sexta fechada e sábado 18:00→02:00 (igual à migration 382)", () => {
+    const f = func({ externo: { sab: [{ abre: "18:00", fecha: "02:00" }] } });
+    const r = avaliarFuncionamentoLoja(f, "externo", SAB_01H);
+    expect(r.aberto).toBe(false); // sábado 01:00
+    expect(r.proximaAbertura).toMatchObject({ dia: "sab", hora: "18:00", emDias: 0 });
+    expect(estaAbertoAgora(f, "externo", new Date(SAB_01H.getTime() + 17 * 3600_000))).toBe(true); // sábado 18:00
+    expect(estaAbertoAgora(f, "externo", new Date(SAB_01H.getTime() + 24 * 3600_000))).toBe(true); // domingo 01:00
   });
   it("dia sem horário → fechado, motivo sem-configuracao", () => {
     const r = avaliarFuncionamentoLoja(func({ externo: gradeVazia() }), "externo", SEG_18H);

@@ -1,34 +1,30 @@
 # Dev Status
 
-**Fase atual:** PP-LOCAL-DEV foundation
+Retrato do Git em **26/12/2026**. Envelhece a cada push: antes de confiar, rode os comandos do fim.
 
-## Concluído
+| Branch remota | Último commit | Papel |
+|---|---|---|
+| `main` | `1243baea` (24/12/2026) | PRODUÇÃO |
+| `homologacao` | `d045bb91` (26/12/2026), antes do pacote único | HML |
 
-- 01A — environment precheck
-- 01B — local branch
-- 01C — env audit
-- 01D — runtime safety audit
-
-## Atual
-
-- 01E — foundation + guard
-
-## Próximos
-
-1. Docker/WSL readiness
-2. Supabase local
-3. Baseline do banco local até a migration 161
-4. `.env.local` local
-5. Startup do app (`npm run dev:local`)
-6. Smoke local
+- O que está em `homologacao` e ainda não em `main`: login em uma coluna, sem biometria e com QR Code opcional; Dashboard
+  em abas; correções do funil, do aviso de conexão do WhatsApp, do PIN de supervisor; novo visual do caixa (PDV).
+- Migrations só em `homologacao`: 377 a 385, 390 e 391 (as 381 a 384, 390 e 391 entram com o pacote único). O Git não diz se foram aplicadas; isso se confere em cada banco.
+- `master` não aparece entre as branches remotas: não é usado.
 
 ## Autorizações
 
-| Ação | Status |
-|---|---|
-| Push | **NOT AUTHORIZED** |
-| Deploy | **NOT AUTHORIZED** |
-| HML mutation | **NOT AUTHORIZED** |
-| PROD | **NOT AUTHORIZED** |
+Nenhuma é permanente. Push, deploy, mudança em HML e qualquer ação em PROD pedem autorização explícita a cada vez.
+O fluxo está em `CLAUDE.md` e `RELEASE_CHECKLIST.md`.
 
-PDB: 72.5% — FROZEN (código JS arquivado em 18/12/2026; ver `pdb-arquivado.md`).
+PDB: 72.5%, congelado (código arquivado em 18/12/2026; ver `pdb-arquivado.md`).
+
+## Atualizar este retrato
+
+```bash
+git fetch origin
+git log -1 --format='%h %cs' origin/main
+git log -1 --format='%h %cs' origin/homologacao
+git rev-list --left-right --count origin/main...origin/homologacao   # atrás / à frente
+git diff --name-only origin/main origin/homologacao -- supabase/migrations
+```

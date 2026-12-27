@@ -86,7 +86,7 @@ import { // acesso a dados (Supabase)
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos,
   criarUsuarioNoBanco,
-  fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
+  fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, cancelarLancamento, darBaixaNoLancamento,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
@@ -215,7 +215,7 @@ import {  } from "./app/relatorios/tempoEContato.js";
 import {  } from "./app/relatorios/perfilCliente.jsx";
 import {  } from "./app/relatorios/cupomVisual.jsx";
 import {  } from "./app/relatorios/menusFlutuantes.jsx";
-import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto } from "./app/pedidoUtil";
+import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
 import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
 import {
   
@@ -271,10 +271,11 @@ import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
-import { intervaloPeriodo, totalPedido } from "./lib/relatorios/analiseVendas.js";
+import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
+import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
-import { hojeISO as hojeLocal } from "./lib/periodos.js";
+import { dataLocal, hojeISO as hojeLocal } from "./lib/periodos.js";
 import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
 import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
@@ -299,6 +300,7 @@ import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
 import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus } from "lucide-react";
+import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
@@ -931,7 +933,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     [activeProducts, selectedCategory],
   );
 
-  const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = somaDosItens(cart);
   // Tablet do salão: taxa de serviço da empresa, a mesma que o caixa cobra.
   const { parametros: parametrosTablet } = useParametrosCaixa(supabase, currentUser ? lojaAtual : null);
   const taxaPercentualMesa = taxaDaMesa(parametrosTablet.taxaServico, currentTable);
@@ -1821,7 +1823,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           <>
             <TabletCliente
               resumoDesconto={promoResumoDesconto}
-              promocoes={filtraLoja(promocoes).filter((p) => p.ativo && p.mostrarTablet && promocaoVigente(p))}
+              promocoes={filtraLoja(promocoes).filter((p) => p.ativo && p.mostrarTablet && promocaoVigente(p, new Date(), lojaInfo?.funcionamento?.timezone))}
               categoriasDb={categoriasDbLoja}
               economiaCart={economiaCart}
               onAdicionarCombo={adicionarComboTablet}
@@ -1982,14 +1984,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
     return data >= a && data <= b;
   };
   const filtrados = orders.filter((o) => noPeriodo(o.createdAtISO));
-  const pagos = filtrados.filter((o) => o.paymentStatus === "paid");
-  const abertos = filtrados.filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid");
-  const receita = pagos.reduce((s, o) => s + totalPedido(o), 0);
-  const emAberto = abertos.reduce((s, o) => s + totalPedido(o), 0);
-  const ticket = pagos.length ? receita / pagos.length : 0;
-  const porForma = {};
-  pagos.forEach((o) => { const f = (o.pagamentoForma || "Não informado"); porForma[f] = (porForma[f] || 0) + totalPedido(o); });
-  const todasAsFormas = Object.entries(porForma).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  const { pagos, receita, ticket, emAberto, qtdEmAberto, emConvenio, formas: todasAsFormas } = vendasDosPedidos(filtrados);
   // As combinações de pagamento viram uma linha só, para a lista caber numa olhada.
   const formas = todasAsFormas.length > 6
     ? [...todasAsFormas.slice(0, 5), { nome: "Demais formas", valor: todasAsFormas.slice(5).reduce((s, f) => s + f.valor, 0) }]
@@ -2027,18 +2022,18 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       className="space-y-5"
     >
       <PageHeader icone={<IconPagamento />} titulo="Visão Financeira"
-        descricao="Receitas, valores em aberto e formas de pagamento — consolidados dos pedidos do período." />
+        descricao="Vendas, valores em aberto e formas de pagamento dos pedidos do período. O que já entrou em dinheiro está no Dashboard, aba Financeiro." />
       <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
       <div
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<Banknote />} />
-        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<Clock />} />
-        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<TrendingUp />} />
+        <CardMetrica compact titulo="Vendas fechadas" valor={formatCurrency(receita)} sub={emConvenio > 0 ? `${pagos.length} pedidos · ${formatCurrency(emConvenio)} em convênio` : `${pagos.length} pedidos`} icon={<Banknote />} />
+        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${qtdEmAberto} comandas pendentes`} icon={<Clock />} />
+        <CardMetrica compact titulo="Total previsto" valor={formatCurrency(receita + emAberto)} sub="vendas fechadas + em aberto" icon={<TrendingUp />} />
         <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<Receipt />} />
       </div>
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-        <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receita por forma de pagamento</h3>
+        <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Vendas por forma de pagamento</h3>
         {formas.length === 0 ? (
           <EmptyState titulo="Sem receitas no período" dica="Não há pedidos pagos no período selecionado." />
         ) : (
@@ -2105,6 +2100,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
 function LancamentoModal({
   inicial,
   contexto = "todos",
+  erro = "",
   onFechar,
   onSalvar,
   salvando,
@@ -2113,8 +2109,19 @@ function LancamentoModal({
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
   const inp = CAMPO_INPUT_CLS;
   const lbl = CAMPO_LABEL_CLS;
-  const catsSugeridas = f.tipo === "receita" ? ["Vendas", "Serviços", "Gorjetas", "Outros"] : ["Insumos", "Aluguel", "Salários", "Energia", "Água", "Marketing", "Manutenção", "Impostos", "Outros"];
-  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data;
+  const categorias = CATEGORIAS[f.tipo] || CATEGORIAS.despesa;
+  const [outraCategoria, setOutraCategoria] = useState(() => !!inicial.categoria && !categorias.includes(inicial.categoria));
+  const trocarNatureza = (tipo) => { setF((c) => ({ ...c, tipo, categoria: outraCategoria || CATEGORIAS[tipo].includes(c.categoria) ? c.categoria : "" })); };
+  const mudaContaPaga = !!f.id && inicial.status === "pago"; // o banco exige o motivo (migration 390)
+  const pago = f.status === "pago";
+  const hoje = hojeLocal();
+  const antigaSemDia = pago && inicial.status === "pago" && !inicial.dataPagamento; // paga antes da migration 391: fica na data do lançamento
+  const diaValido = !pago || (f.dataPagamento ? f.dataPagamento === inicial.dataPagamento || diaDePagamentoValido(f.dataPagamento, hoje) : antigaSemDia);
+  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
+  // Conta nova já paga: sugere a data do lançamento, para a despesa antiga não cair no mês de hoje. Na baixa, sugere hoje.
+  const diaSugerido = (c) => (!c.id && diaDePagamentoValido(c.data, hoje) ? c.data : hoje);
+  const mudarSituacao = (status) => setF((c) => ({ ...c, status, dataPagamento: status === "pago" ? c.dataPagamento || diaSugerido(c) : null }));
+  const mudarData = (data) => setF((c) => ({ ...c, data, ...(!c.id && c.status === "pago" && c.dataPagamento === diaSugerido(c) ? { dataPagamento: diaSugerido({ ...c, data }) } : {}) }));
   const ehEntrada = f.tipo === "receita";
   const contextoReceber = contexto === "receber";
   const contextoPagar = contexto === "pagar";
@@ -2134,8 +2141,9 @@ function LancamentoModal({
   return (
     <PrimeModal titulo={tituloModal} subtitulo={descricaoContexto} onFechar={onFechar}
       footer={<>
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
-        <PrimeButton onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)), categoria: categoriaPadrao(f.categoria) })} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
       </>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div
@@ -2150,37 +2158,36 @@ function LancamentoModal({
               className={inp}
             />
           </div>
-          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label htmlFor="app-valor-r" className={lbl}>Valor (R$) *</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
           <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
-            <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
+            <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => mudarData(e.target.value)} className={inp} />
           </div>
           <div>
             <label htmlFor="app-data-de-vencimento" className={lbl}>Data de vencimento</label>
             <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
           </div>
-          <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
+          <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => mudarSituacao(e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option></select></div>
+          {pago && (
+            <div>
+              <label className={lbl} htmlFor="lancamento-data-pagamento">{ehEntrada ? "Data do recebimento" : "Data do pagamento"}{antigaSemDia ? "" : " *"}</label>
+              <input id="lancamento-data-pagamento" type="date" max={hoje} value={f.dataPagamento || ""} onChange={(e) => set("dataPagamento", e.target.value)} className={inp} />
+              {f.dataPagamento && !diaValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">{f.dataPagamento > hoje ? "Não pode ser depois de hoje." : "Data muito antiga. Confira o ano."}</p>}
+              {antigaSemDia && !f.dataPagamento && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Sem o dia, vale a data do lançamento.</p>}
+            </div>
+          )}
           <div
             className="sm:col-span-2"
           >
             <label htmlFor="app-categoria" className={lbl}>Categoria</label>
-            <input id="app-categoria"
-              value={f.categoria}
-              onChange={(e) => set("categoria", e.target.value)}
-              placeholder={ehEntrada ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"}
-              className={inp}
-            />
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {catsSugeridas.map((cat) => (
-                <FilterChip
-                  key={cat}
-                  size="sm"
-                  selected={f.categoria === cat}
-                  label={cat}
-                  onClick={() => set("categoria", cat)}
-                />
-              ))}
-            </div>
+            <select id="app-categoria" value={outraCategoria ? "outra" : f.categoria || ""} className={CAMPO_SELECT_CLS}
+              onChange={(e) => { const outra = e.target.value === "outra"; setOutraCategoria(outra); set("categoria", outra ? "" : e.target.value); }}>
+              <option value="">Sem categoria</option>
+              {categorias.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              <option value="outra">Outra categoria…</option>
+            </select>
+            {outraCategoria && <input aria-label="Nome da categoria" value={f.categoria} onChange={(e) => set("categoria", e.target.value)} placeholder="Nome da categoria" className={`${inp} mt-2`} />}
+            {f.tipo === "despesa" && categoriaPadrao(f.categoria) === "Insumos" && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Compra de insumos sai do caixa, mas não é descontada de novo do lucro: ela já está no custo dos produtos.</p>}
           </div>
           <div
             className="sm:col-span-2"
@@ -2194,6 +2201,13 @@ function LancamentoModal({
               className={inp}
             />
           </div>
+          {mudaContaPaga && (
+            <div className="sm:col-span-2">
+              <label htmlFor="lancamento-motivo" className={lbl}>Motivo da alteração *</label>
+              <input id="lancamento-motivo" value={f.motivoAlteracao || ""} maxLength={300} onChange={(e) => set("motivoAlteracao", e.target.value)} placeholder={`Pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras`} className={inp} />
+              <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Esta conta já está paga. O motivo fica na Auditoria.</p>
+            </div>
+          )}
         </div>
     </PrimeModal>
   );
@@ -2212,31 +2226,45 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const [salvando, setSalvando] = useState(false);
   const [mostrarVendas, setMostrarVendas] = useState(false);
   const [falhaAoLer, setFalhaAoLer] = useState(false); // separado de `msg`, que some em 2 segundos
+  const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
     let vivo = true; setCarregando(true); setFalhaAoLer(false);
-    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
+    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l.map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }))); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
     return () => { vivo = false; };
   }, [lojaId]);
 
-  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), 2000); };
+  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), t === "error" ? 6000 : 2000); };
   async function salvar(form) {
-    setSalvando(true);
+    setSalvando(true); setErroAoSalvar("");
     try {
       if (form.id) { const up = await atualizarLancamento(form.id, form); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento atualizado."); }
       else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", "Lançamento adicionado."); }
       setModalAberto(null);
-    } catch { flash("error", "Não foi possível salvar. Verifique se a migration 063 foi aplicada no Supabase."); }
+    } catch (e) { setErroAoSalvar(motivoDaRecusa(e, "Não foi possível salvar o lançamento. Tente de novo.")); }
     setSalvando(false);
   }
-  async function mudarStatus(l, status) {
-    try { const up = await atualizarLancamento(l.id, { ...l, status }); setLista((c) => c.map((x) => x.id === up.id ? up : x)); }
-    catch { flash("error", "Não foi possível atualizar o status."); }
+  async function darBaixa(l) {
+    const hojeISO = hojeLocal();
+    const dia = await confirmar({
+      titulo: l.tipo === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", confirmar: "Dar baixa", perigo: false,
+      mensagem: `"${l.descricao}", de ${formatCurrency(l.valor)}. O valor conta no dia informado, que pode ser até hoje.`,
+      campo: { rotulo: l.tipo === "receita" ? "Data do recebimento" : "Data do pagamento", tipo: "date", inicial: hojeISO, obrigatorio: true, valido: (dia) => diaDePagamentoValido(dia, hojeISO) },
+    });
+    if (dia === null) return;
+    try { const up = await darBaixaNoLancamento(l.id, dia); setLista((c) => c.map((x) => x.id === up.id ? up : x)); }
+    catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível dar baixa. Tente de novo.")); }
   }
-  async function remover(l) {
-    if ((await confirmar({ titulo: "Excluir lançamento", mensagem: "Excluir este lançamento?", confirmar: "Excluir" })) === null) return;
-    try { await excluirLancamento(l.id); setLista((c) => c.filter((x) => x.id !== l.id)); flash("success", "Lançamento excluído."); }
-    catch { flash("error", "Não foi possível excluir."); }
+  async function cancelar(l) {
+    const motivo = await confirmar({
+      titulo: "Cancelar lançamento", confirmar: "Cancelar lançamento", desistir: "Voltar",
+      mensagem: `"${l.descricao}", de ${formatCurrency(l.valor)}, sai dos totais e fica no filtro Cancelados, com o motivo. Não dá para desfazer.`,
+      campo: { rotulo: `Motivo (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras)`, obrigatorio: true, valido: motivoDeCancelamentoValido },
+    });
+    if (motivo === null) return;
+    if (!motivoDeCancelamentoValido(motivo)) return flash("error", `Escreva o motivo do cancelamento (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras).`);
+    try { const up = await cancelarLancamento(l.id, motivo.trim()); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento cancelado."); }
+    catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível cancelar. Tente de novo.")); }
   }
 
   const hoje = hojeLocal();
@@ -2248,21 +2276,23 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const aReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
   const aPagar = ativos.filter((l) => l.tipo === "despesa" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
 
-  // Vendas (pedidos pagos) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
-  const pedidosPagos = orders.filter((o) => o.paymentStatus === "paid");
-  const vendasPagas = pedidosPagos.reduce((s, o) => s + totalPedido(o), 0);
+  // Vendas (pedidos pagos, pelo valor cobrado) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
+  const { pagos: pedidosPagos, receita: vendasPagas } = vendasDosPedidos(orders);
   const autoRows = pedidosPagos.map((o) => ({
     id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
     descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
-    valor: totalPedido(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
+    valor: totalComTaxa(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
-  const saldo = receitasPagas + vendasPagas - despesasPagas;
+  // Venda em convênio ainda não paga pela empresa não é dinheiro em mãos: sai do saldo e fica em "A receber".
+  const convenioAReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente" && ehTituloDeConvenio(l)).reduce((s, l) => s + l.valor, 0);
+  const saldo = receitasPagas + vendasPagas - convenioAReceber - despesasPagas;
 
   // Receitas × Despesas por mês (últimos 6) — para o gráfico
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
-  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehTituloDeConvenio(l)).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
-  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += totalPedido(o); });
+  const informadas = vendasComConvenioInformado(orders);
+  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && (!ehTituloDeConvenio(l) || convenioRecebido(l, informadas))).forEach((l) => { const k = (diaDoDinheiro(l) || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
+  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += recebidoNaVenda(o); });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
@@ -2278,8 +2308,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   });
 
   function exportarCSV() {
-    let csv = "Data;Descricao;Tipo;Categoria;Valor;Status;Forma;Vencimento\n";
-    filtrada.forEach((l) => { csv += `${l.data};${l.descricao};${l.tipo};${l.categoria};${l.valor.toFixed(2)};${l.status};${l.formaPagamento};${l.vencimento || ""}\n`; });
+    let csv = "Data;Descricao;Tipo;Categoria;Valor;Status;Forma;Vencimento;Pagamento\n";
+    filtrada.forEach((l) => { csv += `${l.data};${l.descricao};${l.tipo};${l.categoria};${l.valor.toFixed(2)};${l.status};${l.formaPagamento};${l.vencimento || ""};${l.dataPagamento || ""}\n`; });
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
   }
@@ -2302,7 +2332,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento</PrimeButton>} />
 
       {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
-      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
+      {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
+      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-lg ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         {CARDS.map((c) => (
@@ -2366,10 +2397,12 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
                 {filtrada.map((l) => (
                   <tr key={l.id}>
                     <td className="whitespace-nowrap text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-xs font-semibold text-[#C81E4A]">vencida</span>}</td>
-                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-xs font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
+                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-xs font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span>
+                      {l.status === "cancelado" && l.motivoCancelamento && <span className="mt-0.5 block text-[12px] text-[var(--pp-text-muted)]">Motivo: {l.motivoCancelamento}</span>}</td>
                     <td className="text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
                     <td className={`whitespace-nowrap text-right font-semibold ${l.tipo === "receita" ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
+                    <td><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span>
+                      {l.status === "pago" && l.dataPagamento && <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[var(--pp-text-muted)]">em {dataLocal(l.dataPagamento).toLocaleDateString("pt-BR")}</span>}</td>
                     <td className="whitespace-nowrap text-right">
                       {l.auto ? (
                         <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-xs font-semibold text-[#3F6420]">venda automática</span>
@@ -2377,10 +2410,12 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
                         <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">nota fiscal</span>
                       ) : ehTituloDeConvenio(l) ? (
                         <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">pelo Convênio</span>
+                      ) : l.status === "cancelado" ? (
+                        <span className="text-[12px] text-[var(--pp-text-muted)]">Não muda mais</span>
                       ) : (<>
-                        {l.status === "pendente" && <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => mudarStatus(l, "pago")}>Baixar</PrimeButton>}
+                        {l.status === "pendente" && <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => darBaixa(l)}>Baixar</PrimeButton>}
                         <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => setModalAberto({ ...l })}>Editar</PrimeButton>
-                        <PrimeButton compacto variante="danger" onClick={() => remover(l)}>Excluir</PrimeButton>
+                        <PrimeButton compacto variante="danger" onClick={() => cancelar(l)}>Cancelar</PrimeButton>
                       </>)}
                     </td>
                   </tr>
@@ -2419,7 +2454,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
           inicial={modalAberto}
           contexto={modo}
           salvando={salvando}
-          onFechar={() => setModalAberto(null)}
+          erro={erroAoSalvar}
+          onFechar={() => { setModalAberto(null); setErroAoSalvar(""); }}
           onSalvar={salvar}
         />
       )}
@@ -3127,7 +3163,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       recarregarTitulosEFechamentos();
       setModalBaixa(null);
       setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(dataBaixa)}.` });
-    } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
+    } catch (e) {
+      const texto = e?.message || "Erro ao dar baixa.";
+      setMsg({ tipo: "erro", texto });
+      setModalBaixa((atual) => (atual ? { ...atual, erro: texto } : null)); // a janela cobre o aviso da página
+    }
   }
   function toggleFechamentoSelecionado(id) {
     setFechamentosSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -4723,7 +4763,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} caixaPolitica={caixaPolitica} pdvsCaixa={pdvsCaixa} caixaAberto={caixaAberto} salvarPoliticaCaixa={salvarPoliticaCaixa} avisarCaixa={avisarCaixa} />}
           {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
-          {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
+          {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin fuso={lojaInfo?.funcionamento?.timezone} promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons" && (!precisaEmpresa ? <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} /> : avisoEmpresa)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
           {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
@@ -4953,7 +4993,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
     const m = {};
     (clientes || []).forEach((c) => {
       const peds = (orders || []).filter((o) => o.clienteTelefone && o.clienteTelefone === c.telefone && o.status !== "cancelled");
-      const total = peds.reduce((s, o) => s + o.items.reduce((a, i) => a + i.price * i.quantity, 0), 0);
+      const total = peds.reduce((s, o) => s + somaDosItens(o.items), 0);
       const ultimo = peds.map((o) => o.createdAtISO).filter(Boolean).sort().slice(-1)[0] || null;
       m[c.id] = { total, ultimo };
     });
@@ -6289,6 +6329,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </>)}
             {secao("📦", "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
               <div className="mb-3">{linha("Controlar estoque deste produto", f.controlaEstoque, () => set("controlaEstoque", !f.controlaEstoque))}</div>
+              {f.vendaPorPeso && <p role="note" className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A4B0F]">Produto vendido por peso não controla estoque em quilos: a baixa é só em números inteiros e o saldo fica errado.{f.controlaEstoque ? " Desligue o controle de estoque deste produto." : ""}</p>}
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
                 <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>

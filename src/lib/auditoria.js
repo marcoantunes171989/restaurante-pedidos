@@ -1,6 +1,6 @@
 // Auditoria Gerencial (migrations 045 + 053): transforma o registro do banco no que a tela mostra.
 
-const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout realizado" }, criar: { l: "Cadastro criado" }, editar: { l: "Registro alterado" }, excluir: { l: "Exclusão" }, cancelar: { l: "Cancelamento" }, abrir_caixa: { l: "Caixa aberto" }, fechar_caixa: { l: "Caixa fechado" }, alterar_plano: { l: "Plano alterado" }, alterar_licenca: { l: "Alteração de licença" } };
+const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout realizado" }, criar: { l: "Cadastro criado" }, editar: { l: "Registro alterado" }, excluir: { l: "Exclusão" }, cancelar: { l: "Cancelamento" }, baixar: { l: "Baixa de conta" }, abrir_caixa: { l: "Caixa aberto" }, fechar_caixa: { l: "Caixa fechado" }, alterar_plano: { l: "Plano alterado" }, alterar_licenca: { l: "Alteração de licença" } };
 
 // Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 export const AUDIT_RISCO = {
@@ -42,7 +42,23 @@ function dispositivoDoUA(ua = "") {
   return { dispositivo, navegador };
 }
 
+const CAMPOS_DO_LANCAMENTO = { status: "situação", data: "data do lançamento", vencimento: "vencimento", descricao: "descrição", valor: "valor", tipo: "natureza", categoria: "categoria", forma_pagamento: "forma de pagamento", data_pagamento: "data do pagamento" };
+const valorDoLancamento = (campo, v) => {
+  if (v == null || v === "") return "vazio";
+  if (campo === "valor") return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split("-").reverse().join("/") : String(v);
+};
+/** Lançamento do Financeiro (migration 390): diz qual conta é e o que mudou, em português. */
+function resumoDoLancamento({ acao, dados: d, dadosAnteriores: antes, dadosNovos: novos }) {
+  const conta = `${d.descricao} (${valorDoLancamento("valor", d.valor)})`;
+  if (acao === "cancelar") return `${conta} · motivo: ${d.motivo || "não informado"}`;
+  if (!novos || !antes) return `${conta} · ${d.tipo}, ${d.situacao}`;
+  const motivo = d.motivo ? [`motivo: ${d.motivo}`] : [];
+  return [conta, ...Object.keys(novos).filter((k) => CAMPOS_DO_LANCAMENTO[k]).map((k) => `${CAMPOS_DO_LANCAMENTO[k]}: de ${valorDoLancamento(k, antes[k])} para ${valorDoLancamento(k, novos[k])}`), ...motivo].join(" · ");
+}
+
 function resumoAuditoria(log) {
+  if (log.entidade === "lancamento" && log.dados?.descricao) return resumoDoLancamento(log);
   if (log.resumoDados) return log.resumoDados;
   if (log.dadosNovos && log.dadosAnteriores && typeof log.dadosNovos === "object") {
     const campos = Object.keys(log.dadosNovos);
@@ -81,7 +97,7 @@ export function mapearEvento(log, lojas = []) {
     perfil: log.usuarioPerfil || "—",
     entidade: log.entidade || "—",
     entidadeId: log.entidadeId,
-    entidadeLabel: `${log.entidade || "—"}${log.entidadeId ? ` #${log.entidadeId}` : ""}`,
+    entidadeLabel: log.entidade === "lancamento" ? `Lançamento #${log.entidadeId}` : `${log.entidade || "—"}${log.entidadeId ? ` #${log.entidadeId}` : ""}`,
     resumo,
     dadosAnteriores: log.dadosAnteriores,
     dadosNovos: log.dadosNovos,

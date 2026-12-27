@@ -26,7 +26,7 @@ const SELOS_DO_TOPO = [
     icon: "cloud",
   },
   { label: "Celular, tablet e computador", icon: "globe" },
-  { label: "NFC-e e NF-e na venda", icon: "receipt" },
+  { label: "Módulo de NFC-e e NF-e", icon: "receipt" },
   {
     label: "Atendimento pelo WhatsApp",
     icon: "messageCircle",

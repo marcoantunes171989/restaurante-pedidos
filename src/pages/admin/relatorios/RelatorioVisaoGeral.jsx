@@ -14,6 +14,7 @@ import {
 import { CORES } from "../../../components/graficos/cores.js";
 import {
   CANAIS,
+  composicaoDoFaturamento,
   intervaloAnterior,
   mapaCalor,
   pedidosNoIntervalo,
@@ -52,6 +53,7 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
 
   const comparadoA = rotuloComparacao(periodo);
   const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
+  const composicao = composicaoDoFaturamento(atual);
   const participacaoAnterior = anterior && anterior.faturamento > 0 ? (atual.faturamento / anterior.faturamento) * 100 : null;
 
   return (
@@ -79,6 +81,20 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
         <Indicador rotulo="Taxa de serviço" valor={formatCurrency(atual.taxa)} icone={HandCoins}
           variacao={delta("taxa")} comparadoA={comparadoA} detalhe="Somada nas vendas pagas do período" />
       </GradeIndicadores>
+
+      {/* Só com entrega, desconto ou acréscimo no período: sem eles, os indicadores acima já fecham a conta. */}
+      {composicao.length > 2 && (
+        <Cartao titulo="Como o faturamento é formado">
+          <dl className="divide-y divide-[#F1F4F6] text-sm">
+            {[...composicao, { rotulo: "Faturamento", valor: atual.faturamento, total: true }].map((l) => (
+              <div key={l.rotulo} className={`flex items-baseline justify-between gap-3 py-1.5 ${l.total ? "font-semibold text-[#012E46]" : "text-[var(--pp-text-body)]"}`}>
+                <dt>{l.rotulo}</dt>
+                <dd className="shrink-0 tabular-nums">{formatCurrency(l.valor)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Cartao>
+      )}
 
       <Cartao titulo="Evolução do faturamento"
         descricao={serie.granularidade === "hora" ? "Hora a hora" : serie.granularidade === "mes" ? "Mês a mês" : "Dia a dia"}>

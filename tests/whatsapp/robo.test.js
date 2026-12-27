@@ -306,3 +306,18 @@ describe("saiu para entrega com o link do mapa (migration 309)", () => {
     expect(t).toContain("*4926*");
   });
 });
+
+describe("totalItens: cópia de src/lib/valorDoItem.js", () => {
+  it("soma cada item arredondado ao centavo, igual ao caixa", async () => {
+    const { totalItens } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
+    const { somaDosItens } = await import("../../src/lib/valorDoItem.js");
+    expect(totalItens([{ price: 79.9, quantity: 0.642 }, { price: 79.9, quantity: 0.642 }])).toBe(102.6);
+    for (const price of [79.9, 10.1, 9.9, 19.99, "8.5", null]) {
+      for (let g = 5; g <= 2000; g += 5) {
+        const itens = [{ price, quantity: g / 1000 }, { price, quantity: 3 }];
+        expect(totalItens(itens)).toBe(somaDosItens(itens));
+      }
+    }
+    expect(totalItens(null)).toBe(0);
+  });
+});

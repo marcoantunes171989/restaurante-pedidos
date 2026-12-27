@@ -7,12 +7,13 @@
 
 import { composicaoDaConta } from "./vendaFiscal.js";
 import { cobraTaxaServico } from "../taxaServico.js";
+import { somaDosItens } from "../valorDoItem.js";
 
 const CANCELADO = new Set(["cancelled", "cancelado", "canceled"]);
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
 const reais = (c) => Math.round(c) / 100;
 
-export const subtotalDoPedido = (o) => reais((o?.items || []).reduce((s, it) => s + centavos((Number(it.price) || 0) * (Number(it.quantity) || 0)), 0));
+export const subtotalDoPedido = (o) => somaDosItens(o?.items);
 
 /** ids de pedidos que já têm nota. Número DESCARTADO não conta: a venda volta a ficar sem nota e pode ser emitida de novo. */
 export function pedidosComNota(documentos = []) {

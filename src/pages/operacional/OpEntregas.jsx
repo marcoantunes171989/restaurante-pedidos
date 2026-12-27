@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bike, CheckCircle2, Clock, MapPin, RefreshCw } from "lucide-react";
 import { minhasEntregas, confirmarEntrega, mensagemDeErroEntrega } from "../../lib/entregadoresApi";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
+import { somaDosItens } from "../../lib/valorDoItem";
 import { enviarPontoAgora, useEnvioGps } from "./useEnvioGps";
 
 // Aviso do GPS no topo de "Minhas entregas" (migration 306).
@@ -29,7 +30,7 @@ export function AvisoGps({ status }) {
 const moeda = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
 const minutosEntre = (a, b) => (a && b ? Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)) : null);
-const totalDoPedido = (p) => (p.itens || []).reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0) + (Number(p.taxaEntrega) || 0);
+const totalDoPedido = (p) => somaDosItens(p.itens) + (Number(p.taxaEntrega) || 0);
 
 export function CardEntrega({ pedido, onConfirmado }) {
   const [codigo, setCodigo] = useState("");

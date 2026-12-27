@@ -3,6 +3,7 @@ import { ChefHat, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
 import PdvOpcoesItem, { JanelaPdv } from "./PdvOpcoesItem";
 import { montarItemComOpcoes, produtoTemOpcoes, somarItem } from "./pdvEscolhasItem";
+import { somaDosItens } from "../../lib/valorDoItem.js";
 
 /** Resumo das escolhas do item para a linha do carrinho. */
 function detalhesDoItem(it) {
@@ -88,7 +89,7 @@ export default function PdvIncluirNaConta({
       .filter((l) => l.item.quantity > 0));
   }
 
-  const total = carrinho.reduce((s, l) => s + (Number(l.item.price) || 0) * (Number(l.item.quantity) || 0), 0);
+  const total = somaDosItens(carrinho.map((l) => l.item));
   const qtdItens = carrinho.reduce((s, l) => s + (Number(l.item.quantity) || 0), 0);
   const perguntaPontos = fidelidadeAtiva && !clienteIdentificado;
   const podeEnviar = carrinho.length > 0 && !processando;

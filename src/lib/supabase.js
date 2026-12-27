@@ -3939,6 +3939,8 @@ function dbParaLancamento(r) {
     // depois pela Venda Balcão) — coluna própria (261), nunca documento_fiscal_id
     // (essa é só do lançamento que o sistema gera automaticamente para a nota em si).
     notaIndividualId: r.nota_individual_id ?? null,
+    motivoCancelamento: r.motivo_cancelamento ?? "", // migration 390
+    dataPagamento: r.data_pagamento ?? null, // dia da baixa (migrations 267 e 391)
   }
 }
 function lancamentoParaDb(l) {
@@ -3947,6 +3949,8 @@ function lancamentoParaDb(l) {
     descricao: l.descricao, tipo: l.tipo || "despesa", categoria: l.categoria || null,
     valor: Number(l.valor) || 0, status: l.status || "pendente",
     forma_pagamento: l.formaPagamento || null, observacao: l.observacao || null,
+    data_pagamento: l.status === "pago" ? l.dataPagamento || null : null,
+    ...(l.motivoAlteracao ? { motivo_alteracao: l.motivoAlteracao.trim() } : {}), // só para mudar conta já paga (migration 390)
   }
 }
 /** Todos os lançamentos da loja, em páginas. A falha sobe, para a tela avisar. */
@@ -3974,9 +3978,17 @@ export async function atualizarLancamento(id, l) {
   if (error) throw error
   return dbParaLancamento(data)
 }
-export async function excluirLancamento(id) {
-  const { error } = await supabase.from('tab_lancamentos').delete().eq('id', id)
+/** Baixa: muda só a situação e o dia, para a Auditoria não mostrar troca que ninguém pediu. */
+export async function darBaixaNoLancamento(id, dataPagamento) {
+  const { data, error } = await supabase.from('tab_lancamentos').update({ status: 'pago', data_pagamento: dataPagamento }).eq('id', id).select().single()
   if (error) throw error
+  return dbParaLancamento(data)
+}
+/** Lançamento não é apagado: fica cancelado, com o motivo. Quem cancelou e quando, o banco grava (migration 390). */
+export async function cancelarLancamento(id, motivo) {
+  const { data, error } = await supabase.from('tab_lancamentos').update({ status: 'cancelado', motivo_cancelamento: motivo }).eq('id', id).select().single()
+  if (error) throw error
+  return dbParaLancamento(data)
 }
 
 // ─── Mapeadores: app → banco ───

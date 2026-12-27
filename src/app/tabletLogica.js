@@ -2,6 +2,7 @@
 // categoria, promoções por produto, combos, validade de ofertas e o resumo da
 // conta da mesa. Nada aqui toca em React nem em rede.
 import { formatCurrency } from "../lib/formatCurrency.js";
+import { somaDosItens } from "../lib/valorDoItem.js";
 
 export const TAGS_DESTAQUE = ["MAIS VENDIDO", "CHEF RECOMENDA", "NOVO", "ESPECIAL DA CASA"];
 
@@ -158,7 +159,7 @@ export function agruparPorComanda(pedidos) {
     const chave = pedido.command;
     if (!grupos[chave]) grupos[chave] = { comanda: chave, pedidos: [], subtotal: 0 };
     grupos[chave].pedidos.push(pedido);
-    grupos[chave].subtotal += pedido.items.reduce((soma, i) => soma + i.price * i.quantity, 0);
+    grupos[chave].subtotal += somaDosItens(pedido.items);
     return grupos;
   }, {});
 }

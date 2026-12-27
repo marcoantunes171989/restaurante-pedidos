@@ -27,6 +27,20 @@ describe("repartição do pagamento entre os pedidos", () => {
   });
 });
 
+describe("parte da venda em convênio (migration 391)", () => {
+  it("é repartida pelos pedidos sem sobrar centavo e nunca passa do total", () => {
+    const pedidos = [pedido("A", "Balcão", [33.33]), pedido("B", "Balcão", [66.67])];
+    const m = distribuirPagamentos([{ pedidos: ["A", "B"], taxaServico: 0, total: 100, convenio: 50.01 }], pedidos);
+    expect(soma(m, "convenio")).toBe(50.01);
+    expect(distribuirPagamentos([{ pedidos: ["A"], taxaServico: 0, total: 30, convenio: 33.33 }], pedidos).get("A").convenio).toBe(30);
+  });
+  it("zero é informado; banco sem a 391 não ganha o campo", () => {
+    const pedidos = [pedido("A", "Balcão", [10])];
+    expect(distribuirPagamentos([{ pedidos: ["A"], taxaServico: 0, total: 10, convenio: 0 }], pedidos).get("A").convenio).toBe(0);
+    expect(distribuirPagamentos([{ pedidos: ["A"], taxaServico: 0, total: 10 }], pedidos).get("A")).not.toHaveProperty("convenio");
+  });
+});
+
 describe("relatórios", () => {
   it("venda com valor gravado vale o cobrado, com desconto separado da taxa", () => {
     const [o] = anotarCobranca([pedido("A", "Mesa 1", [100])], new Map([["A", { total: 95, taxa: 10 }]]), 12);

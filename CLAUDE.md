@@ -1,69 +1,60 @@
 # Pedido Prime (restaurante-pedidos)
 
-## ⚠️ CURRENT OPERATING MODE — LOCAL FIRST
+SPA React 19 + Vite, funções em `api/` na Vercel e Supabase (Postgres). **Repositório público:** nada de
+senha, chave, dado de cliente ou estratégia comercial em código, documento ou commit.
 
-Este é o fluxo de desenvolvimento **atualmente ativo**. As regras desta seção
-**têm precedência** sobre qualquer nota de fluxo histórica/conflitante no
-restante deste arquivo.
+## Branches e ambientes
 
-- `main` = **PRODUÇÃO**.
-- `homologacao` = **HML**.
-- O desenvolvimento acontece em **feature branches, localmente**.
-- **Nenhum push automático** — só com autorização humana explícita.
-- **Nenhum deploy automático** — só com autorização humana explícita.
-- **Nada direto em PROD** (código, banco ou migrations).
-- O PDB permanece **congelado em 72.5%**, salvo retomada explícita.
-- O DEV local **não** deve usar credenciais de banco de HML/PROD
-  (guard: `npm run dev:local` → `scripts/assert-local-env.mjs`).
-- Use `docs/dev/*` como estado atual do projeto (`PROJECT_STATE.md`,
-  `CURRENT_BASELINE.md`, `DEV_RULES.md`, `ENVIRONMENT_MATRIX.md`,
-  `DEV_STATUS.md`, `RELEASE_CHECKLIST.md`).
-- **Fechamento de tarefa (atual):** use a skill `finalizar-tarefa-local` —
-  commit local sempre (lint + build + testes antes), **nunca** push/deploy
-  sozinho. Sincronizar com `homologacao` (dispara build na Vercel) só com
-  autorização explícita, de preferência juntando vários commits — ver o
-  incidente de rate-limit de 2026-11-30 documentado na própria skill.
+| Branch | Ambiente | Banco (Supabase) |
+|---|---|---|
+| branch de trabalho, local | DEV | local |
+| `homologacao` | HML (testes e apresentações) | `zzixvyspwszewhxzusot` |
+| `main` | PRODUÇÃO (clientes) | `rwnzggjxhxnfrhstbxkm` |
 
-**Legado / DEPRECATED:** as instruções abaixo que falam em "push no `master`
-→ deploy automático", aplicar migrations diretamente em PRODUÇÃO (incl.
-`apply_migration` em produção) e a skill `finalizar-tarefa` com push/deploy
-são **registro histórico**. **Não** são defaults executáveis; qualquer uma
-delas só pode ser feita com autorização humana explícita e seguindo
-`docs/dev/RELEASE_CHECKLIST.md`.
+`master` está parado: não é usado para nada. Texto que mande fazer push no `master` é histórico
+(`DEPLOY-FLOW.md` e a skill `finalizar-tarefa`, por exemplo). **Em conflito, vale este arquivo.**
 
----
+## Regras de segurança
 
-## Histórico (fluxo anterior — ver precedência acima)
+- Trabalhar em branch própria, criada de `origin/homologacao`. Nunca desenvolver direto em `main` ou `homologacao`.
+- **Push, deploy e migration só com autorização humana explícita**, e a autorização vale só para a ação descrita.
+- Nada direto em PROD: código, banco ou dados. Nunca force push.
+- Staging arquivo por arquivo. Nunca `git add .` nem `git add -A`, mesmo que uma skill mande.
+- DEV não usa credencial de HML nem de PROD: subir com `npm run dev:local` (guard `scripts/assert-local-env.mjs`).
+- Proibidos na rotina: `npm run deploy:prod`, `npm run test:e2e` e `node scripts/seed-demo.mjs` (podem atingir PROD).
+- PDB (pipeline de release de banco) congelado em 72.5%, com o código arquivado; só volta por decisão explícita.
 
-SPA React 19 + Vite 8, backend Supabase. Produção: push no `master` → deploy
-automático na Vercel (`pedidoprime.com.br`).
+## Fechar uma tarefa
 
-## Migrations do Supabase — SEMPRE disponibilizar o arquivo
+Skill vigente: **`finalizar-tarefa-local`** — lint, build, testes e commit local em PT-BR, sem push.
+A `finalizar-tarefa` (push no `master` com deploy) é histórica: não usar.
 
-O Vercel **não aplica migrations**. Elas ficam em `supabase/migrations/NNN_*.sql`
-e precisam ser rodadas no banco de **produção** (projeto `rwnzggjxhxnfrhstbxkm`).
+## Publicar (cada etapa com aprovação)
 
-Mapeamento de ambientes Supabase (não trocar):
-- **HML/homologação**: `zzixvyspwszewhxzusot`
-- **PRODUÇÃO**: `rwnzggjxhxnfrhstbxkm`
+1. **HML primeiro:** push em `homologacao`, só fast-forward. Gera build na Vercel, que tem limite: juntar commits.
+2. Validação humana em HML.
+3. **Produção:** o mesmo SHA validado, pela tela "Atualizar Produção", que aciona
+   `.github/workflows/vercel-production-deploy.yml`. O workflow exige a confirmação `DEPLOY-PROD`, confere que o SHA é
+   o topo de `homologacao` e que `main` não mudou, roda testes e build e só então avança a `main`. Nunca push direto em `main`.
 
-Regra permanente: **sempre que uma migration for criada/alterada ou precisar ser
-executada**, disponibilize o script automaticamente para execução manual —
-executando a skill **`migrations-supabase`**:
+Roteiro completo: `docs/dev/RELEASE_CHECKLIST.md`.
 
-1. Gere o SQL consolidado: `bash .claude/skills/migrations-supabase/bundle-migrations.sh <nºs|all>`
-   (saída em `supabase/_migrations-bundle.sql`, idempotente).
-2. Entregue o arquivo ao usuário com **SendUserFile** (display `attach`) e cole o
-   SQL na resposta, com a instrução: SQL Editor do Supabase → New query → Run.
-3. Se a ferramenta do Supabase estiver conectada à conta dona do projeto
-   (confirme com `list_projects`), aplique via `apply_migration` na ordem.
+## Migrations
 
-Automação: um hook **PostToolUse** (`.claude/settings.json` →
-`.claude/skills/migrations-supabase/hook-on-migration-change.sh`) regenera o
-bundle e injeta um lembrete sempre que um arquivo de migration muda. Ainda assim,
-a entrega do arquivo (SendUserFile) é feita por mim ao ver o lembrete.
+A Vercel **não aplica migrations**. Ficam em `supabase/migrations/NNN_*.sql`, e arquivo no Git não prova que foi
+aplicado: o estado real só se confere no banco. Autorização separada por ambiente e por migration, HML antes de PROD.
 
-## Fechamento de tarefa
+Sempre que uma migration for criada ou alterada, entregar o script pela skill **`migrations-supabase`**:
 
-Use a skill `finalizar-tarefa` (lint + build, commit PT-BR, push `master`,
-confirmar deploy na Vercel).
+1. `bash .claude/skills/migrations-supabase/bundle-migrations.sh <nºs|all>` gera `supabase/_migrations-bundle.sql`.
+2. Entregar o arquivo ao usuário com a instrução: SQL Editor do Supabase → New query → Run, dizendo em qual ambiente.
+3. Aplicar por ferramenta (`apply_migration`) só com autorização explícita para aquele ambiente e aquela migration,
+   depois de conferir o projeto com `list_projects`.
+
+Um hook (`.claude/settings.json`) regenera o bundle quando um arquivo de migration muda; a entrega continua manual.
+
+## Onde ler
+
+- Regras: `docs/dev/DEV_RULES.md`, `RELEASE_CHECKLIST.md` e `ENVIRONMENT_MATRIX.md`. Situação: `docs/dev/DEV_STATUS.md`.
+- Telas, dados e isolamento entre empresas: skill `padrao-pedido-prime`. Tipografia: `docs/dev/tipografia.md`.
+- `docs/dev/CURRENT_BASELINE.md` é um retrato antigo (setembro de 2026), não a situação atual.

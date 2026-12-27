@@ -17,6 +17,7 @@ import {
 
 // Bibliotecas, hooks e componentes compartilhados
 import { mascaraTelefone } from "../../lib/masks";
+import { centavosDoItem } from "../../lib/valorDoItem";
 import {
   rotuloNumeroPedido,
   rotuloComanda,
@@ -51,7 +52,6 @@ import {
  * desta rodada, mas nunca teve uma ação implementada — o botão avisa que a
  * função ainda não existe, em vez de fingir um comportamento.
  */
-const duasCasas = (valor) => Math.round(valor * 100) / 100;
 
 /** Uma linha da grade de itens (quantidade, valor unitário e total no centavo). */
 function linhaDaGrade(pedido, item, indice) {
@@ -67,7 +67,7 @@ function linhaDaGrade(pedido, item, indice) {
     porPeso,
     rotuloQtd: porPeso ? rotuloQuantidade(item) : String(quantidade),
     unit: unitario,
-    total: duasCasas(unitario * quantidade),
+    total: centavosDoItem(unitario, quantidade) / 100,
     observation: item.observation,
     removed: item.removedIngredients || [],
     extrasList: item.extraIngredients || [],

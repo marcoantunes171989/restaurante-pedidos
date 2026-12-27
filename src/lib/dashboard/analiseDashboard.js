@@ -1,5 +1,6 @@
 /** Regras exclusivas do Dashboard: situação do momento e prioridades. */
 import { CANAIS, canalDoPedido, ehCancelado, variacaoPct } from "../relatorios/analiseVendas.js";
+import { chaveDoCliente } from "../chaveDoCliente.js";
 
 /** Mesas de salão com pedido ainda não pago (externo e balcão não contam). */
 function mesasAbertasAgora(orders) {
@@ -13,7 +14,7 @@ function mesasAbertasAgora(orders) {
 
 function clientesNoPeriodo(orders) {
   const ativos = (orders || []).filter((o) => !ehCancelado(o));
-  const identificados = ativos.map((o) => o.clienteTelefone || o.customer).filter(Boolean);
+  const identificados = ativos.map(chaveDoCliente).filter(Boolean);
   return new Set(identificados).size;
 }
 

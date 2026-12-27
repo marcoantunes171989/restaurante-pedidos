@@ -33,7 +33,7 @@ export const FAQ = {
     ),
     moldeDuvida(
       "O Pedido Prime emite nota fiscal?",
-      "Sim. A NFC-e e a NF-e são emitidas a partir da venda, de forma automática, conforme a configuração da loja. O sistema também faz cancelamento, guarda os XMLs (com envio por e-mail e WhatsApp) e, se a SEFAZ estiver fora do ar, emite em contingência e reenvia sozinho. A NF-e está disponível para estabelecimentos de São Paulo.",
+      "O sistema tem módulo de NFC-e e NF-e, ativado por empresa depois da configuração fiscal (certificado digital, dados do emitente e testes em homologação). Com a emissão ativada, a nota sai a partir da venda. O módulo também inclui cancelamento, guarda dos XMLs e contingência da NFC-e se a SEFAZ estiver fora do ar. Nesta fase, a NF-e é voltada a estabelecimentos de São Paulo.",
     ),
     moldeDuvida(
       "Há integração com iFood?",

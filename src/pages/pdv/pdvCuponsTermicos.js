@@ -14,6 +14,7 @@
 // Este é o único lugar onde esses layouts são definidos; a seção "Cupons térmicos"
 // da Central de Ajuda (pdvDocumentacao.js) apenas os descreve.
 
+import { somaDosItens } from "../../lib/valorDoItem";
 import { rotuloFracao } from "../../lib/contaParcial";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import {
@@ -222,9 +223,9 @@ function agruparItensPorComanda(itens = []) {
   });
   const grupos = [...porComanda.values()].map((g) => ({
     ...g,
-    subtotal: g.itens.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0),
+    subtotal: somaDosItens(g.itens),
   }));
-  const subtotalCompartilhados = compartilhados.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0);
+  const subtotalCompartilhados = somaDosItens(compartilhados);
   return { grupos, compartilhados, subtotalCompartilhados };
 }
 

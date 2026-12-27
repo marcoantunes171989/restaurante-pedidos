@@ -24,6 +24,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { resolverFiscalProduto, pendenciasFiscais } from "../fiscalService.js";
+import { centavosDoItem } from "../valorDoItem.js";
 
 // ── Dinheiro em centavos ───────────────────────────────────
 export function paraCentavos(v) {
@@ -180,7 +181,7 @@ export function montarVendaFiscal({
       const quantidade = Number(it?.quantity ?? it?.quantidade ?? 0);
       const unitC = paraCentavos(it?.price ?? it?.valorUnitario);
       if (!(quantidade > 0)) continue;
-      const brutoC = Math.round(unitC * quantidade);
+      const brutoC = centavosDoItem(deCentavos(unitC), quantidade);
       const { produto, via } = vincularProduto(it, produtos, lojaId);
       const pend = [];
       let fiscal = null;

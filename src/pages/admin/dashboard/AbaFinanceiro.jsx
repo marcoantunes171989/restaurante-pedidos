@@ -63,6 +63,7 @@ export default function AbaFinanceiro({ d }) {
           { titulo: "Saídas", valor: (x) => reais(x.saidas) },
           { titulo: "Saldo", valor: (x) => saldo(x.entradas - x.saidas) },
         ]} total={["Total", reais(entradas), reais(saidas), saldo(entradas - saidas)]} />
+        <p className="dp-nota">A conta entra no dia em que foi paga. Venda em convênio entra quando a empresa paga o fechamento.{d.convenioNaoConferido && " Neste período há venda em convênio sem o valor conferido: ela aparece inteira nas entradas."}</p>
       </Cartao>
       <Cartao titulo="Contas a vencer" largura="5" apoio="Contadas a partir de hoje, sem depender do período" vazio={avisos.contas || (d.contas ? null : "Nenhuma conta pendente até 30 dias.")}>
         <Tabela linhas={contas} colunas={[

@@ -19,7 +19,7 @@ function repartir(valor, pesos) {
 }
 
 /**
- * Map(id do pedido → { total, taxa, entrega }) em reais. Conta com algum pedido não carregado fica de fora.
+ * Map(id do pedido → { total, taxa, entrega, convenio }) em reais. Conta com algum pedido não carregado fica de fora.
  * A taxa de entrega (migration 291) vai para o pedido que a tem — não entra como acréscimo nem é rateada pelos itens.
  */
 export function distribuirPagamentos(composicoes, pedidos) {
@@ -37,9 +37,13 @@ export function distribuirPagamentos(composicoes, pedidos) {
     const pesoEntrega = doPagamento.map((o) => emCentavos(taxaEntregaDoPedido(o)));
     const entregas = entregaTotal > 0 ? repartir(entregaTotal, pesoEntrega.some((v) => v > 0) ? pesoEntrega : itens) : itens.map(() => 0);
     const ajustes = repartir(ajusteTotal, itens);
+    const totais = itens.map((v, i) => v + taxas[i] + entregas[i] + ajustes[i]);
+    // Parte vendida em convênio, ainda a receber (migration 391). Sem o campo, o banco ainda não informa.
+    const convenios = c.convenio == null ? null : repartir(Math.min(emCentavos(c.convenio), emCentavos(c.total)), totais);
     doPagamento.forEach((o, i) => mapa.set(String(o.id), {
-      total: (itens[i] + taxas[i] + entregas[i] + ajustes[i]) / 100, taxa: taxas[i] / 100,
+      total: totais[i] / 100, taxa: taxas[i] / 100,
       ...(entregas[i] > 0 ? { entrega: entregas[i] / 100 } : {}),
+      ...(convenios ? { convenio: convenios[i] / 100, pagamentoId: c.id ?? null } : {}),
     }));
   }
   return mapa;

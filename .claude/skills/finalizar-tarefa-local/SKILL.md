@@ -44,7 +44,8 @@ Execute na ordem. Se algum passo falhar, pare e corrija antes de seguir.
    (feature branch do worktree — nunca mude para `main`/`homologacao` para
    commitar):
    ```bash
-   git add -A   # ou arquivos específicos — revise o que entra, nunca inclua segredos
+   git add caminho/do/arquivo1 caminho/do/arquivo2   # arquivo por arquivo; nunca `git add .` nem `-A`
+   git diff --cached --stat   # confere o que entra; nunca inclua segredos
    git commit -m "tipo(escopo): resumo curto da tarefa em pt-br"
    ```
    Siga o padrão do repositório (`feat`, `fix`, `style`, `ui`, `chore`, `docs`).

@@ -114,15 +114,11 @@ export function validarGrade(grade) {
       const ini = minutosDe(iv.abre), fim = minutosDe(iv.fecha);
       janelas.push({ ini, fim, cruza: fim < ini, idx });
     });
-    // Sobreposição no mesmo dia (trata virada de meia-noite expandindo em 2 segmentos).
-    const segmentos = [];
-    for (const j of janelas) {
-      if (j.cruza) { segmentos.push({ a: j.ini, b: 1440, idx: j.idx }); segmentos.push({ a: 0, b: j.fim, idx: j.idx }); }
-      else segmentos.push({ a: j.ini, b: j.fim, idx: j.idx });
-    }
+    // Sobreposição no mesmo dia. Quem vira a meia-noite ocupa este dia só até as 24h: a madrugada
+    // é do dia seguinte (migration 382), então 00:00–01:00 e 18:00–02:00 cabem no mesmo dia.
+    const segmentos = janelas.map((j) => ({ a: j.ini, b: j.cruza ? 1440 : j.fim, idx: j.idx }));
     for (let i = 0; i < segmentos.length; i++) {
       for (let k = i + 1; k < segmentos.length; k++) {
-        if (segmentos[i].idx === segmentos[k].idx) continue;
         if (segmentos[i].a < segmentos[k].b && segmentos[k].a < segmentos[i].b) {
           const alvo = Math.max(segmentos[i].idx, segmentos[k].idx);
           erros[`${dia}:${alvo}`] = "Este intervalo sobrepõe outro horário do mesmo dia.";
@@ -146,10 +142,12 @@ export function diaEHoraNoFuso(fuso, base = new Date()) {
   }
 }
 
-// Um intervalo está ativo no minuto `nowMin`? (trata virada de meia-noite)
+// O intervalo de HOJE está ativo no minuto `nowMin`? Se vira a meia-noite, vale só a partir de
+// `abre`: a madrugada é do turno de ontem (mesma regra de pub_criar_pedido_v2, migration 382).
 function intervaloAtivo(iv, nowMin) {
   const a = minutosDe(iv.abre), b = minutosDe(iv.fecha);
-  return b > a ? (nowMin >= a && nowMin < b) : (nowMin >= a || nowMin < b);
+  if (a === b) return true;
+  return nowMin >= a && (b < a || nowMin < b);
 }
 
 // Avaliação completa do funcionamento de um canal.
@@ -159,7 +157,7 @@ export function avaliarFuncionamentoLoja(func, canal = "externo", agora = new Da
   const grade = gradeDoCanal(f, canal);
   const { diaIdx, dia, minutos } = diaEHoraNoFuso(f.timezone, agora);
 
-  // Intervalo ativo hoje? (inclui intervalo que começou ontem e cruzou a meia-noite)
+  // Intervalo que começou hoje e está ativo?
   const hojeArr = grade[dia] || [];
   const intervaloAtual = hojeArr.find((iv) => intervaloAtivo(iv, minutos)) || null;
   // intervalo iniciado ONTEM que cruzou a meia-noite e ainda cobre agora

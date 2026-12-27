@@ -69,6 +69,7 @@ import { criarSefazAvisos } from "./sefazAviso.js";
 import { criarFiscalAvisos } from "./fiscalAviso.js";
 import { integracaoLiberada, registrarConsumo } from "./consumo.js";
 import { promptDuvida, limparDuvida, promptConversa, lerConversaIA, variantesTelefone } from "./agenteVendas.js";
+import { formasDoCelular, conversaDoCliente, pesquisasDoCliente } from "./celular.js";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -339,7 +340,7 @@ async function eventoPedido(body: { pedido_id?: string; loja_id?: number; status
   const { error: dup } = await admin.from("tab_whatsapp_aviso_enviado").insert({ pedido_id: pedidoId, status, loja_id: lojaId });
   if (dup) return json({ ok: true, ignorado: "já avisado" });
 
-  const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+  const conversa = await conversaDoCliente({ db: admin, conversaDe, lojaId, telefone: tel, nome: pedido.cliente || "" });
   await enviar(cfg, conversa, texto, "aviso", pedidoId);
   // Pesquisa de satisfação (migration 314): pedido entregue → agenda UMA pesquisa para daqui a N minutos.
   if (status === "entregue" && cfg.pesquisa_ativa === true) {
@@ -372,7 +373,7 @@ async function pesquisasSatisfacao() {
         continue;
       }
       let conversa = p.conversa_id ? (await admin.from("tab_whatsapp_conversa").select("*").eq("id", p.conversa_id).maybeSingle()).data : null;
-      if (!conversa) conversa = await conversaDe(p.loja_id, `55${p.telefone}@s.whatsapp.net`, `55${p.telefone}`, p.cliente || "");
+      if (!conversa) conversa = await conversaDoCliente({ db: admin, conversaDe, lojaId: p.loja_id, telefone: `55${p.telefone}`, nome: p.cliente || "" });
       if (roboPausado(conversa, agora)) continue; // atendente conversando: tenta de novo no próximo minuto
       // Trava atômica: duas execuções do cron nunca mandam duas pesquisas.
       const { data: travou } = await admin.from("tab_whatsapp_pesquisa").update({ status: "enviada", enviada_em: agora.toISOString(), conversa_id: conversa.id })
@@ -663,9 +664,10 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // PESQUISA DE SATISFAÇÃO (migration 314): resposta de quem recebeu a pergunta. A nota é registrada
   // sempre; a resposta automática só sai se o robô estiver livre (ou se a nota pede a equipe).
   if (cfg.pesquisa_ativa === true && !opts.recuperacao && texto) {
-    const { data: pesq } = await admin.from("tab_whatsapp_pesquisa").select("*").eq("conversa_id", conversa.id).eq("status", "respondida")
+    const doCliente = { lojaId, conversaId: conversa.id, telefone: chaveTelefone(ev.telefone || conversa.telefone) };
+    const { data: pesq } = await pesquisasDoCliente(admin.from("tab_whatsapp_pesquisa").select("*"), doCliente).eq("status", "respondida")
       .eq("aguarda_comentario", true).order("respondida_em", { ascending: false }).limit(1).maybeSingle();
-    const { data: aberta } = pesq ? { data: null } : await admin.from("tab_whatsapp_pesquisa").select("*").eq("conversa_id", conversa.id).eq("status", "enviada")
+    const { data: aberta } = pesq ? { data: null } : await pesquisasDoCliente(admin.from("tab_whatsapp_pesquisa").select("*"), doCliente).eq("status", "enviada")
       .order("enviada_em", { ascending: false }).limit(1).maybeSingle();
     const n = nomeDeTratamento({ conversa });
     const roboLivre = Boolean(cfg.robo_ativo) && !roboPausado(conversa, agora);
@@ -826,7 +828,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   if (semConteudo && /image|document/i.test(ev.midia || "") && telPedido) {
     // Comprovante do Pix: há pedido recente deste cliente em Pix ainda não pago?
     const { data: pixPendente } = await admin.from("tab_pedidos").select("id, status_pagamento, pagamento_forma")
-      .eq("loja_id", lojaId).eq("cliente_telefone", telPedido).ilike("pagamento_forma", "%pix%")
+      .eq("loja_id", lojaId).in("cliente_telefone", formasDoCelular(telPedido)).ilike("pagamento_forma", "%pix%")
       .neq("status_pagamento", "pago").gte("criado_em", new Date(agora.getTime() - 6 * 3600_000).toISOString())
       .order("criado_em", { ascending: false }).limit(1).maybeSingle();
     if (pixPendente) {
@@ -1196,7 +1198,7 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
 async function pedidosDoCliente(lojaId: number, telefone: string) {
   const { data } = await admin.from("tab_pedidos")
     .select("id, numero, status, status_pagamento, itens, criado_em, atualizado_em, cliente_telefone")
-    .eq("loja_id", lojaId).eq("cliente_telefone", telefone)
+    .eq("loja_id", lojaId).in("cliente_telefone", formasDoCelular(telefone))
     .gte("criado_em", new Date(Date.now() - 6 * 3600_000).toISOString())
     .order("criado_em", { ascending: false }).limit(10);
   return data || [];
@@ -1385,7 +1387,7 @@ async function eventoItensPedido(body: { pedido_id?: string; loja_id?: number; i
   if (tel.length < 12) return json({ ok: true, ignorado: "telefone" });
   const mudancas = diferencaItens(body.itens_antes, pedido.itens);
   if (!mudancas.length || mudancaFeitaPeloWhatsapp(mudancas)) return json({ ok: true, ignorado: "nada para avisar" });
-  const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+  const conversa = await conversaDoCliente({ db: admin, conversaDe, lojaId, telefone: tel, nome: pedido.cliente || "" });
   const nome = String(conversa.nome_preferido || "").trim() || String(pedido.cliente || "").trim().split(/\s+/)[0] || "";
   await enviar(cfg, conversa, textoPedidoAlterado({ rotulo: rotuloPedido(pedido), nome, mudancas, total: totalItens(pedido.itens) }), "aviso", pedidoId);
   return json({ ok: true, enviado: true });
@@ -1480,7 +1482,7 @@ async function lembrarPagamento(lojaId: number, pedidoId: string) {
     .upsert({ pedido_id: pedidoId, status: "pagamento_pendente", loja_id: lojaId, enviado_em: new Date().toISOString() }, { onConflict: "pedido_id,status" });
 
   const texto = textoLembretePagamento({ pedido, loja: await lerLoja(lojaId), modelos: cfg.modelos });
-  const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+  const conversa = await conversaDoCliente({ db: admin, conversaDe, lojaId, telefone: tel, nome: pedido.cliente || "" });
   await enviar(cfg, conversa, texto, "aviso", pedidoId);
   return json({ ok: true, enviado: true });
 }
@@ -1825,7 +1827,7 @@ async function painel(req: Request, body: Record<string, any>) {
       if (tel.length < 12) return json({ error: "O pedido não tem telefone do cliente." }, 400);
       const texto = textoAvisoStatus({ status: pedido.status, pedido, loja: await lerLoja(lojaId), modelos: cfg.modelos });
       if (!texto) return json({ error: "Este status não tem mensagem automática (pedido de mesa)." }, 400);
-      const conversa = await conversaDe(lojaId, `${tel}@s.whatsapp.net`, tel, pedido.cliente || "");
+      const conversa = await conversaDoCliente({ db: admin, conversaDe, lojaId, telefone: tel, nome: pedido.cliente || "" });
       await enviar(cfg, conversa, texto, "aviso", pedido.id);
       return json({ ok: true, conversa_id: conversa.id });
     }

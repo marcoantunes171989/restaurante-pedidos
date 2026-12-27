@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Clock, Download, Hourglass, Printer, Repeat, SlidersHorizontal, Snowflake, Wallet } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
+import { chaveDoCliente } from "../../lib/chaveDoCliente.js";
 import { ORDENAR_CABECALHO } from "../../lib/estilosAdmin.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -194,7 +195,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
   // Histórico do cliente da comanda aberta: só calculado com a janela aberta
   // e reaproveitando "orders", sem nova consulta.
   const primeiroPedidoAberto = comandaAberta?.pedidos?.[0];
-  const clienteChave = primeiroPedidoAberto?.customer || primeiroPedidoAberto?.clienteTelefone || null;
+  const clienteChave = chaveDoCliente(primeiroPedidoAberto);
   const historicoCliente = useMemo(() => historicoDoCliente(orders, clienteChave), [clienteChave, orders]);
 
   const comparativo = comparativoComAnterior({ orders, periodo, ini, fim, mediaGeral, qtdAtual: lista.length });
