@@ -3,8 +3,9 @@
 //  Consumo por empresa, custo estimado da IA, alertas e controle de acesso
 //  (liga/desliga e limite mensal). Dados: app_integracoes_painel (342).
 // ════════════════════════════════════════════════════════════
+import { CampoBusca, CLASSE_LISTA, Numeros, Situacao } from "../../components/Lista.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { PageHeader, EmptyState, PrimeModal, PrimeButton } from "../../components/Prime.jsx";
@@ -18,18 +19,14 @@ import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
+const TITULO = "text-lg font-semibold text-[#012E46]";
 const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
-const TOM = { ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", atencao: "bg-[#FEF0E4] text-[#8A5200]", neutro: "bg-[#EEF1F4] text-[var(--pp-text-body)]" };
-const NIVEL = {
-  critico: { rotulo: "Crítico", cls: "bg-[#FDECEF] text-[#C81E4A]" },
-  atencao: { rotulo: "Atenção", cls: "bg-[#FEF0E4] text-[#8A5200]" },
-  info: { rotulo: "Aviso", cls: "bg-[#EEF1F4] text-[var(--pp-text-body)]" },
-};
+const TOM = { ok: "ok", atencao: "destaque", neutro: "neutro" };
+const NIVEL = { critico: ["Crítico", "erro"], atencao: ["Atenção", "destaque"], info: ["Aviso", "neutro"] };
 const COR_LIMITE = { ok: "#012E46", atencao: "#F38525", estourado: "#C81E4A" };
 
-const Selo = ({ tom = "neutro", children }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${TOM[tom]}`}>{children}</span>;
+const Selo = ({ tom = "neutro", children }) => <Situacao tom={TOM[tom]}>{children}</Situacao>;
 
 function intervalo(periodo, ini, fim) {
   const [a, b] = intervaloPeriodo(periodo, ini, fim);
@@ -39,19 +36,9 @@ function intervalo(periodo, ini, fim) {
 }
 
 function mensagemErro(error) {
-  if (error?.code === "PGRST202" || error?.code === "42883") return "O banco deste ambiente ainda não tem o painel de integrações (migration 342).";
+  if (error?.code === "PGRST202" || error?.code === "42883") return "O painel de integrações ainda não está disponível neste ambiente.";
   if (error?.code === "42501") return "Somente o administrador geral pode ver as integrações.";
   return error?.message || "Não foi possível carregar as integrações.";
-}
-
-function Indicador({ rotulo, valor, detalhe }) {
-  return (
-    <div className={`${CARTAO} pp-cartao-valor`}>
-      <p className={ROTULO}>{rotulo}</p>
-      <p className="pp-valor-cartao mt-1 text-[20px] font-semibold text-[#012E46]">{valor}</p>
-      {detalhe && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{detalhe}</p>}
-    </div>
-  );
 }
 
 function GraficoDiario({ usos, de, ate }) {
@@ -339,24 +326,24 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
           <div className="flex flex-wrap gap-2">
             <PrimeButton onClick={carregar} disabled={carregando} variante="ghost"><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</PrimeButton>
             <PrimeButton onClick={() => setPrecos(true)} disabled={!dados} variante="ghost"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Preços</PrimeButton>
-            <PrimeButton onClick={exportar} disabled={!dados}><Download className="h-4 w-4" aria-hidden="true" />Exportar</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportar} disabled={!dados}><Download className="h-4 w-4" aria-hidden="true" />Exportar</PrimeButton>
           </div>
         )} />
 
-      <div className="flex justify-end"><FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="w-full lg:w-auto" /></div>
+      <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="lg:w-fit" />
 
       {erro && <p role="alert" className="rounded-xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
       {carregando && !dados && !erro && <CarregandoTexto />}
 
       {dados && (
         <>
-          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:max-xl:grid-cols-3 xl:grid-cols-5">
-            <Indicador rotulo="Custo de IA" valor={fmtUsd(totais.custo)} detalhe={cotacao ? fmtBrl(totais.custo * cotacao) : "Informe a cotação em Preços"} />
-            <Indicador rotulo="WhatsApp enviadas" valor={fmtNumero(totais.whatsapp)} />
-            <Indicador rotulo="Uso de IA" valor={fmtNumero(totais.ia)} detalhe="respostas e chamadas" />
-            <Indicador rotulo="Notas fiscais" valor={fmtNumero(totais.fiscal)} />
-            <Indicador rotulo="Pix recebido" valor={fmtBrl(totais.pixPago)} detalhe="pelo WhatsApp" />
-          </div>
+          <Numeros rotulo="Totais do período" itens={[
+            { rotulo: "Custo de IA", valor: fmtUsd(totais.custo), apoio: cotacao ? fmtBrl(totais.custo * cotacao) : "Informe a cotação em Preços" },
+            { rotulo: "WhatsApp enviadas", valor: fmtNumero(totais.whatsapp) },
+            { rotulo: "Uso de IA", valor: fmtNumero(totais.ia), apoio: "respostas e chamadas" },
+            { rotulo: "Notas fiscais", valor: fmtNumero(totais.fiscal) },
+            { rotulo: "Pix recebido", valor: fmtBrl(totais.pixPago), apoio: "pelo WhatsApp" },
+          ]} />
 
           <p className="text-xs text-[var(--pp-text-muted)]">
             {dados.medindo_desde
@@ -367,13 +354,13 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
 
           {alertas.length > 0 && (
             <section className={CARTAO} aria-label="Alertas">
-              <h2 className={`${TITULO} flex items-center gap-2`}><AlertTriangle className="h-4 w-4" aria-hidden="true" />Alertas ({alertas.length})</h2>
+              <h2 className={TITULO}>Alertas <span className="font-normal text-[var(--pp-text-muted)]">{alertas.length}</span></h2>
               <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto">
                 {alertas.map((a, i) => (
                   <li key={i}>
-                    <button type="button" onClick={() => setAberta(a.lojaId)} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-left hover:bg-[#F4F7F8]">
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${NIVEL[a.nivel].cls}`}>{NIVEL[a.nivel].rotulo}</span>
-                      <span className="min-w-0 text-[13px] text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">{a.loja}</b> — {a.texto}</span>
+                    <button type="button" onClick={() => setAberta(a.lojaId)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 rounded-xl px-2 py-1.5 text-left font-normal hover:bg-[#F4F7F8]">
+                      <Situacao tom={NIVEL[a.nivel][1]}>{NIVEL[a.nivel][0]}</Situacao>
+                      <span className="min-w-0 flex-[1_1_14rem] text-[13px] text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">{a.loja}</b> — {a.texto}</span>
                     </button>
                   </li>
                 ))}
@@ -381,15 +368,15 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
             </section>
           )}
 
-          <section className={CARTAO}>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <section>
+            <div className="flex flex-wrap items-center gap-3">
               <h2 className={TITULO}>Por empresa</h2>
-              <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar empresa" aria-label="Buscar empresa" className={`${CAMPO} sm:w-64`} />
+              <CampoBusca rotulo="Buscar empresa" placeholder="Nome da empresa" valor={busca} onMudar={setBusca} />
             </div>
             {lojas.length === 0 && <div className="mt-3"><EmptyState titulo="Nenhuma empresa encontrada." dica="Ajuste a busca." /></div>}
 
             {lojas.length > 0 && (
-              <div className="mt-3 hidden overflow-x-auto xl:block">
+              <div className="mt-3 hidden overflow-x-auto rounded-xl border border-[var(--pp-border)] bg-white xl:block">
                 <table className="pp-tabela">
                   <thead>
                     <tr>
@@ -414,10 +401,10 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
               </div>
             )}
 
-            <ul className="mt-3 space-y-2 xl:hidden">
+            <ul className={`mt-3 ${CLASSE_LISTA} xl:hidden`}>
               {lojas.map((l) => (
                 <li key={l.id ?? "plataforma"}>
-                  <button type="button" onClick={() => setAberta(l.id)} className="w-full rounded-xl border border-[var(--pp-border)] p-3 text-left">
+                  <button type="button" onClick={() => setAberta(l.id)} className="w-full px-4 py-3 text-left">
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[#012E46]">{l.nome}</span>
                       <span className="flex items-center gap-2">{alertasDaLoja(l) > 0 && <Selo tom="atencao">{alertasDaLoja(l)} alerta(s)</Selo>}<ChevronRight className="h-4 w-4 text-[var(--pp-text-muted)]" aria-hidden="true" /></span>

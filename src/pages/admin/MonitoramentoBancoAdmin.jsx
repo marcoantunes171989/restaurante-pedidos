@@ -1,3 +1,4 @@
+import { Numeros, Situacao } from "../../components/Lista.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, Pause, Play } from "lucide-react";
 import { PageHeader, PrimeButton } from "../../components/Prime";
@@ -46,16 +47,6 @@ function formatarUptime(segundos) {
 
 function formatarHora(data) {
   return data ? data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
-}
-
-function Metrica({ rotulo, valor, detalhe = null, alerta = false }) {
-  return (
-    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="metrica">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums ${alerta ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}`}>{valor}</p>
-      {detalhe && <p className="text-xs text-[var(--pp-text-muted)]">{detalhe}</p>}
-    </div>
-  );
 }
 
 // Gráfico de linha simples (SVG, sem dependência nova). `pontos` é um
@@ -164,9 +155,9 @@ export default function MonitoramentoBancoAdmin() {
   const nomeAmbiente = dados?.ambiente ? NOME_AMBIENTE[dados.ambiente] || dados.ambiente : "Este ambiente";
   const cor = dados?.ambiente === "producao" ? "#012E46" : "#F38525";
   const uso = dados?.conexoesMax > 0 && dados?.conexoesAtivas != null ? Math.round((dados.conexoesAtivas / dados.conexoesMax) * 100) : null;
-  const [situacao, tomSituacao] = pausado ? ["Pausado", "bg-[#012E46]/[0.07] text-[#012E46]"]
-    : erro || (dados && !dados.ok) ? ["Sem atualização", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"]
-    : ["Ao vivo", "bg-[#5E8C31]/10 text-[#3F6420]"];
+  const [situacao, tomSituacao] = pausado ? ["Pausado", "neutro"]
+    : erro || (dados && !dados.ok) ? ["Sem atualização", "erro"]
+    : ["Ao vivo", "ok"];
 
   return (
     <main className="space-y-3">
@@ -195,27 +186,26 @@ export default function MonitoramentoBancoAdmin() {
           {ERROS[dados.error] || ERROS.METRICAS_INDISPONIVEIS}
         </div>
       ) : (
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-3 text-lg font-semibold text-[#012E46]">
+            {nomeAmbiente}
+            <span data-testid="situacao" className="font-normal"><Situacao tom={tomSituacao}>{situacao}</Situacao></span>
+          </p>
+          <p className="text-xs tabular-nums text-[var(--pp-text-muted)]">Atualizado às {formatarHora(atualizadoEm)}</p>
+        </div>
+
+        <Numeros rotulo="Situação do banco" itens={[
+          { rotulo: "Usuários online", valor: dados.usuariosOnline ?? "—" },
+          { rotulo: "Conexões", valor: `${dados.conexoesAtivas ?? "—"} / ${dados.conexoesMax ?? "—"}`, cor: uso !== null && uso >= USO_ALTO ? "#C81E4A" : undefined, apoio: uso === null ? "" : `${uso}% em uso` },
+          { rotulo: "Tamanho", valor: formatarBytes(dados.tamanhoBytes) },
+          { rotulo: "Tabelas", valor: dados.tabelas ?? "—" },
+          { rotulo: "Ligado há", valor: formatarUptime(dados.uptimeSegundos) },
+        ]} />
         <section className={CARTAO}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">
-              {nomeAmbiente}
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tomSituacao}`} data-testid="situacao">{situacao}</span>
-            </p>
-            <p className="text-xs tabular-nums text-[var(--pp-text-muted)]">Atualizado às {formatarHora(atualizadoEm)}</p>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Metrica rotulo="Usuários online" valor={dados.usuariosOnline ?? "—"} />
-            <Metrica rotulo="Conexões" valor={`${dados.conexoesAtivas ?? "—"} / ${dados.conexoesMax ?? "—"}`}
-              alerta={uso !== null && uso >= USO_ALTO} detalhe={uso === null ? null : `${uso}% em uso`} />
-            <Metrica rotulo="Tamanho" valor={formatarBytes(dados.tamanhoBytes)} />
-            <Metrica rotulo="Tabelas" valor={dados.tabelas ?? "—"} />
-            <Metrica rotulo="Ligado há" valor={formatarUptime(dados.uptimeSegundos)} />
-          </div>
-
-          <div className="mt-4">
+          <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pp-text-muted)]">
-              <span className="font-semibold text-[var(--pp-text)]">Conexões nos últimos minutos</span>
+              <h2 className="text-base font-semibold text-[#012E46]">Conexões nos últimos minutos</h2>
               <span className="tabular-nums">{resumo(historico)}</span>
             </div>
             <GraficoLinha pontos={historico} max={dados.conexoesMax || 1} cor={cor} />
@@ -225,6 +215,7 @@ export default function MonitoramentoBancoAdmin() {
             Consulta a cada 2 segundos, só com esta aba aberta. CPU e memória não aparecem porque o banco não informa isso por consulta comum.
           </p>
         </section>
+        </>
       )}
     </main>
   );

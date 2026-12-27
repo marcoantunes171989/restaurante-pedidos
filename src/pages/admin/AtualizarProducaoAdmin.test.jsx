@@ -118,7 +118,7 @@ describe("AtualizarProducaoAdmin — Atualizar Produção (admin)", () => {
   it("separa os detalhes em abas", async () => {
     await montar();
     expect(document.body.textContent).toContain("ui: tela nova");
-    await clicar(botao("Scripts de banco (1)"));
+    await clicar(botao("Scripts de banco1"));
     expect(document.body.textContent).toContain("310_crm.sql");
     expect(document.body.textContent).not.toContain("ui: tela nova");
     await clicar(botao("Histórico"));

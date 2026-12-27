@@ -1,10 +1,11 @@
+import { FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Circle, Clock, Copy, Download,
   ExternalLink, Info, Loader2, LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog,
   Users, X, XCircle,
 } from "lucide-react";
-import { PageHeader, FilterChip, PrimeButton } from "../../components/Prime";
+import { PageHeader, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
   agendamentoMinimoValido,
@@ -74,11 +75,11 @@ function CopiarSha({ sha }) {
 }
 
 
-function Cartao({ titulo, icone = null, children, acao = null }) {
+function Cartao({ titulo, children, acao = null }) {
   return (
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{icone}{titulo}</h2>
+        <h2 className="text-base font-semibold text-[#012E46]">{titulo}</h2>
         {acao}
       </div>
       <div className="mt-3">{children}</div>
@@ -97,8 +98,10 @@ function Caixa({ tipo, children }) {
   return <div className={`rounded-xl border p-3 text-sm ${CAIXA[tipo]}`}>{children}</div>;
 }
 
+const TOM_DO_SELO = { ok: "ok", alerta: "destaque", erro: "erro" };
+
 function Selo({ tipo = "neutro", children }) {
-  return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[13px] font-semibold ${CAIXA[tipo]}`}>{children}</span>;
+  return <Situacao tom={TOM_DO_SELO[tipo] || "neutro"}>{children}</Situacao>;
 }
 
 function IconeEtapa({ estado }) {
@@ -179,7 +182,7 @@ function AmbienteCard({ ambiente, envData, healthData }) {
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${ehProd ? "bg-[#012E46] text-white" : "bg-[rgba(243,133,37,0.1)] text-[rgba(243,133,37,1)]"}`}>
             <ServerCog className="h-4 w-4" />
           </span>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{nome}</p>
+          <p className="text-[13px] font-semibold text-[#012E46]">{nome}</p>
         </div>
         <Selo tipo={HEALTH_TIPO[statusGeral] || "neutro"}>{HEALTH_LABEL[statusGeral] || "Desconhecido"}</Selo>
       </div>
@@ -254,7 +257,7 @@ function ResumoAmbientesSecao() {
   const deploys = estado.deployments?.items || [];
 
   return (
-    <Cartao titulo="Ambientes" icone={<ServerCog className="h-4 w-4" />}
+    <Cartao titulo="Ambientes"
       acao={(
         <PrimeButton variante="ghost" onClick={() => carregar()}>
           <RefreshCw className="h-4 w-4" /> Atualizar
@@ -351,7 +354,7 @@ function BloqueioAcessoSecao() {
   }
 
   return (
-    <Cartao titulo="Bloqueio de acesso (operação/HML)" icone={<LockKeyhole className="h-4 w-4" />}>
+    <Cartao titulo="Bloqueio de acesso (operação/HML)">
       <p className="text-sm text-[var(--pp-text-muted)]">
         Bloqueio independente da publicação — trava o acesso dos usuários operacionais (não é a checagem de PROD abaixo).
       </p>
@@ -475,7 +478,7 @@ function HistoricoReleasesSecao() {
   const visiveis = (itens || []).slice((paginaValida - 1) * HISTORICO_POR_PAGINA, paginaValida * HISTORICO_POR_PAGINA);
 
   return (
-    <Cartao titulo="Histórico de releases" icone={<RefreshCw className="h-4 w-4" />}>
+    <Cartao titulo="Histórico de releases">
       {
         itens === null ? <CarregandoTexto />
         : itens.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma publicação registrada ainda.</p>
@@ -696,8 +699,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const bloqueios = preflight && !preflight.releaseReady ? (preflight.blockers || []).map((b) => b.code) : [];
   const semNovidade = bloqueios.length === 1 && bloqueios[0] === "NO_CHANGES_TO_RELEASE";
   const abas = [
-    ["novidades", aheadCount === null ? "Novidades" : `Novidades (${aheadCount})`],
-    ["scripts", `Scripts de banco (${migrations.length})`],
+    ["novidades", "Novidades", aheadCount],
+    ["scripts", "Scripts de banco", migrations.length],
     ["ambientes", "Ambientes"],
     ["bloqueio", "Bloqueio de acesso"],
     ["historico", "Histórico"],
@@ -718,8 +721,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
       {release && (
         <Cartao
-          titulo={agendada ? "Publicação agendada" : "Andamento da atualização"}
-          icone={agendada ? <CalendarClock className="h-4 w-4" /> : <Rocket className="h-4 w-4" />}>
+          titulo={agendada ? "Publicação agendada" : "Andamento da atualização"}>
           {agendada ? (
             <>
               <p className="flex items-center gap-2 text-sm text-[var(--pp-text-body)]">
@@ -766,7 +768,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         </Cartao>
       )}
 
-      <Cartao titulo="Publicar" icone={<Rocket className="h-4 w-4" />}>
+      <Cartao titulo="Publicar">
         {erro && (
           <div role="alert" className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-sm ${CAIXA.erro}`}>
             <span className="min-w-0 flex-1 break-words">{erro}</span>
@@ -812,9 +814,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         )}
       </Cartao>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Detalhes da publicação">
-        {abas.map(([id, rotulo]) => <FilterChip key={id} size="sm" label={rotulo} selected={aba === id} onClick={() => setAba(id)} />)}
-      </div>
+      <FiltroContado rotulo="Detalhes da publicação" valor={aba} onMudar={setAba} opcoes={abas} />
 
       {aba === "novidades" && (
         <Cartao titulo="Novidades desta publicação">
@@ -825,7 +825,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
       )}
 
       {aba === "scripts" && (
-        <Cartao titulo="Scripts de banco (migrations)">
+        <Cartao titulo="Scripts de banco">
           {migrations.length === 0 ? (
             <p className="text-sm text-[var(--pp-text-muted)]">Esta atualização não tem script de banco.</p>
           ) : (
@@ -869,7 +869,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
             <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]"><CalendarClock className="h-4 w-4 text-[rgba(243,133,37,1)]" /> Agendar publicação</h3>
             <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>
             <label className="mt-3 block text-sm">
-              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
+              <span className="mb-1 block text-[13px] font-semibold text-[#012E46]">Data e hora</span>
               <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_CLIENTE_MS)}
                 onChange={(e) => { setAgendarQuando(e.target.value); setAgendarErro(""); }}
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />

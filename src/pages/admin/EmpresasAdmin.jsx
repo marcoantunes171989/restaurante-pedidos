@@ -1,6 +1,7 @@
+import { AcaoDaLinha, BarraDaLista, CampoBusca, CLASSE_LISTA, FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { PageHeader, EmptyState, PrimeButton } from "../../components/Prime";
 import { IconEmpresas } from "../../components/PrimeIcons";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
@@ -10,8 +11,6 @@ import { soDigitos } from "../../lib/mascaras.js";
 
 const POR_PAGINA = 20;
 const MODOS = { interno: "Uso interno", externo: "Uso externo", ambos: "Interno e externo" };
-
-const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 const rotuloDocumento = (doc) => (doc ? `${soDigitos(doc).length === 11 ? "CPF" : "CNPJ"} ${formatarDoc(doc)}` : "Sem CNPJ/CPF");
 
@@ -46,7 +45,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
       <PageHeader
         icone={<IconEmpresas />}
         titulo="Empresas"
-        descricaoVisivel descricao={lojaInfo ? `Empresa em foco: ${lojaInfo.nome} (${lojaInfo.prefixo}).` : "Cadastro das empresas, prefixos de comanda e situação."}
+        descricao="Cadastro das empresas, prefixos de comanda e situação. A empresa em foco é a escolhida no menu lateral."
         acao={(
           <PrimeButton  onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar empresa
@@ -54,40 +53,30 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
         )}
       />
 
-      <section className={CARTAO}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar empresas">
-            {filtros.map(([id, rotulo, total]) => (
-              <FilterChip key={id} size="sm" label={`${rotulo} (${total})`} selected={filtro === id} onClick={() => { setFiltro(id); setPagina(1); }} />
-            ))}
-          </div>
-          <div className="relative flex-1">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={textoBusca} onChange={(e) => { setTextoBusca(e.target.value); setPagina(1); }} aria-label="Buscar empresa" placeholder="Buscar por nome, prefixo ou CNPJ/CPF"
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-          </div>
-        </div>
-
-        <div className="mt-3">
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtrar empresas" valor={filtro} onMudar={(id) => { setFiltro(id); setPagina(1); }} opcoes={filtros} />
+        <CampoBusca rotulo="Buscar empresa" placeholder="Nome, prefixo ou CNPJ/CPF" valor={textoBusca} onMudar={(v) => { setTextoBusca(v); setPagina(1); }} />
+      </BarraDaLista>
+        <div>
           {lista.length === 0 && (
             <EmptyState icone={<IconEmpresas />}
               titulo={lojas.length ? "Nenhuma empresa encontrada." : "Nenhuma empresa cadastrada."}
               dica={lojas.length ? "Mude o filtro ou a busca." : "Use o botão Cadastrar empresa."} />
           )}
           {lista.length > 0 && (
-            <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+            <ul className={CLASSE_LISTA}>
               {visiveis.map((l) => {
                 const emFoco = lojaInfo?.id === l.id;
                 const ativa = l.active !== false;
                 return (
-                  <li key={l.id} data-testid="empresa-item" className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-3">
+                  <li key={l.id} data-testid="empresa-item" className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--pp-text)]">
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">
                         <span className="min-w-0 break-words">{l.nome}</span>
-                        {emFoco && <span className="rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-xs font-semibold text-[#012E46]">ATUAL</span>}
-                        {l.licencaBloqueada && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Licença suspensa</span>}
+                        {emFoco && <Situacao tom="acao">Em foco</Situacao>}
+                        {l.licencaBloqueada && <Situacao tom="erro">Licença suspensa</Situacao>}
                       </p>
-                      <p className="break-words text-xs text-[var(--pp-text-muted)]">
+                      <p className="break-words text-[13px] text-[var(--pp-text-muted)]">
                         Comandas <span className="font-mono font-semibold text-[#012E46]">{l.prefixo}-000001</span> · {rotuloDocumento(l.documento)} · {MODOS[l.modoUso] || MODOS.interno}
                       </p>
                     </div>
@@ -97,10 +86,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
                           desabilitada={ativa && emFoco} dica={ativa && emFoco ? "A empresa em foco não pode ser inativada" : undefined}
                           onAlternar={() => (ativa ? setInativar(l) : toggleLoja(l.id))} />
                       </div>
-                      <BotaoIcone aria-label={`Editar ${l.nome}`} title="Editar dados e fiscal" onClick={() => setEmEdicao(l)}
-                        >
-                        <Pencil size={16} aria-hidden="true" />
-                      </BotaoIcone>
+                      <AcaoDaLinha aria-label={`Editar ${l.nome}`} onClick={() => setEmEdicao(l)}>Editar</AcaoDaLinha>
                     </div>
                   </li>
                 );
@@ -115,7 +101,6 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
             </div>
           )}
         </div>
-      </section>
 
       {cadastroAberto && (
         <LojaCadastroModal mode="create" emitenteApi={emitenteFiscalApi} onCriarEmpresa={criarEmpresa} lojasExistentes={lojas} onFechar={() => setCadastroAberto(false)} />

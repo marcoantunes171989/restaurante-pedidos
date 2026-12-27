@@ -29,18 +29,18 @@ const linhas = () => [...document.querySelectorAll('[data-testid="fiscal-linha"]
 const confirmar = () => document.querySelector('[data-testid="acesso-confirmar"]');
 
 describe("CentralFiscalAdmin — Central Fiscal (admin)", () => {
-  it("mostra os números e leva à seção ao clicar", async () => {
+  it("mostra os números e abre a seção pelo filtro", async () => {
     await montar();
     const numeros = document.querySelector('[data-testid="fiscal-numeros"]');
-    expect(numeros.textContent).toContain("1 publicadas · 1 rascunhos");
-    await clicar([...numeros.querySelectorAll("button")].find((b) => b.textContent.startsWith("NCM")));
+    expect(numeros.textContent).toContain("Regras publicadas11 em rascunho");
+    await clicar(botao("NCM2"));
     expect(linhas()).toHaveLength(2);
     expect(linhas()[0]).toContain("Preparações alimentícias");
   });
 
   it("catálogo: liga/desliga, exclui com confirmação e filtra inativos", async () => {
     await montar();
-    await clicar(botao("NCM (2)"));
+    await clicar(botao("NCM2"));
     await clicar(document.querySelector('[aria-label="NCM 2202.10.00 ativo"]'));
     expect(api.ncm.editar).toHaveBeenCalledWith(2, { ativo: true });
     await clicar(botao("Excluir 2106.90.90"));
@@ -53,7 +53,7 @@ describe("CentralFiscalAdmin — Central Fiscal (admin)", () => {
 
   it("excluir vários selecionados também pede confirmação", async () => {
     await montar();
-    await clicar(botao("NCM (2)"));
+    await clicar(botao("NCM2"));
     await clicar(document.querySelector('[aria-label="Selecionar 2106.90.90"]'));
     await clicar(document.querySelector('[aria-label="Selecionar 2202.10.00"]'));
     await clicar(botao("Excluir selecionados"));
@@ -64,7 +64,7 @@ describe("CentralFiscalAdmin — Central Fiscal (admin)", () => {
 
   it("regras: publica o rascunho, abre nova versão da publicada e inativa", async () => {
     await montar();
-    await clicar(botao("Regras fiscais (2)"));
+    await clicar(botao("Regras fiscais2"));
     await clicar(botao("Publicar v1"));
     expect(regrasApi.publicar).toHaveBeenCalledWith({ regraId: 7, versaoId: 70, versao: 1 });
     await clicar(botao("Nova versão"));
@@ -75,7 +75,7 @@ describe("CentralFiscalAdmin — Central Fiscal (admin)", () => {
 
   it("templates anexam regra publicada; versões mostram a vigência", async () => {
     await montar();
-    await clicar(botao("Templates (1)"));
+    await clicar(botao("Templates1"));
     await clicar(botao("Regras"));
     await clicar(document.querySelector('[data-testid="fiscal-linha"] input[type="checkbox"]'));
     expect(templatesApi.anexarRegra).toHaveBeenCalledWith(3, 8);
@@ -86,7 +86,7 @@ describe("CentralFiscalAdmin — Central Fiscal (admin)", () => {
 
   it("sem ser super administrador é só consulta", async () => {
     await montar({ ehSuper: false });
-    await clicar(botao("NCM (2)"));
+    await clicar(botao("NCM2"));
     expect(botao("Cadastrar NCM")).toBeUndefined();
     expect(botao("Excluir 2106.90.90")).toBeUndefined();
     expect(document.body.textContent).toContain("Modo consulta");
