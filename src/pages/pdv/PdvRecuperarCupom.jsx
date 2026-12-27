@@ -42,7 +42,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-            <div className="flex min-h-0 flex-col rounded-xl border border-[#E5E7EB]">
+            <div className="flex min-h-0 flex-col rounded-xl border border-[var(--pp-border)]">
               <label className="relative block p-2.5">
                 <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
                 <input
@@ -80,7 +80,7 @@ export default function PdvRecuperarCupom({ vendas = [], montar, onImprimir, onF
               </ul>
             </div>
 
-            <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[#E5E7EB]">
+            <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--pp-border)]">
               {!externo && (
                 <div className="flex gap-1.5 border-b border-[var(--pp-border)] p-2.5" role="group" aria-label="Modelo do cupom">
                   {MODELOS.map((m) => (

@@ -172,7 +172,7 @@ export default function PdvOpcoesItem({
           disabled={!!faltando || processando}
           onClick={() => onConfirmar?.(item)}
           data-testid="opcoes-confirmar"
-          className="btn-laranja flex min-h-11 flex-1 items-center justify-between gap-3 rounded-2xl px-4 text-sm font-semibold text-[#012E46] disabled:opacity-50"
+          className="btn-laranja flex min-h-11 flex-1 items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold text-[#012E46] disabled:opacity-50"
         >
           <span>{rotuloConfirmar}</span>
           <span className="tabular-nums">{formatCurrency(total)}</span>

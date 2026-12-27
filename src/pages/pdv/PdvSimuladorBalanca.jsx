@@ -94,7 +94,7 @@ export default function PdvSimuladorBalanca({ config, precoKg = 0, onMexeu }) {
         <p className={`text-xs font-semibold ${situacao.cor}`} role="status" data-testid="sim-situacao" data-situacao={situacao.id}>{situacao.texto}</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 sm:grid-cols-4" data-testid="sim-visor">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 sm:grid-cols-4" data-testid="sim-visor">
         <Dado rotulo="Bruto" valor={legivel ? formatarKg(brutoKg) : "—"} id="sim-bruto" />
         <Dado rotulo="Tara" valor={formatarKg(taraKg)} id="sim-tara" />
         <Dado rotulo="Líquido" valor={legivel && conta.ok ? formatarKg(conta.pesoLiquidoKg) : "—"} id="sim-liquido" forte />

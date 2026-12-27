@@ -385,7 +385,7 @@ const corDaMesa = (marcada, situacao) => {
 function LegendaMesas({ temLivre, temOcupada }) {
   const itens = [
     temLivre && ["Disponível", "bg-[#2F9E52]", "text-[#1F7A3D]"],
-    temOcupada && ["Ocupada", "bg-[#F38525]", "text-[#012E46]"],
+    temOcupada && ["Ocupada", "bg-[var(--pp-destaque)]", "text-[#012E46]"],
   ].filter(Boolean);
   if (!itens.length) return null;
   const montagem = (

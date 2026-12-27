@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bike } from "lucide-react";
 import { listarEntregadores, despacharPedido, mensagemDeErroEntrega, resumoDespacho } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
-import { rotuloStatusPedido } from "./pdvHelpers";
+import { rotuloStatusPedido } from "./pdvHelpers";
+
 import OrdersBusca from "../../components/orders/OrdersBusca";
 import { pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
 import { Janela } from "../../components/caixa/ui.jsx";
@@ -76,7 +77,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
     <Janela titulo={titulo} ariaLabel="Despachar pedido" subtitulo={ajuda} camada="z-[130]" rodape={null} onFechar={onFechar}
       icone={varios && escolhido ? (
         <button type="button" onClick={() => { setEscolhidoId(null); setErro(""); }} disabled={!!enviando} aria-label="Voltar para os pedidos" data-testid="despacho-voltar"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#E5E7EB] text-[#012E46] hover:bg-[#F7F9FA] disabled:opacity-60">
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[#012E46] hover:bg-[#F7F9FA] disabled:opacity-60">
           <ArrowLeft size={16} />
         </button>
       ) : <Bike size={18} aria-hidden="true" className="shrink-0 text-[#012E46]" />}>
@@ -93,7 +94,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => { setEscolhidoId(p.id); setErro(""); }} data-testid="despacho-pedido"
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#E5E7EB] shadow-sm px-3 py-2 text-left transition hover:border-[#012E46]">
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[var(--pp-border)] px-3 py-2 text-left transition hover:border-[#012E46]">
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{numeroPedido(p)}</span>
@@ -121,7 +122,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
             {lista.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => escolher(e)} disabled={!!enviando}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#E5E7EB] shadow-sm px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
+                  className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-[var(--pp-border)] px-3 text-left text-[13px] font-semibold text-[var(--pp-text)] transition hover:border-[#012E46] disabled:opacity-60">
                   <Bike size={15} aria-hidden="true" className="shrink-0 text-[#012E46]" />
                   <span className="flex-1 pp-cabe">{e.nome}</span>
                   {enviando === e.id && <span className="text-xs text-[var(--pp-text-muted)]">Despachando…</span>}

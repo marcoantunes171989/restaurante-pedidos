@@ -20,7 +20,7 @@ export default function PdvConfiguracoes({ config, onSalvar, onFechar }) {
         </label>
 
         <button type="button" onClick={() => onSalvar?.({ modoBalcao: !config.modoBalcao })} aria-pressed={config.modoBalcao} data-testid="config-modo-balcao"
-          className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${FOCO} ${config.modoBalcao ? "border-[#012E46] bg-[var(--pp-primary-soft)]" : "border-[#E5E7EB] bg-white"}`}>
+          className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${FOCO} ${config.modoBalcao ? "border-[#012E46] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-white"}`}>
           <span>
             <span className="block text-sm font-semibold text-[var(--pp-text)]">Modo balcão</span>
             <span className="block text-xs text-[var(--pp-text-muted)]">Esconde a central e amplia a grade de itens.</span>

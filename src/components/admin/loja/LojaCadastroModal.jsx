@@ -302,7 +302,7 @@ function LojaCadastroModal({
   const inpCls = (campo) => `${INP}${erros[campo] ? " " + INP_ERR : emissaoLigada && faltaObrig(campo) ? " " + INP_FALTA : ""}`;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm" style={{ fontFamily: "Inter, sans-serif" }}>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#012E46]/60 p-3 backdrop-blur-sm" style={{ fontFamily: "Inter, sans-serif" }}>
       <div className="relative flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white" style={{ maxWidth: "min(1180px, 92vw)" }}>
         {/* Cabeçalho fixo */}
         <div className="shrink-0 border-b border-[var(--pp-border)] px-5 py-3.5">

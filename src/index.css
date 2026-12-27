@@ -778,6 +778,13 @@ body.pp-scroll-locked {
   color: #ffffff !important;
 }
 
+/* Tecla de atalho dentro do botão petróleo (ex.: F9): letra branca sobre véu claro. */
+.pdv-tema .btn-laranja kbd {
+  border-color: rgba(255, 255, 255, .25);
+  background-color: rgba(255, 255, 255, .16);
+  color: #ffffff;
+}
+
 .pdv-tema [class~="bg-[#F38525]"]:hover:not(:disabled):not([aria-disabled="true"]),
 .pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: #012e46 !important;

@@ -43,7 +43,7 @@ export default function PdvMobileNav({ ativo = "conta", onChange, temConta = fal
   return (
     <nav
       aria-label="Áreas do PDV"
-      className="shrink-0 border-b border-[#E5E7EB] bg-white px-2 py-1.5 md:hidden"
+      className="shrink-0 border-b border-[var(--pp-border)] bg-white px-2 py-1.5 md:hidden"
     >
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#F7F9FA] p-1">
         {ABAS_DA_NAVEGACAO.map((aba) => (

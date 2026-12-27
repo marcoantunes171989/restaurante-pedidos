@@ -38,7 +38,7 @@ function LinhaEtapa({ etapa, ordem, ultima, resumida }) {
   const trilho = ultima ? "" : `pb-2 before:absolute before:left-[23px] before:top-10 before:-bottom-2 before:w-px ${etapa.estado === "ok" ? "before:bg-[#1F7A3D]/40" : "before:bg-[var(--pp-border)]"}`;
   return (
     <li className={`relative ${trilho}`} data-passo={etapa.chave} data-estado={etapa.estado} aria-current={emDestaque ? "step" : undefined}>
-      <div className={`flex gap-3 rounded-2xl border px-2 py-2 ${emDestaque ? "border-[#012E46]/20 bg-[#012E46]/[0.04]" : "border-transparent"}`}>
+      <div className={`flex gap-3 rounded-xl border px-2 py-2 ${emDestaque ? "border-[#012E46]/20 bg-[#012E46]/[0.04]" : "border-transparent"}`}>
         <span className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${BADGE_ETAPA[etapa.estado]}`} aria-hidden="true">
           {Icone ? <Icone width={15} height={15} /> : ordem}
         </span>
@@ -55,7 +55,7 @@ function LinhaEtapa({ etapa, ordem, ultima, resumida }) {
   );
 }
 
-const BOTAO_CONTORNO = "flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]";
+const BOTAO_CONTORNO = "flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] text-sm font-semibold text-[var(--pp-text-body)]";
 
 /** Topo do modal: selo, título, situação, botão de fechar e a barra de progresso. */
 function TopoDoModal({ titulo, concluido, situacao, progresso, aoFechar }) {
@@ -64,7 +64,7 @@ function TopoDoModal({ titulo, concluido, situacao, progresso, aoFechar }) {
   return (
     <div className="border-b border-[var(--pp-border)] px-4 pb-3 pt-4 sm:px-5">
       <div className="flex items-start gap-3">
-        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white ${cor}`} aria-hidden="true">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white ${cor}`} aria-hidden="true">
           <Selo width={20} height={20} />
         </span>
         <div className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ function EsperaDaSefaz() {
   }, []);
   const demorou = segundos >= SEGUNDOS_PARA_AVISAR_DEMORA;
   return (
-    <p className={`mt-3 rounded-2xl border px-3 py-2 text-[12px] leading-4 ${demorou ? TOM_RESULTADO.pendente : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
+    <p className={`mt-3 rounded-xl border px-3 py-2 text-[12px] leading-4 ${demorou ? TOM_RESULTADO.pendente : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>
       {demorou
         ? "A SEFAZ está demorando mais que o normal. Pode continuar no PDV: a venda já está gravada e a emissão segue em segundo plano."
         : "A venda já está gravada. Você pode continuar no PDV enquanto a nota é emitida."}
@@ -117,7 +117,7 @@ function RespostaDoOperador({ resposta, nomeDocumento: rotuloDocumento }) {
 function ResultadoDaEmissao({ resultado }) {
   const tom = TOM_RESULTADO[resultado.estado] || TOM_RESULTADO.erro;
   return (
-    <div role="status" aria-live="polite" className={`mt-3 rounded-2xl border px-3 py-3 text-left text-sm ${tom}`}>
+    <div role="status" aria-live="polite" className={`mt-3 rounded-xl border px-3 py-3 text-left text-sm ${tom}`}>
       <p className="font-semibold">{resultado.titulo}</p>
       {resultado.detalhe && <p className="mt-0.5 text-[13px]">{resultado.detalhe}</p>}
     </div>
@@ -125,7 +125,7 @@ function ResultadoDaEmissao({ resultado }) {
 }
 
 function PerguntaVisualizar({ nomeDocumento: rotuloDocumento }) {
-  const caixa = "mt-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left";
+  const caixa = "mt-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-3 text-left";
   return (
     <div className={caixa}>
       <p className="text-sm font-semibold text-[var(--pp-text)]">Deseja visualizar o {rotuloDocumento}?</p>
@@ -135,7 +135,7 @@ function PerguntaVisualizar({ nomeDocumento: rotuloDocumento }) {
 }
 
 function BotoesDaPergunta({ aoVisualizar, aoSalvar }) {
-  const classeSim = "btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#012E46]";
+  const classeSim = "btn-laranja flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46]";
   const classeNao = `${BOTAO_CONTORNO} flex-1`;
   return (
     <div className="flex gap-2">
@@ -185,8 +185,8 @@ function PdvEmissaoFiscalModal({ nfe, numero, passos = [], resultado, onVisualiz
     setEscolha("salvar");
   };
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4" data-testid="emissao-fiscal-modal">
-      <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--pp-border)] bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#012E46]/60 p-3 backdrop-blur-sm sm:p-4" data-testid="emissao-fiscal-modal">
+      <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <TopoDoModal titulo={titulo} concluido={concluido} situacao={concluido ? resultado.estado : "correndo"} progresso={progresso} aoFechar={onFechar} />
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
           {concluido && <ResultadoDaEmissao resultado={resultado} />}
