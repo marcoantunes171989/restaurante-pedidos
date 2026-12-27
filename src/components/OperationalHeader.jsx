@@ -81,7 +81,7 @@ export default function OperationalHeader({
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--op-nav-accent)]" />
 
       <div
-        className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+        className={`flex gap-4 sm:flex-row sm:items-start sm:justify-between ${comNotificacoes ? "flex-col" : "justify-between"}`}
       >
         <div
           className="flex min-w-0 items-center gap-3"

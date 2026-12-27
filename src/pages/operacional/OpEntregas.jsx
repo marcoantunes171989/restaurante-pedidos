@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Bike, CheckCircle2, Clock, MapPin, RefreshCw } from "lucide-react";
 import { minhasEntregas, confirmarEntrega, mensagemDeErroEntrega } from "../../lib/entregadoresApi";
+import { CarregandoTexto, EmptyState } from "../../components/Estados.jsx";
+import { BotaoIcone, PrimeButton } from "../../components/Prime.jsx";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
 import { somaDosItens } from "../../lib/valorDoItem";
 import { enviarPontoAgora, useEnvioGps } from "./useEnvioGps";
@@ -18,9 +20,9 @@ export function AvisoGps({ status }) {
   const aviso = AVISO_GPS[status?.estado];
   if (!aviso) return null;
   const [texto, tom] = aviso;
-  const cor = tom === "ok" ? "bg-[#DFF3E6] text-[#1F7A3D]" : tom === "erro" ? "bg-[#FEF3F2] text-[#B42318]" : "bg-[#F1F4F6] text-[#344054]";
+  const cor = tom === "ok" ? "bg-[#DFF3E6] text-[#1F7A3D]" : tom === "erro" ? "bg-[#FEF3F2] text-[#B42318]" : "bg-[#F1F4F6] text-[var(--pp-text-body)]";
   return (
-    <p role="status" data-testid="aviso-gps" className={`flex items-start gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ${cor}`}>
+    <p role="status" data-testid="aviso-gps" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium ${cor}`}>
       <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{texto}{status.estado === "ativo" && status.precisao != null ? ` Precisão de ${status.precisao} m.` : ""} {status.estado === "ativo" ? "Mantenha esta tela aberta durante a entrega." : ""}</span>
     </p>
@@ -56,23 +58,23 @@ export function CardEntrega({ pedido, onConfirmado }) {
   }
 
   return (
-    <article className="rounded-3xl border border-[#E5E7EB] bg-white p-4 shadow-[0_8px_24px_rgba(16,24,40,.06)]" data-testid="card-entrega">
+    <article className="rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid="card-entrega">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-base font-semibold text-[#182230]">Pedido #{numero}</p>
-          <p className="text-xs text-[#667085]">{pedido.cliente || "Cliente"}{pedido.clienteTelefone ? ` · ${pedido.clienteTelefone}` : ""}</p>
+          <p className="text-base font-semibold text-[var(--pp-text)]">Pedido #{numero}</p>
+          <p className="text-xs text-[var(--pp-text-muted)]">{pedido.cliente || "Cliente"}{pedido.clienteTelefone ? ` · ${pedido.clienteTelefone}` : ""}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${entregue ? "bg-[#DFF3E6] text-[#1F7A3D]" : "bg-[#FCE8D4] text-[#012E46]"}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${entregue ? "bg-[#DFF3E6] text-[#1F7A3D]" : "bg-[#FCE8D4] text-[#012E46]"}`}>
           {entregue ? `Entregue ${hora(pedido.entregueClienteEm)}` : "Em rota"}
         </span>
       </div>
       {pedido.endereco && (
-        <p className="mt-2 flex gap-1.5 text-sm text-[#344054]"><MapPin size={16} className="mt-0.5 shrink-0 text-[#012E46]" aria-hidden="true" />{enderecoEmLinha(pedido.endereco)}</p>
+        <p className="mt-2 flex gap-1.5 text-sm text-[var(--pp-text-body)]"><MapPin size={16} className="mt-0.5 shrink-0 text-[#012E46]" aria-hidden="true" />{enderecoEmLinha(pedido.endereco)}</p>
       )}
-      <p className="mt-2 text-xs text-[#667085]">{(pedido.itens || []).map((i) => `${i.quantity}x ${i.name}`).join(" · ")}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#344054]">
-        <span className="font-semibold">{moeda(totalDoPedido(pedido))}</span>
-        <span>{pedido.statusPagamento === "pago" ? "Pago" : `Cobrar: ${pedido.pagamentoForma || "na entrega"}`}</span>
+      <p className="mt-2 text-xs text-[var(--pp-text-muted)]">{(pedido.itens || []).map((i) => `${i.quantity}x ${i.name}`).join(" · ")}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--pp-text-body)]">
+        <span className="text-base font-semibold tabular-nums text-[var(--pp-text)]">{moeda(totalDoPedido(pedido))}</span>
+        <span className="text-sm font-semibold text-[var(--pp-text)]">{pedido.statusPagamento === "pago" ? "Pago" : `Cobrar: ${pedido.pagamentoForma || "na entrega"}`}</span>
         {pedido.pagamentoTrocoPara ? <span>Troco para {moeda(pedido.pagamentoTrocoPara)}</span> : null}
         <span className="inline-flex items-center gap-1"><Clock size={12} aria-hidden="true" /> Saiu {hora(pedido.saiuEntregaEm)}</span>
         {entregue && <span>Rota: {minutosEntre(pedido.saiuEntregaEm, pedido.entregueClienteEm)} min</span>}
@@ -82,14 +84,13 @@ export function CardEntrega({ pedido, onConfirmado }) {
         <div className="mt-3 flex gap-2">
           <input inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={codigo} aria-label={`Código de entrega do pedido ${numero}`}
             onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Código"
-            className="min-h-[48px] w-0 flex-1 rounded-2xl border border-[#D0D5DD] px-4 text-center text-lg font-semibold tracking-[0.3em] text-[#182230] outline-none focus:border-[#012E46]" />
-          <button type="button" onClick={confirmar} disabled={enviando || codigo.length !== 4}
-            className="min-h-[48px] shrink-0 rounded-2xl bg-[#012E46] px-4 text-sm font-semibold text-white disabled:opacity-40">
+            className="min-h-[48px] w-0 flex-1 rounded-xl border border-[var(--pp-border)] px-4 text-center text-lg font-semibold tracking-[0.3em] text-[var(--pp-text)] placeholder:text-sm placeholder:font-medium placeholder:tracking-normal outline-none focus:border-[#012E46]" />
+          <PrimeButton onClick={confirmar} disabled={codigo.length !== 4} carregando={enviando} className="min-h-12 shrink-0">
             {enviando ? "Conferindo…" : "Confirmar entrega"}
-          </button>
+          </PrimeButton>
         </div>
       )}
-      {bloqueado && <p className="mt-3 rounded-2xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">Tentativas esgotadas. Fale com a loja.</p>}
+      {bloqueado && <p className="mt-3 rounded-xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">Tentativas esgotadas. Fale com a loja.</p>}
       {aviso && <p role={aviso.ok ? "status" : "alert"} className={`mt-2 text-xs font-semibold ${aviso.ok ? "text-[#1F7A3D]" : "text-[#B42318]"}`}>{aviso.texto}</p>}
     </article>
   );
@@ -124,21 +125,25 @@ export default function OpEntregas() {
   return (
     <section className="space-y-3 pb-28" aria-label="Minhas entregas">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-[#182230]"><Bike size={20} className="text-[#012E46]" aria-hidden="true" /> Minhas entregas</h2>
-        <button type="button" onClick={recarregar} aria-label="Atualizar" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white text-[#012E46]"><RefreshCw size={16} /></button>
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--pp-text)]"><Bike size={20} className="text-[#012E46]" aria-hidden="true" /> Minhas entregas</h2>
+        <BotaoIcone onClick={recarregar} aria-label="Atualizar"><RefreshCw size={16} aria-hidden="true" /></BotaoIcone>
       </div>
-      {erro && <p role="alert" className="rounded-2xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">{erro}</p>}
+      {erro && <p role="alert" className="rounded-xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">{erro}</p>}
       <AvisoGps status={gps} />
       {lista === null ? (
-        <p className="py-8 text-center text-sm text-[#667085]">Carregando…</p>
+        <CarregandoTexto rotulo="Buscando suas entregas…" className="py-8" />
       ) : lista.length === 0 ? (
-        <p className="rounded-3xl border border-dashed border-[#D0D5DD] bg-white px-4 py-8 text-center text-sm text-[#667085]">Nenhuma entrega para você nas últimas 24 horas. Quando o caixa despachar um pedido com o seu nome, ele aparece aqui.</p>
+        <EmptyState
+          icone={<Bike />}
+          titulo="Nenhuma entrega para você nas últimas 24 horas."
+          dica="Quando o caixa despachar um pedido com o seu nome, ele aparece aqui."
+        />
       ) : (
         <>
           {emRota.map((p) => <CardEntrega key={p.id} pedido={p} onConfirmado={recarregar} />)}
           {entregues.length > 0 && (
             <div className="pt-2">
-              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#344054]"><CheckCircle2 size={16} className="text-[#1F7A3D]" aria-hidden="true" /> Entregues hoje: {entregues.length}{media != null ? ` · média de rota ${media} min` : ""}</p>
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text-body)]"><CheckCircle2 size={16} className="text-[#1F7A3D]" aria-hidden="true" /> Entregues hoje: {entregues.length}{media != null ? ` · média de rota ${media} min` : ""}</p>
               <div className="space-y-3">{entregues.map((p) => <CardEntrega key={p.id} pedido={p} />)}</div>
             </div>
           )}
