@@ -39,8 +39,13 @@
 .dp-numero-cartao{container-type:inline-size}
 .dp .dp-comparacao{font-size:var(--pp-fs-texto);color:var(--pp-cinza-texto)}
 .dp .dp-numero-cartao .dp-antes{margin-top:6px}
-.dp .dp-alerta-numero{margin-top:8px;padding:8px 10px;border:1px solid rgba(243,133,37,.35);border-radius:10px;background:rgba(243,133,37,.1);font-size:var(--pp-fs-label);font-weight:600;color:var(--pp-laranja-texto)}
-.dp .dp-numero-cartao .dp-mais{margin-top:auto}
+.dp-nota-sobrou{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;padding:4px 16px;border:1px solid var(--pp-border);border-radius:12px;background:#fff}
+.dp-nota-sobrou>div{flex:1 1 280px;min-width:0;padding:8px 0}
+.dp .dp-nota-sobrou p{font-size:var(--pp-fs-label);color:var(--pp-cinza-texto)}
+.dp .dp-nota-sobrou p+p{margin-top:4px}
+.dp-nota-sobrou.dp-com-aviso{border-color:rgba(243,133,37,.35);background:rgba(243,133,37,.1)}
+.dp .dp-nota-sobrou.dp-com-aviso p{font-weight:600;color:var(--pp-laranja-texto)}
+.dp .dp-nota-sobrou .dp-mais{align-self:center;margin-top:0}
 
 /* Listas com barra */
 .dp .dp-barras{margin-top:6px;list-style:none}

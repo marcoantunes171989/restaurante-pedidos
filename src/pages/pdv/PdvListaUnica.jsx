@@ -113,7 +113,8 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
 
 /** Uma linha do card da conta: texto à esquerda e valor/etiqueta à direita. */
 function LinhaDoCard({ children }) {
-  return <div className="flex items-center justify-between gap-2">{children}</div>;
+  // Em coluna estreita o valor desce para a linha de baixo em vez de passar da borda do cartão.
+  return <div className="flex flex-wrap items-center justify-between gap-x-2">{children}</div>;
 }
 
 /**
@@ -229,7 +230,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             ref={buscaInputRef}
             value={busca}
             onChange={(evento) => onBuscaChange?.(evento.target.value)}
-            placeholder="Buscar pedido…"
+            placeholder="Buscar…"
             title="Buscar por número do pedido, mesa, comanda ou cliente (F2)"
             aria-label="Buscar por número do pedido, mesa, comanda ou cliente"
             className={`min-h-11 w-full rounded-xl border-2 border-[#012E46]/25 bg-white pl-9 ${busca ? "pr-10" : "pr-2"} text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] sm:text-[13px]`}

@@ -13,7 +13,7 @@ function frase([agora, antes], texto) {
   return `${texto(Math.abs(diferenca))} a ${diferenca > 0 ? "mais" : "menos"} que antes`;
 }
 
-function Numero({ rotulo, par, texto = reais, explica, semBase, avisos = [], aoVerMais }) {
+function Numero({ rotulo, par, texto = reais, explica, semBase }) {
   return (
     <div className="dp-cartao dp-numero-cartao">
       <p className="dp-rotulo">{rotulo}</p>
@@ -22,8 +22,16 @@ function Numero({ rotulo, par, texto = reais, explica, semBase, avisos = [], aoV
         {variacaoPct(par[0], par[1]) != null && <Variacao valor={variacaoPct(par[0], par[1])} />} <span>{par[0] != null && par[1] == null && semBase ? semBase : frase(par, texto)}</span>
       </p>
       <p className="dp-antes">{explica}</p>
-      {avisos.map((a) => <p key={a} className="dp-alerta-numero">{a}</p>)}
-      {aoVerMais && <button type="button" className="dp-mais" onClick={aoVerMais}>Ver a conta</button>}
+    </div>
+  );
+}
+
+/** Ressalvas do "Sobrou", em uma faixa abaixo dos números: dentro do cartão elas esticavam os vizinhos e deixavam um vazio. */
+function NotaDoSobrou({ avisos, aoVerMais }) {
+  return (
+    <div className={`dp-nota-sobrou${avisos.length ? " dp-com-aviso" : ""}`} role="group" aria-label="Sobre o valor que sobrou">
+      <div>{avisos.length ? avisos.map((a) => <p key={a}>{a}</p>) : <p>Veja como chegamos ao valor que sobrou.</p>}</div>
+      <button type="button" className="dp-mais" onClick={aoVerMais}>Ver a conta</button>
     </div>
   );
 }
@@ -55,7 +63,7 @@ function Meta({ meta, realizado, aviso }) {
 
 function Atencao({ alertas, conferindo, semMais, abrirAba }) {
   return (
-    <Cartao titulo="O que precisa da sua atenção" largura="12" vazio={alertas.length ? null : conferindo ? "Conferindo contas e notas…" : semMais ? "Nada além do aviso no cartão Sobrou." : "Nada pede atenção neste período."}>
+    <Cartao titulo="O que precisa da sua atenção" largura="12" vazio={alertas.length ? null : conferindo ? "Conferindo contas e notas…" : semMais ? "Nada além do aviso sobre o valor que sobrou." : "Nada pede atenção neste período."}>
       <ul className="dp-alertas">
         {alertas.map((a) => (
           <li key={a.texto}>
@@ -83,11 +91,12 @@ export default function AbaGeral({ d, abrirAba }) {
         <Numero rotulo="Média por pedido" par={i.ticket} explica="Vendas divididas pelos pedidos" />
         {i.resultado && (
           <Numero rotulo="Sobrou (estimado)" par={i.resultado} explica="Vendas menos custos, impostos e despesas"
-            semBase={d.emHoje ? "Hoje não é comparado: as despesas não têm hora" : null} avisos={avisosDoResultado(d)} aoVerMais={() => abrirAba("financeiro")} />
+            semBase={d.emHoje ? "Hoje não é comparado: as despesas não têm hora" : null} />
         )}
+        {i.resultado && <NotaDoSobrou avisos={avisosDoResultado(d)} aoVerMais={() => abrirAba("financeiro")} />}
       </section>
       <div className="dp-grade dp-depois">
-        {/* O custo incompleto já está escrito no cartão "Sobrou": uma informação em um só lugar. */}
+        {/* O custo incompleto já está escrito na faixa do "Sobrou": uma informação em um só lugar. */}
         <Atencao alertas={i.resultado ? d.alertas.filter((a) => a.id !== "custo") : d.alertas} conferindo={d.conferindo} semMais={!!i.resultado && d.alertas.some((a) => a.id === "custo")} abrirAba={abrirAba} />
         <GraficoPrincipal serie={d.serie} granularidade={d.granularidade} vazio={semVendas} />
         <Meta meta={d.meta} realizado={d.faturamento} aviso={d.avisos.meta} />
