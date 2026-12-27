@@ -5,7 +5,7 @@ import { processarEmissao } from "./emissaoService.js";
 import { montarVendaFiscal } from "../../src/lib/fiscal/vendaFiscal.js";
 import { dadosNFeDaVenda } from "../../src/lib/fiscal/nfeDaVenda.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
-import { htmlDanfeNfe, EXPRESSAO_EPEC } from "../../src/lib/fiscal/danfeNfeHtml.js";
+import { htmlDanfeNfe, itensPorFolha, EXPRESSAO_EPEC } from "../../src/lib/fiscal/danfeNfeHtml.js";
 import { dvCode128c, modulosCode128c, svgCode128c } from "../../src/lib/fiscal/code128c.js";
 
 // Dados do emitente usados em toda a nota do arquivo.
@@ -86,6 +86,23 @@ describe("htmlDanfeNfe (A4 retrato)", () => {
       "Alíq. ICMS", "9 - Sem Ocorrência de Transporte", "SEM VALOR FISCAL", "Fone: 1133334444", "<svg"]) expect(h).toContain(t);
     expect(h).toContain(r.chave.match(/.{4}/g).join(" "));
     expect(h).not.toContain(EXPRESSAO_EPEC);
+  });
+  it("código de barras cabe no quadro da chave (79 mm): mais largo sai cortado e o leitor não lê", () => {
+    const h = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC, fonte: "autorizada" }));
+    const largura = Number(h.match(/aria-label="Código de barras da chave de acesso" width="([\d.]+)mm"/)[1]);
+    expect(largura).toBeLessThanOrEqual(79);
+    expect(largura).toBeGreaterThanOrEqual(60); // mínimo do manual
+  });
+  it("divide os itens pela altura: nome comprido ocupa mais, e nenhuma folha passa do A4", () => {
+    const item = (xProd) => ({ cProd: "1", xProd, NCM: "21069090" });
+    const curtos = Array.from({ length: 22 }, () => item("X-SALADA"));
+    const longos = Array.from({ length: 30 }, () => item("PRODUTO COM NOME BEM COMPRIDO QUE OCUPA DUAS LINHAS NO PAPEL"));
+    expect(itensPorFolha({ itens: curtos }).map((l) => l.length)).toEqual([22]);
+    const lotes = itensPorFolha({ itens: longos });
+    expect(lotes[0].length).toBeLessThan(22);
+    expect(lotes.flat()).toHaveLength(30);
+    expect(itensPorFolha({ itens: [] })).toEqual([[]]);
+    expect(itensPorFolha({ itens: longos, infCpl: "TEXTO ".repeat(300) })[0].length).toBeLessThan(lotes[0].length);
   });
   it("EPEC: duas vias, protocolo do EPEC e expressão obrigatória", () => {
     const h = htmlDanfeNfe(dadosDanfeNfe({ xml: EPEC_XML, fonte: "contingencia", documento: { epec_protocolo: "891260000000001", epec_dh_registro: "2026-11-16T18:01:00Z" } }));
