@@ -43,7 +43,7 @@ export default function AberturaDoCaixa({
     setFalhaImpressao(false);
     onFecharAssistente();
     onAviso({ ...dados, cupom });
-    onCaixaAberto?.();
+    onCaixaAberto?.(caixa);
     // Sem impressora marcada, só a prévia na tela: a impressão sai no botão Imprimir.
     if (destinos.length) imprimir(cupom, janelas, destinos);
     return true;

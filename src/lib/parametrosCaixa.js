@@ -178,6 +178,7 @@ const RECUSAS = [
   ["saldo_de_pontos_insuficiente", (d) => `Saldo de pontos insuficiente. Com o saldo atual dá para usar até ${reais(d)}.`],
   ["pontos_indisponiveis", () => "O programa de pontos está desligado nesta empresa. Troque a forma de pagamento."],
   ["pontos_sem_cliente", () => "Identifique o cliente para pagar com pontos."],
+  ["escolha_o_caixa", () => "Há mais de um caixa aberto. Escolha o caixa deste computador antes de receber."],
   ["caixa_invalido", () => "O caixa informado não está aberto nesta empresa. Abra o caixa e tente de novo."],
   ["parcela_invalida", () => "Há um recebimento sem forma ou com valor zero."],
   ["pagamento_sem_parcelas", () => "Registre o recebimento antes de fechar a conta."],

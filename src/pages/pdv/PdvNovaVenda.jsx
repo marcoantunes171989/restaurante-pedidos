@@ -1,4 +1,5 @@
 // Pacotes externos
+import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import {
   useEffect,
   useMemo,
@@ -303,7 +304,7 @@ export default function PdvNovaVenda({
         titulo="PDV"
         selo={(
           <>
-            <span className="text-sm font-semibold text-white/80">Caixa {caixaNumero || "—"} · Salão</span>
+            <span className="text-sm font-semibold text-white/80">{rotuloDoCaixa(caixaNumero || "—")}{/^PDV /.test(caixaNumero) ? "" : " · Salão"}</span>
             {caixaAbertoDesde && (
               <span className="hidden items-center gap-1.5 text-xs font-semibold text-white/70 sm:flex">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" /> Caixa aberto desde {caixaAbertoDesde}

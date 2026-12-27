@@ -100,6 +100,19 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(api.fechar).toHaveBeenCalledWith(90, 100, -10, 1);
   });
 
+  it.each([[true, [90, 100, -10, 1, null, null, "4321"]], [false, [90, 100, -10, 1]]])("fechar caixa com PIN obrigatório = %s: pede o PIN só quando a empresa exige (393)", async (exigir, esperado) => {
+    const supabase = { rpc: vi.fn(async () => ({ data: { exigir, temSupervisor: true }, error: null })) };
+    const api = await montar({ caixaAberto: ABERTO, supabase });
+    await clicar(botao("Fechar caixa"));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const pin = () => document.querySelector('input[type="password"]');
+    expect(Boolean(pin())).toBe(exigir);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90");
+    if (exigir) await digitar(pin(), "4321");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(...esperado);
+  });
+
   it("fechar caixa: não confirma sem o valor contado, mas aceita zero digitado", async () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("Fechar caixa"));

@@ -32,6 +32,7 @@ export default function PdvVendaResumo({
   onAlternarTaxa,
   restante = null,
   onFinalizar,
+  nomeDoCaixa = "",
   finalizarDesabilitado = false,
   onAbrirDesconto,
   onAbrirAcrescimo,
@@ -145,7 +146,7 @@ export default function PdvVendaResumo({
             data-testid="btn-finalizar-f12"
             className={`btn-laranja flex min-h-12 w-full ${pago > 0 ? "mt-1.5" : "max-md:flex-1 md:mt-1.5"} flex-wrap items-center justify-center gap-x-2 rounded-xl px-2 text-[14px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-50`}
           >
-            Receber pagamento <kbd className="rounded border border-[#012E46]/25 bg-white/60 px-1.5 text-[12px] max-md:hidden">F9</kbd>
+            {nomeDoCaixa ? `Receber no ${nomeDoCaixa}` : "Receber pagamento"} <kbd className="rounded border border-[#012E46]/25 bg-white/60 px-1.5 text-[12px] max-md:hidden">F9</kbd>
           </button>
         )}
       </div>

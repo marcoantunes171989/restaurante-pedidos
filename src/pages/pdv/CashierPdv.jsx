@@ -28,7 +28,7 @@ import {
   resumoDoCaixa,
   resumoPorFinalizadora,
 } from "../../lib/caixaResumo";
-import { fimDoPeriodoCaixa, montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
+import { fimDoPeriodoCaixa, montarRelatorioFechamento, notasDoCaixa, registrosDaSessaoDoCaixa } from "../../lib/relatorioFechamentoCaixa";
 import { verificarPinSupervisor } from "../../lib/supervisorPdv";
 import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
@@ -274,11 +274,6 @@ const AVISO_EDICAO_BLOQUEADA = "Comprovante emitido — alteração dos itens at
 const AVISO_SEM_PRODUTO_POR_PESO = "Nenhum produto está marcado como \"Vendido por peso\" no cadastro.";
 
 // Nome da forma de pagamento para comparar: sem espaços nas pontas e em minúsculas.
-/** Registros de auditoria da loja feitos desde a abertura do caixa (datas ISO, comparadas como texto); `ate` é opcional. */
-const registrosDaSessaoDoCaixa = (registros, { lojaId, desde, ate = null }) => registros.filter(
-  (registro) => registro.lojaId === lojaId && registro.criadoEmISO >= desde && (ate == null || registro.criadoEmISO <= ate),
-);
-
 const nomeNormalizadoDaForma = (nome) => String(nome || "").trim().toLowerCase();
 
 // Número do caixa para exibição: os dois últimos dígitos do id, com zero à esquerda.
@@ -331,6 +326,8 @@ function CashierPdv({
   fetchMovimentosCaixa = null,
   operadorCaixaAtual = null,
   caixaAberto = null,
+  // Vários caixas abertos na loja: { varios, curto, nome, trocar, abrirOutro }.
+  caixaDoPc = null,
   // Controle financeiro do caixa por loja (migration 360): null = loja ainda não definiu (como antes).
   politicaCaixa = null,
   operadoresCaixa = [],
@@ -679,7 +676,7 @@ function CashierPdv({
       } else if (pend.tipo === "sangria" || pend.tipo === "suprimento") {
         await confirmarMovimentoDoCaixa(pend.tipo, pend.valor, pend.motivo, pend.observacao, r.usuario, pin);
       } else if (pend.tipo === "fecharCaixa") {
-        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais);
+        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais, pin);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -851,7 +848,7 @@ function CashierPdv({
   );
   const mesasFiltradas = useMemo(() => filtrarMesas(mesasDoPainel, termoBusca), [mesasDoPainel, termoBusca]);
   // Painel em modo "caixa aberto": número e operador mostrados nas janelas do caixa.
-  const numeroCaixaTela = numeroDoCaixaParaExibir(caixaAberto);
+  const numeroCaixaTela = caixaDoPc?.varios && caixaAberto ? caixaDoPc.curto : numeroDoCaixaParaExibir(caixaAberto);
   const nomeOperadorTela = operadorCaixaAtual?.nome || currentUser?.name || "";
 
   const pagosHoje = useMemo(() => pedidosPagosNoDia(orders), [orders]);
@@ -1617,6 +1614,15 @@ function CashierPdv({
       : erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
   }
 
+  /** Troca de caixa só sem recebimento em andamento: a parcela já lançada é do caixa em que entrou. */
+  function comCaixaLivre(acao) {
+    if (passo >= 1 || Object.values(pagamentosPorConta).some((lista) => lista?.length)) {
+      notify("error", "Conclua ou cancele o recebimento em andamento antes de trocar de caixa.");
+      return;
+    }
+    acao?.();
+  }
+
   /** F12: abre a conferência cega de verdade quando há caixa e a função de fechar foi passada;
    * sem isso, cai no fallback antigo (navegar pro admin genérico) — ver props no topo do arquivo. */
   function abrirFechamentoCaixa() {
@@ -1648,7 +1654,7 @@ function CashierPdv({
    * (mockup 05/12/2026): o esperado por finalizadora só encontra o informado AQUI, pra ir na
    * fita impressa — nunca na tela de conferência cega (PdvFechamentoCaixa.jsx). A prévia abre
    * num modal (PdvFitaFechamentoCaixa) em vez de imprimir direto, pro operador conferir antes. */
-  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor, credenciais = null) {
+  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor, credenciais = null, pin = null) {
     if (!fecharCaixa || !caixaAberto) return;
     // Controle SIM: quem fecha se identifica com código + senha (conferidos pelo banco ao gravar).
     const operadorFechando = controlaFinanceiroCaixa(politicaCaixa) ? operadorPorCodigo(operadoresCaixa, credenciais?.codigo) : null;
@@ -1670,12 +1676,18 @@ function CashierPdv({
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
     const argsFechamento = [dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorFechando?.id ?? operadorCaixaAtual?.id ?? null, informados];
     if (operadorFechando) argsFechamento.push(credenciais.senha); // controle SIM: o banco confere a senha do operador
+    // O PIN vai junto: o servidor confere de novo antes de fechar (migration 393).
+    if (pin) argsFechamento.push(...(operadorFechando ? [pin] : [null, pin]));
     const caixaFechado = await fecharCaixa(...argsFechamento);
     if (!caixaFechado) return;
+    // Entrou venda entre a leitura e o fechamento: o servidor contou, então a fita relê para sair igual.
+    if (fetchMovimentosCaixa && caixaFechado.valorEsperado != null && Math.abs(caixaFechado.valorEsperado - dinheiroEsperado) > 0.004) {
+      movimentosFrescos = await fetchMovimentosCaixa(caixaAberto.id).catch(() => movimentosFrescos);
+    }
     const auditoriaSessao = registrosDaSessaoDoCaixa(auditoria, {
-      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "",
+      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "", caixaId: caixaAberto.id,
     });
-    const notasFiscais = await notasFiscaisParaORelatorio();
+    const notasFiscais = notasDoCaixa(await notasFiscaisParaORelatorio(), { pedidos: orders, caixa: caixaAberto });
     // Fim do período sem depender do relógio do computador (ver fimDoPeriodoCaixa).
     const fechadoEmISO = fimDoPeriodoCaixa({
       abertoEmISO: caixaAberto.abertoEmISO,
@@ -1694,7 +1706,7 @@ function CashierPdv({
       relatorio,
       meta: {
         lojaInfo,
-        caixaNumero: numeroDoCaixa(caixaAberto),
+        caixaNumero: [numeroDoCaixa(caixaAberto), caixaDoPc?.varios && caixaDoPc.curto].filter(Boolean).join(" · "),
         operadorNome: nomeOperadorTela,
         supervisorNome: autorizadoPor?.nome || "",
         semSupervisor: !pinSupervisorExigido,
@@ -1969,6 +1981,7 @@ function CashierPdv({
         caixaAberto={caixaAberto}
         semControleCaixa={semControleDeCaixa(politicaCaixa)}
         pdvNome={pdvAtual ? `${pdvAtual.codigo} · ${pdvAtual.nome}` : ""}
+        caixaDoPc={caixaDoPc && { ...caixaDoPc, trocar: () => comCaixaLivre(caixaDoPc.trocar), abrirOutro: () => comCaixaLivre(caixaDoPc.abrirOutro) }}
         agora={agora}
       />
       {haContaAberta && (
@@ -1986,6 +1999,7 @@ function CashierPdv({
         onSangria={semControleDeCaixa(politicaCaixa) ? undefined : acoesPdv.sangria}
         onFecharCaixa={semControleDeCaixa(politicaCaixa) ? undefined : abrirFechamentoCaixa}
         caixaAberto={!!caixaAberto}
+        nomeDoCaixa={caixaDoPc?.varios ? caixaDoPc.curto : ""}
         onMais={() => definirPaletaVisivel(true)}
       />
       {caixaAberto && !semControleDeCaixa(politicaCaixa) && (
@@ -2121,6 +2135,7 @@ function CashierPdv({
                 total={valorACobrar > 0 ? valorACobrar : totalDaConta}
                 restante={restanteDaConta}
                 onFinalizar={acionarFechar}
+                nomeDoCaixa={caixaDoPc?.varios ? caixaDoPc.curto : ""}
                 finalizarDesabilitado={
                   !pedidosDaConta.some((pedido) => (pedido.items || []).length > 0)
                   || vendaEmAndamento
