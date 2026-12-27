@@ -1,7 +1,7 @@
 // Parâmetros do IBS/CBS por loja do Simples Nacional (CRT 1). Desligado por padrão; os códigos e as alíquotas vêm do contador.
 import CampoSimNao from "../CampoSimNao";
 import { useState } from "react";
-import { ATIVIDADES_SN, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
+import { ATIVIDADES_SN, aliquotaDesatualizada, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
 import { salvarIbsCbsSn } from "../../../lib/fiscal/fiscalApi";
 import {
   CAMPO_INPUT_CLS as CLASSE_CAMPO,
@@ -12,6 +12,19 @@ import {
 const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const soNumeros = (v, n) => v.replace(/\D/g, "").slice(0, n);
 const percentual = (v) => v.replace(",", ".").replace(/[^0-9.]/g, "").slice(0, 8);
+
+/** Regimes em que não há o que preencher aqui: explica em vez de esconder. */
+export function IbsCbsOutroRegime({ crt }) {
+  const texto = { 4: "Sua loja está cadastrada como MEI (CRT 4). Pela Nota Técnica 2026.005, o MEI não informa IBS e CBS na NF-e e na NFC-e. Não há nada para preencher aqui. Se a loja não for MEI, corrija o regime em Dados da Empresa.",
+    2: "Sua loja está no Simples com excesso de sublimite (CRT 2). O sistema ainda não envia IBS e CBS para esse regime. Fale com o suporte antes de março de 2027." }[crt];
+  if (!texto) return null;
+  return (
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs-regime" data-testid="ibscbs-outro-regime">
+      <h3 id="emissao-ibscbs-regime" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS (Reforma Tributária)</h3>
+      <p className="mt-1 text-sm text-[var(--pp-text-body)]">{texto}</p>
+    </section>
+  );
+}
 
 export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo }) {
   const [x, setX] = useState(() => normalizarIbsCbsSn(config));
@@ -65,9 +78,16 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
           </div>
           {entrada("ibscbs-pibs", "pIBSSN", "Alíquota efetiva do IBS (%)", percentual)}
           {entrada("ibscbs-pcbs", "pCBSSN", "Alíquota efetiva da CBS (%)", percentual)}
+          <div>
+            <label htmlFor="ibscbs-mes" className={CLASSE_ROTULO}>Mês destas alíquotas</label>
+            <input id="ibscbs-mes" type="month" value={x.mesAliquota} onChange={(e) => muda("mesAliquota", e.target.value)} className={CLASSE_CAMPO} />
+          </div>
         </div>
+        {x.ativo && aliquotaDesatualizada(x) && (
+          <p role="alert" className="text-[12px] font-semibold text-[#9A4A00]">Estas alíquotas não são deste mês. Confirme os valores com o contador e atualize o mês.</p>
+        )}
         <p className="text-[12px] text-[var(--pp-text-muted)]">
-          A alíquota efetiva muda com a receita dos últimos 12 meses: revise todo mês. CST e cClassTrib informados no produto valem sobre estes.
+          A alíquota efetiva muda com a receita dos últimos 12 meses: revise todo mês. CST, cClassTrib e atividade informados no produto valem sobre estes.
         </p>
         <button type="submit" disabled={salvando} className={botao}>{salvando ? "Salvando…" : "Salvar IBS/CBS"}</button>
       </form>

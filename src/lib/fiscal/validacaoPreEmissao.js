@@ -10,7 +10,7 @@
 
 import { normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, ufValida, codigoUf, cepValido, codigoMunicipioIbgeValido, inscricaoEstadualValida, ieSpConfere, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 import { descricaoProdutoFiscal as descricaoDoProduto } from "./nfeXml.js";
-import { aplicaIbsCbsSn, pendenciasIbsCbsSn } from "./ibsCbsSimples.js";
+import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens } from "./ibsCbsSimples.js";
 import { normalizarEntregaNfce, transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 
 // ─── Constantes ──────────────────────────────────────────────
@@ -412,6 +412,7 @@ export function validarAntesDeEmitir({
   // IBS/CBS do Simples ligado e incompleto: barra antes de reservar número.
   const ibsCbsAplica = aplicaIbsCbsSn({ config: ibsCbsSn, crt: emitente?.crt, ambiente, data: agora });
   const faltaIbsCbs = ibsCbsAplica ? pendenciasIbsCbsSn(ibsCbsSn) : [];
+  const itensIbsCbs = ibsCbsAplica && !faltaIbsCbs.length ? problemasIbsCbsDosItens(venda?.itens, ibsCbsSn) : [];
   const nfeForaDaUf = ehModelo(modelo, MODELO_NFE) && !permitirInterestadual ? problemaNfeForaDaUf(destinatario?.ender?.UF, emitente?.uf) : null;
 
   const todos = [
@@ -441,6 +442,7 @@ export function validarAntesDeEmitir({
     ...(nfeForaDaUf ? [{ codigo: "DEST_FORA_UF", msg: nfeForaDaUf, onde: ONDE_CAIXA }] : []),
     ...problemasEntrega,
     ...(faltaIbsCbs.length ? [{ codigo: "IBSCBS_SN", msg: `IBS/CBS do Simples incompleto: falta ${faltaIbsCbs.join(", ")}.`, onde: ONDE_IBSCBS }] : []),
+    ...itensIbsCbs.map((x) => ({ codigo: "IBSCBS_ITEM", msg: `${x.nome}: ${x.problema}`, onde: ONDE_PRODUTO })),
   ];
   const unicos = semRepetidos(todos);
   const ok = unicos.length === 0;
