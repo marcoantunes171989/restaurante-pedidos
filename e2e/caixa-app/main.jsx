@@ -17,7 +17,7 @@ const pedido = (id, numero, table, command, items, extra = {}) => ({
 });
 const pedidos = [
   pedido("P1", 41, "Mesa 03", "HAM-000101", [
-    { productId: 1, name: "X-Burger da casa com queijo cheddar e bacon", price: 34.9, quantity: 2, observation: "sem cebola" },
+    { productId: 1, name: "X-Burger da casa com queijo cheddar e bacon", price: 34.9, quantity: 2, observation: "sem cebola", selectedOptions: [{ grupo: "Ponto da carne", nome: "Ao ponto", preco: 0 }] },
     { productId: 132, name: "Refeição por kg", price: 79.9, quantity: 0.642, unidade: "kg" },
     { productId: 7, name: "Refri lata", price: 7, quantity: 3 },
   ]),

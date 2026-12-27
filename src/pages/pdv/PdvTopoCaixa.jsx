@@ -113,7 +113,7 @@ export default function PdvTopoCaixa({
           aria-label={`Menu do operador ${nomeOperador}`}
           className="flex h-10 items-center gap-2 rounded-lg px-1 transition hover:bg-white/10"
         >
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F38525] text-[11px] font-semibold text-[#012E46]">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F38525] text-xs font-semibold text-[#012E46]">
             {nomeOperador.slice(0, 2).toUpperCase()}
           </span>
           <span className="hidden max-w-[150px] pp-cabe text-[12px] font-semibold text-white md:inline">{nomeOperador}</span>
@@ -121,12 +121,12 @@ export default function PdvTopoCaixa({
         </button>
 
         {menuAberto && (
-          <div ref={menuRef} role="menu" className="absolute right-0 top-[calc(100%+8px)] z-[105] w-64 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-xl">
+          <div ref={menuRef} role="menu" className="absolute right-0 top-[calc(100%+8px)] z-[105] w-64 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)]">
             <div className="border-b border-[var(--pp-border)] px-3.5 py-3">
               <p className="pp-cabe text-[13px] font-semibold">{nomeOperador}</p>
-              <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{nomeCaixa} · {situacao}</p>
-              {aberto && fundoTroco && <p data-testid="fundo-troco" className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Fundo de troco {fundoTroco}</p>}
-              {dataHora && <p className="text-[11px] font-semibold text-[var(--pp-text-muted)] lg:hidden">{dataHora}</p>}
+              <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{nomeCaixa} · {situacao}</p>
+              {aberto && fundoTroco && <p data-testid="fundo-troco" className="text-xs font-semibold text-[var(--pp-text-muted)]">Fundo de troco {fundoTroco}</p>}
+              {dataHora && <p className="text-xs font-semibold text-[var(--pp-text-muted)] lg:hidden">{dataHora}</p>}
             </div>
             <div className="p-1.5">
               {typeof onVoltarPainelAdmin === "function" && <ItemMenu Icone={LayoutDashboard} onClick={escolher(onVoltarPainelAdmin)} className="sm:hidden">Painel admin</ItemMenu>}

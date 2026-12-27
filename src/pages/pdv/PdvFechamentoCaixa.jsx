@@ -180,8 +180,8 @@ export default function PdvFechamentoCaixa({
                     className="w-full bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none" />
                 </div>
                 {ehDinheiro(finalizadoraSel) && <button type="button" onClick={deixarSoFundo} className={botao("secundario")}>Só o fundo</button>}
-                <button type="submit" data-testid="fechamento-informar" style={{ backgroundColor: "#F38525" }} className={botao("destaque", "grande", "min-w-[130px] flex-1 sm:flex-none")}>
-                  Informar <Tecla className="hidden sm:inline">Enter</Tecla>
+                <button type="submit" data-testid="fechamento-informar" className={botao("primario", "grande", "min-w-[130px] flex-1 sm:flex-none")}>
+                  Informar <Tecla clara className="hidden sm:inline">Enter</Tecla>
                 </button>
               </form>
             ) : (
@@ -251,7 +251,7 @@ export default function PdvFechamentoCaixa({
 function Passo({ ok, atual, numero, titulo, detalhe }) {
   return (
     <li className="flex items-center gap-2" aria-current={atual ? "step" : undefined}>
-      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
         ok ? "bg-[var(--pp-success)]/15 text-[var(--pp-success)]" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
       }`}>
         {ok ? <CheckCircle2 size={14} aria-hidden="true" /> : numero}

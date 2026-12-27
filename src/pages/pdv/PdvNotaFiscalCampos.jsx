@@ -49,7 +49,7 @@ export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", 
         })}
       </div>
       {atual && <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]" data-testid="ajuda-tipo-nota">{atual.ajuda}</p>}
-      {desligados.length > 0 && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{desligados.map((t) => bloqueados[t.id]).join(" ")}</p>}
+      {desligados.length > 0 && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{desligados.map((t) => bloqueados[t.id]).join(" ")}</p>}
     </div>
   );
 }
@@ -122,7 +122,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
   const larguraDoDocumento = nfe ? "flex-1" : undefined;
 
   return (
-    <fieldset className="mt-4 rounded-2xl border border-[var(--pp-border)] p-3">
+    <fieldset className="mt-4 rounded-xl border border-[var(--pp-border)] p-3">
       <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Nota fiscal</legend>
       <SeletorTipoNota selecionado={tipo} onSelecionar={escolher} ajudas={ajudas} tipos={permiteBalcao ? ["balcao", "nfce", "nfe"] : ["nfce", "nfe"]}
         bloqueados={{ ...(nfceDisponivel ? {} : { nfce: "NFC-e desligada para esta empresa." }), ...(nfeDisponivel ? {} : { nfe: "NF-e desligada para esta empresa." }) }} />

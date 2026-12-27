@@ -5,7 +5,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Novo from './PdvModais.jsx'
-import { digitar, semAjusteVisual } from '../../lib/testing/compararAntigoNovo.jsx'
+import { digitar, telaParaAPessoa } from '../../lib/testing/compararAntigoNovo.jsx'
 // Importações usadas pela referência do código antigo (no fim do arquivo).
 import { useState } from 'react'
 import { BadgeCheck, Search } from 'lucide-react'
@@ -15,8 +15,7 @@ import { situacaoComanda } from '../../lib/comandaCadastro'
 import { formatCurrency, MESA_STATUS_META, normalizarComanda, numeroMesaDe, orderTotal, produtoPorPeso, rotuloMesa } from './pdvHelpers'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-// Única diferença visual aceita: a bolinha "Ocupada" da legenda passou ao laranja real (o tema do caixa a pintava de petróleo).
-const comLegendaAntiga = (html) => html.replaceAll('h-2.5 w-2.5 rounded-full bg-[var(--pp-destaque)]', 'h-2.5 w-2.5 rounded-full bg-[#F38525]')
+// As janelas passaram ao Design System: a comparação é do que a pessoa vê e usa (textos, campos e botões), não das classes.
 afterEach(() => { document.body.innerHTML = '' })
 
 // Componentes de referência, indexados pelos mesmos nomes exportados pela versão nova.
@@ -124,7 +123,7 @@ describe('PdvModais: versão nova × antiga', () => {
       expect(antigo.quadros.length).toBeGreaterThan(3)
       expect(novo.chamadas).toEqual(antigo.chamadas)
       for (let posicao = 0; posicao < antigo.quadros.length; posicao++) {
-        expect(comLegendaAntiga(semAjusteVisual(novo.quadros[posicao])), `${nomeDaJanela} quadro ${posicao}`).toBe(semAjusteVisual(antigo.quadros[posicao]))
+        expect(telaParaAPessoa(novo.quadros[posicao]), `${nomeDaJanela} quadro ${posicao}`).toEqual(telaParaAPessoa(antigo.quadros[posicao]))
       }
     })
   }

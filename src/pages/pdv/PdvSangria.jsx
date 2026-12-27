@@ -105,8 +105,8 @@ export default function PdvSangria({
                 Cancelar <Tecla className="hidden sm:inline">Esc</Tecla>
               </button>
               <button type="submit" form="form-sangria" disabled={!pode || processando} data-testid="sangria-confirmar"
-                style={{ backgroundColor: "#F38525" }} className={botao("destaque", "medio", "flex-wrap")}>
-                {processando ? "Confirmando…" : `Confirmar ${t.nome.toLowerCase()}`} <Tecla className="hidden sm:inline">Enter</Tecla>
+                className={botao("primario", "medio", "flex-wrap")}>
+                {processando ? "Confirmando…" : `Confirmar ${t.nome.toLowerCase()}`} <Tecla clara className="hidden sm:inline">Enter</Tecla>
               </button>
             </div>
           </div>

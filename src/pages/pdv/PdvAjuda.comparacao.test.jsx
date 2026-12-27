@@ -47,7 +47,8 @@ async function percorrerAjuda(Componente) {
   await act(async () => { [...document.body.querySelectorAll('button')].find((botao) => botao.textContent.includes('PDF')).click() })
   await act(async () => { document.body.querySelector('[data-fechar]').click() })
   await act(async () => raiz.unmount())
-  return { quadros, impressoes: [...impressoes], fechou: aoFechar.mock.calls.length }
+  // As etiquetas de 10 e 11px passaram a 12px (piso da tipografia): só isso muda nas classes.
+  return { quadros: quadros.map((q) => q.replace(/text-\[1[01]px\]/g, 'text-xs')), impressoes: [...impressoes], fechou: aoFechar.mock.calls.length }
 }
 
 describe('PdvAjuda: versão nova × antiga', () => {

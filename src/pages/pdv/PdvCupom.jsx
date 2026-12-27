@@ -131,7 +131,7 @@ export default function PdvCupom({
               style={{ backgroundColor: "var(--pp-primary-text)" }}
               className="flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white sm:shrink-0"
             >
-              Validar <kbd className="hidden rounded bg-white/15 px-1.5 sm:inline py-0.5 text-[10px] font-semibold">Enter</kbd>
+              Validar <kbd className="hidden rounded bg-white/15 px-1.5 sm:inline py-0.5 text-xs font-semibold">Enter</kbd>
             </button>
           </div>
         </label>

@@ -139,7 +139,7 @@ export default function PdvIncluirNaConta({
           />
         </label>
       </form>
-      <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
+      <p className="mb-3 px-1 text-xs text-[var(--pp-text-muted)]">
         Produtos com opções, adicionais ou ingredientes abrem as escolhas antes de entrar no lançamento.
       </p>
 
@@ -182,7 +182,7 @@ export default function PdvIncluirNaConta({
               <li key={l.key} className="flex flex-wrap items-start justify-end gap-2 px-3 py-2" data-testid="lancamento-linha">
                 <div className="min-w-0 flex-[1_1_8rem]">
                   <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.item.name}</p>
-                  {detalhesDoItem(l.item) && <p className="text-[11px] text-[var(--pp-text-muted)]">{detalhesDoItem(l.item)}</p>}
+                  {detalhesDoItem(l.item) && <p className="text-xs text-[var(--pp-text-muted)]">{detalhesDoItem(l.item)}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <button type="button" aria-label="Diminuir quantidade" onClick={() => mudarQtd(l.key, -1)}
@@ -218,7 +218,7 @@ export default function PdvIncluirNaConta({
             disabled={!podeEnviar}
             onClick={() => onEnviarCozinha?.(itens(), { pontuar })}
             data-testid="lancamento-enviar-cozinha"
-            className="btn-laranja flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#012E46] disabled:opacity-50"
+            className="btn-petroleo flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
           >
             <ChefHat size={16} aria-hidden="true" />
             Enviar à cozinha e sair{qtdItens ? ` · ${formatCurrency(total)}` : ""}
@@ -229,13 +229,13 @@ export default function PdvIncluirNaConta({
           disabled={!podeEnviar}
           onClick={() => onIncluirNaConta?.(itens(), { pontuar })}
           data-testid="lancamento-so-conta"
-          className="min-h-12 flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] disabled:opacity-50"
+          className="min-h-12 flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] disabled:opacity-50"
         >
           Incluir na conta (sem cozinha)
         </button>
       </div>
       {permiteCozinha && (
-        <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">
+        <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
           “Enviar à cozinha” grava os itens na mesa, imprime o ticket só deles e volta ao mapa. “Sem cozinha” é só ajuste de valor na conta.
         </p>
       )}

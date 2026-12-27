@@ -5,7 +5,7 @@ import { FOCO } from "../../components/caixa/estilos.js";
 const ETAPAS = ["Produtos", "Pagamento", "Fechar"];
 
 const CLASSE_BOTAO = `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 min-[400px]:flex-row min-[400px]:gap-1.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${FOCO}`;
-const CLASSE_BOLA = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold";
+const CLASSE_BOLA = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold";
 
 function aparenciaDaEtapa(atual, concluida) {
   if (atual) return { botao: "bg-[#EEF4F7] text-[#012E46]", bola: "bg-[#012E46] text-white" };

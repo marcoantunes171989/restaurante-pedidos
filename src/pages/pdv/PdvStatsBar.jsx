@@ -25,8 +25,8 @@ const CLASSE_GRADE_ANALISE = "mt-2 grid gap-2 sm:grid-cols-2";
 const CLASSE_CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5";
 const CLASSE_CARTAO_TOPO = "mb-1 flex items-center gap-1.5 text-[var(--pp-text-muted)]";
 const CLASSE_TRILHO = "h-1.5 overflow-hidden rounded-full bg-[#FFFFFF]";
-const CLASSE_BARRA_TOPO = "mb-0.5 flex items-center justify-between gap-2 text-[11px]";
-const CLASSE_LISTA_INDICADORES = "mt-2 space-y-2 text-[11px]";
+const CLASSE_BARRA_TOPO = "mb-0.5 flex items-center justify-between gap-2 text-xs";
+const CLASSE_LISTA_INDICADORES = "mt-2 space-y-2 text-xs";
 const CLASSE_CORPO_DA_CONTA = "min-w-0";
 const CLASSE_CABECALHO_GRUPO = "mb-1.5 flex items-center justify-between gap-2";
 const COZINHA_VAZIA = { recebido: 0, preparando: 0, pronto: 0, retirado: 0 };
@@ -41,8 +41,8 @@ const COR = {
   corpo: "text-[var(--pp-text-body)]",
 };
 const ESTILO = {
-  titulinho: "text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]",
-  selo: "rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase",
+  titulinho: "text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]",
+  selo: "rounded px-1.5 py-0.5 text-xs font-semibold uppercase",
   linha: "flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5",
 };
 
@@ -63,8 +63,8 @@ function FaixaDoTurno({ faturamentoDia, mesasDisponiveis, pagamentoPendente, aoA
           {aguardando}
         </span>
       </span>
-      <span className="hidden shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
-      <span className="shrink-0 text-[11px] font-semibold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
+      <span className="hidden shrink-0 text-xs font-semibold text-[var(--pp-text-muted)] sm:inline">Análise completa do turno</span>
+      <span className="shrink-0 text-xs font-semibold text-[var(--pp-text-muted)] sm:hidden">ver resumo</span>
       <ChevronDown size={14} className="shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
     </button>
   );
@@ -130,7 +130,7 @@ function ResumoDoTurno({
   ];
 
   const botaoFechar = (
-    <button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-xl text-sm font-semibold text-[#012E46]">
+    <button type="button" onClick={onFechar} className="btn-petroleo min-h-12 w-full rounded-xl text-sm font-semibold">
       Fechar resumo
     </button>
   );
@@ -166,7 +166,7 @@ function ResumoDoTurno({
 function Secao({ Icone, titulo, children }) {
   return (
     <section>
-      <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+      <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
         {Icone && <Icone size={13} aria-hidden="true" />}
         {titulo}
       </h3>
@@ -180,7 +180,7 @@ function CartaoDeNumero({ Icone, rotulo, valor, cor }) {
     <div className={CLASSE_CARTAO}>
       <div className={CLASSE_CARTAO_TOPO}>
         <Icone size={14} aria-hidden="true" />
-        <p className="text-[10px] font-semibold uppercase tracking-wide">{rotulo}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide">{rotulo}</p>
       </div>
       <p className={`pp-cabe text-lg font-semibold tabular-nums ${cor}`}>{valor}</p>
     </div>
@@ -234,7 +234,7 @@ function BarraDaForma({ forma }) {
         <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valor)}</span>
       </div>
       <TrilhoDaForma pct={pct} />
-      <p className="mt-0.5 text-[9px] font-semibold text-[var(--pp-text-muted)]">{pct}% · {qtd} {palavraPagamento}</p>
+      <p className="mt-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">{pct}% · {qtd} {palavraPagamento}</p>
     </li>
   );
 }
@@ -329,10 +329,10 @@ function ContaAberta({ conta }) {
 function CabecalhoDoGrupo({ titulo, Icone, quantidade }) {
   const desenho = (
     <div className={CLASSE_CABECALHO_GRUPO}>
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text)]">
+      <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text)]">
         <Icone size={13} className={COR.destaque} aria-hidden="true" />{titulo}
       </p>
-      <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-body)]">{quantidade}</span>
+      <span className="rounded-full border border-[var(--pp-border)] px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-body)]">{quantidade}</span>
     </div>
   );
   return desenho;

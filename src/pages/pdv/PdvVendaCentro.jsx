@@ -69,6 +69,7 @@ function linhaDaGrade(pedido, item, indice) {
     unit: unitario,
     total: centavosDoItem(unitario, quantidade) / 100,
     observation: item.observation,
+    opcoes: (item.selectedOptions || []).map((o) => o?.nome).filter(Boolean),
     removed: item.removedIngredients || [],
     extrasList: item.extraIngredients || [],
   };
@@ -129,6 +130,7 @@ function LinhaDoItem({ item, podeEditar, destacado, emFoco, aoAlterarQtd, aoRemo
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="pp-cabe text-sm font-semibold leading-snug text-[var(--pp-text)]" title={item.name}>{item.name}</p>
+          {item.opcoes?.length > 0 && <p className="text-xs font-semibold text-[var(--pp-text-body)]">{item.opcoes.join(" · ")}</p>}
           {item.observation && <p className="text-xs text-[var(--pp-text-muted)]">{item.observation}</p>}
           {item.removed?.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Sem: {item.removed.join(", ")}</p>}
           {item.extrasList?.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Extra: {item.extrasList.join(", ")}</p>}
@@ -182,9 +184,9 @@ function BarraDeAdicionarItem({ onIncluirProduto, onPesar, produtosBloqueados })
       </span>
       {typeof onPesar === "function" && (
         <button type="button" onClick={onPesar} data-testid="botao-pesar-prato" title="Pesar o prato na balança e lançar nesta conta (Ctrl+B)"
-          className={`btn-laranja inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold ${FOCO}`}>
+          className={`btn-petroleo inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold ${FOCO}`}>
           <Scale size={15} aria-hidden="true" /> Pesar prato
-          <Tecla className="hidden sm:inline">Ctrl B</Tecla>
+          <Tecla clara className="hidden sm:inline">Ctrl B</Tecla>
         </button>
       )}
     </div>

@@ -153,7 +153,7 @@ describe('PDV: pagamento parcial com a mesa aberta', () => {
 
     const itemPago = porTestId('dividir-item-pago')
     expect(itemPago.textContent).toContain('Porção de fritas')
-    expect(itemPago.textContent).toContain('✓ Pago')
+    expect(itemPago.textContent).toContain('Pago')
     expect(itemPago.disabled).toBe(true)
 
     const cerveja = porTestId('dividir-item')

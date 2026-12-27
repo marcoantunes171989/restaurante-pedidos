@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { formatCurrency } from "./pdvHelpers";
 import ModalCentral from "../../components/ModalCentral.jsx";
 import {
@@ -55,9 +55,9 @@ export default function PdvOpcoesItem({
     return (
       <span
         aria-hidden="true"
-        className={`grid h-5 w-5 shrink-0 place-items-center border text-[11px] font-semibold ${redondo ? "rounded-full" : "rounded-md"} ${ligado ? "border-[var(--pp-primary)] bg-[var(--pp-primary)] text-white" : "border-[var(--pp-border)] bg-white text-transparent"}`}
+        className={`grid h-5 w-5 shrink-0 place-items-center border text-xs font-semibold ${redondo ? "rounded-full" : "rounded-md"} ${ligado ? "border-[var(--pp-primary)] bg-[var(--pp-primary)] text-white" : "border-[var(--pp-border)] bg-white text-transparent"}`}
       >
-        ✓
+        <Check size={14} />
       </span>
     );
   }
@@ -79,7 +79,7 @@ export default function PdvOpcoesItem({
           <section key={g.id} className="mb-4" role={unico ? "radiogroup" : "group"} aria-label={g.nome}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[var(--pp-text)]">{g.nome}</h3>
-              <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">
+              <span className="text-xs font-semibold text-[var(--pp-text-muted)]">
                 {g.obrigatorio ? (unico ? "Obrigatório · escolha 1" : `Obrigatório · até ${max}`) : (unico ? "Opcional" : `Opcional · até ${max}`)}
               </span>
             </div>
@@ -105,7 +105,7 @@ export default function PdvOpcoesItem({
         <section className="mb-4" role="group" aria-label="Adicionais">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--pp-text)]">Adicionais</h3>
-            <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Opcional</span>
+            <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Opcional</span>
           </div>
           <div className="space-y-1.5">
             {adicionais.map((a) => {
@@ -172,7 +172,7 @@ export default function PdvOpcoesItem({
           disabled={!!faltando || processando}
           onClick={() => onConfirmar?.(item)}
           data-testid="opcoes-confirmar"
-          className="btn-laranja flex min-h-11 flex-1 items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold text-[#012E46] disabled:opacity-50"
+          className="btn-petroleo flex min-h-11 flex-1 items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
         >
           <span>{rotuloConfirmar}</span>
           <span className="tabular-nums">{formatCurrency(total)}</span>

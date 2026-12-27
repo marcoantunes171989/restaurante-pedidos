@@ -2,7 +2,7 @@
 import { Lightbulb, TriangleAlert } from "lucide-react";
 
 export const textoCorrido = "text-[13px] leading-relaxed text-[var(--pp-text-body)]";
-const rotuloDeBloco = "mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const rotuloDeBloco = "mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 
 const CAIXAS = {
   aviso: { Icone: TriangleAlert, fundo: "border-[#F5DFA3] bg-[#FFFBEB]", tinta: "text-[#012E46]" },
@@ -27,7 +27,7 @@ export function BlocoDeAjuda({ bloco }) {
   }
 }
 
-const BOLINHA_NUMERADA = "grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-[10px] font-semibold text-[#012E46]";
+const BOLINHA_NUMERADA = "grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--pp-primary-soft)] text-xs font-semibold text-[#012E46]";
 const BOLINHA_SIMPLES = "mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--pp-primary)]";
 
 function Itens({ titulo, itens, numerados }) {
@@ -56,7 +56,7 @@ const CELULA_COMUM = "text-[var(--pp-text-body)]";
 
 function Tabela({ cabecalho, linhas }) {
   const titulos = cabecalho.map((coluna) => (
-    <th key={coluna} className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{coluna}</th>
+    <th key={coluna} className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{coluna}</th>
   ));
   const corpo = linhas.map((linha) => (
     <tr key={linha.join("|")} className="border-t border-[var(--pp-border)] align-top">

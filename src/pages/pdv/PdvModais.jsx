@@ -6,6 +6,7 @@
 import { useState } from "react";
 import {
   BadgeCheck,
+  Check,
   Search,
 } from "lucide-react";
 
@@ -43,7 +44,7 @@ const ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-wide text-[v
 const CAMPO = "min-h-12 w-full rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-base font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-primary)] sm:min-h-11 sm:text-sm";
 const BOTAO = "min-h-11 rounded-xl text-sm font-semibold disabled:opacity-60";
 const ESTILO = {
-  principal: `btn-laranja ${BOTAO} text-[#012E46]`,
+  principal: `btn-petroleo ${BOTAO}`,
   secundario: `${BOTAO} border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]`,
 };
 
@@ -294,7 +295,7 @@ export function ModalIncluirProduto({
         valor={termoBusca} onMudar={definirTermoBusca} onEnviar={enviarBusca}
         travado={travadoPelaComanda} classeDeBloqueio={classeDeBloqueio} focoInicial={!exigeComanda}
       />
-      <p className="mb-3 px-1 text-[10px] text-[var(--pp-text-muted)]">
+      <p className="mb-3 px-1 text-xs text-[var(--pp-text-muted)]">
         Dica: digite <span className="font-mono font-semibold">QTD*código</span> (ex.: 2*{products[0]?.id ?? "0401"}) e Enter para lançar direto.
       </p>
       <ListaDeProdutos
@@ -389,7 +390,7 @@ function LegendaMesas({ temLivre, temOcupada }) {
   ].filter(Boolean);
   if (!itens.length) return null;
   const montagem = (
-    <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+    <div className="mb-2 flex flex-wrap items-center gap-3 text-xs font-semibold">
       {itens.map(([texto, ponto, cor]) => (
         <span key={texto} className={`inline-flex items-center gap-1.5 ${cor}`}>
           <span className={`h-2.5 w-2.5 rounded-full ${ponto}`} /> {texto}
@@ -412,7 +413,7 @@ function BotaoDeMesa({ opcao, escolhida, onEscolher }) {
       onClick={() => onEscolher(label)}
     >
       {doisDigitosComZero(n)}
-      <span className="mt-0.5 block text-[9px] font-semibold opacity-90">{situacaoTexto}</span>
+      <span className="mt-0.5 block text-xs font-semibold opacity-90">{situacaoTexto}</span>
     </button>
   );
   return montagem;
@@ -519,8 +520,8 @@ function CartaoParaJuntar({ conta, marcada, onAlternar }) {
       aria-label={`${conta.mesa} — ${formatCurrency(conta.total)}${conta.bloqueio ? ` — ${conta.bloqueio}` : ""}`}
       className={`min-h-12 rounded-lg border px-1 py-1 text-center transition disabled:cursor-not-allowed disabled:opacity-45 ${corDaMesa(marcada, "ocupada")}`}
     >
-      <span className="block text-[13px] font-semibold">{n != null ? doisDigitosComZero(n) : conta.mesa}{marcada ? " ✓" : ""}</span>
-      <span className="block text-[11px] font-semibold tabular-nums opacity-80">{formatCurrency(conta.total)}</span>
+      <span className="flex items-center justify-center gap-1 text-[13px] font-semibold">{n != null ? doisDigitosComZero(n) : conta.mesa}{marcada && <Check size={14} aria-hidden="true" />}</span>
+      <span className="block text-xs font-semibold tabular-nums opacity-80">{formatCurrency(conta.total)}</span>
     </button>
   );
 }
@@ -693,7 +694,7 @@ export function ModalSepararItens({ onFechar, onConfirmar, processando, mesaAtua
       <p className={ROTULO}>Mesa destino</p>
       <GradeDeDestino destino={mesaDestino} opcoes={mesasOpcoes} semMesas="Nenhuma mesa cadastrada." onEscolher={(m) => { definirMesaDestino(m); definirAvisoDaTela(""); }} />
       {avisoDaTela && (
-        <p role="alert" className="mt-3 rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-2 text-[11px] font-semibold text-[#012E46]">{avisoDaTela}</p>
+        <p role="alert" className="mt-3 rounded-lg border border-[#F5DFA3] bg-[#FFFBEB] px-2.5 py-2 text-xs font-semibold text-[#012E46]">{avisoDaTela}</p>
       )}
     </Janela>
   );
@@ -712,7 +713,7 @@ function TopoDoPedido({ pedido, pago }) {
   const montagem = (
     <div className={CLASSE_TOPO_DO_PEDIDO}>
       <span className="text-xs font-semibold text-[var(--op-nav-accent)]">{rotuloNumeroPedido(pedido)}</span>
-      <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${selo(pago)}`}>{situacao}</span>
+      <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold uppercase ${selo(pago)}`}>{situacao}</span>
     </div>
   );
   return montagem;
@@ -721,7 +722,7 @@ function TopoDoPedido({ pedido, pago }) {
 /** Dia e hora do pedido; usa o horário ISO quando existe e, senão, o texto que o pedido trouxe. */
 function HorarioDoPedido({ pedido }) {
   const horario = pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR") : pedido.createdAt || "—";
-  return <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{horario}</p>;
+  return <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{horario}</p>;
 }
 
 function PedidoDoHistorico({ pedido }) {
@@ -761,7 +762,7 @@ export function ModalHistoricoMesa({ onFechar, mesa, pedidos = [] }) {
 function ObservacoesDosItens({ observacoes }) {
   const montagem = (
     <div className={CLASSE_CAIXA_OBS}>
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Obs. dos itens</p>
       <ul className={CLASSE_LISTA_OBS}>
         {observacoes.map((observacao, posicao) => <li key={posicao}>• {observacao}</li>)}
       </ul>

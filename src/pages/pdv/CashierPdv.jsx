@@ -2044,7 +2044,7 @@ function CashierPdv({
           ocupa espaço o tempo todo, é um painel sob demanda, aberto pela paleta de funções
           (código 51 "Resumo do turno", Ctrl+K) ou por resumoTurno(). A informação é a mesma. */}
       {turnoVisivel && (
-        <div className="absolute inset-x-0 top-14 z-40 max-h-[80dvh] overflow-y-auto shadow-lg">
+        <div className="absolute inset-x-0 top-14 z-40 max-h-[80dvh] overflow-y-auto">
           <PdvFaixaTurno
             {...resumoDoTurnoProps}
             versao={versaoApp.rodando}
@@ -2258,7 +2258,7 @@ function CashierPdv({
       />
       {/* Não há rodapé de conexão: o aviso só aparece quando a conexão cai. */}
       {!conexaoOk && (
-        <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[var(--pp-laranja)] shadow-lg">
+        <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
           Reconectando…
         </p>
       )}

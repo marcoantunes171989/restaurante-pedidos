@@ -26,6 +26,14 @@ describe("PdvVendaCentro — título e itens (seção 3.4 do mockup)", () => {
     await montar({ pedidos: [] });
     expect(texto()).toContain("Nenhum produto nesta conta");
   });
+
+  it("a linha do item mostra a opção escolhida (ponto da carne) e o que foi retirado", async () => {
+    await montar({
+      pedidos: [{ id: "p1", items: [{ name: "Burger", quantity: 1, price: 30, selectedOptions: [{ nome: "Ao ponto" }], removedIngredients: ["Molho"] }] }],
+    });
+    expect(texto()).toContain("Ao ponto");
+    expect(texto()).toContain("Sem: Molho");
+  });
 });
 
 describe("PdvVendaCentro — item cancelado riscado (seção 3.4 do mockup)", () => {
