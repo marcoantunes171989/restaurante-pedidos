@@ -72,7 +72,8 @@ export const FILTROS = [
 /** As quatro situações sempre aparecem; os outros filtros, só quando têm o que mostrar. "Um a um" só aparece pelo botão do caixa. */
 export const filtrosNaTela = (contas, escolhido) => FILTROS.filter((f, i) => i < 4 || f.id === escolhido || (f.id !== "um_a_um" && contas[f.conta] > 0));
 
-const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+/** "27/12 16:10": cabe no seletor de caixa do celular. */
+export const diaEHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);
 
 export const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -98,7 +99,7 @@ export function alertasDoRecebimento(r) {
     sem_caixa: () => ({ texto: "Recebido sem caixa", detalhe: "Não passa pela tesouraria", tom: "atencao" }),
     estornado: () => {
       const quando = r.estornadoEm || r.estorno?.quando, por = r.estornadoPor || r.estorno?.por;
-      return { texto: "Estornado", detalhe: [quando && hora(quando), por].filter(Boolean).join(" · "), tom: "perigo" };
+      return { texto: "Estornado", detalhe: [quando && diaEHora(quando), por].filter(Boolean).join(" · "), tom: "perigo" };
     },
     desconto_autorizado: () => ajuste("desconto", "Desconto"),
     acrescimo_autorizado: () => ajuste("acrescimo", "Acréscimo"),

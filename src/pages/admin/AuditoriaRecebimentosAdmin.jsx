@@ -8,7 +8,7 @@ import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
 import {
-  CABECALHO_CSV, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, filtrosNaTela, fraseDaDiferenca, itensDoCaixa, linhaCsv, mensagemDaAuditoria, minuscula, resumoDosAlertas, textoDaDiferenca, textoDaSequencia,
+  CABECALHO_CSV, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, diaEHora, filtrosNaTela, fraseDaDiferenca, itensDoCaixa, linhaCsv, mensagemDaAuditoria, minuscula, resumoDosAlertas, textoDaDiferenca, textoDaSequencia,
   textoDasFormas, textoDoTipo, textoValido, validarRecebimentos,
 } from "../../lib/auditoriaRecebimentos.js";
 import { FiltroContado, Numeros } from "../../components/Lista.jsx";
@@ -211,14 +211,14 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
                 {sequencia.completa ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />}{sequencia.texto}
               </p>
             )}>
-            <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_auto]">
+            <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
               <label className="relative block min-w-0">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
-                <input aria-label="Buscar recebimento" value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Referência, cliente, mesa ou operador" className={`${CAMPO_INPUT_CLS} min-h-11 !pl-9`} />
+                <input aria-label="Buscar recebimento" value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Buscar recebimento" title="Busca por referência, cliente, mesa ou operador" className={`${CAMPO_INPUT_CLS} min-h-11 !pl-9 max-[359px]:!pl-8 max-[359px]:!pr-1`} />
               </label>
-              <select aria-label="Caixa" value={caixa} onChange={(e) => escolher(setCaixa)(e.target.value)} className={`${CAMPO_SELECT_CLS} min-h-11`}>
+              <select aria-label="Caixa" value={caixa} onChange={(e) => escolher(setCaixa)(e.target.value)} className={`${CAMPO_SELECT_CLS} min-h-11 truncate max-[359px]:!px-2`}>
                 <option value="">Todos os caixas</option>
-                {dados.caixas.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.fechadoEm ? ` · ${dataHora(c.fechadoEm)}` : " · aberto"}</option>)}
+                {dados.caixas.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.fechadoEm ? `, ${diaEHora(c.fechadoEm)}` : ", aberto"}</option>)}
                 {dados.temSemCaixa && <option value="0">Sem caixa</option>}
               </select>
               <div className="min-w-0 sm:col-span-2 xl:col-span-1">
