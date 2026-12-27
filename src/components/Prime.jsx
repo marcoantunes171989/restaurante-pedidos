@@ -245,10 +245,10 @@ export function ActiveFiltersSummary({ className = "", grupos, onClearAll }) {
 // ═══════════════════════════════════════════════════════════
 
 const COR_INDICADOR = {
-  ok: "text-[#2F9E52]",
-  alerta: "text-[#F38525]",
+  ok: "text-[var(--pp-success-text)]",
+  alerta: "text-[var(--pp-warning-text)]",
   erro: "text-[#C81E4A]",
-  gold: "text-[#F38525]",
+  gold: "text-[var(--pp-warning-text)]",
 };
 const COR_INDICADOR_PADRAO = "text-[var(--pp-text-muted)]";
 
@@ -303,7 +303,7 @@ export function PageHeader({ titulo, descricao, descricaoVisivel = false, indica
 
 // Botão de ação (padrão botao-acao-padrao), sem sombra: a ênfase vem da cor.
 // "blue" é o nome histórico do primário, mantido pelos call-sites existentes.
-// Laranja por variável em "destaque": o painel troca bg-[#F38525] por petróleo.
+// "destaque" é o laranja da marca, para a ação que precisa chamar a atenção.
 const CLASSES_DA_VARIANTE_PRIME = {
   blue: "bg-[#012E46] text-white hover:opacity-90",
   destaque: "bg-[var(--pp-laranja)] text-[#012E46] hover:opacity-90",
