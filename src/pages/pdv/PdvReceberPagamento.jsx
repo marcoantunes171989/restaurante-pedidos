@@ -1,4 +1,5 @@
 // Pacotes externos
+import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useId } from "react";
 import {
   BadgeCheck,
@@ -197,7 +198,7 @@ export default function PdvReceberPagamento({
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F7F9FA]" onKeyDown={aoTeclar}>
       <BarraDeTela
         titulo={`Receber pagamento${mesa ? ` · ${mesa}` : ""}`}
-        apoio={operadorNome || caixaNumero ? `Operador: ${operadorNome}${caixaNumero ? ` · Caixa ${caixaNumero}` : ""}` : null}
+        apoio={operadorNome || caixaNumero ? `Operador: ${operadorNome}${caixaNumero ? ` · ${rotuloDoCaixa(caixaNumero)}` : ""}` : null}
       >
         {typeof onDividir === "function" && (
           <button type="button" onClick={onDividir} disabled={dividirDesabilitado} className={`${BOTAO_BARRA} disabled:cursor-not-allowed disabled:opacity-40`}>

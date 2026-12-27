@@ -13,6 +13,22 @@ import { somaDosItens } from "./valorDoItem.js";
 const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const soma = (lista, pega) => arred(lista.reduce((s, x) => s + (Number(pega(x)) || 0), 0));
 
+/** Registros da loja no período do caixa. Os feitos em outro caixa ficam de fora; os sem caixa gravado continuam entrando. */
+export function registrosDaSessaoDoCaixa(registros, { lojaId, desde, caixaId = null }) {
+  return registros.filter((r) => r.lojaId === lojaId && r.criadoEmISO >= desde
+    && (caixaId == null || r.dados?.caixaId == null || r.dados.caixaId === caixaId));
+}
+
+/** Notas do caixa: sai a nota cujos pedidos foram todos recebidos em outro PDV. */
+export function notasDoCaixa(notas, { pedidos = [], caixa = null }) {
+  if (caixa?.pdvId == null) return notas;
+  const pdvDoPedido = new Map(pedidos.map((p) => [String(p.id), p.pdvId]));
+  return notas.filter((n) => {
+    const pdvs = (n.pedidosIds || []).map((id) => pdvDoPedido.get(String(id)));
+    return !pdvs.length || pdvs.some((pdv) => pdv == null || pdv === caixa.pdvId);
+  });
+}
+
 /**
  * Fim do período do caixa para a fita. A abertura, a auditoria, os movimentos e as notas são
  * gravados com a hora do SERVIDOR; o "agora" vem do relógio do computador. Se o computador estiver

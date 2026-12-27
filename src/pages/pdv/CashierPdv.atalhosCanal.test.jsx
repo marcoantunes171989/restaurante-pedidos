@@ -396,7 +396,8 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     // O supervisor (id 9, tab_usuarios) NÃO vai no operador de fechamento: o campo é chave estrangeira de
     // tab_operadores_caixa e o banco recusava (409) quando o id não era de um operador. Sem operador cadastrado = null.
-    expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, null, { Dinheiro: 100 });
+    // O PIN vai por último: o servidor confere de novo ao fechar (migration 393).
+    expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, null, { Dinheiro: 100 }, null, "123456");
     expect(q("modal-fita-fechamento")).toBeTruthy();
     expect(q("fita-fechamento-iframe").getAttribute("srcdoc")).toContain("FC-0007-01");
   });

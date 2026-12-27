@@ -19,7 +19,7 @@ describe("registrarMovimentoCaixa (migration 380)", () => {
   it("sangria vai pela função, com o PIN, sem mandar loja nem usuário", async () => {
     banco.rpc.mockResolvedValue({ data: { ok: true, movimento: { id: 5, caixa_id: 7, tipo: "sangria", valor: 50 } }, error: null });
     await expect(registrarMovimentoCaixa(SANGRIA)).resolves.toMatchObject({ id: 5, tipo: "sangria", valor: 50 });
-    expect(banco.rpc).toHaveBeenCalledWith("app_caixa_movimentar", { p_caixa_id: 7, p_tipo: "sangria", p_valor: 50, p_descricao: "Cofre", p_pin: "4321" });
+    expect(banco.rpc).toHaveBeenCalledWith("app_caixa_movimentar", { p_caixa_id: 7, p_tipo: "sangria", p_valor: 50, p_descricao: "Cofre", p_pin: "4321", p_chave: expect.any(String) });
     expect(banco.insert).not.toHaveBeenCalled();
   });
 

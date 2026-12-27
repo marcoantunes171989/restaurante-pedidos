@@ -1,3 +1,4 @@
+import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useMemo, useState } from "react";
 import { Lock, CheckCircle2, TriangleAlert } from "lucide-react";
 import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
@@ -107,7 +108,7 @@ export default function PdvFechamentoCaixa({
   const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
 
   const hora = abertoEmISO ? new Date(abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
-  const identidade = [caixaNumero ? `Caixa ${caixaNumero}` : null, operadorNome || null, hora ? `aberto ${hora}` : null].filter(Boolean).join(" · ");
+  const identidade = [rotuloDoCaixa(caixaNumero) || null, operadorNome || null, hora ? `aberto ${hora}` : null].filter(Boolean).join(" · ");
   const pendenciasLista = [
     [pendencias.mesasAbertas, "mesa(s) aberta(s)"],
     [pendencias.comandasAbertas, "comanda(s) aberta(s)"],

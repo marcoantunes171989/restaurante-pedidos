@@ -348,11 +348,12 @@ export function criarAcoesCaixa(ctx) {
   async function abrirCaixaFn(valorAbertura, operadorAberturaId = null, extra = {}) {
     if (ctx.politicaCaixa?.controla === false) return ctx.notify("error", "Esta empresa não controla abertura e fechamento de caixa.");
     if (!ctx.canAccess(ctx.currentUser, "cashier") && !ctx.canAccess(ctx.currentUser, "admin")) return ctx.notify("error", "Sem permissão para abrir o caixa.");
-    if (ctx.caixaAberto) return ctx.notify("error", "Já existe um caixa aberto.");
     if (!ctx.dbReady) return ctx.notify("error", "Sistema offline.");
+    // Mais de um caixa na loja só com a migration 394 no banco.
+    if ((ctx.caixaAberto || ctx.caixasAbertos?.length) && !(await servicos.podeAbrirMaisUm?.())) return ctx.notify("error", "Já existe um caixa aberto.");
     try {
       const caixa = await servicos.abrirCaixa({ lojaId: ctx.lojaAtual, valorAbertura, abertoPor: idDoUsuario(), operadorAberturaId, pdvId: extra.pdvId ?? null, senhaOperador: extra.senha });
-      ctx.setCaixas((lista) => [caixa, ...lista]);
+      ctx.setCaixas((lista) => [caixa, ...lista.filter((c) => c.id !== caixa.id)]);
       ctx.auditar("abrir_caixa", "caixa", caixa.id, { abertura: valorAbertura, operadorAberturaId, pdvId: extra.pdvId ?? null });
       ctx.notify("success", "Caixa aberto.");
       return caixa;
@@ -373,14 +374,15 @@ export function criarAcoesCaixa(ctx) {
     }
   }
 
-  async function fecharCaixaFn(valorContado, esperado, diferenca, operadorFechamentoId = null, valoresInformados = null, senhaOperador = null) {
+  async function fecharCaixaFn(valorContado, esperado, diferenca, operadorFechamentoId = null, valoresInformados = null, senhaOperador = null, pin = null) {
     if (!ctx.caixaAberto) return ctx.notify("error", "Nenhum caixa aberto.");
     try {
       const caixa = await servicos.fecharCaixa(ctx.caixaAberto.id, {
-        valorFechamento: valorContado, valorEsperado: esperado, diferenca, fechadoPor: idDoUsuario(), operadorFechamentoId, valoresInformados, senhaOperador,
+        valorFechamento: valorContado, valorEsperado: esperado, diferenca, fechadoPor: idDoUsuario(), operadorFechamentoId, valoresInformados, senhaOperador, pin,
       });
       substituir(caixa);
-      ctx.auditar("fechar_caixa", "caixa", caixa.id, { contado: valorContado, esperado, diferenca, operadorFechamentoId, valoresInformados });
+      // Com a migration 393 a auditoria do fechamento é gravada pelo servidor.
+      if (!caixa.gravadoNoServidor) ctx.auditar("fechar_caixa", "caixa", caixa.id, { contado: valorContado, esperado, diferenca, operadorFechamentoId, valoresInformados });
       ctx.notify("success", "Caixa fechado.");
       return caixa;
     } catch (e) {

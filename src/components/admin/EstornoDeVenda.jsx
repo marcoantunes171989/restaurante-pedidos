@@ -1,14 +1,22 @@
 import { PrimeButton } from "../Prime.jsx";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import ModalCentral from "../ModalCentral.jsx";
 import { AvisoErro, Carregando } from "../graficos/Graficos.jsx";
 import { MOTIVO_ESTORNO_MINIMO, buscarPreviaDoEstorno, efeitosDoEstorno, estornarVenda, mensagemDoEstorno, textoDoBloqueio } from "../../lib/relatorios/historicos.js";
+import { ContextoCaixaDoComputador } from "../../lib/caixaDoComputador.js";
 import { useConsulta } from "../../pages/admin/relatorios/useConsulta.js";
 import { formatCurrency } from "../../pages/pdv/pdvHelpers.js";
 
 /** Estorno de uma venda: mostra o que vai acontecer, pede a justificativa e confirma. Quem decide é o banco. */
 export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", onFechar, onEstornado }) {
-  const { dados: plano, erro, atualizar } = useConsulta(() => buscarPreviaDoEstorno(supabase, vendaId), String(vendaId));
+  // Vários caixas abertos (migration 394): o dinheiro sai do caixa deste computador; sem um, a gestão escolhe aqui.
+  const { caixaId: caixaDaqui, abertos } = useContext(ContextoCaixaDoComputador);
+  const varios = abertos.length > 1;
+  const escolheAqui = varios && caixaDaqui == null;
+  const [caixaEscolhido, setCaixaEscolhido] = useState("");
+  const caixaId = varios ? caixaDaqui ?? (caixaEscolhido ? Number(caixaEscolhido) : null) : null;
+  const nomeDoCaixa = varios ? abertos.find((c) => c.id === caixaId)?.nome || "" : "";
+  const { dados: plano, erro, atualizar } = useConsulta(() => buscarPreviaDoEstorno(supabase, vendaId, caixaId), `${vendaId}|${caixaId ?? ""}`);
   const [motivo, setMotivo] = useState(motivoInicial.slice(0, 255));
   const [confirmando, setConfirmando] = useState(false);
   const [gravando, setGravando] = useState(false);
@@ -25,7 +33,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
     setGravando(true);
     setFalha("");
     try {
-      await estornarVenda(supabase, { vendaId, motivo: motivo.trim() });
+      await estornarVenda(supabase, { vendaId, motivo: motivo.trim(), caixaId });
       setFeito(true);
       onEstornado?.();
     } catch (e) {
@@ -61,14 +69,23 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
         <p className="text-[13px] text-[var(--pp-text-muted)]">O estorno fica disponível depois da atualização do banco de dados.</p>
       ) : (
         <>
+          {escolheAqui && (
+            <label className="block text-[13px] font-semibold text-[#344054]">O dinheiro sai de qual caixa?
+              <select value={caixaEscolhido} disabled={confirmando} onChange={(e) => setCaixaEscolhido(e.target.value)} data-testid="estorno-caixa"
+                className="mt-1 h-11 w-full rounded-xl border border-[#D0D5DD] bg-white px-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46]">
+                <option value="">Escolha o caixa</option>
+                {abertos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </label>
+          )}
           {bloqueios.length > 0 ? (
             <ul className="space-y-2" data-testid="estorno-bloqueios">
-              {bloqueios.map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[#012E46]">{textoDoBloqueio(b)}</li>)}
+              {bloqueios.filter((b) => b.codigo !== "escolha_o_caixa_do_estorno" || !escolheAqui).map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[#012E46]">{textoDoBloqueio(b)}</li>)}
             </ul>
           ) : (
             <>
               <dl className="space-y-3" data-testid="estorno-efeitos">
-                {efeitosDoEstorno(plano).map((e) => (
+                {efeitosDoEstorno(plano, nomeDoCaixa).map((e) => (
                   <div key={e.titulo}>
                     <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{e.titulo}</dt>
                     {e.linhas.map((l) => <dd key={l} className="mt-0.5 text-[13px] text-[#1F2933]">{l}</dd>)}

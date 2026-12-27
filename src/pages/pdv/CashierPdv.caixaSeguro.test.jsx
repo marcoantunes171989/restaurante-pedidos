@@ -49,6 +49,16 @@ it("com resposta: fecha com o esperado lido do banco", async () => {
   expect(fecharCaixa.mock.calls[0]?.[1]).toBe(150);
 });
 
+it("venda que entrou durante o fechamento: a fita relê os movimentos que o servidor contou (393)", async () => {
+  const buscar = vi.fn(async () => []);
+  await abrirPdv(buscar, { fecharCaixa: vi.fn(async () => ({ id: 5, valorEsperado: 130 })) });
+  await clicar(q("acao-fechar-caixa"));
+  await clicar(q("fechamento-informar"));
+  buscar.mockClear();
+  await clicar(q("fechamento-encerrar"));
+  expect(buscar).toHaveBeenCalledTimes(2);
+});
+
 it("F12 pelo teclado continua abrindo a conferência", async () => {
   await abrirPdv(vi.fn(async () => []));
   await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "F12", bubbles: true })));

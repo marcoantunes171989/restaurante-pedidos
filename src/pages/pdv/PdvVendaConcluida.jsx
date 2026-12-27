@@ -62,7 +62,7 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
             </span>
             <div className="min-w-0 text-left">
               <h2 className="pp-cabe text-xl font-semibold text-[#012E46]">Pagamento concluído</h2>
-              <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{venda.mesa}</p>
+              <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{[venda.mesa, venda.referencia].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
           <p className="mt-3 rounded-xl bg-[#EEF4F7] py-2 text-3xl font-semibold tabular-nums text-[#012E46]">{formatCurrency(venda.total)}</p>

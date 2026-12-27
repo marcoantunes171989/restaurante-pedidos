@@ -134,6 +134,7 @@ export function criarBaixaDeComandas(ctx) {
       let noServidor = false; // o servidor conferiu a conta e gravou pedidos, pagamento, caixa e cupom de uma vez
       let totalDoServidor = null; // total que o servidor cobrou (base dos pontos de fidelidade)
       let pontosNoServidor = false; // o banco já gravou resgate e ganho de pontos (migration 222)
+      let referencia = ""; // número do recebimento, criado pelo banco (migration 396)
       let tituloConvenioId = null; // título de Convênio criado (260) — p/ vincular a nota individual, se a venda emitir uma
       if (fechamento) {
         try {
@@ -144,6 +145,7 @@ export function criarBaixaDeComandas(ctx) {
           totalDoServidor = resposta.data?.total ?? null;
           pontosNoServidor = resposta.data?.pontos?.noServidor === true;
           tituloConvenioId = resposta.data?.tituloConvenioId ?? null;
+          referencia = resposta.data?.referencia || "";
           const lancados = pontosNoServidor ? (resposta.data.pontos.lancamentos || []).map(servicos.transacaoDoBanco) : [];
           if (lancados.length) ctx.setFidTransacoes((lista) => servicos.juntarTransacoes(lancados, lista));
         } catch (err) {
@@ -197,10 +199,10 @@ export function criarBaixaDeComandas(ctx) {
       }
       if (falhaGravacao) {
         ctx.notify("error", `⚠️ A venda não foi totalmente gravada: ${falhaGravacao?.message || "erro ao registrar o pagamento ou baixar o estoque"}. Confira o pedido e o estoque antes de repetir.`);
-        return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId };
+        return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId, referencia };
       }
       ctx.notify("success", manterStatus ? "✅ Pagamento registrado · aguardando retirada do produto." : `✅ Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
-      return { tituloConvenioId, alertas: alertasEstoque };
+      return { tituloConvenioId, alertas: alertasEstoque, ...(referencia ? { referencia } : {}) };
     } finally {
       ctx.processandoBaixaRef().current.delete(chave);
     }
