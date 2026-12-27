@@ -1,5 +1,6 @@
 // ════════════════════════════════════════════════════════════
-//  Tributos aproximados (IBPT) por estabelecimento, pela API oficial "De Olho no Imposto" (migration 405).
+//  Tributos aproximados (IBPT) por estabelecimento, pela API oficial "De Olho no Imposto" (migration 405)
+//  e, para quem não tem token, a tabela do estado (migration 413, em ibptAutomatico.js).
 //  Roda pela /api/fiscal-emitir (o projeto está no limite de funções da Vercel):
 //   { acao: "ibpt_conectar", lojaId, token } → testa o token na API e só então guarda no cofre
 //   { acao: "ibpt_atualizar", lojaId }       → consulta agora todos os NCM em uso
@@ -7,6 +8,11 @@
 //   { acao: "fiscal_ibpt_rotina" }           → agendador do banco (mesmo segredo do Monitor SEFAZ)
 //  O token vai na URL porque a API do IBPT só aceita assim: a URL nunca entra em log nem em mensagem de erro.
 // ════════════════════════════════════════════════════════════
+
+import { atualizarEstado } from "./ibptAutomatico.js";
+import { dataIso } from "./datasIbpt.js";
+
+export { dataIso };
 
 const URL_API = "https://apidoni.ibpt.org.br/api/v1/produtos";
 const NCM_TESTE = "21069090"; // loja ainda sem NCM cadastrado
@@ -21,6 +27,8 @@ const MENSAGENS = {
   SEM_TOKEN: "Esta loja ainda não está conectada ao IBPT.",
   INTEGRACAO_DESLIGADA: "A integração com a tabela IBPT está em Não nesta loja.",
   SEM_CADASTRO: "Preencha o CNPJ e o estado da loja no cadastro fiscal antes de conectar.",
+  SEM_ESTADO: "Preencha o estado da loja no cadastro fiscal.",
+  TABELA_RECUSADA: "A tabela recebida não passou na conferência e não foi usada. A anterior continua valendo.",
   INDISPONIVEL: "O IBPT não respondeu agora. Tente de novo em alguns minutos.",
   MIGRACAO_PENDENTE: "O banco ainda não tem a migration 405 (IBPT por estabelecimento).",
 };
@@ -28,13 +36,6 @@ const falha = (code, status = 400) => ({ status, corpo: { ok: false, code, erro:
 const limparDocumento = (v) => String(v ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
 const CNPJ_RE = /^[0-9A-Z]{12}\d{2}$/;
 const erro = (code) => Object.assign(new Error(code), { code });
-
-/** "30/06/2027" ou "2027-06-30T00:00:00" → "2027-06-30"; vazio se não for data. */
-export function dataIso(v) {
-  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(v || "").trim());
-  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : /^\d{4}-\d{2}-\d{2}/.exec(String(v || "").trim())?.[0] || "";
-  return iso && !Number.isNaN(Date.parse(`${iso}T00:00:00Z`)) ? iso : "";
-}
 
 /** Resposta da API → linha do banco. Nulo quando o NCM não tem alíquota ou a resposta não é confiável. */
 export function lerRespostaIbpt(resposta, ncm) {
@@ -92,9 +93,22 @@ async function atualizarLoja(lojaId, deps, { forcar = false, prazo } = {}) {
   return { erro: r.erro, atualizados: r.itens.length, sem: r.sem };
 }
 
+/** Loja sem token próprio: atualiza a tabela do estado dela (migration 413). */
+async function atualizarPeloEstado(lojaId, deps) {
+  const s = await deps.situacaoDoEstado(lojaId);
+  if (!/^[A-Z]{2}$/.test(s?.uf || "")) return falha("SEM_ESTADO");
+  if (!s.recente) {
+    const r = await atualizarEstado(s.uf, deps);
+    if (r.erro) return falha(r.erro === "INDISPONIVEL" ? r.erro : "TABELA_RECUSADA");
+  }
+  const n = s.recente ? s : await deps.situacaoDoEstado(lojaId);
+  return { status: 200, corpo: { ok: true, automatica: true, uf: n.uf, versao: n.versao, vigenciaFim: n.vigenciaFim, vencida: !!n.vencida } };
+}
+
 /**
  * @param {object} deps { podeConfigurar(lojaId), loja(lojaId)→{documento,uf}, salvarToken(lojaId,token), removerToken(lojaId), paraAtualizar(lojaId,forcar),
- *                        gravar({lojaId,uf,itens,erro,sem}), lojasPendentes(limite), consultar(p) }
+ *                        gravar({lojaId,uf,itens,erro,sem}), lojasPendentes(limite), consultar(p),
+ *                        estadosPendentes(limite), situacaoDoEstado(lojaId), consultarTabela(uf), gravarTabela({uf,meta,ncm,erro}) }
  * @returns {Promise<{status:number, corpo:object}>}
  */
 export async function processarIbpt(body, deps, { agendado = false, agora = Date.now } = {}) {
@@ -110,7 +124,15 @@ export async function processarIbpt(body, deps, { agendado = false, agora = Date
         const r = await atualizarLoja(id, deps, { prazo }).catch(() => ({ erro: "GRAVACAO" }));
         if (r.erro) comErro += 1; else ok += 1;
       }
-      return { status: 200, corpo: { ok: true, lojas: lojas?.length || 0, atualizadas: ok, comErro } };
+      // Depois das lojas com token, as tabelas dos estados (413). Sem a migration, a parte das lojas continua valendo.
+      const estados = await Promise.resolve(deps.estadosPendentes(27)).catch(() => []);
+      let estadosOk = 0;
+      for (const uf of estados || []) {
+        if (agora() > prazo - 15000) break;
+        const r = await atualizarEstado(uf, deps).catch(() => ({ erro: "GRAVACAO" }));
+        if (!r.erro) estadosOk += 1;
+      }
+      return { status: 200, corpo: { ok: true, lojas: lojas?.length || 0, atualizadas: ok, comErro, estados: estados?.length || 0, estadosOk } };
     }
     const lojaId = Number(body?.lojaId);
     if (!Number.isSafeInteger(lojaId) || lojaId <= 0) return falha("LOJA_INVALIDA");
@@ -127,6 +149,7 @@ export async function processarIbpt(body, deps, { agendado = false, agora = Date
       if (!s?.ok) return falha(s?.code);
     }
     const r = await atualizarLoja(lojaId, deps, { forcar: true, prazo: agora() + 40000 });
+    if (r.erro === "SEM_TOKEN" && body.acao === "ibpt_atualizar") return await atualizarPeloEstado(lojaId, deps);
     if (r.erro) return falha(r.erro);
     return { status: 200, corpo: { ok: true, atualizados: r.atualizados, sem: r.sem } };
   } catch (e) {

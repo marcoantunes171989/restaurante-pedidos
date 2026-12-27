@@ -84,6 +84,14 @@ describe("alerta do IBPT com a loja conectada à API", () => {
     expect(alertaIbpt({ ufLoja: "SP", tabelas: [{ uf: "SP", vigenciaFim: "20/12/2027" }] }, hoje, semToken)).toMatchObject({ id: "ibpt-api" });
     expect(alertaIbpt(vencida, hoje, { ligado: false, integrar: false, temToken: true }).id).toBe("ibpt-vencida");
   });
+  it("tabela automática do estado: em dia não alerta; vencida avisa que troca sozinha", () => {
+    const auto = (x) => ({ ligado: false, integrar: true, temToken: false, automatica: { uf: "SP", versao: "26.2.E", vigenciaFim: "31/01/2027", vencida: false, faltando: [], ...x } });
+    expect(alertaIbpt(vencida, hoje, auto())).toBeNull();
+    expect(alertaIbpt(vencida, hoje, auto({ faltando: ["99999999"] })).texto).toContain("99999999");
+    expect(alertaIbpt(vencida, hoje, auto({ vencida: true, vigenciaFim: "20/12/2026" })).texto).toContain("troca sozinho");
+    expect(alertaIbpt(vencida, hoje, auto({ versao: null })).id).toBe("ibpt-vencida");
+    expect(alertaIbpt(vencida, hoje, auto({ uf: null, versao: null }))).toBeNull();
+  });
   it("token recusado: pede a troca", () => {
     expect(alertaIbpt(vencida, hoje, { ligado: true, emUso: 2, faltando: [], erro: "TOKEN_RECUSADO" }).texto).toContain("troque o token");
   });
