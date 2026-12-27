@@ -2021,7 +2021,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
       className="space-y-5"
     >
       <PageHeader icone={<IconPagamento />} titulo="Visão Financeira"
-        descricao="Vendas, valores em aberto e formas de pagamento dos pedidos do período. O que já entrou em dinheiro está no Dashboard, aba Financeiro." />
+        descricao="Vendas, valores em aberto e formas de pagamento dos pedidos do período. O que já entrou em dinheiro está no Dashboard, aba Dinheiro." />
       <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
       <div
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
