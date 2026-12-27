@@ -1,7 +1,8 @@
-import { Check, ChefHat, Filter, Flame, Layers, Lightbulb, Link2, Package, Pencil, Plus, Power } from "lucide-react";
+import { Check, ChefHat, Plus } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PrimeButton, CAMPO_INPUT_CLS, PageHeader, PrimeModal } from "../../components/Prime";
 import { IconBusca } from "../../components/PrimeIcons";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../components/Lista.jsx";
 
 // Setores de Cozinha (tab_setores_cozinha + produtos.setor_id): cadastro, gestão e vínculo de produtos.
 
@@ -9,7 +10,6 @@ const brl = (v) => `R$ ${(Number(v) || 0).toFixed(2).replace(".", ",")}`;
 
 // ── Classes repetidas ───────────────────────────────────────────────────────────────────
 const CLASSE_ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const CLASSE_CARTAO_BRANCO = "rounded-xl border border-[var(--pp-border)] bg-white p-5";
 
 const mesmoTexto = (a, b) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -25,48 +25,25 @@ function CampoStatus({ ativo, onAlternar }) {
   );
 }
 
-function CartaoResumo({ rotulo, valor, sub, icone, cor }) {
-  return (
-    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full [&>svg]:h-[18px] [&>svg]:w-[18px]" style={{ background: `${cor}14`, color: cor }}>{icone}</span>
-      </div>
-      <p className="mt-1.5 text-xl font-semibold tabular-nums" style={{ color: cor }}>{valor}</p>
-      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{sub}</p>
-    </div>
-  );
-}
-
-function CartaoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVincular, onFiltrarCozinha, onInativar, onAtivar }) {
+function LinhaDoSetor({ setor: s, produtosVinculados, emPreparo, onEditar, onVincular, onFiltrarCozinha, onInativar, onAtivar }) {
   const ativo = s.ativo !== false;
+  const detalhes = [s.descricao, `${produtosVinculados} produto(s)`, emPreparo > 0 ? `${emPreparo} pedido(s) em preparo` : null].filter(Boolean).join(" · ");
   return (
-    <div className={`rounded-xl border p-4 transition ${ativo ? "border-[var(--pp-border)] bg-white hover:border-[rgba(1,46,70,0.24)]" : "border-[var(--pp-border)] bg-white opacity-70"}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[rgba(243,133,37,0.25)] bg-[rgba(243,133,37,0.1)] text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"><ChefHat aria-hidden="true" /></span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="page-title pp-cabe text-sm font-semibold text-[var(--pp-text)]">{s.nome}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${ativo ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{ativo ? "Ativo" : "Inativo"}</span>
-            </div>
-            <p className="mt-0.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{s.descricao || "Sem descrição."}</p>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-              <span><b className="font-semibold text-[#012E46]">{produtosVinculados}</b> produto(s) vinculado(s)</span>
-              <span><b className="font-semibold text-[#012E46]">{emPreparo}</b> pedido(s) em preparo</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-1.5">
-          <PrimeButton onClick={onEditar} variante="ghost" compacto><Pencil className="h-4 w-4" aria-hidden="true" /> Editar</PrimeButton>
-          <PrimeButton onClick={onVincular} variante="ghost" compacto><Link2 className="h-4 w-4" aria-hidden="true" /> Vincular produtos</PrimeButton>
-          <PrimeButton onClick={onFiltrarCozinha} variante="ghost" compacto><Filter className="h-4 w-4" aria-hidden="true" /> Filtrar cozinha</PrimeButton>
-          {ativo
-            ? <PrimeButton onClick={onInativar} variante="danger" compacto><Power className="h-4 w-4" aria-hidden="true" /> Inativar</PrimeButton>
-            : <PrimeButton onClick={onAtivar} variante="ghost" compacto><Power className="h-4 w-4" aria-hidden="true" /> Ativar</PrimeButton>}
-        </div>
+    <li className={CLASSE_LINHA} data-setor={s.nome}>
+      <div className="min-w-0 flex-[1_1_12rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{s.nome}</p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{detalhes}</p>
       </div>
-    </div>
+      <span className="w-20 shrink-0"><Situacao tom={ativo ? "ok" : "neutro"}>{ativo ? "Ativo" : "Inativo"}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha onClick={onEditar}>Editar</AcaoDaLinha>
+        <AcaoDaLinha onClick={onVincular}>Vincular produtos</AcaoDaLinha>
+        <AcaoDaLinha onClick={onFiltrarCozinha}>Ver na cozinha</AcaoDaLinha>
+        {ativo
+          ? <AcaoDaLinha onClick={onInativar} className="sm:w-16">Inativar</AcaoDaLinha>
+          : <AcaoDaLinha onClick={onAtivar} className="sm:w-16">Ativar</AcaoDaLinha>}
+      </AcoesDaLinha>
+    </li>
   );
 }
 
@@ -225,6 +202,7 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
   const nomeRef = useRef(null);
   // Busca + modais
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todos");
   const [criando, setCriando] = useState(false);     // modal de novo setor (padrão Mesas)
   const [editando, setEditando] = useState(null);    // setor em edição (modal)
   const [confirmar, setConfirmar] = useState(null);  // setor a inativar (modal)
@@ -237,19 +215,17 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
   const contarProdutos = (sid) => produtos.filter((p) => p.setorId === sid).length;
   const pedidosEmPreparo = (sid) => orders.filter((o) => o.status === "preparing" && (o.items || []).some((it) => setorPorNome[it.name] === sid)).length;
 
-  // Indicadores gerenciais
   const totalSetores = setores.length;
   const setoresAtivos = setores.filter((s) => s.ativo !== false).length;
-  const pctAtivos = totalSetores ? Math.round((setoresAtivos / totalSetores) * 100) : 0;
-  const produtosVinculados = produtos.filter((p) => p.setorId).length;
-  const pedidosPreparoTotal = orders.filter((o) => o.status === "preparing").length;
 
   // Duplicidade (sem diferenciar caixa), só entre os setores do estabelecimento já filtrados em `setores`.
   const nomeDuplicado = (n, exceto = null) => setores.some((s) => s.id !== exceto && mesmoTexto(s.nome, n));
 
   const lista = [...setores].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
   const termo = busca.trim().toLowerCase();
-  const filtrados = termo ? lista.filter((s) => `${s.nome} ${s.descricao || ""}`.toLowerCase().includes(termo)) : lista;
+  const filtrados = lista
+    .filter((s) => filtro === "todos" || (filtro === "ativos") === (s.ativo !== false))
+    .filter((s) => !termo || `${s.nome} ${s.descricao || ""}`.toLowerCase().includes(termo));
 
   async function criar() {
     const n = nome.trim();
@@ -290,12 +266,6 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
     setVinculando(null);
   }
 
-  const resumo = [
-    { rotulo: "Total de setores", valor: totalSetores, sub: "Setores cadastrados", icone: <Layers aria-hidden="true" />, cor: "#012E46" },
-    { rotulo: "Setores ativos", valor: setoresAtivos, sub: `${pctAtivos}% dos setores ativos`, icone: <ChefHat aria-hidden="true" />, cor: "#1F7A3D" },
-    { rotulo: "Produtos vinculados", valor: produtosVinculados, sub: "Em todos os setores", icone: <Package aria-hidden="true" />, cor: "#012E46" },
-    { rotulo: "Pedidos em preparo", valor: pedidosPreparoTotal, sub: "Agora na cozinha", icone: <Flame aria-hidden="true" />, cor: "#8A5200" },
-  ];
   const abrirCadastro = () => setCriando(true);
 
   return (
@@ -305,53 +275,32 @@ export default function SetoresCozinhaAdmin({ setores = [], produtos = [], order
         <div role={msg.tipo === "ok" ? "status" : "alert"} className={`fixed right-5 top-5 z-[210] rounded-xl border px-4 py-3 text-sm font-semibold ${msg.tipo === "ok" ? "border-[rgba(47,158,82,0.4)] bg-white text-[#1F7A3D]" : "border-[rgba(200,30,74,0.4)] bg-white text-[#C81E4A]"}`}>{msg.texto}</div>
       )}
 
-      <PageHeader icone={<ChefHat aria-hidden="true" />} titulo="Setores de Produtos"
-        descricao="Organize a cozinha por setores e vincule produtos. A impressora é configurada em Operação → Setor Impressoras e ligada na categoria/produto."
+      <PageHeader titulo="Setores de Produtos"
+        descricao="O setor organiza a fila no painel da cozinha. A impressora é cadastrada em Operação → Setor Impressoras e ligada na categoria (obrigatório) ou no produto (opcional)."
         acao={<PrimeButton onClick={abrirCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar setor</PrimeButton>} />
 
-      {/* ── Cards de resumo ───────────────────────────────── */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {resumo.map((c) => <CartaoResumo key={c.rotulo} {...c} />)}
-      </div>
-
-      {/* ── Listagem (largura total) — cadastro agora abre em modal ── */}
-      <div className={CLASSE_CARTAO_BRANCO}>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Setores cadastrados</h4>
-            <p className="text-xs text-[var(--pp-text-muted)]">Gerencie os setores da sua cozinha.</p>
-          </div>
-          <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{filtrados.length} de {totalSetores} setor(es)</span>
-        </div>
-
-        <div className="relative mt-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input aria-label="Buscar setor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar setor..." className={`${CAMPO_INPUT_CLS} pl-11`} />
-        </div>
-
-        {lista.length === 0 ? (
-          <ListaVazia onCriar={abrirCadastro} />
-        ) : filtrados.length === 0 ? (
-          <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum setor encontrado para "{busca}".</p>
-        ) : (
-          <div className="mt-4 space-y-3">
+      {lista.length === 0 ? (
+        <ListaVazia onCriar={abrirCadastro} />
+      ) : (
+        <>
+          <BarraDaLista>
+            <CampoBusca rotulo="Buscar setor" placeholder="Buscar setor" valor={busca} onMudar={setBusca} />
+            <FiltroContado valor={filtro} onMudar={setFiltro} opcoes={[
+              ["todos", "Todos", totalSetores],
+              ["ativos", "Ativos", setoresAtivos],
+              ["inativos", "Inativos", totalSetores - setoresAtivos],
+            ]} />
+          </BarraDaLista>
+          <ul className={CLASSE_LISTA} aria-label="Setores">
+            {filtrados.length === 0 && <li><SemResultado>Nenhum setor encontrado.</SemResultado></li>}
             {filtrados.map((s) => (
-              <CartaoSetor key={s.id} setor={s} produtosVinculados={contarProdutos(s.id)} emPreparo={pedidosEmPreparo(s.id)}
+              <LinhaDoSetor key={s.id} setor={s} produtosVinculados={contarProdutos(s.id)} emPreparo={pedidosEmPreparo(s.id)}
                 onEditar={() => setEditando({ ...s })} onVincular={() => setVinculando(s)} onFiltrarCozinha={() => irParaCozinha(s.id)}
                 onInativar={() => setConfirmar(s)} onAtivar={() => alternarAtivo(s, true)} />
             ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── Como funciona (largura total, informativo) ────── */}
-      <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-white p-5">
-        <div className="flex items-center gap-2 text-[#012E46]">
-          <span className="[&>svg]:h-5 [&>svg]:w-5"><Lightbulb aria-hidden="true" /></span>
-          <h4 className="page-title text-sm font-semibold">Como funciona</h4>
-        </div>
-        <p className="mt-2 text-xs leading-5 text-[var(--pp-text-body)]">O setor organiza o painel da cozinha (produto → categoria). A impressora é cadastrada em <b className="font-semibold">Setor Impressoras</b> e vinculada na categoria (obrigatório) ou no produto (opcional). Monitore impresso/pendente/reimpressão em Operação → Impressões Setores.</p>
-      </div>
+          </ul>
+        </>
+      )}
 
       {criando && (
         <ModalNovoSetor nomeRef={nomeRef} nome={nome} setNome={setNome} descricao={descricao} setDescricao={setDescricao}

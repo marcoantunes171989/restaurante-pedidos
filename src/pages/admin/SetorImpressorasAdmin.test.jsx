@@ -124,14 +124,14 @@ describe("Setor Impressoras: lista, status e impressão automática de documento
     montar({ impressoras, categorias, produtos });
     const texto = el.textContent;
     expect(texto.indexOf("EPSON")).toBeLessThan(texto.indexOf("10.0.0.2:9100"));
-    expect(texto).toContain("2 de 2");
-    expect(texto).toContain("Auto: NFC-e");
+    expect(texto).toContain("Todas2");
+    expect(texto).toContain("Imprime sozinha: NFC-e");
     expect(texto).toContain("1 categoria(s)");
-    expect(texto).toContain("1 produto(s) com override");
+    expect(texto).toContain("1 produto(s) só nesta impressora");
     expect(texto).toContain("Há categorias ativas sem impressora");
     expect(texto).toContain("“Bebidas”");
     digitar(el.querySelector('input[placeholder^="Buscar impressora"]'), "zzz");
-    expect(el.textContent).toContain('Nenhuma impressora encontrada para "zzz".');
+    expect(el.textContent).toContain('Nenhuma impressora encontrada.');
   });
 
   it("lista vazia mostra o convite para cadastrar", () => {
