@@ -90,6 +90,35 @@ describe("períodos", () => {
     expect(pb.getTime()).toBeLessThan(a.getTime());
   });
 
+  it("período em andamento: o anterior para no mesmo dia e hora; inteiro só a pedido", () => {
+    for (const periodo of ["7", "15", "30", "mes", "hoje"]) {
+      const [a] = intervaloPeriodo(periodo, "", "", AGORA);
+      const [pa, pb] = intervaloAnterior(periodo, "", "", AGORA);
+      const dias = Math.round((a - pa) / 86_400_000);
+      const esperado = new Date(AGORA);
+      esperado.setDate(esperado.getDate() - dias);
+      expect(pb).toEqual(esperado);
+      expect(intervaloAnterior(periodo, "", "", AGORA, { inteiro: true })[1].getHours()).toBe(23);
+    }
+    expect(intervaloAnterior("ontem", "", "", AGORA)[1].getHours()).toBe(23);
+  });
+
+  it("vendas iguais todo dia, na mesma hora, não viram queda no meio do dia", () => {
+    const venda = (diasAtras, hora) => {
+      const d = new Date(AGORA);
+      d.setDate(d.getDate() - diasAtras);
+      d.setHours(hora, 0, 0, 0);
+      return { createdAtISO: d.toISOString() };
+    };
+    const horas = [AGORA.getHours() - 1, AGORA.getHours() + 1];
+    const orders = Array.from({ length: 14 }, (_, i) => horas.map((h) => venda(i, h))).flat()
+      .filter((o) => new Date(o.createdAtISO) <= AGORA);
+    const atual = orders.filter((o) => new Date(o.createdAtISO) >= intervaloPeriodo("7", "", "", AGORA)[0]);
+    const [pa, pb] = intervaloAnterior("7", "", "", AGORA);
+    const antes = orders.filter((o) => new Date(o.createdAtISO) >= pa && new Date(o.createdAtISO) <= pb);
+    expect(antes).toHaveLength(atual.length);
+  });
+
   it("'tudo' e período sem data inicial não têm comparação", () => {
     expect(intervaloAnterior("tudo", "", "", AGORA)).toBeNull();
     expect(intervaloAnterior("periodo", "", "2026-11-20", AGORA)).toBeNull();

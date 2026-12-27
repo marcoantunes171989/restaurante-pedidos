@@ -4,7 +4,7 @@
 import { itemCombinaBusca } from "../../lib/buscaPedido";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
-import { chaveDia, intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
+import { chaveDia, intervaloAnterior } from "../../lib/relatorios/analiseVendas.js";
 
 export const PERGUNTAS_DA_PESQUISA = [
   { key: "exp_geral", label: "Experiência geral" },
@@ -116,11 +116,9 @@ export function resumoDoNps(respostas) {
 
 export function comparativoComAnterior({ todasPesquisas, periodo, ini, fim, mediaGeral, nps, qtdAtual }) {
   if (periodo === "tudo") return null;
-  const [inicio, fimDoPeriodo] = intervaloPeriodo(periodo, ini, fim);
-  if (!inicio || inicio.getTime() <= 0) return null;
-  const duracao = fimDoPeriodo.getTime() - inicio.getTime();
-  const inicioAnterior = new Date(inicio.getTime() - duracao - 1);
-  const fimAnterior = new Date(inicio.getTime() - 1);
+  const intervalo = intervaloAnterior(periodo, ini, fim);
+  if (!intervalo) return null;
+  const [inicioAnterior, fimAnterior] = intervalo;
   const anteriores = todasPesquisas.filter(({ criadoEmISO }) => {
     if (!criadoEmISO) return false;
     const respondidaEm = new Date(criadoEmISO);

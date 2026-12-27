@@ -142,13 +142,18 @@ export function intervaloPeriodo(periodo, ini, fim, agora = new Date()) {
 }
 
 /** Intervalo imediatamente anterior, com o mesmo número de dias. */
-export function intervaloAnterior(periodo, ini, fim, agora = new Date()) {
+export function intervaloAnterior(periodo, ini, fim, agora = new Date(), { inteiro = false } = {}) {
   if (periodo === "tudo") return null;
   if (periodo === "periodo" && !ini) return null;
   const [a, b] = intervaloPeriodo(periodo, ini, fim, agora);
   if (b < a) return null;
   const dias = diasEntre(a, b);
-  return [somarDias(a, -dias), fimDoDia(somarDias(a, -1))];
+  const completo = [somarDias(a, -dias), fimDoDia(somarDias(a, -1))];
+  // Período em andamento: o anterior vai só até o mesmo dia e hora. Dia pela metade contra dia inteiro dava queda que não houve.
+  if (inteiro || agora < a || agora > b) return completo;
+  const corte = new Date(agora);
+  corte.setDate(corte.getDate() - dias);
+  return [completo[0], corte];
 }
 
 export function pedidosNoIntervalo(orders, intervalo) {
@@ -162,9 +167,10 @@ export function pedidosNoIntervalo(orders, intervalo) {
 }
 
 export function rotuloComparacao(periodo) {
-  if (periodo === "hoje") return "ontem (dia inteiro)";
+  if (periodo === "hoje") return "ontem até esta hora";
   if (periodo === "ontem") return "anteontem";
-  if (periodo === "7" || periodo === "15" || periodo === "30") return `${periodo} dias anteriores`;
+  if (periodo === "7" || periodo === "15" || periodo === "30") return `${periodo} dias anteriores, até esta hora`;
+  if (periodo === "mes") return "período anterior, até esta hora";
   return "período anterior";
 }
 
@@ -317,7 +323,8 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
   const inicio = intervalo[0].getTime() > 0 ? intervalo[0] : inicioDoDia(primeiro);
   const termino = intervalo[1] > fimDoDia(agora) ? fimDoDia(agora) : intervalo[1];
   const dias = diasEntre(inicio, termino);
-  const anterior = intervaloAnterior(periodo, ini, fim, agora);
+  // O gráfico mostra o período anterior inteiro, ponto a ponto.
+  const anterior = intervaloAnterior(periodo, ini, fim, agora, { inteiro: true });
   const pagosAnt = pedidosNoIntervalo(orders, anterior).filter(ehPago);
   const temAnterior = pagosAnt.length > 0;
 

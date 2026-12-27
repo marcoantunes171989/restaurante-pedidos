@@ -329,15 +329,25 @@ function falhasDeLeitura(financeiro, fiscal) {
 // ── Comparação justa ──────────────────────────────────────────
 /**
  * Com o que o período pode ser comparado. Loja que ainda não vendia no primeiro dia do período anterior não tem base
- * completa: comparar daria um crescimento que não existiu. Em "Hoje", ontem vai só até a mesma hora de agora.
+ * completa: comparar daria um crescimento que não existiu. Período em andamento vai só até o mesmo dia e hora.
  */
 export function baseDeComparacao({ orders, periodo, ini, fim, agora = new Date() }) {
   const janela = intervaloAnterior(periodo, ini, fim, agora);
   if (!janela) return { pedidos: [], janela: null, semHistorico: false };
   const limite = ultimoInstante(janela[0]).getTime();
   if (!orders.some((o) => o.createdAtISO && new Date(o.createdAtISO).getTime() <= limite)) return { pedidos: [], janela, semHistorico: true };
-  const corte = periodo === "hoje" ? mais(agora, -1) : janela[1];
-  return { pedidos: pedidosNoIntervalo(orders, [janela[0], corte]), janela, semHistorico: false };
+  return { pedidos: pedidosNoIntervalo(orders, janela), janela, semHistorico: false };
+}
+
+/**
+ * "Sobrou" do período anterior. Lançamento só tem data: com um dia só e cortado na hora, a despesa viria inteira contra
+ * parte da venda; nesse caso não há o que comparar.
+ */
+export function resultadoAnterior(antes, lancamentos, janelaAnterior) {
+  const resultado = resultadoDoPeriodo(antes, lancamentos, janelaAnterior);
+  const [a, b] = janelaAnterior;
+  const umDiaCortado = chaveDia(a) === chaveDia(b) && b.getTime() < ultimoInstante(b).getTime();
+  return umDiaCortado ? { ...resultado, impostos: null, despesas: null, resultado: null } : resultado;
 }
 
 // ── Montagem ──────────────────────────────────────────────────
@@ -406,9 +416,7 @@ export function montarDadosDoDashboard({
 
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
   const resultado = resultadoDoPeriodo(atual, lancamentos, janela);
-  let resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
-  // Lançamento só tem data: em "Hoje" a despesa de ontem viria inteira contra a venda até esta hora.
-  if (resultadoAntes && periodo === "hoje") resultadoAntes = { ...resultadoAntes, impostos: null, despesas: null, resultado: null };
+  const resultadoAntes = antes ? resultadoAnterior(antes, lancamentos, janelaAnterior) : null;
 
   const preparo = tempoDePreparo(pedidos);
   const canais = canaisComparados(pagos, antes?.pagos ?? null);
@@ -420,8 +428,8 @@ export function montarDadosDoDashboard({
   return {
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: intervaloEmTexto(janela),
-    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : intervaloEmTexto(janelaAnterior)}`
-      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, janelaAnterior).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
+    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : `${intervaloEmTexto(janelaAnterior)}${janelaAnterior[1].getTime() < ultimoInstante(janelaAnterior[1]).getTime() ? " até esta mesma hora" : ""}`}`
+      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim, agora, { inteiro: true })).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
     avisos,
     faturamento: atual.faturamento,
