@@ -84,9 +84,9 @@ function Janela({ pai, focoAnterior, ariaLabel, icone, titulo, badges, subtitulo
     <div role="presentation" onClick={aoClicarFundo}
       className={`pp-modal-fundo flex items-center justify-center ${pai
         ? "absolute inset-0 z-20 rounded-[inherit] bg-[#012E46]/35 sm:p-4 sm:pt-12"
-        : `fixed inset-0 ${camada} bg-[#012E46]/60 backdrop-blur-sm sm:p-4 lg:p-6`}`}>
+        : `fixed inset-0 ${camada} bg-[#012E46]/60 sm:p-4 lg:p-6`}`}>
       <div ref={painelRef} role="dialog" aria-modal="true" aria-label={ariaLabel} data-testid={testid} {...dadosDoDialogo} tabIndex={-1}
-        className={`pp-modal-painel relative flex h-full w-full flex-col overflow-hidden bg-white text-left shadow-2xl outline-none sm:rounded-2xl sm:border sm:border-[var(--pp-border)] ${pai
+        className={`pp-modal-painel relative flex h-full w-full flex-col overflow-hidden bg-white text-left outline-none sm:rounded-xl sm:border sm:border-[var(--pp-border)] ${pai
           ? "sm:max-h-full"
           : `sm:h-auto sm:max-h-[92dvh] ${largura || tamanho === "md" ? "" : "sm:min-h-[min(40rem,86dvh)]"}`} ${largura || TAMANHOS[tamanho] || TAMANHOS.lg}`}>
         <div className="shrink-0 border-b border-[var(--pp-border)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">

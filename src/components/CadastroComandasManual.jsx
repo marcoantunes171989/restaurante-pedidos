@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BadgeCheck, Camera, ListPlus, Plus, Trash2 } from "lucide-react";
+import { BadgeCheck, Camera, ListPlus, Plus, Trash2, Check } from "lucide-react";
 import LeitorComandaCamera from "./LeitorComandaCamera";
 import { DIGITOS_PADRAO, FORMATO_COMANDA, MAX_DIGITOS_COMANDA, MAX_NUMERO_COMANDA, chaveComanda, codigosDaFaixa, extrairCodigoComanda, interpretarListaCodigos } from "../lib/comandaCadastro";
 
@@ -160,7 +160,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
           <div className="mt-2 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {candidatos.map((c) => (
               <span key={c} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${existentes.has(chaveComanda(c)) ? "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "border-[#012E46]/30 bg-white text-[#012E46]"}`}>
-                {c}{existentes.has(chaveComanda(c)) && " ✓"}
+                {c}{existentes.has(chaveComanda(c)) && <Check size={12} aria-hidden="true" />}
                 {modo === "uma" && (
                   <button type="button" onClick={() => setPendentes((p) => p.filter((x) => x !== c))} aria-label={`Tirar ${c}`} className="text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]">
                     <Trash2 size={12} aria-hidden="true" />

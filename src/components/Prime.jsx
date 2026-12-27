@@ -42,7 +42,7 @@ const CLASSE_CHIP_DESABILITADO =
 // pp-chip--on-petroleo é a âncora CSS do texto branco: não depende só da
 // variável, que pode dessincronizar com remapeamentos de tema/admin.
 const CLASSE_CHIP_SELECIONADO =
-  "pp-chip--on-petroleo border-[var(--filter-chip-selected)] bg-[var(--filter-chip-selected)] font-semibold text-white shadow-[var(--filter-chip-selected-shadow,none)] hover:border-[var(--filter-chip-selected-hover)] hover:bg-[var(--filter-chip-selected-hover)]";
+  "pp-chip--on-petroleo border-[var(--filter-chip-selected)] bg-[var(--filter-chip-selected)] font-semibold text-white hover:border-[var(--filter-chip-selected-hover)] hover:bg-[var(--filter-chip-selected-hover)]";
 const CLASSE_CHIP_NORMAL =
   "border-[var(--filter-chip-border)] bg-[var(--filter-chip-bg)] font-medium text-[var(--filter-chip-text)] hover:border-[var(--filter-chip-selected)] hover:bg-[var(--filter-chip-hover-bg)] hover:text-[var(--filter-chip-selected)]";
 const CLASSE_CHIP_FOCO =

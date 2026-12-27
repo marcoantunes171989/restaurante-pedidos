@@ -14,7 +14,7 @@ export const SEGMENTOS_FISCAIS = ["Restaurante", "Hamburgueria", "Pizzaria", "A�
 
 // Rótulo/estilo de cada status de regra/versão.
 export const STATUS_REGRA = {
-  rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#F38525]" },
+  rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#012E46]" },
   publicada:   { rot: "Publicada",   cls: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
   substituida: { rot: "Substituída", cls: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
   inativa:     { rot: "Inativa",     cls: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },

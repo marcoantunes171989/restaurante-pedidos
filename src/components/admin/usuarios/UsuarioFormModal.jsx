@@ -145,7 +145,7 @@ export default function UsuarioFormModal({
     <div className="fixed inset-0 z-[120] flex items-end justify-center overscroll-contain bg-black/50 sm:items-center sm:p-4" onClick={onFechar}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
+        className="flex h-[100dvh] w-full max-w-3xl flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl"
         style={{ border: `1px solid ${BORDA}` }}
         role="dialog" aria-modal="true" aria-label={edicao ? "Editar usuário" : "Novo usuário"}
       >

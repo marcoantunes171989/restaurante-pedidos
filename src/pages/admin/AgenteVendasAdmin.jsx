@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, CalendarCheck, Send, TriangleAlert } from "lucide-react";
+import { Bot, CalendarCheck, Send, TriangleAlert, Check } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { agenteVendasApi } from "../../lib/agenteVendasApi";
@@ -41,7 +41,7 @@ function Passos({ passos, onIr, ocupado }) {
         {passos.map((p, i) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? "bg-[#3F6420] text-white" : i === atual ? "bg-[#012E46] text-white" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{p.feito ? "✓" : i + 1}</span>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? "bg-[#3F6420] text-white" : i === atual ? "bg-[#012E46] text-white" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{p.feito ? <Check size={14} /> : i + 1}</span>
               <div className="min-w-0">
                 <p className={`text-[13px] font-semibold ${p.feito ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-text)]"}`}>{p.titulo}{p.feito && <span className="sr-only"> (pronto)</span>}</p>
                 {i === atual && <p className="text-xs text-[var(--pp-text-muted)]">{p.dica}</p>}

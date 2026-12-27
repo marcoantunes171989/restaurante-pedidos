@@ -10,7 +10,7 @@ export default function SeletorDiasSemana({ selecionados = [], onToggle, legenda
       <div className="flex flex-wrap gap-2">
         {DIAS.map((d, i) => (
           <button key={i} type="button" onClick={() => onToggle(i)}
-            className={`h-11 w-12 rounded-xl border text-xs font-semibold transition ${selecionados.includes(i) ? "border-[#F38525] bg-[#F38525] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{d}</button>
+            className={`h-11 w-12 rounded-xl border text-xs font-semibold transition ${selecionados.includes(i) ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"}`}>{d}</button>
         ))}
       </div>
       {legenda && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">{legenda}</p>}

@@ -81,7 +81,7 @@ export function LinhaEntrega({ pedido, emRota = false, agora = new Date(), mostr
           <p className="text-[11px] text-[#667085]">
             {mostrarData && `${dataCurta(pedido.saiuEntregaEmISO)} · `}Saiu {hora(pedido.saiuEntregaEmISO)}
             {emRota
-              ? <> · <span className={atrasado ? "font-semibold text-[#F38525]" : ""}>na rua há {formatarMinutos(t.emRotaHa)}</span></>
+              ? <> · <span className={atrasado ? "font-semibold text-[var(--pp-warning-text)]" : ""}>na rua há {formatarMinutos(t.emRotaHa)}</span></>
               : confirmada ? ` · entregue ${hora(pedido.entregueClienteEmISO)} · rota ${formatarMinutos(t.rota)}` : " · sem confirmação do código"}
           </p>
         </div>

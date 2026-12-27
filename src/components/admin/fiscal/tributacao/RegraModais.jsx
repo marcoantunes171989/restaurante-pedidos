@@ -80,13 +80,13 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
         </div>
         <div><label htmlFor="regra-modais-ambito" className={PP_LBL}>Âmbito</label><select id="regra-modais-ambito" value={v.ambito} onChange={(e) => set("ambito", e.target.value)} className={PP_INP}><option value="">—</option>{AMBITOS_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
-      <h4 className={secTitulo}>🏷️ Classificação</h4>
+      <h4 className={secTitulo}>Classificação</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><label htmlFor="regra-modais-ncm" className={PP_LBL}>NCM</label><input id="regra-modais-ncm" value={v.ncmCodigo} onChange={(e) => set("ncmCodigo", e.target.value)} className={PP_INP} /></div>
         <div><label htmlFor="regra-modais-cest" className={PP_LBL}>CEST</label><input id="regra-modais-cest" value={v.cestCodigo} onChange={(e) => set("cestCodigo", e.target.value)} className={PP_INP} /></div>
         <div><label htmlFor="regra-modais-cfop" className={PP_LBL}>CFOP</label><input id="regra-modais-cfop" value={v.cfopCodigo} onChange={(e) => set("cfopCodigo", e.target.value)} className={PP_INP} /></div>
       </div>
-      <h4 className={secTitulo}>💠 ICMS</h4>
+      <h4 className={secTitulo}>ICMS</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><label htmlFor="regra-modais-cst-icms" className={PP_LBL}>CST ICMS</label><input id="regra-modais-cst-icms" value={v.cstIcms} onChange={(e) => set("cstIcms", e.target.value)} className={PP_INP} /></div>
         <div><label htmlFor="regra-modais-csosn" className={PP_LBL}>CSOSN</label><input id="regra-modais-csosn" value={v.csosn} onChange={(e) => set("csosn", e.target.value)} className={PP_INP} /></div>
@@ -96,7 +96,7 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
         {numInput("MVA %", "mva")}
       </div>
       <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.icmsSt} onChange={(e) => set("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> ICMS ST</label>
-      <h4 className={secTitulo}>💵 PIS · COFINS · IPI</h4>
+      <h4 className={secTitulo}>PIS · COFINS · IPI</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><label htmlFor="regra-modais-cst-pis" className={PP_LBL}>CST PIS</label><input id="regra-modais-cst-pis" value={v.cstPis} onChange={(e) => set("cstPis", e.target.value)} className={PP_INP} /></div>
         {numInput("PIS %", "pisAliquota")}
@@ -107,7 +107,7 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
         <div><label htmlFor="regra-modais-cst-ipi" className={PP_LBL}>CST IPI</label><input id="regra-modais-cst-ipi" value={v.ipiCst} onChange={(e) => set("ipiCst", e.target.value)} className={PP_INP} /></div>
         {numInput("IPI %", "ipiAliquota")}
       </div>
-      <h4 className={secTitulo}>🆕 IBS · CBS · IS</h4>
+      <h4 className={secTitulo}>IBS · CBS · IS</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         {numInput("IBS %", "ibsAliquota")}
         {numInput("CBS %", "cbsAliquota")}

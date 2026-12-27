@@ -140,7 +140,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
           </LinhaConfig>
         </GrupoConfig>
         {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${aviso.tipo === "erro" ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>{aviso.texto}</p>}
-        <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_6px_20px_rgba(1,46,70,0.12)]" : ""}`} data-testid="barra-salvar">
+        <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-xl border border-[var(--pp-border)] bg-white p-3 " : ""}`} data-testid="barra-salvar">
           {alterado && (
             <>
               <span className="mr-auto text-[13px] font-semibold text-[var(--pp-text-body)]">Alterações não salvas</span>

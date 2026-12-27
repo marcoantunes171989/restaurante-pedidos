@@ -3,6 +3,10 @@ name: admin-acao-petroleo
 description: Cor de AÇÃO do PAINEL ADMINISTRATIVO do restaurante-pedidos (Pedido Prime) = AZUL PETRÓLEO (#012E46) com texto/ícone BRANCO — NÃO o laranja da marca. Todo botão, chip/filtro selecionado, tile de ícone e ícone de ação do admin é petróleo. Escopo estrito a .pp-admin-module; cardápio do cliente, tablet, PDV e cozinha continuam laranja. Use SEMPRE que criar/alterar botão, filtro, ícone ou CTA em qualquer tela do painel administrativo, ou quando pedirem "botão azul", "azul petróleo no admin", "trocar laranja por petróleo", "padronizar os botões do admin", "cadastrar/editar em azul". Trabalha com identidade-visual, botao-colorido-texto-branco, botao-acao-padrao e superficies-brancas-admin.
 ---
 
+> **Desde a etapa 6 do Design System (dez/2026) não há mais troca de cor por CSS.** O laranja escrito no código aparece
+> laranja. Botão, chip marcado e aba usam `btn-petroleo`, `PrimeButton` ou `bg-[#012E46] text-white`; o laranja
+> (`#F38525`) fica para atenção e destaque de dado, em borda, fundo ou ponto, nunca como cor de texto em fundo claro.
+
 # Cor de ação do painel administrativo = Azul Petróleo
 
 > **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
@@ -52,7 +56,6 @@ Tudo é governado por **um único bloco** em `src/index.css`, escopado a
      `rgba(1, 46, 70,.10)`;
    - **texto** (`#F38525`, `#F38525`, `#F38525`, `#012E46`) → `#012E46`;
    - **borda** → `rgba(1, 46, 70,.30)`;
-   - `.btn-laranja` dentro do admin → degradê petróleo.
 
 ### Regra de ouro
 - **Botão preenchido = texto/ícone BRANCO** (skill `botao-colorido-texto-branco`).

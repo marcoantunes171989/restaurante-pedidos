@@ -113,7 +113,7 @@ function IconeEtapa({ estado }) {
 function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar", cancelarLabel = "Cancelar", perigo = false, processando = false, onConfirmar, onCancelar }) {
   if (!aberto) return null;
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={processando ? undefined : onCancelar}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4" onClick={processando ? undefined : onCancelar}>
       <div role="alertdialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5">
         <h3 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h3>
@@ -864,7 +864,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
       </ConfirmDialog>
 
       {agendarAberto && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={() => !agendando && setAgendarAberto(false)}>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4" onClick={() => !agendando && setAgendarAberto(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]"><CalendarClock className="h-4 w-4 text-[rgba(243,133,37,1)]" /> Agendar publicação</h3>
             <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>

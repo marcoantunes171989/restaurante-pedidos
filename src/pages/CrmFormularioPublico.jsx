@@ -4,7 +4,7 @@ import { codigoDoCaminho, formularioPublicoApi } from "../lib/crmFormularioPubli
 // Página pública /contato/<código> (migration 333): o visitante deixa nome e WhatsApp e vira uma oportunidade
 // no funil da loja. Sem login; só grava. Cores de cliente (laranja), não as do painel.
 
-const campo = "mt-1 min-h-[48px] w-full rounded-xl border border-[#D0D5DD] bg-white px-3 text-base text-[#012E46] outline-none focus:border-[#F38525]";
+const campo = "mt-1 min-h-[48px] w-full rounded-xl border border-[#D0D5DD] bg-white px-3 text-base text-[#012E46] outline-none focus:border-[#012E46]";
 const rotulo = "block text-[13px] font-semibold text-[#344054]";
 
 export default function CrmFormularioPublico({ codigo = codigoDoCaminho(window.location.pathname), api = formularioPublicoApi }) {
@@ -35,7 +35,7 @@ export default function CrmFormularioPublico({ codigo = codigoDoCaminho(window.l
 
   return (
     <main className="flex min-h-[100dvh] items-start justify-center bg-[#F7F8FA] px-4 py-6 sm:items-center">
-      <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-5">
         {form === undefined && <p role="status" className="text-sm text-[#667085]">Carregando…</p>}
         {form === null && <p className="text-sm font-semibold text-[#012E46]">Este formulário não está disponível.</p>}
         {form && enviado && (
@@ -61,7 +61,7 @@ export default function CrmFormularioPublico({ codigo = codigoDoCaminho(window.l
               Aceito que {form.loja} use estes dados para entrar em contato comigo.
             </label>
             {erro && <p role="alert" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
-            <button type="submit" disabled={!completo || enviando} className="min-h-[48px] w-full rounded-xl bg-[#F38525] px-4 text-sm font-semibold text-[#012E46] disabled:opacity-40">{enviando ? "Enviando…" : "Enviar"}</button>
+            <button type="submit" disabled={!completo || enviando} className="min-h-[48px] w-full rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white disabled:opacity-40">{enviando ? "Enviando…" : "Enviar"}</button>
           </form>
         )}
       </div>

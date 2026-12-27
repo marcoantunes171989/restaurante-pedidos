@@ -697,7 +697,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
 
       {/* Barra de salvar fixa: aparece só quando há mudança no robô/mensagens/respostas */}
       {alterado && aba !== "link" && aba !== "conexao" && aba !== "privacidade" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--pp-border)] bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(1,46,70,0.08)] backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--pp-border)] bg-white/95 px-4 py-3 backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
           <div className={CLASSE_BARRA_SALVAR}>
             <p className="text-xs font-semibold text-[var(--pp-text-body)]">Você tem alterações não salvas.</p>
             <div className="flex gap-2">

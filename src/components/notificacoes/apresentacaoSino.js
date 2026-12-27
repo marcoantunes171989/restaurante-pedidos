@@ -19,7 +19,7 @@ export const visualDoTipo = (tipo) => VISUAL_POR_TIPO[tipo] || VISUAL_NEUTRO;
 
 export const ESTILO_FUNDO_MOBILE = { background: "rgba(33, 24, 20, 0.32)" };
 export const CLASSES = {
-  fundoMobile: "fixed inset-0 z-[95] backdrop-blur-[2px]",
+  fundoMobile: "fixed inset-0 z-[95]",
   painelDesktop: "fixed rounded-[20px]",
   painelMobile: "fixed inset-x-0 bottom-0 max-h-[80dvh] w-full rounded-t-[22px]",
   botaoBase:
