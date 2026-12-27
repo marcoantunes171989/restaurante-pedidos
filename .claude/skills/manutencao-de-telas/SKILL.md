@@ -16,7 +16,7 @@ cores é sempre a skill `identidade-visual`.
 - 🔵 **Azul petróleo `#012E46`** = AÇÃO principal (texto branco), seleção e institucional. Botão `.btn-petroleo`.
 - 🟧 **Laranja `#F38525`** = destaque, atenção e OFERTA: fundo, borda ou ícone, nunca texto sobre claro. Tokens `--pp-destaque` e `--client-offer`.
 - 🟩 **Verde** = só sucesso/confirmação. Botão `.btn-verde`.
-- ⬜ Fundo off-white `#FFFFFF`; cards branco; ▫️ bordas cinza `#E6E6E6`; ⬛ texto grafite `#2D3436`.
+- ⬜ Fundo off-white `#FFFFFF`; cards branco; ▫️ bordas `#D1D5DB`; ⬛ texto `#111111`.
 - **Contraste:** todo preenchimento SÓLIDO colorido usa **texto/ícone BRANCO** (skill `botao-colorido-texto-branco`).
 - **Botões:** ação usa `.btn-petroleo`; verde de sucesso usa `.btn-verde` (liso + texto branco).
 

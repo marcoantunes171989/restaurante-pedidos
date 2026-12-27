@@ -21,7 +21,7 @@ Decida bem, aplique, valide e **explique o porquê**.
 ## Como decidir (critérios, nesta ordem)
 1. **Coesão > novidade:** a escolha deve conversar com o que já existe na tela e
    no app. Consistência valoriza mais que "efeito".
-2. **Cada cor no seu papel:** laranja=ação · petróleo=navegação/gestão/institucional
+2. **Cada cor no seu papel:** petróleo=ação/navegação/institucional · laranja=destaque
    · verde=confirmação · neutros=fundo/texto. **Não sobrecarregar uma cor com dois
    significados** (ex.: não usar verde para "dinheiro" e "status pronto" na mesma tela).
 3. **Menos é mais:** um ponto de destaque por bloco; cor para guiar o olho, não
