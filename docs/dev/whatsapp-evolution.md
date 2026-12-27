@@ -142,6 +142,8 @@ Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `sr
 
 ### Funil de captação (divulgação do Pedido Prime) — migration 311
 
+> Removido na migration 406: substituído pelo Funil de vendas (`agente-vendas.md`). Mantido como histórico.
+
 Segundo funil na mesma tela (**CRM → Captação Pedido Prime**), para a linha de WhatsApp de divulgação:
 
 - **Captura:** link `wa.me` + QR Code com mensagem pronta ("Quero conhecer o Pedido Prime"), para bio do Instagram, anúncios e site. **Só entra quem escreve primeiro** — não há lista fria nem disparo em massa.

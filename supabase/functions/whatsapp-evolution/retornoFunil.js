@@ -4,7 +4,7 @@
 // O envio automático vale só para quem AUTORIZOU o contato ou JÁ RESPONDEU. Para os outros, o cartão avisa
 // uma única vez e o texto fica pronto: quem decide enviar é a pessoa.
 
-import { horarioDeContatoFrio, nomeAmigavel, sugerirHorarios, textoHorarios, temPrecoOuSePassaPorGente } from "./agenteVendas.js";
+import { horarioComercial, nomeAmigavel, sugerirHorarios, textoHorarios, temPrecoOuSePassaPorGente } from "./agenteVendas.js";
 
 export const RETORNO_DIAS = [2, 5, 10, 20, 35, 50, 65, 80]; // dias de silêncio
 export const RETORNO_FIM = 90;
@@ -114,7 +114,7 @@ export function lerRetornoIA(bruto) {
  *  "encerrar" passou de 3 meses · "avisar" lembrete no cartão, sem envio · "enviar" o robô manda.
  */
 export function acaoRetorno({ lead, config, ocupados = [], agora = new Date() }) {
-  if (!horarioDeContatoFrio(agora)) return null;
+  if (!horarioComercial(agora)) return null;
   const s = situacaoRetorno(lead);
   if (!s) return null;
   if (s.fim <= agora) return { tipo: "encerrar", campos: { estado: "encerrado", motivo_equipe: SEM_RETORNO, proxima_acao_em: null } };

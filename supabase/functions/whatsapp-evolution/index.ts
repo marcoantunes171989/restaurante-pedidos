@@ -61,7 +61,6 @@ import { escolherModelo, motivoComResumo, ultimaFalaDoCliente } from "./roteamen
 import { estaAberto, textoForaHorario, avisoRecente } from "./horario.js";
 import { validarNota, validarRemocaoNota, NOTAS_POR_CONVERSA_MAX } from "./nota.js";
 import { lerNota, textoPesquisa, textoAgradecimento, textoAgradecimentoComentario, efeitoDaNota, podeEnviarPesquisa, validarPesquisa, EXPIRA_HORAS } from "./pesquisa.js";
-import { textoApresentacao, classificarRespostaLead, efeitoDaResposta, textoInteresse, textoSemInteresse, textoDepois, textoDuvida } from "./captacao.js";
 import { criarAgente } from "./agente.js";
 import { lerRetornoIA, promptRetorno } from "./retornoFunil.js";
 import { criarCampanhas } from "./campanha.js";
@@ -712,39 +711,6 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
     if (junto === null) return json({ ok: true, agrupado: true });
     const r = await agente.aoReceber({ cfg, config: configAgente, conversa, telefone: chave, nome: nomeDeTratamento({ conversa }), texto: junto, agora });
     return json({ ok: true, agente: r.acao });
-  }
-
-  // CAPTAÇÃO (migration 311): linha de divulgação do Pedido Prime. Quem escreve primeiro recebe a
-  // apresentação e entra no funil do CRM; as respostas movem a etapa. Não usa o robô de cardápio.
-  // Com o funil neste número ela fica de fora: respondia a quem só queria fazer um pedido.
-  if (cfg.captacao_ativa === true && !opts.recuperacao && telefoneDoPedido(ev.telefone) && !(await agente.numeroTemFunil(lojaId))) {
-    const chave = chaveTelefone(ev.telefone);
-    if (chave) {
-      const n = nomeDeTratamento({ conversa });
-      const { data: lead } = await admin.from("tab_whatsapp_crm_contato").select("funil, etapa_manual, apresentado_em, nao_contatar")
-        .eq("loja_id", lojaId).eq("telefone", chave).maybeSingle();
-      const gravar = (campos: Record<string, unknown>) => admin.from("tab_whatsapp_crm_contato").upsert(
-        { loja_id: lojaId, telefone: chave, funil: "captacao", ...campos, atualizado_em: agora.toISOString() }, { onConflict: "loja_id,telefone" });
-      if (!lead?.apresentado_em) {
-        await gravar({ etapa_manual: "apresentacao", captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
-        await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: "🎯 Lead captado: apresentação enviada" });
-        await enviar(cfg, conversa, textoApresentacao(n, cfg.captacao_apresentacao), "robo");
-        return json({ ok: true, captacao: "apresentacao" });
-      }
-      const tipo = classificarRespostaLead(texto);
-      const efeito = efeitoDaResposta(tipo, agora);
-      if (efeito && lead.etapa_manual !== "sem_interesse" && lead.nao_contatar !== true) {
-        await gravar({ etapa_manual: efeito.etapa, nao_contatar: efeito.nao_contatar, proximo_contato_em: efeito.proximo_contato_em });
-        if (efeito.equipe) {
-          await admin.from("tab_whatsapp_conversa").update({ humano_ate: pausaAte(agora), precisa_equipe: true, precisa_equipe_motivo: efeito.equipe, precisa_equipe_em: agora.toISOString() }).eq("id", conversa.id);
-          await registrarMensagem({ loja_id: lojaId, conversa_id: conversa.id, direcao: "saida", origem: "sistema", texto: `⚠ Verificar com a equipe: ${efeito.equipe}` });
-        }
-        const resposta = tipo === "interesse" ? textoInteresse(n) : tipo === "sem_interesse" ? textoSemInteresse(n) : tipo === "depois" ? textoDepois(n) : textoDuvida(n);
-        await enviar(cfg, conversa, resposta, "robo");
-        return json({ ok: true, captacao: efeito.etapa });
-      }
-      return json({ ok: true, captacao: "sem_acao" });
-    }
   }
 
   // HORÁRIO DE ATENDIMENTO (migration 313): fora do expediente manda UM aviso (no máximo a cada 6 h por
@@ -1527,7 +1493,6 @@ async function painel(req: Request, body: Record<string, any>) {
     pix_tipo: c.pix_tipo || "", pix_chave: c.pix_chave || "", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
     pix_provedor: c.pix_provedor || "chave", asaas_ambiente: c.asaas_ambiente || "", asaas_chave_pix: c.asaas_chave_pix || "", asaas_ativo_em: c.asaas_ativo_em || null,
     ritmo: c.ritmo ? c.ritmo : "natural",
-    captacao_ativa: c.captacao_ativa === true, captacao_apresentacao: c.captacao_apresentacao || "", captacao_disponivel: "captacao_ativa" in c,
     lembrete_inatividade_min: minutosLembrete(c), lembrete_disponivel: "lembrete_inatividade_min" in c,
   });
   // Sessão nova + QR novo (instância travada em "connecting" depois de uma leitura que falhou).
@@ -1736,18 +1701,6 @@ async function painel(req: Request, body: Record<string, any>) {
       // Bloqueou: apaga as localizações guardadas desta loja (LGPD — minimização).
       if (!liberado) await admin.from("tab_whatsapp_conversa").update({ localizacao: null }).eq("loja_id", lojaId).not("localizacao", "is", null);
       return json({ ok: true, liberado });
-    }
-    case "captacao_salvar": {
-      // Funil de captação (migration 311): liga/desliga a linha e guarda o texto de apresentação.
-      const cfg = await lerConfig(lojaId);
-      if (!cfg) return json({ error: "Esta loja ainda não configurou o WhatsApp." }, 400);
-      if (!("captacao_ativa" in cfg)) return json({ error: "Falta a atualização 311 do banco neste ambiente." }, 400);
-      const campos: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
-      if ("ativa" in body) campos.captacao_ativa = body.ativa === true;
-      if ("apresentacao" in body) campos.captacao_apresentacao = String(body.apresentacao ?? "").trim().slice(0, 1500) || null;
-      const { error } = await admin.from("tab_whatsapp_config").update(campos).eq("loja_id", lojaId);
-      if (error) return json({ error: error.message }, 400);
-      return json({ ok: true });
     }
     case "nota_salvar": {
       // Notas internas (migration 315): recado da equipe sobre a conversa. Nunca vai ao cliente.

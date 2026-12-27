@@ -3,7 +3,8 @@ import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton, BotaoIcone, CampoMoeda } from "../../components/Prime";
-import { DESTINOS, MOTIVOS_PERDA, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, estaNaLoja, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { DESTINOS, MOTIVOS_PERDA, MOTIVO_BLOQUEIO, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, estaNaLoja, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { mensagemDoSite } from "../../../supabase/functions/whatsapp-evolution/linkVendas.js";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel, rotuloHorario } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -33,7 +34,7 @@ function Desfecho({ tipo, ocupado, onCancelar, onConfirmar }) {
         : (
           <select aria-label="Motivo da perda" className={`${campo} !w-auto min-w-0 flex-[1_1_12rem]`} value={motivo} onChange={(e) => setMotivo(e.target.value)}>
             <option value="">Por que não fechou?</option>
-            {MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}
+            {[...MOTIVOS_PERDA, MOTIVO_BLOQUEIO].map((m) => <option key={m}>{m}</option>)}
           </select>
         )}
       <PrimeButton variante="ghost" disabled={ocupado} onClick={onCancelar}>Voltar</PrimeButton>
@@ -54,7 +55,7 @@ function Chat({ lead, reuniao, conversa, lojaId, api, conectado, numero, roboLig
     if (!fila && !Object.keys(dados).length) return;
     api.editar(lojaId, lead.id, { ...(fila && t.trim() ? { mensagem: t } : {}), ...dados }).then(onMudou).catch(() => setAviso({ tipo: "erro", texto: "A alteração não foi salva no cartão." }));
   };
-  const gerar = (nome) => { const t = primeiraMensagem({ ...lead, nome, destaque: lead.perfil?.destaque }, versao.current); setTexto(t); return t; };
+  const gerar = (nome) => { const t = mensagemDoSite({ ...lead, nome }) || primeiraMensagem({ ...lead, nome, destaque: lead.perfil?.destaque }, versao.current); setTexto(t); return t; };
   const [texto, setTexto] = useState(() => (primeira ? pronta() : retornoPronto(lead)));
   const [mensagens, setMensagens] = useState([]);
   const [ocupado, setOcupado] = useState(false);
@@ -117,9 +118,11 @@ function Chat({ lead, reuniao, conversa, lojaId, api, conectado, numero, roboLig
   const assumir = () => executar(() => api.assumir(lojaId, conversaId), "Você assumiu: o robô não responde este cliente.");
   const encerrarCom = async (valor) => {
     await executar(async () => {
-      if (desfecho === "convertido") await api.fechar(lojaId, lead.id, valor); else await api.perder(lojaId, lead.id, valor);
+      if (desfecho === "convertido") await api.fechar(lojaId, lead.id, valor);
+      else if (valor === MOTIVO_BLOQUEIO) await api.bloquear(lojaId, lead.telefone);
+      else await api.perder(lojaId, lead.id, valor);
       setDesfecho(null);
-    }, desfecho === "convertido" ? "Venda registrada. Parabéns!" : "Motivo registrado.");
+    }, desfecho === "convertido" ? "Venda registrada. Parabéns!" : valor === MOTIVO_BLOQUEIO ? "Número bloqueado: ninguém mais escreve para ele." : "Motivo registrado.");
   };
   const resultado = (r, ok) => executar(() => api.apresentacao(lojaId, reuniao.id, r), ok);
   const mover = (estado) => (["convertido", "encerrado"].includes(estado) ? setDesfecho(estado) : executar(async () => {

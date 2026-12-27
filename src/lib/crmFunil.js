@@ -10,7 +10,6 @@ export const CORES_ETAPA = ["#012E46", "#3B5B7A", "#2F6F6A", "#5E8C31", "#F38525
 export const MODELOS_FUNIL = [
   { id: "branco", rotulo: "Em branco", nome: "", etapas: [["Novo contato", 10, 1]] },
   { id: "encomendas", rotulo: "Encomendas e eventos", nome: "Encomendas e eventos", etapas: [["Pedido de orçamento", 20, 1], ["Orçamento enviado", 50, 3], ["Negociação", 70, 3], ["Sinal pago", 95, 7]] },
-  { id: "pedidoprime", rotulo: "Venda do Pedido Prime", nome: "Captação Pedido Prime", so: "captacao", etapas: [["Apresentação", 10, 1], ["Interessado", 30, 2], ["Demonstração", 50, 3], ["Proposta", 70, 3], ["Fechamento", 90, 5]] },
 ];
 
 export function etapasDoModelo(id) {

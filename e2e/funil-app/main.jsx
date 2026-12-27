@@ -29,6 +29,7 @@ let reuniao = "marcado";
 const api = {
   fechar: async (_l, id, v) => { Object.assign(leads.find((x) => x.id === id), { estado: "convertido", valor_fechado: v, motivo_equipe: null }); },
   perder: async (_l, id, m) => { Object.assign(leads.find((x) => x.id === id), { estado: "encerrado", motivo_perda: m, motivo_equipe: null }); },
+  bloquear: async (_l, tel) => { const x = leads.find((y) => y.telefone === tel); if (x) Object.assign(x, { estado: "encerrado", motivo_perda: "Pediu para não receber contato", motivo_equipe: null }); },
   apresentacao: async (_l, id, r) => { reuniao = r; Object.assign(leads.find((x) => x.id === 6), r === "realizado" ? { estado: "realizado" } : { estado: "humano", motivo_equipe: "Não compareceu: combine outro horário" }); },
   loteResumo: async () => ({ estoque: { Guararapes: 13, "Valparaíso": 8, "Bento de Abreu": 2, Birigui: 82, "Araçatuba": 181 }, sem_contato: 1, ultimo_dia: "2026-12-28", ultimo_total: 15 }),
   loteImportar: async (_l, d) => ({ inseridos: d.leads.length }),
