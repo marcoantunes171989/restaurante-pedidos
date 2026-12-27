@@ -10,6 +10,7 @@ export const textoValido = (texto) => String(texto || "").replace(/[^\p{L}\p{N}]
 
 const RECUSAS = [
   ["auditoria_aguarda_tesouraria", "A tesouraria ainda não conferiu o caixa deste recebimento."],
+  ["auditoria_mudou", "Este recebimento mudou depois que a tela foi aberta. A lista já foi atualizada: confira de novo."],
   ["auditoria_ja_validado", "Este recebimento já foi validado. Atualize a lista para ver."],
   ["auditoria_nao_validado", "Este recebimento não está validado. Atualize a lista para ver."],
   ["auditoria_propria", "Você recebeu ou conferiu a tesouraria deste recebimento. Outra pessoa precisa validar."],
@@ -45,8 +46,13 @@ export async function buscarRecebimentos(supabase, { lojaId, periodo, ini, fim, 
   }
 }
 export const buscarRecebimento = (supabase, lojaId, referencia) => chamar(supabase, "app_auditoria_recebimento", { p_loja_id: lojaId, p_referencia: referencia });
-export const validarRecebimentos = (supabase, lojaId, referencias, observacao = "") =>
-  chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: referencias, p_observacao: observacao.trim() || null });
+/** `itens`: { referencia, visto }. O `visto` é o que estava na tela: se mudou, o banco recusa. Banco sem a 407 não tem `visto`. */
+export function validarRecebimentos(supabase, lojaId, itens, observacao = "") {
+  const p_observacao = observacao.trim() || null;
+  if (itens.some((i) => !i.visto)) return chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: itens.map((i) => i.referencia), p_observacao });
+  return chamar(supabase, "app_auditoria_conferir", { p_loja_id: lojaId, p_itens: itens.map(({ referencia, visto }) => ({ referencia, visto })), p_observacao });
+}
+export const itensDoCaixa = (c, referencias) => referencias.map((referencia) => ({ referencia, visto: c.vistos?.[referencia] }));
 export const desfazerValidacao = (supabase, lojaId, referencia, motivo) => chamar(supabase, "app_auditoria_reabrir", { p_loja_id: lojaId, p_referencia: referencia, p_motivo: motivo });
 
 /** Sem `permitir`, só consulta. Banco sem a 404: null. */
@@ -69,7 +75,7 @@ export const filtrosNaTela = (contas, escolhido) => FILTROS.filter((f, i) => i <
 const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);
 
-const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+export const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 /** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (407). Falta em uma forma e sobra igual em outra dão zero. */
 export function textoDaDiferenca(t) {
   const d = Number(t?.diferenca) || 0;
@@ -77,6 +83,12 @@ export function textoDaDiferenca(t) {
   return `${d < 0 ? "Faltaram" : "Sobraram"} ${formatCurrency(Math.abs(d))}`;
 }
 const diferencaPorForma = (t) => (t.formas || []).map((f) => `${f.forma}: ${Number(f.diferenca) < 0 ? "faltaram" : "sobraram"} ${formatCurrency(Math.abs(Number(f.diferenca)))}`);
+
+/** "Faltaram R$ 86,80. Justificativa: Sangria não lançada." */
+export const fraseDaDiferenca = (t) => `${textoDaDiferenca(t)}.${t?.justificativa ? ` Justificativa: ${t.justificativa.replace(/[.\s]+$/, "")}.` : ""}`;
+
+/** Quantos do caixa ainda pedem conferência um a um, fora dos que vão juntos. */
+export const umAUm = (c) => c.validar - (c.juntos?.length || 0) - (c.comDiferenca?.length || 0);
 
 /** O que merece atenção, em frases: { chave, texto, detalhe, tom }. */
 export function alertasDoRecebimento(r) {
@@ -132,7 +144,7 @@ export function trilhaDoRecebimento(d) {
     poe(c.fechadoEm, `Caixa fechado pelo operador ${dif ? `com diferença de ${formatCurrency(dif)}` : "sem diferença"}`, [d.caixa]);
     const t = d.tesourariaResultado;
     if (c.conferido) poe(c.conferidoEm, `Tesouraria conferida${t ? " com diferença" : ""}${c.conferidoPor ? ` por ${c.conferidoPor}` : ""}`,
-      t ? [`${textoDaDiferenca(t)}.`, ...diferencaPorForma(t), t.justificativa && `Justificativa: ${t.justificativa}`] : [], t ? "perigo" : "feito");
+      t ? [`No total do caixa: ${minuscula(textoDaDiferenca(t))}.`, ...diferencaPorForma(t), t.justificativa && `Justificativa: ${t.justificativa}`] : [], t ? "perigo" : "feito");
   }
   (d.historico || []).forEach((h) => poe(h.quando, `${h.acao === "validado" ? "Validado" : "Validação desfeita"} por ${h.por || "—"}`, [h.observacao], h.acao === "validado" ? "ok" : "perigo"));
   t.sort((a, b) => new Date(a.quando) - new Date(b.quando));

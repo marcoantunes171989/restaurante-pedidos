@@ -6,6 +6,7 @@
 -- sobrou e a justificativa. Os recebimentos desse caixa saem da validação sem observação. Como a diferença é do caixa, e não de
 -- uma venda, os que só têm esse alerta podem ser validados juntos com uma observação, que fica gravada em cada um.
 -- Os que têm outro alerta (desconto, estorno, forma corrigida) continuam um a um.
+-- E ninguém valida o que não viu: se algo mudou depois que a tela foi aberta, o banco recusa e pede para conferir de novo.
 --
 -- Desfazer: bloco "Rollback" no fim, que devolve as quatro funções como estavam na 404.
 -- Requer 401 e 404. O site novo funciona com ou sem ela; publique o site primeiro. Só troca funções: não altera nenhum registro.
@@ -106,6 +107,13 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.app_pp_recebimentos(bigint, timestamptz, timestamptz, text[]) from public, anon, authenticated;
 
+-- O que a pessoa viu na tela. Estorno, forma corrigida, outro alerta ou tesouraria conferida de novo mudam este código.
+create or replace function public.app_pp_auditoria_visto(p_marca text, p_alertas text[], p_tesouraria_em timestamptz)
+returns text language sql stable set search_path = public as $$
+  select md5(concat_ws('~', p_marca, array_to_string(p_alertas, ','), extract(epoch from p_tesouraria_em)));
+$$;
+revoke all on function public.app_pp_auditoria_visto(text, text[], timestamptz) from public, anon, authenticated;
+
 -- Igual à 404, com a diferença do caixa, o filtro dela e os que podem ir juntos com observação.
 create or replace function public.app_auditoria_recebimentos(p_loja_id bigint, p_de timestamptz default null, p_ate timestamptz default null, p_busca text default null,
   p_caixa bigint default null, p_filtro text default null, p_pagina integer default 1, p_por_pagina integer default 20)
@@ -167,16 +175,17 @@ begin
     'caixas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nome', public.app_pp_auditoria_nome_do_caixa(k.id), 'aberto', k.status is distinct from 'fechado', 'fechadoEm', k.fechado_em,
         'diferenca', k.diferenca, 'conferido', k.tesouraria_status = 'conferido', 'conferidoEm', k.tesouraria_conferido_em,
         'conferidoPor', (select u.nome from public.tab_usuarios u where u.id = k.tesouraria_conferido_por), 'validar', q.validar,
-        'juntos', q.juntos, 'comDiferenca', q.com_diferenca, 'tesouraria', public.app_pp_auditoria_diferenca(k.id)) order by q.validar = 0, k.fechado_em desc nulls last, k.id desc)
+        'juntos', q.juntos, 'comDiferenca', q.com_diferenca, 'vistos', q.vistos, 'tesouraria', public.app_pp_auditoria_diferenca(k.id)) order by q.validar = 0, k.fechado_em desc nulls last, k.id desc)
       from (select r.caixa_id, count(*) filter (where r.situacao = 'validar') as validar,
-                   coalesce(jsonb_agg(r.referencia order by r.quando) filter (where r.situacao = 'validar' and cardinality(r.alertas) = 0 and not r.proprio), '[]'::jsonb) as juntos,
-                   coalesce(jsonb_agg(r.referencia order by r.quando) filter (where r.situacao = 'validar' and r.alertas = array['tesouraria_diferenca'] and not r.proprio), '[]'::jsonb) as com_diferenca
+                   coalesce(jsonb_agg(r.referencia order by r.quando, r.referencia) filter (where r.situacao = 'validar' and cardinality(r.alertas) = 0 and not r.proprio), '[]'::jsonb) as juntos,
+                   coalesce(jsonb_agg(r.referencia order by r.quando, r.referencia) filter (where r.situacao = 'validar' and r.alertas = array['tesouraria_diferenca'] and not r.proprio), '[]'::jsonb) as com_diferenca,
+                   coalesce(jsonb_object_agg(r.referencia, public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em)) filter (where r.situacao = 'validar' and not r.proprio), '{}'::jsonb) as vistos
               from periodo r where r.caixa_id is not null group by 1) q join public.tab_caixas k on k.id = q.caixa_id), '[]'::jsonb),
     'temSemCaixa', exists (select 1 from periodo r where r.caixa_id is null),
     'linhas', coalesce((select jsonb_agg(jsonb_build_object('referencia', r.referencia, 'tipo', r.tipo, 'quando', r.quando, 'mesa', r.mesa, 'cliente', r.cliente, 'valor', r.valor, 'formas', r.formas,
         'operador', r.operador, 'caixa', public.app_pp_auditoria_nome_do_caixa(r.caixa_id), 'estornadoEm', r.estornado_em, 'estornadoPor', r.estornado_por,
         'autorizacoes', coalesce(r.autorizacoes, '[]'::jsonb), 'fechadoEm', r.fechado_em_ref, 'parciais', to_jsonb(r.parciais_ref), 'alertas', to_jsonb(r.alertas), 'situacao', r.situacao,
-        'validadoPor', r.validado_por, 'validadoEm', r.validado_em, 'mudou', r.mudou, 'proprio', r.proprio,
+        'validadoPor', r.validado_por, 'validadoEm', r.validado_em, 'mudou', r.mudou, 'proprio', r.proprio, 'visto', public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em),
         'tesourariaResultado', case when 'tesouraria_diferenca' = any(r.alertas) then public.app_pp_auditoria_diferenca(r.caixa_id) end) order by r.quando desc, r.referencia desc)
       from (select * from filtrada order by quando desc, referencia desc limit v_lim offset (v_pag - 1) * v_lim) r), '[]'::jsonb))
   into v_res;
@@ -212,6 +221,7 @@ begin
     'correcoes', v_correcoes,
     'tesouraria', case when c.id is not null then jsonb_build_object('aberto', c.status is distinct from 'fechado', 'fechadoEm', c.fechado_em, 'diferenca', c.diferenca,
                     'conferido', c.tesouraria_status = 'conferido', 'conferidoEm', c.tesouraria_conferido_em, 'conferidoPor', (select u.nome from public.tab_usuarios u where u.id = c.tesouraria_conferido_por)) end,
+    'visto', public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em),
     'tesourariaResultado', case when 'tesouraria_diferenca' = any(r.alertas) then public.app_pp_auditoria_diferenca(c.id) end,
     'historico', coalesce((select jsonb_agg(jsonb_build_object('acao', a.acao, 'por', a.usuario_nome, 'quando', a.criado_em, 'observacao', a.observacao) order by a.id)
                              from public.tab_recebimento_auditoria a where a.loja_id = p_loja_id and a.referencia = r.referencia), '[]'::jsonb),
@@ -259,6 +269,37 @@ end;
 $$;
 revoke all on function public.app_auditoria_validar(bigint, text[], text) from public, anon;
 grant execute on function public.app_auditoria_validar(bigint, text[], text) to authenticated;
+
+-- É esta que a tela chama. p_itens: [{"referencia", "visto"}]. O que mudou depois que a tela foi aberta não é validado:
+-- um só, recusa e avisa; em lote, fica de fora e é contado. O resto da regra é o da função acima.
+create or replace function public.app_auditoria_conferir(p_loja_id bigint, p_itens jsonb, p_observacao text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_total integer;
+  v_iguais text[];
+  v_res jsonb;
+begin
+  if p_loja_id is null or not coalesce(public.app_pp_financeiro_pode(p_loja_id), false) then raise exception 'forbidden'; end if;
+  if jsonb_typeof(p_itens) is distinct from 'array' or jsonb_array_length(p_itens) not between 1 and 2000 then raise exception 'auditoria_escolha_invalida'; end if;
+  -- A mesma trava de quem valida: entre conferir o que foi visto e gravar, outra validação não passa na frente.
+  perform pg_advisory_xact_lock(hashtextextended('auditoria-recebimento:' || p_loja_id, 0));
+  -- Segura também a conferência da tesouraria destes caixas até a gravação terminar.
+  perform 1 from public.tab_caixas k where k.loja_id = p_loja_id and k.id in (
+    select r.caixa_id from public.app_pp_recebimentos(p_loja_id, null, null, (select array_agg(i ->> 'referencia') from jsonb_array_elements(p_itens) i)) r) order by k.id for share;
+  select count(distinct i ->> 'referencia') into v_total from jsonb_array_elements(p_itens) i;
+  select array_agg(distinct r.referencia) into v_iguais
+    from public.app_pp_recebimentos(p_loja_id, null, null, (select array_agg(i ->> 'referencia') from jsonb_array_elements(p_itens) i)) r
+    join jsonb_array_elements(p_itens) i on i ->> 'referencia' = r.referencia and i ->> 'visto' = public.app_pp_auditoria_visto(r.marca, r.alertas, r.tesouraria_em);
+  if v_iguais is null then
+    if v_total <= 1 then raise exception 'auditoria_mudou'; end if;
+    return jsonb_build_object('validados', 0, 'pulados', v_total);
+  end if;
+  v_res := public.app_auditoria_validar(p_loja_id, v_iguais, p_observacao);
+  return v_res || jsonb_build_object('pulados', v_total - (v_res ->> 'validados')::integer);
+end;
+$$;
+revoke all on function public.app_auditoria_conferir(bigint, jsonb, text) from public, anon;
+grant execute on function public.app_auditoria_conferir(bigint, jsonb, text) to authenticated;
 
 notify pgrst, 'reload schema';
 
@@ -477,5 +518,7 @@ select
 -- $$;
 -- revoke all on function public.app_auditoria_validar(bigint, text[], text) from public, anon;
 -- grant execute on function public.app_auditoria_validar(bigint, text[], text) to authenticated;
+-- drop function if exists public.app_auditoria_conferir(bigint, jsonb, text);
+-- drop function if exists public.app_pp_auditoria_visto(text, text[], timestamptz);
 -- drop function if exists public.app_pp_auditoria_diferenca(bigint);
 -- notify pgrst, 'reload schema';

@@ -43,7 +43,7 @@ const DETALHE = {
   historico: [{ acao: "validado", por: "Caio", quando: "2026-12-27T13:00:00Z", observacao: "ok com a maquininha" }],
 };
 const banco = (respostas = {}) => ({
-  rpc: vi.fn(async (nome) => ({ data: { app_auditoria_recebimentos: LISTA, app_auditoria_recebimento: DETALHE, app_auditoria_validar: { validados: 1, pulados: 0 }, app_auditoria_reabrir: { ok: true } }[nome], error: null, ...respostas[nome] })),
+  rpc: vi.fn(async (nome) => ({ data: { app_auditoria_recebimentos: LISTA, app_auditoria_recebimento: DETALHE, app_auditoria_validar: { validados: 1, pulados: 0 }, app_auditoria_conferir: { validados: 2, pulados: 0 }, app_auditoria_reabrir: { ok: true } }[nome], error: null, ...respostas[nome] })),
 });
 async function abre(supabase, props = {}) {
   await act(async () => { root.render(<AuditoriaRecebimentosAdmin supabase={supabase} lojaId={9} onTesouraria={() => {}} {...props} />); });
@@ -85,7 +85,7 @@ describe("tela", () => {
   describe("tesouraria que não bateu (407)", () => {
     const tesouraria = { diferenca: -86.8, justificativa: "Sangria não lançada", formas: [{ forma: "Dinheiro", diferenca: -96.8 }, { forma: "PIX", diferenca: 10 }] };
     const comDiferenca = { ...LISTA, filtros: { ...LISTA.filtros, diferenca: 2 },
-      caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], tesouraria }], linhas: [receb(1, { alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
+      caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], vistos: { "REC-000001": "v1", "REC-000003": "v3" }, validar: 3, tesouraria }], linhas: [receb(1, { visto: "v1", alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
     it("mostra quanto faltou e por quê, e não oferece a validação sem observação", async () => {
       await abre(banco({ app_auditoria_recebimentos: { data: comDiferenca } }));
       const caixa = reais(document.querySelector('[data-testid="auditoria-caixa"]').textContent);
@@ -104,14 +104,30 @@ describe("tela", () => {
       const { campo, mensagem } = confirmar.mock.calls[0][0];
       expect([campo.obrigatorio, campo.valido("ok"), campo.valido("conferi")]).toEqual([true, false, true]);
       expect(reais(mensagem)).toContain("Faltaram R$ 86,80");
-      expect(chamadas(s, "app_auditoria_validar")).toEqual([{ p_loja_id: 9, p_referencias: ["REC-000001", "REC-000003"], p_observacao: "conferi com a sangria" }]);
+      expect(mensagem).toContain("Outro 1 fica para conferir um a um.");
+      expect(chamadas(s, "app_auditoria_conferir")).toEqual([{ p_loja_id: 9, p_itens: [{ referencia: "REC-000001", visto: "v1" }, { referencia: "REC-000003", visto: "v3" }], p_observacao: "conferi com a sangria" }]);
       confirmar.mockResolvedValueOnce(null);
       await clica(botao("Validar os 2 com observação"));
-      expect(chamadas(s, "app_auditoria_validar")).toHaveLength(1);
+      expect(chamadas(s, "app_auditoria_conferir")).toHaveLength(1);
+    });
+    it("um a um mostra a justificativa; o que mudou é recusado e a lista é lida de novo", async () => {
+      const s = banco({ app_auditoria_recebimentos: { data: comDiferenca }, app_auditoria_conferir: { data: null, error: { message: "auditoria_mudou" } } });
+      await abre(s);
+      confirmar.mockResolvedValueOnce("conferi com a sangria");
+      await clica(botao("Conferido", linha(1)));
+      expect(reais(confirmar.mock.calls[0][0].mensagem)).toContain("No caixa: faltaram R$ 86,80. Justificativa: Sangria não lançada.");
+      expect(document.querySelector('[role="alert"]').textContent).toContain("mudou depois que a tela foi aberta");
+      expect(chamadas(s, "app_auditoria_recebimentos")).toHaveLength(2);
+    });
+    it("leva para os que faltam conferir um a um", async () => {
+      const s = banco({ app_auditoria_recebimentos: { data: comDiferenca } });
+      await abre(s);
+      await clica(botao("Ver 1 para conferir um a um"));
+      expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_caixa: 7, p_filtro: "validar", p_pagina: 1 });
     });
     it("o detalhe conta forma por forma", () => {
       const t = trilhaDoRecebimento({ ...DETALHE, tesourariaResultado: tesouraria }).find((e) => e.titulo.startsWith("Tesouraria"));
-      expect([t.titulo, t.tom, ...t.linhas].map(reais)).toEqual(["Tesouraria conferida com diferença por Bia", "perigo", "Faltaram R$ 86,80.", "Dinheiro: faltaram R$ 96,80", "PIX: sobraram R$ 10,00", "Justificativa: Sangria não lançada"]);
+      expect([t.titulo, t.tom, ...t.linhas].map(reais)).toEqual(["Tesouraria conferida com diferença por Bia", "perigo", "No total do caixa: faltaram R$ 86,80.", "Dinheiro: faltaram R$ 96,80", "PIX: sobraram R$ 10,00", "Justificativa: Sangria não lançada"]);
     });
     it("sobra, e total zero com formas trocadas", () => {
       expect(reais(textoDaDiferenca({ diferenca: 5 }))).toBe("Sobraram R$ 5,00");
@@ -137,7 +153,7 @@ describe("tela", () => {
     confirmar.mockResolvedValueOnce("");
     await clica(botao("Validar os 2 sem pendência"));
     expect(chamadas(s, "app_auditoria_validar")[0].p_referencias).toEqual(["REC-000001", "REC-000003"]);
-    expect(document.querySelector('[role="status"]').textContent).toBe("1 recebimento validado. 1 mudou e ficou para conferir um a um.");
+    expect(document.querySelector('[role="status"]').textContent).toBe("1 recebimento validado. 1 não entrou: mudou ou já estava validado. Confira a lista.");
   });
   it("recusa do banco aparece em português e a lista é lida de novo", async () => {
     const s = banco({ app_auditoria_validar: { data: null, error: { message: "auditoria_propria" } } });

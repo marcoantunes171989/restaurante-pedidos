@@ -59,6 +59,25 @@ select pg_temp.vale('a observação e o alerta ficam em cada um', (select count(
 select pg_temp.vale('repetir não grava de novo', public.app_auditoria_validar(9651, '{REC-000001,REC-000002}', 'Conferido com a sangria') = '{"validados": 0, "pulados": 2}');
 select pg_temp.vale('o com desconto vai sozinho', public.app_auditoria_validar(9651, '{REC-000003}', 'desconto e sangria conferidos') = '{"validados": 1, "pulados": 0}');
 
+-- Ninguém valida o que não viu (com valores trocados entre formas no caixa 3)
+create function pg_temp.vistos(p_caixa bigint, p_refs text[]) returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('referencia', r, 'visto', pg_temp.caixa(p_caixa) #>> array['vistos', r])) from unnest(p_refs) r $$;
+create function pg_temp.confere_visto(p jsonb, p_obs text) returns text language plpgsql as $$ begin return public.app_auditoria_conferir(9651, p, p_obs)::text; exception when others then return sqlerrm; end $$;
+create temp table v on commit drop as select pg_temp.vistos(96503, '{REC-000005,REC-000006}') as dois, pg_temp.vistos(96503, '{REC-000005}') as um;
+select pg_temp.vale('linha, detalhe e caixa trazem o mesmo visto', pg_temp.linha('REC-000005') ->> 'visto' = (select um #>> '{0,visto}' from v) and public.app_auditoria_recebimento(9651, 'REC-000005') ->> 'visto' = (select um #>> '{0,visto}' from v));
+alter table public.tab_caixas disable trigger user;
+update public.tab_caixas set tesouraria_conferido_em = tesouraria_conferido_em - interval '1 minute', tesouraria_resultado = jsonb_set(tesouraria_resultado, '{diferenca}', '-40') where id = 96503;
+select pg_temp.vale('tesouraria refeita: um só é recusado', pg_temp.confere_visto((select um from v), 'vi outra diferença') = 'auditoria_mudou');
+select pg_temp.vale('em lote, ficam de fora', pg_temp.confere_visto((select dois from v), 'vi outra diferença')::jsonb = '{"validados": 0, "pulados": 2}');
+update public.tab_caixas set tesouraria_conferido_em = tesouraria_conferido_em + interval '1 minute', tesouraria_resultado = jsonb_set(tesouraria_resultado, '{diferenca}', '0') where id = 96503;
+alter table public.tab_caixas enable trigger user;
+select pg_temp.vale('sem visto, recusa; lista vazia, recusa', pg_temp.confere_visto('[{"referencia": "REC-000005"}]', 'sem ter visto') = 'auditoria_mudou' and pg_temp.confere_visto('[]', 'nada') = 'auditoria_escolha_invalida' and pg_temp.confere_visto('{}', 'nada') = 'auditoria_escolha_invalida');
+select pg_temp.vale('a observação continua obrigatória', pg_temp.confere_visto((select um from v), null) = 'auditoria_observacao_obrigatoria');
+select pg_temp.vale('um mudou, o outro vai', pg_temp.confere_visto((select jsonb_set(dois, '{1,visto}', '"velho"') from v), 'troca de forma conferida')::jsonb = '{"validados": 1, "pulados": 1}');
+select pg_temp.vale('como foi visto, valida', pg_temp.confere_visto(pg_temp.vistos(96503, '{REC-000006}'), 'troca de forma conferida')::jsonb = '{"validados": 1, "pulados": 0}');
+select pg_temp.entra('bia@c.com');
+select pg_temp.vale('quem conferiu a tesouraria não recebe nem usa o visto', pg_temp.caixa(96503) -> 'vistos' = '{}');
+
 -- Tesouraria reaberta e contada de novo, agora certa
 select pg_temp.entra('bia@c.com');
 select public.app_tesouraria_reabrir(96501, 'Achei a sangria');
@@ -72,12 +91,14 @@ select pg_temp.vale('bateu: o alerta some', pg_temp.linha('REC-000001') -> 'aler
 alter table public.tab_caixas disable trigger user;
 update public.tab_caixas set tesouraria_resultado = null, tesouraria_justificativa = null where id = 96503;
 alter table public.tab_caixas enable trigger user;
-select pg_temp.vale('conferência antiga, sem contagem: sem alerta', pg_temp.linha('REC-000005') -> 'alertas' = '[]' and pg_temp.caixa(96503) -> 'juntos' = '["REC-000005", "REC-000006"]');
+select pg_temp.vale('conferência antiga, sem contagem: sem alerta', pg_temp.linha('REC-000005') -> 'alertas' = '[]' and pg_temp.linha('REC-000005') ->> 'situacao' = 'validado');
 
 select pg_temp.entra('ana@c.com');
 select pg_temp.vale('operador de caixa não vê', pg_temp.erro('select pg_temp.lista()') = 'forbidden');
 select pg_temp.entra('eva@d.com');
-select pg_temp.vale('outra empresa não vê nem valida', pg_temp.erro('select pg_temp.lista()') = 'forbidden' and pg_temp.erro($$select public.app_auditoria_validar(9651, '{REC-000005,REC-000006}', 'tentando de fora')$$) = 'forbidden');
-select pg_temp.vale('visitante e função interna fechados', not has_function_privilege('anon', 'public.app_auditoria_validar(bigint,text[],text)', 'execute') and not has_function_privilege('anon', 'public.app_pp_auditoria_diferenca(bigint)', 'execute')
+select pg_temp.vale('outra empresa não vê nem valida', pg_temp.erro('select pg_temp.lista()') = 'forbidden' and pg_temp.erro($$select public.app_auditoria_validar(9651, '{REC-000005,REC-000006}', 'tentando de fora')$$) = 'forbidden'
+  and pg_temp.confere_visto('[{"referencia": "REC-000005", "visto": "x"}]', 'tentando de fora') = 'forbidden');
+select pg_temp.vale('visitante e função interna fechados', not has_function_privilege('anon', 'public.app_auditoria_validar(bigint,text[],text)', 'execute') and not has_function_privilege('anon', 'public.app_auditoria_conferir(bigint,jsonb,text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.app_pp_auditoria_visto(text,text[],timestamptz)', 'execute') and not has_function_privilege('anon', 'public.app_pp_auditoria_diferenca(bigint)', 'execute')
   and not has_function_privilege('authenticated', 'public.app_pp_auditoria_diferenca(bigint)', 'execute') and not has_function_privilege('authenticated', 'public.app_pp_recebimentos(bigint,timestamptz,timestamptz,text[])', 'execute'));
 rollback;
