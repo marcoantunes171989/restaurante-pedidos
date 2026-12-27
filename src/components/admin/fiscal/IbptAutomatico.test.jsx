@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import IbptAutomatico from "./IbptAutomatico";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let root, el;
+afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; vi.unstubAllGlobals(); });
+const esperar = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const LIGADA = { ok: true, ligado: true, emUso: 3, faltando: [], semAliquota: [], versao: "26.2.E", vigenciaFim: "31/01/2027", sucessoEm: "2026-12-27T11:00:00Z", erro: null };
+async function montar(resumos, resposta = { ok: true, atualizados: 3, sem: [] }) {
+  let i = 0;
+  const pedidos = [];
+  vi.stubGlobal("fetch", vi.fn(async (_u, o) => { pedidos.push(JSON.parse(o.body)); return { ok: resposta.ok, status: resposta.ok ? 200 : 400, json: async () => resposta }; }));
+  const supabase = { auth: { getSession: async () => ({ data: { session: { access_token: "t" } } }) }, rpc: async () => resumos[Math.min(i++, resumos.length - 1)] };
+  el = document.body.appendChild(document.createElement("div")); root = createRoot(el);
+  await act(async () => root.render(<IbptAutomatico supabase={supabase} lojaId={9} />));
+  await esperar();
+  return pedidos;
+}
+const dados = (d) => ({ data: d, error: null });
+const botao = (t) => [...el.querySelectorAll("button")].find((b) => b.textContent.includes(t));
+
+describe("atualização automática do IBPT", () => {
+  it("sem conexão: pede o token, testa e mostra a loja ligada", async () => {
+    const pedidos = await montar([dados({ ok: true, ligado: false }), dados(LIGADA)]);
+    expect(botao("Testar e conectar").disabled).toBe(true);
+    const campo = el.querySelector("[data-testid=ibpt-token]");
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, " meu-token-123 "); campo.dispatchEvent(new Event("input", { bubbles: true })); });
+    await act(async () => botao("Testar e conectar").click());
+    await esperar();
+    expect(pedidos).toEqual([{ acao: "ibpt_conectar", lojaId: 9, token: "meu-token-123" }]);
+    expect(el.textContent).toContain("Pronto: 3 NCMs com as alíquotas em dia.");
+    expect(el.textContent).toContain("válida até 31/01/2027");
+    expect(el.querySelector("[data-testid=ibpt-token]")).toBeNull();
+  });
+  it("token recusado depois de conectada: avisa e deixa trocar", async () => {
+    await montar([dados({ ...LIGADA, erro: "TOKEN_RECUSADO" })]);
+    expect(el.textContent).toContain("Token recusado");
+    await act(async () => botao("Trocar token").click());
+    expect(el.querySelector("[data-testid=ibpt-token]")).not.toBeNull();
+  });
+  it("NCM sem alíquota é mostrado; desconectar pede confirmação", async () => {
+    const pedidos = await montar([dados({ ...LIGADA, faltando: ["99999999"], semAliquota: ["99999999"] })]);
+    expect(el.textContent).toContain("2 de 3 NCMs");
+    expect(el.textContent).toContain("99999999");
+    await act(async () => botao("Desconectar").click());
+    expect(pedidos).toEqual([]);
+    await act(async () => botao("Desconectar").click());
+    await esperar();
+    expect(pedidos).toEqual([{ acao: "ibpt_desconectar", lojaId: 9 }]);
+  });
+  it("banco sem a migration: o bloco não aparece", async () => {
+    await montar([{ data: null, error: { code: "PGRST202", message: "could not find the function" } }]);
+    expect(el.textContent).toBe("");
+  });
+});

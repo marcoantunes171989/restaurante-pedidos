@@ -69,3 +69,16 @@ describe("statusGeral", () => {
     expect(statusGeral({ ativacao: { ...base, feitos: 8, prontos: true, ligada: true } }).tom).toBe("ok");
   });
 });
+
+describe("alerta do IBPT com a loja conectada à API", () => {
+  const vencida = { ufLoja: "SP", tabelas: [{ uf: "SP", vigenciaFim: "20/12/2026" }] };
+  const hoje = new Date(2026, 11, 27);
+  it("tudo coberto pela API: a tabela do estado vencida não gera alerta", () => {
+    expect(alertaIbpt(vencida, hoje, { ligado: true, emUso: 2, faltando: [], erro: null })).toBeNull();
+    expect(alertaIbpt(vencida, hoje, null).id).toBe("ibpt-vencida");
+    expect(alertaIbpt(vencida, hoje, { ligado: true, emUso: 2, faltando: ["22021000"], erro: null }).id).toBe("ibpt-vencida");
+  });
+  it("token recusado: pede a troca", () => {
+    expect(alertaIbpt(vencida, hoje, { ligado: true, emUso: 2, faltando: [], erro: "TOKEN_RECUSADO" }).texto).toContain("troque o token");
+  });
+});

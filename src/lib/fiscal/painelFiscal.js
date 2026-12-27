@@ -41,10 +41,15 @@ export function dataBr(txt) {
 }
 
 /**
- * Alerta da tabela IBPT da UF da loja. `resumo` vem de resumoTabelasIbpt (datas em dd/mm/aaaa).
+ * Alerta do IBPT. `resumo` vem de resumoTabelasIbpt (datas em dd/mm/aaaa); `api`, de resumoIbptApi (conexão da loja).
  * @returns {{ id:string, nivel:'erro'|'alerta', destino:'ibpt', texto:string }|null}
  */
-export function alertaIbpt(resumo, agora = new Date()) {
+export function alertaIbpt(resumo, agora = new Date(), api = null) {
+  if (api?.ligado) {
+    const alerta = (texto) => ({ id: "ibpt-api", nivel: "alerta", destino: "ibpt", texto });
+    if (api.erro === "TOKEN_RECUSADO") return alerta("O IBPT recusou o token da loja: troque o token para os tributos aproximados continuarem atualizados.");
+    if (api.emUso > 0 && !api.faltando?.length) return null; // tudo coberto pela API: a tabela do estado não faz falta
+  }
   if (!resumo) return null;
   const uf = resumo.ufLoja || "";
   const tab = (resumo.tabelas || []).find((t) => t.uf === uf);
