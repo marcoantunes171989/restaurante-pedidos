@@ -179,6 +179,8 @@ const SAUDACAO = /^(?:(?:oi+|ola|opa|bom dia|boa tarde|boa noite|tudo (?:bem|bom
 const PEDE_PESSOA = /^(um |uma )?(atendente|humano)$|\b((falar|conversar) com (o |a |um |uma )?(atendente|humano|alguem|pessoa|voces|consultor|marco)|quero (um |uma )?(atendente|humano)|me liga|pode me ligar)\b/;
 const CANCELAR = /\b(cancela|cancelar|desmarca|desmarcar|nao quero mais|nao vou (poder|conseguir)|nao consigo (ir|participar))\b/;
 const REMARCAR = /\b(remarcar|remarca|reagendar|reagenda|outro (dia|horario)|mudar (o )?(dia|horario)|trocar (o )?(dia|horario))\b/;
+const MANTER = /\b(manter|mantem|mantenha|deixa (assim|como (esta|estava)|quieto)|mesmo (dia|horario)|nao precisa( mudar)?|melhor nao)\b/;
+const REMARCAR_MS = 48 * 3600_000; // por quanto tempo a oferta de novos horários vale
 const OUTRO_HORARIO = /\b(outro|outros|nenhum|nenhuma|mais opcoes|mais horarios|nao posso|nao da)\b/;
 const RECUSA = /\b(sem interesse|nao (tenho|tem) interesse|nao quero mais (receber|saber|nada|mensagem|mensagens|contato|conversar)|nao me interessa)\b|\bnao quero mais$|\bnao quero( obrigad[oa])?$/;
 const CONFIRMA = /^(sim|s|ok|okay|confirmo|confirmado|combinado|certo|fechado|pode ser|estarei|vou sim|👍)$/;
@@ -454,6 +456,41 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
   if (PEDE_PESSOA.test(t)) { chamar("Possível cliente pediu para falar com uma pessoa"); return r; }
 
   if (estado === "agendado" || estado === "realizado") {
+    // Quer mudar: o horário marcado só sai quando a pessoa escolhe outro. A etapa continua "agendado".
+    const { remarcando_em: pediuEm, ...perfilSemTroca } = lead.perfil || {};
+    const propor = (abertura, depoisDe = null) => {
+      const opcoes = sugerirHorarios({ config: c, ocupados, agora, depoisDe });
+      const marcado = `Sua apresentação continua marcada: *${rotuloHorario(apresentacao)}*`;
+      r.campos.proxima_acao_em = null;
+      if (!opcoes.length) { r.equipe = "Quer remarcar e não há horário livre"; falar(`${textoHorarios([])} ${marcado} até lá.`); return; }
+      r.campos.opcoes = opcoes; r.campos.perfil = { ...perfilSemTroca, remarcando_em: agora.toISOString() };
+      falar(`${textoHorarios(opcoes, abertura)}\n\n${marcado} até você escolher outro. Para deixar como está, escreva *manter*.`);
+    };
+    if (apresentacao && pediuEm && lead.opcoes?.length && agora.getTime() - new Date(pediuEm).getTime() < REMARCAR_MS && !CANCELAR.test(t)) {
+      if (MANTER.test(t) || AGRADECE.test(t)) {
+        Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null });
+        falar(`Combinado${comNome(n)}! Continua marcada: *${rotuloHorario(apresentacao)}*. 👍`);
+        return r;
+      }
+      const escolha = /\bnao (posso|da|consigo|quero)\b/.test(t) ? null : escolherHorario(texto, lead.opcoes);
+      if (escolha) {
+        if (!horariosLivres({ config: c, ocupados, agora }).includes(escolha)) { propor("Esse horário acabou de ser preenchido. 😕 Tenho estes:"); return r; }
+        Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null }); r.agendar = escolha;
+        falar(textoMarcado(n, escolha, c.local, c.duracao_min));
+        return r;
+      }
+      if (OUTRO_HORARIO.test(t) || REMARCAR.test(t)) {
+        if ((lead.opcoes_vistas || 0) >= 2) {
+          Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null }); r.equipe = "Quer remarcar e nenhum horário serviu"; falar(textoEquipe(n));
+          return r;
+        }
+        r.campos.opcoes_vistas = (lead.opcoes_vistas || 0) + 1;
+        propor("Claro! Que tal um destes?", lead.opcoes.at(-1));
+        return r;
+      }
+      if (CONFIRMA.test(t)) { propor("Qual destes horários fica bom?"); return r; }
+    }
+    if (REMARCAR.test(t) && apresentacao) { r.campos.opcoes_vistas = 0; propor("Sem problema! Estes são os próximos horários:"); return r; }
     if (REMARCAR.test(t)) { r.cancelar = true; oferecer("Sem problema! Estes são os próximos horários:"); return r; }
     if (CANCELAR.test(t)) { r.cancelar = true; ir("parado", null); falar(textoCancelado(n)); return r; }
     r.campos.proxima_acao_em = null;

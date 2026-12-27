@@ -220,7 +220,7 @@ describe("funil no mesmo número da loja modelo", () => {
     const TEL = { telefone: "18999990001" };
     const comHora = (inicio, extra = {}) => {
       const m = montarFunil([cartao(1, "agendado", "18999990001", { nome: "Ana", ...extra })]);
-      m.db.tabelas.tab_agente_agendamento = [{ id: 1, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio, criado_em: "2026-12-10T08:00:00-03:00" }];
+      m.db.tabelas.tab_agente_agendamento = [{ id: 500, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio, criado_em: "2026-12-10T08:00:00-03:00" }];
       m.db.tabelas.tab_lojas = [{ id: LOJA, nome: "Loja Exemplo" }];
       return m;
     };
@@ -246,8 +246,45 @@ describe("funil no mesmo número da loja modelo", () => {
       await chega(m, "vou atrasar dez minutos", TEL);
       expect(m.enviados[0].texto).toContain("Recebi, Ana!");
       expect(m.db.tabelas.tab_agente_lead[0].motivo_equipe).toContain("veja a conversa");
+    });
+    it("remarcar: o horário só muda quando a pessoa escolhe outro; manter e cancelar também valem", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      const ags = () => m.db.tabelas.tab_agente_agendamento.map((a) => a.status);
       await chega(m, "remarcar", TEL);
-      expect(m.db.tabelas.tab_agente_agendamento[0].status).toBe("cancelado");
+      expect(ags()).toEqual(["marcado"]);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("agendado");
+      expect(m.enviados.at(-1).texto).toMatch(/continua marcada: \*terça, 15\/12 às 10:00\* até você escolher outro/);
+      await chega(m, "manter", TEL);
+      expect(ags()).toEqual(["marcado"]);
+      expect(m.enviados.at(-1).texto).toContain("Combinado");
+      await chega(m, "2", TEL); // a oferta já foi encerrada
+      expect(ags()).toEqual(["marcado"]);
+      await chega(m, "quero mudar o horário", TEL);
+      await chega(m, "não posso terça", TEL); // não é escolha
+      expect(ags()).toEqual(["marcado"]);
+      await chega(m, "1", TEL);
+      expect(ags()).toEqual(["cancelado", "marcado"]);
+      await chega(m, "remarcar", TEL);
+      await chega(m, "cancelar", TEL);
+      expect(ags()).toEqual(["cancelado", "cancelado"]);
+    });
+    it("remarcar e nenhum horário servir: vai para o Marco com o horário antigo de pé", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      for (const t of ["remarcar", "outro", "outro", "nenhum"]) await chega(m, t, TEL);
+      expect(m.db.tabelas.tab_agente_agendamento.map((a) => a.status)).toEqual(["marcado"]);
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "agendado", motivo_equipe: expect.stringMatching(/remarcar/) });
+    });
+    it("lembrete que falha tenta 3 vezes e depois avisa no cartão, sem travar o dos outros", async () => {
+      const m = comHora("2026-12-14T11:40:00-03:00");
+      m.db.tabelas.tab_agente_lead.push({ ...m.db.tabelas.tab_agente_lead[0], id: 2, telefone: "18999990002", perfil: {} });
+      m.db.tabelas.tab_agente_agendamento.push({ ...m.db.tabelas.tab_agente_agendamento[0], id: 99, lead_id: 2, inicio: "2026-12-14T14:50:00.000Z" });
+      let tentou = 0; const ok = [];
+      const agente = criarAgente({ db: m.db, enviar: async (_c, conv, t) => { if (conv.jid.includes("18999990001")) { tentou += 1; throw new Error("sem WhatsApp"); } ok.push(t); },
+        conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
+      for (let i = 0; i < 6; i++) await agente.rotina(new Date(AGORA.getTime() + i * 5 * 60_000));
+      expect(tentou).toBe(3);
+      expect(ok).toHaveLength(1);
+      expect(m.db.tabelas.tab_agente_lead[0].motivo_equipe).toContain("lembrete");
     });
     it("falou de pedido vai para a loja e volta ao funil quando fala do sistema", async () => {
       const m = comHora("2026-12-15T10:00:00-03:00", { perfil: { cargo: "dona" } });

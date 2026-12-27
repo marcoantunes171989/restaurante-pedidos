@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  406 — Funil de vendas: base única (limpeza da captação antiga)
+--  411 — Funil de vendas: base única (limpeza da captação antiga)
 --
 --  Escopo-release: hml
 --
@@ -15,7 +15,7 @@
 --      com qualquer registro, o script para e nada é removido.
 --    • Contatos, conversas, agenda, base de CNPJ e lista de bloqueio não mudam.
 --
---  Depende de 332, 335, 376 e 402. Idempotente.
+--  Depende de 332, 335, 376 e 402. Idempotente. Já aplicada em HML com o número 406 (renumerada: 406 ficou com o IBPT).
 --  Ordem: publicar a função whatsapp-evolution, publicar o site, aplicar esta.
 --
 --  Rollback: rodar de novo app_crm_funil_quadro e app_crm_funil_iniciar (331), app_crm_pendencias (332),
@@ -29,17 +29,17 @@ do $$
 declare t text; v_n bigint;
 begin
   if to_regprocedure('public.app_funil_perder(bigint, bigint, text)') is null then
-    raise exception 'precheck 406: rode a migration 402 antes.';
+    raise exception 'precheck 411: rode a migration 402 antes.';
   end if;
   foreach t in array array['tab_captacao_fila', 'tab_captacao_modelo', 'tab_captacao_config'] loop
     if to_regclass('public.' || t) is not null then
       execute format('select count(*) from public.%I', t) into v_n;
-      if v_n > 0 then raise exception 'precheck 406: % tem % registro(s). Nada foi removido.', t, v_n; end if;
+      if v_n > 0 then raise exception 'precheck 411: % tem % registro(s). Nada foi removido.', t, v_n; end if;
     end if;
   end loop;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tab_captacao_lead' and column_name = 'pipedrive_deal_id') then
     execute 'select count(*) from public.tab_captacao_lead where coalesce(pipedrive_person_id::text, pipedrive_deal_id::text) is not null' into v_n;
-    if v_n > 0 then raise exception 'precheck 406: há % contato(s) ligados ao Pipedrive. Nada foi removido.', v_n; end if;
+    if v_n > 0 then raise exception 'precheck 411: há % contato(s) ligados ao Pipedrive. Nada foi removido.', v_n; end if;
   end if;
 end $$;
 

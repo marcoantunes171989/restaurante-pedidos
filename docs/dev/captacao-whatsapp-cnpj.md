@@ -1,6 +1,6 @@
 # Captação de clientes pelo WhatsApp (base pública de CNPJ)
 
-> **Atualização (migration 406):** o painel, a simulação de fila e o envio frio foram removidos. Ficaram a base de CNPJ, a importação e a lista de bloqueio, usadas pelo Funil de vendas (`agente-vendas.md`). O restante deste documento é histórico.
+> **Atualização (migration 411):** o painel, a simulação de fila e o envio frio foram removidos. Ficaram a base de CNPJ, a importação e a lista de bloqueio, usadas pelo Funil de vendas (`agente-vendas.md`). O restante deste documento é histórico.
 
 Estado: **proposta + código local em modo SIMULAÇÃO** (12/2026). Nada enviado, nada ligado, migration **319 não aplicada**.
 Branch: `feat/captacao-whatsapp-cnpj` (a partir de `origin/homologacao`).
