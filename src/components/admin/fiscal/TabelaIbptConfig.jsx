@@ -5,6 +5,7 @@ import { decodificarCsvIbpt, parseCsvIbpt, ufDoNomeArquivo, conferirTabelaIbpt, 
 import { CAMPO_INPUT_CLS as CLASSE_CAMPO,
   CAMPO_LABEL_CLS as CLASSE_ROTULO,
   CAMPO_SELECT_CLS as CLASSE_SELECT, PrimeButton } from "../../Prime";
+import { Situacao } from "../../Lista.jsx";
 import { CarregandoTexto } from "../../Estados.jsx";
 import IbptAutomatico from "./IbptAutomatico.jsx";
 
@@ -15,20 +16,14 @@ import IbptAutomatico from "./IbptAutomatico.jsx";
 //  da mesma UF. Admin de loja só importa a UF da própria loja; super admin, qualquer UF.
 // ════════════════════════════════════════════════════════════
 
-const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ESTADO = {
-  vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
-  vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[#012E46]" },
-  vencida: { texto: "VENCIDA", cls: "bg-[#FDE8EE] text-[#C81E4A]" },
-  sem_data: { texto: "Sem vigência", cls: "bg-[#F3F4F6] text-[var(--pp-text-muted)]" },
-};
+const ESTADO = { vigente: ["Vigente", "ok"], vencendo: ["Vencendo", "destaque"], vencida: ["Vencida", "erro"], sem_data: ["Sem vigência", "neutro"] };
 const pct = (v) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 
 function Selo({ meta }) {
   const s = situacaoTabelaIbpt(meta);
-  const e = ESTADO[s.estado] || ESTADO.sem_data;
+  const [texto, tom] = ESTADO[s.estado] || ESTADO.sem_data;
   const extra = s.estado === "vencendo" ? ` · ${s.dias} dia(s)` : s.estado === "vencida" ? ` · há ${Math.abs(s.dias)} dia(s)` : "";
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${e.cls}`}>{e.texto}{extra}</span>;
+  return <Situacao tom={tom}>{texto}{extra}</Situacao>;
 }
 
 export default function TabelaIbptConfig({ supabase, lojaInfo }) {
@@ -103,10 +98,11 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   const semTabelaDaLoja = !!ufLoja && !resumo.tabelas.some((t) => t.uf === ufLoja);
 
   return (
-    <div className="space-y-3">
+    <div className="max-w-5xl space-y-6">
       <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={setConectada} />
-      <div className={cartao}>
-        <p className="text-xs text-[var(--pp-text-muted)]">
+      <section aria-label="Tabela do estado">
+        <h2 className="text-lg font-semibold text-[#012E46]">Tabela do estado</h2>
+        <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
           {conectada
             ? "Tabela do estado: usada só se a atualização automática não tiver a alíquota de algum produto da venda."
             : <>A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. Esta tabela vale para <b>todas as lojas do mesmo estado</b> e tem prazo de validade: vencida, a nota sai <b>sem</b> o valor.</>}
@@ -139,11 +135,11 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
-      <div className={cartao}>
-        <h3 className="text-base font-semibold tracking-tight text-[#012E46]">Importar tabela do estado (opcional)</h3>
-        <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
+      <section aria-label="Importar tabela">
+        <h2 className="text-lg font-semibold text-[#012E46]">Importar tabela do estado (opcional)</h2>
+        <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
           Baixe o CSV da UF no portal do IBPT (“De Olho no Imposto”) e selecione abaixo. Você poderá conferir tudo antes de gravar.
           {!resumo.ehSuper && ufLoja ? ` Você pode importar a tabela de ${ufLoja} (UF da sua loja).` : ""}
         </p>
@@ -213,7 +209,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
           </div>
         )}
         {msg && <p role="status" className={`mt-3 text-xs font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>}
-      </div>
+      </section>
     </div>
   );
 }

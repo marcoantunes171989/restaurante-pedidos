@@ -43,7 +43,7 @@ function TaxaServicoLocal({ lojaId }) {
     <GrupoConfig titulo="Valores da venda">
       <LinhaConfig titulo="Taxa de serviço" descricao="Como a taxa é sugerida no caixa e aplicada no fechamento.">
       <CampoSimNao rotulo="Cobrar taxa de serviço?" valor={taxaCfg.enabled} onChange={(v) => atualizarTaxa({ enabled: v })} />
-      <label className="block max-w-40">
+      <label className="block max-w-60">
         <span className={CAMPO_LABEL_CLS}>Percentual da taxa (%)</span>
         <input type="number" min="0" max="100" step="1" value={taxaCfg.percent}
           onChange={(e) => atualizarTaxa({ percent: Math.max(0, Number(e.target.value) || 0) })}
@@ -86,7 +86,7 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
       onSalvar={salvarPoliticaCaixa} podeEditar={ehAdministrador(currentUser)} avisar={avisarCaixa} />
   ) : null;
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5">
+    <main className="w-full max-w-5xl space-y-6">
       <PageHeader
         icone={<IconConfig />}
         titulo="Parâmetros"

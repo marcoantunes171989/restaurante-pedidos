@@ -46,6 +46,7 @@ export function FiltroContado({ rotulo = "Situação", opcoes, valor, onMudar, p
       {opcoes.map(([id, nome, quantidade]) => (
         <button key={id} type="button" aria-pressed={valor === id} onClick={() => onMudar(id)} data-testid={prefixoDeTeste ? `${prefixoDeTeste}${id}` : undefined}
           className={juntarClasses(
+            !muitas && opcoes.length === 4 && "max-sm:whitespace-normal",
             "pp-controle-livre min-h-11 grow whitespace-nowrap rounded-lg px-2 sm:grow-0 text-[13px] font-semibold transition sm:min-h-[34px] sm:px-3",
             FOCO,
             valor === id ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.06)]"
