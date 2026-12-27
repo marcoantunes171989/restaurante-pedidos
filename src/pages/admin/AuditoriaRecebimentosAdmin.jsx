@@ -163,8 +163,8 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
 
   return (
     <main className="space-y-3">
-      <PageHeader titulo="Auditoria de recebimentos" descricao="Validação do financeiro, depois da conferência da tesouraria. Cada recebimento tem uma referência própria, que não muda." />
-      <FiltroPeriodo valor={periodo} onMudar={mudarPeriodo(setPeriodo)} ini={ini} fim={fim} onIni={mudarPeriodo(setIni)} onFim={mudarPeriodo(setFim)} />
+      <PageHeader titulo="Auditoria de recebimentos" descricao="Validação do financeiro, depois da conferência da tesouraria. Cada recebimento tem uma referência própria, que não muda."
+        acao={<FiltroPeriodo valor={periodo} onMudar={mudarPeriodo(setPeriodo)} ini={ini} fim={fim} onIni={mudarPeriodo(setIni)} onFim={mudarPeriodo(setFim)} />} />
       {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${aviso.tipo === "erro" ? "border-[#C81E4A]/40 bg-[#FDF2F5] text-[#7A1230]" : "border-[#1F7A3D]/30 bg-[#ECFDF3] text-[#1F7A3D]"}`}>{aviso.texto}</p>}
       {semDados || (
         <div className="space-y-3" aria-busy={carregando}>

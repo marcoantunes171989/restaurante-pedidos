@@ -77,7 +77,7 @@ export default function IfoodAdmin({
     <section className="pdv-toque space-y-3" data-testid="ifood-tela">
       <PageHeader
         titulo="iFood" descricao="Aceite os pedidos do iFood, acompanhe a cozinha e despache."
-        indicadores={config ? [{ valor: situacao.valor, rotulo: config.ultimaSincronizacao ? `às ${hora(config.ultimaSincronizacao)}` : "", tom: situacao.tom }] : []}
+        indicadores={config ? [{ valor: situacao.valor, rotulo: config.ultimaSincronizacao ? `, última busca às ${hora(config.ultimaSincronizacao)}` : "", tom: situacao.tom }] : []}
         acao={
           <div className="flex gap-2">
             <PrimeButton variante="ghost" disabled={ocupado} onClick={() => carregar(true)}>Atualizar</PrimeButton>
