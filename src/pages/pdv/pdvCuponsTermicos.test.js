@@ -62,6 +62,15 @@ describe('cupons térmicos: setor dos itens', () => {
 
     expect(linhas).toEqual(['+ Bacon', '- Sem Cebola', 'Obs: Bem passado'])
   })
+
+  it('a opção escolhida (ponto da carne, tamanho) sai antes dos outros modificadores', () => {
+    const item = {
+      name: 'Burger', quantity: 1, price: 34.9, extraIngredients: ['Bacon'],
+      selectedOptions: [{ grupo: 'Ponto da carne', nome: 'Ao ponto' }, { grupo: 'Tamanho', nome: '' }],
+    }
+    expect(linhasModificadores(item)).toEqual(['> Ao ponto', '+ Bacon'])
+    expect(htmlPedidoProducao({ setor: 'Cozinha', pedidoNumero: '7', itens: [item] })).toContain('Ao ponto')
+  })
 })
 
 describe('cupons térmicos: cupom do cliente, entrega e comprovante completo', () => {
