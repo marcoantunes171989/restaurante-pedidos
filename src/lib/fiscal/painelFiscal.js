@@ -46,6 +46,12 @@ export function dataBr(txt) {
  */
 export function alertaIbpt(resumo, agora = new Date(), api = null) {
   const alerta = (texto) => ({ id: "ibpt-api", nivel: "alerta", destino: "ibpt", texto });
+  const auto = api?.integrar && !api.temToken ? api.automatica : null;
+  if (auto?.versao) { // tabela do estado buscada sozinha (migration 413)
+    if (!auto.vencida) return auto.faltando?.length ? alerta(`O IBPT não tem alíquota para o NCM ${auto.faltando.join(", ")}: confira o cadastro do produto.`) : null;
+    return alertaIbpt(resumo, agora) && alerta(`A tabela IBPT ${auto.versao} de ${auto.uf} venceu em ${auto.vigenciaFim}. O sistema troca sozinho assim que a nova sair; até lá o cupom não mostra os tributos aproximados.`);
+  }
+  if (auto) return auto.uf ? alertaIbpt(resumo, agora) : null; // ainda não buscou: vale a regra da tabela importada
   if (api?.integrar && !api.temToken) {
     // Sem o token vale a tabela do estado: se ela também tem problema, os dois avisos saem juntos.
     const doEstado = alertaIbpt(resumo, agora);

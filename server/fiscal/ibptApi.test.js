@@ -59,7 +59,7 @@ describe("serviço", () => {
   const deps = (extra = {}) => ({
     podeConfigurar: async () => true, loja: async () => ({ documento: "11.222.333/0001-81", uf: "SP" }), salvarToken: vi.fn(async () => ({ ok: true })), removerToken: vi.fn(async () => ({ ok: true })),
     paraAtualizar: vi.fn(async () => ({ ok: true, token: TOKEN, documento: "11222333000181", uf: "SP", ncms: ["21069090", "22021000"] })),
-    gravar: vi.fn(async () => ({ ok: true })), lojasPendentes: vi.fn(async () => [1, 2]), consultar: vi.fn(async ({ ncm }) => (ncm === "22021000" ? null : { ...LINHA, ncm })), ...extra,
+    gravar: vi.fn(async () => ({ ok: true })), lojasPendentes: vi.fn(async () => [1, 2]), consultar: vi.fn(async ({ ncm }) => (ncm === "22021000" ? null : { ...LINHA, ncm })), estadosPendentes: async () => [], ...extra,
   });
   it("conectar: testa antes de guardar e já atualiza os produtos", async () => {
     const d = deps();
@@ -91,7 +91,7 @@ describe("serviço", () => {
   });
   it("rotina: o problema de uma loja não impede a outra", async () => {
     const d = deps({ paraAtualizar: vi.fn(async (id) => { if (id === 1) throw new Error("banco"); return { ok: true, token: TOKEN, documento: "11222333000181", uf: "SP", ncms: ["21069090"] }; }) });
-    expect((await processarIbpt({ acao: "fiscal_ibpt_rotina" }, d, { agendado: true })).corpo).toEqual({ ok: true, lojas: 2, atualizadas: 1, comErro: 1 });
+    expect((await processarIbpt({ acao: "fiscal_ibpt_rotina" }, d, { agendado: true })).corpo).toEqual({ ok: true, lojas: 2, atualizadas: 1, comErro: 1, estados: 0, estadosOk: 0 });
     expect(d.paraAtualizar).toHaveBeenLastCalledWith(2, false);
   });
   it("banco sem a migration 405 responde com o motivo", async () => {

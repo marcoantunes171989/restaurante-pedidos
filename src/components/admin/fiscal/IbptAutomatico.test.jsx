@@ -59,6 +59,34 @@ describe("parâmetro: integração com a tabela IBPT", () => {
   });
 });
 
+const AUTO = { uf: "SP", versao: "26.2.E", vigenciaFim: "31/01/2027", vencida: false, consultadoEm: "2026-12-27T11:00:00Z", erro: null, emUso: 2, faltando: [] };
+describe("tabela do estado, sem token", () => {
+  it("em Sim, já mostra a tabela ligada e não pede token; o token próprio é opcional", async () => {
+    await montar([dados({ ...NAO, integrar: true, automatica: AUTO })]);
+    expect(el.textContent).toContain("Ligada");
+    expect(el.textContent).toContain("Tabela 26.2.E de SP, válida até 31/01/2027");
+    expect(el.textContent).toContain("2 de 2 NCMs");
+    expect(el.querySelector("[data-testid=ibpt-token]")).toBeNull();
+    await act(async () => botao("Usar token próprio").click());
+    expect(el.querySelector("[data-testid=ibpt-token]")).not.toBeNull();
+  });
+  it("marcar Sim busca a tabela na hora", async () => {
+    const pedidos = await montar([dados({ ...NAO, automatica: null }), dados({ ...NAO, integrar: true, automatica: AUTO })], { ok: true, automatica: true, uf: "SP", versao: "26.2.E", vigenciaFim: "31/01/2027", vencida: false }, dados({ ok: true, temToken: false }));
+    await marcar("sim");
+    expect(pedidos).toEqual([{ p_loja_id: 9, p_integrar: true }, { acao: "ibpt_atualizar", lojaId: 9 }]);
+    expect(el.textContent).toContain("Pronto: tabela 26.2.E de SP");
+  });
+  it("vencida e sem estado: a tela diz o que acontece", async () => {
+    await montar([dados({ ...NAO, integrar: true, automatica: { ...AUTO, vencida: true, vigenciaFim: "20/12/2026" } })]);
+    expect(el.textContent).toContain("Tabela vencida");
+    expect(el.textContent).toContain("vencida em 20/12/2026");
+    act(() => root.unmount()); el.remove();
+    await montar([dados({ ...NAO, integrar: true, automatica: { uf: null, emUso: 0, faltando: [] } })]);
+    expect(el.textContent).toContain("Preencha o estado da loja");
+    expect(botao("Atualizar agora").disabled).toBe(true);
+  });
+});
+
 describe("atualização automática do IBPT", () => {
   it("sem conexão: pede o token, testa e mostra a loja ligada", async () => {
     const pedidos = await montar([dados({ ...NAO, integrar: true }), dados(LIGADA)]);

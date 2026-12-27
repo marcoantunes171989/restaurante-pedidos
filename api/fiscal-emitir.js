@@ -53,6 +53,7 @@ import { processarCredencial } from "../server/fiscal/credencialService.js";
 import { cadeiaConfiavelSefaz } from "../server/fiscal/sefaz/cadeiaIcp.js";
 import { criarLeitorIbptDaLoja, criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
 import { consultarNcm, processarIbpt } from "../server/fiscal/ibptApi.js";
+import { consultarTabelaDoEstado } from "../server/fiscal/ibptAutomatico.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
 import { nomeArquivoXml } from "../src/lib/fiscal/xmlNota.js";
 import { emitirBoletoCora, coraConfigurado } from "../server/boleto/coraClient.js";
@@ -158,6 +159,7 @@ async function rpc(nome, params, bearer) {
 // Um leitor por instância da função (o cache curto vale entre as requisições).
 const leitorIbpt = criarLeitorIbptDaLoja({
   daLoja: (lojaId) => rpc("app_fiscal_ibpt_da_loja", { p_loja_id: Number(lojaId) }, serviceKey()),
+  automatica: (lojaId, ncms) => rpc("app_fiscal_ibpt_auto_da_loja", { p_loja_id: Number(lojaId), p_ncms: ncms }, serviceKey()),
   daUf: criarLeitorTabelaIbpt((uf) => rpc("app_fiscal_ibpt_da_uf", { p_uf: uf }, serviceKey())),
 });
 // Token e alíquotas do IBPT por estabelecimento (migration 405).
@@ -170,6 +172,11 @@ const criarDepsIbpt = (token) => ({
   gravar: (g) => rpc("app_fiscal_ibpt_api_gravar", { p_loja_id: g.lojaId, p_uf: g.uf, p_itens: g.itens, p_erro: g.erro, p_sem: g.sem }, serviceKey()),
   lojasPendentes: (limite) => rpc("app_fiscal_ibpt_lojas_pendentes", { p_limite: limite }, serviceKey()),
   consultar: consultarNcm,
+  // Tabela do estado, sem token (migration 413).
+  estadosPendentes: (limite) => rpc("app_fiscal_ibpt_auto_pendentes", { p_limite: limite }, serviceKey()),
+  situacaoDoEstado: (lojaId) => rpc("app_fiscal_ibpt_auto_situacao", { p_loja_id: lojaId }, serviceKey()),
+  gravarTabela: (g) => rpc("app_fiscal_ibpt_auto_gravar", { p_uf: g.uf, p_meta: g.meta, p_ncm: g.ncm, p_erro: g.erro }, serviceKey()),
+  consultarTabela: consultarTabelaDoEstado,
 });
 
 async function restServico(path) {
