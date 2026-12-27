@@ -161,6 +161,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
       <PageHeader
         icone={<ShieldCheck />}
         titulo="Auditoria Gerencial"
+        descricaoVisivel
         descricao={`Acessos e alterações críticas. Atualizado em ${fmtDataHora(ultimaAtt.toISOString())}.`}
         acao={(
           <div className="flex flex-wrap gap-2">

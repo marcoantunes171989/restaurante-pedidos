@@ -4636,13 +4636,13 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {(ativo === "cancelamento-nfce") && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
               <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NFC-e"
-                descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
+                descricaoVisivel descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
               <CancelamentoNfce lojaInfo={lojaInfo} supabase={supabase} />
             </main>
           ))}
           {ativo === "cancelamento-nfe" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NF-e" descricao={`Só aparecem as NF-e da ${lojaInfo?.nome || "sua loja"} que ainda podem ser canceladas.`} />
+              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NF-e" descricaoVisivel descricao={`Só aparecem as NF-e da ${lojaInfo?.nome || "sua loja"} que ainda podem ser canceladas.`} />
               <CancelamentoNfe supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
@@ -4680,7 +4680,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "testes-fiscais" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testes (homologação)" descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
+              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testes (homologação)" descricaoVisivel descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
               {emitenteFiscalApi
                 ? <LojaNfcePreValidacao lojaInfo={lojaInfo} produtos={products} importadas={lojaFiscalRegras} ctxFiscalBase={ctxFiscalAdmin} emitenteApi={emitenteFiscalApi} />
                 : <EmptyState titulo="Testes indisponíveis" dica="O cadastro fiscal da empresa ainda não está disponível neste ambiente." />}

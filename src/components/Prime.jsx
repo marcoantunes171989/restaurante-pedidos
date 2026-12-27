@@ -2,7 +2,7 @@
 // de ação, cartões de indicador, estados vazios, selos, campos de formulário
 // e modal padrão. Reutilizados por todas as telas administrativas.
 import { Children, cloneElement, isValidElement, memo, useEffect, useId, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { CircleHelp, LoaderCircle } from "lucide-react";
 import ModalCentral from "./ModalCentral.jsx";
 
 export { EmptyState } from "./Estados.jsx";
@@ -264,24 +264,34 @@ function Indicador({ indicador, primeiro }) {
   );
 }
 
-// Cabeçalho de página: título, descrição curta, indicadores e ação principal.
-export function PageHeader({ icone = null, titulo, descricao, indicadores = [], acao = null }) {
+// Cabeçalho de página em uma linha: título à esquerda e ação à direita, sem cartão
+// em volta, para o conteúdo começar logo. A descrição em texto abre no botão de ajuda;
+// com `descricaoVisivel` (aviso, prazo, horário) ou quando é um conteúdo, fica à mostra.
+// `icone` ainda é aceito pelas telas, mas o cabeçalho não o desenha mais.
+export function PageHeader({ titulo, descricao, descricaoVisivel = false, indicadores = [], acao = null }) {
+  const [ajudaAberta, setAjudaAberta] = useState(false);
+  const idDaDescricao = useId();
+  const recolhivel = typeof descricao === "string" && descricao !== "" && !descricaoVisivel;
   return (
-    <header className="pp-page-header rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="min-w-0 sm:flex-[1_1_16rem]">
-          <h1 className="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[#012E46]">
-            {icone && (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46] [&>svg]:h-[18px] [&>svg]:w-[18px]">{icone}</span>
-            )}
-            {titulo}
-          </h1>
-          {descricao && <p className="mt-1 text-[13px] leading-5 text-[var(--pp-text-muted)]">{descricao}</p>}
+    <header className="pp-page-header">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 max-w-full items-center gap-1">
+          <h1 className="page-title min-w-0 text-xl font-semibold tracking-tight text-[#012E46]">{titulo}</h1>
+          {recolhivel && (
+            <button type="button" onClick={() => setAjudaAberta((v) => !v)} aria-expanded={ajudaAberta} aria-controls={idDaDescricao}
+              aria-label="Sobre esta tela" title="Sobre esta tela"
+              className="pp-controle-livre flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--pp-text-muted)] transition hover:text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]">
+              <CircleHelp className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
         {acao && <div className="min-w-0 max-w-full pp-page-header-action">{acao}</div>}
       </div>
+      {descricao && (
+        <p id={idDaDescricao} hidden={recolhivel && !ajudaAberta} className="mt-1 text-[13px] leading-5 text-[var(--pp-text-muted)]">{descricao}</p>
+      )}
       {indicadores.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {indicadores.map((indicador, i) => (
             <Indicador key={i} indicador={indicador} primeiro={i === 0} />
           ))}

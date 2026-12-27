@@ -1695,14 +1695,6 @@ h1 {
   width: 100%;
 }
 
-@media (max-width: 639px) {
-  .pp-admin-module .pp-admin-content .pp-page-header-action > a,
-  .pp-admin-module .pp-admin-content .pp-page-header-action > button,
-  .pp-admin-module .pp-admin-content .pp-page-header-action {
-    width: 100%;
-  }
-}
-
 /* Tamanhos e pesos de fonte: src/styles/tipografia.css. O contêiner abaixo
    permite ao número do cartão acompanhar a largura (classe pp-valor-cartao). */
 .pp-cartao-valor {
