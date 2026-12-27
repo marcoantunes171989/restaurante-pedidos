@@ -33,7 +33,7 @@ export default function ConfirmacaoGlobal() {
       camada="z-[10001]"
       // O botão de confirmar fecha e só depois entrega a resposta: a desistência espera essa vez.
       onFechar={() => { setPedido(null); queueMicrotask(() => resolver(null)); }}
-      onConfirmar={(texto) => resolver(texto)}
+      onConfirmar={(texto, escolha) => resolver(opcoes.escolha ? { texto, escolha } : texto)}
     />
   );
 }

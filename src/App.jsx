@@ -87,6 +87,7 @@ import { // acesso a dados (Supabase)
   persistirUsuarioCampos,
   criarUsuarioNoBanco,
   fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, cancelarLancamento, darBaixaNoLancamento,
+  alterarSerie, cancelarSerie, completarSeries, criarSerie, fetchLancamentosDaSerie,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
@@ -99,6 +100,7 @@ import { parcelasNoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
+import { useCustosDasVendas } from "./hooks/useCustosDasVendas";
 import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, transacaoDoBanco } from "./lib/fidelidade";
 import { abrirOperacaoMobile } from "./lib/operacaoMobileNav.js";
 import { numeroFidelidade, fidelidadeHabilitada } from "./lib/fidelidade";
@@ -245,6 +247,7 @@ import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconCo
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
+import TesourariaAdmin from "./pages/admin/TesourariaAdmin";
 import AberturaDoCaixa from "./components/caixa/AberturaDoCaixa";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
 import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
@@ -275,10 +278,15 @@ import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
 import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
-import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
+import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, recebimentosDasVendas, aCair, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
+import { novaIdempotencyKey } from "./lib/paymentService.js";
+import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
+import { PERIODOS_DAS_CONTAS, diaNaLista, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
+import { baixarCsv } from "./lib/relatorios/exportacao.js";
+import ListaDeLancamentos from "./pages/admin/financeiro/ListaDeLancamentos.jsx";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
-import { dataLocal, hojeISO as hojeLocal } from "./lib/periodos.js";
+import { emDias, hojeISO as hojeLocal } from "./lib/periodos.js";
 import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
 import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
@@ -1247,7 +1255,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   };
   const { abrirCaixaFn, movimentarCaixaFn, fecharCaixaFn, conferirTesourariaFn } = criarAcoesCaixa(ctxDoCaixa);
   const acoesDoPainel = criarAcoesCaixa({ ...ctxDoCaixa, caixaAberto: caixaDoPainel });
-  const caixaApiDoPainel = { abrir: abrirCaixaFn, movimentar: acoesDoPainel.movimentarCaixaFn, fechar: acoesDoPainel.fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa, conferir: conferirTesourariaFn };
+  const caixaApiDoPainel = { abrir: abrirCaixaFn, movimentar: acoesDoPainel.movimentarCaixaFn, fechar: acoesDoPainel.fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa, conferir: conferirTesourariaFn, auditar: (acao) => auditar(acao, "caixa") };
   const { criarPdvFn, editarPdvFn, removerPdvFn, definirPdvPadraoFn, salvarPoliticaCaixaFn, avisarPdv } = criarAcoesPdvCaixa({
     notify, auditar, lojaAtual, confirmar, setPdvs, setCaixaPolitica,
     podeGerir: () => canAccess(currentUser, "admin"),
@@ -2147,6 +2155,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
 function LancamentoModal({
   inicial,
   contexto = "todos",
+  permiteSerie = false,
   erro = "",
   onFechar,
   onSalvar,
@@ -2160,14 +2169,22 @@ function LancamentoModal({
   const [outraCategoria, setOutraCategoria] = useState(() => !!inicial.categoria && !categorias.includes(inicial.categoria));
   const trocarNatureza = (tipo) => { setF((c) => ({ ...c, tipo, categoria: outraCategoria || CATEGORIAS[tipo].includes(c.categoria) ? c.categoria : "" })); };
   const mudaContaPaga = !!f.id && inicial.status === "pago"; // o banco exige o motivo (migration 390)
-  const pago = f.status === "pago";
+  const nova = !f.id && ["parcelada", "recorrente"].includes(f.repeticao); // o banco cria as contas (migration 399)
+  const emSerie = nova || f.alcance === "proximas";
+  const podeEscolherAlcance = permiteSerie && !!f.serieId && inicial.status === "pendente";
+  const pago = !emSerie && f.status === "pago";
   const hoje = hojeLocal();
   const antigaSemDia = pago && inicial.status === "pago" && !inicial.dataPagamento; // paga antes da migration 391: fica na data do lançamento
   const diaValido = !pago || (f.dataPagamento ? f.dataPagamento === inicial.dataPagamento || diaDePagamentoValido(f.dataPagamento, hoje) : antigaSemDia);
-  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
+  const previa = f.repeticao === "parcelada" ? previaDasParcelas({ ...f, valor: moedaParaNum(String(f.valor)) }) : null;
+  const vencimentoValido = !emSerie || (!!f.id && !!f.vencimento && f.vencimento === inicial.vencimento) || vencimentoDeSerieValido(f.vencimento);
+  const nascem = f.repeticao === "recorrente" && vencimentoValido ? previaDaRecorrente(f.vencimento, f.intervalo) : null;
+  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
   // Conta nova já paga: sugere a data do lançamento, para a despesa antiga não cair no mês de hoje. Na baixa, sugere hoje.
   const diaSugerido = (c) => (!c.id && diaDePagamentoValido(c.data, hoje) ? c.data : hoje);
   const mudarSituacao = (status) => setF((c) => ({ ...c, status, dataPagamento: status === "pago" ? c.dataPagamento || diaSugerido(c) : null }));
+  // As próximas seguem a natureza da repetição, que não muda.
+  const mudarAlcance = (alcance) => setF((c) => ({ ...c, alcance, ...(alcance === "proximas" && c.tipo !== inicial.tipo ? { tipo: inicial.tipo, categoria: inicial.categoria } : {}) }));
   const mudarData = (data) => setF((c) => ({ ...c, data, ...(!c.id && c.status === "pago" && c.dataPagamento === diaSugerido(c) ? { dataPagamento: diaSugerido({ ...c, data }) } : {}) }));
   const ehEntrada = f.tipo === "receita";
   const contextoReceber = contexto === "receber";
@@ -2205,16 +2222,49 @@ function LancamentoModal({
               className={inp}
             />
           </div>
-          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <div><label htmlFor="app-valor-r" className={lbl}>Valor (R$) *</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
+          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos" || f.alcance === "proximas"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
+          {podeEscolherAlcance && (
+            <div className="sm:col-span-2">
+              <Segmentado rotulo="Mudar" opcoes={[["uma", "Só esta conta"], ["proximas", "Esta e as próximas"]]} valor={f.alcance || "uma"} onMudar={mudarAlcance} />
+              {f.alcance === "proximas" && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Vale para as contas pendentes desta em diante. As pagas não mudam. O valor é o de cada conta, e as próximas seguem o dia deste vencimento; se só esta foi adiada para outro mês (ou outra semana, na semanal), as outras ficam como estão. Para dar baixa, use “Só esta conta”.</p>}
+            </div>
+          )}
+          {permiteSerie && !f.id && (
+            <div className={nova ? "" : "sm:col-span-2"}>
+              <label htmlFor="lancamento-repeticao" className={lbl}>Repetição</label>
+              <select id="lancamento-repeticao" value={f.repeticao || "nao"} className={CAMPO_SELECT_CLS} onChange={(e) => setF((c) => ({ ...c, repeticao: e.target.value, valorDe: c.valorDe || "total", intervalo: c.intervalo || "mensal", parcelas: c.parcelas || "2" }))}>
+                <option value="nao">Não repete</option>
+                <option value="parcelada">Parcelada</option>
+                <option value="recorrente">Repete sempre</option>
+              </select>
+            </div>
+          )}
+          {nova && (
+            <div><label htmlFor="lancamento-intervalo" className={lbl}>Uma conta a cada</label>
+              <select id="lancamento-intervalo" value={f.intervalo} onChange={(e) => set("intervalo", e.target.value)} className={CAMPO_SELECT_CLS}>{INTERVALOS.map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}</select>
+            </div>
+          )}
+          {nova && f.repeticao === "parcelada" && <>
+            <div><label htmlFor="lancamento-parcelas" className={lbl}>Número de parcelas *</label>
+              <input id="lancamento-parcelas" inputMode="numeric" value={f.parcelas} onChange={(e) => set("parcelas", e.target.value.replace(/\D/g, "").slice(0, 2))} className={inp} />
+              {(Number(f.parcelas) < 2 || Number(f.parcelas) > PARCELAS_MAXIMO) && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">De 2 a {PARCELAS_MAXIMO} parcelas.</p>}
+            </div>
+            <Segmentado rotulo="O valor informado é" opcoes={[["total", "O total"], ["parcela", "Cada parcela"]]} valor={f.valorDe} onMudar={(v) => set("valorDe", v)} />
+          </>}
+          {!emSerie && <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
             <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => mudarData(e.target.value)} className={inp} />
-          </div>
+          </div>}
           <div>
-            <label htmlFor="app-data-de-vencimento" className={lbl}>Data de vencimento</label>
+            <label htmlFor="app-data-de-vencimento" className={lbl}>{nova ? "Primeiro vencimento *" : `Data de vencimento${emSerie ? " *" : ""}`}</label>
             <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
+            {emSerie && f.vencimento && !vencimentoValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">Data muito distante. Confira o ano.</p>}
           </div>
-          <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => mudarSituacao(e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option></select></div>
+          {nova && f.repeticao === "recorrente" && <p className="self-center text-[12px] text-[var(--pp-text-muted)] sm:col-span-2">{nascem && <b data-testid="previa-da-recorrente" className={nascem.vencidas ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}>{nascem.contas === 1 ? "Será criada 1 conta pendente" : `Serão criadas ${nascem.contas} contas pendentes`}{nascem.vencidas ? `, ${nascem.vencidas} já ${nascem.vencidas === 1 ? "vencida" : "vencidas"}` : ""}. </b>}As próximas contas aparecem sozinhas, com até 60 dias de antecedência. Para parar, cancele uma conta escolhendo “Esta e as próximas”.</p>}
+          {nova && previa && <p data-testid="previa-das-parcelas" className="text-[13px] text-[var(--pp-text-body)] sm:col-span-2">
+            {previa.maiores ? <><b>{previa.maiores} de {formatCurrency(previa.valorMaior)}</b> e <b>{previa.parcelas - previa.maiores} de {formatCurrency(previa.valor)}</b></> : <b>{previa.parcelas} parcelas de {formatCurrency(previa.valor)}</b>}. Total {formatCurrency(previa.total)}. A última vence em {previa.ultima.split("-").reverse().join("/")}. Todas nascem pendentes.
+          </p>}
+          {!emSerie && <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => mudarSituacao(e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option></select></div>}
           {pago && (
             <div>
               <label className={lbl} htmlFor="lancamento-data-pagamento">{ehEntrada ? "Data do recebimento" : "Data do pagamento"}{antigaSemDia ? "" : " *"}</label>
@@ -2260,33 +2310,57 @@ function LancamentoModal({
   );
 }
 function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
-  const meta = modo === "receber" ? { t: "Contas a Receber", d: "Receitas pendentes de recebimento da empresa." }
-    : modo === "pagar" ? { t: "Contas a Pagar", d: "Despesas pendentes de pagamento da empresa." }
+  const deContas = modo !== "todos"; // Contas a Pagar e a Receber: por vencimento, com cartões próprios
+  const meta = modo === "receber" ? { t: "Contas a Receber", d: "O que a empresa tem a receber, por vencimento." }
+    : modo === "pagar" ? { t: "Contas a Pagar", d: "O que a empresa tem a pagar, por vencimento." }
     : { t: "Lançamentos", d: "Receitas, despesas e contas a pagar/receber da empresa." };
   const [lista, setLista] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [msg, setMsg] = useState(null);
   const [filtroTipo, setFiltroTipo] = useState(modo === "receber" ? "receita" : modo === "pagar" ? "despesa" : "todos");
   const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : "pendente");
+  const [periodo, setPeriodo] = useState(modo === "todos" ? "mes" : "tudo");
+  const [periodoIni, setPeriodoIni] = useState("");
+  const [periodoFim, setPeriodoFim] = useState("");
   const [termoBusca, setTermoBusca] = useState("");
   const [modalAberto, setModalAberto] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mostrarVendas, setMostrarVendas] = useState(false);
   const [falhaAoLer, setFalhaAoLer] = useState(false); // separado de `msg`, que some em 2 segundos
+  const [series, setSeries] = useState("ausente"); // "ok", "falhou" ou "ausente" (banco sem a migration 399)
+  const temSerie = series !== "ausente";
   const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
     let vivo = true; setCarregando(true); setFalhaAoLer(false);
-    fetchLancamentosCompletos(lojaId).then((l) => { if (vivo) { setLista(l.map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }))); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
+    completarSeries(lojaId).then((n) => { if (vivo) setSeries(n); return fetchLancamentosCompletos(lojaId); }).then((l) => { if (vivo) { setLista(l.map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }))); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
     return () => { vivo = false; };
   }, [lojaId]);
 
   const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), t === "error" ? 6000 : 2000); };
+  // A repetição já foi gravada: se esta leitura falhar, o aviso é para recarregar, não para tentar de novo.
+  async function relerSerie(serieId, feito) {
+    try {
+      const contas = (await fetchLancamentosDaSerie(serieId)).map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }));
+      setLista((c) => [...contas, ...c.filter((x) => x.serieId !== serieId)]);
+      flash("success", feito(contas));
+    } catch { flash("error", "Gravado, mas a lista não foi atualizada. Recarregue a página."); }
+  }
+  // Paga ou cancelada uma conta que repete, a seguinte já aparece: é dela que se encerra a repetição.
+  async function trocarNaLista(up, feito) {
+    setLista((c) => c.map((x) => x.id === up.id ? up : x));
+    if (up.serieId && !up.parcelas && up.status !== "pendente") { await completarSeries(lojaId); await relerSerie(up.serieId, () => feito || "Baixa registrada."); }
+    else if (feito) flash("success", feito);
+  }
   async function salvar(form) {
     setSalvando(true); setErroAoSalvar("");
     try {
-      if (form.id) { const up = await atualizarLancamento(form.id, form); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento atualizado."); }
-      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", "Lançamento adicionado."); }
+      if (form.alcance === "proximas") { const n = await alterarSerie(form.id, form); await relerSerie(form.serieId, () => (n === 1 ? "1 conta atualizada." : `${n} contas atualizadas.`)); }
+      else if (!form.id && ["parcelada", "recorrente"].includes(form.repeticao)) {
+        await relerSerie(await criarSerie(lojaId, form.chave, form), (contas) => `${contas.length === 1 ? "1 conta criada." : `${contas.length} contas criadas.`}${semPeriodo || contas.every(noPeriodo) ? "" : " Parte delas está fora do período escolhido na lista."}`);
+      }
+      else if (form.id) { await trocarNaLista(await atualizarLancamento(form.id, form), "Lançamento atualizado."); }
+      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", semPeriodo || noPeriodo(novo) ? "Lançamento adicionado." : "Lançamento adicionado. Ele está fora do período escolhido na lista."); }
       setModalAberto(null);
     } catch (e) { setErroAoSalvar(motivoDaRecusa(e, "Não foi possível salvar o lançamento. Tente de novo.")); }
     setSalvando(false);
@@ -2299,40 +2373,47 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       campo: { rotulo: l.tipo === "receita" ? "Data do recebimento" : "Data do pagamento", tipo: "date", inicial: hojeISO, obrigatorio: true, valido: (dia) => diaDePagamentoValido(dia, hojeISO) },
     });
     if (dia === null) return;
-    try { const up = await darBaixaNoLancamento(l.id, dia); setLista((c) => c.map((x) => x.id === up.id ? up : x)); }
+    try { await trocarNaLista(await darBaixaNoLancamento(l.id, dia)); }
     catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível dar baixa. Tente de novo.")); }
   }
   async function cancelar(l) {
-    const motivo = await confirmar({
+    const repete = temSerie && l.serieId && l.status === "pendente";
+    const resposta = await confirmar({
       titulo: "Cancelar lançamento", confirmar: "Cancelar lançamento", desistir: "Voltar",
+      ...(repete ? { escolha: { rotulo: "O que cancelar", opcoes: [["uma", "Só esta conta"], ["proximas", l.parcelas ? "Esta e as próximas parcelas" : "Esta e as próximas, e parar de repetir"]] } } : {}),
       mensagem: `"${l.descricao}", de ${formatCurrency(l.valor)}, sai dos totais e fica no filtro Cancelados, com o motivo. Não dá para desfazer.`,
       campo: { rotulo: `Motivo (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras)`, obrigatorio: true, valido: motivoDeCancelamentoValido },
     });
-    if (motivo === null) return;
+    if (resposta === null) return;
+    const { texto: motivo, escolha } = repete ? resposta : { texto: resposta };
     if (!motivoDeCancelamentoValido(motivo)) return flash("error", `Escreva o motivo do cancelamento (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras).`);
-    try { const up = await cancelarLancamento(l.id, motivo.trim()); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento cancelado."); }
+    if (escolha === "proximas") {
+      try { const n = await cancelarSerie(l.id, motivo.trim()); await relerSerie(l.serieId, () => (n === 1 ? "1 conta cancelada." : `${n} contas canceladas.`)); }
+      catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível cancelar. Tente de novo.")); }
+      return;
+    }
+    try { await trocarNaLista(await cancelarLancamento(l.id, motivo.trim()), "Lançamento cancelado."); }
     catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível cancelar. Tente de novo.")); }
   }
 
   const hoje = hojeLocal();
-  // Lançamento de nota fiscal (documentoFiscalId) aparece na lista, mas não soma de novo: a mesma venda já entra em "Vendas (pedidos)".
+  // Lançamento de nota fiscal (documentoFiscalId) aparece em Lançamentos, mas não soma de novo: a mesma venda já entra nos pedidos.
   const ativos = lista.filter((l) => l.status !== "cancelado" && !l.documentoFiscalId);
-  // Título de convênio pago também não soma: a venda dele já está em "Vendas (pedidos)".
-  const receitasPagas = ativos.filter((l) => l.tipo === "receita" && l.status === "pago" && !ehTituloDeConvenio(l)).reduce((s, l) => s + l.valor, 0);
-  const despesasPagas = ativos.filter((l) => l.tipo === "despesa" && l.status === "pago").reduce((s, l) => s + l.valor, 0);
-  const aReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
-  const aPagar = ativos.filter((l) => l.tipo === "despesa" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
+  const pendentes = (tipo) => ativos.filter((l) => l.tipo === tipo && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
 
+  const { pagos: pedidosPagos } = vendasDosPedidos(orders);
+  const intervalo = periodo === "tudo" ? [null, null] : intervaloPeriodo(periodo, periodoIni, periodoFim);
+  // Vencidas e "até 7 dias" já têm data própria; em Lançamentos, o que está em aberto aparece seja de quando for.
+  const semPeriodo = ["vencidas", "semana"].includes(filtroStatus) || (!deContas && filtroStatus === "pendente");
+  const noPeriodo = deContas
+    ? (l) => noIntervalo(diaNaLista(l, true), intervaloDasContas(periodo, periodoIni, periodoFim))
+    : (l) => noIntervalo(diaNaLista(l), periodo === "mes" ? intervaloDasContas("mes") : intervalo.map((d) => d && hojeLocal(d))); // a lista vai até o fim do mês; os cartões, até hoje
   // Vendas (pedidos pagos, pelo valor cobrado) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
-  const { pagos: pedidosPagos, receita: vendasPagas } = vendasDosPedidos(orders);
   const autoRows = pedidosPagos.map((o) => ({
     id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
     descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
     valor: totalComTaxa(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
-  // Venda em convênio ainda não paga pela empresa não é dinheiro em mãos: sai do saldo e fica em "A receber".
-  const convenioAReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente" && ehTituloDeConvenio(l)).reduce((s, l) => s + l.valor, 0);
-  const saldo = receitasPagas + vendasPagas - convenioAReceber - despesasPagas;
 
   // Receitas × Despesas por mês (últimos 6) — para o gráfico
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
@@ -2340,61 +2421,89 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const informadas = vendasComConvenioInformado(orders);
   lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && (!ehTituloDeConvenio(l) || convenioRecebido(l, informadas))).forEach((l) => { const k = (diaDoDinheiro(l) || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
   pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += recebidoNaVenda(o); });
+  recebimentosDasVendas(pedidosPagos).filter((r) => r.dia <= hoje).forEach((r) => { const k = r.dia.slice(0, 7); if (mesMap[k]) mesMap[k].rec += r.liquido; });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
   const q = termoBusca.trim().toLowerCase();
-  const base = mostrarVendas ? [...autoRows, ...lista] : lista;
+  const base = deContas ? lista.filter((l) => !l.documentoFiscalId && l.tipo === (modo === "receber" ? "receita" : "despesa")) : mostrarVendas ? [...autoRows, ...lista] : lista;
   const filtrada = base.filter((l) => {
     const okTipo = filtroTipo === "todos" || l.tipo === filtroTipo;
     const okStatus = filtroStatus === "todos" ? true
-      : filtroStatus === "vencidas" ? (l.status === "pendente" && l.vencimento && l.vencimento < hoje)
+      : filtroStatus === "vencidas" || filtroStatus === "semana" ? l.status === "pendente" && faixaDaConta(l) === filtroStatus
       : l.status === filtroStatus;
     const okBusca = !q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q);
-    return okTipo && okStatus && okBusca;
-  });
+    return okTipo && okStatus && okBusca && (semPeriodo || noPeriodo(l));
+  }).sort((a, b) => String(diaNaLista(b, deContas) || "").localeCompare(String(diaNaLista(a, deContas) || "")));
+  const soPendentes = ["pendente", "vencidas", "semana"].includes(filtroStatus);
+  const grupos = deContas && soPendentes ? gruposPorVencimento(filtrada) : filtrada.length ? [{ id: "unico", linhas: filtrada }] : [];
+  const linhasNaTela = grupos.flatMap((g) => g.linhas);
 
-  function exportarCSV() {
-    let csv = "Data;Descricao;Tipo;Categoria;Valor;Status;Forma;Vencimento;Pagamento\n";
-    filtrada.forEach((l) => { csv += `${l.data};${l.descricao};${l.tipo};${l.categoria};${l.valor.toFixed(2)};${l.status};${l.formaPagamento};${l.vencimento || ""};${l.dataPagamento || ""}\n`; });
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
-  }
-  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "" });
-  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[#012E46]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
-  const CARDS = [
-    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#1F7A3D]" },
-    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#1F7A3D]" },
-    { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-[#C81E4A]" },
-    { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
-    { l: "A receber", v: formatCurrency(aReceber), c: "text-[#012E46]" },
-    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[#012E46]" },
-  ];
+  const exportarPlanilha = () => baixarCsv(`${modo === "receber" ? "contas-a-receber" : modo === "pagar" ? "contas-a-pagar" : "lancamentos"}-${hoje}.csv`, ...planilhaDosLancamentos(linhasNaTela));
+  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "", chave: novaIdempotencyKey() });
+  const rotuloNovo = deContas ? "Nova conta" : "Novo lançamento";
+  const qtdDeContas = (n) => (n === 0 ? "nenhuma conta" : `${n} ${n === 1 ? "conta" : "contas"}`);
+  const cartoesDeContas = () => {
+    const r = resumoDasContas(base);
+    return [
+      { l: "Vencidas", v: r.vencidas.valor, sub: qtdDeContas(r.vencidas.qtd), c: r.vencidas.valor > 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
+      { l: "Vencem em até 7 dias", v: r.semana.valor, sub: r.hoje > 0 ? `${formatCurrency(r.hoje)} hoje` : qtdDeContas(r.semana.qtd), c: "text-[#012E46]" },
+      { l: modo === "receber" ? "Total a receber" : "Total a pagar", v: r.abertas.valor, sub: qtdDeContas(r.abertas.qtd), c: "text-[var(--pp-text)]" },
+      { l: modo === "receber" ? "Recebido neste mês" : "Pago neste mês", v: r.pagasNoMes.valor, sub: qtdDeContas(r.pagasNoMes.qtd), c: "text-[#1F7A3D]" },
+    ];
+  };
+  const cartoesDoPeriodo = () => {
+    const m = movimentoDoPeriodo(pedidosPagos, lista, intervalo);
+    return [
+      { l: "Vendas recebidas", v: m.vendas + m.cartao, sub: m.convenioNaoConferido ? "há convênio não conferido, somado inteiro" : m.cartao > 0 ? `${formatCurrency(m.cartao)} de cartão, sem a taxa` : "sem a parte em convênio", c: "text-[#1F7A3D]" },
+      { l: "Outras receitas", v: m.outras + m.convenio, sub: m.convenio > 0 ? `${formatCurrency(m.convenio)} de convênio` : "recebidas no período", c: "text-[#1F7A3D]" },
+      { l: "Despesas pagas", v: m.despesas, sub: "no período", c: "text-[#C81E4A]" },
+      { l: "Entrou menos saiu", v: m.sobra, sub: "não é saldo do banco", c: m.sobra < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
+      { l: "A receber", v: pendentes("receita"), sub: "total em aberto", c: "text-[#012E46]" },
+      { l: "A pagar", v: pendentes("despesa"), sub: "total em aberto", c: "text-[#012E46]" },
+    ];
+  };
+  const cartaoACair = modo === "receber" ? aCair(pedidosPagos, hoje) : 0;
+  const cartaoNaSemana = cartaoACair > 0 ? aCair(pedidosPagos, hoje, emDias(hoje, 7)) : 0;
+  const CARDS = deContas ? cartoesDeContas() : cartoesDoPeriodo();
+  const FILTROS_DE_SITUACAO = deContas
+    ? [["pendente", "Em aberto"], ["vencidas", "Vencidas"], ["semana", "Até 7 dias"], ["pago", modo === "receber" ? "Recebidas" : "Pagas"], ["cancelado", "Canceladas"], ["todos", "Todas"]]
+    : [["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]];
 
   const arvoreDaTela2236 = (
     <main
       className="space-y-5"
     >
       <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
-        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento</PrimeButton>} />
+        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> {rotuloNovo}</PrimeButton>} />
+      <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim}
+        {...(deContas ? { opcoes: PERIODOS_DAS_CONTAS, futuro: true, rotulo: filtroStatus === "pago" ? (modo === "receber" ? "Recebimento" : "Pagamento") : filtroStatus === "todos" ? "Período" : "Vencimento" } : {})} />
 
       {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
+      {series === "falhou" && !falhaAoLer && !carregando && <div role="status" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">As próximas contas que se repetem não puderam ser criadas agora. Recarregue a página para tentar de novo.</div>}
       {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
       {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-lg ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className={`grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 ${deContas ? "xl:grid-cols-4" : "sm:grid-cols-3 xl:grid-cols-6"}`}>
         {CARDS.map((c) => (
           <div key={c.l} className="pp-cartao-valor rounded-xl border border-[var(--pp-border)] bg-white p-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
-            <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{c.v}</p>
+            <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{formatCurrency(c.v)}</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{c.sub}</p>
           </div>
         ))}
       </div>
+      {modo === "receber" && cartaoACair > 0 && (
+        <p data-testid="cartao-a-cair" className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-body)]">
+          Além destas contas, <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoACair)}</b> de vendas no cartão ainda vão cair, já sem as taxas. Nos próximos 7 dias: <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoNaSemana)}</b>.
+        </p>
+      )}
 
       <div className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div
           className="flex flex-wrap gap-2"
         >
+          {!deContas && <>
           {[["todos", "Todos"], ["receita", "Receitas"], ["despesa", "Despesas"]].map(([id, l]) => (
             <FilterChip
               key={id}
@@ -2405,7 +2514,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             />
           ))}
           <span className="mx-1 h-6 w-px self-center bg-[var(--pp-border)]" />
-          {[["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]].map(([id, l]) => (
+          </>}
+          {FILTROS_DE_SITUACAO.map(([id, l]) => (
             <FilterChip
               key={id}
               size="sm"
@@ -2418,58 +2528,26 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         <div
           className="flex flex-wrap gap-2"
         >
-          <FilterChip
+          {!deContas && <FilterChip
             selected={mostrarVendas}
             label={mostrarVendas ? "Ocultar vendas" : "Mostrar vendas"}
             onClick={() => setMostrarVendas((v) => !v)}
-            tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
-          />
+            tooltip="Listar as vendas dos pedidos pagos (sempre somadas nos cartões)"
+          />}
           <input aria-label="Buscar descrição ou categoria" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
-          <PrimeButton variante="ghost" onClick={exportarCSV} disabled={filtrada.length === 0}><Download className="h-4 w-4" aria-hidden="true" /> Exportar CSV</PrimeButton>
+          <PrimeButton variante="ghost" onClick={exportarPlanilha} disabled={linhasNaTela.length === 0}><Download className="h-4 w-4" aria-hidden="true" /> Exportar para Excel</PrimeButton>
         </div>
       </div>
+
+      {semPeriodo && periodo !== "tudo" && <p className="text-[12px] text-[var(--pp-text-muted)]">Este filtro mostra todas, sem depender do período.</p>}
 
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         {carregando ? (
           <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento</PrimeButton>} />
+          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 ? deContas ? "Cadastre a primeira pelo botão abaixo." : "Cadastre o primeiro pelo botão abaixo." : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> {rotuloNovo}</PrimeButton>} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="pp-tabela min-w-[720px]">
-              <thead><tr>
-                <th>Data</th><th>Descrição</th><th>Categoria</th><th className="text-right">Valor</th><th>Status</th><th className="text-right">Ações</th>
-              </tr></thead>
-              <tbody>
-                {filtrada.map((l) => (
-                  <tr key={l.id}>
-                    <td className="whitespace-nowrap text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-xs font-semibold text-[#C81E4A]">vencida</span>}</td>
-                    <td><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-xs font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span>
-                      {l.status === "cancelado" && l.motivoCancelamento && <span className="mt-0.5 block text-[12px] text-[var(--pp-text-muted)]">Motivo: {l.motivoCancelamento}</span>}</td>
-                    <td className="text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
-                    <td className={`whitespace-nowrap text-right font-semibold ${l.tipo === "receita" ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span>
-                      {l.status === "pago" && l.dataPagamento && <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[var(--pp-text-muted)]">em {dataLocal(l.dataPagamento).toLocaleDateString("pt-BR")}</span>}</td>
-                    <td className="whitespace-nowrap text-right">
-                      {l.auto ? (
-                        <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-xs font-semibold text-[#3F6420]">venda automática</span>
-                      ) : l.documentoFiscalId ? (
-                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">nota fiscal</span>
-                      ) : ehTituloDeConvenio(l) ? (
-                        <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">pelo Convênio</span>
-                      ) : l.status === "cancelado" ? (
-                        <span className="text-[12px] text-[var(--pp-text-muted)]">Não muda mais</span>
-                      ) : (<>
-                        {l.status === "pendente" && <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => darBaixa(l)}>Baixar</PrimeButton>}
-                        <PrimeButton compacto variante="ghost" className="mr-1.5" onClick={() => setModalAberto({ ...l })}>Editar</PrimeButton>
-                        <PrimeButton compacto variante="danger" onClick={() => cancelar(l)}>Cancelar</PrimeButton>
-                      </>)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ListaDeLancamentos grupos={grupos} porVencimento={deContas} onBaixar={darBaixa} onEditar={(l) => setModalAberto({ ...l })} onCancelar={cancelar} />
         )}
       </div>
 
@@ -2500,6 +2578,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         <LancamentoModal
           inicial={modalAberto}
           contexto={modo}
+          permiteSerie={temSerie}
           salvando={salvando}
           erro={erroAoSalvar}
           onFechar={() => { setModalAberto(null); setErroAoSalvar(""); }}
@@ -4517,7 +4596,10 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const { parametros: parametrosCobranca, doServidor: temParametros } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const percentualAberto = temParametros && parametrosCobranca.taxaServico.enabled !== false && parametrosCobranca.taxaServico.chargingRule !== "nao_cobrar"
     ? Number(parametrosCobranca.taxaServico.percent) || 0 : temParametros ? 0 : null;
-  const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
+  const [versaoDasTaxas, setVersaoDasTaxas] = useState(0); // taxa ou prazo de forma de pagamento mudou → relê os valores
+  const pedidosCobrados = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto, versaoDasTaxas);
+  // Margem e lucro usam o custo do dia da venda (migration 397); só quem vê o painel administrativo precisa dele.
+  const orders = useCustosDasVendas(supabase, pedidosCobrados, products, lojaInfo?.id ?? null, isSuperAdmin || canAccess(currentUser, "admin"));
   // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
   const naoLidas = useNaoLidasWhatsapp(lojaInfo?.id ?? null, { separarFunil: isSuperAdmin });
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
@@ -4783,7 +4865,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
-          {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} />)}
+          {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} supabase={supabase} lojaId={lojaInfo?.id ?? null} onTesouraria={() => setAdminSection("caixa-tesouraria")} onMostrarValores={() => caixaApi?.auditar?.("ver_valores_antes_da_conferencia")} />)}
+          {ativo === "caixa-tesouraria" && (precisaEmpresa ? avisoEmpresa : <TesourariaAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id ?? null} formasPagamento={formasPagamento} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}
           {ativo === "caixa-operadores" && (precisaEmpresa ? avisoEmpresa : <OperadoresCaixaAdmin operadores={operadoresCaixa} api={operadoresCaixaApi} />)}
           {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
@@ -4806,7 +4889,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "mesas" && (!precisaEmpresa ? <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} /> : avisoEmpresa)}
           {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <ComandasGestaoAdmin orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} />)}
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
-          {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
+          {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} supabase={supabase} lojaId={lojaInfo?.id ?? null} aoMudarTaxa={() => setVersaoDasTaxas((v) => v + 1)} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} caixaPolitica={caixaPolitica} pdvsCaixa={pdvsCaixa} caixaAberto={caixaAberto} salvarPoliticaCaixa={salvarPoliticaCaixa} avisarCaixa={avisarCaixa} />}
           {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}

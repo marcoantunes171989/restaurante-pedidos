@@ -8,7 +8,7 @@ import { resumoFinanceiro } from "../../lib/financeiro.js";
 import { janelaDoPeriodo, resultadoDoPeriodo } from "./dashboard/dadosDoDashboard.js";
 import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
 import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
-import { fetchLancamentosCompletos } from "../../lib/supabase.js";
+import { completarSeries, fetchLancamentosCompletos } from "../../lib/supabase.js";
 
 export const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 export const decimal = (v) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
@@ -40,7 +40,7 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     let vivo = true;
     Promise.all([
       // Falha vira null: sem as despesas, o lucro fica sem valor em vez de sair maior que o real.
-      fetchLancamentosCompletos(lojaId).catch(() => null),
+      completarSeries(lojaId).then(() => fetchLancamentosCompletos(lojaId)).catch(() => null),
       listarVendasCaixa(supabase, lojaId).then((r) => (r.ok ? r.vendas : [])),
       listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
     ]).then(([lancamentos, registrosCaixa, documentosFiscais]) => {

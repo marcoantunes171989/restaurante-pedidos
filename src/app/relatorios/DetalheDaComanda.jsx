@@ -10,6 +10,7 @@ import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { rotuloComanda } from "../../lib/numeroPedido.js";
 import { orderTotal } from "../pedidoUtil";
+import { custoDoPedido } from "./cupomAnalise.js";
 import { statusMap } from "../statusPedido";
 import { BadgeEstoque } from "./emblemas.jsx";
 import { TimelineVenda } from "./cupomVisual.jsx";
@@ -112,11 +113,13 @@ export function ModalDetalheComanda({
     status: ultimoPedido.status, paymentStatus: "paid",
     createdAtISO: c.inicio, preparoEmISO: preparos[0] || null, prontoEmISO: prontos[prontos.length - 1] || null, updatedAtISO: c.fim,
   };
-  const temCusto = Object.keys(custoPorNome).length > 0;
-  const lucroEstimado = temCusto
-    ? c.pedidos.reduce((s, o) => s + o.items.reduce((x, it) => x + ((it.price || 0) - (custoPorNome[it.name] ?? 0)) * it.quantity, 0), 0)
-    : null;
-  const margemPct = temCusto && c.valor > 0 ? (lucroEstimado / c.valor) * 100 : null;
+  // Só os itens com custo conhecido entram no lucro e na margem, como no Dashboard.
+  const custos = c.pedidos.map((o) => custoDoPedido(o, custoPorNome));
+  const vendidoComCusto = custos.reduce((s, x) => s + x.vendido, 0);
+  const temCusto = vendidoComCusto > 0;
+  const custoCompleto = custos.every((x) => x.completo);
+  const lucroEstimado = temCusto ? vendidoComCusto - custos.reduce((s, x) => s + x.custo, 0) : null;
+  const margemPct = temCusto ? (lucroEstimado / vendidoComCusto) * 100 : null;
   const subtotal = c.pedidos.reduce((s, o) => s + orderTotal(o), 0);
 
   const resumo = [
@@ -128,7 +131,7 @@ export function ModalDetalheComanda({
     [Package, "Qtde itens", `${c.itens}`, "Itens consumidos"],
     [CreditCard, "Forma de pagamento", c.formaPagamento || "Não informado", "Registrada no pedido"],
     [ChartColumn, "Comparação com a média", variacaoPct != null ? `${variacaoPct >= 0 ? "+" : ""}${variacaoPct.toFixed(0)}%` : "—", "Frente à média do período"],
-    [TrendingUp, "Lucro estimado", lucroEstimado != null ? `${formatCurrency(lucroEstimado)} · ${margemPct.toFixed(0)}%` : "—", temCusto ? "Preço − custo cadastrado" : "Nenhum produto com custo cadastrado"],
+    [TrendingUp, "Lucro estimado", lucroEstimado != null ? `${formatCurrency(lucroEstimado)} · ${margemPct.toFixed(0)}%` : "—", temCusto ? (custoCompleto ? "Preço − custo do produto" : "Só dos itens com custo") : "Nenhum produto com custo cadastrado"],
   ];
   const selos = indicadoresDaComanda({ c, variacaoPct, mediaTicketGeral, mediaItensGeral, mediaPreparoGeral, historicoCliente, pedidos: pedidosOrdenados });
   const insights = insightsDaComanda({ c, variacaoPct, mediaTempoAtePagamentoGeral, mediaTicketGeral, historicoCliente, horarioReferencia });

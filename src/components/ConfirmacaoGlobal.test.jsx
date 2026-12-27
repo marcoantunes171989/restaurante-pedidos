@@ -52,6 +52,18 @@ describe("confirmar()", () => {
     window.removeEventListener("keydown", ouvir);
   });
 
+  it("com escolha, devolve o texto e a opção; começa na primeira", async () => {
+    const escolha = { rotulo: "O que cancelar", opcoes: [["uma", "Só esta"], ["proximas", "Esta e as próximas"]] };
+    const primeira = await pedir({ escolha });
+    await clicar("Sim, excluir");
+    await expect(primeira.resposta).resolves.toEqual({ texto: "", escolha: "uma" });
+    act(() => raiz.unmount()); alvo.remove();
+    const segunda = await pedir({ escolha });
+    await act(async () => document.querySelector('input[value="proximas"]').click());
+    await clicar("Sim, excluir");
+    await expect(segunda.resposta).resolves.toEqual({ texto: "", escolha: "proximas" });
+  });
+
   it("campo obrigatório: só libera preenchido e o envio do formulário devolve o texto", async () => {
     const { resposta } = await pedir({ campo: { rotulo: "Telefone", obrigatorio: true } });
     expect(botao("Sim, excluir").disabled).toBe(true);

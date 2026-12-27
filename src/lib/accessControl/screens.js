@@ -30,6 +30,7 @@ const LABELS_ADMIN = Object.fromEntries([
   ["convenio", "Convênio"],
   ["caixa", "Fechamento de Caixa"],
   ["caixa-historico", "Histórico de Caixas"],
+  ["caixa-tesouraria", "Conferência da Tesouraria"],
   ["caixa-pdvs", "Cadastro de PDV"],
   ["caixa-operadores", "Cadastro de Operador"],
   ["pagamento", "Formas de Pagamento"],
