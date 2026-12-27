@@ -1,4 +1,5 @@
 -- Teste da 393 em Postgres local descartável (nunca em HML/PROD), com as migrations reais do caixa.
+-- Vale até a 393: com a 403 o suprimento pede PIN e é coberto por caixa-suprimento-403-integration.sql.
 -- psql -v ON_ERROR_STOP=1 -d <base vazia> -f supabase/tests/caixa-fechamento-393-integration.sql   (raiz do repositório)
 \set ON_ERROR_STOP on
 set client_min_messages = warning;

@@ -29,7 +29,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
   const [opValor, setOpValor] = useState(null);
   const [opDesc, setOpDesc] = useState("");
   const [opPin, setOpPin] = useState("");
-  const [pedePin, setPedePin] = useState(false); // sangria e fechamento com "PIN obrigatório = Sim" (migrations 357/380/393)
+  const [pedePin, setPedePin] = useState(false); // sangria, suprimento e fechamento com "PIN obrigatório = Sim" (migrations 357/380/393/403)
   const [fechando, setFechando] = useState(false);
   const [contado, setContado] = useState(null);
 
@@ -115,7 +115,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
     try { await acao(); } finally { gravandoRef.current = false; setGravando(false); }
   }
   const confirmarOp = () => umaVez(async () => {
-    const ok = await api.movimentar(opTipo, opValor || 0, opDesc, ...(opTipo === "sangria" && pedePin ? [opPin] : []));
+    const ok = await api.movimentar(opTipo, opValor || 0, opDesc, ...(pedePin ? [opPin] : []));
     if (ok) { setOpTipo(null); setOpValor(null); setOpDesc(""); setOpPin(""); await recarregar(); }
     else setOpPin("");
   });
@@ -153,7 +153,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
   const diferencaContada = contado != null ? contado - esperadoDinheiro : null;
   const abrirOperacao = (tipo) => {
     setOpTipo(tipo); setOpValor(null); setOpDesc(""); setOpPin("");
-    if (tipo === "sangria") conferirSePedePin();
+    conferirSePedePin();
   };
 
   return (
@@ -267,7 +267,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
           <div className="space-y-3">
             <CampoMoeda modo="reais" rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
             <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} />
-            {opTipo === "sangria" && pedePin && (
+            {pedePin && (
               <CampoTexto rotulo="PIN do supervisor *" type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={opPin} onChange={(e) => setOpPin(e.target.value.replace(/\D/g, ""))} />
             )}
           </div>
