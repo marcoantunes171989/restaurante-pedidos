@@ -1,5 +1,6 @@
+import { CLASSE_LISTA, FiltroContado, Numeros, Situacao } from "../../components/Lista.jsx";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, FileText, Package, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Package } from "lucide-react";
 import { PageHeader, EmptyState, PrimeButton } from "../../components/Prime";
 import { IconEmpresa } from "../../components/PrimeIcons";
 import LojaCadastroModal from "../../components/admin/loja/LojaCadastroModal";
@@ -9,32 +10,28 @@ import { totalPedido } from "../../lib/relatorios/analiseVendas.js";
 
 const PRODUTOS_POR_PAGINA = 10;
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const rotuloAcesso = (u) => (u?.usuario ? `@${u.usuario}` : emailVisivel(u?.email));
 
 function Selo({ ativo, sim = "Ativo", nao = "Inativo" }) {
-  return (
-    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ativo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[#F2F4F5] text-[var(--pp-text-muted)]"}`}>
-      {ativo ? sim : nao}
-    </span>
-  );
+  return <Situacao tom={ativo ? "ok" : "neutro"}>{ativo ? sim : nao}</Situacao>;
 }
 
 function Linha({ icone = null, titulo, apoio = "", ativo, sim, nao }) {
   return (
-    <li data-testid="empresa-linha" className="flex items-center gap-3 px-3 py-2.5">
+    <li data-testid="empresa-linha" className="flex items-center gap-3 px-4 py-2.5">
       {icone}
       <div className="min-w-0 flex-1">
-        <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
-        {apoio && <p className="min-w-0 text-xs text-[var(--pp-text-muted)] [overflow-wrap:anywhere]">{apoio}</p>}
+        <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
+        {apoio && <p className="min-w-0 text-[13px] text-[var(--pp-text-muted)] [overflow-wrap:anywhere]">{apoio}</p>}
       </div>
       <Selo ativo={ativo} sim={sim} nao={nao} />
     </li>
   );
 }
 
-const Lista = ({ children }) => <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">{children}</ul>;
+const Lista = ({ children }) => <ul className={CLASSE_LISTA}>{children}</ul>;
 
 const IconeLinha = ({ children }) => (
   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true">{children}</span>
@@ -85,22 +82,15 @@ function Cadastro({ lojaInfo, usuarios, produtos, formasPagamento, categoriasDb,
   const atual = abas.find((a) => a.id === aba);
 
   return (
-    <section className={CARTAO}>
-      <div role="tablist" aria-label="Cadastros da empresa" className="flex flex-wrap gap-1 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-1">
-        {abas.map((a) => (
-          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
-            className={`min-h-10 rounded-lg px-3.5 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
-            {a.rotulo} <span className="tabular-nums">{a.itens.length}</span>
-          </button>
-        ))}
-      </div>
+    <section className="space-y-3">
+      <FiltroContado rotulo="Cadastros da empresa" valor={aba} onMudar={setAba} opcoes={abas.map((a) => [a.id, a.rotulo, a.itens.length])} />
 
-      <div className="mt-3" role="tabpanel">
+      <div>
         {atual.itens.length === 0 && <EmptyState titulo={atual.vazio} dica="" />}
         {atual.itens.length > 0 && aba === "usuarios" && (
           <Lista>
             {usuarios.map((u) => (
-              <Linha key={u.id} icone={<IconeLinha><User size={16} /></IconeLinha>} titulo={u.name}
+              <Linha key={u.id} titulo={u.name}
                 apoio={[rotuloAcesso(u), u.role].filter(Boolean).join(" · ")} ativo={u.active !== false} />
             ))}
           </Lista>
@@ -185,8 +175,8 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
       )}
 
       <section className={CARTAO} data-testid="empresa-dados">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="pp-cabe text-2xl font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="pp-cabe text-lg font-semibold text-[#012E46]">{lojaInfo.nome}</h2>
           <Selo ativo={lojaInfo.active !== false} sim="Ativa" nao="Inativa" />
         </div>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -199,14 +189,7 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
         </dl>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="empresa-indicadores">
-        {indicadores.map(([rotulo, valor]) => (
-          <div key={rotulo} className={`pp-cartao-valor ${CARTAO}`}>
-            <p className={ROTULO}>{rotulo}</p>
-            <p className="pp-valor-cartao mt-1 font-semibold tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
-          </div>
-        ))}
-      </section>
+      <div data-testid="empresa-indicadores"><Numeros rotulo="Números da empresa" itens={indicadores.map(([rotulo, valor]) => ({ rotulo, valor }))} /></div>
 
       <Cadastro lojaInfo={lojaInfo} usuarios={usuarios} produtos={produtos} formasPagamento={formasPagamento} categoriasDb={categoriasDb} comandas={comandas} />
     </main>

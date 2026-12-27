@@ -1,24 +1,16 @@
-import { ChefHat, ClipboardList, CreditCard, Lightbulb, RotateCcw, Star, Wine } from "lucide-react";
+import { AcaoDaLinha, CampoBusca, CLASSE_LISTA, SemResultado, Situacao } from "../components/Lista.jsx";
 import { useState } from "react";
-import { IconBusca, IconPermissoes } from "../components/PrimeIcons";
+import { IconPermissoes } from "../components/PrimeIcons";
 import { FilterChip, PageHeader } from "../components/Prime";
 import { OP_MODULOS } from "../lib/modulosOperacionais.js";
 import { acessosOperacionais } from "../lib/appSessaoLogin";
 import { rotuloAcesso, textoBuscaUsuario } from "../lib/usuarioForm";
 import {
   AVATAR_USUARIO,
-  BOTAO_PADRAO_LEGADO,
-  CAMPO_BUSCA_ARREDONDADO_XL,
-  CARTAO_ADMIN,
-  CARTAO_USUARIO,
   NOME_USUARIO,
-  SELO_ACESSO_TOTAL,
-  SELO_INATIVO,
-} from "../lib/estilosAdmin.js";
+  } from "../lib/estilosAdmin.js";
 
 // Acessos operacionais (Pedidos, Cozinha, Bar e Caixa) liberados por usuário.
-
-const ICONE_DO_MODULO = { pedidos: ClipboardList, cozinha: ChefHat, bar: Wine, caixa: CreditCard };
 
 const MODULOS_TOTAIS = ["pedidos", "cozinha", "bar", "caixa"];
 
@@ -34,29 +26,28 @@ function LinhaUsuario({ usuario, aoMarcarTotal, aoMarcarModulo, aoRestaurar }) {
   const acesso = rotuloAcesso(usuario);
 
   return (
-    <div className={CARTAO_USUARIO}>
+    <div className="px-4 py-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className={AVATAR_USUARIO}>{(usuario.name || "?").charAt(0)}</span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className={NOME_USUARIO}>{usuario.name}</p>
-              {!usuario.active && <span className={SELO_INATIVO}>Inativo</span>}
+              {!usuario.active && <Situacao>Inativo</Situacao>}
             </div>
-            <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
+            <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {ehAdmin ? (
-            <span className={SELO_ACESSO_TOTAL}><Star className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Acesso total (admin)</span>
+            <Situacao tom="acao">Acesso total (administrador)</Situacao>
           ) : (
             <>
               <FilterChip size="sm" selected={efetivo.total} label="Acesso total" onClick={() => aoMarcarTotal(!efetivo.total)} />
-              {OP_MODULOS.map((modulo) => {
-                const Icone = ICONE_DO_MODULO[modulo.id] || ClipboardList;
-                return <FilterChip key={modulo.id} size="sm" selected={efetivo[modulo.id]} icon={<Icone className="h-3.5 w-3.5" aria-hidden="true" />} label={modulo.label} onClick={() => aoMarcarModulo(modulo.id, !efetivo[modulo.id])} />;
-              })}
-              <button onClick={aoRestaurar} title="Restaurar acesso padrão (legado)" className={BOTAO_PADRAO_LEGADO}><RotateCcw className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Padrão</button>
+              {OP_MODULOS.map((modulo) => (
+                <FilterChip key={modulo.id} size="sm" selected={efetivo[modulo.id]} label={modulo.label} onClick={() => aoMarcarModulo(modulo.id, !efetivo[modulo.id])} />
+              ))}
+              <AcaoDaLinha onClick={aoRestaurar} title="Volta ao acesso definido pelo cargo e pelas telas liberadas">Voltar ao padrão</AcaoDaLinha>
             </>
           )}
         </div>
@@ -86,20 +77,17 @@ export function AcessosOperacionaisAdmin({ users = [], definirAcessos = async ()
   const restaurar = (usuario) => definirAcessos(usuario.id, acessosForaDaOperacao(usuario));
 
   return (
-    <main className="space-y-5">
+    <main className="space-y-3">
       <PageHeader
         icone={<IconPermissoes />}
         titulo="Acessos Operacionais"
         descricao="Libere Pedidos, Cozinha, Bar e Caixa para cada usuário. Acesso total libera todos os módulos. Use individual para operadores de um único setor."
-        indicadores={[{ valor: elegiveis.length, rotulo: elegiveis.length === 1 ? "usuário" : "usuários" }]}
       />
-      <div className={CARTAO_ADMIN}>
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input aria-label="Buscar usuário" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar usuário..." className={CAMPO_BUSCA_ARREDONDADO_XL} />
-        </div>
-        {visiveis.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum usuário encontrado.</p>}
-        <div className="space-y-2">
+      <CampoBusca rotulo="Buscar usuário" placeholder="Nome, usuário ou cargo" valor={busca} onMudar={setBusca} />
+      {visiveis.length === 0
+        ? <SemResultado>Nenhum usuário encontrado.</SemResultado>
+        : (
+        <div className={CLASSE_LISTA}>
           {visiveis.map((usuario) => (
             <LinhaUsuario
               key={usuario.id}
@@ -110,8 +98,11 @@ export function AcessosOperacionaisAdmin({ users = [], definirAcessos = async ()
             />
           ))}
         </div>
-        <p className="mt-3 text-xs text-[var(--pp-text-muted)]"><Lightbulb className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Operadores com <b className="font-semibold text-[var(--pp-text-body)]">apenas 1 módulo</b> entram direto nele ao abrir a Operação Mobile; com mais de um, veem a <b className="font-semibold text-[var(--pp-text-body)]">Central Operacional</b>. Usuários nunca configurados aqui seguem os acessos atuais (Cozinha = quem tem "Cozinha"; Caixa = quem tem "Pagamento").</p>
-      </div>
+        )}
+      <details className="text-[13px] leading-5 text-[var(--pp-text-muted)]">
+        <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold text-[#012E46]">Saiba mais</summary>
+        <p>Quem tem só um módulo entra direto nele ao abrir a Operação Mobile; quem tem mais de um vê a Central Operacional. Usuários nunca configurados aqui seguem os acessos atuais: Cozinha para quem tem "Cozinha" e Caixa para quem tem "Pagamento".</p>
+      </details>
     </main>
   );
 }

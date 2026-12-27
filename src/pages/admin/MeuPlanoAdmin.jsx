@@ -1,3 +1,4 @@
+import { Situacao, Numeros } from "../../components/Lista.jsx";
 import { useState } from "react";
 import { AlertTriangle, ArrowUpCircle, MessageCircle } from "lucide-react";
 import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
@@ -11,17 +12,9 @@ import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
 
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
+const TITULO = "text-lg font-semibold text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-
-const TOM_SELO = {
-  ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]",
-  trial: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
-  alerta: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
-  erro: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]",
-  neutro: "bg-[#F2F4F5] text-[var(--pp-text-muted)]",
-};
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const dataBR = (valor) => (valor ? dataLocal(valor).toLocaleDateString("pt-BR") : "—");
 
@@ -38,9 +31,8 @@ function permanencia(inicio) {
   return anos > 0 ? `${anos} ano(s)${resto ? ` ${resto} mês(es)` : ""}` : `${meses} mês(es)`;
 }
 
-function Selo({ tom, children }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${TOM_SELO[tom] || TOM_SELO.neutro}`}>{children}</span>;
-}
+const TOM_DA_SITUACAO = { ok: "ok", trial: "destaque", alerta: "destaque", erro: "erro" };
+const Selo = ({ tom, children }) => <Situacao tom={TOM_DA_SITUACAO[tom] || "neutro"}>{children}</Situacao>;
 
 function Dado({ rotulo, valor, apoio = "", testid }) {
   return (
@@ -220,11 +212,9 @@ function ClientesAssinaturas({ assinaturas, planos, lojas }) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[["Clientes", linhas.length], ["Ativos ou em teste", ativos], ["Receita mensal (ativos)", formatCurrency(receita)]].map(([rotulo, valor]) => (
-          <div key={rotulo} className="rounded-xl bg-[#F7F9FA] px-4 py-3"><Dado rotulo={rotulo} valor={valor} /></div>
-        ))}
-      </div>
+      <div className="mt-4"><Numeros rotulo="Resumo dos clientes" itens={[
+        { rotulo: "Clientes", valor: linhas.length }, { rotulo: "Ativos ou em teste", valor: ativos }, { rotulo: "Receita mensal (ativos)", valor: formatCurrency(receita) },
+      ]} /></div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--pp-border)]">
         <table className="pp-tabela min-w-[680px]">

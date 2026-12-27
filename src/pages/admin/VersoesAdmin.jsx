@@ -1,13 +1,12 @@
+import { AcaoDaLinha, BarraDaLista, CampoBusca, CLASSE_LISTA, FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Globe, Pencil, RefreshCw, Search, Smartphone, Trash2 } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal, PrimeButton, BotaoIcone } from "../../components/Prime";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { PageHeader, EmptyState, PrimeModal, PrimeButton } from "../../components/Prime";
 import { IconVersoes } from "../../components/PrimeIcons";
 import { fetchDispositivos, escutarDispositivos, renomearDispositivo, removerDispositivo } from "../../lib/supabase";
 import { tempoRelativo } from "../../lib/tempoRelativo.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const CAMPO = "min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40";
 
 const POR_PAGINA = 20;
@@ -38,7 +37,6 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const emDia = d.versao === liberada;
-  const Icone = d.standalone ? Smartphone : Globe;
 
   async function salvar() {
     setSalvando(true); setErro("");
@@ -48,11 +46,8 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
   }
 
   return (
-    <li data-testid="aparelho-linha" className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center">
+    <li data-testid="aparelho-linha" className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true">
-          <Icone size={18} />
-        </span>
         <div className="min-w-0 flex-1">
           {editando ? (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -68,29 +63,17 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
             <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{d.nome || "Aparelho sem nome"}</p>
           )}
           {erro && <p role="alert" className="mt-1 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
-          <p className="break-words text-xs text-[var(--pp-text-muted)]">
-            {d.userEmail || "Usuário não identificado"} · {d.standalone ? "App instalado" : "Navegador"} · {empresa}
+          <p className="break-words text-[13px] text-[var(--pp-text-muted)]">
+            {d.userEmail || "Usuário não identificado"} · {empresa} · {d.standalone ? "App instalado" : "Navegador"}, versão {d.versao || "não informada"}
           </p>
-          <p className="text-xs text-[var(--pp-text-muted)]">Visto {tempoRelativo(d.ultimaAtividade)} · {dataHora(d.ultimaAtividade)}</p>
+          <p className="text-[13px] text-[var(--pp-text-muted)]" title={dataHora(d.ultimaAtividade)}>Visto {tempoRelativo(d.ultimaAtividade)}</p>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-2">
-        <div className="mr-auto text-left sm:mr-1 sm:text-right">
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${emDia ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.12)] text-[#012E46]"}`}>
-            {emDia ? "Atualizado" : "Desatualizado"}
-          </span>
-          <p className="mt-0.5 font-mono text-xs text-[var(--pp-text-muted)]">{d.versao || "—"}</p>
-        </div>
-        <BotaoIcone aria-label={`Renomear ${d.nome || "aparelho sem nome"}`} title="Renomear" disabled={editando}
-          onClick={() => { setNome(d.nome || ""); setErro(""); setEditando(true); }}
-          >
-          <Pencil size={16} aria-hidden="true" />
-        </BotaoIcone>
-        <BotaoIcone aria-label={`Remover ${d.nome || "aparelho sem nome"}`} title="Remover registro deste aparelho" onClick={() => onRemover(d)}
-          perigo>
-          <Trash2 size={16} aria-hidden="true" />
-        </BotaoIcone>
+        <div className="mr-auto sm:mr-2"><Situacao tom={emDia ? "ok" : "destaque"}>{emDia ? "Atualizado" : "Desatualizado"}</Situacao></div>
+        <AcaoDaLinha aria-label={`Renomear ${d.nome || "aparelho sem nome"}`} disabled={editando} onClick={() => { setNome(d.nome || ""); setErro(""); setEditando(true); }}>Renomear</AcaoDaLinha>
+        <AcaoDaLinha perigo aria-label={`Remover ${d.nome || "aparelho sem nome"}`} onClick={() => onRemover(d)}>Remover</AcaoDaLinha>
       </div>
     </li>
   );
@@ -171,7 +154,7 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
       <PageHeader
         icone={<IconVersoes />}
         titulo="Controle de Versões"
-        descricao="Veja se cada computador, tablet e celular está na versão publicada."
+        descricao="Veja se cada computador, tablet e celular está na versão publicada. A versão nova entra no próximo carregamento do app. Dê nome aos aparelhos para achá-los rápido."
         acao={(
           <PrimeButton variante="ghost" onClick={atualizarAgora} disabled={atualizando}>
             <RefreshCw size={15} aria-hidden="true" className={atualizando ? "animate-spin" : ""} />Atualizar lista
@@ -179,36 +162,15 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
         )}
       />
 
-      <section className={`${CARTAO} grid gap-4 sm:grid-cols-3`} data-testid="versoes-resumo">
-        <div>
-          <p className={ROTULO}>Versão liberada</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-[#012E46]">{liberada}</p>
-        </div>
-        <div>
-          <p className={ROTULO}>Aparelhos atualizados</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{atualizados} de {daLoja.length}</p>
-        </div>
-        <div>
-          <p className={ROTULO}>Desatualizados</p>
-          <p className={`mt-1 text-xl font-semibold tabular-nums ${daLoja.length - atualizados ? "text-[#012E46]" : "text-[#012E46]"}`}>{daLoja.length - atualizados}</p>
-        </div>
-      </section>
+      <p className="text-sm text-[var(--pp-text)]" data-testid="versoes-resumo">
+        Versão publicada: <b className="font-semibold text-[#012E46]">{liberada}</b> · {atualizados} de {daLoja.length} aparelhos atualizados
+      </p>
 
-      <section className={CARTAO}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar aparelhos">
-            {filtros.map(([id, rotulo, total]) => (
-              <FilterChip key={id} size="sm" label={`${rotulo} (${total})`} selected={filtro === id} onClick={() => { setFiltro(id); setPagina(1); }} />
-            ))}
-          </div>
-          <div className="relative flex-1">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar aparelho" placeholder="Buscar por nome, e-mail ou empresa"
-              className={`${CAMPO} w-full pl-10 pr-3`} />
-          </div>
-        </div>
-
-        <div className="mt-3">
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtrar aparelhos" valor={filtro} onMudar={(id) => { setFiltro(id); setPagina(1); }} opcoes={filtros} />
+        <CampoBusca rotulo="Buscar aparelho" placeholder="Nome, e-mail ou empresa" valor={busca} onMudar={(v) => { setBusca(v); setPagina(1); }} />
+      </BarraDaLista>
+        <div>
           {carregando && <CarregandoTexto rotulo="Carregando aparelhos…" />}
           {!carregando && lista.length === 0 && (
             <EmptyState icone={<IconVersoes />}
@@ -216,7 +178,7 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
               dica={daLoja.length ? "Mude o filtro ou a busca." : "Ao abrir o app em um aparelho, ele aparece aqui."} />
           )}
           {lista.length > 0 && (
-            <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+            <ul className={CLASSE_LISTA}>
               {visiveis.map((d) => <Aparelho key={d.deviceId} d={d} liberada={liberada} empresa={nomeLoja(d.lojaId)} onRemover={setRemover} />)}
             </ul>
           )}
@@ -232,8 +194,6 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
             </div>
           )}
         </div>
-        <p className="mt-3 text-xs text-[var(--pp-text-muted)]">A versão nova entra no próximo carregamento do app. Dê nome aos aparelhos para achá-los rápido.</p>
-      </section>
 
       {remover && <ConfirmarRemocao aparelho={remover} onFechar={() => setRemover(null)} />}
     </main>

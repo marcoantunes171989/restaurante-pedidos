@@ -1,13 +1,14 @@
+import { AcaoDaLinha, BarraDaLista, CampoBusca, CLASSE_LISTA, Situacao } from "../../components/Lista.jsx";
 import { useMemo, useState } from "react";
-import { ChevronRight, Copy, Download, RefreshCw, Search, ShieldCheck } from "lucide-react";
-import { PageHeader, EmptyState, CampoPeriodo, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
+import { ChevronRight, Copy, Download, RefreshCw, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { PageHeader, EmptyState, CampoPeriodo, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral.jsx";
 import { Dado } from "../../components/graficos/Graficos.jsx";
 import { AUDIT_RISCO, RISCO_PESO, fmtDataHora, mapearEvento } from "../../lib/auditoria.js";
 import { celulaCsv } from "../../lib/celulaCsv.js";
 
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const ORDENS = {
   recentes: { rotulo: "Mais recentes", valor: (e) => new Date(e.quandoISO).getTime(), dir: -1 },
@@ -28,13 +29,10 @@ const conta = (lista) => ({
 });
 const variacao = (atual, antes) => (antes > 0 ? Math.round(((atual - antes) / antes) * 100) : (atual > 0 ? 100 : 0));
 
+const TOM_DO_RISCO = { critico: "erro", alto: "erro", medio: "destaque", baixo: "ok" };
+
 function Risco({ risco }) {
-  const r = AUDIT_RISCO[risco] || AUDIT_RISCO.medio;
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${r.classes}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${r.dot}`} />{r.label}
-    </span>
-  );
+  return <Situacao tom={TOM_DO_RISCO[risco] || "destaque"}>{(AUDIT_RISCO[risco] || AUDIT_RISCO.medio).label}</Situacao>;
 }
 
 // Número do resumo; `ruim` diz se subir é má notícia (define a cor da variação).
@@ -45,7 +43,7 @@ function Indicador({ rotulo, valor, delta = null, ruim = false, apoio = "" }) {
     <div className="min-w-0">
       <p className={ROTULO}>{rotulo}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
-      {delta != null && <p className={`text-xs font-semibold ${cor}`}>{delta === 0 ? "igual ao período anterior" : `${subiu ? "+" : "−"}${Math.abs(delta)}% sobre o período anterior`}</p>}
+      {delta != null && <p className={`text-[13px] font-semibold ${cor}`} title="Em relação ao período anterior">{delta === 0 ? "Igual" : `${subiu ? "+" : "−"}${Math.abs(delta)}%`}</p>}
       {apoio && <p className="text-xs text-[var(--pp-text-muted)]">{apoio}</p>}
     </div>
   );
@@ -57,6 +55,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(10);
   const [selId, setSelId] = useState(null);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState(false);
   const [marcando, setMarcando] = useState(false);
@@ -68,6 +67,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
   const agora = ultimaAtt.getTime();
 
   const mudar = (campo) => (valor) => { setFiltros((f) => ({ ...f, [campo]: valor })); setPagina(1); };
+  const filtrosAtivos = Object.keys(SEM_FILTRO).filter((c) => c !== "busca" && filtros[c] !== SEM_FILTRO[c]).length;
   const doEvento = (campo) => (e) => mudar(campo)(e.target.value);
 
   // Base: só dados reais do banco — nunca fabrica eventos aqui (trilha inventada enganaria quem analisa segurança).
@@ -103,8 +103,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
     const entre = (a, b) => semPeriodo.filter((e) => { const t = new Date(e.quandoISO).getTime(); return t >= a && t <= b; });
     const atual = conta(entre(iniJanela, fimJanela));
     const antes = conta(entre(iniJanela - duracao, iniJanela));
-    const ultimo = [...filtrados].sort((a, b) => new Date(b.quandoISO) - new Date(a.quandoISO))[0] || null;
-    return { ...conta(filtrados), antes, atual, ultimo };
+    return { ...conta(filtrados), antes, atual };
   }, [semPeriodo, filtrados, filtros.ini, filtros.fim, agora]);
   const delta = (campo) => variacao(kpis.atual[campo], kpis.antes[campo]);
 
@@ -168,45 +167,47 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
             <PrimeButton variante="ghost" onClick={atualizar} disabled={atualizando}>
               <RefreshCw size={15} aria-hidden="true" className={atualizando ? "animate-spin" : ""} />Atualizar
             </PrimeButton>
-            <PrimeButton onClick={exportar}><Download size={15} aria-hidden="true" />Exportar CSV</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportar}><Download size={15} aria-hidden="true" />Exportar CSV</PrimeButton>
           </div>
         )}
       />
 
       <section className={CARTAO} data-testid="auditoria-numeros">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-          <Indicador rotulo="Eventos" valor={kpis.total} apoio="no filtro atual" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
+          <Indicador rotulo="Eventos" valor={kpis.total} />
           <Indicador rotulo="Logins" valor={kpis.logins} delta={delta("logins")} />
           <Indicador rotulo="Ações críticas" valor={kpis.criticas} delta={delta("criticas")} ruim />
           <Indicador rotulo="Usuários" valor={kpis.usuarios} delta={delta("usuarios")} />
           <Indicador rotulo="Tentativas suspeitas" valor={kpis.suspeitas} delta={delta("suspeitas")} ruim />
-          <Indicador rotulo="Última ação" valor={kpis.ultimo ? `${kpis.ultimo.usuarioNome.split(" ")[0]} · ${kpis.ultimo.acao}` : "—"} apoio={kpis.ultimo ? fmtDataHora(kpis.ultimo.quandoISO) : "Sem eventos"} />
         </div>
       </section>
 
-      <section className={CARTAO} aria-label="Eventos">
-        <div className="relative">
-          <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-          <input value={filtros.busca} onChange={doEvento("busca")} aria-label="Buscar evento" placeholder="Buscar por usuário, ação, entidade, IP ou dados alterados" className={`${CAMPO_INPUT_CLS} w-full !pl-10`} />
-        </div>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {seletor("Ação", "acao", "Todas as ações", pares(opcoes("acao")))}
-          {seletor("Entidade", "entidade", "Todas as entidades", pares(opcoes("entidade")))}
-          {seletor("Usuário", "usuario", "Todos os usuários", pares(opcoes("usuarioNome")))}
-          {seletor("Risco", "risco", "Todos os riscos", Object.entries(AUDIT_RISCO).map(([k, v]) => [k, v.label]))}
-        </div>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-          <CampoPeriodo className="contents" ini={filtros.ini} fim={filtros.fim} onIniChange={mudar("ini")} onFimChange={mudar("fim")} rotuloIni="Data inicial" rotuloFim="Data final" />
-          <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-            Ordenar por
-            <select aria-label="Ordenar por" value={ordem} onChange={(e) => { setOrdem(e.target.value); setPagina(1); }} className={CAMPO_SELECT_CLS}>
-              {Object.entries(ORDENS).map(([id, o]) => <option key={id} value={id}>{o.rotulo}</option>)}
-            </select>
-          </label>
-          <PrimeButton variante="ghost" onClick={() => { setFiltros(SEM_FILTRO); setPagina(1); }}>Limpar filtros</PrimeButton>
-        </div>
+      <section className="space-y-3" aria-label="Eventos">
+        <BarraDaLista>
+          <CampoBusca rotulo="Buscar evento" placeholder="Usuário, ação, entidade, IP ou dado alterado" valor={filtros.busca} onMudar={mudar("busca")} />
+          <select aria-label="Ordenar por" value={ordem} onChange={(e) => { setOrdem(e.target.value); setPagina(1); }} className={`${CAMPO_SELECT_CLS} sm:!w-auto`}>
+            {Object.entries(ORDENS).map(([id, o]) => <option key={id} value={id}>{o.rotulo}</option>)}
+          </select>
+          <PrimeButton variante="ghost" aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((v) => !v)}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Filtros{filtrosAtivos > 0 && ` (${filtrosAtivos})`}
+          </PrimeButton>
+        </BarraDaLista>
+        {filtrosAbertos && (
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {seletor("Ação", "acao", "Todas as ações", pares(opcoes("acao")))}
+              {seletor("Entidade", "entidade", "Todas as entidades", pares(opcoes("entidade")))}
+              {seletor("Usuário", "usuario", "Todos os usuários", pares(opcoes("usuarioNome")))}
+              {seletor("Risco", "risco", "Todos os riscos", Object.entries(AUDIT_RISCO).map(([k, v]) => [k, v.label]))}
+            </div>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+              <CampoPeriodo className="contents" ini={filtros.ini} fim={filtros.fim} onIniChange={mudar("ini")} onFimChange={mudar("fim")} rotuloIni="Data inicial" rotuloFim="Data final" />
+              <AcaoDaLinha onClick={() => { setFiltros(SEM_FILTRO); setPagina(1); }}>Limpar filtros</AcaoDaLinha>
+            </div>
+          </div>
+        )}
 
-        <div className="mt-3">
+        <div>
           {erro ? (
             <div role="alert" className="py-8 text-center">
               <p className="text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os registros de auditoria.</p>
@@ -220,15 +221,15 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
               : <EmptyState icone={<ShieldCheck />} titulo="Nenhum registro para esses filtros." dica="Ajuste o período ou limpe a busca." />
           ) : (
             <>
-              <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+              <ul className={CLASSE_LISTA}>
                 {visiveis.map((e) => (
                   <li key={e.id} data-testid="evento-linha">
-                    <button type="button" onClick={() => setSelId(e.id)} className={`flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-[#F7F9FA] ${e.risco === "critico" ? "bg-[#C81E4A]/[0.04]" : ""}`}>
+                    <button type="button" onClick={() => setSelId(e.id)} className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F7F9FA]`}>
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-xs font-semibold text-[#3F6420]">Analisado</span>}</span>
-                        <span className="block break-words text-xs text-[var(--pp-text-muted)]">{[e.usuarioNome, e.perfil, e.entidadeLabel, fmtDataHora(e.quandoISO)].filter((v) => v && v !== "—").join(" · ")}</span>
-                        {e.resumo !== "—" && <span className="line-clamp-2 break-words text-xs text-[var(--pp-text-body)]">{e.resumo}</span>}
-                        <span className="block break-words text-xs text-[var(--pp-text-muted)]">{[e.origem, e.ip, e.dispositivo].filter((v) => v && v !== "—").join(" · ")}</span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-xs font-semibold text-[#3F6420]">Analisado</span>}</span>
+                        <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">{[e.usuarioNome, e.perfil, e.entidadeLabel, fmtDataHora(e.quandoISO)].filter((v) => v && v !== "—").join(" · ")}</span>
+                        {e.resumo !== "—" && <span className="line-clamp-2 break-words text-[13px] text-[var(--pp-text-body)]">{e.resumo}</span>}
+                        <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">{[e.origem, e.ip, e.dispositivo].filter((v) => v && v !== "—").join(" · ")}</span>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
                     </button>
@@ -236,7 +237,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
                 ))}
               </ul>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-[var(--pp-text-muted)]" data-testid="auditoria-pagina">{primeiro}–{ultimo} de {ordenados.length} eventos{kpis.criticas > 0 && <> · <b className="font-semibold text-[#C81E4A]">{kpis.criticas} crítico(s)</b></>}</p>
+                <p className="text-xs text-[var(--pp-text-muted)]" data-testid="auditoria-pagina">{primeiro}–{ultimo} de {ordenados.length} eventos</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <select aria-label="Eventos por página" value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className={`${CAMPO_SELECT_CLS} !w-auto`}>
                     {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} por página</option>)}

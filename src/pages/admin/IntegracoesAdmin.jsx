@@ -19,7 +19,7 @@ import { CarregandoTexto } from "../../components/Estados.jsx";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const TOM = { ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", atencao: "bg-[#FEF0E4] text-[#8A5200]", neutro: "bg-[#EEF1F4] text-[var(--pp-text-body)]" };
 const NIVEL = {

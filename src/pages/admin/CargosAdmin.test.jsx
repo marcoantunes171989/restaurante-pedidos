@@ -38,9 +38,9 @@ describe("CargosAdmin — Cargos / Perfis (admin)", () => {
 
   it("filtra por situação e pela busca", async () => {
     await montar();
-    await clicar(botao("Inativos (1)"));
+    await clicar(botao("Inativos1"));
     expect(linhas()).toHaveLength(1);
-    await clicar(botao("Todos (2)"));
+    await clicar(botao("Todos2"));
     await digitar($('input[aria-label="Buscar cargo"]'), "pagamentos");
     expect(linhas()[0]).toContain("Caixa");
     await digitar($('input[aria-label="Buscar cargo"]'), "zzz");

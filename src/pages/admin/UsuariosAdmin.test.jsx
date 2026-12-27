@@ -45,7 +45,7 @@ describe("UsuariosAdmin — Usuários (admin)", () => {
   it("mostra acesso, cargo, empresa e quantidade de acessos; nunca a senha", async () => {
     await montar();
     expect(linhas()).toHaveLength(3);
-    expect(linhas()[0]).toContain("ADMIN GERAL");
+    expect(linhas()[0]).toContain("Administrador geral");
     expect(linhas()[0]).toContain("@admin · Gestor · Todas as empresas · 2 acessos");
     expect(linhas()[1]).toContain("@carla · Caixa · Burger Station · 1 acesso");
     expect(linhas()[2]).toContain("Sem cargo");
@@ -54,14 +54,14 @@ describe("UsuariosAdmin — Usuários (admin)", () => {
   it("com empresa em foco mostra só os usuários dela", async () => {
     await montar({ lojaInfo: LOJAS[0] });
     expect(linhas()).toHaveLength(1);
-    expect(botao("Todos (1)")).toBeTruthy();
+    expect(botao("Todos1")).toBeTruthy();
   });
 
   it("filtra por situação e pela busca", async () => {
     await montar();
-    await clicar(botao("Inativos (1)"));
+    await clicar(botao("Inativos1"));
     expect(linhas()[0]).toContain("Bruno");
-    await clicar(botao("Todos (3)"));
+    await clicar(botao("Todos3"));
     await digitar($('input[aria-label="Buscar usuário"]'), "burger");
     expect(linhas()).toHaveLength(1);
     await digitar($('input[aria-label="Buscar usuário"]'), "ninguém");

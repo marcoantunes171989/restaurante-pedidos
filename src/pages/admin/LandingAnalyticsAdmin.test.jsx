@@ -50,7 +50,8 @@ describe("LandingAnalyticsAdmin — Audiência da Landing (admin)", () => {
     await montar();
     await clicar(botao("Próxima"));
     expect(pedidos.at(-1).url).toContain("page=2");
-    const situacao = document.querySelector('select[aria-label="Situação"]');
+    await clicar(botao("Filtros"));
+    const situacao = [...document.querySelectorAll("label")].find((l) => l.textContent.startsWith("Situação")).querySelector("select");
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(situacao, "active");
       situacao.dispatchEvent(new Event("change", { bubbles: true }));

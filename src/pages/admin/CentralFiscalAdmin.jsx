@@ -9,7 +9,7 @@ import { formatarDataBR } from "../../lib/formatarDataBR.js";
 
 const POR_PAGINA = 10;
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 const PILULA = "rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-xs font-semibold text-[#012E46]";
 const CAIXA = "h-4 w-4 shrink-0 accent-[#012E46]";
 

@@ -26,7 +26,7 @@ afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; do
 const $ = (s) => document.querySelector(s);
 const linhas = () => [...document.querySelectorAll('[data-testid="empresa-linha"]')].map((l) => l.textContent);
 const botao = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
-const aba = (t) => [...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith(t));
+const aba = (t) => [...document.querySelectorAll('[aria-label="Cadastros da empresa"] button')].find((b) => b.textContent.startsWith(t));
 const clicar = async (b) => act(async () => { b.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
 
 describe("MinhaEmpresaAdmin — Minha Empresa (admin)", () => {
@@ -63,8 +63,8 @@ describe("MinhaEmpresaAdmin — Minha Empresa (admin)", () => {
       formasPagamento: [{ id: 1, nome: "Dinheiro", tipo: "dinheiro", permiteTroco: true }],
       comandas: [{ codigo: "HAM-001" }, { codigo: "HAM-002", ativo: false }],
     });
-    expect(aba("Usuários").getAttribute("aria-selected")).toBe("true");
-    expect(aba("Comandas").textContent).toBe("Comandas 2");
+    expect(aba("Usuários").getAttribute("aria-pressed")).toBe("true");
+    expect(aba("Comandas").textContent).toBe("Comandas2");
     expect(linhas()).toEqual(["Carlos@carlos · CaixaAtivo"]);
     await clicar(aba("Categorias"));
     expect(linhas()).toEqual(["BebidasInativa"]);
@@ -106,6 +106,6 @@ describe("MinhaEmpresaAdmin — Minha Empresa (admin)", () => {
     act(() => root.unmount()); el.remove();
     await montar({ lojaInfo: null });
     expect(document.body.textContent).toContain("ainda não está vinculado");
-    expect($('[role="tablist"]')).toBeNull();
+    expect($('[aria-label="Cadastros da empresa"]')).toBeNull();
   });
 });
