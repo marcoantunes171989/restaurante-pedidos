@@ -1107,7 +1107,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // A fila de impressão e os chamados vêm de blocos mais abaixo: entram por funções, lidas só quando a ação roda.
   const { addToCart, addConfiguredToCart, removeFromCart, adicionarComboTablet, desfazerComboTablet, handleSendOrder, requestBill } = criarAcoesTablet({
     currentUser, canAccess, notify, clearMessage, dbReady, lojaAtual, lojaInfo, cart, setCart, tableNumber, currentTable, commandCode, setCommandCode,
-    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet,
     enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
     registrarChamadoFn: (...args) => registrarChamadoFn(...args),
     servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa, mensagemDeItemRecusado, ORIGEM_FILA_TABLET },
