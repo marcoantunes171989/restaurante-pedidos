@@ -24,13 +24,13 @@ export default function PdvSeloFiscal({ selo = null }) {
         className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left disabled:cursor-default"
       >
         <Icone size={13} className={`shrink-0 ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`} aria-hidden="true" />
-        <span className={`min-w-0 flex-1 pp-cabe text-[10px] font-semibold ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`}>
+        <span className={`min-w-0 flex-1 pp-cabe text-xs font-semibold ${pronta ? "text-[#1F7A3D]" : "text-[#012E46]"}`}>
           {selo.titulo}
         </span>
         {!pronta && <ChevronDown size={12} className={`shrink-0 text-[var(--pp-text-muted)] transition ${aberto ? "rotate-180" : ""}`} aria-hidden="true" />}
       </button>
       {!pronta && aberto && (
-        <ul className="space-y-0.5 px-2.5 pb-1.5 text-[9px] font-semibold leading-snug text-[var(--pp-text-body)]">
+        <ul className="space-y-0.5 px-2.5 pb-1.5 text-xs font-semibold leading-snug text-[var(--pp-text-body)]">
           {visiveis.map((p) => <li key={p} className="break-words">• {p}</li>)}
           {resto > 0 && <li className="text-[var(--pp-text-muted)]">+ {resto} outra(s)</li>}
           <li className="pt-0.5 text-[var(--pp-text-muted)]">Prévia: não impede fechar a conta.</li>

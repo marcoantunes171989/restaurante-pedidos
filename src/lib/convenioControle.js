@@ -109,7 +109,7 @@ export function composicaoDasVendas(titulos, pagamentos) {
 
 export const SITUACOES_EMPRESA = {
   ativa: { rotulo: "Ativa", classe: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
-  perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]" },
+  perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]" },
   sem_limite: { rotulo: "Limite esgotado", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
   bloqueada: { rotulo: "Bloqueada · título vencido", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
   inativa: { rotulo: "Inativa", classe: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },

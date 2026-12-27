@@ -32,8 +32,8 @@ export default function PdvRodapeAtalhos({ onAtalho, desabilitadas = {}, ocultas
             onClick={() => onAtalho?.(tecla)}
             className="flex min-h-11 min-w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-[var(--pp-border)] bg-white px-1.5 md:min-w-0 md:shrink md:flex-1 md:basis-0 md:px-0.5 lg:px-0 text-center leading-none text-[#012E46] outline-none hover:border-[#012E46]/40 hover:bg-[#F7F9FA] focus-visible:ring-2 focus-visible:ring-[#012E46]/40 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <kbd className="rounded bg-[#EEF4F7] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
-            <span className="max-w-full truncate text-[10px] font-semibold md:overflow-visible md:whitespace-normal md:leading-[1.2] lg:max-xl:tracking-tight">{rotulo}</span>
+            <kbd className="rounded bg-[#EEF4F7] px-1 text-xs font-semibold tabular-nums">{tecla}</kbd>
+            <span className="max-w-full truncate text-xs font-semibold md:overflow-visible md:whitespace-normal md:leading-[1.2] lg:max-xl:tracking-tight">{rotulo}</span>
           </button>
         );
       })}

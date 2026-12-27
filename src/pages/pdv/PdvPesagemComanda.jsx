@@ -476,7 +476,7 @@ export default function PdvPesagemComanda({
             <Settings size={16} aria-hidden="true" />
           </button>
           <button type="button" onClick={sair} className={BOTAO_BARRA} data-testid="pesagem-sair">
-            <X size={14} aria-hidden="true" /> <span className="hidden sm:inline">Sair</span> <kbd className="hidden rounded bg-black/20 px-1 text-[10px] sm:inline">Esc</kbd>
+            <X size={14} aria-hidden="true" /> <span className="hidden sm:inline">Sair</span> <kbd className="hidden rounded bg-black/20 px-1 text-xs sm:inline">Esc</kbd>
           </button>
       </BarraDeTela>
 
@@ -491,7 +491,7 @@ export default function PdvPesagemComanda({
                 {produtosPeso.slice(0, 9).map((p, i) => (
                   <button key={p.id} type="button" onClick={() => escolherProdutoPeso(p)} aria-pressed={p.id === produtoPeso?.id}
                     className={chip(p.id === produtoPeso?.id)}>
-                    <kbd className="hidden text-[10px] opacity-70 sm:inline">Alt {i + 1}</kbd> {p.name} · {formatCurrency(precoDe(p))}/kg
+                    <kbd className="hidden text-xs opacity-70 sm:inline">Alt {i + 1}</kbd> {p.name} · {formatCurrency(precoDe(p))}/kg
                   </button>
                 ))}
               </div>
@@ -633,7 +633,7 @@ export default function PdvPesagemComanda({
           <Total className="mt-3" rotulo="Total deste cliente" valor={formatCurrency(total)} data-testid="pesagem-total" />
 
           {/* Ações — no celular ficam presas embaixo da tela */}
-          <div className="fixed inset-x-0 bottom-0 z-10 space-y-2 border-t border-[var(--pp-border)] bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_16px_rgba(1,46,70,0.08)] sm:px-4 lg:static lg:z-auto lg:mt-3 lg:border-0 lg:px-0 lg:pb-0 lg:pt-0 lg:shadow-none" data-testid="pesagem-acoes">
+          <div className="fixed inset-x-0 bottom-0 z-10 space-y-2 border-t border-[var(--pp-border)] bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 lg:static lg:z-auto lg:mt-3 lg:border-0 lg:px-0 lg:pb-0 lg:pt-0" data-testid="pesagem-acoes">
             {contagem ? (
               <button type="button" onClick={lancar} disabled={ocupado} data-testid="pesagem-lancar"
                 className="relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#012E46] text-sm font-semibold text-white">
@@ -643,7 +643,7 @@ export default function PdvPesagemComanda({
             ) : (
               <button type="button" onClick={lancar} disabled={ocupado || !carrinho.length} data-testid="pesagem-lancar"
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#012E46] text-sm font-semibold text-white disabled:opacity-45">
-                <Check size={18} aria-hidden="true" /> {ocupado ? "Lançando…" : "Lançar na comanda"} <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 text-[10px] sm:inline">Enter</kbd>
+                <Check size={18} aria-hidden="true" /> {ocupado ? "Lançando…" : "Lançar na comanda"} <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 text-xs sm:inline">Enter</kbd>
               </button>
             )}
             {contagem && (
@@ -653,9 +653,8 @@ export default function PdvPesagemComanda({
             )}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={receberAgora} disabled={ocupado || !carrinho.length} data-testid="pesagem-receber"
-                style={{ backgroundColor: "#F38525" }}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-[#012E46] disabled:opacity-45">
-                Receber agora <kbd className="hidden rounded bg-black/10 px-1 text-[10px] sm:inline">F9</kbd>
+                className={botao("destaque")}>
+                Receber agora <kbd className="hidden rounded bg-black/10 px-1 text-xs sm:inline">F9</kbd>
               </button>
               <button type="button" onClick={limparCliente} disabled={ocupado || (!carrinho.length && !comandaDigitada)} data-testid="pesagem-limpar"
                 className={botao("secundario")}>

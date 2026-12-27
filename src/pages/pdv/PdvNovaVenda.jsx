@@ -390,10 +390,10 @@ export default function PdvNovaVenda({
                     disabled={indisponivel}
                     onClick={() => adicionarProduto(p, qtdAtual)}
                     data-testid={`novavenda-produto-${p.id}`}
-                    className={`relative min-h-20 rounded-xl border p-3 text-left shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho ? "border-[#F38525] bg-[#FFF7EF]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}
+                    className={`relative min-h-20 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho ? "border-[#012E46] bg-[#EEF4F7]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}
                   >
                     {noCarrinho && (
-                      <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#F38525] text-xs font-semibold text-white">
+                      <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#012E46] text-xs font-semibold text-white">
                         {noCarrinho.quantidade}
                       </span>
                     )}
@@ -457,7 +457,7 @@ export default function PdvNovaVenda({
             <label className="block">
               <span className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
                 <span>Comanda do cliente <span className="normal-case tracking-normal">(obrigatória<span className="hidden sm:inline"> · antes dos produtos</span>)</span></span>
-                <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
+                <kbd className="hidden shrink-0 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-xs font-semibold normal-case text-[var(--pp-text-muted)] sm:inline">Ctrl M</kbd>
               </span>
               <span className="relative block">
                 <ScanLine size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
@@ -523,7 +523,7 @@ export default function PdvNovaVenda({
               data-testid="nova-venda-cliente"
               className={`${CAMPO} !pr-14`}
             />
-            <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">Ctrl K</kbd>
+            <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--pp-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">Ctrl K</kbd>
           </label>
           {precisaCliente && telefoneCliente.length < 8 && (
             <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" data-testid="nova-venda-aviso-telefone">No delivery o telefone com DDD é obrigatório.</p>
@@ -538,7 +538,7 @@ export default function PdvNovaVenda({
               {carrinho.map((l) => {
                 if (l.prato) {
                   return (
-                    <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-sm" data-testid="linha-prato-pesado">
+                    <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5" data-testid="linha-prato-pesado">
                       <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Remover prato" className={botao("secundario", "icone")}>
                         <Minus size={14} aria-hidden="true" />
                       </button>
@@ -553,7 +553,7 @@ export default function PdvNovaVenda({
                 }
                 const preco = l.produto.precoPromocional != null ? Number(l.produto.precoPromocional) : Number(l.produto.price) || 0;
                 return (
-                  <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-sm">
+                  <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5">
                     <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Diminuir quantidade" className={botao("secundario", "icone")}>
                       <Minus size={14} aria-hidden="true" />
                     </button>
@@ -597,10 +597,9 @@ export default function PdvNovaVenda({
               disabled={!podeFinalizar}
               onClick={() => finalizar("receber")}
               data-testid="nova-venda-receber"
-              style={{ backgroundColor: "#F38525" }}
-              className={botao("destaque", "grande", "!px-3")}
+              className={botao("primario", "grande", "!px-3")}
             >
-              {processando ? "Enviando…" : "Receber"} <kbd className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold">F9</kbd>
+              {processando ? "Enviando…" : "Receber"} <Tecla clara>F9</Tecla>
             </button>
           </div>
           {carrinho.length > 0 && (
@@ -622,8 +621,8 @@ export default function PdvNovaVenda({
       >
         {ATALHOS_RODAPE.map(([tecla, rotulo]) => (
           <div key={tecla} className="flex min-h-11 min-w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-center leading-none text-[var(--pp-text-body)]">
-            <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[10px] font-semibold tabular-nums">{tecla}</kbd>
-            <span className="whitespace-nowrap text-[10px] font-semibold">{rotulo}</span>
+            <kbd className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-xs font-semibold tabular-nums">{tecla}</kbd>
+            <span className="whitespace-nowrap text-xs font-semibold">{rotulo}</span>
           </div>
         ))}
       </div>

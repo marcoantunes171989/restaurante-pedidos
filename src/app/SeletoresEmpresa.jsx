@@ -115,7 +115,7 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
       {aberto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46] shadow-xl">
+          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46]">
             {lojas.length > 6 && <BuscaEmpresaMenu texto={busca} aoDigitar={setBusca} />}
             <div className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1">
               <OpcaoMenuEmpresa marcada={valor == null} aoEscolher={() => escolher(null)} icone={<Globo />}>

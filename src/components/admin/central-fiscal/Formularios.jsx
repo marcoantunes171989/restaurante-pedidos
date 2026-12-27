@@ -133,7 +133,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
         <div><label htmlFor="formularios-regime-tributario" className={PP_LBL}>Regime tributário</label><select id="formularios-regime-tributario" value={h.regime} onChange={(e) => setH_("regime", e.target.value)} className={PP_INP}><option value="">Selecione...</option>{REGIMES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
 
-      <h4 className={secTitulo}>🧭 Contexto da operação</h4>
+      <h4 className={secTitulo}>Contexto da operação</h4>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="formularios-tipo-de-operacao" className={PP_LBL}>Tipo de operação</label><select id="formularios-tipo-de-operacao" value={v.tipoOperacao} onChange={(e) => setV_("tipoOperacao", e.target.value)} className={PP_INP}>{TIPOS_OPERACAO_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div><label htmlFor="formularios-documento" className={PP_LBL}>Documento</label><select id="formularios-documento" value={v.modeloDocumento} onChange={(e) => setV_("modeloDocumento", e.target.value)} className={PP_INP}>{MODELOS_DOC_FISCAL.map((s) => <option key={s}>{s}</option>)}</select></div>
@@ -146,14 +146,14 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
         <CampoSimNao rotulo="Contribuinte de ICMS?" valor={v.contribuinteIcms} onChange={(x) => setV_("contribuinteIcms", x)} />
       </div>
 
-      <h4 className={secTitulo}>🏷️ Classificação</h4>
+      <h4 className={secTitulo}>Classificação</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <SelectCatalogo label="NCM" valor={v.ncmCodigo} onChange={(x) => setV_("ncmCodigo", x)} itens={catalogos.ncm} />
         <SelectCatalogo label="CEST" valor={v.cestCodigo} onChange={(x) => setV_("cestCodigo", x)} itens={catalogos.cest} />
         <SelectCatalogo label="CFOP" valor={v.cfopCodigo} onChange={(x) => setV_("cfopCodigo", x)} itens={catalogos.cfop} />
       </div>
 
-      <h4 className={secTitulo}>💠 ICMS</h4>
+      <h4 className={secTitulo}>ICMS</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <SelectCatalogo label="CST ICMS" valor={v.cstIcms} onChange={(x) => setV_("cstIcms", x)} itens={catalogos.cstIcms} />
         <SelectCatalogo label="CSOSN" valor={v.csosn} onChange={(x) => setV_("csosn", x)} itens={catalogos.csosn} />
@@ -164,7 +164,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
       </div>
       <CampoSimNao className="mt-2" rotulo="ICMS ST (substituição tributária)?" valor={v.icmsSt} onChange={(x) => setV_("icmsSt", x)} />
 
-      <h4 className={secTitulo}>💵 PIS · COFINS · IPI</h4>
+      <h4 className={secTitulo}>PIS · COFINS · IPI</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <SelectCatalogo label="CST PIS" valor={v.cstPis} onChange={(x) => setV_("cstPis", x)} itens={catalogos.cstPis} />
         {numInput("PIS %", "pisAliquota")}
@@ -176,7 +176,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
         {numInput("IPI %", "ipiAliquota")}
       </div>
 
-      <h4 className={secTitulo}>🆕 Reforma tributária (IBS · CBS · IS)</h4>
+      <h4 className={secTitulo}>Reforma tributária (IBS · CBS · IS)</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         {numInput("IBS %", "ibsAliquota")}
         {numInput("CBS %", "cbsAliquota")}
@@ -184,7 +184,7 @@ export function FiscalRegraModal({ regra = null, versao = null, api, catalogos =
         <div className="sm:col-span-3"><label htmlFor="formularios-beneficio-fiscal-cbenef" className={PP_LBL}>Benefício fiscal (cBenef)</label><input id="formularios-beneficio-fiscal-cbenef" value={v.beneficioCbenef} onChange={(e) => setV_("beneficioCbenef", e.target.value)} placeholder="Código do benefício, se houver" className={PP_INP} /></div>
       </div>
 
-      <h4 className={secTitulo}>📅 Vigência e fonte</h4>
+      <h4 className={secTitulo}>Vigência e fonte</h4>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="formularios-vigencia-inicio" className={PP_LBL}>Vigência início</label><input id="formularios-vigencia-inicio" type="date" value={v.vigenciaInicio} onChange={(e) => setV_("vigenciaInicio", e.target.value)} className={PP_INP} /></div>
         <div><label htmlFor="formularios-vigencia-fim" className={PP_LBL}>Vigência fim</label><input id="formularios-vigencia-fim" type="date" value={v.vigenciaFim} onChange={(e) => setV_("vigenciaFim", e.target.value)} className={PP_INP} /></div>

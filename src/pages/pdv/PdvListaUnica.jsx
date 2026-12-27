@@ -386,7 +386,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
           )}
           {livresNoTodos.length > 0 && (
             <div className={visiveis.length > 0 ? "mt-3" : ""} data-testid="lista-mesas-livres">
-              <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+              <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
                 <span className="h-2 w-2 rounded-full bg-[#2F9E52]" aria-hidden="true" /> Mesas disponíveis · {livresNoTodos.length}
               </h3>
               {grade(livresNoTodos)}

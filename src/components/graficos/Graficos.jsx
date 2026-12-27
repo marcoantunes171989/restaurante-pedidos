@@ -314,7 +314,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
             </svg>
           )}
           {sel && largura > 0 && (
-            <div role="status" className="pointer-events-none absolute top-1 z-10 w-40 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[11px] shadow-[0_8px_24px_rgba(1,46,70,0.14)]"
+            <div role="status" className="pointer-events-none absolute top-1 z-10 w-40 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[11px]"
               style={{ left: Math.max(0, Math.min(largura - 160, x(ativo) > largura / 2 ? x(ativo) - 172 : x(ativo) + 12)) }}>
               <p className="font-semibold text-[var(--pp-text-muted)]">{sel.rotulo}</p>
               <p className="text-sm font-semibold text-[#012E46]">{formatar(sel.valor)}</p>

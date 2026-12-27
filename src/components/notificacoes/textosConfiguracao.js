@@ -43,7 +43,7 @@ export const LIMITE_DETALHE_ERRO = 160;
 export const CLASSE_GATILHO =
   "grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] transition-colors duration-150 hover:bg-[var(--pp-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]";
 export const CLASSE_BOTAO_PRINCIPAL =
-  "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-semibold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40";
+  "flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl btn-petroleo bg-[var(--pp-primary-hover)] text-sm font-semibold transition hover:bg-[var(--pp-primary)] disabled:opacity-40";
 export const CLASSE_LINHA_STATUS = "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs";
 
 // Opções (interruptores) da lista, além do interruptor do próprio aparelho.

@@ -116,12 +116,14 @@ function linhaAssinatura(rotulo) {
   return `<div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">${esc(rotulo)}</div></div>`;
 }
 
-/** Texto dos modificadores de um item: "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
+/** Texto dos modificadores de um item: "> opção escolhida", "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
 function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
   // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
   const repetido = (x) => !x || String(x).startsWith("Sem ") || extras.includes(x);
-  const linhas = extras.map((x) => `+ ${x}`);
+  // A opção do grupo (ponto da carne, tamanho, sabor) vem primeiro: é o que muda o preparo.
+  const linhas = (item.selectedOptions || []).map((o) => o?.nome).filter(Boolean).map((nome) => `> ${nome}`);
+  linhas.push(...extras.map((x) => `+ ${x}`));
   for (const x of item.removedIngredients || []) linhas.push(`- Sem ${x}`);
   for (const x of item.selectedIngredients || []) {
     if (!repetido(x)) linhas.push(`· ${x}`);

@@ -40,7 +40,7 @@ function useNavegacaoDaAjuda(contexto) {
   return { secoes: topicosDaAjuda, busca: textoBusca, setBusca: setTextoBusca, topoRef, visiveis, atual, abrirTopico };
 }
 
-const CLASSE_ETIQUETA_VERSAO = "rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]";
+const CLASSE_ETIQUETA_VERSAO = "rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]";
 const CLASSE_COLUNA_DO_TOPICO = "min-w-0 flex-1";
 
 function PdvAjuda({ contexto = {}, onFechar }) {
@@ -114,7 +114,7 @@ function ItemDoIndice({ secao, posicao, aberta, aoEscolher }) {
         className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-left text-[12px] font-semibold transition lg:min-h-9 lg:whitespace-normal ${
           aberta ? "bg-[var(--pp-primary-soft)] text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"
         }`}>
-        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md text-[10px] ${aberta ? "bg-[var(--pp-primary)] text-white" : "bg-[var(--pp-border)]"}`}>{posicao + 1}</span>
+        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md text-xs ${aberta ? "bg-[var(--pp-primary)] text-white" : "bg-[var(--pp-border)]"}`}>{posicao + 1}</span>
         <span className="min-w-0 flex-1">{secao.titulo}</span>
       </button>
     </li>

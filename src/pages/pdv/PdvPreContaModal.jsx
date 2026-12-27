@@ -33,7 +33,7 @@ export default function PdvPreContaModal({ titulo, corpoHtml, onFechar, onImprim
       )}>
       <div className="rounded-xl bg-[#F7F9FA] p-2">
         <iframe title="Pré-visualização da pré-conta" data-testid="pre-conta-iframe" srcDoc={htmlCompleto} onLoad={medirFolha} scrolling={alturaFolha ? "no" : "auto"}
-          style={{ width: "80mm", height: alturaFolha || "64dvh" }} className="mx-auto block max-w-full border-0 bg-white shadow-md" />
+          style={{ width: "80mm", height: alturaFolha || "64dvh" }} className="mx-auto block max-w-full border-0 bg-white" />
       </div>
     </Janela>
   );

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { estiloFonteImpressao } from "../lib/fonteImpressao.js";
-import { ListPlus } from "lucide-react";
+import { ListPlus, Pause, Pencil, X } from "lucide-react";
 import { rotuloNumeroPedidoDia, rotuloMesa } from "../lib/numeroPedido";
 import CadastroComandasManual from "./CadastroComandasManual";
 import { MAX_NUMERO_COMANDA, chaveComanda, extrairCodigoComanda, numeroDaComanda } from "../lib/comandaCadastro";
@@ -133,7 +133,7 @@ const CLASSE_ICONE_PEQUENO = "[&>svg]:h-4 [&>svg]:w-4";
 const CLASSE_BOTAO_ACAO = `${CLASSE_BOTAO_ACAO_BASE} ${CLASSE_ICONE_PEQUENO}`;
 const CLASSE_BOTAO_ACAO_DESABILITAVEL = `${CLASSE_BOTAO_ACAO_BASE} disabled:opacity-50 ${CLASSE_ICONE_PEQUENO}`;
 const CLASSE_BOTAO_CANCELAR = "rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]";
-const CLASSE_FUNDO_MODAL = "fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm";
+const CLASSE_FUNDO_MODAL = "fixed inset-0 z-[100] flex items-center justify-center bg-[#012E46]/60 p-4";
 
 function InterruptorLigaDesliga({ ligado, onChange, label }) {
   return (
@@ -145,7 +145,7 @@ function InterruptorLigaDesliga({ ligado, onChange, label }) {
       className="flex items-center gap-2.5 text-sm font-semibold text-dash-navy"
     >
       <span
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${ligado ? "bg-[#F38525]" : "bg-[var(--pp-border)]"}`}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${ligado ? "bg-[#012E46]" : "bg-[var(--pp-border)]"}`}
       >
         <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${ligado ? "translate-x-5" : "translate-x-0.5"}`} />
       </span>
@@ -241,7 +241,7 @@ export function GeradorComandas({
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#012E46]/30 bg-[#012E46]/10 text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"
             ><IconQr /></span>
             Comandas QR — uso local nas mesas
           </h2>
@@ -379,7 +379,7 @@ function SecaoIdentidade({
                 ? <img src={logoUrl} alt="logo" className="h-full w-full object-contain p-1" onError={() => {}} />
                 : <span className="text-[var(--pp-text-muted)] [&>svg]:h-6 [&>svg]:w-6"><IconMesas /></span>}
               {uploadandoLogo && (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/70"><span className="h-5 w-5 animate-spin rounded-full border-2 border-[#F38525] border-t-transparent" /></div>
+                <div className="absolute inset-0 flex items-center justify-center bg-white/70"><span className="h-5 w-5 animate-spin rounded-full border-2 border-[#012E46] border-t-transparent" /></div>
               )}
             </div>
             <div className="flex flex-1 flex-col gap-2">
@@ -452,10 +452,10 @@ function SecaoNumeracao({ prefixo, setPrefixo, inicio, setInicio, qtdEfetiva, se
         </div>
       </div>
       <div
-        className="flex items-center gap-2.5 rounded-xl border border-[#F38525]/25 bg-[#F38525]/[0.06] px-4 py-2.5"
+        className="flex items-center gap-2.5 rounded-xl border border-[#012E46]/25 bg-[#012E46]/[0.06] px-4 py-2.5"
       >
         <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F38525]/15 text-[#F38525] [&>svg]:h-4 [&>svg]:w-4"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#012E46]/15 text-[#012E46] [&>svg]:h-4 [&>svg]:w-4"
         ><IconRecibo /></span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resumo automático deste lote</p>
@@ -522,7 +522,7 @@ function SecaoAcoes({ lote, gerando, prefixo, aviso, aoSalvarModelo, aoGerarPdf,
         <button onClick={aoSalvarModelo} className={CLASSE_BOTAO_ACAO}><IconCheck /> Salvar modelo</button>
         <button onClick={aoGerarPdf} disabled={!lote.length} className={CLASSE_BOTAO_ACAO_DESABILITAVEL}><IconRecibo /> Gerar PDF</button>
         <button onClick={aoImprimirTeste} className={CLASSE_BOTAO_ACAO}><IconImpressora /> Imprimir teste</button>
-        <button onClick={aoGerar} disabled={gerando || prefixo.length < 1} className="btn-laranja inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 [&>svg]:h-4 [&>svg]:w-4">
+        <button onClick={aoGerar} disabled={gerando || prefixo.length < 1} className="btn-petroleo inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 [&>svg]:h-4 [&>svg]:w-4">
           {gerando ? "Gerando…" : <><IconQr /> Gerar lote de comandas</>}
         </button>
       </div>
@@ -839,7 +839,7 @@ function CartaoDaComandaRegistrada({
   return (
     <div
       onClick={aoAlternarSelecao}
-      className={`group cursor-pointer rounded-xl border p-3 transition ${selecionada ? "border-[#F38525]/60 bg-[#F38525]/[0.06]" : "border-[var(--pp-border)] bg-white hover:bg-[var(--pp-bg)]"}`}
+      className={`group cursor-pointer rounded-xl border p-3 transition ${selecionada ? "border-[#012E46]/60 bg-[#012E46]/[0.06]" : "border-[var(--pp-border)] bg-white hover:bg-[var(--pp-bg)]"}`}
     >
       <div className="flex items-center gap-3">
         <input aria-label="Selecionar comanda" type="checkbox" checked={selecionada} onChange={aoAlternarSelecao} onClick={(e) => e.stopPropagation()} className="h-4 w-4 shrink-0 accent-[#F38525]" />
@@ -849,13 +849,13 @@ function CartaoDaComandaRegistrada({
               ? <img src={qr} alt={comanda.codigo} className={`h-16 w-16 rounded-lg border border-[var(--pp-border)] bg-white p-0.5 ${inativa ? "opacity-40 grayscale" : ""}`} />
               : <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[10px] text-[var(--pp-text-muted)]">QR</div>}
             {inativa && <span className="absolute -bottom-1 left-0 right-0 rounded-full bg-[var(--pp-text-muted)] px-1 py-0.5 text-center text-[9px] font-semibold text-white">INATIVA</span>}
-            {temHistorico && <span title={`${pedidos.length} pedido(s)`} className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F38525] text-[9px] font-semibold text-[#012E46]">{pedidos.length}</span>}
+            {temHistorico && <span title={`${pedidos.length} pedido(s)`} className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#012E46] text-[9px] font-semibold text-white">{pedidos.length}</span>}
           </div>
           <p className={`font-mono text-xs font-semibold ${inativa ? "text-[var(--pp-text-muted)] line-through" : "text-dash-navy"}`}>{comanda.codigo}</p>
         </div>
         <div className="flex shrink-0 flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
           <button onClick={aoReimprimir} title="Reimprimir esta comanda" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-[#012E46] transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><IconImpressora /></button>
-          <button onClick={aoEditar} title="Editar código" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-dash-navy transition hover:bg-[var(--pp-bg)] text-xs font-semibold">✎</button>
+          <button onClick={aoEditar} title="Editar código" aria-label="Editar código" className="rounded-lg border border-[var(--pp-border)] bg-white p-2 text-dash-navy transition hover:bg-[var(--pp-bg)] text-xs font-semibold"><Pencil size={14} aria-hidden="true" /></button>
           {aoAlternarAtiva && (
             <button
               onClick={aoAlternarAtiva}
@@ -881,7 +881,7 @@ function CartaoDaComandaRegistrada({
 function ModalConfirmarExclusao({ comanda, aoCancelar, aoConfirmar }) {
   return (
     <div className={CLASSE_FUNDO_MODAL} onClick={aoCancelar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6">
         <div>
           <h2 className="text-lg font-semibold text-dash-navy">Excluir comanda?</h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A comanda <span className="font-mono font-semibold text-dash-navy">{comanda.codigo}</span> será removida do sistema permanentemente.</p>
@@ -904,13 +904,13 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
     <div className={CLASSE_FUNDO_MODAL} onClick={aoCancelar}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#F38525]/30 bg-white shadow-xl"
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#012E46]/30 bg-white"
       >
         <div
-          className="flex items-center gap-3 border-b border-[#F38525]/20 bg-[#F38525]/[0.06] px-6 py-4"
+          className="flex items-center gap-3 border-b border-[#012E46]/20 bg-[#012E46]/[0.06] px-6 py-4"
         >
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F38525]/15 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#012E46]/15 text-[#012E46] [&>svg]:h-5 [&>svg]:w-5"
           ><IconComanda /></span>
           <div>
             <h2 className="text-base font-semibold text-dash-navy">Comanda com histórico de pedidos</h2>
@@ -921,7 +921,7 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
         </div>
         <div className="space-y-4 px-6 py-5">
           <p className="text-sm text-dash-navy">
-            A comanda <span className="font-mono font-semibold text-[#F38525]">{comanda.codigo}</span> possui{" "}
+            A comanda <span className="font-mono font-semibold text-[#012E46]">{comanda.codigo}</span> possui{" "}
             <span className="font-semibold">{pedidos.length} pedido(s)</span> registrado(s). Excluí-la quebraria o histórico financeiro e de pedidos.
           </p>
           <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
@@ -930,7 +930,7 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
               <div key={o.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-mono text-dash-navy">{rotuloNumeroPedidoDia(o)}</span>
                 <span className="text-[var(--pp-text-muted)]">{rotuloMesa(o.table)} · {o.createdAt}</span>
-                <span className={`rounded-full px-2 py-0.5 font-semibold ${o.paymentStatus === "paid" ? "bg-[#5E8C31]/15 text-[#3F6021]" : "bg-[#F38525]/15 text-[#F38525]"}`}>{o.paymentStatus === "paid" ? "Pago" : "Em aberto"}</span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${o.paymentStatus === "paid" ? "bg-[#5E8C31]/15 text-[#3F6021]" : "bg-[#012E46]/15 text-[#012E46]"}`}>{o.paymentStatus === "paid" ? "Pago" : "Em aberto"}</span>
               </div>
             ))}
             {pedidos.length > MAX_PEDIDOS_NA_LISTA_DO_BLOQUEIO && (
@@ -947,7 +947,7 @@ function ModalComandaComHistorico({ comanda, pedidos, aoCancelar, aoAlternarAtiv
         <div className="flex gap-2 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={aoCancelar} className={`flex-1 ${CLASSE_BOTAO_CANCELAR}`}>Cancelar</button>
           {aoAlternarAtiva && !inativa && (
-            <button onClick={() => aoAlternarAtiva(false)} className="flex-[1.5] rounded-xl bg-[#F38525] py-3 text-sm font-semibold text-[#012E46] transition hover:opacity-90">⏸ Inativar comanda</button>
+            <button onClick={() => aoAlternarAtiva(false)} className="flex-[1.5] rounded-xl bg-[#012E46] py-3 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-white transition hover:opacity-90"><Pause size={16} aria-hidden="true" /> Inativar comanda</button>
           )}
           {aoAlternarAtiva && inativa && (
             <button onClick={() => aoAlternarAtiva(true)} className="flex-[1.5] rounded-xl bg-[#5E8C31] py-3 text-sm font-semibold text-white transition hover:opacity-90">▶ Reativar comanda</button>
@@ -1049,14 +1049,14 @@ function PainelVisualizar({ comandasRegistradas, orders, empresa, prefixoLoja, o
           <h3 className="text-lg font-semibold text-dash-navy">Comandas registradas</h3>
           <p className="mt-0.5 text-sm text-[var(--pp-text-muted)]">
             {comandasRegistradas.length} comanda(s) gerada(s) nesta empresa.
-            {totalSelecionadas > 0 && <span className="ml-2 font-semibold text-[#F38525]">{totalSelecionadas} selecionada(s)</span>}
+            {totalSelecionadas > 0 && <span className="ml-2 font-semibold text-[#012E46]">{totalSelecionadas} selecionada(s)</span>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {totalSelecionadas > 0 && (
-            <button onClick={() => setSelecionadas(new Set())} className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">✕ Limpar seleção</button>
+            <button onClick={() => setSelecionadas(new Set())} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><X size={14} aria-hidden="true" /> Limpar seleção</button>
           )}
-          <button onClick={reimprimirSelecionadas} disabled={gerando || filtradas.length === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4">
+          <button onClick={reimprimirSelecionadas} disabled={gerando || filtradas.length === 0} className="btn-petroleo inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50 [&>svg]:h-4 [&>svg]:w-4">
             <IconImpressora /> {gerando ? "Gerando…" : `${totalSelecionadas > 0 ? `Reimprimir ${totalSelecionadas}` : "Reimprimir todas"}`}
           </button>
         </div>
@@ -1165,10 +1165,10 @@ export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas =
 
   return (
     <div className={CLASSE_FUNDO_MODAL} onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
+      <div onClick={(e) => e.stopPropagation()} className="flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
         <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
           <h2 className="text-lg font-semibold text-dash-navy">Editar comanda</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
+          <button onClick={onFechar} aria-label="Fechar" className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]"><X size={16} aria-hidden="true" /></button>
         </div>
         <div className="space-y-4 px-6 py-5">
           <div>
@@ -1178,7 +1178,7 @@ export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas =
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Novo código *</p>
             <input aria-label="Novo código" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} placeholder={`Número (1 a ${MAX_NUMERO_COMANDA}) ou ${prefixoLoja}-000001`} className={CLASSE_CAMPO_CODIGO} />
-            {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#F38525]">Use o número da comanda (de 1 a {MAX_NUMERO_COMANDA}) ou {prefixoLoja}-NÚMERO, ex.: {prefixoLoja}-000001. Zeros à esquerda não contam.</p>}
+            {!valido && codigo.trim() && <p className="mt-1 text-xs text-[#012E46]">Use o número da comanda (de 1 a {MAX_NUMERO_COMANDA}) ou {prefixoLoja}-NÚMERO, ex.: {prefixoLoja}-000001. Zeros à esquerda não contam.</p>}
             {duplicada && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert">Já existe a comanda {duplicada.codigo} com este número. Escolha outro.</p>}
           </div>
           {qr && valido && (
@@ -1193,7 +1193,7 @@ export function ModalEditarComanda({ comanda, prefixoLoja, comandasRegistradas =
         </div>
         <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
           <button onClick={onFechar} className={`flex-1 ${CLASSE_BOTAO_CANCELAR}`}>Cancelar</button>
-          <button onClick={() => onSalvar(codigoNovo)} disabled={!valido || !alterado || !!duplicada} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">Salvar novo código</button>
+          <button onClick={() => onSalvar(codigoNovo)} disabled={!valido || !alterado || !!duplicada} className="btn-petroleo flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">Salvar novo código</button>
         </div>
       </div>
     </div>

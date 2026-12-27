@@ -88,19 +88,11 @@ describe("FilterChip: garantias de contraste", () => {
       }
     })
 
-    it("no admin, o laranja sólido remapeado força texto branco e o text-[#012E46] não sobrepõe isso", () => {
+    it("nenhuma regra troca laranja por petróleo: a cor escrita no código é a que aparece", () => {
       const textoCss = carregarCss()
-
-      // Remap do fundo laranja sólido no admin: a cor do texto vira branca.
-      const regraLaranjaNoAdmin =
-        /\[data-theme="light"\]\.pp-admin-module \.tema-claro-area \[class~="bg-\[#F38525\]"\]\s*\{[^}]*color:\s*#FFFFFF\s*!important/
-      expect(textoCss).toMatch(regraLaranjaNoAdmin)
-      // O texto petróleo não pode vencer o fundo laranja sólido remapeado.
-      const seletorTextoPetroleoExcetoLaranja = `[class~="text-[#012E46]"]:not([class~="bg-[#F38525]"])`
-      expect(textoCss).toContain(seletorTextoPetroleoExcetoLaranja)
-      // O bloco final trata a combinação fundo laranja + texto petróleo.
-      const seletorParLaranjaPetroleo = `[class~="bg-[#F38525]"][class~="text-[#012E46]"]`
-      expect(textoCss).toContain(seletorParLaranjaPetroleo)
+      expect(textoCss).not.toMatch(/\.pp-admin-module[^{,]*F38525/)
+      expect(textoCss).not.toMatch(/\.pdv-tema[^{,]*(?:F38525|btn-laranja)/)
+      expect(textoCss).not.toMatch(/\.tema-claro-area[^{,]*\.btn-laranja/)
     })
 
     it("o painel de filtros e o :root adotam o par fixo petróleo + branco", () => {

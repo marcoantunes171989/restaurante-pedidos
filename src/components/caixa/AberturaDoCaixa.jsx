@@ -86,7 +86,7 @@ export default function AberturaDoCaixa({
               onLoad={(e) => setAlturaFolha(e.currentTarget.contentDocument?.body?.scrollHeight || 0)}
               scrolling={alturaFolha ? "no" : "auto"}
               style={{ width: "80mm", height: alturaFolha || "50dvh" }}
-              className="mx-auto block max-w-full border-0 bg-white shadow-md"
+              className="mx-auto block max-w-full border-0 bg-white"
             />
           </div>
         </Janela>

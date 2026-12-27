@@ -149,7 +149,7 @@ export default function OrderDetailsDialog({
       <div
         ref={painelRef}
         role="dialog" aria-modal="true" aria-labelledby="detalhes-pedido-titulo"
-        className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-[0_18px_48px_rgba(57,40,31,0.16)] sm:max-h-[85dvh] sm:w-[480px] sm:rounded-2xl"
+        className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] sm:max-h-[85dvh] sm:w-[480px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] p-4">

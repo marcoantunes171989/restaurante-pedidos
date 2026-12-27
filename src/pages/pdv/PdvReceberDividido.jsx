@@ -1,6 +1,6 @@
 import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useMemo, useState } from "react";
-import { CheckCircle2, Minus, Plus, Printer } from "lucide-react";
+import { Check, CheckCircle2, Minus, Plus, Printer } from "lucide-react";
 import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA, CAMPO, chip, FOCO, ROTULO } from "../../components/caixa/estilos.js";
 import { rotuloFracao } from "../../lib/contaParcial.js";
@@ -71,7 +71,7 @@ function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
       </span>
       {!item.quitado
         ? <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>
-        : <span className="shrink-0 text-xs font-semibold text-[#1F7A3D]">✓ Pago</span>}
+        : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1F7A3D]"><Check size={14} aria-hidden="true" /> Pago</span>}
     </button>
   );
 }
@@ -89,7 +89,7 @@ function GradeDePartes({ partes, selecionada, onSelecionar }) {
             <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Parte {p.numero}{sel ? " · recebendo" : ""}</span>
             <span className="block text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
             {p.quitada
-              ? <span className="block text-xs font-semibold text-[#1F7A3D]">✓ Pago · {p.forma}</span>
+              ? <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]"><Check size={14} aria-hidden="true" /> Pago · {p.forma}</span>
               : <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Pendente</span>}
           </button>
         );

@@ -125,7 +125,7 @@ function SugestoesDoSistema({ impressoras, buscando, onBuscar, onEscolher }) {
           className="mt-1.5 flex flex-wrap gap-1.5"
         >
           {impressoras.map((nomeReal) => (
-            <button key={nomeReal} type="button" onClick={() => onEscolher(nomeReal)} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-xs text-[var(--pp-text)] transition hover:border-[#F38525] hover:bg-[rgba(243,133,37,0.08)]">
+            <button key={nomeReal} type="button" onClick={() => onEscolher(nomeReal)} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-xs text-[var(--pp-text)] transition hover:border-[#012E46] hover:bg-[rgba(243,133,37,0.08)]">
               {nomeReal}
             </button>
           ))}

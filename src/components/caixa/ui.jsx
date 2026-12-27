@@ -8,7 +8,7 @@ import ModalCentral from "../ModalCentral.jsx";
 import { CARTAO, chip, FOCO } from "./estilos.js";
 
 export function Tecla({ children, clara = false, className = "" }) {
-  return <kbd className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${clara ? "bg-white/20" : "bg-black/10"} ${className}`}>{children}</kbd>;
+  return <kbd className={`rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums ${clara ? "bg-white/20" : "bg-black/10"} ${className}`}>{children}</kbd>;
 }
 
 export function Cartao({ titulo, apoio, acoes, className = "", children, ...resto }) {
@@ -80,7 +80,7 @@ export function Janela({ tecla, titulo, ariaLabel, camada = "z-[120]", tamanho =
       titulo={titulo}
       camada={camada}
       tamanho={tamanho}
-      badges={<>{tecla && <kbd className="hidden rounded-md bg-[#012E46] px-2 py-0.5 text-[11px] font-semibold text-white sm:inline">{tecla}</kbd>}{badges}</>}
+      badges={<>{tecla && <kbd className="hidden rounded-md bg-[#012E46] px-2 py-0.5 text-xs font-semibold text-white sm:inline">{tecla}</kbd>}{badges}</>}
       {...resto}
     >
       {children}
@@ -152,7 +152,7 @@ export function FormasDePagamento({ formas, marcada, onEscolher, rotular = (form
             }`}>
             {numeradas && i < 9 && (
               <span aria-hidden="true" data-num={i + 1}
-                className={`hidden h-5 w-5 shrink-0 place-items-center rounded-md text-[11px] before:content-[attr(data-num)] sm:grid ${ativa ? "bg-white/20" : "bg-[#F2F4F7] text-[var(--pp-text-muted)]"}`} />
+                className={`hidden h-5 w-5 shrink-0 place-items-center rounded-md text-xs before:content-[attr(data-num)] sm:grid ${ativa ? "bg-white/20" : "bg-[#F2F4F7] text-[var(--pp-text-muted)]"}`} />
             )}
             {rotular(forma)}
           </button>

@@ -133,12 +133,12 @@ export function CommandPalette({ open, onClose, sections = [], onNavigate, onSai
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-start justify-center bg-[#012E46]/55 px-3 pt-[10vh] backdrop-blur-sm sm:px-4 sm:pt-[14vh]"
+      className="fixed inset-0 z-[120] flex items-start justify-center bg-[#012E46]/60 px-3 pt-[10vh] sm:px-4 sm:pt-[14vh]"
       onClick={onClose}
       onKeyDown={aoTeclar}
       style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}
     >
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Busca rápida de telas" className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white shadow-2xl">
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Busca rápida de telas" className="w-full max-w-xl overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white">
         <div className="flex items-center gap-3 border-b border-[#012E46]/10 px-4 py-3 transition-colors focus-within:border-[#012E46]">
           <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-[var(--pp-text-muted)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
           <input

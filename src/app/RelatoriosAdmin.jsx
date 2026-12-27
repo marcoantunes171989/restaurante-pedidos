@@ -8,7 +8,7 @@ import { FilterChip } from "../components/Prime";
 import { IconRelatorios } from "../components/PrimeIcons";
 import { formatarDataBR } from "../lib/formatarDataBR.js";
 import { supabase } from "../lib/supabase";
-import { ICONE_LARANJA_9 } from "../lib/estilosAdmin.js";
+import { ICONE_SUAVE_9 } from "../lib/estilosAdmin.js";
 import { ehIdRelatorioValido, relatorioVisivelNaLoja } from "../lib/relatoriosNav";
 import { ehPago, intervaloPeriodo } from "../lib/relatorios/analiseVendas.js";
 import { CuponsProdutoModal } from "./relatorios/CuponsProdutoModal.jsx";
@@ -105,7 +105,7 @@ function CabecalhoDoRelatorio({ aba, periodo, aoMudarPeriodo, ini, aoMudarIni, f
     <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <div className="min-w-0">
         <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-          <span className={ICONE_LARANJA_9}><IconRelatorios /></span>
+          <span className={ICONE_SUAVE_9}><IconRelatorios /></span>
           {titulo}
         </h2>
         <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">{DESCRICAO_RELATORIO[aba]}</p>

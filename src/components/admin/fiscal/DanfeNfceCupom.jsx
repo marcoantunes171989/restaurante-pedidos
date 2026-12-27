@@ -65,7 +65,7 @@ export default function DanfeNfceCupom({ nota, emitente = null, lojaInfo = null,
           <p className="break-all font-mono text-[11px] text-[#012E46]">{formatarChaveNfce(nota.chave)}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#6B7280]">
             <span>Protocolo {nota.protocolo || "—"}</span>
-            <span className={`rounded-full px-2 py-0.5 font-semibold ${nota.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{nota.status === "autorizada" ? "✔ Autorizada (sim.)" : "Rejeitada"}</span>
+            <span className={`rounded-full px-2 py-0.5 font-semibold ${nota.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{nota.status === "autorizada" ? "Autorizada (sim.)" : "Rejeitada"}</span>
           </div>
           {dataFmt && <p className="mt-0.5 text-[11px] text-[#6B7280]">Emitida em {dataFmt}</p>}
 

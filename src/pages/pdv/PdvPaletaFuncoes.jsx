@@ -14,9 +14,9 @@ const ATALHOS_DO_RODAPE = [
 ];
 
 // Classes repetidas na janela.
-const CLASSE_TECLA = "rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px]";
+const CLASSE_TECLA = "rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-xs";
 const CLASSE_TEXTO_APOIO = "text-xs text-[var(--pp-text-muted)]";
-const CLASSE_TECLA_ATALHO = "rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-[10px] uppercase";
+const CLASSE_TECLA_ATALHO = "rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1.5 text-xs uppercase";
 const CLASSE_RODAPE = "flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--pp-border)] px-4 py-2 text-xs text-[var(--pp-text-muted)]";
 const CLASSE_GRADE_DO_GRUPO = "grid gap-x-2 sm:grid-cols-2";
 const CLASSE_AVISO_VAZIO = "m-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-sm text-[var(--pp-text-muted)]";
@@ -60,7 +60,7 @@ function RodapeDeAtalhos() {
 function GrupoDaPaleta({ grupo, indiceAtivo, posicaoDe, aoExecutar, aoPassarMouse }) {
   return (
     <section>
-      <p className="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{grupo.grupo}</p>
+      <p className="px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--pp-text-muted)]">{grupo.grupo}</p>
       <div className={CLASSE_GRADE_DO_GRUPO}>
         {grupo.itens.map((funcao) => {
           const posicao = posicaoDe(funcao);
@@ -94,7 +94,7 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
         <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{funcao.disponivel ? funcao.descricao : funcao.bloqueio}{mostraAtalho ? ` · tecla ${funcao.atalho}` : ""}</span>
       </span>
       {funcao.novo
-        ? <span className="rounded-md bg-[#FEF1E3] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#8A5200]">novo</span>
+        ? <span className="rounded-md bg-[#FEF1E3] px-1.5 py-0.5 text-xs font-semibold uppercase text-[#8A5200]">novo</span>
         : <span />}
     </button>
   );
@@ -124,10 +124,10 @@ function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange,
   const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;
   if (!aberta) return null;
 
-  const classeDoFundo = "fixed inset-0 z-[130] flex items-start justify-center bg-[#012E46]/60 p-3 pt-[6vh] backdrop-blur-sm";
+  const classeDoFundo = "fixed inset-0 z-[130] flex items-start justify-center bg-[#012E46]/60 p-3 pt-[6vh]";
   const janela = (
     <div className={classeDoFundo} data-testid="paleta-funcoes" onMouseDown={paleta.fecharAoClicarNoFundo}>
-      <div aria-labelledby="paleta-titulo" aria-modal="true" role="dialog" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
+      <div aria-labelledby="paleta-titulo" aria-modal="true" role="dialog" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <header className="space-y-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="paleta-titulo" className="text-lg font-semibold tracking-tight text-[#012E46]">Funções do PDV</h2>

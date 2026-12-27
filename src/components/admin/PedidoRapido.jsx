@@ -32,9 +32,9 @@ export default function PedidoRapido({ pedido, onFechar }) {
   const tel = telefoneMascarado(pedido.clienteTelefone);
   const quando = pedido.createdAtISO ? new Date(pedido.createdAtISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : pedido.createdAt;
   return (
-    <div className="fixed inset-0 z-[125] flex items-start justify-center bg-[#012E46]/55 px-3 pt-[8vh] backdrop-blur-sm" onClick={onFechar}>
+    <div className="fixed inset-0 z-[125] flex items-start justify-center bg-[#012E46]/60 px-3 pt-[8vh]" onClick={onFechar}>
       <div role="dialog" aria-modal="true" aria-label="Resumo do pedido" data-testid="pedido-rapido" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white shadow-xl">
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-[#012E46]/15 bg-white">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="min-w-0">
             <h2 className="pp-titulo-item text-sm font-semibold text-[#012E46]">{identificacaoPedido(pedido, { dia: true })}</h2>

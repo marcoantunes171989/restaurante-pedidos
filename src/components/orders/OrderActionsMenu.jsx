@@ -190,7 +190,7 @@ export default function OrderActionsMenu({
         id={painelId}
         role="dialog"
         aria-label={`Opções do pedido número ${numero}`}
-        className={`z-[100] flex flex-col overflow-hidden border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-[0_18px_48px_rgba(57,40,31,0.16)] ${
+        className={`z-[100] flex flex-col overflow-hidden border border-[var(--pp-border)] bg-[var(--pp-surface)] ${
           ehDesktop ? "fixed rounded-[16px]" : "fixed inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-[22px]"
         }`}
         style={ehDesktop && pos

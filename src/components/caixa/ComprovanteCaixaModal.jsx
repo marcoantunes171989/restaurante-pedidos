@@ -40,7 +40,7 @@ export default function ComprovanteCaixaModal({ titulo, html, impressoras = [], 
           onLoad={(e) => setAltura(e.currentTarget.contentDocument?.body?.scrollHeight || 0)}
           scrolling={altura ? "no" : "auto"}
           style={{ width: "80mm", height: altura || "50dvh" }}
-          className="mx-auto block max-w-full border-0 bg-white shadow-md"
+          className="mx-auto block max-w-full border-0 bg-white"
         />
       </div>
     </PrimeModal>

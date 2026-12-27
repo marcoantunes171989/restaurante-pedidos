@@ -2,7 +2,7 @@
 // Compara a Operação Mobile nova com a antiga (cópia textual do HEAD no fim deste arquivo).
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { achar, clicar, limpar, montarPar } from "../lib/testing/compararAntigoNovo.jsx";
+import { achar, clicar, limpar, montarPar as montarParBase, telaParaAPessoa } from "../lib/testing/compararAntigoNovo.jsx";
 import { AMOSTRAS } from "../lib/testing/stubDePropsTeste.jsx";
 import OperacaoNova from "./OperacaoMobileView.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
@@ -89,6 +89,20 @@ function fabrica(extra = {}) {
 const stubDe = (el) => el.querySelector("[data-stub]");
 const propsDe = (el) => stubDe(el).__props;
 async function esperarTela() { for (let i = 0; i < 4; i++) await act(async () => { await vi.advanceTimersByTimeAsync(5); }); }
+
+// Design System: sem emojis nem classes de cor nos dados entregues às telas; Entregas e "acesso não autorizado" com o
+// cabeçalho e os botões padrão. Compara os dados entregues a cada tela e os botões que a pessoa usa.
+const semDadosVisuais = (t) => t.replace(/,?"(?:ic|c|tint)":"[^"]*"/g, "").replace(/🔒 /gu, "");
+const retrato = (html) => {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  return {
+    telas: [...d.querySelectorAll("[data-stub]")].map((e) => [e.dataset.stub, semDadosVisuais(e.textContent)]),
+    botoes: telaParaAPessoa(html).botoes,
+    negado: d.textContent.includes("Acesso não autorizado"),
+  };
+};
+const montarPar = (antigo, novo, fab) => montarParBase(antigo, novo, fab, retrato);
 
 describe("OperacaoMobileView: novo × antigo", () => {
   for (const tabInicial of [null, "central", "pedidos", "caixa", "cozinha", "bar", "entregas", "invalida"]) {

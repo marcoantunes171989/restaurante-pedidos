@@ -95,7 +95,7 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
             // widget nativo (ex.: campo de data) tente vazar da caixa, a
             // folha nunca fica arrastável/rolável para os lados (overflow-y
             // sozinho deixaria overflow-x como "auto" por padrão do CSS).
-            className="pp-folha max-h-[85dvh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+            className="pp-folha max-h-[85dvh] w-full max-w-md overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-base font-semibold text-[#012E46]">{rotulo}</p>
               <button type="button" onClick={() => setAberto(false)} aria-label="Fechar" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--pp-border)] text-[#012E46]"><X className="h-4 w-4" aria-hidden="true" /></button>

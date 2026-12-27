@@ -198,10 +198,10 @@ export function criarBaixaDeComandas(ctx) {
         } catch { /* a atualização periódica e o Realtime cobrem */ }
       }
       if (falhaGravacao) {
-        ctx.notify("error", `⚠️ A venda não foi totalmente gravada: ${falhaGravacao?.message || "erro ao registrar o pagamento ou baixar o estoque"}. Confira o pedido e o estoque antes de repetir.`);
+        ctx.notify("error", `A venda não foi totalmente gravada: ${falhaGravacao?.message || "erro ao registrar o pagamento ou baixar o estoque"}. Confira o pedido e o estoque antes de repetir.`);
         return { alertas: alertasEstoque, erro: true, pagamentoGravado, tituloConvenioId, referencia };
       }
-      ctx.notify("success", manterStatus ? "✅ Pagamento registrado · aguardando retirada do produto." : `✅ Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
+      ctx.notify("success", manterStatus ? "Pagamento registrado · aguardando retirada do produto." : `Pagamento finalizado! ${comandas.length} comanda(s) baixada(s), estoque atualizado.`);
       return { tituloConvenioId, alertas: alertasEstoque, ...(referencia ? { referencia } : {}) };
     } finally {
       ctx.processandoBaixaRef().current.delete(chave);

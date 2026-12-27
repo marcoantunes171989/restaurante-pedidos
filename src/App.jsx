@@ -303,15 +303,17 @@ import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
 import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
-import { // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
+import {
+  // estilos e cores compartilhados do painel
+  AVISO_EMPRESA_CAIXA, AVISO_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_SUAVE_10, ICONE_SUAVE_6, ICONE_SUAVE_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_PETROLEO_6, PONTO_PETROLEO_8, SELO_ATENCAO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_SUAVE, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO,
+} from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight, Bell, LifeBuoy, Lightbulb } from "lucide-react";
 import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
@@ -1689,19 +1691,19 @@ export default function RestaurantePedidoApp() { // componente raiz do app
         style={{ minHeight: "100dvh" }}
       >
         <div
-          className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center"
+          className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-7 text-center"
         >
           <div
-            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-3xl"
+            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-[#FEF3F2]"
           >
-            🔒
+            <LockKeyhole size={28} className="text-[#B42318]" aria-hidden="true" />
           </div>
           <h1 className="page-title text-xl font-semibold text-[#182230]">{bloqueioEmpresa.titulo}</h1>
           <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">
             {bloqueioEmpresa.descricao}
           </p>
           <a href={`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso liberar o acesso ao Pedido Prime (${bloqueioEmpresa.titulo}).`)}`} target="_blank" rel="noopener noreferrer"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#22A06B] py-3.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-[#2DBE7E]">💬 Falar com o consultor / suporte</a>
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl btn-verde py-3.5 text-sm font-semibold text-white"><MessageSquare size={18} aria-hidden="true" /> Falar com o consultor / suporte</a>
           <button onClick={logout} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
         </div>
       </div>
@@ -1733,7 +1735,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     >
       {avisoOverdue && (
         <div className="sticky top-0 z-[80] border-b border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-center backdrop-blur-xl">
-          <p className="text-sm font-semibold text-amber-100">⚠ Pagamento pendente — seu acesso será bloqueado em <b className="text-white">{Math.max(0, avisoOverdue.dias)} dia(s)</b> se o pagamento não for regularizado.{avisoOverdue.obs ? ` Motivo: ${avisoOverdue.obs}.` : ""} Entre em contato com o suporte.</p>
+          <p className="text-sm font-semibold text-amber-100"><AlertTriangle size={16} className="mr-1.5 inline align-text-bottom" aria-hidden="true" />Pagamento pendente — seu acesso será bloqueado em <b className="text-white">{Math.max(0, avisoOverdue.dias)} dia(s)</b> se o pagamento não for regularizado.{avisoOverdue.obs ? ` Motivo: ${avisoOverdue.obs}.` : ""} Entre em contato com o suporte.</p>
         </div>
       )}
       {/* Administrador numa tela externa (PDV, Painel, Tablet, Cozinha): volta ao painel sem sair do sistema. */}
@@ -1741,7 +1743,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       {TELAS_EXTERNAS_ADMIN.includes(activeTab) && activeTab !== "cashier" && ehAdministrador(currentUser) && (
         <button type="button" data-testid="voltar-painel-admin"
           onClick={voltarAoPainelAdmin}
-          className="fixed bottom-3 left-3 z-[9998] inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#012E46] px-3.5 text-xs font-semibold text-white shadow-lg shadow-black/25 transition hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
+          className="fixed bottom-3 left-3 z-[9998] inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#012E46] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           <ChevronRight className="h-4 w-4 rotate-180" aria-hidden="true" /> Painel admin
         </button>
@@ -1775,7 +1777,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
         className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       >
         <header
-          className="mb-6 rounded-[2rem] border border-[#174A63] p-5 shadow-2xl sm:p-7"
+          className="mb-6 rounded-[2rem] border border-[#174A63] p-5 sm:p-7"
           style={{ background: "#012E46", color: "#FFFFFF" }}
         >
           <div
@@ -2484,7 +2486,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
       {series === "falhou" && !falhaAoLer && !carregando && <div role="status" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">As próximas contas que se repetem não puderam ser criadas agora. Recarregue a página para tentar de novo.</div>}
       {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
-      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-lg ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
+      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
       <div className={`grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 ${deContas ? "xl:grid-cols-4" : "sm:grid-cols-3 xl:grid-cols-6"}`}>
         {CARDS.map((c) => (
@@ -3401,7 +3403,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
                     const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                     return (
-                      <div key={c.id} className={`rounded-xl border p-3.5 ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
+                      <div key={c.id} className={`rounded-xl border p-3.5 ${clienteSelecionado?.id === c.id ? "border-[#012E46] bg-[#012E46]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
                       <button type="button" onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }} className="block w-full text-left">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -3431,7 +3433,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
                         return (
                           <tr key={c.id} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
-                            className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : ""}`}>
+                            className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#012E46]/[0.08]" : ""}`}>
                             <td>
                               {/* A linha toda é clicável; este botão dá o mesmo acesso pelo teclado. */}
                               <button type="button" className="text-left font-semibold text-[var(--pp-text)] hover:underline">{c.nome}</button>
@@ -3677,7 +3679,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
             <h3 className="page-title mb-3 text-lg font-semibold text-[var(--pp-text)]">Títulos em aberto</h3>
             {filtroCliente && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-xs font-semibold text-[#012E46]">
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#012E46]/10 px-3 py-2 text-xs font-semibold text-[#012E46]">
                 Filtrado por {nomeCliente(Number(filtroCliente))}
                 <button type="button" onClick={() => setFiltroCliente("")} className="underline hover:no-underline">limpar</button>
               </div>
@@ -3897,10 +3899,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 // Selos de situação — tema CLARO do painel, paleta oficial (laranja de ação,
 // azul petróleo institucional, verde de sucesso, âmbar semântico, vermelho erro).
 const SIT_COMANDA = {
-  aberta:               { label: "Aberta",            cls: SELO_LARANJA },
+  aberta:               { label: "Aberta",            cls: SELO_SUAVE },
   em_preparo:           { label: "Em preparo",        cls: SELO_PETROLEO },
   pronta:               { label: "Pronta",            cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  aguardando_pagamento: { label: "Aguard. pagamento", cls: SELO_LARANJA_TEXTO_PETROLEO },
+  aguardando_pagamento: { label: "Aguard. pagamento", cls: SELO_ATENCAO },
   finalizada:           { label: "Finalizada",        cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
   cancelada:            { label: "Cancelada",         cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
 };
@@ -4273,7 +4275,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_LARANJA_10}><IconComanda /></span>
+            <span className={ICONE_SUAVE_10}><IconComanda /></span>
             Controle de Comandas
           </h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Pedidos separados por dia, com status, taxa de serviço e valores em tempo real.</p>
@@ -4282,7 +4284,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
           <span className="text-sm text-[var(--pp-text-muted)]"><b className="text-dash-navy">{totalItens}</b> {totalItens === 1 ? "pedido encontrado" : "pedidos encontrados"}</span>
           <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
           <button onClick={atualizar} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={exportar} disabled={totalItens === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"><IconRecibo /> Exportar</button>
+          <button onClick={exportar} disabled={totalItens === 0} className="btn-petroleo inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"><IconRecibo /> Exportar</button>
         </div>
       </div>
 
@@ -4305,7 +4307,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       >
         {CHIPS.map((c) => (
           <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/50 hover:text-[#012E46]"}`}>
             {c.label}{c.dot && <span className={`${PONTO_BASE_6} ${filtro === c.id ? FUNDO_BRANCO : FUNDO_LARANJA}`} />}
           </button>
         ))}
@@ -4376,7 +4378,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                           <td colSpan={10} className="border-y border-[var(--pp-border)]">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="flex items-center gap-2 text-[13px] font-semibold text-dash-navy">
-                                <span className={ICONE_LARANJA_6}><IconRelogio /></span>
+                                <span className={ICONE_SUAVE_6}><IconRelogio /></span>
                                 {fmtDiaComanda(g.iso)}
                                 <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span>
                               </span>
@@ -4455,7 +4457,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
               {paginasVisiveis().map((p, i) => p === "…" ? (
                 <span key={`e${i}`} className="px-1.5 text-sm text-[var(--pp-text-muted)]">…</span>
               ) : (
-                <button key={p} onClick={() => setPagina(p)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${p === pgAtual ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{p}</button>
+                <button key={p} onClick={() => setPagina(p)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${p === pgAtual ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{p}</button>
               ))}
               <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
             </div>
@@ -4468,7 +4470,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         <>
           <div className="fixed inset-0 z-[110]" onClick={() => setMenu(null)} />
           <div role="menu" onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top: menu.top, left: menu.left, width: 208 }}
-            className="z-[120] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white py-1 shadow-xl">
+            className="z-[120] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white py-1">
             {[
               { ic: <IconBusca />, label: "Ver detalhes", on: () => { setDetalhe(grupoMenu); setMenu(null); } },
               { ic: <IconRecibo />, label: "Copiar código", on: () => copiarCodigo(grupoMenu) },
@@ -4496,8 +4498,8 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         const passos = [["Abertura", g.iso], ["Início do preparo", t.prepISO], ["Pronto", t.pronISO], ["Última movimentação", g.ultima]].filter(([, v]) => v);
         const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
         const arvoreDaTela4609 = (
-          <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[rgba(15,23,42,0.5)] p-4 backdrop-blur-sm" onClick={() => setDetalhe(null)}>
-            <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
+          <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#012E46]/60 p-4" onClick={() => setDetalhe(null)}>
+            <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
               <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] p-5">
                 <div className="min-w-0">
                   <div
@@ -4508,7 +4510,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   </div>
                   <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{g.mesa || "Externo"}{g.cliente ? ` · ${g.cliente}` : ""} · {g.externo ? "Externo" : "Atendimento local"}</p>
                 </div>
-                <button onClick={() => setDetalhe(null)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--pp-border)] text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]">✕</button>
+                <button onClick={() => setDetalhe(null)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--pp-border)] text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]"><X size={16} aria-hidden="true" /></button>
               </div>
               <div className="space-y-5 overflow-y-auto p-5">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -4540,7 +4542,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   >
                     {passos.map(([l, v]) => (
                       <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
-                        <span className={PONTO_LARANJA_8} />
+                        <span className={PONTO_PETROLEO_8} />
                         <span className="text-xs font-semibold text-dash-navy">{l}</span>
                         <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(v)}</span>
                       </div>
@@ -4579,7 +4581,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--pp-border)] p-4">
                 <button onClick={() => copiarCodigo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Copiar código</button>
                 <button onClick={() => exportarUma(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Exportar CSV</button>
-                <button onClick={() => abrirPDFComanda(g, pdfOpts)} className="btn-laranja rounded-xl px-4 py-2 text-sm font-semibold">Exportar PDF</button>
+                <button onClick={() => abrirPDFComanda(g, pdfOpts)} className="btn-petroleo rounded-xl px-4 py-2 text-sm font-semibold">Exportar PDF</button>
               </div>
             </div>
           </div>
@@ -4587,7 +4589,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         return arvoreDaTela4609;
       })()}
 
-      {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white shadow-lg">Código copiado</div>}
+      {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white">Código copiado</div>}
     </main>
   );
   return arvoreDaTela4387;
@@ -4983,10 +4985,10 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
   const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
   const lbl = "mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-slate-500";
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 p-4">
+      <div className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900">
         <div className="border-b border-white/10 px-6 py-4">
-          <h2 className="text-lg font-semibold text-white">📱 Identifique este aparelho</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><Tablet size={18} aria-hidden="true" /> Identifique este aparelho</h2>
           <p className="mt-0.5 text-xs text-slate-400">Informe o CNPJ/CPF da empresa e uma referência deste tablet para o controle de versões.</p>
         </div>
         <div className="px-6 py-5 space-y-4">
@@ -4996,7 +4998,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
               onChange={(e) => setDoc(soDigitos(e.target.value).slice(0, 14))}
               placeholder="00.000.000/0000-00 ou 000.000.000-00" className={`${inp} font-mono`} />
             {empresa && (
-              <p className="mt-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">✓ Empresa: {empresa.nome}</p>
+              <p className="mt-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200"><Check size={14} className="mr-1 inline align-text-bottom" aria-hidden="true" />Empresa: {empresa.nome}</p>
             )}
             {naoEncontrada && (
               <p className="mt-1.5 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200">CNPJ/CPF não encontrado no cadastro de empresas.</p>
@@ -5015,7 +5017,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
         </div>
         <div className="border-t border-white/10 px-6 py-4">
           <button onClick={salvar} disabled={!valido || salvando}
-            className="w-full rounded-2xl bg-[#F38525] py-3.5 text-sm font-semibold text-white hover:brightness-95 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+            className="w-full rounded-xl bg-[#F38525] py-3.5 text-sm font-semibold text-[#012E46] hover:brightness-95 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
             {salvando ? "Salvando…" : "Salvar e continuar"}
           </button>
         </div>
@@ -5036,14 +5038,14 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
   const up = useUpgradeModais(moduloNome);
   return (
     <main className="flex min-h-[60vh] items-center justify-center">
-      <div className="w-full max-w-lg rounded-[2rem] border border-gold-400/30 bg-gold-400/[0.05] p-8 text-center shadow-2xl">
+      <div className="w-full max-w-lg rounded-[2rem] border border-gold-400/30 bg-gold-400/[0.05] p-8 text-center">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-400/10 text-gold-300">
           <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
         </span>
         <h2 className="page-title mt-4 text-2xl font-semibold tracking-tight text-white">{msg.titulo}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">{msg.descricao}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <button onClick={() => up.abrirConsultor(`Quero contratar o módulo ${moduloNome}`)} className="font-display rounded-2xl bg-gold-400 px-6 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-lg shadow-gold-900/30">Falar com consultor</button>
+          <button onClick={() => up.abrirConsultor(`Quero contratar o módulo ${moduloNome}`)} className="font-display rounded-2xl bg-gold-400 px-6 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-gold-900/30">Falar com consultor</button>
           <button onClick={up.abrirPlanos} className="rounded-2xl border border-gold-400/40 bg-gold-400/10 px-6 py-3 text-sm font-semibold text-gold-200 hover:bg-gold-400/20 transition">Ver planos</button>
         </div>
       </div>
@@ -5183,7 +5185,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
-              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
+              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4">
                 <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
@@ -5293,7 +5295,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                     <tr key={r.id}>
                       <td>
                         <span className="flex items-center gap-2 font-semibold text-dash-navy">
-                          <span className={ICONE_LARANJA_7}><FidIco.presente /></span>
+                          <span className={ICONE_SUAVE_7}><FidIco.presente /></span>
                           {r.nome}
                         </span>
                       </td>
@@ -5470,10 +5472,10 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
 // Tipos de chamado — tema CLARO do painel (paleta oficial): laranja de ação
 // (garçom), âmbar (conta), roxo (ajuda) e verde (limpeza).
 const CHAMADO_TIPOS = {
-  garcom:  { label: "Garçom",  emoji: "🔔", cor: LARANJA, cls: SELO_CHAMADO_LARANJA },
-  conta:   { label: "Conta",   emoji: "🧾", cor: LARANJA, cls: SELO_CHAMADO_LARANJA_TEXTO_PETROLEO },
-  ajuda:   { label: "Ajuda",   emoji: "🆘", cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
-  limpeza: { label: "Limpeza", emoji: "🧹", cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  garcom:  { label: "Garçom",  Icone: Bell, cor: LARANJA, cls: SELO_ATENCAO },
+  conta:   { label: "Conta",   Icone: Receipt, cor: LARANJA, cls: SELO_ATENCAO },
+  ajuda:   { label: "Ajuda",   Icone: LifeBuoy, cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
+  limpeza: { label: "Limpeza", Icone: Sparkles, cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
 };
 // Prioridade pelo tempo de espera (SLA): crítico ≥ 10 min, atenção ≥ 5 min.
 const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
@@ -5641,7 +5643,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_LARANJA_10}><IconMesas /></span>
+            <span className={ICONE_SUAVE_10}><IconMesas /></span>
             Chamados de Mesa
           </h2>
           <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Solicitações dos clientes em tempo real — garçom, conta, ajuda e limpeza.</p>
@@ -5649,12 +5651,12 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
         <div className="flex flex-wrap items-center gap-3">
           <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
           <button onClick={() => setAtualizadoEm(Date.now())} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={() => setAlertasAbertos((v) => !v)} className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${alertasAbertos ? "border-[#F38525] bg-[#F38525]/10 text-[#F38525]" : "border-[#F38525]/40 bg-[#F38525]/8 text-[#F38525] hover:bg-[#F38525]/15"}`}><IconAlerta /> Configurar alertas</button>
+          <button onClick={() => setAlertasAbertos((v) => !v)} className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${alertasAbertos ? "border-[#F38525] bg-[#F38525]/10 text-[#012E46]" : "border-[#F38525]/40 bg-[#F38525]/8 text-[#012E46] hover:bg-[#012E46]/15"}`}><IconAlerta /> Configurar alertas</button>
         </div>
       </div>
 
       {alertasAbertos && (
-        <div className={AVISO_LARANJA_SUAVE}>
+        <div className={AVISO_SUAVE}>
           <p className="font-semibold">Regras de alerta por tempo de espera (SLA)</p>
           <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#C81E4A]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
         </div>
@@ -5685,7 +5687,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           <div className="flex flex-wrap items-center gap-1.5">
             {CHIP_TIPOS.map(([id, label]) => (
               <button key={id} onClick={() => comReset(setFTipo)(id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50"}`}>{label}</button>
+                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/50"}`}>{label}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -5724,7 +5726,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="page-title flex items-center gap-2 text-lg font-semibold text-dash-navy">Fila de chamados
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F38525]/12 px-1.5 text-xs font-semibold text-[#F38525]">{totalFila}</span>
+              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#012E46]/12 px-1.5 text-xs font-semibold text-[#012E46]">{totalFila}</span>
             </h3>
             <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Ordenar por: <b className="text-dash-navy">{({ prioridade: "Prioridade", antigos: "Mais antigos", recentes: "Mais recentes" })[ordenacao]}</b></span>
           </div>
@@ -5745,7 +5747,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                         <p className="page-title text-base font-semibold text-dash-navy">{c.mesa || "Mesa —"}</p>
                         <p className="text-[11px] text-[var(--pp-text-muted)]">Origem: {c.origem}</p>
                       </div>
-                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span>
+                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${t.cls}`}><t.Icone size={14} aria-hidden="true" /> {t.label}</span>
                       <div className="min-w-[110px] text-[13px]">
                         <p className="flex items-center gap-1.5 font-semibold text-dash-navy"><IconRelogio /> {fmtEsperaChamado(c.esperaMin ?? 0)}</p>
                         <p className="text-[11px] text-[var(--pp-text-muted)]">Responsável: {c.responsavel || "Não atribuído"}</p>
@@ -5754,7 +5756,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                       <div className="ml-auto flex items-center gap-2">
                         {c.estado === "em_atendimento"
                           ? <button onClick={() => atenderChamado(c.id)} className="btn-verde rounded-xl px-4 py-2 text-[13px] font-semibold">Marcar atendido</button>
-                          : <button onClick={() => assumirChamado(c.id)} className="btn-laranja rounded-xl px-4 py-2 text-[13px] font-semibold">Assumir</button>}
+                          : <button onClick={() => assumirChamado(c.id)} className="btn-petroleo rounded-xl px-4 py-2 text-[13px] font-semibold">Assumir</button>}
                         <button onClick={() => setExpandido(aberto ? null : c.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Ver detalhes</button>
                       </div>
                     </div>
@@ -5777,7 +5779,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                   <div className="flex items-center gap-1">
                     <button onClick={() => setPagina(Math.max(1, pgAtual - 1))} disabled={pgAtual <= 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">‹</button>
                     {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((pp) => (
-                      <button key={pp} onClick={() => setPagina(pp)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${pp === pgAtual ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{pp}</button>
+                      <button key={pp} onClick={() => setPagina(pp)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${pp === pgAtual ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{pp}</button>
                     ))}
                     <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
                   </div>
@@ -5884,7 +5886,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
           {/* Sugestão do sistema */}
           {mesaTop && mesaTop.n >= 3 && (
             <div className={CAIXA_PETROLEO_SUAVE}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">💡 Sugestão do sistema</p>
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]"><Lightbulb size={14} aria-hidden="true" /> Sugestão do sistema</p>
               <p className="mt-1.5 text-[13px] text-dash-navy">{mesaTop.mesa} concentrou {mesaTop.n} chamados ({periodoBaixo}). Verificar necessidade de apoio no salão.</p>
             </div>
           )}
@@ -5911,7 +5913,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
                   return (
                     <tr key={c.id}>
                       <td className="font-semibold text-dash-navy">{c.mesa || "—"}</td>
-                      <td><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span></td>
+                      <td><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}><t.Icone size={14} aria-hidden="true" /> {t.label}</span></td>
                       <td className="text-dash-navy">{c.responsavel || "—"}</td>
                       <td className="text-[var(--pp-text-muted)]">{fmtHoraChamado(c.atendidoEmISO)}</td>
                       <td className="font-semibold text-dash-navy">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</td>
@@ -6365,9 +6367,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   return (
     // !mt-0: a tela de produtos usa space-y e empurrava a janela fixa 20px para baixo (o rodapé sumia no celular).
     <div style={estiloJanela} className="fixed inset-0 z-[100] !mt-0 flex items-stretch justify-center sm:items-center sm:p-4">
-      <button type="button" aria-label="Fechar" tabIndex={-1} onClick={tentarFechar} className="absolute inset-0 bg-black/50 sm:backdrop-blur-sm" />
+      <button type="button" aria-label="Fechar" tabIndex={-1} onClick={tentarFechar} className="absolute inset-0 bg-[#012E46]/60" />
       {/* No celular ocupa a área visível; do tablet para cima vira janela. pdv-toque: sem zoom ao focar campos. */}
-      <div role="dialog" aria-modal="true" aria-label={ehEdicao ? "Editar produto" : "Cadastrar produto"} className={`pdv-toque relative flex h-full w-full max-w-4xl flex-col overflow-hidden border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl sm:border ${baixa ? "" : "sm:h-[95%]"}`}>
+      <div role="dialog" aria-modal="true" aria-label={ehEdicao ? "Editar produto" : "Cadastrar produto"} className={`pdv-toque relative flex h-full w-full max-w-4xl flex-col overflow-hidden border-[var(--pp-border)] bg-white sm:rounded-3xl sm:border ${baixa ? "" : "sm:h-[95%]"}`}>
         {/* Cabeçalho */}
         <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 sm:px-6 ${baixa ? "py-1" : "py-2.5 sm:py-3"}`} style={{ paddingTop: `max(${baixa ? 4 : 10}px, env(safe-area-inset-top))` }}>
           <div className="flex min-w-0 items-center gap-3">
@@ -6381,7 +6383,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         <div role="tablist" aria-label="Partes do cadastro" className="grid shrink-0 grid-cols-5 border-b border-[var(--pp-border)] bg-white px-1 sm:flex sm:gap-1 sm:px-6">
           {ABAS.map(([id, rot, curto]) => (
             <button key={id} type="button" role="tab" aria-label={rot} aria-selected={aba === id} onClick={() => setAba(id)}
-              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-xs font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#F38525] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
+              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-xs font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#012E46] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
           ))}
         </div>
 
@@ -6393,7 +6395,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               className="min-w-0 flex-1"
             >
               <p className="pp-cabe text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
-              <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{f.time}</span>}</p>
+              <p className={CATEGORIA_LINHA}><span className={PONTO_PETROLEO_6} />{catNome}{f.time && <span className="ml-1.5"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{f.time}</span>}</p>
               {f.description && <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -6730,7 +6732,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* A pergunta fica por cima da janela: não aperta o formulário nem empurra os botões. */}
         {confirmarSaida && (
           <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-xl bg-white p-4 shadow-2xl" data-testid="produto-descartar">
+            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-xl bg-white p-4" data-testid="produto-descartar">
               <p className="text-center text-[15px] font-semibold text-[var(--pp-text)]">Há alterações sem salvar. Sair mesmo assim?</p>
               <div
                 className="flex flex-wrap gap-2"

@@ -139,7 +139,7 @@ function OrdemEntregas({ entregador, cor }) {
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] font-semibold text-[#1F2933]">
                 #{en.numero || String(en.id).slice(-4)} · {en.cliente || "Cliente"}
-                <span className={`ml-1.5 text-[11px] font-semibold ${feito ? "text-[#1F7A3D]" : agora ? "text-[#F38525]" : "text-[#667085]"}`}>
+                <span className={`ml-1.5 text-[11px] font-semibold ${feito ? "text-[#1F7A3D]" : agora ? "text-[#012E46]" : "text-[#667085]"}`}>
                   {feito ? `entregue ${hora(en.entregueEm)}` : agora ? "próxima" : "falta"}
                 </span>
               </span>
@@ -213,7 +213,7 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
                           {faltam} de {(e.entregas || []).length} faltando · saiu {hora(e.desde)}
                         </span>
                         {e.posicao ? (
-                          <span className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] ${velha ? "font-semibold text-[#F38525]" : "text-[#475467]"}`}>
+                          <span className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] ${velha ? "font-semibold text-[var(--pp-warning-text)]" : "text-[#475467]"}`}>
                             <span>GPS {haQuantoTempo(e.posicao.em, agora)}</span>
                             {e.posicao.precisao != null && <span>± {Math.round(e.posicao.precisao)} m</span>}
                             {kmh != null && <span className="inline-flex items-center gap-0.5"><Gauge className="h-3 w-3" aria-hidden="true" />{kmh} km/h</span>}

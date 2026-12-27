@@ -309,7 +309,7 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
       {cupomSel && <CupomNaoFiscalModal pedido={cupomSel} lojaInfo={lojaInfo} onFechar={() => setCupomSel(null)} />}
       {aviso && (
         <div className="fixed inset-x-0 bottom-6 z-[130] flex justify-center px-4" role="status" aria-live="polite">
-          <div className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)] shadow-2xl">{aviso}</div>
+          <div className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--pp-text-body)]">{aviso}</div>
         </div>
       )}
     </div>

@@ -182,7 +182,7 @@ function AvisoFlutuante({ aviso }) {
     <div
       role="status"
       aria-live="polite"
-      className="pp-anim-fade fixed bottom-5 left-1/2 z-[200] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-xl border bg-white px-4 py-3 text-xs font-semibold shadow-[0_12px_32px_rgba(13,27,42,0.16)]"
+      className="pp-anim-fade fixed bottom-5 left-1/2 z-[200] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-xl border bg-white px-4 py-3 text-xs font-semibold"
       style={{ borderColor: erro ? "#C81E4A" : "#2F9E52", color: erro ? "#C81E4A" : "#1F7A3D" }}
     >
       {aviso.texto}

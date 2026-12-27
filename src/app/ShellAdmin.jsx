@@ -1,3 +1,4 @@
+import { Store } from "lucide-react";
 import { canAccessModule } from "../lib/plans";
 import { SidebarTrilho } from "../components/admin/MenuLateral";
 import { CARTAO_ADMIN_FOLGADO, ICONE_VAZIO_EMPRESA } from "../lib/estilosAdmin.js";
@@ -22,9 +23,9 @@ export function AvisoSelecioneEmpresa({ isSuperAdmin, lojas, lojaContexto, setLo
     <main className="mx-auto max-w-lg">
       <section className={CARTAO_ADMIN_FOLGADO}>
         <div className="text-center">
-          <span className={ICONE_VAZIO_EMPRESA}>🏪</span>
+          <span className={ICONE_VAZIO_EMPRESA}><Store size={26} aria-hidden="true" /></span>
           <h3 className="text-lg font-semibold text-[var(--pp-text)]">Selecione uma empresa</h3>
-          <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#F38525]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
+          <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#012E46]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
           {isSuperAdmin && <SelectEmpresaFoco lojas={lojas} valor={lojaContexto} onChange={escolher} />}
         </div>
       </section>

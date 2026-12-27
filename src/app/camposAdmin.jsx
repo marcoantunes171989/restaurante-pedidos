@@ -62,7 +62,7 @@ export function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
   }
 
   const formulario = (
-    <form onSubmit={enviar} className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl">
+    <form onSubmit={enviar} className="w-full max-w-sm rounded-xl bg-white p-5">
       <TextoReauth />
       <CampoSenhaReauth valor={senha} aoDigitar={setSenha} />
       <AcoesReauth senhaVazia={!senha} onCancelar={onCancelar} />

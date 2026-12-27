@@ -135,7 +135,7 @@ export default function CashierCheckout({
               </div>
               {saldoPontos > 0 && (
                 <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${pediuPontos ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
-                  <span className="font-semibold text-[var(--pp-text-body)]">⭐ Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
+                  <span className="font-semibold text-[var(--pp-text-body)]"><Star size={14} className="mr-1 inline align-text-bottom" aria-hidden="true" />Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
                   {pediuPontos && <span className="shrink-0 font-semibold text-[var(--pp-primary-text)]">Cliente pediu pagar com pontos</span>}
                 </div>
               )}

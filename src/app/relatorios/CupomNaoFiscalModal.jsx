@@ -42,7 +42,7 @@ function PreviaDaBobina({ pedido, empresa, dataStr, valores }) {
   const { subtotal, taxa, ajuste, total, rotuloAjuste } = valores;
   const detalhe = "pl-2 text-xs text-slate-500";
   return (
-    <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
+    <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
       <p className="text-center text-base font-semibold">{empresa}</p>
       <p className="text-center text-xs">CUPOM NÃO FISCAL</p>
       <p className="text-center text-xs text-slate-500">Documento sem valor fiscal</p>

@@ -598,7 +598,7 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[rgba(1,46,70,0.035)] px-3 py-3 sm:px-4" aria-live="polite">
                 {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
                 {mensagensComDia.map((m) => (m.separador
-                  ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-xs font-semibold capitalize text-[var(--pp-text-muted)] shadow-sm">{m.rotulo}</p>
+                  ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-xs font-semibold capitalize text-[var(--pp-text-muted)]">{m.rotulo}</p>
                   : <BolhaWhatsapp key={m.id} m={m} />))}
                 <div ref={fimRef} />
               </div>

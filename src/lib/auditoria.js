@@ -5,7 +5,7 @@ const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout reali
 // Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 export const AUDIT_RISCO = {
   baixo:   { label: "Baixo",   classes: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]", dot: "bg-[#5E8C31]" },
-  medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[#F38525]", dot: "bg-[#F38525]" },
+  medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]", dot: "bg-[#F38525]" },
   alto:    { label: "Alto",    classes: "border-[#C81E4A]/25 bg-[#C81E4A]/[0.06] text-[#A0173B]", dot: "bg-[#C81E4A]/70" },
   critico: { label: "Crítico", classes: "border-[#C81E4A]/40 bg-[#C81E4A]/10 text-[#A0173B]", dot: "bg-[#C81E4A]" },
 };

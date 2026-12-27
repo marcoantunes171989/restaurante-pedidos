@@ -53,8 +53,8 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
   const { externo, notaFiscal, pagamentosCupom } = venda;
   const mostraAvisoDaNota = notaFiscal && notaFiscal.estado !== "fora" && !notaJaNaJanela;
   return (
-    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-[#012E46]/60 backdrop-blur-sm sm:items-center sm:p-4">
-      <div role="status" className="flex max-h-[100dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white text-center shadow-2xl sm:max-h-[94dvh] sm:rounded-2xl">
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-[#012E46]/60 sm:items-center sm:p-4">
+      <div role="status" className="flex max-h-[100dvh] w-full max-w-md flex-col overflow-hidden rounded-t-xl bg-white text-center sm:max-h-[94dvh] sm:rounded-xl">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4 sm:px-5">
           <div className="flex items-center justify-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--pp-success)] text-white">

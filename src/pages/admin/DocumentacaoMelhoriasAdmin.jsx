@@ -64,7 +64,7 @@ function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
           <ul className="mt-1.5 space-y-1.5">
             {(melhoria.implementado || []).map((item, i) => (
               <li key={i} className="flex gap-2 text-[13px] leading-5 text-[var(--pp-text)]">
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#012E46]" aria-hidden="true" />
                 <span className="min-w-0">{item}</span>
               </li>
             ))}

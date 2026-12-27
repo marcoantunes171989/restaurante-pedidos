@@ -2,7 +2,7 @@
 // Relatórios, menu do usuário e a gaveta usada no celular. É o único lugar que
 // desenha itens de menu lateral; as cores saem dos tokens --pp-nav*.
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, LockKeyhole, LogOut, PanelLeftClose } from "lucide-react";
+import { ChevronDown, ChevronRight, LockKeyhole, LogOut, PanelLeftClose, X } from "lucide-react";
 import { LogoPP } from "../components/BrandLogo";
 import { ADMIN_COZINHA_NAV } from "../lib/adminCozinhaNav.js";
 import { menuComConfiguracoesAgrupadas } from "../lib/centralConfiguracoes.js";
@@ -33,7 +33,7 @@ export function SidebarHeader({ subtitulo, onClose, onRecolher }) {
       )}
       {onClose && (
         <button onClick={onClose} aria-label="Fechar menu"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]">✕</button>
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]"><X size={18} aria-hidden="true" /></button>
       )}
     </div>
   );
@@ -133,7 +133,7 @@ export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }
         <ChevronDown className={juntarClasses("h-4 w-4 shrink-0 text-[#667085] transition-transform duration-200", aberto && "rotate-180")} aria-hidden="true" />
       </button>
       {aberto && (
-        <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-[0_18px_40px_-12px_rgba(1,46,70,0.28)]">
+        <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
           <div className="border-b border-[#EEF2F4] p-3">
             <div className="min-w-0">
               <p className="pp-cabe text-sm font-semibold text-[#012E46]">{nome}</p>
@@ -250,7 +250,7 @@ export function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo 
   return (
     <div id="drawer-admin-mobile" className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label={titulo || "Menu de navegação"}>
       <div className="absolute inset-0 bg-black/50 animate-[pp-fade-in_220ms_ease-out_both]" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)] shadow-2xl" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
+      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
         {children}
       </div>
     </div>

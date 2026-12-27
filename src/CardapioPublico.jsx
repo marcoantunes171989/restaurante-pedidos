@@ -498,8 +498,8 @@ export default function CardapioPublico() {
   }
   // Formas de pagamento permitidas (aba "Pagamento", config_externo).
   const formasPagamento = [
-    configExterna.pagPix !== false && { id: "pix", label: "PIX", icon: "📱" },
-    configExterna.pagCartao !== false && { id: "cartao", label: "Cartão", icon: "💳" },
+    configExterna.pagPix !== false && { id: "pix", label: "PIX" },
+    configExterna.pagCartao !== false && { id: "cartao", label: "Cartão" },
     configExterna.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
   ].filter(Boolean);
   // Momento do pagamento, conforme o tipo de pedido e os toggles da empresa.
