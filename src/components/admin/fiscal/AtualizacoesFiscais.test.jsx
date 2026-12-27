@@ -42,6 +42,7 @@ describe("tela", () => {
     await mostrar(<AtualizacoesFiscais supabase={s} lojaId={9} />);
     expect(document.querySelectorAll("[data-testid=publicacao]")).toHaveLength(1);
     expect(document.body.textContent).toContain("Afeta você");
+    expect(document.querySelector("[data-testid=publicacao] h3").textContent).toBe("Muda o campo X da nota."); // o que muda vem antes do nome técnico
     expect(botao("Revisar")).toBeUndefined();
     expect(botao("Verificar agora")).toBeUndefined();
     await clicar("Marcar como lido");
@@ -59,6 +60,6 @@ describe("tela", () => {
   });
   it("fonte não lida aparece como falha, não como ausência de novidade", async () => {
     await mostrar(<AtualizacoesFiscais supabase={banco({ publicacoes: [], leituras: [{ fonte: "nfe", sucessoEm: null, comErro: true }] })} lojaId={9} />);
-    expect(document.querySelector("[data-testid=fontes-nao-lidas]").textContent).toMatch(/Fonte não lida: Portal Nacional da NF-e/);
+    expect(document.querySelector("[data-testid=fontes-nao-lidas]").textContent).toMatch(/Alguma fonte oficial não respondeu.*Pode haver novidade/);
   });
 });

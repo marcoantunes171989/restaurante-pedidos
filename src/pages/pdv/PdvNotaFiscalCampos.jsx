@@ -1,10 +1,10 @@
 // E8 parte 3: "CPF/CNPJ na nota" e NF-e para empresa, no confirmar fechamento.
 
 // Pacotes externos
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Bibliotecas, hooks e componentes compartilhados
-import { buscarEnderecoPorCep } from "../../lib/fiscal/cep";
+import { destinatarioDaConsulta, faltasDoDestinatario } from "../../lib/fiscal/destinatario";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 import {
   completarComEnderecoDoPedido,
@@ -21,9 +21,8 @@ import {
   normalizarDocumentoFiscal,
 } from "../../lib/emitenteFiscalService";
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
-
-const campo = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] focus:border-[#012E46] focus:outline-none";
-const rotulo = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+import DadosDestinatario, { ResumoDestinatario } from "./DadosDestinatario.jsx";
+import { CLASSE_CAMPO as campo, CLASSE_ROTULO as rotulo } from "./estiloNota";
 
 const TIPOS = [
   { id: "balcao", rotulo: "Venda Balcão", ajuda: "A venda fecha sem nota fiscal. Ela fica em Fiscal › Venda Balcão para emitir a NFC-e ou a NF-e depois. A lei exige documento fiscal na venda: confirme com o contador antes de deixar sem emitir." },
@@ -57,54 +56,67 @@ export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", 
 
 export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = true, nfeDisponivel = false, entregaDisponivel = false, pedidoDeEntrega = false, pedidoComEndereco = null, entregaConfig = null, permiteBalcao = true, ajudas = undefined }) {
   const tipo = tipoDaNota(valor, { nfceDisponivel, nfeDisponivel });
-  const escolher = (t) => onChange({
-    ...valor, balcao: t === "balcao", nfe: t === "nfe",
-    ...(t === "nfce" ? {} : { entrega: false }),
-  });
   const cfgEntrega = normalizarEntregaNfce(entregaConfig);
   const marketplaces = cfgEntrega.marketplaces.filter((m) => !problemaMarketplace(m));
-  const [cepEstado, setCepEstado] = useState({ buscando: false, erro: "" });
   const [cnpjEstado, setCnpjEstado] = useState({ buscando: false, erro: "", aviso: "" });
-  const muda = (k) => (evento) => onChange({ ...valor, [k]: evento.target.value });
+  // Campos abertos só quando é preciso digitar: dado que veio completo da consulta aparece como resumo.
+  const [aberto, setAberto] = useState(() => !!valor.nome && faltasDoDestinatario(valor).length > 0);
+  const ultimo = useRef(valor); // a consulta demora: a resposta entra sobre o que está na tela AGORA, não sobre o que estava no clique
+  useEffect(() => { ultimo.current = valor; }, [valor]);
+  const vivo = useRef(true); // venda fechada no meio da consulta: a resposta não pode cair na venda seguinte
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
+  const consultado = useRef({ documento: "", ie: "" });
+  const mudar = (campos) => {
+    const novo = { ...ultimo.current, ...(typeof campos === "function" ? campos(ultimo.current) : campos) };
+    ultimo.current = novo;
+    onChange(novo);
+  };
   const nfce = tipo === "nfce";
   const nfe = tipo === "nfe";
   const entrega = entregaDisponivel && nfce && !!valor.entrega;
   const docNorm = normalizarDocumentoFiscal(valor.documento);
-  const docValidacao = docNorm ? validarDocumentoFiscal(docNorm) : null;
 
-  async function buscarCep() {
-    setCepEstado({ buscando: true, erro: "" });
-    const r = await buscarEnderecoPorCep(valor.CEP);
-    if (!r.ok) { setCepEstado({ buscando: false, erro: r.erro }); return; }
-    setCepEstado({ buscando: false, erro: r.ender.cMun ? "" : "CEP sem código IBGE: confira o município." });
-    onChange({ ...valor, ...Object.fromEntries(Object.entries(r.ender).filter(([, v]) => v)) });
+  const ehCnpjValido = (d) => { const v = d ? validarDocumentoFiscal(d) : null; return !!v?.valido && v.tipo === "cnpj"; };
+
+  function escolher(t) {
+    mudar({ balcao: t === "balcao", nfe: t === "nfe", ...(t === "nfce" ? {} : { entrega: false }) });
+    if (t === "nfe" && !valor.nome && ehCnpjValido(docNorm)) buscarCnpjDados(docNorm);
   }
 
-  // Cadastro completo pelo CNPJ (Receita Federal via BrasilAPI, mesma fonte de Parâmetros › Dados
-  // da Empresa): preenche razão social e endereço do DESTINATÁRIO, para o operador não digitar tudo à mão.
-  async function buscarCnpjDados() {
+  // CNPJ completo na NF-e: a consulta sai sozinha, uma vez por CNPJ. O botão fica para tentar de novo.
+  function digitarDocumento(documento) {
+    mudar({ documento });
+    const d = normalizarDocumentoFiscal(documento);
+    if (nfe && ehCnpjValido(d) && d !== consultado.current.documento) buscarCnpjDados(d);
+  }
+
+  // Cadastro pelo CNPJ (Receita Federal via BrasilAPI, mesma fonte de Parâmetros › Dados da Empresa).
+  async function buscarCnpjDados(documento) {
+    const anterior = consultado.current;
+    consultado.current = { documento, ie: "" };
     setCnpjEstado({ buscando: true, erro: "", aviso: "" });
-    const r = await consultarCnpj(valor.documento);
-    if (!r.ok) { setCnpjEstado({ buscando: false, erro: r.motivo, aviso: "" }); return; }
-    const c = r.dados.campos;
+    const mudouOuSaiu = () => !vivo.current || normalizarDocumentoFiscal(ultimo.current.documento) !== documento;
+    const r = await consultarCnpj(documento);
+    if (mudouOuSaiu()) return;
+    if (!r.ok) { setCnpjEstado({ buscando: false, erro: `${r.motivo} Preencha os dados abaixo.`, aviso: "" }); setAberto(true); return; }
     const irregular = r.dados.situacao.descricao && !r.dados.situacao.ativa;
-    const digitada = String(valor.ie || "").trim();
-    // IE ativa no estado e não informada = rejeição 232. A consulta só preenche o campo vazio; quem decide é o operador.
-    const consulta = irregular ? { ok: false } : await consultarInscricaoEstadual(valor.documento, c.uf);
+    // IE ativa no estado e não informada = rejeição 232.
+    const consulta = irregular ? { ok: false } : await consultarInscricaoEstadual(documento, r.dados.campos.uf);
+    if (mudouOuSaiu()) return;
+    // A IE escrita à mão é mantida só para o mesmo CNPJ; a que veio de outra consulta sai junto com a empresa anterior.
+    const naTela = String(ultimo.current.ie || "").trim();
+    const ieDigitada = naTela && naTela !== anterior.ie && (!anterior.documento || anterior.documento === documento) ? naTela : "";
+    consultado.current = { documento, ie: consulta.ie || "" };
     setCnpjEstado({
       buscando: false, erro: "",
       aviso: irregular
         ? `Situação cadastral na Receita: ${r.dados.situacao.descricao}. A SEFAZ não autoriza nota para CNPJ que não está ativo.`
-        : !consulta.ok && !digitada ? "Não foi possível consultar a Inscrição Estadual. Pergunte ao cliente: se a empresa tiver, a nota sem ela é rejeitada."
-          : consulta.ok && consulta.ie && digitada && digitada.replace(/\D/g, "") !== consulta.ie ? `Confira a Inscrição Estadual: a consulta pública mostra ${consulta.ie}.` : "",
+        : !consulta.ok && !ieDigitada ? "Não foi possível consultar a Inscrição Estadual. Pergunte ao cliente: se a empresa tiver, a nota sem ela é rejeitada."
+          : consulta.ok && consulta.ie && ieDigitada && ieDigitada.replace(/\D/g, "") !== consulta.ie ? `Confira a Inscrição Estadual: a consulta pública mostra ${consulta.ie}.` : "",
     });
-    onChange({
-      ...valor,
-      ...Object.fromEntries(Object.entries({
-        nome: r.dados.nome, CEP: c.cep, xLgr: c.logradouro, nro: c.numero, xCpl: c.complemento,
-        xBairro: c.bairro, xMun: c.municipio, UF: c.uf, cMun: c.codigoMunicipioIbge, fone: c.telefoneFiscal, ...(digitada ? {} : { ie: consulta.ie }),
-      }).filter(([, v]) => v)),
-    });
+    const dados = destinatarioDaConsulta(r.dados, { ie: consulta.ie, ieDigitada });
+    mudar(dados);
+    setAberto(irregular || !consulta.ok || faltasDoDestinatario(dados).length > 0);
   }
 
   const larguraDoDocumento = nfe ? "flex-1" : undefined;
@@ -124,25 +136,26 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
                   mostrarValido={false}
                   testId="campo-documento-nota"
                   value={valor.documento}
-                  onChange={(d) => onChange({ ...valor, documento: d })}
+                  onChange={digitarDocumento}
+                  placeholder={nfe ? "00.000.000/0000-00" : undefined}
                   className={campo}
                 />
               </div>
               {nfe && (
-                <button type="button" onClick={buscarCnpjDados} disabled={cnpjEstado.buscando || !(docValidacao?.valido && docValidacao.tipo === "cnpj")} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
+                <button type="button" onClick={() => buscarCnpjDados(docNorm)} disabled={cnpjEstado.buscando || !ehCnpjValido(docNorm)} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
                   {cnpjEstado.buscando ? "Buscando…" : "Buscar CNPJ"}
                 </button>
               )}
             </div>
           </label>
-          {nfe && <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">Busca o cadastro completo (razão social e endereço) na Receita Federal.</p>}
+          {nfe && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Digite o CNPJ: o nome, o endereço e a Inscrição Estadual são preenchidos sozinhos.</p>}
           {cnpjEstado.erro && <p role="status" className="mt-1 text-xs font-semibold text-[#B42318]">{cnpjEstado.erro}</p>}
-          {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[var(--pp-laranja)]">{cnpjEstado.aviso}</p>}
+          {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[#8A5200]">{cnpjEstado.aviso}</p>}
         </div>
       )}
       {entregaDisponivel && nfce && (
         <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]">
-          <input checked={!!valor.entrega} type="checkbox" onChange={(evento) => onChange(evento.target.checked ? completarComEnderecoDoPedido({ ...valor, entrega: true }, pedidoComEndereco) : { ...valor, entrega: false })} className="h-5 w-5" />
+          <input checked={!!valor.entrega} type="checkbox" onChange={(evento) => mudar(evento.target.checked ? completarComEnderecoDoPedido({ ...valor, entrega: true }, pedidoComEndereco) : { entrega: false })} className="h-5 w-5" />
           Entrega a domicílio (a nota leva o endereço)
         </label>
       )}
@@ -157,7 +170,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {temTerceiro(cfgEntrega) && (
             <label className="block"><span className={rotulo}>Quem entrega</span>
-              <select className={campo} value={valor.quemEntrega || (cfgEntrega.modFrete === "0" ? "terceiro" : "propria")} onChange={muda("quemEntrega")}>
+              <select className={campo} value={valor.quemEntrega || (cfgEntrega.modFrete === "0" ? "terceiro" : "propria")} onChange={(evento) => mudar({ quemEntrega: evento.target.value })}>
                 <option value="propria">A própria loja</option>
                 <option value="terceiro">{cfgEntrega.terceiro.nome}</option>
               </select>
@@ -165,7 +178,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           )}
           {marketplaces.length > 0 && (
             <label className="block"><span className={rotulo}>Origem da venda</span>
-              <select className={campo} value={valor.intermediador || ""} onChange={muda("intermediador")}>
+              <select className={campo} value={valor.intermediador || ""} onChange={(evento) => mudar({ intermediador: evento.target.value })}>
                 <option value="">Venda direta da loja</option>
                 {marketplaces.map((m) => <option key={m.cnpj} value={m.cnpj}>{m.nome}</option>)}
               </select>
@@ -173,27 +186,10 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
           )}
         </div>
       )}
-      {(nfe || entrega) && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <label className="col-span-2 block"><span className={rotulo}>{nfe ? "Razão social" : "Nome do cliente"}</span><input className={campo} value={valor.nome} onChange={muda("nome")} /></label>
-          {nfe &&<label className="col-span-2 block"><span className={rotulo}>Inscrição estadual (se tiver)</span><input className={campo} inputMode="numeric" value={valor.ie} onChange={muda("ie")} /></label>}
-          <label className="block"><span className={rotulo}>CEP</span><input className={campo} inputMode="numeric" value={valor.CEP} onChange={muda("CEP")} /></label>
-          <div className="flex items-end">
-            <button type="button" onClick={buscarCep} disabled={cepEstado.buscando} className="min-h-11 w-full rounded-xl bg-[#012E46] text-sm font-semibold text-white disabled:opacity-60">
-              {cepEstado.buscando ? "Buscando…" : "Buscar CEP"}
-            </button>
-          </div>
-          {cepEstado.erro && <p role="status" className="col-span-2 text-xs font-semibold text-[#B42318]">{cepEstado.erro}</p>}
-          <label className="col-span-2 block"><span className={rotulo}>Rua</span><input className={campo} value={valor.xLgr} onChange={muda("xLgr")} /></label>
-          <label className="block"><span className={rotulo}>Número</span><input className={campo} value={valor.nro} onChange={muda("nro")} /></label>
-          <label className="block"><span className={rotulo}>Complemento</span><input className={campo} value={valor.xCpl} onChange={muda("xCpl")} /></label>
-          <label className="col-span-2 block"><span className={rotulo}>Bairro</span><input className={campo} value={valor.xBairro} onChange={muda("xBairro")} /></label>
-          <label className="block"><span className={rotulo}>Município</span><input className={campo} value={valor.xMun} onChange={muda("xMun")} /></label>
-          <label className="block"><span className={rotulo}>UF</span><input maxLength={2} value={valor.UF} onChange={(evento) => onChange({ ...valor, UF: evento.target.value.toUpperCase() })} className={campo} /></label>
-          <label className="block"><span className={rotulo}>Código IBGE</span><input className={campo} inputMode="numeric" maxLength={7} value={valor.cMun} onChange={muda("cMun")} /></label>
-          <label className="block"><span className={rotulo}>Telefone</span><input className={campo} inputMode="tel" value={valor.fone} onChange={muda("fone")} /></label>
-        </div>
-      )}
+      {nfe && !aberto && !cnpjEstado.buscando && (valor.nome
+        ? <ResumoDestinatario valor={valor} onAlterar={() => setAberto(true)} />
+        : <button type="button" onClick={() => setAberto(true)} className="mt-1 min-h-11 text-sm font-semibold text-[#012E46] underline">Preencher à mão</button>)}
+      {(entrega || (nfe && aberto)) && <DadosDestinatario valor={valor} onChange={mudar} nfe={nfe} />}
     </fieldset>
   );
 }

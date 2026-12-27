@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
 import { buscarConfigFiscalVenda, buscarEmitenteFiscal, configVendaParaSelo } from "../../../lib/fiscal/fiscalApi";
 import { listarVendasCaixa, vendasDoBalcao, ROTULO_TIPO } from "../../../lib/fiscal/vendaCaixa";
@@ -52,10 +52,14 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
     onEmitida: useCallback(() => { setAbertaId(null); setRecarga((r) => r + 1); }, []),
   });
 
+  // O recado fica no topo e a venda pode estar lá embaixo na lista: sem rolar, parecia que nada tinha acontecido.
+  const recado = useRef(null);
+  useEffect(() => { if (resultado) recado.current?.scrollIntoView?.({ block: "center", behavior: "smooth" }); }, [resultado]);
+
   return (
     <section className="pdv-toque rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Vendas pagas sem nota fiscal" data-testid="vendas-sem-nota-tela">
-      <p className="text-xs text-[var(--pp-text-muted)]">Consulte o cupom e transforme a venda em NFC-e ou NF-e. Para não emitir, não faça nada. Venda que já tem nota (mesmo rejeitada) não aparece: resolva em Notas emitidas.</p>
-      <p className="mt-1 text-xs font-semibold text-[#8A5200]">Venda Balcão não é documento fiscal. A lei exige a nota na venda: confirme com o contador antes de deixar uma venda sem emitir.</p>
+      <p className="text-xs text-[var(--pp-text-muted)]">Vendas pagas que ainda não têm nota. Nota com problema fica em Notas emitidas.</p>
+      <p className="mt-1 text-xs font-semibold text-[#8A5200]">A lei exige a nota na venda. Antes de deixar alguma sem emitir, confirme com o contador.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setAbertaId(null); }} ini={dataInicial} fim={dataFinal} onIni={setDataInicial} onFim={setDataFinal} />
         <PrimeButton variante="ghost" onClick={() => setRecarga((r) => r + 1)}>Atualizar</PrimeButton>
@@ -66,7 +70,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
       {!dados.carregando && !fiscal.carregando && !emissaoLigada && <p className="mt-2 text-xs font-semibold text-[#012E46]" data-testid="vsn-sem-emissao">A emissão de NFC-e e de NF-e desta empresa não está ligada (Parâmetros › Dados da Empresa / Emissão). Ligue antes de emitir.</p>}
       {dados.carregando && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Conferindo quais vendas já têm nota…</p>}
       {resultado && (
-        <div role="status" className={`mt-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>
+        <div ref={recado} role="status" className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${resultado.ok ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]"}`}>
           <span data-testid="resultado-emissao">{resultado.texto}</span>
           {resultado.documentoId && <PrimeButton variante="ghost" onClick={imprimir} data-testid="btn-imprimir-nota">Imprimir nota fiscal</PrimeButton>}
         </div>
@@ -85,11 +89,11 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
                     <p className="text-[13px] font-semibold text-[var(--pp-text)]">{v.mesa || "Pedido"}{v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}
                       {v.tipo && <span className="ml-1 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--pp-text-body)]">{v.tipo === "balcao" ? ROTULO_TIPO.balcao : `${ROTULO_TIPO[v.tipo]} não emitida`}</span>}
                       {v.tentativa > 0 && <span className="ml-1 rounded-md bg-[#FEF3E2] px-1.5 py-0.5 text-xs font-semibold text-[#8A5200]">número anterior descartado</span>}</p>
-                    <p className="break-words text-xs text-[var(--pp-text-muted)]">{dataHora(v.quando)} · {v.itens} item(ns) · {v.pedidosIds.join(", ")}</p>
+                    <p className="break-words text-xs text-[var(--pp-text-muted)]">{dataHora(v.quando)} · {v.itens} {v.itens === 1 ? "item" : "itens"} · {v.pedidosIds.join(", ")}</p>
                   </div>
                   <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{brl(v.total)}</span>
                   <div className="flex w-full gap-2 sm:w-auto">
-                    <PrimeButton variante="ghost" className="flex-1 sm:flex-none" onClick={() => setCupom(v)} data-testid="btn-cupom">Cupom fiscal</PrimeButton>
+                    <PrimeButton variante="ghost" className="flex-1 sm:flex-none" onClick={() => setCupom(v)} data-testid="btn-cupom">Ver venda</PrimeButton>
                     {v.registrada && (
                       <PrimeButton className="flex-1 sm:flex-none" disabled={!emissaoLigada || ocupado} aria-expanded={aberta}
                         onClick={() => { setAbertaId(aberta ? null : v.id); setResultado(null); }} data-testid="btn-abrir-emissao">{aberta ? "Fechar" : "Emitir nota"}</PrimeButton>

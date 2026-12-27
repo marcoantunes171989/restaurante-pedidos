@@ -55,7 +55,9 @@ export async function listarVendasCaixa(supabase, lojaId, desde = null) {
   }
 }
 
-const somaItens = (pedidos) => pedidos.reduce((s, o) => s + (o.items || []).reduce((q, it) => q + (Number(it.quantity) || 0), 0), 0);
+// Item por peso (0,942 kg) conta como um: somar o peso às unidades dava "1.942 itens".
+const contaItem = (it) => { const q = Number(it.quantity) || 0; return Number.isInteger(q) ? q : 1; };
+const somaItens = (pedidos) => pedidos.reduce((s, o) => s + (o.items || []).reduce((q, it) => q + contaItem(it), 0), 0);
 
 /**
  * Vendas pagas SEM nota fiscal: primeiro as registradas pelo caixa (com valores travados) e depois os pedidos pagos sem registro

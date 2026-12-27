@@ -114,10 +114,10 @@ function identificacaoDoProduto(produto, ctx) {
 
 /**
  * Prioridade do dado individual: com ela ligada, NCM, CFOP e CEST válidos do PRODUTO valem sobre os da regra da loja.
- * DESLIGADA até o dono aprovar a lista de produtos cuja nota mudaria (impactoPrioridadeDoProduto). A tributação
+ * Ligada em 27/12/2026 com a aprovação do dono, depois de conferida a lista de impactoPrioridadeDoProduto. A tributação
  * (CST/CSOSN e alíquotas) continua só da regra, para não misturar combinações de impostos.
  */
-export const PRIORIDADE_DO_PRODUTO_ATIVA = false;
+export const PRIORIDADE_DO_PRODUTO_ATIVA = true;
 
 const digitos = (v) => str(v).replace(/\D/g, "");
 const TAMANHO_DA_IDENTIFICACAO = { ncm: 8, cfop: 4, cest: 7 };
