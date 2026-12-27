@@ -94,6 +94,11 @@ describe("XML gerado × XSD oficial", () => {
     });
     expect(r.erros).toEqual([]);
   });
+  it("NCM e CEST digitados com pontos no cadastro saem só com números", async () => {
+    const regras = [{ ...REGRAS_SN[0], ncmCodigo: "2106.90.90", cestCodigo: "17.016.00" }, REGRAS_SN[1]];
+    const r = await notaValida({ regras, pagamento: { total: 105.3, troco: 0, detalhes: [{ forma: "PIX", valor: 105.3 }] } });
+    expect(r.erros).toEqual([]);
+  });
   it("NFC-e Regime Normal com ICMS 00", async () => {
     const regras = REGRAS_SN.map((x) => ({ ...x, csosn: "", cstIcms: "00", icmsAliquota: 18, cstPis: "01", pisAliquota: 0.65, cstCofins: "01", cofinsAliquota: 3 }));
     const r = await notaValida({ regras, crt: "3", pagamento: { total: 105.3, troco: 0, detalhes: [{ forma: "PIX", valor: 105.3 }] } });
