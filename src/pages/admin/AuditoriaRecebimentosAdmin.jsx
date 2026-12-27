@@ -1,5 +1,5 @@
 /**
- * Auditoria de recebimentos (migrations 404 e 407): depois da tesouraria, o financeiro valida cada recebimento.
+ * Auditoria de recebimentos (migrations 404 e 409): depois da tesouraria, o financeiro valida cada recebimento.
  * Os sem alerta podem ir juntos, por caixa. Se a tesouraria não bateu, vão juntos com uma observação; os outros alertas são um a um. Quem decide é o banco.
  */
 import { useEffect, useRef, useState } from "react";

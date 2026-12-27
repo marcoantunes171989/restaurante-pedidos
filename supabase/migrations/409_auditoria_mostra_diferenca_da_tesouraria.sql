@@ -1,4 +1,4 @@
--- 407: a auditoria de recebimentos passa a mostrar quando a tesouraria não bateu.
+-- 409: a auditoria de recebimentos passa a mostrar quando a tesouraria não bateu.
 --
 -- Escopo-release: prod
 --
@@ -17,7 +17,7 @@ begin;
 do $$ begin
   if to_regclass('public.tab_recebimento_auditoria') is null or to_regprocedure('public.app_auditoria_validar(bigint,text[],text)') is null
      or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tab_caixas' and column_name = 'tesouraria_resultado') then
-    raise exception 'precheck 407: aplique antes as migrations 401 e 404. Nada foi alterado.';
+    raise exception 'precheck 409: aplique antes as migrations 401 e 404. Nada foi alterado.';
   end if;
 end $$;
 

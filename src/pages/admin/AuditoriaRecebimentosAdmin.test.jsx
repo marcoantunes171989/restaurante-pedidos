@@ -82,7 +82,7 @@ describe("tela", () => {
       { p_loja_id: 9, p_referencias: ["REC-000001"], p_observacao: null }, { p_loja_id: 9, p_referencias: ["REC-000002"], p_observacao: "conferi com a Marta" }]);
     expect(chamadas(s, "app_auditoria_recebimentos")).toHaveLength(3); // abriu e atualizou depois de cada validação
   });
-  describe("tesouraria que não bateu (407)", () => {
+  describe("tesouraria que não bateu (409)", () => {
     const tesouraria = { diferenca: -86.8, justificativa: "Sangria não lançada", formas: [{ forma: "Dinheiro", diferenca: -96.8 }, { forma: "PIX", diferenca: 10 }] };
     const comDiferenca = { ...LISTA, filtros: { ...LISTA.filtros, diferenca: 2 },
       caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], vistos: { "REC-000001": "v1", "REC-000003": "v3" }, validar: 3, umAUm: 1, tesouraria }], linhas: [receb(1, { visto: "v1", alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
@@ -257,7 +257,7 @@ describe("encaixe no sistema", () => {
     expect(planoIncluiTela("auditoria-recebimentos", ctx(["dashboard"]))).toBe(false);
     expect(SECOES_ADMIN_RECONHECIDAS).toEqual(expect.arrayContaining(["auditoria-recebimentos", TELA_DA_TESOURARIA]));
   });
-  it.each(["404", "407"])("migration %s é única, fecha o visitante e não expõe a tabela", (numero) => {
+  it.each(["404", "409"])("migration %s é única, fecha o visitante e não expõe a tabela", (numero) => {
     const arquivos = readdirSync("supabase/migrations").filter((a) => a.startsWith(`${numero}_`));
     expect(arquivos).toHaveLength(1);
     const sql = readFileSync(`supabase/migrations/${arquivos[0]}`, "utf8");

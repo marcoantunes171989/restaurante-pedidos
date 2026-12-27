@@ -1,4 +1,4 @@
-/** Auditoria de recebimentos (migrations 404 e 407): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
+/** Auditoria de recebimentos (migrations 404 e 409): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
 import { formatCurrency } from "./formatCurrency.js";
 import { funcaoAusente } from "./parametrosCaixa";
 import { intervaloIso } from "./relatorios/historicos.js";
@@ -46,7 +46,7 @@ export async function buscarRecebimentos(supabase, { lojaId, periodo, ini, fim, 
   }
 }
 export const buscarRecebimento = (supabase, lojaId, referencia) => chamar(supabase, "app_auditoria_recebimento", { p_loja_id: lojaId, p_referencia: referencia });
-/** `itens`: { referencia, visto }. O `visto` é o que estava na tela: se mudou, o banco recusa. Banco sem a 407 não tem `visto`. */
+/** `itens`: { referencia, visto }. O `visto` é o que estava na tela: se mudou, o banco recusa. Banco sem a 409 não tem `visto`. */
 export function validarRecebimentos(supabase, lojaId, itens, observacao = "") {
   const p_observacao = observacao.trim() || null;
   if (itens.some((i) => !i.visto)) return chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: itens.map((i) => i.referencia), p_observacao });
@@ -76,7 +76,7 @@ const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", mo
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);
 
 export const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-/** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (407). Falta em uma forma e sobra igual em outra dão zero. */
+/** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (409). Falta em uma forma e sobra igual em outra dão zero. */
 export function textoDaDiferenca(t) {
   const d = Number(t?.diferenca) || 0;
   if (!d) return "Total certo, mas com valores trocados entre as formas";
