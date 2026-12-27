@@ -288,6 +288,7 @@ import { useAccessPageTracking } from "./hooks/useAccessPageTracking.js";
 import { encerrarSessaoAcesso, registrarLoginNegado, verificarDispositivoBloqueado } from "./lib/accessControl/api";
 import { ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
 import { resolverTelaAcesso } from "./lib/accessControl/screens.js";
+import { TELA_DA_TESOURARIA } from "./lib/historicoNavegacao.js";
 import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
 import { liberarMesaDispositivoNoLogout, infoAparelhoAtual } from "./lib/deviceLifecycle";
 import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
@@ -313,6 +314,7 @@ import { CarregandoTexto } from "./components/Estados.jsx";
 // Telas do painel baixadas só quando abertas (o login e a operação carregam mais rápido).
 const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
+const AuditoriaRecebimentosAdmin = React.lazy(() => import("./pages/admin/AuditoriaRecebimentosAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
 const DocumentacaoMelhoriasAdmin = React.lazy(() => import("./pages/admin/DocumentacaoMelhoriasAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
@@ -4782,6 +4784,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             onCadastrarEmpresa={() => setAdminSection("convenio-empresas")}
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
+          {ativo === "auditoria-recebimentos" && (precisaEmpresa ? avisoEmpresa : <AuditoriaRecebimentosAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id} onTesouraria={() => setAdminSection(TELA_DA_TESOURARIA)} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
           {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}
