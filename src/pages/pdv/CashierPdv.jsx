@@ -1709,7 +1709,9 @@ function CashierPdv({
     });
     const notasFiscais = notasDoCaixa(await notasFiscaisParaORelatorio(), { pedidos: orders, caixa: caixaAberto });
     // Fim do período sem depender do relógio do computador (ver fimDoPeriodoCaixa).
-    const fechadoEmISO = fimDoPeriodoCaixa({
+    // A hora do fechamento é a que o servidor gravou; o relógio do computador só vale quando o servidor não gravou.
+    const horaDoServidor = caixaFechado.gravadoNoServidor ? caixaFechado.fechadoEmISO : null;
+    const fechadoEmISO = horaDoServidor || fimDoPeriodoCaixa({
       abertoEmISO: caixaAberto.abertoEmISO,
       referenciasISO: [
         ...auditoriaSessao.map((a) => a.criadoEmISO),
@@ -1733,6 +1735,7 @@ function CashierPdv({
         fechadoPorNome: currentUser?.name || "",
         abertoEmISO: caixaAberto.abertoEmISO,
         fechadoEmISO,
+        impressoEmISO: horaDoServidor,
         codigoConferencia: caixaFechado.codigoConferencia || "",
       },
     });

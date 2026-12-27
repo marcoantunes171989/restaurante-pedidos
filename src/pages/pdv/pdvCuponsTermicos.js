@@ -1069,9 +1069,9 @@ function secaoTesouraria(dinheiroInformado, codigoConferencia) {
 
 export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
   // Sem supervisor (parâmetro "Exigir PIN" desmarcado, migration 357) a fita mostra quem fechou o caixa.
-  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, semSupervisor, fechadoPorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
+  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, semSupervisor, fechadoPorNome, abertoEmISO, fechadoEmISO, impressoEmISO, codigoConferencia } = comPadroes(meta, {
     lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", semSupervisor: false, fechadoPorNome: "", abertoEmISO: null,
-    fechadoEmISO: new Date().toISOString(), codigoConferencia: "",
+    fechadoEmISO: new Date().toISOString(), impressoEmISO: null, codigoConferencia: "",
   });
   const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido,
     avisosCompensacao, contagemDinheiro, repasses, notasFiscaisResumo } = relatorio;
@@ -1102,7 +1102,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     semSupervisor ? linhaAssinatura(`Fechado por: ${fechadoPorNome || operadorNome || ""}`) : linhaAssinatura(`Supervisor: ${supervisorNome || ""}`),
     linhaAssinatura("Tesouraria (nome e data)"),
     sep(),
-    `<div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>`,
+    `<div class="c sm">Impresso em ${esc(dataHoraFmt(impressoEmISO || new Date()))} · 1ª via</div>`,
     '<div class="c sm">Valores não podem ser alterados no PDV</div>',
     rodapeCupom({ agradece: false }),
   );
