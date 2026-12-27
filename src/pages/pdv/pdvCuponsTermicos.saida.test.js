@@ -100,7 +100,8 @@ function saidas() {
 
 describe("cupons de 80mm: saída idêntica à de antes da reescrita", () => {
   it("cada grupo de modelos gera os mesmos bytes", () => {
-    const esperado = { preConta: "a5cd2648a8f8342d", preContaPorParte: "0cb194f72c1e24b2", convenio: "c010e4067f0ec6ab", sangria: "79c8edd76bb3706b", fechamento: "ce4c55d0b1ee6069", contasEDemaisModelos: "6cb4358976f24c06" };
+    // preContaPorParte mudou em 26/12: a linha "sem taxa de serviço" saiu junto com a opção da divisão, que não alterava o valor.
+    const esperado = { preConta: "a5cd2648a8f8342d", preContaPorParte: "11d40f8db798109f", convenio: "c010e4067f0ec6ab", sangria: "79c8edd76bb3706b", fechamento: "ce4c55d0b1ee6069", contasEDemaisModelos: "6cb4358976f24c06" };
     const obtido = saidas();
     expect(obtido).toEqual(esperado);
   });
