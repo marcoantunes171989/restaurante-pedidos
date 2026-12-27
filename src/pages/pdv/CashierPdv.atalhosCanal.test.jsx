@@ -370,7 +370,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
   // Fechamento completo (pedido do usuário, 05/12/2026): informar a única finalizadora,
   // encerrar, confirmar o PIN e abrir a prévia da fita — nunca imprimir direto sem conferir.
   it("fechamento completo até encerrar abre a prévia da fita, com o código de conferência do caixa fechado", async () => {
-    const fecharCaixa = vi.fn().mockResolvedValue({ id: 7, codigoConferencia: "FC-0007-01" });
+    const fecharCaixa = vi.fn().mockResolvedValue({ id: 7, codigoConferencia: "FC-0007-01", gravadoNoServidor: true, fechadoEmISO: "2031-03-04T15:12:16Z" });
     pinSupervisorMock.mockResolvedValue({ ok: true, usuario: { id: 9, nome: "Paulo Lima" } });
     const { default: CashierPdv } = await import("./CashierPdv.jsx");
     el = document.createElement("div"); document.body.appendChild(el);
@@ -382,7 +382,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     await tecla("F12");
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    await digitar2(q("fechamento-valor"), "10000");
+    await digitar2(q("fechamento-valor"), "100");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
 
@@ -400,6 +400,11 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, null, { Dinheiro: 100 }, null, "123456");
     expect(q("modal-fita-fechamento")).toBeTruthy();
     expect(q("fita-fechamento-iframe").getAttribute("srcdoc")).toContain("FC-0007-01");
+    // Fechamento e impressão saem com a hora gravada pelo servidor, não com a do computador.
+    const hora = new Date("2031-03-04T15:12:16Z").toLocaleString("pt-BR");
+    const fita = q("fita-fechamento-iframe").getAttribute("srcdoc");
+    expect(fita).toContain(hora);
+    expect(fita).toContain(`Impresso em ${hora}`);
   });
 
   // Achado testando um fechamento completo em homologação: movimentosCaixa só recarregava na
