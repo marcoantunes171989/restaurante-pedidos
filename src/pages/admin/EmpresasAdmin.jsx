@@ -46,7 +46,7 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
       <PageHeader
         icone={<IconEmpresas />}
         titulo="Empresas"
-        descricao={lojaInfo ? `Empresa em foco: ${lojaInfo.nome} (${lojaInfo.prefixo}).` : "Cadastro das empresas, prefixos de comanda e situação."}
+        descricaoVisivel descricao={lojaInfo ? `Empresa em foco: ${lojaInfo.nome} (${lojaInfo.prefixo}).` : "Cadastro das empresas, prefixos de comanda e situação."}
         acao={(
           <PrimeButton  onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar empresa

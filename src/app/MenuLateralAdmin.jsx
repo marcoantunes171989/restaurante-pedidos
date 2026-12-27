@@ -2,7 +2,7 @@
 // Relatórios, menu do usuário e a gaveta usada no celular. É o único lugar que
 // desenha itens de menu lateral; as cores saem dos tokens --pp-nav*.
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, LockKeyhole, LogOut, PanelLeftClose } from "lucide-react";
+import { ChevronDown, ChevronRight, LockKeyhole, LogOut, PanelLeftClose } from "lucide-react";
 import { LogoPP } from "../components/BrandLogo";
 import { ADMIN_COZINHA_NAV } from "../lib/adminCozinhaNav.js";
 import { menuComConfiguracoesAgrupadas } from "../lib/centralConfiguracoes.js";
@@ -43,27 +43,28 @@ function mensagemDoContador(badge, tipo) {
   return tipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`;
 }
 
-// Item de navegação, em azul petróleo. Normal: texto a 75%; hover: fundo suave;
-// selecionado: fundo a 11%, borda esquerda branca e peso 600.
-export const SidebarItem = React.memo(function SidebarItem({ icon, label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
-  const aparencia = selected
-    ? "border-l-white/80 bg-white/[0.11] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-    : "border-l-transparent font-medium text-white/75 hover:bg-white/[0.06] hover:text-white";
+function ContadorDoMenu({ total, tipo }) {
+  return (
+    <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white ${tipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} role="img" aria-label={mensagemDoContador(total, tipo)}>
+      {total > 99 ? "99+" : total}
+    </span>
+  );
+}
+
+// Item de navegação, recuado dentro do grupo e sem ícone (os ícones ficam no menu
+// recolhido). Na gaveta do celular a área de toque é de 44 px.
+export const SidebarItem = React.memo(function SidebarItem({ label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
+  const aparencia = selected ? "bg-white/[0.14] font-semibold text-white" : "font-normal text-white/85 hover:bg-white/[0.06] hover:text-white";
   const aria = ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {};
   return (
-    <button onClick={onClick} title={title} aria-current={selected ? "page" : undefined} {...aria}
+    <button type="button" onClick={onClick} title={title} aria-current={selected ? "page" : undefined} {...aria}
       className={juntarClasses(
-        "group relative flex min-h-[38px] w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-[14px] tracking-[0.01em] transition-all duration-200 ease-out",
+        "flex min-h-11 w-full items-center gap-2.5 rounded-[10px] py-1.5 pl-6 pr-3 text-[14px] transition-colors duration-150 lg:min-h-9",
         FOCO_BRANCO,
         aparencia
       )}>
-      <span className={juntarClasses("shrink-0 text-base text-white transition-opacity duration-200", blocked ? "opacity-35" : "opacity-90 group-hover:opacity-100")} aria-hidden="true">{icon}</span>
-      <span className={juntarClasses("min-w-0 text-left leading-5", blocked && "opacity-50")}>{label}</span>
-      {!blocked && badge > 0 && (
-        <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white ${badgeTipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} aria-label={mensagemDoContador(badge, badgeTipo)}>
-          {badge > 99 ? "99+" : badge}
-        </span>
-      )}
+      <span className={juntarClasses("min-w-0 text-left leading-5", blocked && "opacity-60")}>{label}</span>
+      {!blocked && badge > 0 && <ContadorDoMenu total={badge} tipo={badgeTipo} />}
       {blocked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0 text-white/45" aria-label="Disponível em outro plano" />}
     </button>
   );
@@ -85,14 +86,21 @@ export const SidebarSubItem = React.memo(function SidebarSubItem({ label, select
   );
 });
 
-// Grupo do menu (Visão Geral, Operação…): sempre aberto, título em destaque e
-// separado do anterior só pelo respiro.
-export function SidebarSection({ titulo, children }) {
+// Grupo do menu (Visão Geral, Operação…): abre e fecha pelo título. Fechado, mostra
+// a soma dos avisos dos itens, para nada ficar escondido.
+export function SidebarSection({ titulo, aberto, onAlternar, avisos = 0, tipoDosAvisos, children }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="pt-5 first:pt-1">
-      <h3 id={id} className="mb-1.5 px-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white">{titulo}</h3>
-      <div className="space-y-1">{children}</div>
+    <section>
+      <h3>
+        <button type="button" onClick={onAlternar} aria-expanded={aberto} aria-controls={id}
+          className={juntarClasses("flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 text-left text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-white/[0.06] lg:min-h-10", FOCO_BRANCO)}>
+          <span className="min-w-0 flex-1 leading-5">{titulo}</span>
+          {!aberto && avisos > 0 && <ContadorDoMenu total={avisos} tipo={tipoDosAvisos} />}
+          <ChevronRight className={juntarClasses("h-4 w-4 shrink-0 text-white/70 transition-transform duration-200 motion-reduce:transition-none", aberto && "rotate-90")} aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={id} hidden={!aberto} className="space-y-0.5 pb-2 pt-0.5">{children}</div>
     </section>
   );
 }
@@ -154,10 +162,29 @@ function dicaDoItem(it, bloqueado) {
   return undefined;
 }
 
+const itemEstaAtivo = (it, ativo) => ativo === it.id || !!it.tambem?.includes(ativo);
+
+// Um grupo aberto por vez: o da tela atual. Trocar de tela, também pela busca, abre o grupo dela.
+function useGrupoAberto(grupos, ativo) {
+  const grupoDaTela = grupos.find((g) => g.itens.some((it) => itemEstaAtivo(it, ativo)))?.grupo ?? null;
+  const [estado, setEstado] = useState({ tela: ativo, grupo: grupoDaTela });
+  if (estado.tela !== ativo) {
+    const seguinte = { tela: ativo, grupo: grupoDaTela ?? estado.grupo };
+    setEstado(seguinte);
+    return [seguinte.grupo, () => {}];
+  }
+  const alternar = (nome) => setEstado((e) => ({ ...e, grupo: e.grupo === nome ? null : nome }));
+  return [estado.grupo, alternar];
+}
+
 // Menu de navegação: monta os grupos com SidebarSection + SidebarItem (nenhum
 // outro componente deve desenhar itens de menu).
 export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, vendePorPeso = false, subitensRelatorios = [] }) {
   const contextoDoPlano = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
+  const grupos = menuComConfiguracoesAgrupadas(menu);
+  const [grupoAberto, alternarGrupo] = useGrupoAberto(grupos, ativo);
+  // Só conta o aviso de tela liberada: a bloqueada também não mostra contador no item.
+  const comAviso = (g) => g.itens.filter((it) => it.badge > 0 && canAccessModule(it.id, contextoDoPlano));
   function aoClicar(it) {
     if (it.id === "operacaomobile") abrirOperacaoMobile();
     else if (it.id === ADMIN_COZINHA_NAV.id) irParaCozinha?.();
@@ -166,19 +193,20 @@ export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule,
   }
   return (
     <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
-      {menuComConfiguracoesAgrupadas(menu).map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo}>
+      {grupos.map((g) => (
+        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={grupoAberto === g.grupo} onAlternar={() => alternarGrupo(g.grupo)}
+          avisos={comAviso(g).reduce((soma, it) => soma + it.badge, 0)} tipoDosAvisos={comAviso(g).some((it) => it.badgeTipo === "espera") ? "espera" : undefined}>
           {g.itens.map((it) => {
-            const sel = ativo === it.id || !!it.tambem?.includes(ativo);
+            const sel = itemEstaAtivo(it, ativo);
             const bloq = !canAccessModule(it.id, contextoDoPlano);
             const ehRelatorios = it.id === "relatorios";
             const expandido = ehRelatorios && sel;
             return (
               <React.Fragment key={it.id}>
-                <SidebarItem icon={it.icon} label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0} badgeTipo={it.badgeTipo}
+                <SidebarItem label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0} badgeTipo={it.badgeTipo}
                   title={dicaDoItem(it, bloq)} ariaExpanded={ehRelatorios ? expandido : undefined} onClick={() => aoClicar(it)} />
                 {expandido && (
-                  <div className="ml-[18px] mt-0.5 space-y-0.5 border-l border-white/10 pl-2.5" aria-label="Subseções de Relatórios">
+                  <div className="ml-7 mt-0.5 space-y-0.5 border-l border-white/10 pl-2.5" aria-label="Subseções de Relatórios">
                     {subitensRelatorios.filter((sub) => relatorioVisivelNaLoja(sub.id, { vendePorPeso })).map((sub) => (
                       <SidebarSubItem key={sub.id} label={sub.label} selected={relatorioSub === sub.id}
                         onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }} />

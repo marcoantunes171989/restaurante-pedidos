@@ -51,7 +51,7 @@ function BuscaRapidaDoMenu({ aoAbrir }) {
 function EmpresaEmFocoDoMenu({ lojas, lojaContexto, setLojaContexto }) {
   return (
     <div className={SEPARADOR_MENU}>
-      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-widest text-white/55">Empresa em foco</label>
+      <span className="sr-only">Empresa em foco</span>
       <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
     </div>
   );

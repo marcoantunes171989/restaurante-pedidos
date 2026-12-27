@@ -7,7 +7,7 @@ import SetoresNova from "./SetoresCozinhaAdmin.jsx";
 import { achar, clicar, digitar, limpar, montarPar, tecla, telaParaAPessoa } from "../../lib/testing/compararAntigoNovo.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useMemo, useRef, useState } from "react";
-import { PrimeButton, CAMPO_INPUT_CLS } from "../../components/Prime";
+import { PageHeader, PrimeButton, CAMPO_INPUT_CLS } from "../../components/Prime";
 import { IconBusca } from "../../components/PrimeIcons";
 import { useScrollLock } from "../../lib/scrollLock";
 
@@ -276,21 +276,9 @@ function SetoresCozinhaAdmin({ setores = [], produtos = [], orders = [], api, vi
       )}
 
       {/* ── Cabeçalho — botão de cadastro no topo direito (padrão Mesas) ── */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        <span className="pointer-events-none absolute -right-6 -top-6 text-[rgba(243,133,37,0.06)] [&>svg]:h-44 [&>svg]:w-44"><IcoChef /></span>
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525] [&>svg]:h-6 [&>svg]:w-6"><IcoChef /></span>
-            <div className="min-w-0">
-              <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Setores de Produtos</h3>
-              <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">
-                Organize a cozinha por setores e vincule produtos. A impressora é configurada em Operação → Setor Impressoras e ligada na categoria/produto.
-              </p>
-            </div>
-          </div>
-          <div className="shrink-0"><PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar setor</PrimeButton></div>
-        </div>
-      </div>
+      <PageHeader titulo="Setores de Produtos"
+        descricao="Organize a cozinha por setores e vincule produtos. A impressora é configurada em Operação → Setor Impressoras e ligada na categoria/produto."
+        acao={<PrimeButton onClick={() => setCriando(true)}><span className="text-lg leading-none">+</span> Cadastrar setor</PrimeButton>} />
 
       {/* ── Cards de resumo ───────────────────────────────── */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
