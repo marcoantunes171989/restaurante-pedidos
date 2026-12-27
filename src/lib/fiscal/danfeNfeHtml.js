@@ -182,7 +182,7 @@ export function htmlDanfeNfe(d) {
 // Faz a janela abrir o diálogo de impressão ao carregar (o "</script>" é partido para não encerrar o <script> do navegador).
 const SCRIPT_IMPRIMIR_AO_CARREGAR = `<script>window.onload=function(){window.print();}</scr` + `ipt>`;
 // Regra de estilo que esconde a barra de "Imprimir" na folha impressa.
-const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none}}";
+const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none!important}}";
 
 // Barra com o botão "Imprimir", visível apenas na tela (a regra de impressão a esconde na folha).
 // Entra no modo "visualizar antes de imprimir", no lugar do print() automático.
