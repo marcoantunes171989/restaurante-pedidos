@@ -15,6 +15,8 @@ const leads = [
   l(4, "apresentado", "Bar Fictício", "Bar", "Araçatuba"),
   l(5, "mesas", "Cantina Demo", "Restaurante", "Valparaíso", { nome: "Rita", mesas: 12, sistema_atual: "Caderno", perfil: { cargo: "Dona", dificuldade: "Pedido do WhatsApp se perde no almoço", delivery: true } }),
   l(6, "agendado", "Burger Teste", "Hamburgueria", "Guararapes"),
+  l(10, "convertido", "Restaurante Ensaio", "Restaurante", "Guararapes", { telefone: "18999990010", valor_fechado: 1500 }),
+  l(11, "encerrado", "Bar Amostra", "Bar", "Birigui", { telefone: "18999990011", motivo_perda: "Já usa outro sistema" }),
   l(7, "humano", "Espetaria Demo", "Bar", "Birigui", { motivo_equipe: "Perguntou o preço" }),
 ];
 let config = { horarios: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"], duracao_min: 50, numero_loja_id: 1, ativo: true, retorno_ativo: true };
@@ -23,7 +25,11 @@ const agora = Date.now();
 const c = (id, lead, previa, min, extra = {}) => ({ id, jid: `551899999000${lead}@s.whatsapp.net`, telefone: `551899999000${lead}`, ultima_previa: previa, ultima_msg_em: new Date(agora - min * 60000).toISOString(), nao_lidas: 0, ...extra });
 const conversas = [c(105, 5, "São 12 mesas", 2, { nao_lidas: 1 }), c(107, 7, "Quanto custa por mês?", 14, { nao_lidas: 1 }), c(103, 3, "Olá, pessoal do Café Amostra!", 40), c(106, 6, "Combinado, terça às 10h", 90)];
 const mensagens = { 105: [["saida", "atendente", "Olá, pessoal da Cantina Demo! Sou o Marco Antônio. Posso te mostrar em uma apresentação online?"], ["entrada", "cliente", "Pode sim"], ["saida", "robo", "Que bom! Sou o assistente virtual do Marco Antônio. Quantas mesas vocês têm?"], ["entrada", "cliente", "São 12 mesas"]], 107: [["entrada", "cliente", "Quanto custa por mês?"], ["saida", "robo", "Já avisei o Marco Antônio, ele responde por aqui."]] };
+let reuniao = "marcado";
 const api = {
+  fechar: async (_l, id, v) => { Object.assign(leads.find((x) => x.id === id), { estado: "convertido", valor_fechado: v, motivo_equipe: null }); },
+  perder: async (_l, id, m) => { Object.assign(leads.find((x) => x.id === id), { estado: "encerrado", motivo_perda: m, motivo_equipe: null }); },
+  apresentacao: async (_l, id, r) => { reuniao = r; Object.assign(leads.find((x) => x.id === 6), r === "realizado" ? { estado: "realizado" } : { estado: "humano", motivo_equipe: "Não compareceu: combine outro horário" }); },
   loteResumo: async () => ({ estoque: { Guararapes: 13, "Valparaíso": 8, "Bento de Abreu": 2, Birigui: 82, "Araçatuba": 181 }, sem_contato: 1, ultimo_dia: "2026-12-28", ultimo_total: 15 }),
   loteImportar: async (_l, d) => ({ inseridos: d.leads.length }),
   conversas: async () => conversas.map((x) => ({ ...x })),
@@ -37,7 +43,7 @@ const api = {
   iniciar: async (_l, id, t) => { leads.find((x) => x.id === id).estado = "contatado"; conversas.unshift(c(100 + id, id, t, 0)); mensagens[100 + id] = [["saida", "atendente", t]]; },
   atendimentoLoja: async (_l, v) => { loja = v; },
   demonstracao: async (_l, id, m) => { const x = leads.find((y) => y.id === id); x.perfil = { ...x.perfil, demo_ate: m ? new Date(Date.now() + m * 60000).toISOString() : null }; },
-  painel: async () => ({ whatsapp: { status: "conectado", numero: "5518999990000", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: "2026-12-28T13:00:00Z", status: "marcado" }] }),
+  painel: async () => ({ whatsapp: { status: "conectado", numero: "5518999990000", robo_ativo: loja }, config, leads: structuredClone(leads), agenda: [{ id: 1, lead_id: 6, inicio: new Date(agora - 36e5).toISOString(), status: reuniao }] }),
   adicionar: async (_l, itens) => { itens.forEach((i) => leads.push({ ...i, id: ++seq, estado: "para_contatar", mensagem_inicial: i.mensagem })); return { incluidos: itens.length }; },
   editar: async (_l, id, d) => { leads.find((x) => x.id === id).nome = d.nome; },
   mover: async (_l, id, e) => { leads.find((x) => x.id === id).estado = e; },
