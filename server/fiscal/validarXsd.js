@@ -68,7 +68,7 @@ export async function validarNFeXsd(xml) {
 
 // ── Mensagens de comunicação (PL 9q) ───────────────────────
 // Cada mensagem usa o próprio conjunto de schemas. Leiaute da NF-e, tipos
-// básicos e assinatura vêm SEMPRE do pacote vigente (010h); do 9q entram
+// básicos e assinatura vêm SEMPRE do pacote vigente (010i); do 9q entram
 // só os arquivos das mensagens (MANIFESTO em PL_009q_mensagens).
 function lerPasta(pasta) {
   const dir = join(DIR_SCHEMAS, pasta);
@@ -89,26 +89,26 @@ function carregarMensagens() {
   // Consulta e eventos: versões do PL 010d (CNPJ alfanumérico), mais novas que as do 9q.
   const ev = lerPasta("PL_eventos_e_consulta");
   const nfe = carregarSchemas();
-  const de010h = (nome) => [nfe.principal, ...nfe.demais].find((f) => f.fileName === nome);
-  const todos010h = [nfe.principal, ...nfe.demais];
+  const de010i = (nome) => [nfe.principal, ...nfe.demais].find((f) => f.fileName === nome);
+  const todos010i = [nfe.principal, ...nfe.demais];
   cacheMsg = {
-    enviNFe: { principal: arq["enviNFe_v4.00.xsd"], preload: todos010h },
-    retEnviNFe: { principal: arq["retEnviNFe_v4.00.xsd"], preload: todos010h },
-    procNFe: { principal: arq["procNFe_v4.00.xsd"], preload: todos010h },
-    consStatServ: { principal: arq["consStatServ_v4.00.xsd"], preload: [arq["leiauteConsStatServ_v4.00.xsd"], de010h("tiposBasico_v4.00.xsd")] },
-    retConsStatServ: { principal: arq["retConsStatServ_v4.00.xsd"], preload: [arq["leiauteConsStatServ_v4.00.xsd"], de010h("tiposBasico_v4.00.xsd")] },
-    consSitNFe: { principal: ev["consSitNFe_v4.00.xsd"], preload: [ev["leiauteConsSitNFe_v4.00.xsd"], de010h("tiposBasico_v4.00.xsd"), de010h("xmldsig-core-schema_v1.01.xsd")] },
-    retConsSitNFe: { principal: ev["retConsSitNFe_v4.00.xsd"], preload: [ev["leiauteConsSitNFe_v4.00.xsd"], de010h("tiposBasico_v4.00.xsd"), de010h("xmldsig-core-schema_v1.01.xsd")] },
+    enviNFe: { principal: arq["enviNFe_v4.00.xsd"], preload: todos010i },
+    retEnviNFe: { principal: arq["retEnviNFe_v4.00.xsd"], preload: todos010i },
+    procNFe: { principal: arq["procNFe_v4.00.xsd"], preload: todos010i },
+    consStatServ: { principal: arq["consStatServ_v4.00.xsd"], preload: [arq["leiauteConsStatServ_v4.00.xsd"], de010i("tiposBasico_v4.00.xsd")] },
+    retConsStatServ: { principal: arq["retConsStatServ_v4.00.xsd"], preload: [arq["leiauteConsStatServ_v4.00.xsd"], de010i("tiposBasico_v4.00.xsd")] },
+    consSitNFe: { principal: ev["consSitNFe_v4.00.xsd"], preload: [ev["leiauteConsSitNFe_v4.00.xsd"], de010i("tiposBasico_v4.00.xsd"), de010i("xmldsig-core-schema_v1.01.xsd")] },
+    retConsSitNFe: { principal: ev["retConsSitNFe_v4.00.xsd"], preload: [ev["leiauteConsSitNFe_v4.00.xsd"], de010i("tiposBasico_v4.00.xsd"), de010i("xmldsig-core-schema_v1.01.xsd")] },
   };
   // Eventos: envelope genérico (detEvento livre) + conteúdo validado à parte.
-  const baseEvento = [ev["leiauteEvento_v1.00.xsd"], nfe.tiposEvento, de010h("xmldsig-core-schema_v1.01.xsd")];
+  const baseEvento = [ev["leiauteEvento_v1.00.xsd"], nfe.tiposEvento, de010i("xmldsig-core-schema_v1.01.xsd")];
   cacheMsg.envEvento = { principal: ev["envEvento_v1.00.xsd"], preload: baseEvento };
   cacheMsg.retEnvEvento = { principal: ev["retEnvEvento_v1.00.xsd"], preload: baseEvento };
   cacheMsg.procEventoNFe = { principal: ev["procEventoNFe_v1.00.xsd"], preload: baseEvento };
   cacheMsg["det110111"] = { principal: ev["e110111_v1.00.xsd"], preload: [nfe.tiposEvento] };
   cacheMsg["det110112"] = { principal: ev["e110112_v1.00.xsd"], preload: [nfe.tiposEvento] };
   cacheMsg["det110110"] = { principal: ev["e110110_v1.00.xsd"], preload: [] };
-  // EPEC (NT 2014.001): pacote Evento EPEC v1.01; tipos básicos de evento do 010h.
+  // EPEC (NT 2014.001): pacote Evento EPEC v1.01; tipos básicos de evento do 010i.
   cacheMsg["det110140"] = { principal: ev["e110140_v1.00.xsd"], preload: [nfe.tiposEvento] };
   return cacheMsg;
 }

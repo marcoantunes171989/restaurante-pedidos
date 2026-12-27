@@ -10,7 +10,7 @@
 //    manter a mesma chave (e cNF) ao transmitir depois. Só NFC-e (mod 65).
 //  - Portaria SRE 40/2024 (SP): contingência off-line autorizada desde 10/07/2024.
 //  - QR Code: v2 off-line (ver qrcodeNfce.js) — é o único formato off-line
-//    aceito pelo XSD vigente (PL 010h v1.03).
+//    aceito pelo XSD vigente (PL 010i v1.03).
 //
 //  NF-e (modelo 55) — SVC (MOC 7.0 Anexo III, §2.1.3):
 //  - tpEmis 6 (SVC-AN) ou 7 (SVC-RS), conforme a UF (portal nacional,

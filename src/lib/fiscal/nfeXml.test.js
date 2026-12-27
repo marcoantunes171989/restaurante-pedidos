@@ -4,7 +4,7 @@ import {
   LEIAUTE, montarXmlNFe, dataHoraFiscal, dec, descricaoProdutoFiscal, textoFiscal,
 } from './nfeXml.js'
 
-// Padrões copiados do XSD oficial (PL 010h v1.03, tiposBasico_v4.00.xsd).
+// Padrões copiados do XSD oficial (PL 010i v1.03, tiposBasico_v4.00.xsd).
 const PADROES_XSD = {
   TDec_1302: /^(0|0\.[0-9]{2}|[1-9][0-9]{0,12}(\.[0-9]{2})?)$/,
   TDec_1104v: /^(0|0\.[0-9]{1,4}|[1-9][0-9]{0,10}|[1-9][0-9]{0,10}(\.[0-9]{1,4})?)$/,

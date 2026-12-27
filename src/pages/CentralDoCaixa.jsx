@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
+import { ContextoCaixaDoComputador } from "../lib/caixaDoComputador.js";
 import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
@@ -161,6 +162,18 @@ function CartaoDoAvisoDaNota({ aviso, aoFechar, aoImprimir }) {
       </div>
       <AvisoNotaFiscal nota={aviso.nota} onImprimir={aoImprimir} className="mt-1" />
     </div>
+  );
+}
+
+/** Vários caixas abertos: qual recebe neste aparelho, com a troca. Com um só, nada aparece. */
+function CaixaEmUso() {
+  const { caixaId, abertos, trocar } = useContext(ContextoCaixaDoComputador);
+  if (abertos.length < 2 || !trocar) return null;
+  return (
+    <button type="button" onClick={trocar} data-testid="caixa-em-uso" className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[#D0D5DD] bg-white px-4 text-left text-[13px] text-[var(--pp-text-muted)]">
+      <span className="min-w-0">Recebendo em <b className="font-semibold text-[#012E46]">{abertos.find((c) => c.id === caixaId)?.nome || "nenhum caixa"}</b></span>
+      <span className="shrink-0 font-semibold text-[#012E46] underline">Trocar</span>
+    </button>
   );
 }
 
@@ -482,6 +495,7 @@ export default function CentralDoCaixa({
       )}
       <div className="mx-auto max-w-[1600px] px-3 pb-6 pt-4 sm:px-4 sm:pt-6 md:px-6 md:pt-10 lg:px-10">
         <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
+        <CaixaEmUso />
 
         <div
           className="mt-6"

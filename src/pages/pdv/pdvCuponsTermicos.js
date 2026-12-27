@@ -376,7 +376,7 @@ const quantidadeDoItemPago = (qtd, porPeso) => `${rotuloFracao(qtd)}${porPeso ? 
 
 const cabecalhoDoPagamentoHtml = (pagamento) => {
   const quemEQuando = [pagamento.criadoEm ? horaFmt(pagamento.criadoEm) : "", pagamento.forma, pagamento.pagador].filter(Boolean).join(" · ");
-  return `<div class="row b"><span>${esc(quemEQuando)}</span><span>${moeda(pagamento.valor)}</span></div>`;
+  return `<div class="row b"><span>${esc(quemEQuando)}</span><span>${moeda(pagamento.valor)}</span></div>${pagamento.referencia ? `<div class="sm ind" data-ind="2">Referência ${esc(pagamento.referencia)}</div>` : ""}`;
 };
 
 const itemPagoHtml = (item) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidadeDoItemPago(item.qtd, item.porPeso))} ${esc(item.nome)}</span><span>${moeda(item.valor)}</span></div>`;
@@ -434,7 +434,7 @@ const seHaProduto = (pagamentos) => (pagamentos.some((p) => p.itens?.length) ? "
 // ─── Modelo 1: cupom simplificado do cliente ─────────────────────
 function htmlCupomClienteSimplificado(contexto = {}) {
   const { lojaInfo, itens = [], pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "",
-    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date() } = contexto;
+    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date(), referencia = "" } = contexto;
   return montar(
     cabecalhoCupom(lojaInfo, "CUPOM DO CLIENTE", "Comprovante não fiscal"),
     linhaTitulo("Pedido", `Nº ${ouTraco(pedidoNumero)}`),
@@ -446,6 +446,7 @@ function htmlCupomClienteSimplificado(contexto = {}) {
     listaItens(itens),
     blocoFinanceiro({ subtotal, desconto, cupomCodigo, total }),
     formaPagamento && linhaForte("Pagamento", formaPagamento),
+    referencia && linhaValor("Referência", esc(referencia)),
     rodapeCupom(),
   );
 }
@@ -461,7 +462,7 @@ function secaoPagamentos(pagamentos) {
 function htmlComprovanteCompletoPagamento(contexto = {}) {
   const { lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", telefone = "", garcom = "",
     operador = "", aberturaISO = null, fechamentoISO = null, troco = 0, pendente = 0, pagamentoId = "",
-    pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1 } = contexto;
+    pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1, referencia = "" } = contexto;
   const pagamentos = contexto.pagamentos || [];
   const controle = (rotulo, valor) => linhaValor(rotulo, esc(valor), "sm");
   return montar(
@@ -481,7 +482,7 @@ function htmlComprovanteCompletoPagamento(contexto = {}) {
     troco > 0 && linhaValor("Troco", moeda(troco), "b"),
     pendente > 0.009 && linhaValor("Saldo pendente", moeda(pendente), "b"),
     tituloSecao("CONTROLE INTERNO"),
-    controle("Pagamento", pagamentoId || "—"),
+    referencia ? controle("Referência", referencia) : controle("Pagamento", pagamentoId || "—"),
     controle("PDV", pdvId),
     controle("Caixa", caixaId || "—"),
     autorizacao && controle("Autorização", autorizacao),
@@ -768,7 +769,7 @@ function htmlComprovanteEntregaRetirada(contexto = {}) {
   const { lojaInfo, itens = [], tipo = "retirada" /* retirada | entrega */, pedidoNumero = "",
     codigoRastreio = "", cliente = "", telefone = "", endereco = "", realizadoISO = null,
     previstoISO = null, retiradoISO = null, volumes = 1, conferidoPor = "", entreguePor = "",
-    formaPagamento = "", statusPagamento = "PAGO", total = 0, pagamentos = [] } = contexto;
+    formaPagamento = "", statusPagamento = "PAGO", total = 0, pagamentos = [], referencia = "" } = contexto;
   const entrega = tipo === "entrega";
   return montar(
     cabecalhoCupom(lojaInfo, entrega ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA", "Documento não fiscal"),
@@ -788,6 +789,7 @@ function htmlComprovanteEntregaRetirada(contexto = {}) {
     linhaValor("Entregue por", ouTraco(entreguePor)),
     linhaValor("Pagamento", ouTraco(formaPagamento)),
     linhaValor("Status", esc(statusPagamento), "b"),
+    referencia && linhaValor("Referência", esc(referencia)),
     total > 0 && destaqueValor("TOTAL", total),
     pagamentosTemDetalhe(pagamentos) && secaoPagamentosDetalhados(pagamentos),
     linhaAssinatura("Nome de quem recebeu"),

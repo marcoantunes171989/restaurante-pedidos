@@ -289,6 +289,7 @@ function JanelaDividirConta({
   contaAtual, nomeOperadorTela, numeroCaixaTela, valorACobrar, totalRecebido, itensDaConta, demonstrativoAtual, taxaPct, taxaRemovida,
   formasDoCaixa, pagamentosDaConta, setPagamentosPorConta, notify, pedirEstornoPagamento, imprimirPreContaPorParte,
   pagamentoParcialDisponivel, guardarParcelasEmAberto, definirJanela, fecharModal,
+  recusarNaDivisao,
 }) {
   const lancarPagamento = (lancamento) => {
     const { forma, valor } = lancamento;
@@ -307,6 +308,7 @@ function JanelaDividirConta({
       onImprimirPreContaPorParte={imprimirPreContaPorParte}
       onEstornarPagamento={(id) => pedirEstornoPagamento(id)}
       onLancarPagamento={lancarPagamento}
+      recusarPagamento={recusarNaDivisao}
       pagamentos={pagamentosDaConta}
       formasPagamento={formasDoCaixa}
       itens={linhasDaDivisao(itensDaConta, demonstrativoAtual.abertos, { taxaPct, taxaRemovida })}

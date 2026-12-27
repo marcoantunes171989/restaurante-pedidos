@@ -1,3 +1,4 @@
+import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
@@ -95,7 +96,7 @@ export default function PdvSangria({
         titulo={t.titulo}
         tecla="F11"
         onFechar={onFechar}
-        subtitulo={[caixaNumero ? `Caixa ${caixaNumero}` : null, operadorNome ? `Operador ${operadorNome}` : null].filter(Boolean).join(" · ")}
+        subtitulo={[rotuloDoCaixa(caixaNumero) || null, operadorNome ? `Operador ${operadorNome}` : null].filter(Boolean).join(" · ")}
         rodape={(
           <div className="space-y-2">
             <Total rotulo="Fica na gaveta" valor={formatCurrency(ficaNaGaveta)} data-testid="sangria-fica" />

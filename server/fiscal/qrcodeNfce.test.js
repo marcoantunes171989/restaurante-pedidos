@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { urlQrCodeV3, urlQrCodeV2, grupoInfNFeSupl } from "./qrcodeNfce.js";
 
-// Padrões copiados do XSD oficial (leiauteNFe_v4.00.xsd, infNFeSupl/qrCode, PL 010h v1.03).
+// Padrões copiados do XSD oficial (leiauteNFe_v4.00.xsd, infNFeSupl/qrCode, PL 010i v1.03).
 const XSD_V3_NORMAL = /^((HTTPS?|https?):\/\/.*\?p=([0-9]{6}[0-9A-Z]{12}[0-9]{16}(1|3|4)[0-9]{9})\|[3]\|[1-2])$/;
 const XSD_V2_NORMAL = /^((HTTPS?|https?):\/\/.*\?p=([0-9]{6}[0-9A-Z]{12}[0-9]{16}(1|3|4)[0-9]{9})\|[2]\|[1-2]\|(0|[1-9]{1}([0-9]{1,5})?)\|[A-Fa-f0-9]{40})$/;
 

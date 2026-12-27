@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { mapearDadosCnpj, aplicarDadosCnpj, consultarCnpj, tituloCaixa, URL_CNPJ } from "./cnpjLookup.js";
+import { mapearDadosCnpj, aplicarDadosCnpj, consultarCnpj, tituloCaixa, URL_CNPJ, consultarInscricaoEstadual } from "./cnpjLookup.js";
 
 // Formato real da BrasilAPI (campos conferidos com um CNPJ público). Restaurante fictício no Simples.
 const RESTAURANTE = {
@@ -129,5 +129,21 @@ describe("consultarCnpj", () => {
     expect(semRede).toMatchObject({ ok: false, codigo: "SEM_REDE" });
     const abort = await consultarCnpj("11222333000181", { fetchImpl: async () => { const e = new Error("abortado"); e.name = "AbortError"; throw e; } });
     expect(abort).toMatchObject({ ok: false, codigo: "TEMPO_ESGOTADO" });
+  });
+});
+
+describe("Inscrição Estadual do destinatário", () => {
+  const base = (inscricoes_estaduais, ok = true) => async () => ({ ok, json: async () => ({ estabelecimento: { inscricoes_estaduais } }) });
+  const ie = (n, sigla, ativo = true) => ({ inscricao_estadual: n, ativo, estado: { sigla } });
+  const consultar = (fetchImpl) => consultarInscricaoEstadual("11222333000181", "SP", { fetchImpl });
+  it("só a ativa do estado; sem inscrição ativa volta vazia", async () => {
+    expect(await consultar(base([ie("111", "RJ"), ie("222", "SP", false), ie("110.042.490.114", "SP")]))).toEqual({ ok: true, ie: "110042490114" });
+    expect(await consultar(base([ie("222", "SP", false)]))).toEqual({ ok: true, ie: "" });
+  });
+  it("mais de uma ativa, limite de consultas, rede ou UF inválida: não adivinha", async () => {
+    expect(await consultar(base([ie("1", "SP"), ie("2", "SP")]))).toEqual({ ok: false });
+    expect(await consultar(base([], false))).toEqual({ ok: false });
+    expect(await consultar(async () => { throw new Error("rede"); })).toEqual({ ok: false });
+    expect(await consultarInscricaoEstadual("11222333000181", "", { fetchImpl: base([]) })).toEqual({ ok: false });
   });
 });

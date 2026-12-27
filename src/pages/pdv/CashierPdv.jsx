@@ -28,8 +28,8 @@ import {
   resumoDoCaixa,
   resumoPorFinalizadora,
 } from "../../lib/caixaResumo";
-import { fimDoPeriodoCaixa, montarRelatorioFechamento } from "../../lib/relatorioFechamentoCaixa";
-import { verificarPinSupervisor } from "../../lib/supervisorPdv";
+import { fimDoPeriodoCaixa, montarRelatorioFechamento, notasDoCaixa, registrosDaSessaoDoCaixa } from "../../lib/relatorioFechamentoCaixa";
+import { autorizarAjuste, verificarPinSupervisor } from "../../lib/supervisorPdv";
 import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import {
@@ -274,11 +274,6 @@ const AVISO_EDICAO_BLOQUEADA = "Comprovante emitido — alteração dos itens at
 const AVISO_SEM_PRODUTO_POR_PESO = "Nenhum produto está marcado como \"Vendido por peso\" no cadastro.";
 
 // Nome da forma de pagamento para comparar: sem espaços nas pontas e em minúsculas.
-/** Registros de auditoria da loja feitos desde a abertura do caixa (datas ISO, comparadas como texto); `ate` é opcional. */
-const registrosDaSessaoDoCaixa = (registros, { lojaId, desde, ate = null }) => registros.filter(
-  (registro) => registro.lojaId === lojaId && registro.criadoEmISO >= desde && (ate == null || registro.criadoEmISO <= ate),
-);
-
 const nomeNormalizadoDaForma = (nome) => String(nome || "").trim().toLowerCase();
 
 // Número do caixa para exibição: os dois últimos dígitos do id, com zero à esquerda.
@@ -331,6 +326,8 @@ function CashierPdv({
   fetchMovimentosCaixa = null,
   operadorCaixaAtual = null,
   caixaAberto = null,
+  // Vários caixas abertos na loja: { varios, curto, nome, trocar, abrirOutro }.
+  caixaDoPc = null,
   // Controle financeiro do caixa por loja (migration 360): null = loja ainda não definiu (como antes).
   politicaCaixa = null,
   operadoresCaixa = [],
@@ -669,6 +666,10 @@ function CashierPdv({
         return;
       }
       if (pend.tipo === "ajuste") {
+        const autorizacao = await autorizarAjuste(supabase, { pedidoIds: contaAtual?.pedidosIds || [], tipo: ajusteAberto, valor: pend.valor, motivo: pend.motivo, pin });
+        if (!autorizacao.ok) { erroDaAutorizacao(pendenciaDireta, autorizacao.motivo); return; }
+        // Banco sem a 395 não libera acima do limite: segue como antes, sem prometer o que será recusado.
+        if (!autorizacao.ausente) patchAjuste({ autorizado: { ...ajusteDaConta.autorizado, [ajusteAberto]: pend.valor } });
         aplicarAjusteConfirmado(ajusteAberto, pend.valor, pend.motivo, r.usuario);
         definirAjusteAberto(null);
       } else if (pend.tipo === "excluirItem") {
@@ -679,7 +680,7 @@ function CashierPdv({
       } else if (pend.tipo === "sangria" || pend.tipo === "suprimento") {
         await confirmarMovimentoDoCaixa(pend.tipo, pend.valor, pend.motivo, pend.observacao, r.usuario, pin);
       } else if (pend.tipo === "fecharCaixa") {
-        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais);
+        await confirmarFechamentoCego(pend.informados, pend.cedulasDinheiro, r.usuario, pend.credenciais, pin);
       }
       setAutorizacaoPendente(null);
     } finally {
@@ -706,11 +707,14 @@ function CashierPdv({
     const formasDeConvenio = (formasPagamento || []).filter((forma) => forma.tipo === "convenio");
     return new Set(formasDeConvenio.map((forma) => nomeNormalizadoDaForma(forma.nome)));
   }, [formasPagamento]);
+  // A janela de divisão escolhe a forma por conta própria: com ela aberta e convênio cadastrado,
+  // o bloqueio e o limite são consultados mesmo que a forma da tela de baixo seja outra.
+  const consultarConvenio = formaEscolhida?.tipo === "convenio" || (janelaAtual === "dividir" && formasConvenioNomes.size > 0);
   const avisoConvenioPdv = avisoDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes });
   // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
   // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
   // Lote vencido da empresa (371): consultado ao escolher Convênio, para avisar antes de fechar.
-  const empresaDaContaId = formaEscolhida?.tipo === "convenio" && telefoneConta
+  const empresaDaContaId = consultarConvenio && telefoneConta
     ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta)?.empresaConvenioId ?? null : null;
   const [empresaBloqueadaId, setEmpresaBloqueadaId] = useState(null);
   useEffect(() => {
@@ -742,7 +746,7 @@ function CashierPdv({
   } = somaDosPagamentos(pagamentosDaConta, valorACobrar);
   const trocoLiberado = formaPermiteTroco(formaEscolhida);
   // Limite do convênio: avisa já na escolha da forma, com a mesma conta que o banco faz ao fechar.
-  const clienteDoConvenio = formaEscolhida?.tipo === "convenio" && telefoneConta
+  const clienteDoConvenio = consultarConvenio && telefoneConta
     ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta) : null;
   const titulosDoConvenio = useTitulosAbertosDoConvenio(clienteDoConvenio?.empresaConvenioId ?? null, contaAtual?.key);
   const limiteConvenio = limiteDoConvenio({
@@ -751,6 +755,17 @@ function CashierPdv({
     titulos: titulosDoConvenio,
     jaNaConta: pagamentosDaConta.filter((p) => formasConvenioNomes.has(nomeNormalizadoDaForma(p.forma))).reduce((t, p) => t + (Number(p.valor) || 0), 0),
   });
+  // Mesmas travas do recebimento, para a forma escolhida na divisão: devolve o motivo ou null.
+  const recusarNaDivisao = (forma, valor) => {
+    if (forma?.tipo !== "convenio") return null;
+    const motivo = avisoDoConvenio({ forma, telefone: telefoneConta, clientes }) || recusaDoConvenio({
+      forma, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO(),
+      empresaBloqueada: !!empresaDaContaId && empresaBloqueadaId === empresaDaContaId,
+    });
+    if (motivo) return motivo;
+    return passaDoLimite(limiteConvenio, valor)
+      ? `Valor passa do limite no convênio. Disponível: ${formatCurrency(limiteConvenio.disponivel)}.` : null;
+  };
   const mensagemClientePdv = mensagemClienteDoCaixa({
     recusaConvenio: recusaConvenioPdv, avisoConvenio: avisoConvenioPdv,
     avisoLimite: avisoDeLimiteDoConvenio({ limite: limiteConvenio, restante: restanteDaConta }),
@@ -851,7 +866,7 @@ function CashierPdv({
   );
   const mesasFiltradas = useMemo(() => filtrarMesas(mesasDoPainel, termoBusca), [mesasDoPainel, termoBusca]);
   // Painel em modo "caixa aberto": número e operador mostrados nas janelas do caixa.
-  const numeroCaixaTela = numeroDoCaixaParaExibir(caixaAberto);
+  const numeroCaixaTela = caixaDoPc?.varios && caixaAberto ? caixaDoPc.curto : numeroDoCaixaParaExibir(caixaAberto);
   const nomeOperadorTela = operadorCaixaAtual?.nome || currentUser?.name || "";
 
   const pagosHoje = useMemo(() => pedidosPagosNoDia(orders), [orders]);
@@ -1136,6 +1151,7 @@ function CashierPdv({
     const impedimento = impedimentoDoFechamento({
       recebido: totalRecebido, totalCobrar: valorACobrar, desconto: descontoDaConta, limiteDesconto: limiteDescontoSel,
       acrescimo: acrescimoDaConta, limiteAcrescimo: limiteAcrescimoSel, motivo: motivoAjusteSel,
+      autorizado: ajusteDaConta.autorizado,
     });
     if (impedimento) {
       notify("error", impedimento.erro);
@@ -1437,20 +1453,21 @@ function CashierPdv({
   }
   // ── Pagamento parcial (a mesa continua aberta) ──────────────────────────
   function abrirPagamentoParcial() {
-    const motivo = motivoSemPagamentoParcial({ conta: contaAtual, pedidos: pedidosDaConta, caixaAberto, restante: restanteDaConta });
+    const motivo = motivoSemPagamentoParcial({ conta: contaAtual, pedidos: pedidosDaConta, caixaAberto, restante: restanteDaConta, semControle: semControleDeCaixa(politicaCaixa) });
     if (motivo) { notify("error", motivo); return; }
     definirJanela("parcial");
   }
   async function confirmarPagamentoParcial({ troco, ...dados }) {
     const conta = contaAtual;
     const gravado = await receberParcial(supabase, { ...dados, pedidoIds: conta.pedidosIds, caixaId: caixaAberto?.id ?? null });
-    auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length });
+    auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length, referencia: gravado?.referencia || null });
     definirJanela(null);
     await recarregarParciais();
     recarregarMovimentosCaixa();
+    const referenciaNoAviso = gravado?.referencia ? ` (${gravado.referencia})` : "";
     notify("success", troco > 0
-      ? `${formatCurrency(dados.valor)} recebido · troco ${formatCurrency(troco)}. A mesa continua aberta.`
-      : `${formatCurrency(dados.valor)} recebido. A mesa continua aberta.`);
+      ? `${formatCurrency(dados.valor)} recebido${referenciaNoAviso} · troco ${formatCurrency(troco)}. A mesa continua aberta.`
+      : `${formatCurrency(dados.valor)} recebido${referenciaNoAviso}. A mesa continua aberta.`);
     // Abre o demonstrativo já atualizado, pronto para entregar a quem pagou.
     const ctx = contextoCupomDaConta();
     const pagamentos = [...pagamentosDaConta, gravado];
@@ -1617,6 +1634,15 @@ function CashierPdv({
       : erro || "Não foi possível abrir a gaveta — confira se o QZ Tray está aberto.");
   }
 
+  /** Troca de caixa só sem recebimento em andamento: a parcela já lançada é do caixa em que entrou. */
+  function comCaixaLivre(acao) {
+    if (passo >= 1 || Object.values(pagamentosPorConta).some((lista) => lista?.length)) {
+      notify("error", "Conclua ou cancele o recebimento em andamento antes de trocar de caixa.");
+      return;
+    }
+    acao?.();
+  }
+
   /** F12: abre a conferência cega de verdade quando há caixa e a função de fechar foi passada;
    * sem isso, cai no fallback antigo (navegar pro admin genérico) — ver props no topo do arquivo. */
   function abrirFechamentoCaixa() {
@@ -1648,7 +1674,7 @@ function CashierPdv({
    * (mockup 05/12/2026): o esperado por finalizadora só encontra o informado AQUI, pra ir na
    * fita impressa — nunca na tela de conferência cega (PdvFechamentoCaixa.jsx). A prévia abre
    * num modal (PdvFitaFechamentoCaixa) em vez de imprimir direto, pro operador conferir antes. */
-  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor, credenciais = null) {
+  async function confirmarFechamentoCego(informados, cedulasDinheiro, autorizadoPor, credenciais = null, pin = null) {
     if (!fecharCaixa || !caixaAberto) return;
     // Controle SIM: quem fecha se identifica com código + senha (conferidos pelo banco ao gravar).
     const operadorFechando = controlaFinanceiroCaixa(politicaCaixa) ? operadorPorCodigo(operadoresCaixa, credenciais?.codigo) : null;
@@ -1670,12 +1696,18 @@ function CashierPdv({
     const diferencaDinheiro = Math.round((dinheiroInformado - dinheiroEsperado) * 100) / 100;
     const argsFechamento = [dinheiroInformado, dinheiroEsperado, diferencaDinheiro, operadorFechando?.id ?? operadorCaixaAtual?.id ?? null, informados];
     if (operadorFechando) argsFechamento.push(credenciais.senha); // controle SIM: o banco confere a senha do operador
+    // O PIN vai junto: o servidor confere de novo antes de fechar (migration 393).
+    if (pin) argsFechamento.push(...(operadorFechando ? [pin] : [null, pin]));
     const caixaFechado = await fecharCaixa(...argsFechamento);
     if (!caixaFechado) return;
+    // Entrou venda entre a leitura e o fechamento: o servidor contou, então a fita relê para sair igual.
+    if (fetchMovimentosCaixa && caixaFechado.valorEsperado != null && Math.abs(caixaFechado.valorEsperado - dinheiroEsperado) > 0.004) {
+      movimentosFrescos = await fetchMovimentosCaixa(caixaAberto.id).catch(() => movimentosFrescos);
+    }
     const auditoriaSessao = registrosDaSessaoDoCaixa(auditoria, {
-      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "",
+      lojaId: lojaInfo?.id, desde: caixaAberto.abertoEmISO || "", caixaId: caixaAberto.id,
     });
-    const notasFiscais = await notasFiscaisParaORelatorio();
+    const notasFiscais = notasDoCaixa(await notasFiscaisParaORelatorio(), { pedidos: orders, caixa: caixaAberto });
     // Fim do período sem depender do relógio do computador (ver fimDoPeriodoCaixa).
     const fechadoEmISO = fimDoPeriodoCaixa({
       abertoEmISO: caixaAberto.abertoEmISO,
@@ -1694,7 +1726,7 @@ function CashierPdv({
       relatorio,
       meta: {
         lojaInfo,
-        caixaNumero: numeroDoCaixa(caixaAberto),
+        caixaNumero: [numeroDoCaixa(caixaAberto), caixaDoPc?.varios && caixaDoPc.curto].filter(Boolean).join(" · "),
         operadorNome: nomeOperadorTela,
         supervisorNome: autorizadoPor?.nome || "",
         semSupervisor: !pinSupervisorExigido,
@@ -1969,6 +2001,7 @@ function CashierPdv({
         caixaAberto={caixaAberto}
         semControleCaixa={semControleDeCaixa(politicaCaixa)}
         pdvNome={pdvAtual ? `${pdvAtual.codigo} · ${pdvAtual.nome}` : ""}
+        caixaDoPc={caixaDoPc && { ...caixaDoPc, trocar: () => comCaixaLivre(caixaDoPc.trocar), abrirOutro: () => comCaixaLivre(caixaDoPc.abrirOutro) }}
         agora={agora}
       />
       {haContaAberta && (
@@ -1986,6 +2019,7 @@ function CashierPdv({
         onSangria={semControleDeCaixa(politicaCaixa) ? undefined : acoesPdv.sangria}
         onFecharCaixa={semControleDeCaixa(politicaCaixa) ? undefined : abrirFechamentoCaixa}
         caixaAberto={!!caixaAberto}
+        nomeDoCaixa={caixaDoPc?.varios ? caixaDoPc.curto : ""}
         onMais={() => definirPaletaVisivel(true)}
       />
       {caixaAberto && !semControleDeCaixa(politicaCaixa) && (
@@ -2121,6 +2155,7 @@ function CashierPdv({
                 total={valorACobrar > 0 ? valorACobrar : totalDaConta}
                 restante={restanteDaConta}
                 onFinalizar={acionarFechar}
+                nomeDoCaixa={caixaDoPc?.varios ? caixaDoPc.curto : ""}
                 finalizarDesabilitado={
                   !pedidosDaConta.some((pedido) => (pedido.items || []).length > 0)
                   || vendaEmAndamento
@@ -2291,6 +2326,7 @@ function CashierPdv({
         />
       )}
       <PdvJanelasDaConta
+        recusarNaDivisao={recusarNaDivisao}
         vincularClienteAoConvenio={vincularClienteAoConvenio}
         valorPorPonto={valorPorPonto}
         valorACobrar={valorACobrar}

@@ -1659,6 +1659,8 @@ export function mensagemErroCaixa(e) {
     ['pdv_em_uso', 'Este PDV já tem caixas registrados: inative-o em vez de excluir.'],
     ['caixa_aberto', 'Feche o caixa aberto antes de desligar o controle financeiro.'],
     ['caixa_nao_controlado', 'Esta empresa não controla abertura/fechamento de caixa.'],
+    ['caixa_so_pela_funcao', 'Atualize a página: o caixa só é fechado pela versão atual do sistema.'],
+    ['caixa_abertura_invalida', 'Valor de abertura inválido.'],
     ['caixa_abertura_imutavel', 'PDV e operador da abertura não podem ser alterados.'],
     ['tab_pdvs_numero_unico', 'Já existe um PDV com este número.'],
     ['tab_pdvs_codigo_unico', 'Já existe um PDV com este código.'],
@@ -1683,7 +1685,8 @@ export async function fetchCaixaAberto(lojaId) {
   return dbParaCaixa(data[0])
 }
 export async function fetchCaixas(lojaId, limite = 60) {
-  let q = supabase.from('tab_caixas').select('*').order('aberto_em', { ascending: false }).limit(limite)
+  // Abertos primeiro: com vários caixas, um aberto há dias não pode ficar fora do limite.
+  let q = supabase.from('tab_caixas').select('*').order('status', { ascending: true }).order('aberto_em', { ascending: false }).limit(limite)
   if (lojaId != null) q = q.eq('loja_id', lojaId)
   const { data, error } = await q
   if (error || !data) return []
@@ -1722,22 +1725,50 @@ const RECUSA_MOVIMENTO_CAIXA = {
   INVALID_PIN: 'PIN incorreto.',
   NO_SUPERVISOR: 'Nenhum supervisor ou fiscal de caixa com PIN cadastrado. Cadastre em Financeiro › Fiscal de Caixa ou mude o parâmetro para Não.',
   TOO_MANY_ATTEMPTS: 'Muitas tentativas de PIN. Aguarde alguns minutos.',
+  DUPLICATE_KEY: 'Este lançamento não foi confirmado. Confira as movimentações e tente de novo.',
+}
+const funcaoAusenteNoBanco = (erro) => erro?.code === 'PGRST202' || erro?.code === '42883'
+// Chave do lançamento sem resposta (internet caiu): repetir o mesmo movimento em até 10 minutos usa a mesma
+// chave, e o servidor devolve o que já gravou em vez de lançar de novo (migration 393).
+const chavesSemResposta = new Map()
+const VALIDADE_DA_CHAVE_MS = 10 * 60 * 1000
+function chaveDoMovimento(identidade) {
+  const guardada = chavesSemResposta.get(identidade)
+  if (guardada && Date.now() - guardada.em < VALIDADE_DA_CHAVE_MS) return guardada.chave
+  const chave = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  chavesSemResposta.set(identidade, { chave, em: Date.now() })
+  return chave
 }
 export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId, pin }) {
   // Sangria e suprimento são conferidos e gravados pelo servidor (migration 380); quem faz e quem autorizou saem de lá.
   if (tipo === 'sangria' || tipo === 'suprimento') {
-    const r = await supabase.rpc('app_caixa_movimentar', { p_caixa_id: caixaId, p_tipo: tipo, p_valor: Number(valor) || 0, p_descricao: descricao || null, p_pin: pin ? String(pin) : null })
+    const argumentos = { p_caixa_id: caixaId, p_tipo: tipo, p_valor: Number(valor) || 0, p_descricao: descricao || null, p_pin: pin ? String(pin) : null }
+    const identidade = JSON.stringify([caixaId, tipo, argumentos.p_valor, argumentos.p_descricao])
+    let r = await supabase.rpc('app_caixa_movimentar', { ...argumentos, p_chave: chaveDoMovimento(identidade) })
+    if (funcaoAusenteNoBanco(r.error)) r = await supabase.rpc('app_caixa_movimentar', argumentos) // banco com a 380, sem a 393
     if (!r.error) {
+      chavesSemResposta.delete(identidade)
       if (!r.data?.ok) throw new Error(RECUSA_MOVIMENTO_CAIXA[r.data?.code] || 'O servidor recusou o movimento.')
       return dbParaCaixaMov(r.data.movimento)
     }
-    if (r.error.code !== 'PGRST202' && r.error.code !== '42883') throw r.error // banco sem a 380: como antes
+    if (!funcaoAusenteNoBanco(r.error)) throw r.error // banco sem a 380: como antes
+    chavesSemResposta.delete(identidade)
   }
   const { data, error } = await supabase.from('tab_caixa_mov').insert([{ caixa_id: caixaId, loja_id: lojaId ?? null, tipo, valor: Number(valor) || 0, forma_pagamento_id: formaPagamentoId ?? null, descricao: descricao || null, usuario_id: usuarioId ?? null }]).select().single()
   if (error) throw error
   return dbParaCaixaMov(data)
 }
-export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados, senhaOperador }) {
+export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados, senhaOperador, pin }) {
+  // O servidor confere o PIN, calcula o esperado e a diferença e grava quem fechou e quem autorizou (migration 393).
+  const r = await supabase.rpc('app_caixa_fechar', {
+    p_caixa_id: caixaId, p_valor_contado: Math.round((Number(valorFechamento) || 0) * 100) / 100, p_informados: valoresInformados ?? null,
+    p_operador_id: operadorFechamentoId ?? null, p_senha_operador: senhaOperador ? String(senhaOperador) : null, p_pin: pin ? String(pin) : null,
+  })
+  if (!r.error) {
+    if (!r.data?.ok) throw new Error(r.data?.code === 'OPERATOR' ? r.data.erro : r.data?.code === 'INVALID_VALUE' ? 'Valor contado inválido.' : RECUSA_MOVIMENTO_CAIXA[r.data?.code] || 'O servidor recusou o fechamento.')
+    return { ...dbParaCaixa(r.data.caixa), gravadoNoServidor: true }
+  }
+  if (!funcaoAusenteNoBanco(r.error)) throw r.error // banco sem a 393: como antes
   // Código de conferência (migration 278) a partir do próprio id do caixa — nunca uma
   // sequência nova pra manter (cada caixa só fecha uma vez, então "-01" é sempre o mesmo).
   const codigoConferencia = `FC-${String(caixaId).padStart(4, '0')}-01`

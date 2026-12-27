@@ -5,10 +5,10 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { consultarCnpj } from "../../lib/cnpjLookup";
+import { consultarCnpj, consultarInscricaoEstadual } from "../../lib/cnpjLookup";
 import PdvNotaFiscalCampos from "./PdvNotaFiscalCampos";
 
-vi.mock("../../lib/cnpjLookup", () => ({ consultarCnpj: vi.fn() }));
+vi.mock("../../lib/cnpjLookup", () => ({ consultarCnpj: vi.fn(), consultarInscricaoEstadual: vi.fn(async () => ({ ok: true, ie: "" })) }));
 
 let root, el;
 afterEach(() => { if (root) act(() => root.unmount()); el?.remove(); root = el = null; vi.clearAllMocks(); });
@@ -39,6 +39,27 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
     expect(consultarCnpj).toHaveBeenCalledWith("11222333000181");
     expect(h.valor).toMatchObject({ nome: "Burger Station", CEP: "01001000", xLgr: "RUA DAS FLORES", nro: "100", xBairro: "CENTRO", xMun: "SAO PAULO", UF: "SP", cMun: "3550308", fone: "1133334444" });
     expect(h.el.textContent).not.toContain("Situação cadastral");
+  });
+
+  it("preenche a IE ativa do estado, sem trocar a que já foi digitada (rejeição 232)", async () => {
+    consultarCnpj.mockResolvedValue({ ok: true, dados: { nome: "X", situacao: { descricao: "ATIVA", ativa: true }, campos: { uf: "SP" } } });
+    consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "110042490114" });
+    const h = montar({ ...VAZIO, documento: "11222333000181" });
+    await act(async () => { botao("Buscar CNPJ").click(); });
+    expect(consultarInscricaoEstadual).toHaveBeenCalledWith("11222333000181", "SP");
+    expect(h.valor.ie).toBe("110042490114");
+    const digitado = montar({ ...VAZIO, documento: "11222333000181", ie: "999" });
+    await act(async () => { botao("Buscar CNPJ").click(); });
+    expect(digitado.valor.ie).toBe("999");
+    expect(digitado.el.textContent).toContain("a consulta pública mostra 110042490114");
+  });
+
+  it("sem resposta da consulta de IE: avisa para perguntar ao cliente", async () => {
+    consultarCnpj.mockResolvedValue({ ok: true, dados: { nome: "X", situacao: { descricao: "ATIVA", ativa: true }, campos: { uf: "SP" } } });
+    consultarInscricaoEstadual.mockResolvedValue({ ok: false });
+    const h = montar({ ...VAZIO, documento: "11222333000181" });
+    await act(async () => { botao("Buscar CNPJ").click(); });
+    expect(h.el.textContent).toContain("Pergunte ao cliente");
   });
 
   it("CNPJ inativo: preenche os campos e avisa (a SEFAZ não autoriza nota para quem não está ativo)", async () => {
