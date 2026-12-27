@@ -8,7 +8,7 @@ import { altasEQuedas, comparar, compararGrupos, intervalosComparados, textoDoIn
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { Titulo } from "./blocosGerenciais.jsx";
 import CabecalhoDoPainel from "./CabecalhoDoPainel.jsx";
-import { resultadoDoPeriodo } from "./dashboard/dadosDoDashboard.js";
+import { resultadoAnterior } from "./dashboard/dadosDoDashboard.js";
 import { decimal, inteiro, useFiltroDePeriodo, useIndicadoresGerenciais } from "./indicadoresGerenciais.js";
 
 const NEUTRO = "#667085";
@@ -93,7 +93,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     };
   }, [atual.pagos, antes.pagos, products]);
 
-  const sobrouAntes = intervalos ? resultadoDoPeriodo(antes, extras.lancamentos, intervalos.anterior).resultado : null;
+  const sobrouAntes = intervalos ? resultadoAnterior(antes, extras.lancamentos, intervalos.anterior).resultado : null;
   const temLucro = temExtras && !extras.carregando && !extras.semFinanceiro;
   const faturamento = comparar(atual.faturamento, antes.faturamento);
 
@@ -122,7 +122,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
         <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
           <p className="text-[13px] font-semibold text-[#012E46]" data-testid="periodos-comparados">
             {textoDoIntervalo(intervalos.atual)} comparado com {textoDoIntervalo(intervalos.anterior)}
-            {periodo === "hoje" && " (ontem até esta hora)"}
+            {intervalos.anterior[1].getHours() < 23 && " (até esta hora)"}
           </p>
           <p className="mt-0.5 text-[13px] text-[#475467]">
             {pedidos.anterior.length ? frase(faturamento) : "Não há pedidos no período anterior, por isso não há percentual."}

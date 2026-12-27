@@ -339,6 +339,17 @@ export function baseDeComparacao({ orders, periodo, ini, fim, agora = new Date()
   return { pedidos: pedidosNoIntervalo(orders, janela), janela, semHistorico: false };
 }
 
+/**
+ * "Sobrou" do período anterior. Lançamento só tem data: com um dia só e cortado na hora, a despesa viria inteira contra
+ * parte da venda; nesse caso não há o que comparar.
+ */
+export function resultadoAnterior(antes, lancamentos, janelaAnterior) {
+  const resultado = resultadoDoPeriodo(antes, lancamentos, janelaAnterior);
+  const [a, b] = janelaAnterior;
+  const umDiaCortado = chaveDia(a) === chaveDia(b) && b.getTime() < ultimoInstante(b).getTime();
+  return umDiaCortado ? { ...resultado, impostos: null, despesas: null, resultado: null } : resultado;
+}
+
 // ── Montagem ──────────────────────────────────────────────────
 const CARTOES_DO_FINANCEIRO = ["resultado", "despesas", "fluxo", "contas"];
 const CARTOES_DO_FISCAL = ["notasDia", "notas", "cobertura"];
@@ -405,9 +416,7 @@ export function montarDadosDoDashboard({
 
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
   const resultado = resultadoDoPeriodo(atual, lancamentos, janela);
-  let resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
-  // Lançamento só tem data: em "Hoje" a despesa de ontem viria inteira contra a venda até esta hora.
-  if (resultadoAntes && periodo === "hoje") resultadoAntes = { ...resultadoAntes, impostos: null, despesas: null, resultado: null };
+  const resultadoAntes = antes ? resultadoAnterior(antes, lancamentos, janelaAnterior) : null;
 
   const preparo = tempoDePreparo(pedidos);
   const canais = canaisComparados(pagos, antes?.pagos ?? null);

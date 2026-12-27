@@ -309,3 +309,19 @@ describe("atualização ao vivo", () => {
     expect(d.atualizado).toBe("Atualizado às 19:05");
   });
 });
+
+describe("T-023: dia incompleto não vira aviso de queda", () => {
+  const venda = (agora, diasAtras, hora) => {
+    const d = new Date(agora);
+    d.setDate(d.getDate() - diasAtras);
+    d.setHours(hora, 0, 0, 0);
+    return { id: `${diasAtras}-${hora}`, createdAtISO: d.toISOString(), paymentStatus: "paid", status: "delivered", items: [{ name: "Burger", price: 30, quantity: 1 }] };
+  };
+  it.each([["7", new Date(2026, 10, 26, 11, 0)], ["30", new Date(2026, 10, 26, 11, 0)], ["mes", new Date(2026, 11, 1, 11, 0)]])("%s às 11h com vendas iguais todo dia", (periodo, agora) => {
+    const orders = Array.from({ length: 90 }, (_, i) => [venda(agora, i, 9), venda(agora, i, 20)]).flat().filter((o) => new Date(o.createdAtISO) <= agora);
+    const d = montarDadosDoDashboard({ orders, periodo, agora });
+    expect(d.alertas.filter((a) => a.texto.includes("caiu"))).toEqual([]);
+    expect(d.indicadores.faturamento[1]).toBeCloseTo(d.indicadores.faturamento[0]);
+    if (periodo === "mes") expect(d.indicadores.resultado[1]).toBeNull();
+  });
+});
