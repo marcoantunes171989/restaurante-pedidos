@@ -51,7 +51,8 @@ import { Buffer } from "node:buffer";
 import { processarEmissao } from "../server/fiscal/emissaoService.js";
 import { processarCredencial } from "../server/fiscal/credencialService.js";
 import { cadeiaConfiavelSefaz } from "../server/fiscal/sefaz/cadeiaIcp.js";
-import { criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
+import { criarLeitorIbptDaLoja, criarLeitorTabelaIbpt } from "../server/fiscal/ibptTabela.js";
+import { consultarNcm, processarIbpt } from "../server/fiscal/ibptApi.js";
 import { dbParaEmitente } from "../src/lib/emitenteFiscalService.js";
 import { nomeArquivoXml } from "../src/lib/fiscal/xmlNota.js";
 import { emitirBoletoCora, coraConfigurado } from "../server/boleto/coraClient.js";
@@ -155,7 +156,21 @@ async function rpc(nome, params, bearer) {
   return txt ? JSON.parse(txt) : null;
 }
 // Um leitor por instância da função (o cache curto vale entre as requisições).
-const leitorIbpt = criarLeitorTabelaIbpt((uf) => rpc("app_fiscal_ibpt_da_uf", { p_uf: uf }, serviceKey()));
+const leitorIbpt = criarLeitorIbptDaLoja({
+  daLoja: (lojaId) => rpc("app_fiscal_ibpt_da_loja", { p_loja_id: Number(lojaId) }, serviceKey()),
+  daUf: criarLeitorTabelaIbpt((uf) => rpc("app_fiscal_ibpt_da_uf", { p_uf: uf }, serviceKey())),
+});
+// Token e alíquotas do IBPT por estabelecimento (migration 405).
+const criarDepsIbpt = (token) => ({
+  podeConfigurar: criarDepsCredencial(token).podeConfigurar,
+  loja: async (lojaId) => { const r = await rpc("app_fiscal_loja_servidor", { p_loja_id: lojaId }, serviceKey()); return { documento: r?.documento || "", uf: r?.emitente?.uf || "" }; },
+  salvarToken: (lojaId, t) => rpc("app_fiscal_ibpt_token_salvar", { p_loja_id: lojaId, p_token: t }, serviceKey()),
+  removerToken: (lojaId) => rpc("app_fiscal_ibpt_token_remover", { p_loja_id: lojaId }, serviceKey()),
+  paraAtualizar: (lojaId, forcar) => rpc("app_fiscal_ibpt_para_atualizar", { p_loja_id: lojaId, p_forcar: forcar }, serviceKey()),
+  gravar: (g) => rpc("app_fiscal_ibpt_api_gravar", { p_loja_id: g.lojaId, p_uf: g.uf, p_itens: g.itens, p_erro: g.erro, p_sem: g.sem }, serviceKey()),
+  lojasPendentes: (limite) => rpc("app_fiscal_ibpt_lojas_pendentes", { p_limite: limite }, serviceKey()),
+  consultar: consultarNcm,
+});
 
 async function restServico(path) {
   const r = await fetch(`${supabaseUrl()}/rest/v1${path}`, {
@@ -314,7 +329,7 @@ export function criarDeps(token) {
     timeoutMs: 30000,
     // Cadeia ICP-Brasil das SEFAZ (ausente do armazenamento padrão do Node).
     ca: cadeiaConfiavelSefaz(),
-    // Tributos aproximados (Lei 12.741): tabela IBPT da UF no banco (190), com reserva em arquivo.
+    // Tributos aproximados (Lei 12.741): alíquotas da loja pela API (405); reserva: tabela do estado (190) e arquivo.
     tabelaIbpt: leitorIbpt,
   };
 }
@@ -415,7 +430,11 @@ export default async function handler(req, res) {
     const r = await processarPublicacoes({ baixar, superAdmin, gravar: (p) => rpc("app_fiscal_publicacoes_gravar", p, serviceKey()), gravarNcm: (p) => rpc("app_fiscal_ncm_gravar", p, serviceKey()) }, { agendado });
     return json(res, r.status, r.corpo);
   }
-  // O segredo do agendador só vale para o monitor e para a leitura das publicações oficiais.
+  if (["fiscal_ibpt_rotina", "ibpt_conectar", "ibpt_atualizar", "ibpt_desconectar"].includes(body?.acao)) {
+    const r = await processarIbpt(body, criarDepsIbpt(token), { agendado });
+    return json(res, r.status, r.corpo);
+  }
+  // O segredo do agendador só vale para o monitor, a leitura das publicações oficiais e a rotina do IBPT.
   if (!token) return json(res, 401, { ok: false, erro: "Faça login para continuar." });
   if (body?.acao === "boleto_status") return json(res, 200, { ok: true, configurado: coraConfigurado() });
   if (body?.acao === "boleto_convenio") return emitirBoletoConvenio(body, token, res);
