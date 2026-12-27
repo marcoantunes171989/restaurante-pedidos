@@ -3972,6 +3972,7 @@ function dbParaLancamento(r) {
     notaIndividualId: r.nota_individual_id ?? null,
     motivoCancelamento: r.motivo_cancelamento ?? "", // migration 390
     dataPagamento: r.data_pagamento ?? null, // dia da baixa (migrations 267 e 391)
+    serieId: r.serie_id ?? null, parcela: r.parcela ?? null, parcelas: r.parcelas ?? null, // parcelada ou recorrente (migration 399)
   }
 }
 function lancamentoParaDb(l) {
@@ -4020,6 +4021,42 @@ export async function cancelarLancamento(id, motivo) {
   const { data, error } = await supabase.from('tab_lancamentos').update({ status: 'cancelado', motivo_cancelamento: motivo }).eq('id', id).select().single()
   if (error) throw error
   return dbParaLancamento(data)
+}
+
+// ── Contas parceladas e recorrentes (migration 399) ──
+/** Cria as próximas contas das recorrentes. Devolve "ok", "ausente" (banco sem a 399) ou "falhou", que não impede de ler a lista. */
+export async function completarSeries(lojaId) {
+  try {
+    const { error } = await supabase.rpc('app_lancamento_series_completar', { p_loja_id: lojaId })
+    return !error ? 'ok' : funcaoAusente(error) ? 'ausente' : 'falhou'
+  } catch { return 'falhou' }
+}
+/** `chave`: a mesma nas novas tentativas do mesmo formulário, para o banco não criar duas vezes. */
+export async function criarSerie(lojaId, chave, f) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_criar', { p_loja_id: lojaId, p_chave: chave, p_dados: {
+    modo: f.repeticao, intervalo: f.intervalo, tipo: f.tipo, ...dadosDaSerie(f),
+    ...(f.repeticao === 'parcelada' ? { parcelas: Number(f.parcelas), valorDe: f.valorDe } : {}),
+  } })
+  if (error) throw error
+  return data
+}
+const dadosDaSerie = (f) => ({ descricao: f.descricao, categoria: f.categoria, valor: f.valor, vencimento: f.vencimento, formaPagamento: f.formaPagamento })
+/** Muda a conta e as próximas pendentes da mesma repetição; devolve quantas mudaram. */
+export async function alterarSerie(lancamentoId, f) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_alterar', { p_lancamento_id: lancamentoId, p_dados: dadosDaSerie(f) })
+  if (error) throw error
+  return data
+}
+/** Cancela a conta e as próximas pendentes, e encerra a repetição. */
+export async function cancelarSerie(lancamentoId, motivo) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_cancelar', { p_lancamento_id: lancamentoId, p_motivo: motivo })
+  if (error) throw error
+  return data
+}
+export async function fetchLancamentosDaSerie(serieId) {
+  const { data, error } = await supabase.from('tab_lancamentos').select('*').eq('serie_id', serieId).order('parcela', { ascending: false })
+  if (error) throw error
+  return (data || []).map(dbParaLancamento)
 }
 
 // ─── Mapeadores: app → banco ───

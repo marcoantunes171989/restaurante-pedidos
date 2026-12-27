@@ -8,6 +8,7 @@ import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { comandaVisivel, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
 import { ajustePedido, canalDoPedido, taxaPedido } from "../../lib/relatorios/analiseVendas.js";
 import { orderTotal, totalComTaxa } from "../pedidoUtil";
+import { custoDoPedido } from "./cupomAnalise.js";
 import { statusMap } from "../statusPedido";
 import { BadgeAnomalia, BadgeEstoque } from "./emblemas.jsx";
 import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
@@ -106,9 +107,10 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
   const total = totalComTaxa(pedido);
   const taxa = taxaPedido(pedido);
   const ajuste = ajustePedido(pedido);
-  const temCusto = pedido.items.some((it) => custoPorNome[it.name] > 0);
-  const lucroBruto = subtotal - pedido.items.reduce((s, it) => s + (custoPorNome[it.name] ?? 0) * it.quantity, 0);
-  const margemPct = subtotal > 0 ? (lucroBruto / subtotal) * 100 : 0;
+  const { vendido, custo, completo } = custoDoPedido(pedido, custoPorNome);
+  const temCusto = custo > 0;
+  const lucroBruto = vendido - custo;
+  const margemPct = vendido > 0 ? (lucroBruto / vendido) * 100 : 0;
   const registros = [
     pedido.status === "cancelled" && ["Cancelado", pedido.cancelReason || "Motivo não informado"],
     acao?.reimpresso && ["Reimpresso por", `${acao.reimpresso.por} · ${dataHoraLonga(acao.reimpresso.quando)}`],
@@ -155,7 +157,7 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
           {ajuste !== 0 && <LinhaDeValor rotulo={ajuste < 0 ? "Desconto" : "Acréscimo"}>{formatCurrency(ajuste)}</LinhaDeValor>}
           <div className="flex justify-between gap-3 bg-[rgba(1,46,70,0.035)] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
           {temCusto && (
-            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">Lucro estimado</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
+            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">{completo ? "Lucro estimado" : "Lucro estimado (só itens com custo)"}</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
           )}
         </dl>
       </section>
