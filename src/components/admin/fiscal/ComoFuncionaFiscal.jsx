@@ -1,5 +1,6 @@
 import { BLOCOS, GLOSSARIO, rotuloDaTela } from "../../../lib/fiscal/comoFunciona";
 import { PrimeButton } from "../../Prime.jsx";
+import { AcaoDaLinha, CLASSE_LINHA, CLASSE_LISTA } from "../../Lista.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Como funciona (grupo Fiscal) — guia só de leitura do processo fiscal.
@@ -11,34 +12,28 @@ import { PrimeButton } from "../../Prime.jsx";
 /** @param {{ onIr?: (tela:string)=>void }} p  onIr navega para uma tela do menu. */
 export default function ComoFuncionaFiscal({ onIr = () => {} }) {
   return (
-    <div className="space-y-3" data-testid="como-funciona-fiscal">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--pp-border)] bg-[#F3F7F9] px-4 py-3">
-        <p className="min-w-0 flex-[1_1_12rem] text-[13px] text-[var(--pp-text-body)]">
-          <b className="text-[var(--pp-text)]">Em dúvida do que fazer agora?</b> O <b>Painel Fiscal</b> mostra, em ordem, o que ainda falta para emitir nota.
-        </p>
-        <PrimeButton variante="ghost" compacto onClick={() => onIr("painel-fiscal")}>Abrir {rotuloDaTela("painel-fiscal")}</PrimeButton>
-      </section>
+    <div className="space-y-6" data-testid="como-funciona-fiscal">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-[1_1_16rem] text-sm text-[var(--pp-text)]">Em dúvida do que fazer agora? O Painel Fiscal mostra, em ordem, o que falta para emitir nota.</p>
+        <PrimeButton onClick={() => onIr("painel-fiscal")}>Abrir {rotuloDaTela("painel-fiscal")}</PrimeButton>
+      </div>
 
       {BLOCOS.map((b) => (
-        <section key={b.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby={`cf-${b.id}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h3 id={`cf-${b.id}`} className="text-base font-semibold tracking-tight text-[#012E46]">{b.numero}. {b.titulo}</h3>
-            <span className="rounded-full bg-[var(--pp-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">{b.quem}</span>
+        <section key={b.id} className="space-y-3" aria-labelledby={`cf-${b.id}`}>
+          <div>
+            <h2 id={`cf-${b.id}`} className="text-lg font-semibold text-[#012E46]">{b.numero}. {b.titulo}</h2>
+            <p className="text-[13px] text-[var(--pp-text-muted)]">{b.resumo} {b.quem && <>Quem faz: {b.quem}.</>}</p>
           </div>
-          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{b.resumo}</p>
-          <ol className="mt-3 space-y-2">
-            {b.passos.map((p, i) => {
+          <ol className={CLASSE_LISTA}>
+            {b.passos.map((p) => {
               const rot = p.tela ? rotuloDaTela(p.tela) : null;
               return (
-                <li key={p.id} className="rounded-xl border border-[var(--pp-border)] px-3 py-2">
-                  <div className="flex flex-wrap items-start gap-2">
-                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#012E46] text-xs font-semibold text-white">{i + 1}</span>
-                    <div className="min-w-0 flex-[1_1_12rem]">
-                      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.titulo}</p>
-                      <p className="text-xs text-[var(--pp-text-muted)]">{p.texto}</p>
-                    </div>
-                    {rot && <PrimeButton variante="ghost" compacto onClick={() => onIr(p.tela)}>Abrir {rot}</PrimeButton>}
+                <li key={p.id} className={CLASSE_LINHA}>
+                  <div className="min-w-0 flex-[1_1_16rem]">
+                    <p className="text-sm font-medium text-[var(--pp-text)]">{p.titulo}</p>
+                    <p className="text-[13px] text-[var(--pp-text-muted)]">{p.texto}</p>
                   </div>
+                  {rot && <AcaoDaLinha className="max-sm:-ml-2.5" onClick={() => onIr(p.tela)}>Abrir {rot}</AcaoDaLinha>}
                 </li>
               );
             })}
@@ -46,13 +41,13 @@ export default function ComoFuncionaFiscal({ onIr = () => {} }) {
         </section>
       ))}
 
-      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="cf-glossario">
-        <h3 id="cf-glossario" className="text-base font-semibold tracking-tight text-[#012E46]">Glossário</h3>
-        <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <section className="space-y-3" aria-labelledby="cf-glossario">
+        <h2 id="cf-glossario" className="text-lg font-semibold text-[#012E46]">Glossário</h2>
+        <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
           {GLOSSARIO.map((g) => (
             <div key={g.termo}>
-              <dt className="text-xs font-semibold text-[var(--pp-text)]">{g.termo}</dt>
-              <dd className="text-xs text-[var(--pp-text-muted)]">{g.texto}</dd>
+              <dt className="text-sm font-medium text-[var(--pp-text)]">{g.termo}</dt>
+              <dd className="text-[13px] text-[var(--pp-text-muted)]">{g.texto}</dd>
             </div>
           ))}
         </dl>

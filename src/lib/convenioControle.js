@@ -61,6 +61,15 @@ export function datasDeFechamento(empresa, hoje) {
   };
 }
 
+/**
+ * Vencido no convênio pela mesma regra de Contas a receber: tudo que passou do vencimento sem pagamento, já fechado
+ * em lote ou não. `semFechamento` é a parte que ainda falta fechar. O bloqueio de venda continua olhando só os lotes.
+ */
+export function vencidoDoConvenio(titulos, hoje) {
+  const vencidos = titulos.filter((t) => t.empresaConvenioId != null && t.status === "pendente" && !t.documentoFiscalId && t.vencimento && t.vencimento < hoje);
+  return { total: somar(vencidos, "valor"), semFechamento: somar(vencidos.filter(tituloEmAberto), "valor") };
+}
+
 /** Valores de controle de uma empresa conveniada na data `hoje` (AAAA-MM-DD). */
 export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
   const abertos = titulos.filter((t) => t.empresaConvenioId === empresa.id && tituloEmAberto(t));
@@ -80,6 +89,7 @@ export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
     percentualUsado: limite ? Math.round((usadoCiclo / limite) * 100) : null,
     aReceber: somar(faturados, "valorTotal"),
     vencido: somar(faturados.filter((f) => f.vencimento && f.vencimento < hoje), "valorTotal"),
+    vencidoTotal: vencidoDoConvenio(titulos.filter((t) => t.empresaConvenioId === empresa.id), hoje).total,
     aFaturarAtrasado: somar(atrasados, "valor"),
     proximoFechamento: datas?.proximo ?? null,
     bloqueada,

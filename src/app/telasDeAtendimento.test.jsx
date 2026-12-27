@@ -80,3 +80,23 @@ it("QR de comandas: 20 por página, mas a seleção vale para todas", async () =
   await act(async () => el.querySelector('ul input[type="checkbox"]').click());
   expect(botao("Reimprimir 26")).toBeTruthy();
 });
+
+it("QR de comandas: sugere o próximo número livre e respeita o que a pessoa digita", async () => {
+  const registradas = (n) => Array.from({ length: n }, (_, i) => ({ codigo: `HAM-${String(i + 1).padStart(6, "0")}`, lojaId: 9, ativo: true }));
+  const tela = (n) => <GeradorComandas prefixoLoja="HAM" empresa="Loja" lojaId={9} onGerar={() => {}} comandasRegistradas={registradas(n)} />;
+  await abrir(tela(0));
+  const campo = (id) => el.querySelector(`#qrcomandas-${id}`);
+  const digitar = (alvo, valor) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(alvo, valor);
+    alvo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(campo("numero-inicial").value).toBe("1");
+  await act(async () => root.render(tela(30))); // as comandas chegam do banco depois da tela
+  expect(campo("numero-inicial").value).toBe("31");
+  await digitar(campo("prefixo"), "XYZ"); // outro prefixo tem numeração própria
+  expect(campo("numero-inicial").value).toBe("1");
+  await digitar(campo("prefixo"), "HAM");
+  await digitar(campo("numero-inicial"), "5");
+  await act(async () => root.render(tela(40)));
+  expect(campo("numero-inicial").value).toBe("5");
+});

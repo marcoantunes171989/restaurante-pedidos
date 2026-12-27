@@ -242,12 +242,15 @@ function calcularIndicadores(comandasRegistradas, prefixoLoja) {
     .sort((a, b) => a - b);
   const menor = numeros[0];
   const maior = numeros[numeros.length - 1];
+  const maiorValido = Math.max(0, ...numeros.filter((n) => n <= MAX_NUMERO_COMANDA));
   return {
     total,
     ativas,
     inativas: total - ativas,
     faixa: numeros.length ? `${gerarCodigo(prefixoLoja, menor)} → ${gerarCodigo(prefixoLoja, maior)}` : "—",
-    proximo: gerarCodigo(prefixoLoja, numeros.length ? maior + 1 : 1),
+    // Já chegou ao último número: não há próximo livre e a numeração volta a sugerir o 1.
+    proximoNumero: maiorValido < MAX_NUMERO_COMANDA ? maiorValido + 1 : 1,
+    proximo: maiorValido < MAX_NUMERO_COMANDA ? gerarCodigo(prefixoLoja, maiorValido + 1) : "nenhum",
   };
 }
 
@@ -569,7 +572,10 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
     mostrarLogo, setMostrarLogo, densidade, setDensidade, layout, setLayout, gravar: gravarModelo,
   } = useModeloDoCartao(lojaId);
   const [prefixo, setPrefixo] = useState(() => prefixoLoja);
-  const [inicio, setInicio] = useState(() => 1);
+  const indicadores = useMemo(() => calcularIndicadores(comandasRegistradas, prefixoLoja), [comandasRegistradas, prefixoLoja]);
+  // Sugere o próximo número livre até a pessoa digitar outro. Outro prefixo tem numeração própria e começa no 1.
+  const [inicioDigitado, setInicio] = useState(null);
+  const inicio = inicioDigitado ?? ((prefixo || PREFIXO_PADRAO) === prefixoLoja ? indicadores.proximoNumero : 1);
   const [quantidade, setQuantidade] = useState(() => 10);
   // O número da comanda vai de 1 a 9999: o lote nunca passa disso.
   const qtdEfetiva = Math.max(1, Math.min(quantidade, MAX_NUMERO_COMANDA - inicio + 1));
@@ -590,8 +596,6 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
   const opcoesDeImpressao = () => ({
     nomeEmpresa, logoUrl: mostrarLogo ? logoUrl : "", chamada, colunas, tamanho, instrucao: instrucaoUso, layout,
   });
-
-  const indicadores = useMemo(() => calcularIndicadores(comandasRegistradas, prefixoLoja), [comandasRegistradas, prefixoLoja]);
 
   // Estimativa real de páginas pelo layout escolhido.
   const cartoesPorPagina = colunas * (tamanho === "a4" ? 5 : 3);
@@ -645,6 +649,7 @@ function PainelGerar({ prefixoLoja, empresa, onGerar, lojaId, logoSalvo = "", on
     setGerando(true);
     const novoLote = await gerarLoteDeQR({ prefixo, inicio, quantidade: qtdEfetiva, densidade });
     setLote(novoLote);
+    setInicio(null); // o próximo lote já parte do próximo número livre
     setGerando(false);
     if (novoLote[0]) setQrAmostra(novoLote[0].qrUrl);
     if (onGerar) onGerar(novoLote.map((c) => c.codigo));

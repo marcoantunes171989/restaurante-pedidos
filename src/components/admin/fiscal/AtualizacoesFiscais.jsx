@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw } from "lucide-react";
-import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../../Prime";
+import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, PrimeButton } from "../../Prime";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../Lista.jsx";
 import {
   MODELOS, REGIMES, afetaLoja, buscarPublicacoes, fontesSemLeitura, lerUfs, marcarCiente, nomeFonte, pendenciasRevisao, revisarPublicacao, verificarFontes,
 } from "../../../lib/fiscal/publicacoes";
 
-const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4";
-const BOTAO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
-const BOTAO_CLARO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-45";
 const dia = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "sem data");
 const diaHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const SELO = {
-  afeta: ["Afeta você", "bg-[#FFF3E6] text-[#7A3B00]"], nao_afeta: ["Não afeta você", "bg-[#EEF2F5] text-[#374151]"],
-  sem_cadastro: ["Informe o regime da loja", "bg-[#FFF3E6] text-[#7A3B00]"],
-};
+const SELO = { afeta: ["Afeta você", "destaque"], nao_afeta: ["Não afeta você", "neutro"], sem_cadastro: ["Informe o regime da loja", "destaque"] };
 const FILTROS_LOJA = [["afeta", "Afeta você"], ["todas", "Todas"]];
-const FILTROS_ADMIN = [["revisar", "A revisar"], ...FILTROS_LOJA, ["arquivo", "Ignoradas e antigas"]];
+const FILTROS_ADMIN = [["revisar", "A revisar"], ...FILTROS_LOJA, ["arquivo", "Arquivadas"]];
 const VAZIO = {
   afeta: "Nenhuma mudança conferida afeta esta loja agora.", todas: "Nenhuma mudança conferida ainda.", revisar: "Nenhuma publicação para revisar.", arquivo: "Nada por aqui.",
 };
@@ -52,7 +46,7 @@ function Revisao({ pub, onSalvar, ocupado }) {
   }
   return (
     <div className="mt-3 space-y-3 border-t border-[var(--pp-border)] pt-3">
-      <p className="text-[13px] text-[#4B5563]">Leia o texto oficial antes de aprovar. As lojas veem só o que você escrever aqui, com o link oficial.</p>
+      <p className="text-[13px] text-[var(--pp-text-muted)]">Leia o texto oficial antes de aprovar. As lojas veem só o que você escrever aqui, com o link oficial.</p>
       <div>
         <label htmlFor={`resumo-${pub.id}`} className={CAMPO_LABEL_CLS}>O que muda, em linguagem simples</label>
         <textarea id={`resumo-${pub.id}`} rows={3} maxLength={2000} value={r.resumo} onChange={(e) => muda("resumo", e.target.value)} className={CAMPO_INPUT_CLS} />
@@ -71,9 +65,9 @@ function Revisao({ pub, onSalvar, ocupado }) {
       </div>
       {aviso && <p role="alert" className="text-sm font-semibold text-[#9A4A00]">{aviso}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={ocupado} onClick={() => salvar("aprovada")} className={BOTAO}>Aprovar e mostrar às lojas</button>
-        <button type="button" disabled={ocupado} onClick={() => salvar("ignorada")} className={BOTAO_CLARO}>Ignorar</button>
-        {pub.status !== "a_revisar" && <button type="button" disabled={ocupado} onClick={() => salvar("a_revisar")} className={BOTAO_CLARO}>Voltar para revisão</button>}
+        <PrimeButton disabled={ocupado} onClick={() => salvar("aprovada")}>Aprovar e mostrar às lojas</PrimeButton>
+        <PrimeButton variante="ghost" disabled={ocupado} onClick={() => salvar("ignorada")}>Ignorar</PrimeButton>
+        {pub.status !== "a_revisar" && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => salvar("a_revisar")}>Voltar para revisão</PrimeButton>}
       </div>
     </div>
   );
@@ -101,65 +95,68 @@ export default function AtualizacoesFiscais({ supabase, lojaId = null }) {
 
   const admin = dados?.admin === true;
   const atual = filtro || (admin ? "revisar" : "afeta");
-  const lista = useMemo(() => (dados?.publicacoes || []).map((p) => ({ ...p, efeito: afetaLoja(p, dados.loja) })).filter((p) => {
-    if (atual === "revisar") return p.status === "a_revisar";
-    if (atual === "arquivo") return p.status === "ignorada" || p.status === "arquivada";
-    return p.status === "aprovada" && (atual === "todas" || p.efeito !== "nao_afeta");
-  }), [dados, atual]);
+  const daSituacao = useMemo(() => {
+    const todas = (dados?.publicacoes || []).map((p) => ({ ...p, efeito: afetaLoja(p, dados.loja) }));
+    return (id) => todas.filter((p) => {
+      if (id === "revisar") return p.status === "a_revisar";
+      if (id === "arquivo") return p.status === "ignorada" || p.status === "arquivada";
+      return p.status === "aprovada" && (id === "todas" || p.efeito !== "nao_afeta");
+    });
+  }, [dados]);
+  const lista = daSituacao(atual);
 
-  if (!dados) return <p className={`${CARTAO} text-sm`} role={erro ? "alert" : "status"}>{erro || "Carregando…"}</p>;
+  if (!dados) return <p className="text-sm text-[var(--pp-text-muted)]" role={erro ? "alert" : "status"}>{erro || "Carregando…"}</p>;
   const falhas = fontesSemLeitura(dados.leituras);
   const ultima = dados.leituras.map((l) => l.sucessoEm).filter(Boolean).sort().at(-1);
   return (
-    <div className="space-y-3">
-      <section className={`${CARTAO} flex flex-wrap items-center justify-between gap-3`}>
-        <div className="text-sm text-[var(--pp-text)]">
-          <p>{ultima ? `Fontes oficiais lidas em ${diaHora(ultima)}.` : "As fontes oficiais ainda não foram lidas."}</p>
-          {falhas.length > 0 && <p className="font-semibold text-[#9A4A00]" data-testid="fontes-nao-lidas">{admin ? `Fonte não lida: ${falhas.join("; ")}.` : "Alguma fonte oficial não respondeu."} Pode haver novidade que ainda não aparece aqui.</p>}
-        </div>
+    <div className="space-y-4">
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtro" valor={atual} onMudar={(id) => { setFiltro(id); setLimite(POR_PAGINA); setAberta(null); }}
+          opcoes={(admin ? FILTROS_ADMIN : FILTROS_LOJA).map(([id, rotulo]) => [id, rotulo, daSituacao(id).length])} />
         {admin && (
-          <button type="button" disabled={ocupado} onClick={() => fazer(() => verificarFontes(supabase), (r) => (r.novas ? `${r.novas} publicação(ões) nova(s).` : "Nenhuma publicação nova nas fontes lidas."))} className={BOTAO}>
-            <RefreshCw size={16} aria-hidden="true" />{ocupado ? "Aguarde…" : "Verificar agora"}
-          </button>
+          <PrimeButton variante="ghost" className="sm:ml-auto" disabled={ocupado} onClick={() => fazer(() => verificarFontes(supabase), (r) => (r.novas ? `${r.novas} publicação(ões) nova(s).` : "Nenhuma publicação nova nas fontes lidas."))}>
+            {ocupado ? "Aguarde…" : "Verificar agora"}
+          </PrimeButton>
         )}
-      </section>
+      </BarraDaLista>
+      <div className="text-[13px] text-[var(--pp-text-muted)]">
+        <p>{ultima ? `Fontes oficiais lidas em ${diaHora(ultima)}.` : "As fontes oficiais ainda não foram lidas."}</p>
+        {falhas.length > 0 && <p className="font-semibold text-[#8A5200]" data-testid="fontes-nao-lidas">{admin ? `Fonte não lida: ${falhas.join("; ")}.` : "Alguma fonte oficial não respondeu."} Pode haver novidade que ainda não aparece aqui.</p>}
+      </div>
       {erro && <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{erro}</p>}
       {recado && <p role="status" className="text-sm font-semibold text-[#1F7A3D]">{recado}</p>}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtro">
-        {(admin ? FILTROS_ADMIN : FILTROS_LOJA).map(([id, rotulo]) => (
-          <button key={id} type="button" aria-pressed={atual === id} onClick={() => { setFiltro(id); setLimite(POR_PAGINA); setAberta(null); }} className={atual === id ? BOTAO : BOTAO_CLARO}>{rotulo}</button>
-        ))}
-      </div>
-      {lista.length === 0 && <p className={`${CARTAO} text-sm text-[#4B5563]`}>{VAZIO[atual]}</p>}
-      <ul className="space-y-3">
+      {lista.length === 0 && <div className={CLASSE_LISTA}><SemResultado>{VAZIO[atual]}</SemResultado></div>}
+      {lista.length > 0 && <ul className={CLASSE_LISTA}>
         {lista.slice(0, limite).map((p) => (
-          <li key={p.id} className={CARTAO} data-testid="publicacao">
-            {p.status === "aprovada" && lojaId != null && <span className={`inline-block rounded-lg px-2.5 py-1 text-[13px] font-semibold ${SELO[p.efeito][1]}`}>{SELO[p.efeito][0]}</span>}
+          <li key={p.id} className="px-4 py-3" data-testid="publicacao">
             {p.resumo ? (
               <>
-                <h3 className="mt-1 whitespace-pre-line text-base font-semibold text-[#012E46]">{p.resumo}</h3>
-                {p.vigencia && <p className="mt-1 text-sm font-semibold text-[var(--pp-text)]">Vale a partir de {dia(p.vigencia)}.</p>}
-                <p className="mt-1 text-[13px] text-[#4B5563]">{p.titulo}. {nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
+                <h3 className="whitespace-pre-line text-sm font-semibold text-[#012E46]">{p.resumo}</h3>
+                {p.vigencia && <p className="mt-1 text-sm text-[var(--pp-text)]">Vale a partir de {dia(p.vigencia)}.</p>}
+                <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">{p.titulo}. {nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
               </>
             ) : (
               <>
-                <h3 className="mt-1 text-base font-semibold text-[#012E46]">{p.titulo}</h3>
+                <h3 className="text-sm font-semibold text-[#012E46]">{p.titulo}</h3>
                 <p className="mt-1 text-sm text-[var(--pp-text)]">{p.ementa}</p>
-                <p className="mt-1 text-[13px] text-[#4B5563]">{nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
+                <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">{nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
               </>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a href={p.link} target="_blank" rel="noopener noreferrer" className={BOTAO_CLARO}><ExternalLink size={16} aria-hidden="true" />Ver texto oficial</a>
-              {admin && <button type="button" aria-expanded={aberta === p.id} onClick={() => setAberta(aberta === p.id ? null : p.id)} className={BOTAO_CLARO}>{p.status === "a_revisar" ? "Revisar" : "Mudar revisão"}</button>}
-              {p.status === "aprovada" && lojaId != null && (p.ciente
-                ? <span className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1F7A3D]">Já li</span>
-                : <button type="button" disabled={ocupado} onClick={() => fazer(() => marcarCiente(supabase, lojaId, p.id), () => "Marcado como lido.")} className={BOTAO_CLARO}>Marcar como lido</button>)}
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {p.status === "aprovada" && lojaId != null && <Situacao tom={SELO[p.efeito][1]}>{SELO[p.efeito][0]}</Situacao>}
+              <AcoesDaLinha>
+                <a href={p.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] sm:min-h-9">Ver texto oficial</a>
+                {admin && <AcaoDaLinha aria-expanded={aberta === p.id} onClick={() => setAberta(aberta === p.id ? null : p.id)}>{p.status === "a_revisar" ? "Revisar" : "Mudar revisão"}</AcaoDaLinha>}
+                {p.status === "aprovada" && lojaId != null && (p.ciente
+                  ? <span className="px-2.5 text-[13px] text-[var(--pp-text-muted)]">Já li</span>
+                  : <AcaoDaLinha disabled={ocupado} onClick={() => fazer(() => marcarCiente(supabase, lojaId, p.id), () => "Marcado como lido.")}>Marcar como lido</AcaoDaLinha>)}
+              </AcoesDaLinha>
             </div>
             {aberta === p.id && <Revisao pub={p} ocupado={ocupado} onSalvar={(d) => fazer(async () => { await revisarPublicacao(supabase, p.id, d); setAberta(null); }, () => "Revisão salva.")} />}
           </li>
         ))}
-      </ul>
-      {lista.length > limite && <button type="button" onClick={() => setLimite(limite + POR_PAGINA)} className={BOTAO_CLARO}>Mostrar mais ({lista.length - limite})</button>}
+      </ul>}
+      {lista.length > limite && <PrimeButton variante="ghost" onClick={() => setLimite(limite + POR_PAGINA)}>Mostrar mais ({lista.length - limite})</PrimeButton>}
     </div>
   );
 }

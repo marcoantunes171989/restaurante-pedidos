@@ -28,6 +28,13 @@ export const noIntervalo = (dia, [de, ate]) => (!de && !ate) || (!!dia && (!de |
 /** Dias até o vencimento; `null` sem data de vencimento. Conta sem vencimento não fica vencida. */
 export const diasParaVencer = (l, agora = new Date()) => (l.vencimento ? diasAte(l.vencimento, agora) : null);
 
+/**
+ * Venda em convênio já fechada vence na data do lote, que é a cobrada da empresa. `vencimentos`: Map de id do lote
+ * para a data. Lote desconhecido ou sem data mantém o vencimento da própria venda.
+ */
+export const comVencimentoDoLote = (lancamentos, vencimentos) => lancamentos.map((l) => (
+  l.status === "pendente" && vencimentos.get(l.fechamentoConvenioId) ? { ...l, vencimento: vencimentos.get(l.fechamentoConvenioId) } : l));
+
 const FAIXAS = [
   ["vencidas", "Vencidas", (d) => d < 0],
   ["semana", "Vencem em até 7 dias", (d) => d <= 7],

@@ -1,6 +1,7 @@
 import { createClient as criarClienteSupabase } from '@supabase/supabase-js'
 import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb, normalizarDocumentoFiscal } from './emitenteFiscalService'
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
+import { comVencimentoDoLote } from './contas.js'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { criarLeitorPedidos } from './pedidosIncremental'
 import { pedidosRealtimeGuard } from "./pedidosRealtimeGuard"
@@ -3990,7 +3991,11 @@ export async function fetchLancamentosCompletos(lojaId) {
   const consulta = () => supabase.from('tab_lancamentos').select('*').eq('loja_id', lojaId).order('data', { ascending: false }).order('id', { ascending: false })
   const { data, error } = await lerAte(consulta, 100000)
   if (error) throw error
-  return (data || []).map(dbParaLancamento)
+  const lancamentos = (data || []).map(dbParaLancamento)
+  if (!lancamentos.some((l) => l.status === 'pendente' && l.fechamentoConvenioId)) return lancamentos
+  // Sem os lotes (falha de leitura), cada venda fica com o próprio vencimento.
+  const lotes = await supabase.from('tab_fechamento_convenio').select('id, vencimento').eq('loja_id', lojaId).eq('status', 'faturado')
+  return comVencimentoDoLote(lancamentos, new Map((lotes.data || []).map((f) => [f.id, f.vencimento])))
 }
 /** Vendas em convênio ainda sem fechamento: é o que consome o limite da empresa e de cada cliente. */
 export async function fetchTitulosAbertosDoConvenio(empresaId) {

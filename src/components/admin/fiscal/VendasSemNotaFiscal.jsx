@@ -9,6 +9,7 @@ import FiltroPeriodo from "../../FiltroPeriodo.jsx";
 import { intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
 import { EmptyState } from "../../Estados.jsx";
 import { PrimeButton } from "../../Prime.jsx";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CLASSE_LINHA, CLASSE_LISTA, Situacao } from "../../Lista.jsx";
 
 // Tela "Venda Balcão": vendas JÁ PAGAS que ainda não têm nota fiscal. A venda é consultada (cupom) e transformada em NFC-e ou NF-e
 // com os MESMOS itens, valores e formas de pagamento do caixa: nada disso é editável aqui. Emitir de novo nunca duplica (a chave de
@@ -57,53 +58,55 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
   useEffect(() => { if (resultado) recado.current?.scrollIntoView?.({ block: "center", behavior: "smooth" }); }, [resultado]);
 
   return (
-    <section className="pdv-toque rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Vendas pagas sem nota fiscal" data-testid="vendas-sem-nota-tela">
-      <p className="text-xs text-[var(--pp-text-muted)]">Vendas pagas que ainda não têm nota. Nota com problema fica em Notas emitidas.</p>
-      <p className="mt-1 text-xs font-semibold text-[#8A5200]">A lei exige a nota na venda. Antes de deixar alguma sem emitir, confirme com o contador.</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+    <section className="pdv-toque space-y-4" aria-label="Vendas pagas sem nota fiscal" data-testid="vendas-sem-nota-tela">
+      <BarraDaLista>
         <FiltroPeriodo valor={periodo} onMudar={(v) => { setPeriodo(v); setAbertaId(null); }} ini={dataInicial} fim={dataFinal} onIni={setDataInicial} onFim={setDataFinal} />
         <PrimeButton variante="ghost" onClick={() => setRecarga((r) => r + 1)}>Atualizar</PrimeButton>
-      </div>
+      </BarraDaLista>
+      <p className="text-[13px] text-[var(--pp-text-muted)]">A lei exige a nota na venda. Antes de deixar alguma sem emitir, confirme com o contador.</p>
 
-      {dados.erro && <p className="mt-2 text-xs font-semibold text-[#C81E4A]" data-testid="vsn-erro">{dados.erro}</p>}
-      {dados.avisoRegistro && <p className="mt-2 text-xs font-semibold text-[#012E46]" data-testid="vsn-sem-registro">{dados.avisoRegistro}</p>}
-      {!dados.carregando && !fiscal.carregando && !emissaoLigada && <p className="mt-2 text-xs font-semibold text-[#012E46]" data-testid="vsn-sem-emissao">A emissão de NFC-e e de NF-e desta empresa não está ligada (Parâmetros › Dados da Empresa / Emissão). Ligue antes de emitir.</p>}
-      {dados.carregando && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Conferindo quais vendas já têm nota…</p>}
+      {dados.erro && <p className="text-sm font-semibold text-[#C81E4A]" data-testid="vsn-erro">{dados.erro}</p>}
+      {dados.avisoRegistro && <p className="text-sm font-semibold text-[#012E46]" data-testid="vsn-sem-registro">{dados.avisoRegistro}</p>}
+      {!dados.carregando && !fiscal.carregando && !emissaoLigada && <p className="text-sm font-semibold text-[#012E46]" data-testid="vsn-sem-emissao">A emissão de NFC-e e de NF-e desta empresa não está ligada (Parâmetros › Dados da Empresa / Emissão). Ligue antes de emitir.</p>}
+      {dados.carregando && <p className="text-sm text-[var(--pp-text-muted)]">Conferindo quais vendas já têm nota…</p>}
       {resultado && (
-        <div ref={recado} role="status" className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${resultado.ok ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]"}`}>
+        <div ref={recado} role="status" className={`flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${resultado.ok ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]"}`}>
           <span data-testid="resultado-emissao">{resultado.texto}</span>
           {resultado.documentoId && <PrimeButton variante="ghost" onClick={imprimir} data-testid="btn-imprimir-nota">Imprimir nota fiscal</PrimeButton>}
         </div>
       )}
 
-      {!dados.carregando && !dados.erro && vendas.length === 0 && <EmptyState compacto className="mt-3" data-testid="vsn-vazio" titulo="Nenhuma venda paga sem nota neste período." dica="" />}
+      {!dados.carregando && !dados.erro && vendas.length === 0 && <EmptyState compacto data-testid="vsn-vazio" titulo="Nenhuma venda paga sem nota neste período." dica="" />}
 
       {vendas.length > 0 && (
-        <ul className="mt-3 space-y-2" data-testid="vsn-lista">
+        <ul className={CLASSE_LISTA} data-testid="vsn-lista">
           {vendas.map((v) => {
             const aberta = abertaId === v.id;
+            const nome = `${v.mesa || "Pedido"}${v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}`;
             return (
-              <li key={v.id} className="rounded-xl border border-[var(--pp-border)] p-3" data-testid="venda-balcao">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="min-w-0 flex-[1_1_12rem] basis-52">
-                    <p className="text-[13px] font-semibold text-[var(--pp-text)]">{v.mesa || "Pedido"}{v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}
-                      {v.tipo && <span className="ml-1 rounded-md bg-[var(--pp-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--pp-text-body)]">{v.tipo === "balcao" ? ROTULO_TIPO.balcao : `${ROTULO_TIPO[v.tipo]} não emitida`}</span>}
-                      {v.tentativa > 0 && <span className="ml-1 rounded-md bg-[#FEF3E2] px-1.5 py-0.5 text-xs font-semibold text-[#8A5200]">número anterior descartado</span>}</p>
-                    <p className="break-words text-xs text-[var(--pp-text-muted)]">{dataHora(v.quando)} · {v.itens} {v.itens === 1 ? "item" : "itens"} · {v.pedidosIds.join(", ")}</p>
+              <li key={v.id} data-testid="venda-balcao">
+                <div className={CLASSE_LINHA}>
+                  <div className="min-w-0 flex-[1_1_14rem] max-sm:basis-full">
+                    <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{nome}</p>
+                    <p className="break-words text-[13px] text-[var(--pp-text-muted)]">{dataHora(v.quando)} · {v.itens} {v.itens === 1 ? "item" : "itens"} · {v.pedidosIds.join(", ")}</p>
+                    {v.tentativa > 0 && <p className="text-[13px] text-[#8A5200]">O número anterior foi descartado.</p>}
+                    {!v.registrada && <p className="text-[13px] text-[#8A5200]" data-testid="venda-sem-registro">Sem o registro do fechamento, não dá para emitir a nota por aqui.</p>}
                   </div>
-                  <span className="text-sm font-semibold tabular-nums text-[var(--pp-text)]">{brl(v.total)}</span>
-                  <div className="flex w-full gap-2 sm:w-auto">
-                    <PrimeButton variante="ghost" className="flex-1 sm:flex-none" onClick={() => setCupom(v)} data-testid="btn-cupom">Ver venda</PrimeButton>
+                  {v.tipo && v.tipo !== "balcao" && <Situacao tom="destaque">{ROTULO_TIPO[v.tipo]} não emitida</Situacao>}
+                  <span className="text-sm font-semibold tabular-nums text-[#012E46] max-sm:mr-auto sm:w-24 sm:text-right">{brl(v.total)}</span>
+                  <AcoesDaLinha>
+                    <AcaoDaLinha onClick={() => setCupom(v)} aria-label={`Ver venda de ${nome}`} data-testid="btn-cupom">Ver venda</AcaoDaLinha>
                     {v.registrada && (
-                      <PrimeButton className="flex-1 sm:flex-none" disabled={!emissaoLigada || ocupado} aria-expanded={aberta}
-                        onClick={() => { setAbertaId(aberta ? null : v.id); setResultado(null); }} data-testid="btn-abrir-emissao">{aberta ? "Fechar" : "Emitir nota"}</PrimeButton>
+                      <AcaoDaLinha disabled={!emissaoLigada || ocupado} aria-expanded={aberta} aria-label={`${aberta ? "Fechar" : "Emitir nota"} de ${nome}`}
+                        onClick={() => { setAbertaId(aberta ? null : v.id); setResultado(null); }} data-testid="btn-abrir-emissao">{aberta ? "Fechar" : "Emitir nota"}</AcaoDaLinha>
                     )}
-                  </div>
+                  </AcoesDaLinha>
                 </div>
-                {!v.registrada && <p className="mt-1.5 text-xs text-[#8A5200]" data-testid="venda-sem-registro">Venda sem o registro do fechamento (anterior a esta versão ou não guardada): sem os valores cobrados, não é possível emitir a nota por aqui.</p>}
                 {aberta && (
-                  <PainelNota venda={v} supabase={supabase} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel} entregaConfig={fiscal.config?.entregaNfce}
-                    ufEmitente={fiscal.emitente?.uf} ocupado={ocupado} onEmitir={emitir} impressorasNfce={impressorasNfce} impressorasNfe={impressorasNfe} />
+                  <div className="px-4 pb-4">
+                    <PainelNota venda={v} supabase={supabase} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel} entregaConfig={fiscal.config?.entregaNfce}
+                      ufEmitente={fiscal.emitente?.uf} ocupado={ocupado} onEmitir={emitir} impressorasNfce={impressorasNfce} impressorasNfe={impressorasNfe} />
+                  </div>
                 )}
               </li>
             );

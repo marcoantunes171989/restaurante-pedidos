@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  RefreshCw, Send, RotateCw, Ban, Printer, Wrench, Download, FileCode2, Search, XCircle, FileEdit, History, Minus, Plus } from "lucide-react";
 import ManutencaoFiscal from "./ManutencaoFiscal";
 import DetalhesNotaFiscal from "./DetalhesNotaFiscal";
 import XmlDaNota from "./XmlDaNota.jsx";
@@ -21,7 +19,8 @@ import { emitirReservada } from "../../../lib/fiscal/emissaoPdv";
 import { imprimirNotaFiscal } from "../../../lib/fiscal/imprimirNota";
 import { postarApiFiscal } from "../../../lib/fiscal/emissaoPdv";
 import { CarregandoTexto } from "../../Estados.jsx";
-import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
+import { PrimeButton } from "../../Prime.jsx";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../Lista.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Notas emitidas" (Etapa E6): lista as notas da loja e permite
@@ -31,10 +30,7 @@ import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
 //  "Consultar na SEFAZ" para a nota que ficou sem resposta.
 // ════════════════════════════════════════════════════════════
 
-const TOM = {
-  ok: "bg-[#E8F5EC] text-[#1F7A3D]", erro: "bg-[#FDECEF] text-[#C81E4A]",
-  alerta: "bg-[#FEF3E2] text-[#012E46]", neutro: "bg-[var(--pp-bg)] text-[var(--pp-text-body)]",
-};
+const TOM = { ok: "ok", erro: "erro", alerta: "destaque", neutro: "neutro" };
 const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 
@@ -133,7 +129,7 @@ function AvisoContingencia({ resumo, supabase, onConcluido }) {
   }
   const urgente = resumo.vencidas > 0;
   return (
-    <div role="alert" className={`mt-3 rounded-xl border p-3 ${urgente ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
+    <div role="alert" className={`rounded-xl border p-3 ${urgente ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
       <p className={`text-[13px] font-semibold ${urgente ? "text-[#C81E4A]" : "text-[#012E46]"}`}>
         {resumo.pendentes} nota(s) em contingência aguardando envio à SEFAZ
       </p>
@@ -191,7 +187,7 @@ const gravarPorPagina = (v) => { try { window.localStorage.setItem(CHAVE_POR_PAG
 // Navegação da lista: quantas notas por página (10 a 50) e anterior / próxima.
 function Paginacao({ pag, onPagina, onPorPagina }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-testid="notas-paginacao">
+    <div className="flex flex-wrap items-center justify-between gap-2" data-testid="notas-paginacao">
       <p className="text-xs text-[var(--pp-text-muted)]" data-testid="notas-intervalo">{pag.total ? `Mostrando ${pag.de}–${pag.ate} de ${pag.total}` : "Nenhuma nota"}</p>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1.5 text-xs text-[var(--pp-text-body)]">Por página
@@ -367,58 +363,33 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
   if (estado.carregando) return <CarregandoTexto />;
-  if (estado.erro) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[13px] font-semibold text-[#C81E4A]">{estado.erro}</p></div>;
+  if (estado.erro) return <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{estado.erro}</p>;
 
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[var(--pp-text-muted)]" data-testid="notas-empresa">Empresa: {lojaInfo?.nome || "—"} (código {lojaId})</p>
-        <PrimeButton variante="ghost" compacto onClick={recarregar}><RefreshCw size={13} aria-hidden="true" />Atualizar</PrimeButton>
-      </div>
+    <section className="space-y-4" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
       {resumo.pendentes > 0 && <AvisoContingencia resumo={resumo} supabase={supabase} onConcluido={recarregar} />}
       {notas.length > 0 && (
-        <div className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3" role="group" aria-label="Filtros das notas" data-testid="notas-filtros">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {variosAmbientes && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ambiente">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ambiente</span>
-              <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-xl border border-[var(--pp-border)]">
-                {AMBIENTES_NOTAS.map((a) => {
-                  const on = ambiente === a.id;
-                  return (
-                    <button key={a.id} type="button" aria-pressed={on} onClick={() => trocarAmbiente(a.id)} data-testid={`amb-${a.id}`}
-                      className={`inline-flex min-h-9 items-center gap-1.5 px-3 text-xs transition ${on ? "bg-[#012E46] font-semibold text-white" : "bg-white font-medium text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>
-                      {a.rotulo}<span className="text-xs font-semibold opacity-80">{filtrarPorAmbiente(notas, a.id).length}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>}
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar notas">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo e situação</span>
-              {FILTROS_NOTAS.map((f) => {
-                const qtd = filtrarNotas(doAmbiente, f.id).length;
-                const on = filtro === f.id;
-                return (
-                  <button key={f.id} type="button" aria-pressed={on} onClick={() => trocarFiltro(f.id)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition ${on ? "border-[#012E46] bg-[#012E46] font-semibold text-white" : "border-[var(--pp-border)] bg-white font-medium text-[var(--pp-text-body)] hover:border-[#012E46]"}`}>
-                    {f.rotulo}<span className="text-xs font-semibold opacity-80">{qtd}</span>
-                  </button>
-                );
-              })}
-            </div>
+        <BarraDaLista>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full" data-testid="notas-filtros">
+            <FiltroContado rotulo="Filtrar notas" valor={filtro} onMudar={trocarFiltro} opcoes={FILTROS_NOTAS.map((f) => [f.id, f.rotulo, filtrarNotas(doAmbiente, f.id).length])} />
+            {variosAmbientes && <FiltroContado rotulo="Ambiente" prefixoDeTeste="amb-" valor={ambiente} onMudar={trocarAmbiente} opcoes={AMBIENTES_NOTAS.map((a) => [a.id, a.rotulo, filtrarPorAmbiente(notas, a.id).length])} />}
           </div>
-        </div>
+          <PrimeButton variante="ghost" className="sm:ml-auto" onClick={recarregar}>Atualizar</PrimeButton>
+        </BarraDaLista>
       )}
+      {notas.length > 0 && !variosAmbientes && notas[0].ambiente !== "producao" && <p className="text-[13px] text-[var(--pp-text-muted)]">Todas em homologação: notas de teste, sem valor fiscal.</p>}
       {notas.length === 0 ? (
-        <div className="mt-2 text-[13px] text-[var(--pp-text-muted)]">
-          <p>Nenhuma nota emitida por esta empresa ainda.</p>
-          <p className="mt-1 text-xs">Emitiu uma nota e ela não aparece? As notas ficam na empresa da venda. Confira, no seletor de empresa do topo, se esta é a mesma empresa em que a venda foi feita no caixa.</p>
+        <div className={`${CLASSE_LISTA} px-4 py-8 text-center text-sm text-[var(--pp-text-muted)]`}>
+          <p className="font-semibold text-[var(--pp-text)]">Nenhuma nota emitida por esta empresa ainda.</p>
+          <p className="mt-1" data-testid="notas-empresa">Empresa: {lojaInfo?.nome || "—"} (código {lojaId})</p>
+          <p className="mt-1">Emitiu uma nota e ela não aparece? Confira, no seletor do topo, se esta é a mesma empresa em que a venda foi feita no caixa.</p>
+          <PrimeButton variante="ghost" className="mt-3" onClick={recarregar}>Atualizar</PrimeButton>
         </div>
       ) : filtradas.length === 0 ? (
-        <p className="mt-3 text-[13px] text-[var(--pp-text-muted)]">Nenhuma nota neste filtro.</p>
+        <div className={CLASSE_LISTA}><SemResultado>Nenhuma nota neste filtro.</SemResultado></div>
       ) : (
         <>
-          <ul className="mt-3 divide-y divide-[var(--pp-border)]">
+          <ul className={CLASSE_LISTA}>
             {pag.itens.map((n) => {
               const s = situacaoDaNota(n);
               const a = acoesDaNota(n);
@@ -427,24 +398,19 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
               // NFC-e normal (sem contingência) cujo prazo legal de cancelamento já acabou: no lugar do botão aparece o aviso.
               const prazoDeCancelarEncerrado = Number(n.modelo) === 65 && !n.contingenciaNumero && Number(n.tpEmis || 1) === 1 && nfceForaDoPrazo(n);
               return (
-                <li key={n.id} className="rounded-lg px-1 py-2 transition-colors hover:bg-[var(--pp-bg)]" data-testid="nota-linha" data-nota={n.id} data-ambiente={n.ambiente}>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <BotaoIcone onClick={() => alternarNota(n.id)} aria-expanded={aberta} aria-label={`${aberta ? "Recolher" : "Expandir"} ${rotulo}`} data-testid="btn-expandir">{aberta ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}</BotaoIcone>
-                    <span className="text-[13px] font-semibold text-[var(--pp-text)]">{rotulo}<span className="font-medium text-[var(--pp-text-muted)]"> · série {n.serie}</span></span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TOM[s.tom]}`}>{s.rotulo}</span>
-                    {n.ambiente === "producao"
-                      ? <span className="rounded-full border border-[#012E46] px-2 py-0.5 text-xs font-semibold text-[#012E46]" data-testid="badge-ambiente">Produção</span>
-                      : <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]" data-testid="badge-ambiente" title="Nota de teste, sem valor fiscal">Homologação</span>}
-                    <span className="ml-auto flex items-center gap-3">
-                      <span className="hidden text-xs text-[var(--pp-text-muted)] sm:inline">{data(n.dhAutorizacao || n.criadoEm)}</span>
-                      <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{moeda(n.valorTotal)}</span>
-                    </span>
+                <li key={n.id} data-testid="nota-linha" data-nota={n.id} data-ambiente={n.ambiente}>
+                  <div className={CLASSE_LINHA}>
+                    <div className="min-w-0 flex-[1_1_12rem] max-sm:basis-full">
+                      <p className="text-sm font-medium text-[var(--pp-text)]">{rotulo}<span className="font-normal text-[var(--pp-text-muted)]"> · série {n.serie}</span></p>
+                      <p className="text-[13px] text-[var(--pp-text-muted)]">{data(n.dhAutorizacao || n.criadoEm)}{variosAmbientes && <> · <span data-testid="badge-ambiente" className={n.ambiente === "producao" ? "font-semibold text-[#012E46]" : ""}>{n.ambiente === "producao" ? "Produção" : "Homologação"}</span></>}</p>
+                    </div>
+                    <div className="sm:w-52"><Situacao tom={TOM[s.tom]}>{s.rotulo}</Situacao></div>
+                    <span className="ml-auto text-sm font-semibold tabular-nums text-[#012E46] sm:w-24 sm:text-right">{moeda(n.valorTotal)}</span>
+                    <AcaoDaLinha onClick={() => alternarNota(n.id)} aria-expanded={aberta} aria-label={`${aberta ? "Recolher" : "Expandir"} ${rotulo}`} data-testid="btn-expandir">{aberta ? "Recolher" : "Expandir"}</AcaoDaLinha>
                   </div>
                   {aberta && (
-                    <div className="mt-1.5 border-l-2 border-[var(--pp-border)] pl-3 sm:ml-10" data-testid="nota-detalhe">
-                        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
-                          {data(n.dhAutorizacao || n.criadoEm)}{n.protocolo ? ` · protocolo ${n.protocolo}` : ""}{n.cartasCorrecao ? ` · ${n.cartasCorrecao} correção(ões)` : ""}
-                        </p>
+                    <div className="px-4 pb-4" data-testid="nota-detalhe">
+                        {(n.protocolo || n.cartasCorrecao > 0) && <p className="text-xs text-[var(--pp-text-muted)]">{[n.protocolo && `protocolo ${n.protocolo}`, n.cartasCorrecao > 0 && `${n.cartasCorrecao} correção(ões)`].filter(Boolean).join(" · ")}</p>}
                         <ChaveAcessoNota nota={n} />
                         {(n.status === "rejeitado" || n.status === "erro") && n.xMotivo && <p className={`mt-0.5 text-xs ${n.contingenciaNumero && Number(n.cStat) === 217 ? "text-[var(--pp-text-muted)]" : "text-[#C81E4A]"}`}>{n.xMotivo}</p>}
                         {n.ultimoEvento?.status === "rejeitado" && <p className="mt-0.5 text-xs text-[#012E46]">Último pedido recusado pela SEFAZ: {n.ultimoEvento.xmotivo}</p>}
@@ -465,22 +431,22 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                         )}
                         {avisos[n.id] && <p role="status" data-testid="aviso-nota" className={`mt-1 text-xs font-semibold ${avisos[n.id].sugerir ? "text-[#012E46]" : avisos[n.id].ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{avisos[n.id].texto}</p>}
                         {aberto?.id !== n.id && (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {a.emitir && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => emitirAgora(n)}><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Emitir agora"}</PrimeButton>}
-                            {a.reenviar && <PrimeButton compacto data-testid="btn-reenviar" className={avisos[n.id]?.sugerir === "reenviar" ? "ring-2 ring-[#F38525] ring-offset-2" : ""} carregando={ocupado === n.id} onClick={() => emitirAgora(n)} title="Reenvia com a mesma numeração; o sistema consulta a SEFAZ antes e nunca duplica uma nota já autorizada."><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Reenviando…" : "Reenviar à SEFAZ"}</PrimeButton>}
-                            {a.refazer && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => corrigirEEmitir(n)}><RotateCw size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Corrigir e emitir de novo"}</PrimeButton>}
-                            {a.descartar && <PrimeButton variante="ghost" compacto disabled={ocupado === n.id} onClick={() => setAberto({ id: n.id, acao: "descartar" })}><Ban size={13} aria-hidden="true" />Inutilizar número</PrimeButton>}
-                            {a.imprimir && <PrimeButton variante="ghost" compacto onClick={() => imprimir(n)}><Printer size={13} aria-hidden="true" />{n.modelo === 55 ? "Imprimir DANFE" : "Imprimir NFC-e"}</PrimeButton>}
-                            {podeManutencao(n) && <PrimeButton variante="ghost" compacto aria-expanded={manutId === n.id} onClick={() => setManutId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-manutencao"><Wrench size={13} aria-hidden="true" />{manutId === n.id ? "Fechar manutenção" : "Manutenção fiscal"}</PrimeButton>}
-                            {a.imprimir && <PrimeButton variante="ghost" compacto onClick={() => baixarArquivoImediato(n)} data-testid="btn-baixar-xml"><Download size={13} aria-hidden="true" />Baixar XML</PrimeButton>}
-                            {a.imprimir && <PrimeButton variante="ghost" compacto aria-expanded={xmlId === n.id} onClick={() => setXmlId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-ver-xml"><FileCode2 size={13} aria-hidden="true" />{xmlId === n.id ? "Ocultar XML" : "Ver / pesquisar XML"}</PrimeButton>}
-                            {a.enviar && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => acaoRapida(n, "enviar")}><Send size={13} aria-hidden="true" />{ocupado === n.id ? "Enviando…" : "Enviar agora"}</PrimeButton>}
-                            {a.consultar && <PrimeButton variante="ghost" compacto carregando={ocupado === n.id} onClick={() => acaoRapida(n, "consultar")}><Search size={13} aria-hidden="true" />{ocupado === n.id ? "Consultando…" : "Consultar na SEFAZ"}</PrimeButton>}
-                            {a.cancelar && !prazoDeCancelarEncerrado && <PrimeButton variante="ghost" compacto onClick={() => setAberto({ id: n.id, acao: "cancelar" })}><XCircle size={13} aria-hidden="true" />Cancelar nota</PrimeButton>}
-                            {a.cancelar && prazoDeCancelarEncerrado && <span className="self-center text-xs text-[var(--pp-text-muted)]" data-testid="canc-expirado">Prazo de cancelamento da NFC-e (30 min) encerrado.</span>}
-                            {a.cce && <PrimeButton variante="ghost" compacto onClick={() => setAberto({ id: n.id, acao: "cce" })}><FileEdit size={13} aria-hidden="true" />Carta de correção</PrimeButton>}
-                            <PrimeButton variante="ghost" compacto aria-expanded={detalhesId === n.id} onClick={() => setDetalhesId((cur) => (cur === n.id ? null : n.id))}><History size={13} aria-hidden="true" />{detalhesId === n.id ? "Ocultar detalhes" : "Detalhes e histórico"}</PrimeButton>
-                          </div>
+                          <AcoesDaLinha className="mt-2 sm:!-ml-2.5">
+                            {a.emitir && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => emitirAgora(n)}>{ocupado === n.id ? "Enviando…" : "Emitir agora"}</PrimeButton>}
+                            {a.reenviar && <PrimeButton compacto data-testid="btn-reenviar" className={avisos[n.id]?.sugerir === "reenviar" ? "ring-2 ring-[#F38525] ring-offset-2" : ""} carregando={ocupado === n.id} onClick={() => emitirAgora(n)} title="Reenvia com a mesma numeração; o sistema consulta a SEFAZ antes e nunca duplica uma nota já autorizada.">{ocupado === n.id ? "Reenviando…" : "Reenviar à SEFAZ"}</PrimeButton>}
+                            {a.refazer && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => corrigirEEmitir(n)}>{ocupado === n.id ? "Enviando…" : "Corrigir e emitir de novo"}</PrimeButton>}
+                            {a.enviar && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => acaoRapida(n, "enviar")}>{ocupado === n.id ? "Enviando…" : "Enviar agora"}</PrimeButton>}
+                            {a.imprimir && <AcaoDaLinha onClick={() => imprimir(n)}>{n.modelo === 55 ? "Imprimir DANFE" : "Imprimir NFC-e"}</AcaoDaLinha>}
+                            {a.consultar && <AcaoDaLinha disabled={ocupado === n.id} onClick={() => acaoRapida(n, "consultar")}>{ocupado === n.id ? "Consultando…" : "Consultar na SEFAZ"}</AcaoDaLinha>}
+                            {a.imprimir && <AcaoDaLinha onClick={() => baixarArquivoImediato(n)} data-testid="btn-baixar-xml">Baixar XML</AcaoDaLinha>}
+                            {a.imprimir && <AcaoDaLinha aria-expanded={xmlId === n.id} onClick={() => setXmlId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-ver-xml">{xmlId === n.id ? "Ocultar XML" : "Ver / pesquisar XML"}</AcaoDaLinha>}
+                            <AcaoDaLinha aria-expanded={detalhesId === n.id} onClick={() => setDetalhesId((cur) => (cur === n.id ? null : n.id))}>{detalhesId === n.id ? "Ocultar detalhes" : "Detalhes e histórico"}</AcaoDaLinha>
+                            {podeManutencao(n) && <AcaoDaLinha aria-expanded={manutId === n.id} onClick={() => setManutId((cur) => (cur === n.id ? null : n.id))} data-testid="btn-manutencao">{manutId === n.id ? "Fechar manutenção" : "Manutenção fiscal"}</AcaoDaLinha>}
+                            {a.cce && <AcaoDaLinha onClick={() => setAberto({ id: n.id, acao: "cce" })}>Carta de correção</AcaoDaLinha>}
+                            {a.descartar && <AcaoDaLinha perigo disabled={ocupado === n.id} onClick={() => setAberto({ id: n.id, acao: "descartar" })}>Inutilizar número</AcaoDaLinha>}
+                            {a.cancelar && !prazoDeCancelarEncerrado && <AcaoDaLinha perigo onClick={() => setAberto({ id: n.id, acao: "cancelar" })}>Cancelar nota</AcaoDaLinha>}
+                            {a.cancelar && prazoDeCancelarEncerrado && <span className="px-2.5 text-[13px] text-[var(--pp-text-muted)]" data-testid="canc-expirado">Prazo de cancelamento da NFC-e (30 min) encerrado.</span>}
+                          </AcoesDaLinha>
                         )}
                         {manutId === n.id && (
                           <ManutencaoFiscal
@@ -512,7 +478,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
         </>
       )}
       {temMais && notas.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pp-border)] pt-3" data-testid="notas-anteriores">
+        <div className="flex flex-wrap items-center justify-between gap-2" data-testid="notas-anteriores">
           <p className="text-xs text-[var(--pp-text-muted)]">Carregadas as {notas.length} notas mais recentes. Os totais dos filtros contam só essas.</p>
           <PrimeButton variante="ghost" compacto carregando={!!anteriores.carregando} onClick={carregarAnteriores} data-testid="notas-carregar-anteriores">
             {anteriores.carregando ? "Carregando…" : "Carregar notas anteriores"}

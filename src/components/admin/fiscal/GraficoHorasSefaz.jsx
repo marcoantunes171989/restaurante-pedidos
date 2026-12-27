@@ -129,7 +129,7 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
   });
 
   return (
-    <div className="mt-2" data-testid="grafico-horas">
+    <div data-testid="grafico-horas">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Legenda">
           {NIVEIS.map(([s]) => (
@@ -154,7 +154,7 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
       {series.map(({ id, nome, leituras, trechos, resumo, barras }) => {
         const ultimo = leituras.at(-1);
         return (
-          <div key={id} className="mt-3 rounded-xl border border-[var(--pp-border)] p-3" data-testid={`grafico-${id}`}>
+          <div key={id} className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid={`grafico-${id}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[13px] font-semibold text-[#012E46]">{nome}</span>
               <span className="text-xs text-[var(--pp-text)]" data-testid={`ultimo-${id}`}>

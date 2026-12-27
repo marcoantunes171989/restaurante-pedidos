@@ -252,7 +252,7 @@ import { soDigitos } from "./lib/soDigitosTexto.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
-import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente } from "./lib/convenioControle";
+import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente, vencidoDoConvenio } from "./lib/convenioControle";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
@@ -2758,7 +2758,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const abertosNoPeriodo = titulosNoPeriodo.filter((t) => t.status === "pendente" && !t.fechamentoConvenioId);
   const totalAbertoPeriodo = abertosNoPeriodo.reduce((s, t) => s + t.valor, 0);
   const totalFaturadoNfe = fechamentosEscopo.filter((f) => f.status === "faturado" && f.documentoFiscalId).reduce((s, f) => s + f.valorTotal, 0);
-  const totalVencidoTab = fechamentosEscopo.filter((f) => f.status === "faturado" && f.vencimento && f.vencimento < hoje).reduce((s, f) => s + f.valorTotal, 0);
+  const vencidoTab = vencidoDoConvenio(titulosEscopo, hoje);
   const agora = new Date();
   const mesAtualNome = agora.toLocaleDateString("pt-BR", { month: "long" });
   const inicioMesIso = new Date(agora.getFullYear(), agora.getMonth(), 1).toISOString().slice(0, 10);
@@ -3467,7 +3467,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <Numeros rotulo="Resumo do convênio" itens={[
             { rotulo: "A fechar no período", valor: formatCurrency(totalAbertoPeriodo) },
             { rotulo: "Faturado a receber", valor: formatCurrency(totalFaturadoNfe) },
-            { rotulo: "Vencido", valor: formatCurrency(totalVencidoTab), cor: totalVencidoTab > 0 ? "#C81E4A" : null },
+            { rotulo: "Vencido", valor: formatCurrency(vencidoTab.total), cor: vencidoTab.total > 0 ? "#C81E4A" : null, apoio: vencidoTab.semFechamento > 0 ? `${formatCurrency(vencidoTab.semFechamento)} sem fechamento` : null },
             { rotulo: `Recebido em ${mesAtualNome}`, valor: formatCurrency(totalRecebidoMes) },
           ]} />
 
@@ -4364,20 +4364,20 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "vendas-sem-nota" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e.`} />
+              <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e. Nota com problema fica em Notas emitidas.`} />
               <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} />
             </main>
           ))}
           {(ativo === "cancelamento-nfce") && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
               <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NFC-e"
-                descricaoVisivel descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
+                descricao={`Só aparecem as NFC-e da ${lojaInfo?.nome || "sua loja"} que ainda estão dentro do prazo legal de cancelamento.`} />
               <CancelamentoNfce lojaInfo={lojaInfo} supabase={supabase} />
             </main>
           ))}
           {ativo === "cancelamento-nfe" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NF-e" descricaoVisivel descricao={`Só aparecem as NF-e da ${lojaInfo?.nome || "sua loja"} que ainda podem ser canceladas.`} />
+              <PageHeader icone={<SearchX className="h-4 w-4" />} titulo="Cancelar NF-e" descricao={`Só aparecem as NF-e da ${lojaInfo?.nome || "sua loja"} que ainda podem ser canceladas.`} />
               <CancelamentoNfe supabase={supabase} lojaInfo={lojaInfo} />
             </main>
           ))}
