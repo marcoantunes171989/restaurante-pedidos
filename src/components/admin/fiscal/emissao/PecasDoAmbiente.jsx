@@ -2,20 +2,18 @@
 
 const TEXTO_MUDO = "text-[var(--pp-text-muted)]";
 
-// Homologação em cinza neutro; produção com borda e fundo de atenção (mesmo tom do cartão "Ambiente de emissão").
+// A produção tem borda e título próprios, para ninguém gravar no ambiente errado.
 const ESTILO_DO_AMBIENTE = {
-  homologacao: { rotulo: "Homologação", bloco: "border-[var(--pp-border)] bg-[var(--pp-bg)]", selo: "bg-[#012E46]/10 text-[#012E46]" },
-  producao: { rotulo: "Produção", bloco: "border-[#F5C2CD] bg-[#FDECEF]/40", selo: "bg-[#C81E4A]/10 text-[#C81E4A]" },
+  homologacao: { rotulo: "Homologação", apoio: "teste, sem valor fiscal", bloco: "border-[var(--pp-border)]" },
+  producao: { rotulo: "Produção", apoio: "com valor fiscal", bloco: "border-[#012E46]" },
 };
 
 /** Um bloco por ambiente; qualquer valor diferente de "producao" é tratado como homologação. */
 export function BlocoAmbiente({ ambiente, children, ...rest }) {
   const estilo = ESTILO_DO_AMBIENTE[ambiente === "producao" ? "producao" : "homologacao"];
   return (
-    <div {...rest} className={`rounded-xl border p-3 sm:p-4 ${estilo.bloco}`}>
-      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${estilo.selo}`}>
-        {estilo.rotulo}
-      </span>
+    <div {...rest} className={`rounded-xl border bg-white p-4 ${estilo.bloco}`}>
+      <p className="text-sm font-semibold text-[#012E46]">{estilo.rotulo}<span className="font-normal text-[var(--pp-text-muted)]">, {estilo.apoio}</span></p>
       <div className="mt-2">{children}</div>
     </div>
   );

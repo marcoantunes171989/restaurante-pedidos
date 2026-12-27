@@ -1,7 +1,7 @@
 // E9 parte 1 — assistente "Ativar nota fiscal" (topo da aba Emissão).
-import { Check, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { PrimeButton } from "../../Prime.jsx";
+import { CLASSE_LINHA, CLASSE_LISTA, Situacao } from "../../Lista.jsx";
 
 
 /**
@@ -40,25 +40,20 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
   }
 
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="ativar-nota-titulo" data-testid="assistente-ativacao-fiscal">
+    <section className="space-y-3" aria-labelledby="ativar-nota-titulo" data-testid="assistente-ativacao-fiscal">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="ativar-nota-titulo" className="text-base font-semibold tracking-tight text-[#012E46]">{ligada ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
-        <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{feitos} de {total} passos</span>
+        <h2 id="ativar-nota-titulo" className="text-lg font-semibold text-[#012E46]">{ligada ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h2>
+        <span className="text-[13px] text-[var(--pp-text-muted)]">{feitos} de {total} passos</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
-        <div className="h-full rounded-full bg-[#1F7A3D] transition-all" style={{ width: `${Math.round((feitos / total) * 100)}%` }} />
-      </div>
-
-      <ol className="mt-3 space-y-2">
-        {passos.map((p, i) => {
+      <ol className={CLASSE_LISTA}>
+        {passos.map((p) => {
           const atual = proximo?.id === p.id;
           return (
-            <li key={p.id} className={`rounded-xl border px-3 py-2 ${atual ? "border-[#012E46] bg-[#F3F7F9]" : "border-[var(--pp-border)]"}`}>
-              <div className="flex flex-wrap items-start gap-2">
-                <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}</span>
+            <li key={p.id}>
+              <div className={CLASSE_LINHA}>
                 <div className="min-w-0 flex-[1_1_12rem]">
-                  <p className={`text-[13px] ${p.ok ? "text-[var(--pp-text-body)]" : "font-semibold text-[var(--pp-text)]"}`}>{p.titulo}<span className="sr-only">{p.ok ? " — pronto" : " — pendente"}</span></p>
-                  <p className="text-xs text-[var(--pp-text-muted)]">{p.detalhe}</p>
+                  <p className="text-sm font-medium text-[var(--pp-text)]">{p.titulo}<span className="sr-only">{p.ok ? " — pronto" : " — pendente"}</span></p>
+                  {(!p.ok || p.id === "teste") && <p className="text-[13px] text-[var(--pp-text-muted)]">{p.detalhe}</p>}
                   {!p.ok && p.lista?.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="lista-pendentes">
                       {p.lista.map((x) => (
@@ -69,12 +64,13 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
                       ))}
                     </div>
                   )}
-                  {!p.ok && p.id !== "ligar" && p.destino && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Destino: {p.destino}</p>}
+                  {!p.ok && p.id !== "ligar" && p.destino && <p className="text-[13px] text-[var(--pp-text-muted)]">Destino: {p.destino}</p>}
                 </div>
-                {!p.ok && p.id !== "ligar" && <PrimeButton variante={atual ? "blue" : "ghost"} onClick={() => onIr(p.alvo, p)}>{p.acao || "Fazer agora"} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></PrimeButton>}
+                <Situacao tom={p.ok ? "ok" : atual ? "destaque" : "neutro"}>{p.ok ? "Pronto" : atual ? "Próximo" : "Pendente"}</Situacao>
+                {!p.ok && p.id !== "ligar" && <PrimeButton compacto variante={atual ? "blue" : "ghost"} onClick={() => onIr(p.alvo, p)}>{p.acao || "Fazer agora"}</PrimeButton>}
               </div>
               {p.id === "ligar" && !ligada && (
-                <div className="mt-2 pl-8">
+                <div className="px-4 pb-4">
                   {!confirmando ? (
                     <PrimeButton disabled={!prontos} onClick={() => setConfirmando(true)}>Ligar emissão em homologação</PrimeButton>
                   ) : (
@@ -94,7 +90,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
         })}
       </ol>
       {ligada && producao && onLigarProducao && (
-        <div className={`mt-3 rounded-xl border px-3 py-2 ${producao.emProducao ? "border-[#1F7A3D]/30 bg-[#EAF6EE]" : "border-[var(--pp-border)]"}`} data-testid="passo-producao">
+        <div className="rounded-xl border border-[#012E46] bg-white px-4 py-3" data-testid="passo-producao">
           <p className="text-[13px] font-semibold text-[var(--pp-text)]">9. Ligar em produção (nota com valor fiscal)</p>
           {producao.emProducao ? (
             <p className="text-xs font-semibold text-[#1F7A3D]">Ligada em produção.</p>

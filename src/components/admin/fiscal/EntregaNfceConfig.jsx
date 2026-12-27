@@ -5,10 +5,10 @@ import { useState } from "react";
 import { MARKETPLACE_VAZIO, MODALIDADES_FRETE, TRATAMENTOS_TAXA_ENTREGA, normalizarEntregaNfce, pendenciasDaEntrega } from "../../../lib/fiscal/entregaNfce";
 import { salvarEntregaNfce } from "../../../lib/fiscal/fiscalApi";
 import CampoDocumentoFiscal from "../../CampoDocumentoFiscal";
-import { PrimeButton } from "../../Prime.jsx";
+import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, PrimeButton } from "../../Prime.jsx";
 
-const campo = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const rotulo = "mb-1 block text-xs font-semibold text-[var(--pp-text-body)]";
+const campo = CAMPO_INPUT_CLS;
+const rotulo = CAMPO_LABEL_CLS;
 
 export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo }) {
   const [x, setX] = useState(() => normalizarEntregaNfce(config));
@@ -40,9 +40,9 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
   );
 
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-entrega" data-testid="entrega-nfce">
-      <h3 id="emissao-entrega" className="text-base font-semibold tracking-tight text-[#012E46]">Entrega a domicílio na NFC-e</h3>
-      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
+    <section aria-labelledby="emissao-entrega" data-testid="entrega-nfce">
+      <h2 id="emissao-entrega" className="text-lg font-semibold text-[#012E46]">Entrega a domicílio na NFC-e</h2>
+      <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
         Ligado, o caixa pode marcar a venda como entrega: a nota sai como venda não presencial, com CPF/CNPJ, nome e endereço do cliente
         (dentro do estado) e os dados de quem entrega. Faça uma nota de teste em homologação antes de usar em produção.
       </p>
@@ -59,10 +59,10 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           <select id="entrega-taxa" value={x.taxaTratamento} onChange={(e) => muda("taxaTratamento", e.target.value)} className={campo}>
             {TRATAMENTOS_TAXA_ENTREGA.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
-          <p className="mt-1 text-xs text-[var(--pp-text-muted)]">O padrão é outras despesas: a taxa cobrada pela entrega da loja faz parte do valor da venda. Só mude para fora da nota com orientação do contador.</p>
+          <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">O padrão é outras despesas: a taxa cobrada pela entrega da loja faz parte do valor da venda. Só mude para fora da nota com orientação do contador.</p>
         </div>
-        <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
-          <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>
+        <fieldset className="grid gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold text-[var(--pp-text)]">Transportador terceiro (opcional)</legend>
           {terceiro("documento", "CNPJ ou CPF")}
           {terceiro("nome", "Nome ou razão social", { maxLength: 60 })}
           {terceiro("ie", "Inscrição estadual (se tiver)")}
@@ -70,8 +70,8 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
           {terceiro("endereco", "Endereço", { maxLength: 60 })}
           {terceiro("municipio", "Município", { maxLength: 60 })}
         </fieldset>
-        <fieldset className="space-y-2 rounded-xl border border-[var(--pp-border)] p-3">
-          <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Vendas por marketplace (iFood e outros)</legend>
+        <fieldset className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-4">
+          <legend className="px-1 text-sm font-semibold text-[var(--pp-text)]">Vendas por marketplace (iFood e outros)</legend>
           <p className="text-xs text-[var(--pp-text-muted)]">CNPJ da plataforma e o identificador da loja nela, informados pela própria plataforma. No caixa, escolha a origem da venda na entrega.</p>
           {x.marketplaces.map((marketplace, posicao) => {
             const numero = posicao + 1;
@@ -102,7 +102,7 @@ export default function EntregaNfceConfig({ supabase, lojaId, config, onSalvo })
         </p>
         <PrimeButton type="submit" carregando={salvando}>{salvando ? "Salvando…" : "Salvar entrega"}</PrimeButton>
       </form>
-      {msg && <p role="status" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
     </section>
   );
 }

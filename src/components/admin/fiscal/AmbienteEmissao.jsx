@@ -41,9 +41,9 @@ export default function AmbienteEmissao({ nfceAmbiente, producao = null, series 
     <section className={`rounded-xl border p-4 sm:p-5 ${emProd ? "border-[#012E46] bg-white" : "border-[var(--pp-border)] bg-white"}`} aria-labelledby="ambiente-emissao" data-testid="ambiente-emissao" data-ambiente={atual.id}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 id="ambiente-emissao" className="text-base font-semibold tracking-tight text-[#012E46]">Ambiente de emissão</h3>
+          <h2 id="ambiente-emissao" className="text-lg font-semibold text-[#012E46]">Ambiente de emissão</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text-body)]">
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${emProd ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text)]"}`} data-testid="ambiente-atual">{atual.rotulo}</span>
+            <span className="font-semibold text-[#012E46]" data-testid="ambiente-atual">{atual.rotulo}</span>
             {atual.texto}
           </p>
         </div>

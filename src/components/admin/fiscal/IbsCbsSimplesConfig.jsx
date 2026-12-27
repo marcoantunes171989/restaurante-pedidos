@@ -16,8 +16,8 @@ export function IbsCbsOutroRegime({ crt }) {
     2: "Sua loja está no Simples com excesso de sublimite (CRT 2). O sistema ainda não envia IBS e CBS para esse regime. Fale com o suporte antes de março de 2027." }[crt];
   if (!texto) return null;
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs-regime" data-testid="ibscbs-outro-regime">
-      <h3 id="emissao-ibscbs-regime" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS (Reforma Tributária)</h3>
+    <section aria-labelledby="emissao-ibscbs-regime" data-testid="ibscbs-outro-regime">
+      <h2 id="emissao-ibscbs-regime" className="text-lg font-semibold text-[#012E46]">IBS/CBS (Reforma Tributária)</h2>
       <p className="mt-1 text-sm text-[var(--pp-text-body)]">{texto}</p>
     </section>
   );
@@ -51,9 +51,9 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
   );
 
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
-      <h3 id="emissao-ibscbs" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS do Simples Nacional</h3>
-      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
+    <section aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
+      <h2 id="emissao-ibscbs" className="text-lg font-semibold text-[#012E46]">IBS/CBS do Simples Nacional</h2>
+      <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
         Para empresa do Simples (CRT 1) sem regime regular de IBS/CBS. Preencha com o contador: o sistema não escolhe códigos nem alíquotas.
         Ligado, as notas de homologação já levam os campos; as de produção, só a partir da data de início.
       </p>
@@ -88,7 +88,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
         </p>
         <PrimeButton type="submit" carregando={salvando}>{salvando ? "Salvando…" : "Salvar IBS/CBS"}</PrimeButton>
       </form>
-      {msg && <p role="status" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
     </section>
   );
 }

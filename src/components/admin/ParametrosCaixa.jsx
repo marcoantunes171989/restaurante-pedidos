@@ -26,10 +26,10 @@ function Escolha({ rotulo, opcoes, valor, onEscolher }) {
   return (
     <div role="group" aria-label={rotulo}>
       <span className={ROTULO}>{rotulo}</span>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex w-full max-w-full flex-wrap gap-1 rounded-xl border border-[var(--pp-border)] bg-white p-1 sm:w-fit">
         {opcoes.map(([id, texto]) => (
           <button key={id} type="button" aria-pressed={valor === id} onClick={() => onEscolher(id)}
-            className={`min-h-11 min-w-[7rem] flex-1 rounded-xl border px-3 text-center text-sm font-semibold ${valor === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>{texto}</button>
+            className={`pp-controle-livre min-h-11 min-w-[4.5rem] flex-auto whitespace-nowrap rounded-lg px-3 text-center text-[13px] font-semibold sm:min-h-9 ${valor === id ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.06)]"}`}>{texto}</button>
         ))}
       </div>
     </div>
@@ -112,7 +112,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
   const descartar = () => { setForm(gravado); setAviso(null); };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <GrupoConfig titulo="Operação do caixa">
         {financeiro}
         <ExigirPinSupervisor supabase={supabase} lojaId={lojaId} />
@@ -125,10 +125,10 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
           <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[#012E46]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
         )}
         <GrupoConfig titulo="Valores da venda">
-          <LinhaConfig titulo="Taxa de serviço" descricao="Aplicada no fechamento de contas de consumo no local. Retirada e entrega externas não têm taxa.">
+          <LinhaConfig titulo="Taxa de serviço" descricao="Só no consumo no local. Retirada e entrega não têm taxa.">
             <Escolha rotulo="Cobrar taxa de serviço?" opcoes={SIM_NAO} valor={form.taxaAtiva ? "sim" : "nao"} onEscolher={(v) => mudar({ taxaAtiva: v === "sim" })} />
             <div className={`space-y-3 ${form.taxaAtiva ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!form.taxaAtiva} data-testid="taxa-detalhes">
-              <label className="block max-w-40">
+              <label className="block max-w-60">
                 <span className={ROTULO}>Percentual da taxa (%)</span>
                 <input className={CAMPO} inputMode="decimal" disabled={!form.taxaAtiva} value={form.taxaPercentual} onChange={(e) => mudar({ taxaPercentual: e.target.value })} data-testid="param-taxa" />
               </label>
@@ -136,14 +136,16 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
               <Escolha rotulo="Estratégia no pagamento parcial" opcoes={PARCIAL} valor={form.taxaParcial} onEscolher={(v) => mudar({ taxaParcial: v })} />
             </div>
           </LinhaConfig>
-          <LinhaConfig titulo="Limite de desconto" descricao={`Vale para o desconto manual do caixa, sobre a soma dos itens. Preenchendo percentual e reais, vale o menor. Nunca passa de ${pct}%, e a venda não pode ficar zerada.`}>
+          <LinhaConfig titulo="Limite de desconto" descricao="Desconto manual do caixa, sobre a soma dos itens."
+            detalhe={`Preenchendo percentual e reais, vale o menor. Nunca passa de ${pct}%, e a venda não pode ficar zerada.`}>
             <Limite nome="Desconto" form={form} campoPct="descontoPercentual" campoValor="descontoValor" mudar={mudar} />
           </LinhaConfig>
-          <LinhaConfig titulo="Limite de acréscimo" descricao={`Vale para o acréscimo manual do caixa, sobre a soma dos itens. Preenchendo percentual e reais, vale o menor. Nunca passa de ${pct}%.`}>
+          <LinhaConfig titulo="Limite de acréscimo" descricao="Acréscimo manual do caixa, sobre a soma dos itens."
+            detalhe={`Preenchendo percentual e reais, vale o menor. Nunca passa de ${pct}%.`}>
             <Limite nome="Acréscimo" form={form} campoPct="acrescimoPercentual" campoValor="acrescimoValor" mudar={mudar} />
           </LinhaConfig>
         </GrupoConfig>
-        {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${aviso.tipo === "erro" ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>{aviso.texto}</p>}
+        {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
         <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-xl border border-[var(--pp-border)] bg-white p-3 " : ""}`} data-testid="barra-salvar">
           {alterado && (
             <>

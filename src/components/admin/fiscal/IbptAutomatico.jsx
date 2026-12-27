@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { atualizarIbpt, conectarIbpt, definirIntegracaoIbpt, desconectarIbpt, resumoIbptApi } from "../../../lib/fiscal/fiscalApi";
 import CampoSimNao from "../CampoSimNao";
 import { CampoTexto, PrimeButton } from "../../Prime";
+import { Situacao } from "../../Lista.jsx";
 
 // Parâmetro "Integração com a tabela IBPT" da loja (migration 406). Em Sim, liga a loja à API oficial (405) com o token dela.
 const SITE = "https://deolhonoimposto.ibpt.org.br";
@@ -61,14 +62,14 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
   const formulario = integrar && (!api.ligado || trocando);
 
   return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="ibpt-auto" data-testid="ibpt-automatico">
+    <section aria-labelledby="ibpt-auto" data-testid="ibpt-automatico">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="ibpt-auto" className="text-base font-semibold tracking-tight text-[#012E46]">Integração com a tabela IBPT</h3>
-        {api.ligado && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${api.erro === "TOKEN_RECUSADO" ? "bg-[#FDE8EE] text-[#C81E4A]" : "bg-[#E8F5EC] text-[#1F7A3D]"}`}>{api.erro === "TOKEN_RECUSADO" ? "Token recusado" : "Ligada"}</span>}
+        <h2 id="ibpt-auto" className="text-lg font-semibold text-[#012E46]">Integração com a tabela IBPT</h2>
+        {api.ligado && <Situacao tom={api.erro === "TOKEN_RECUSADO" ? "erro" : "ok"}>{api.erro === "TOKEN_RECUSADO" ? "Token recusado" : "Ligada"}</Situacao>}
       </div>
       {api.falha
         ? <p role="alert" className="mt-2 text-sm font-semibold text-[#C81E4A]">{api.falha}</p>
-        : <CampoSimNao className="mt-3 sm:max-w-md" testid="ibpt-integrar" rotulo="Integrar esta loja com a tabela IBPT?" valor={integrar} disabled={!!ocupado} onChange={mudar}
+        : <CampoSimNao className="mt-3" testid="ibpt-integrar" rotulo="Integrar esta loja com a tabela IBPT?" valor={integrar} disabled={!!ocupado} onChange={mudar}
             ajuda="Sim: as alíquotas dos produtos são atualizadas pela API do IBPT, todo dia. Não: a nota usa a tabela importada do estado." />}
 
       {api.ligado && (
