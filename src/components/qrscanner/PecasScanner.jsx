@@ -1,30 +1,33 @@
+import { Camera, CircleCheck, KeyRound, RefreshCcw, TriangleAlert, X } from "lucide-react";
+
 const CANTOS = [
-  "absolute left-0 top-0 h-7 w-7 border-l-4 border-t-4 border-gold-400 rounded-tl-xl",
-  "absolute right-0 top-0 h-7 w-7 border-r-4 border-t-4 border-gold-400 rounded-tr-xl",
-  "absolute left-0 bottom-0 h-7 w-7 border-l-4 border-b-4 border-gold-400 rounded-bl-xl",
-  "absolute right-0 bottom-0 h-7 w-7 border-r-4 border-b-4 border-gold-400 rounded-br-xl",
+  "absolute left-0 top-0 h-7 w-7 border-l-4 border-t-4 border-[var(--pp-destaque)] rounded-tl-xl",
+  "absolute right-0 top-0 h-7 w-7 border-r-4 border-t-4 border-[var(--pp-destaque)] rounded-tr-xl",
+  "absolute left-0 bottom-0 h-7 w-7 border-l-4 border-b-4 border-[var(--pp-destaque)] rounded-bl-xl",
+  "absolute right-0 bottom-0 h-7 w-7 border-r-4 border-b-4 border-[var(--pp-destaque)] rounded-br-xl",
 ];
 
 export function Cabecalho({ ehLogin, aoFechar }) {
-  const [icone, titulo, subtitulo] = ehLogin
-    ? ["🔐", "Entrar com QR Code", "Aponte para o seu QR Code de login"]
-    : ["📷", "Escanear Comanda", "Aponte para o QR Code impresso na comanda"];
+  const [Icone, titulo, subtitulo] = ehLogin
+    ? [KeyRound, "Entrar com QR Code", "Aponte para o seu QR Code de login"]
+    : [Camera, "Ler comanda", "Aponte para o QR Code impresso na comanda"];
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-gold-400/15 px-5 py-4">
+    <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-5 py-4">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold-400/30 bg-gold-400/10 text-gold-300">
-          {icone}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-[var(--pp-petroleo)]">
+          <Icone aria-hidden="true" size={18} />
         </span>
         <div>
-          <h2 className="font-display text-base font-semibold tracking-tight text-white">{titulo}</h2>
-          <p className="text-xs text-slate-400">{subtitulo}</p>
+          <h2 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h2>
+          <p className="text-[13px] text-[var(--pp-text-muted)]">{subtitulo}</p>
         </div>
       </div>
       <button
         onClick={aoFechar}
-        className="shrink-0 rounded-2xl bg-red-500/15 border border-red-400/30 px-4 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/30 transition active:scale-95"
+        type="button"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-petroleo)] transition hover:bg-[rgba(1,46,70,0.04)]"
       >
-        ✕ Cancelar
+        <X aria-hidden="true" size={16} /> Cancelar
       </button>
     </div>
   );
@@ -40,7 +43,7 @@ const KEYFRAMES_DA_VARREDURA = `
 function LinhaDeVarredura() {
   return (
     <div
-      className="absolute left-3 right-3 h-0.5 bg-gold-400/80 shadow shadow-gold-500 rounded-full"
+      className="absolute left-3 right-3 h-0.5 bg-[var(--pp-destaque)] rounded-full"
       style={{ animation: "scanLine 2s ease-in-out infinite" }}
     />
   );
@@ -67,9 +70,9 @@ export function Mira() {
 function EstadoIniciando({ mensagem }) {
   return (
     <>
-      <div className="h-12 w-12 animate-spin rounded-full border-4 border-gold-400/30 border-t-gold-400" />
+      <div className="h-12 w-12 animate-spin rounded-full border-4 border-[var(--pp-border)] border-t-[var(--pp-petroleo)]" />
       <p
-        className="text-sm text-slate-300"
+        className="text-sm text-[var(--pp-text)]"
       >{mensagem}</p>
     </>
   );
@@ -78,12 +81,10 @@ function EstadoIniciando({ mensagem }) {
 function EstadoSucesso({ ehLogin, codigo }) {
   return (
     <>
-      <span
-        className="text-6xl"
-      >✅</span>
-      <p className="text-lg font-semibold text-emerald-400">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
-      {!ehLogin && <p className="font-mono text-2xl font-semibold text-white tracking-widest">{codigo}</p>}
-      <p className="text-xs text-slate-400">{ehLogin ? "Entrando no sistema..." : "Enviando pedido para a cozinha..."}</p>
+      <CircleCheck aria-hidden="true" size={56} className="text-[#1F7A3D]" />
+      <p className="text-lg font-semibold text-[#1F7A3D]">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
+      {!ehLogin && <p className="text-2xl font-semibold tabular-nums text-[var(--pp-text)]">{codigo}</p>}
+      <p className="text-[13px] text-[var(--pp-text-muted)]">{ehLogin ? "Entrando no sistema..." : "Enviando pedido para a cozinha..."}</p>
     </>
   );
 }
@@ -91,25 +92,25 @@ function EstadoSucesso({ ehLogin, codigo }) {
 function EstadoErro({ mensagem, aoTentarDeNovo, aoFechar }) {
   return (
     <>
-      <span
-        className="text-5xl"
-      >{"⚠️"}</span>
+      <TriangleAlert aria-hidden="true" size={40} className="text-[#C81E4A]" />
       <p
-        className="text-sm text-red-300 leading-6 whitespace-pre-line"
+        className="text-sm text-[var(--pp-text)] leading-6 whitespace-pre-line"
       >{mensagem}</p>
       <div
         className="flex gap-2 mt-1"
       >
         <button
           onClick={aoTentarDeNovo}
-          className="rounded-2xl bg-gold-400/15 border border-gold-400/40 px-4 py-2 text-xs font-semibold text-gold-200 hover:bg-gold-400/25 transition">
-          🔄 Tentar novamente
+          type="button"
+          className="btn-petroleo flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-white transition">
+          <RefreshCcw aria-hidden="true" size={16} /> Tentar novamente
         </button>
         <button
           onClick={aoFechar}
-          className="rounded-2xl bg-red-500/20 border border-red-400/30 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/30 transition"
+          type="button"
+          className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-petroleo)] transition hover:bg-[rgba(1,46,70,0.04)]"
         >
-          ✕ Fechar
+          Fechar
         </button>
       </div>
     </>
@@ -123,7 +124,7 @@ export function PainelDeEstado({ status, mensagem, ehLogin, codigo, aoTentarDeNo
   else if (status === "erro") conteudo = <EstadoErro mensagem={mensagem} aoTentarDeNovo={aoTentarDeNovo} aoFechar={aoFechar} />;
   return (
     <div
-      className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center bg-slate-950/90"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center bg-white"
     >
       {conteudo}
     </div>
@@ -132,8 +133,8 @@ export function PainelDeEstado({ status, mensagem, ehLogin, codigo, aoTentarDeNo
 
 export function DigitacaoManual({ prefixoLoja, valor, erro, aoDigitar, aoConfirmar }) {
   return (
-    <div className="border-t border-gold-400/15 px-5 py-4">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">Ou digite a comanda</p>
+    <div className="border-t border-[var(--pp-border)] px-5 py-4">
+      <p className="mb-2 text-[13px] font-medium text-[var(--pp-text)]">Ou digite a comanda</p>
       <div className="flex gap-2">
         <input
           aria-label="Código da comanda"
@@ -141,32 +142,33 @@ export function DigitacaoManual({ prefixoLoja, valor, erro, aoDigitar, aoConfirm
           onChange={(e) => aoDigitar(e.target.value.toUpperCase())}
           onKeyDown={(e) => { if (e.key === "Enter") aoConfirmar(); }}
           placeholder={`Ex.: ${prefixoLoja}-000001`}
-          className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-sm font-semibold tracking-widest text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600"
+          className="w-full min-h-11 min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-petroleo)] placeholder:font-normal placeholder:text-[#667085]"
         />
         <button
           onClick={aoConfirmar}
-          className="font-display shrink-0 rounded-2xl bg-gold-400 px-5 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95"
+          type="button"
+          className="btn-petroleo min-h-11 shrink-0 rounded-xl px-5 text-sm font-semibold text-white transition active:scale-95"
         >
           Confirmar</button>
       </div>
-      {erro && <p className="mt-2 text-xs font-semibold text-red-300">{erro}</p>}
+      {erro && <p className="mt-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
     </div>
   );
 }
 
 export function Rodape({ ehLogin, prefixoLoja, lendo }) {
   const dica = ehLogin
-    ? <>Leia o <span className="font-semibold text-slate-300">QR de login</span> (gerado em Usuário × Acesso)</>
-    : <>Padrão aceito: <span className="font-mono font-semibold text-slate-300">{prefixoLoja}-000001</span></>;
+    ? <>Leia o <span className="font-semibold text-[var(--pp-text)]">QR de login</span> (gerado em Usuário × Acesso)</>
+    : <>Padrão aceito: <span className="font-semibold text-[var(--pp-text)]">{prefixoLoja}-000001</span></>;
   return (
-    <div className="border-t border-gold-400/15 px-5 py-3 flex items-center justify-between">
-      <p className="text-xs text-slate-500">{dica}</p>
+    <div className="border-t border-[var(--pp-border)] px-5 py-3 flex items-center justify-between">
+      <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
       {lendo && (
         <span
-          className="flex items-center gap-1.5 text-xs text-emerald-400"
+          className="flex items-center gap-1.5 text-xs text-[#1F7A3D]"
         >
           <span
-            className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"
+            className="h-2 w-2 rounded-full bg-[#1F7A3D] animate-pulse"
           />
           Câmera ativa
         </span>

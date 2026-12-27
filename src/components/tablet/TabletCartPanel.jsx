@@ -24,8 +24,8 @@ function AcaoDeEnvio({ comandaValida, podeEscanear, onAbrirScanner, onEnviar, se
       <button type="button" onClick={onAbrirScanner} disabled={!podeEscanear} className={CLASSE_ACAO_PRINCIPAL}>
         <QrCode
           aria-hidden="true"
-          size={17}
-        /> Escanear comanda e enviar pedido
+          size={18}
+        /> Ler comanda e enviar pedido
       </button>
     );
   }
@@ -33,7 +33,7 @@ function AcaoDeEnvio({ comandaValida, podeEscanear, onAbrirScanner, onEnviar, se
     <button type="button" onClick={onEnviar} disabled={semItens || enviando} aria-busy={enviando} className={CLASSE_ACAO_PRINCIPAL}>
       {enviando
         ? <><Loader2 aria-hidden="true" size={17} className="animate-spin" /> Enviando pedido...</>
-        : "Enviar pedido para a cozinha"}
+        : "Enviar pedido"}
     </button>
   );
 }
@@ -50,7 +50,6 @@ export default function TabletCartPanel({
   removeFromCart, addToCart, onRemoverComboItem,
   onEnviar, enviando,
   temPedidoNaMesa, contaSolicitada, podeFecharConta, onFecharConta,
-  lojaInfo,
   pontosGanhar = 0, orderStage = -1, hasActiveOrder = false, statusConta = null, tomConta = "info", onAbrirAcompanhamento = () => {},
   onFechar, // só existe na variante "sheet" (mobile ou retrato)
 }) {
@@ -58,28 +57,24 @@ export default function TabletCartPanel({
   useFocusTrap(raizRef, Boolean(onFechar));
 
   const temItens = cart.length > 0;
+  // Sem itens e sem pedido na mesa não há o que somar, enviar nem fechar: o
+  // rodapé some em vez de mostrar valores zerados e botões desligados.
+  const temContaAberta = temPedidoNaMesa || podeFecharConta || contaSolicitada;
+  const temRodape = temItens || temContaAberta || Boolean(message.text);
   const pedidoEmAndamento = hasActiveOrder && orderStage >= 0;
 
   return (
     <div ref={raizRef} className="flex h-full flex-col bg-[var(--client-surface)]">
-      <TopoDoCarrinho aoFechar={onFechar} />
-
-      <IdentificacaoDoPedido
+      <TopoDoCarrinho
         mesaSelecionada={mesaSelecionada}
         tableNumber={tableNumber}
         dadosCompletos={dadosCompletos}
         onTrocarMesa={onTrocarMesa}
-        customerName={customerName}
-        setCustomerName={setCustomerName}
-        commandCode={commandCode}
-        comandaValida={comandaValida}
-        onAbrirScanner={onAbrirScanner}
-        podeEscanear={podeEscanear}
-        lojaInfo={lojaInfo}
+        aoFechar={onFechar}
       />
 
       <div
-        className="scrollbar-none flex-1 space-y-2.5 overflow-y-auto px-4 py-3.5"
+        className="scrollbar-none flex-1 space-y-2.5 overflow-y-auto px-4 py-3"
       >
         {temItens && pedidoEmAndamento && (
           <FaixaDoAndamento orderStage={orderStage} statusConta={statusConta} tomConta={tomConta} aoAbrir={onAbrirAcompanhamento} />
@@ -95,41 +90,55 @@ export default function TabletCartPanel({
             />
           ))
           : <ConteudoSemItens pedidoEmAndamento={pedidoEmAndamento} orderStage={orderStage} aoAbrirAcompanhamento={onAbrirAcompanhamento} />}
+        {temItens && (
+          <IdentificacaoDoPedido
+            customerName={customerName}
+            setCustomerName={setCustomerName}
+            commandCode={commandCode}
+            comandaValida={comandaValida}
+            onAbrirScanner={onAbrirScanner}
+            podeEscanear={podeEscanear}
+          />
+        )}
       </div>
 
-      <div
-        className="shrink-0 space-y-3 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-4 py-3.5"
-      >
-        <ResumoDeValores subtotal={subtotal} taxaPercentual={taxaPercentual} serviceFee={serviceFee} economiaCart={economiaCart} total={total} />
+      {temRodape && (
+        <div className="shrink-0 space-y-2.5 border-t border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3">
+          {temItens && (
+            <ResumoDeValores subtotal={subtotal} taxaPercentual={taxaPercentual} serviceFee={serviceFee} economiaCart={economiaCart} total={total} />
+          )}
 
-        {/* Fidelidade: pontos que esta compra rende (mesma regra do caixa/celular). */}
-        {pontosGanhar > 0 && (
-          <div className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3 py-2 text-xs font-semibold text-[var(--client-primary-hover)]">
-            <Star aria-hidden="true" size={13} className="shrink-0" /> Você ganhará {pontosGanhar.toLocaleString("pt-BR")} pontos com esta compra
-          </div>
-        )}
+          {/* Fidelidade: pontos que esta compra rende (mesma regra do caixa/celular). */}
+          {pontosGanhar > 0 && (
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--client-text-secondary)]">
+              <Star aria-hidden="true" size={14} className="shrink-0 text-[var(--pp-destaque)]" /> Você ganhará {pontosGanhar.toLocaleString("pt-BR")} pontos com esta compra
+            </p>
+          )}
 
-        {message.text && <AvisoDoCarrinho message={message} />}
+          {message.text && <AvisoDoCarrinho message={message} />}
 
-        {temItens && !dadosCompletos && (
-          <div role="alert" className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-xs font-semibold text-[var(--client-warning)]">
-            Informe a mesa e leia o QR Code da comanda para enviar o pedido.
-          </div>
-        )}
+          {temItens && !dadosCompletos && (
+            <div role="alert" className="rounded-xl border border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] p-3 text-[13px] font-semibold text-[var(--client-warning)]">
+              Escolha a mesa para poder enviar o pedido.
+            </div>
+          )}
 
-        <AcaoDeEnvio
-          comandaValida={comandaValida}
-          podeEscanear={podeEscanear}
-          onAbrirScanner={onAbrirScanner}
-          onEnviar={onEnviar}
-          semItens={!temItens}
-          enviando={enviando}
-        />
+          {temItens && (
+            <AcaoDeEnvio
+              comandaValida={comandaValida}
+              podeEscanear={podeEscanear}
+              onAbrirScanner={onAbrirScanner}
+              onEnviar={onEnviar}
+              semItens={!temItens}
+              enviando={enviando}
+            />
+          )}
 
-        <BotaoDeConta podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={onFecharConta} />
-        {contaSolicitada ? <p className="text-center text-xs font-semibold text-[var(--client-warning)]">Conta já enviada ao caixa — reenvie se necessário</p> : null}
-        {!podeFecharConta && temPedidoNaMesa ? <p className="text-center text-xs text-[var(--client-text-muted)]">Aguardando entrega dos pedidos para fechar a conta</p> : null}
-      </div>
+          {temContaAberta && <BotaoDeConta podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={onFecharConta} />}
+          {contaSolicitada ? <p className="text-center text-[13px] font-semibold text-[var(--client-warning)]">Conta já enviada ao caixa — reenvie se necessário</p> : null}
+          {!podeFecharConta && temPedidoNaMesa ? <p className="text-center text-[13px] text-[var(--client-text-secondary)]">A conta libera quando tudo for entregue</p> : null}
+        </div>
+      )}
     </div>
   );
 }

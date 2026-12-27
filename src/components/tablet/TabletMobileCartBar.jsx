@@ -15,14 +15,14 @@ export default function TabletMobileCartBar({ onAbrir, total, totalCartItems }) 
       <button
         type="button"
         onClick={onAbrir}
-        className="flex h-[54px] w-full items-center justify-between gap-3 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] px-4 text-[var(--client-info)] transition active:scale-[0.98] hover:bg-[var(--client-primary)]"
+        className="flex h-[54px] w-full items-center justify-between gap-3 rounded-xl btn-petroleo px-4 text-white transition active:scale-[0.98]"
       >
         <span className="flex items-center gap-2 text-sm font-semibold">
           <ShoppingCart aria-hidden="true" size={18} />
           {rotuloItens} · {formatCurrency(total)}
         </span>
         <span className="flex items-center gap-1 text-sm font-semibold">
-          Ver carrinho <ChevronRight aria-hidden="true" size={16} />
+          Ver pedido <ChevronRight aria-hidden="true" size={16} />
         </span>
       </button>
     </div>

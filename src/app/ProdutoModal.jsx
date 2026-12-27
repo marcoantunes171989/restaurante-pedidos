@@ -2,80 +2,10 @@
 // e demais telas que adicionam item ao carrinho): grupos de opções,
 // adicionais, remoção de ingredientes, observação, favorito e quantidade.
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, Clock, Heart, Loader2, Minus, Plus, Star, TriangleAlert, X } from "lucide-react";
 import { fallbackImage } from "../lib/fallbackImage.js";
 import { formatCurrency } from "../lib/formatCurrency.js";
 import { useScrollLock } from "../lib/scrollLock";
-
-// ── Ícones inline (mesma convenção de components/PrimeIcons.jsx: stroke =
-// currentColor, sem biblioteca externa), usados só nesta janela ──
-const BASE_ICONE = {
-  width: 20,
-  height: 20,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-};
-const IconeVoltar = () => (
-  <svg {...BASE_ICONE}>
-    <path d="M19 12H5" />
-    <path d="m11 18-6-6 6-6" />
-  </svg>
-);
-const IconeRelogio = (p) => (
-  <svg {...BASE_ICONE} width={13} height={13} {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </svg>
-);
-const IconeEstrela = (p) => (
-  <svg {...BASE_ICONE} width={12} height={12} fill="currentColor" stroke="none" {...p}>
-    <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
-  </svg>
-);
-const IconeCoracao = ({ preenchido }) => (
-  <svg {...BASE_ICONE} fill={preenchido ? "currentColor" : "none"}>
-    <path d="M12 20.5s-7.5-4.6-10-9.3C.4 7.8 2 4.5 5.4 4A5 5 0 0 1 12 7a5 5 0 0 1 6.6-3c3.4.5 5 3.8 3.4 7.2-2.5 4.7-10 9.3-10 9.3Z" />
-  </svg>
-);
-const IconeCheck = (p) => (
-  <svg {...BASE_ICONE} width={14} height={14} strokeWidth={3} {...p}>
-    <path d="M20 6 9 17l-5-5" />
-  </svg>
-);
-const IconeX = (p) => (
-  <svg {...BASE_ICONE} width={12} height={12} strokeWidth={3} {...p}>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </svg>
-);
-const IconeMenos = () => (
-  <svg {...BASE_ICONE} width={18} height={18} strokeWidth={2.5}>
-    <path d="M5 12h14" />
-  </svg>
-);
-const IconeMais = () => (
-  <svg {...BASE_ICONE} width={18} height={18} strokeWidth={2.5}>
-    <path d="M12 5v14" />
-    <path d="M5 12h14" />
-  </svg>
-);
-const IconeCarregando = () => (
-  <svg className="animate-spin" width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity=".25" />
-    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-  </svg>
-);
-const IconeAlerta = () => (
-  <svg {...BASE_ICONE} width={15} height={15} strokeWidth={2.4}>
-    <path d="M12 9v4" />
-    <path d="M12 17h.01" />
-    <path d="M10.3 3.9 2 18a1.5 1.5 0 0 0 1.3 2.3h17.4A1.5 1.5 0 0 0 22 18L13.7 3.9a1.7 1.7 0 0 0-3.4 0Z" />
-  </svg>
-);
 
 const SELO_OPCIONAL = {
   tom: "bg-[var(--client-surface-secondary)] text-[var(--client-text-secondary)]",
@@ -85,18 +15,18 @@ const SELO_OPCIONAL = {
 // Chip de seleção das seções de personalização (opções, adicionais, remoção).
 // Não reaproveita o FilterChip do Prime.jsx porque lá borda e fundo dividem a
 // mesma variável de cor (preenchimento sólido das telas administrativas);
-// aqui o fundo é suave, a borda é cheia na cor principal (laranja oficial,
-// var(--client-primary)) e o ícone é condicional.
+// aqui o fundo é suave, a borda é cheia na cor principal
+// (var(--client-primary)) e o ícone é condicional.
 export function ChipSelecao({ selecionado, disabled = false, onClick, texto, detalhe, icone = "check" }) {
   const aparencia = disabled
     ? "cursor-not-allowed border-[var(--client-disabled-border)] bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]"
     : selecionado
-      ? "border-[var(--client-primary)] bg-white text-[var(--client-text-primary)]"
+      ? "border-[var(--client-primary)] bg-[var(--client-primary-soft)] text-[var(--client-text-primary)]"
       : "border-[var(--client-border)] bg-white text-[var(--client-text-secondary)] hover:border-[var(--client-border-strong)]";
   const aparenciaBolinha = disabled
     ? "border-[var(--client-disabled-border)]"
     : selecionado
-      ? "border-[var(--client-primary)] bg-[var(--client-primary-hover)] text-[var(--client-info)]"
+      ? "border-[var(--client-primary)] bg-[var(--client-primary-hover)] text-white"
       : "border-[var(--client-border-strong)] text-transparent group-hover:border-[var(--client-text-muted)]";
   const corDetalhe = disabled
     ? "text-[var(--client-disabled-text)]"
@@ -110,15 +40,15 @@ export function ChipSelecao({ selecionado, disabled = false, onClick, texto, det
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selecionado}
-      className={`group flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border !bg-white px-2.5 py-1.5 text-left text-xs font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--client-primary)] ${aparencia}`}
+      className={`group flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--client-primary)] ${aparencia}`}
     >
       <span
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${aparenciaBolinha}`}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${aparenciaBolinha}`}
       >
-        {icone === "remover" ? <IconeX /> : <IconeCheck />}
+        {icone === "remover" ? <X aria-hidden="true" size={12} strokeWidth={3} /> : <Check aria-hidden="true" size={13} strokeWidth={3} />}
       </span>
       <span className="min-w-0">{texto}</span>
-      {detalhe != null && <span className={`shrink-0 text-[11px] font-semibold ${corDetalhe}`}>{detalhe}</span>}
+      {detalhe != null && <span className={`shrink-0 text-[13px] font-semibold ${corDetalhe}`}>{detalhe}</span>}
     </button>
   );
 }
@@ -127,16 +57,16 @@ export function ChipSelecao({ selecionado, disabled = false, onClick, texto, det
 // nunca só cor).
 function TituloDeSecao({ titulo, subtitulo, selo }) {
   return (
-    <div className="mb-1.5 flex items-start justify-between gap-2">
+    <div className="mb-2 flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">
+        <h3 className="text-base font-semibold text-[var(--client-text-primary)]">
           {titulo}
         </h3>
-        {subtitulo && <p className="mt-0.5 text-[10px] text-[var(--client-text-secondary)]">{subtitulo}</p>}
+        {subtitulo && <p className="mt-0.5 text-[13px] text-[var(--client-text-secondary)]">{subtitulo}</p>}
       </div>
       {selo && (
         <span
-          className={`inline-flex shrink-0 items-center gap-1 !bg-white px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${selo.tom}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${selo.tom}`}
         >
           {selo.icone}
           {selo.texto}
@@ -150,7 +80,7 @@ const porOrdem = (a, b) => (a.ordem ?? 0) - (b.ordem ?? 0);
 
 function textoDoPrecoDelta(delta) {
   if (delta > 0) return `+ ${formatCurrency(delta)}`;
-  return delta < 0 ? formatCurrency(delta) : "Grátis";
+  return delta < 0 ? formatCurrency(delta) : null; // sem custo: nada a informar
 }
 
 // Favorito guardado só neste aparelho, por empresa (sem tabela no banco),
@@ -270,8 +200,6 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   const grupoFaltando = gruposProduto.find(
     (g) => g.obrigatorio && (escolhas[g.id] || []).length < (g.minSelect || 1),
   );
-  const semPersonalizacao =
-    gruposProduto.length === 0 && adicionais.length === 0 && (produto.ingredients || []).length === 0;
   const podeAdicionar = !grupoFaltando && !indisponivel;
 
   function alternarIngrediente(ingrediente) {
@@ -335,7 +263,6 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   }
 
   const totalDoItem = (produto.price + totalAdicionais + totalOpcoes) * quantidade;
-  const corTextoTotal = statusEnvio === "erro" ? "text-white" : "text-[#012E46]";
   const aoFalhaDaImagem = () => {
     if (imagemSrc !== fallbackImage) {
       setImagemSrc(fallbackImage);
@@ -347,7 +274,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-[rgba(33,24,20,0.5)] backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-[rgba(1,46,70,0.5)] backdrop-blur-sm p-0 sm:p-4"
       style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}
       onClick={onFechar}
     >
@@ -356,7 +283,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
         role="dialog"
         aria-modal="true"
         aria-labelledby="pm-titulo"
-        className="pp-product-modal relative flex w-full sm:w-[calc(100%-32px)] max-w-[520px] lg:max-w-[900px] flex-col lg:flex-row h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-y-auto overscroll-contain lg:overflow-hidden rounded-none sm:rounded-[22px] border-0 sm:border border-[var(--client-border)] bg-white shadow-[var(--client-shadow-floating)]"
+        className="pp-product-modal relative flex w-full sm:w-[calc(100%-32px)] max-w-[520px] lg:max-w-[900px] flex-col lg:flex-row h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-y-auto overscroll-contain lg:overflow-hidden rounded-none sm:rounded-xl border-0 sm:border border-[var(--client-border)] bg-white"
       >
         {/* Voltar e favoritar: barra sticky que fica no topo enquanto o conteúdo
             rola por baixo. Altura 0 para sobrepor a imagem sem empurrá-la,
@@ -370,20 +297,20 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             <button
               onClick={onFechar}
               aria-label="Voltar"
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-primary)] shadow-[0_4px_14px_rgba(16,24,40,.12)] transition duration-200 hover:bg-[var(--client-surface-secondary)] active:scale-90"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-primary)] transition duration-200 hover:bg-[var(--client-surface-secondary)] active:scale-90"
             >
-              <IconeVoltar />
+              <ArrowLeft aria-hidden="true" size={20} />
             </button>
             <button
               onClick={alternarFavorito}
               aria-label={favorito ? "Remover dos favoritos" : "Adicionar aos favoritos"}
               aria-pressed={favorito}
-              className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_4px_14px_rgba(16,24,40,.12)] transition duration-200 active:scale-90 ${favorito ? "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-hover)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}
+              className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border transition duration-200 active:scale-90 ${favorito ? "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-hover)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}
             >
               <span
                 className={`block transition-transform duration-200 motion-reduce:transition-none ${pulsando ? "scale-125" : "scale-100"}`}
               >
-                <IconeCoracao preenchido={favorito} />
+                <Heart aria-hidden="true" size={20} fill={favorito ? "currentColor" : "none"} />
               </span>
             </button>
           </div>
@@ -393,7 +320,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
         {aviso && (
           <div
             role="status"
-            className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--client-text-primary)] shadow-md"
+            className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--client-text-primary)]"
             style={{ top: "calc(max(0.875rem, env(safe-area-inset-top)) + 3.75rem)" }}
           >
             {aviso}
@@ -418,12 +345,12 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             className={`h-full w-full object-cover object-center lg:object-contain lg:p-6 transition-opacity duration-300 motion-reduce:transition-none ${imagemPronta ? "opacity-100" : "opacity-0"}`}
           />
           {produto.badge && (
-            <span className="absolute left-4 bottom-4 rounded-md bg-[var(--client-offer-hover)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white shadow-lg">
+            <span className="absolute left-4 bottom-4 rounded-md bg-[var(--client-offer-hover)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">
               {produto.badge}
             </span>
           )}
           {indisponivel && (
-            <span className="absolute right-4 bottom-4 rounded-full border border-white/50 bg-[rgba(33,24,20,.7)] px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+            <span className="absolute right-4 bottom-4 rounded-full border border-white/50 bg-[rgba(1,46,70,.7)] px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
               Indisponível no momento
             </span>
           )}
@@ -434,11 +361,11 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
         <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-hidden">
           <div className="shrink-0 bg-white px-3.5 pt-3 lg:px-5 lg:pt-4">
             {produto.isFeatured && !indisponivel && (
-              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--client-primary-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--client-primary-hover)]">
-                <IconeEstrela aria-hidden="true" /> {produto.featuredLabel || "Mais vendido"}
+              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--client-primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--client-primary-hover)]">
+                <Star aria-hidden="true" size={13} /> {produto.featuredLabel || "Destaque"}
               </span>
             )}
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--client-text-secondary)]">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--client-text-secondary)]">
               {produto.category && <span>{produto.category}</span>}
               {produto.category && produto.time && (
                 <span aria-hidden="true" className="text-[var(--client-text-muted)]">
@@ -447,32 +374,26 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
               )}
               {produto.time && (
                 <span className="inline-flex items-center gap-1">
-                  <IconeRelogio aria-hidden="true" /> {produto.time}
+                  <Clock aria-hidden="true" size={13} /> {produto.time}
                 </span>
               )}
             </p>
             <h2
               id="pm-titulo"
-              className="mt-1 text-[18px] font-semibold leading-tight tracking-tight text-[var(--client-text-primary)]"
+              className="mt-1 text-xl font-semibold leading-tight text-[var(--client-text-primary)]"
             >
               {produto.name}
             </h2>
-            <p className="mt-0.5 text-base font-semibold text-[var(--client-text-primary)]">
+            <p className="mt-1 text-lg font-semibold text-[var(--client-text-primary)]">
               {formatCurrency(produto.price)}
             </p>
             {produto.description && (
-              <p className="mt-1 text-xs leading-5 text-[var(--client-text-secondary)]">{produto.description}</p>
+              <p className="mt-1 text-sm leading-5 text-[var(--client-text-secondary)]">{produto.description}</p>
             )}
           </div>
 
           {/* Corpo: personalização e observação */}
-          <div className="mt-3 space-y-4 bg-white px-3.5 pb-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-5">
-            {!semPersonalizacao && (
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--client-text-secondary)]">
-                Personalize seu pedido
-              </p>
-            )}
-
+          <div className="mt-3 space-y-5 bg-white px-3.5 pb-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-5">
             {/* Grupos de variações/adicionais estruturados (migration 040) */}
             {gruposProduto.map((grupo) => {
               const marcadas = escolhas[grupo.id] || [];
@@ -482,8 +403,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
               let selo = SELO_OPCIONAL;
               if (grupo.obrigatorio) {
                 selo = faltam
-                  ? { tom: "bg-[var(--client-error-soft)] text-[var(--client-error)]", texto: "Obrigatório", icone: <IconeAlerta /> }
-                  : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success)]", texto: "Concluído", icone: <IconeCheck /> };
+                  ? { tom: "bg-[var(--client-error-soft)] text-[var(--client-error)]", texto: "Obrigatório", icone: <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> }
+                  : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success)]", texto: "Concluído", icone: <Check aria-hidden="true" size={13} strokeWidth={3} /> };
               }
               return (
                 <div key={grupo.id}>
@@ -535,8 +456,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             {(produto.ingredients || []).length > 0 && (
               <div>
                 <TituloDeSecao
-                  titulo="Remover ingredientes"
-                  subtitulo="Selecione os itens que deseja remover do produto."
+                  titulo="Retirar ingredientes"
+                  subtitulo="Marque o que você não quer."
                   selo={SELO_OPCIONAL}
                 />
                 <div className="flex flex-wrap gap-2">
@@ -557,7 +478,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             <div>
               <label
                 htmlFor="pm-observacao"
-                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]"
+                className="mb-2 block text-base font-semibold text-[var(--client-text-primary)]"
               >
                 Observação
               </label>
@@ -569,7 +490,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
                   onChange={(e) => setObservacao(e.target.value)}
                   rows={2}
                   placeholder="Ex.: ponto da carne, alergias, retirar molho..."
-                  className="block w-full resize-none overflow-y-auto bg-white text-xs text-[var(--client-text-primary)] outline-none placeholder:text-[var(--client-text-muted)]"
+                  className="block w-full resize-none overflow-y-auto bg-white text-sm text-[var(--client-text-primary)] outline-none placeholder:text-[var(--client-text-muted)]"
                   style={{ maxHeight: 160 }}
                 />
               </div>
@@ -584,8 +505,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             style={{ paddingBottom: "max(0.625rem, calc(env(safe-area-inset-bottom) + 0.35rem))" }}
           >
             {!podeAdicionar && !indisponivel && (
-              <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--client-error)]">
-                <IconeAlerta /> Escolha uma opção em "{grupoFaltando?.nome}" para continuar
+              <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--client-error)]">
+                <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> Escolha uma opção em "{grupoFaltando?.nome}" para continuar
               </p>
             )}
             <div className="flex items-stretch gap-2">
@@ -597,12 +518,12 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
                   onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
                   disabled={quantidade <= 1}
                   aria-label="Diminuir quantidade"
-                  className="flex h-10 w-9 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90 disabled:cursor-not-allowed disabled:text-[var(--client-disabled-text)]"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90 disabled:cursor-not-allowed disabled:text-[var(--client-disabled-text)]"
                 >
-                  <IconeMenos />
+                  <Minus aria-hidden="true" size={18} />
                 </button>
                 <span
-                  className="w-6 text-center text-base font-semibold text-[var(--client-text-primary)]"
+                  className="w-7 text-center text-base font-semibold text-[var(--client-text-primary)]"
                   aria-live="polite"
                   aria-atomic="true"
                 >
@@ -612,28 +533,28 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
                   type="button"
                   onClick={() => setQuantidade((q) => q + 1)}
                   aria-label="Aumentar quantidade"
-                  className="flex h-10 w-9 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--client-text-primary)] transition duration-150 active:scale-90"
                 >
-                  <IconeMais />
+                  <Plus aria-hidden="true" size={18} />
                 </button>
               </div>
-              {/* Adicionar (ação principal, laranja): idle, enviando, sucesso, erro e desabilitado */}
+              {/* Adicionar (ação principal): idle, enviando, sucesso, erro e desabilitado */}
               <button
                 type="button"
                 onClick={confirmar}
                 disabled={!podeAdicionar || statusEnvio === "enviando"}
-                className={`flex min-h-[40px] flex-1 items-center justify-between gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-white transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed ${
+                className={`flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-base font-semibold text-white transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed ${
                   statusEnvio === "erro"
                     ? "bg-[var(--client-error)]"
-                    : "btn-laranja bg-[var(--client-primary-hover)] hover:bg-[var(--client-primary)]"
-                } disabled:opacity-50 shadow-lg shadow-[var(--client-primary)]/20`}
+                    : "btn-petroleo"
+                } disabled:opacity-50`}
               >
                 <span className="flex min-w-0 items-center gap-1.5 text-left leading-tight">
-                  {statusEnvio === "enviando" && <IconeCarregando />}
-                  {statusEnvio === "sucesso" && <IconeCheck width={16} height={16} />}
+                  {statusEnvio === "enviando" && <Loader2 aria-hidden="true" size={18} className="animate-spin" />}
+                  {statusEnvio === "sucesso" && <Check aria-hidden="true" size={18} />}
                   <span className="pp-cabe">{textoDoBotao(indisponivel, statusEnvio, podeAdicionar)}</span>
                 </span>
-                <span className={`shrink-0 whitespace-nowrap ${corTextoTotal}`}>{formatCurrency(totalDoItem)}</span>
+                <span className="shrink-0 whitespace-nowrap">{formatCurrency(totalDoItem)}</span>
               </button>
             </div>
           </div>

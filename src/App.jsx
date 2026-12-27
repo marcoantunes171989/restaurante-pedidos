@@ -1869,17 +1869,11 @@ export default function RestaurantePedidoApp() { // componente raiz do app
               />
             )}
             {comboRemoverTablet && (
-              <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-6 backdrop-blur-sm" onClick={() => setComboRemoverTablet(null)}>
-                <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-5 text-center" onClick={(e) => e.stopPropagation()}>
-                  <span className="text-4xl">🍔</span>
-                  <p className="mt-2 text-base font-semibold text-white">Sair do combo?</p>
-                  <p className="mt-1 text-sm text-slate-400">Ao remover <b className="text-white">{comboRemoverTablet.name}</b>, o combo <b className="text-emerald-300">{comboRemoverTablet.comboNome}</b> será desfeito. Os demais itens deixam a regra do combo e <b className="text-amber-300">voltam ao preço normal</b>.</p>
-                  <div className="mt-4 flex gap-2">
-                    <button onClick={() => setComboRemoverTablet(null)} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.06] py-3 text-sm font-semibold text-slate-300 hover:bg-white/10">Manter combo</button>
-                    <button onClick={() => desfazerComboTablet(comboRemoverTablet)} className="flex-1 rounded-2xl bg-red-500 py-3 text-sm font-semibold text-white hover:bg-red-400">Remover assim mesmo</button>
-                  </div>
-                </div>
-              </div>
+              <ConfirmModal tema="claro" titulo="Sair do combo?"
+                mensagem={<>Ao remover <b>{comboRemoverTablet.name}</b>, o combo <b>{comboRemoverTablet.comboNome}</b> será desfeito. Os demais itens deixam a regra do combo e <b>voltam ao preço normal</b>.</>}
+                textoCancelar="Manter combo" confirmar="Remover assim mesmo"
+                onCancelar={() => setComboRemoverTablet(null)} onConfirmar={() => desfazerComboTablet(comboRemoverTablet)}
+              />
             )}
           </>
         )}

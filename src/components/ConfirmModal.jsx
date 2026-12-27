@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { CircleQuestionMark, TriangleAlert } from "lucide-react";
 
 // Visual de cada tema do modal: "escuro" (padrão histórico) e "claro".
 const TEMAS = {
@@ -35,7 +36,7 @@ const TEMAS = {
 export default function ConfirmModal({
   titulo, mensagem, confirmar, onConfirmar, onCancelar,
   perigo = true, processando = false, textoProcessando = "", erro = "",
-  focoInicial = false, escFecha = false, tema = "escuro",
+  focoInicial = false, escFecha = false, tema = "escuro", textoCancelar = "Cancelar",
 }) {
   const cancelarRef = useRef(null);
   useEffect(function focarNoCancelar() {
@@ -54,34 +55,36 @@ export default function ConfirmModal({
   const classeConfirmar = perigo ? estilo.confirmarPerigo : estilo.confirmarNormal;
   const textoDoAviso = (
     <div className="text-center">
-      <span className="text-4xl">{perigo ? "⚠️" : "❓"}</span>
+      {perigo
+        ? <TriangleAlert aria-hidden="true" size={36} className="mx-auto text-[#C81E4A]" />
+        : <CircleQuestionMark aria-hidden="true" size={36} className="mx-auto text-[var(--pp-petroleo)]" />}
       <h2 className={`mt-3 text-lg font-semibold ${estilo.titulo}`}>{titulo}</h2>
       <p className={`mt-2 text-sm ${estilo.mensagem}`}>{mensagem}</p>
       {erro && <p role="alert" className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${estilo.erro}`}>{erro}</p>}
     </div>
   );
   return (
-    <div className="fixed inset-0 z-[110] !mt-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={processando ? undefined : onCancelar}>
+    <div className="fixed inset-0 z-[110] !mt-0 flex items-center justify-center bg-[rgba(1,46,70,0.45)] p-4" onClick={processando ? undefined : onCancelar}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-label={titulo}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-[2rem] p-6 shadow-2xl ${estilo.caixa}`}>
+        className={`w-full max-w-sm rounded-xl p-6 ${estilo.caixa}`}>
         {textoDoAviso}
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button
             ref={cancelarRef}
             onClick={onCancelar}
             disabled={processando}
-            className={`rounded-2xl py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${estilo.cancelar}`}
+            className={`min-h-11 rounded-xl px-2 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${estilo.cancelar}`}
           >
-            Cancelar
+            {textoCancelar}
           </button>
           <button
             onClick={onConfirmar}
             disabled={processando}
-            className={`rounded-2xl py-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60 ${classeConfirmar}`}
+            className={`min-h-11 rounded-xl px-2 py-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-60 ${classeConfirmar}`}
           >
             {processando ? (textoProcessando || confirmar) : confirmar}
           </button>
