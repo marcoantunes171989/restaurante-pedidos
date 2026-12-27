@@ -6,6 +6,7 @@ import { CAMPO_INPUT_CLS as CLASSE_CAMPO,
   CAMPO_LABEL_CLS as CLASSE_ROTULO,
   CAMPO_SELECT_CLS as CLASSE_SELECT, PrimeButton } from "../../Prime";
 import { CarregandoTexto } from "../../Estados.jsx";
+import IbptAutomatico from "./IbptAutomatico.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Aba "Tributos (IBPT)" da Configuração Fiscal (migration 190).
@@ -42,6 +43,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState(null);
   const [recarga, setRecarga] = useState(0);
+  const [conectada, setConectada] = useState(false); // loja ligada à API: a tabela do estado vira só reserva
 
   // A busca roda só depois do primeiro await e respeita a tela ter sido fechada.
   useEffect(() => {
@@ -102,15 +104,16 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
 
   return (
     <div className="space-y-3">
+      <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={setConectada} />
       <div className={cartao}>
         <p className="text-xs text-[var(--pp-text-muted)]">
-          A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. O sistema calcula pela tabela do IBPT da UF da loja e
-          imprime no cupom da NFC-e. A tabela vale para <b>todas as lojas da mesma UF</b> e tem vigência (normalmente semestral): sem tabela
-          vigente, a nota sai <b>sem</b> o valor.
+          {conectada
+            ? "Tabela do estado: usada só se a atualização automática não tiver a alíquota de algum produto da venda."
+            : <>A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. Esta tabela vale para <b>todas as lojas do mesmo estado</b> e tem prazo de validade: vencida, a nota sai <b>sem</b> o valor.</>}
         </p>
         {carregando && <CarregandoTexto className="mt-3" />}
         {erro && <p role="alert" className="mt-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
-        {!carregando && !erro && semTabelaDaLoja && (
+        {!carregando && !erro && !conectada && semTabelaDaLoja && (
           <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
           </p>
@@ -139,7 +142,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
       </div>
 
       <div className={cartao}>
-        <h3 className="text-base font-semibold tracking-tight text-[#012E46]">Importar tabela</h3>
+        <h3 className="text-base font-semibold tracking-tight text-[#012E46]">Importar tabela do estado (opcional)</h3>
         <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
           Baixe o CSV da UF no portal do IBPT (“De Olho no Imposto”) e selecione abaixo. Você poderá conferir tudo antes de gravar.
           {!resumo.ehSuper && ufLoja ? ` Você pode importar a tabela de ${ufLoja} (UF da sua loja).` : ""}

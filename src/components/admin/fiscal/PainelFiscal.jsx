@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, AlertTriangle, XCircle, Receipt, Wallet, Clock3, FileText, KeyRound, Calculator, ArrowRight, Check } from "lucide-react";
 import {
-  buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, buscarConfigFiscalVenda, resumoTabelasIbpt,
+  buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, buscarConfigFiscalVenda, resumoTabelasIbpt, resumoIbptApi,
 } from "../../../lib/fiscal/fiscalApi";
 import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
 import { alertasFiscais } from "../../../lib/fiscal/alertasFiscais";
@@ -55,15 +55,16 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
     let vivo = true;
     (async () => {
       try {
-        const [emitente, credenciais, series, config, notas, ibpt] = await Promise.all([
+        const [emitente, credenciais, series, config, notas, ibpt, ibptApi] = await Promise.all([
           buscarEmitenteFiscal(supabase, lojaId, { legado: emitenteLegado }),
           resumoCredenciaisFiscais(supabase, lojaId).catch(() => []),
           listarSeriesFiscais(supabase, lojaId).catch(() => []),
           buscarConfigFiscalVenda(supabase, lojaId).catch(() => ({ mapaMeios: {}, taxaServicoTratamento: null })),
           listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
           resumoTabelasIbpt(supabase, lojaId).catch(() => null),
+          resumoIbptApi(supabase, lojaId).catch(() => null),
         ]);
-        if (vivo) setEstado({ carregando: false, erro: "", dados: { emitente, credenciais, series, config, notas, ibpt } });
+        if (vivo) setEstado({ carregando: false, erro: "", dados: { emitente, credenciais, series, config, notas, ibpt, ibptApi } });
       } catch (e) {
         if (vivo) setEstado({ carregando: false, erro: e?.message || "Não foi possível carregar o painel fiscal.", dados: null });
       }
@@ -83,7 +84,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
     const ativacao = { ...bruta, passos, feitos, prontos: passos.filter((p) => p.id !== "ligar").every((p) => p.ok) };
     const alertas = [
       ...alertasFiscais({ notas: d.notas, credenciais: d.credenciais }),
-      ...[alertaIbpt(d.ibpt)].filter(Boolean),
+      ...[alertaIbpt(d.ibpt, new Date(), d.ibptApi)].filter(Boolean),
     ].sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "erro" ? -1 : 1));
     return { ativacao, alertas, ind: indicadoresNotas(d.notas), status: statusGeral({ ativacao, alertas }) };
   }, [estado.dados, formas, produtos, regrasLoja, ctxFiscal, lojaInfo?.documento]);

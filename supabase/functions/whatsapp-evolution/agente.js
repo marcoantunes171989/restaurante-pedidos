@@ -6,6 +6,7 @@ import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
   horarioDeContatoFrio, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
 } from "./agenteVendas.js";
+import { ehDaLoja, estaNaLoja, querConhecerSistema, LOJA_MS } from "./assunto.js";
 import { boasVindasDoLink, lembreteDoLink, lerPedidoDoLink } from "./linkVendas.js";
 import {
   acaoRetorno, encerradoPorSilencio, situacaoRetorno, CLIENTE_ESPERANDO, FALHA_RETORNO, RETORNAVEIS, RETORNOS_POR_DIA,
@@ -63,12 +64,25 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return null;
   }
   /**
+   * A pessoa do funil escreveu sobre a loja (quer pedir, fala do pedido dela)? true = segue o atendimento da loja,
+   * e as próximas mensagens também, até 2 horas de silêncio ou até ela falar do Pedido Prime.
+   */
+  async function escreveuParaLoja({ lead, texto, pedidoEm = null, agora = new Date() }) {
+    const daLoja = ehDaLoja({ lead, texto, pedidoEm, agora });
+    if (!daLoja && !estaNaLoja(lead, agora)) return false;
+    const { loja_ate: _antes, ...perfil } = lead.perfil || {};
+    if (daLoja) perfil.loja_ate = new Date(agora.getTime() + LOJA_MS).toISOString();
+    await gravarLead(lead.id, { perfil }, agora);
+    return daLoja;
+  }
+  /**
    * Veio pelo link ou QR Code de vendas e ainda não está em conversa no funil: entra agora, autorizada por ter
    * escrito primeiro. Devolve { config, lead } ou null (não é do link, robô desligado, ou pediu para não receber).
    * Sem telefone visível não dá para criar o cartão: { semTelefone: true }.
    */
   async function entradaPeloLink({ lojaId, telefone, jid, nome, texto, agora = new Date() }) {
-    const pedido = lerPedidoDoLink(texto);
+    // Sem o link, só quem demonstrou interesse claro no sistema.
+    const pedido = lerPedidoDoLink(texto) || (querConhecerSistema(texto) ? { canal: "WhatsApp da loja", direto: true } : null);
     if (!pedido) return null;
     const config = (await funisDoNumero(lojaId)).find((c) => c.ativo);
     if (!config) return null;
@@ -79,7 +93,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const quando = agora.toISOString();
     const campos = {
       estado: "contatado", contatado_em: quando, followups: 0, proxima_acao_em: null, motivo_equipe: null, ultima_resposta_em: null,
-      consentimento_em: quando, consentimento_como: `Escreveu pelo link de vendas${pedido.canal ? ` (${pedido.canal})` : ""}`,
+      consentimento_em: quando, consentimento_como: pedido.direto ? "Perguntou do Pedido Prime no WhatsApp da loja" : `Escreveu pelo link de vendas${pedido.canal ? ` (${pedido.canal})` : ""}`,
       perfil: { ...(lead?.perfil || {}), jid, canal: pedido.canal || "Link", pelo_link: true },
       ...(nome && !lead?.nome ? { nome } : {}),
     };
@@ -226,7 +240,15 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       duvida = await responderDuvida(texto, config.sobre_produto).catch(() => null);
     }
 
-    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia });
+    // Com apresentação marcada, a resposta depende de o horário já ter passado.
+    let apresentacao; let loja = "";
+    if (["agendado", "realizado"].includes(lead.estado)) {
+      const { data: ag } = await db.from("tab_agente_agendamento").select("inicio").eq("lead_id", lead.id).eq("loja_id", lojaId).in("status", ABERTOS)
+        .gt("inicio", agora.toISOString()).order("inicio").limit(1).maybeSingle();
+      apresentacao = ag?.inicio || null;
+      if (config.numero_loja_id && cfg.robo_ativo) loja = (await db.from("tab_lojas").select("nome").eq("id", cfg.loja_id).maybeSingle()).data?.nome || "";
+    }
+    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia, apresentacao, loja });
     let r = await pensar();
     if (r.ignorar) return { acao: "resposta_automatica" };
     if (r.cancelar) {
@@ -255,7 +277,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const { confirmar, ...campos } = r.campos;
     if (reaberto) campos.estado ||= "apresentado";
     if (confirmar) await db.from("tab_agente_agendamento").update({ status: "confirmado" }).eq("lead_id", lead.id).eq("status", "marcado");
-    await gravarLead(lead.id, { ...campos, motivo_equipe: r.equipe || null, ...(nome && !lead.nome ? { nome } : {}) }, agora);
+    await gravarLead(lead.id, { ...campos, motivo_equipe: r.equipe || r.avisar || null, ...(nome && !lead.nome ? { nome } : {}) }, agora);
 
     await marcarCrm(lojaId, lead.telefone, campos.estado || lead.estado, agora, {
       ...(campos.apresentado_em ? { apresentado_em: campos.apresentado_em, captado_em: campos.apresentado_em } : {}),
@@ -462,7 +484,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     };
     const envios = [];
     for (const lead of data || []) {
-      if (lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora) continue;
+      if ((lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora) || estaNaLoja(lead, agora)) continue;
       const acao = acaoRetorno({ lead, config, ocupados: livres, agora });
       if (!acao) continue;
       if (acao.tipo === "enviar") { envios.push({ lead, acao }); continue; }
@@ -568,5 +590,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, numeroTemFunil, aoReceber, aoSair, rotina, donoDaConversa, entradaPeloLink, aoIniciar, iniciar, enviarLink };
+  return { configDe, numeroTemFunil, aoReceber, aoSair, rotina, donoDaConversa, escreveuParaLoja, entradaPeloLink, aoIniciar, iniciar, enviarLink };
 }

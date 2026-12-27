@@ -1,5 +1,6 @@
 // Funil de vendas simplificado: colunas, 1ª mensagem e leitura da lista. Sem rede e sem banco.
 import { nomeAmigavel, variantesTelefone } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
+import { estaNaLoja } from "../../supabase/functions/whatsapp-evolution/assunto.js";
 import { encerradoPorSilencio, situacaoRetorno, textoRetorno, RETORNO_MANUAL } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 export const COLUNAS = [
@@ -161,6 +162,7 @@ export function lerLista(texto) {
 const variantes = (tel) => { const t = limparTelefone(tel); return t ? variantesTelefone(t) : []; };
 const ehDoLead = (lead, c) => Boolean((lead.perfil?.jid && c.jid === lead.perfil.jid)
   || variantes(lead.telefone).includes(limparTelefone(c.telefone)));
+export { estaNaLoja };
 export const emDemonstracao = (lead, agora = new Date()) => Boolean(lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora);
 export const foiIniciado = (lead) => encerradoPorSilencio(lead) || !["para_contatar", "a_contatar", "encerrado"].includes(lead.estado);
 
@@ -169,8 +171,8 @@ export function conversaDoCliente(lead, conversas) {
   const pelaChave = lead.perfil?.jid && conversas.find((c) => c.jid === lead.perfil.jid);
   return pelaChave || conversas.filter((c) => ehDoLead(lead, c)).sort((a, b) => String(b.ultima_msg_em).localeCompare(String(a.ultima_msg_em)))[0] || null;
 }
-/** Conversas que saem do Atendimento: quem já foi iniciado no funil, menos quem está em demonstração. */
+/** Conversas que saem do Atendimento: quem já foi iniciado no funil, menos quem está em demonstração ou falando de um pedido. */
 export function idsDoFunil(leads, conversas, agora = new Date()) {
-  const ativos = leads.filter((l) => foiIniciado(l) && !emDemonstracao(l, agora));
+  const ativos = leads.filter((l) => foiIniciado(l) && !emDemonstracao(l, agora) && !estaNaLoja(l, agora));
   return new Set(conversas.filter((c) => ativos.some((l) => ehDoLead(l, c))).map((c) => c.id));
 }

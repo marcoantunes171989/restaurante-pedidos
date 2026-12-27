@@ -287,6 +287,15 @@ export async function resumoTabelasIbpt(supabase, lojaId) {
   } catch (e) { throw ibptMigracaoPendente(e); }
 }
 
+/** Conexão da loja com a API do IBPT (migration 405). Nulo = ainda não instalada no banco: a tela esconde o bloco. */
+export async function resumoIbptApi(supabase, lojaId) {
+  try { return await chamar(supabase, "app_fiscal_ibpt_api_resumo", { p_loja_id: lojaId }); }
+  catch (e) { if (e?.code === "MIGRACAO_PENDENTE") return null; throw e; }
+}
+export const conectarIbpt = (supabase, lojaId, token) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_conectar", lojaId, token });
+export const atualizarIbpt = (supabase, lojaId) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_atualizar", lojaId });
+export const desconectarIbpt = (supabase, lojaId) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_desconectar", lojaId });
+
 /** Grava a tabela (já conferida na tela). O banco valida tudo de novo. */
 export async function importarTabelaIbpt(supabase, lojaId, tabela, uf) {
   try {

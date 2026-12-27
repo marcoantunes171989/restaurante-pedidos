@@ -180,3 +180,11 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - O cartão do CRM (331) acompanha: ganha, perdida com motivo ou reaberta. `arquivado_em` tira do quadro sem apagar; mudou de etapa, volta.
 - A captação antiga (311) não responde mais no número que o funil divide com os pedidos.
 - Ordem: publicar a função `whatsapp-evolution`, aplicar a 402, publicar o site e, por fim, rodar `supabase/manual/homologacao/funil-etapa1-2026-12-27/1_ajustes_do_funil.sql`.
+
+## Mesma pessoa, dois assuntos: funil ou loja (27/12/2026)
+
+- Regras em `assunto.js`. A cada mensagem de quem está no funil: falou de pedido (cardápio, quero pedir, meu pedido, taxa de entrega) → atendimento da loja; falou do Pedido Prime, sistema, apresentação ou reunião → funil. Sem pista, continua com quem já estava.
+- `perfil.loja_ate`: a conversa fica com a loja por 2 h, renovadas a cada mensagem, e aparece no Atendimento. Valem as regras da loja (robô ligado, sem atendente na conversa). Pedido mais recente que a conversa do funil também conta; pedido feito em demonstração, não.
+- Cliente da loja que demonstra interesse claro no sistema entra no funil mesmo sem o link.
+- Apresentação marcada: "oi" recebe o lembrete do horário; depois do horário, ou com outro recado, o robô responde e o cartão avisa. A mesma resposta não se repete em 3 h.
+- Sem migration. Publicar a função `whatsapp-evolution` e o site.

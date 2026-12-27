@@ -396,6 +396,9 @@ export function textoRetomada(lead, opcoes = []) {
   if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${perguntaDoEstado(lead.estado, lead)}`;
   return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime numa apresentação online — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
 }
+const AGRADECE = /^((muito )?obrigad[oa]|obg|valeu|vlw|blz|beleza|ta bom|tranquilo|show|legal|perfeito|top)( obrigad[oa])?$/;
+const LEMBRAR_DE_NOVO_MS = 3 * 3600_000; // "oi", "opa", "tudo bem?" em seguida não repetem o mesmo aviso
+const convitePedido = (loja) => (loja ? `\n\nSe for para fazer um pedido na ${loja}, escreva *cardápio*.` : "");
 const textoEquipe = (nome) => `Certo${comNome(nome)}! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂`;
 const textoFechar = (nome) => `Que notícia boa${comNome(nome)}! 🎉 Já deixei tudo o que você me contou anotado. O Marco Antônio continua com você por aqui para passar os valores e fazer a contratação.`;
 /** 1ª fala do robô depois da mensagem que o Marco enviou: diz que é assistente, não se passa por ele. */
@@ -427,7 +430,7 @@ export function decidir(args) {
   return r;
 }
 
-function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null, ia = null }) {
+function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null, ia = null, apresentacao, loja = "" }) {
   const c = sanearConfig(config);
   const estado = lead?.estado || "a_contatar";
   const n = lead?.nome || null;
@@ -450,6 +453,7 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
   // Já é cliente: quem conversa é a equipe. PARAR vale, mas não desfaz a venda.
   if (estado === "convertido") {
     if (detectarOptOut(texto) === "parar") { r.naoContatar = true; falar("Pronto, não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*."); }
+    else r.avisar = "Cliente com venda fechada escreveu";
     return r;
   }
   if (detectarOptOut(texto) === "parar") {
@@ -480,8 +484,27 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
     if (REMARCAR.test(t)) { r.cancelar = true; oferecer("Sem problema! Estes são os próximos horários:"); return r; }
     if (CANCELAR.test(t)) { r.cancelar = true; ir("parado", null); falar(textoCancelado(n)); return r; }
     r.campos.proxima_acao_em = null;
+    if (AGRADECE.test(t)) { r.avisar = lead.motivo_equipe || null; return r; }
+    // `apresentacao`: horário ainda por vir, null = já passou, undefined = quem chamou não consultou a agenda.
+    const passou = estado === "realizado" || apresentacao === null;
+    const saudacao = SAUDACAO.test(limpo(texto));
+    const podeFalar = agora.getTime() - new Date(lead.perfil?.lembrado_em || 0).getTime() >= LEMBRAR_DE_NOVO_MS;
+    const responder = (s) => { if (podeFalar) { falar(s); r.campos.perfil = { ...lead.perfil, lembrado_em: agora.toISOString() }; } };
+    if (passou && (saudacao || !ehPergunta(texto))) {
+      r.avisar = estado === "realizado" ? "Escreveu depois da apresentação" : "Escreveu depois do horário marcado: informe o resultado";
+      responder(`Oi${comNome(n)}! Que bom falar com você de novo. Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂${convitePedido(loja)}`);
+      return r;
+    }
+    if (saudacao && apresentacao) {
+      responder(`Oi${comNome(n)}! Sua apresentação do Pedido Prime continua marcada: *${rotuloHorario(apresentacao)}*. Se precisar mudar, escreva *remarcar* ou *cancelar*.${convitePedido(loja)}`);
+      return r;
+    }
     if (CONFIRMA.test(t)) { falar(`Perfeito${comNome(n)}! Até lá. 👍`); r.campos.confirmar = true; return r; }
     if (ehPergunta(texto)) { if (duvida) falar(duvida); else chamar("Dúvida de quem já marcou a apresentação"); return r; }
+    if (apresentacao) {
+      r.avisar = "Escreveu antes da apresentação: veja a conversa";
+      responder(`Recebi${comNome(n)}! Já avisei o Marco Antônio. Sua apresentação continua marcada: *${rotuloHorario(apresentacao)}*.`);
+    }
     return r;
   }
 
