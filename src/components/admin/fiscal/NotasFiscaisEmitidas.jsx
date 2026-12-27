@@ -357,6 +357,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
     guardarAviso({ ok: true, texto: `XML baixado: ${nomeDoArquivo}` });
   }
   const resumo = resumoContingencia(notas);
+  const variosAmbientes = ambiente !== "todos" || new Set(notas.map((n) => n.ambiente)).size > 1; // com um só, o filtro não separa nada
   const doAmbiente = useMemo(() => filtrarPorAmbiente(notas, ambiente), [notas, ambiente]);
   const filtradas = useMemo(() => filtrarNotas(doAmbiente, filtro), [doAmbiente, filtro]);
   const pag = paginarNotas(filtradas, pagina, porPagina);
@@ -378,7 +379,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
       {notas.length > 0 && (
         <div className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3" role="group" aria-label="Filtros das notas" data-testid="notas-filtros">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ambiente">
+            {variosAmbientes && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ambiente">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Ambiente</span>
               <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-xl border border-[var(--pp-border)]">
                 {AMBIENTES_NOTAS.map((a) => {
@@ -391,7 +392,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                   );
                 })}
               </div>
-            </div>
+            </div>}
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar notas">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Tipo e situação</span>
               {FILTROS_NOTAS.map((f) => {

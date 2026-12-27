@@ -110,7 +110,7 @@ describe("Venda Balcão (tela)", () => {
     expect(q("tipo-nfce").getAttribute("aria-checked")).toBe("true");
     expect(q("tipo-nfe").disabled).toBe(true);
   });
-  it("Cupom fiscal usa o layout do cupom da NFC-e (produtos, totais e pagamento), sem as informações fiscais", async () => {
+  it("Ver venda usa o layout do cupom da NFC-e (produtos, totais e pagamento), sem as informações fiscais", async () => {
     await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")] });
     await clicar(q("btn-cupom"));
     const papel = q("cupom-papel").getAttribute("srcdoc");

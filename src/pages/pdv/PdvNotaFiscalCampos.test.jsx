@@ -37,7 +37,7 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
     const h = montar({ ...VAZIO, documento: "11222333000181" });
     await act(async () => { botao("Buscar CNPJ").click(); });
     expect(consultarCnpj).toHaveBeenCalledWith("11222333000181");
-    expect(h.valor).toMatchObject({ nome: "Burger Station", CEP: "01001000", xLgr: "RUA DAS FLORES", nro: "100", xBairro: "CENTRO", xMun: "SAO PAULO", UF: "SP", cMun: "3550308", fone: "1133334444" });
+    expect(h.valor).toMatchObject({ nome: "BURGER STATION ALIMENTOS LTDA", CEP: "01001000", xLgr: "RUA DAS FLORES", nro: "100", xBairro: "CENTRO", xMun: "SAO PAULO", UF: "SP", cMun: "3550308", fone: "1133334444" });
     expect(h.el.textContent).not.toContain("Situação cadastral");
   });
 
@@ -70,7 +70,7 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
     const h = montar({ ...VAZIO, documento: "99888777000100" });
     await act(async () => { botao("Buscar CNPJ").click(); });
     expect(h.el.textContent).toContain("Situação cadastral na Receita: BAIXADA");
-    expect(h.valor.nome).toBe("Empresa Baixada");
+    expect(h.valor.nome).toBe("EMPRESA BAIXADA LTDA");
   });
 
   it("não encontrado: mostra o motivo e não mexe nos campos já preenchidos", async () => {
@@ -84,5 +84,69 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
   it("Venda Balcão e NFC-e sem entrega: não mostra o botão Buscar CNPJ (só faz sentido na NF-e)", () => {
     montar({ ...VAZIO, nfe: false });
     expect(botao("Buscar CNPJ")).toBeUndefined();
+  });
+
+  const EMPRESA = (extra = {}) => ({ ok: true, dados: { nome: "Fantasia", situacao: { descricao: "ATIVA", ativa: true },
+    campos: { razaoSocial: "EMPRESA LTDA", cep: "01001000", logradouro: "RUA A", numero: "10", complemento: "SALA 1", bairro: "CENTRO", municipio: "SAO PAULO", uf: "SP", codigoMunicipioIbge: "3550308", telefoneFiscal: "", ...extra } } });
+  const digitar = (campo, texto) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, texto);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const documento = () => el.querySelector('[data-testid="campo-documento-nota"]');
+  const tem = (id) => !!el.querySelector(`[data-testid="${id}"]`);
+
+  it("dia a dia: digitar o CNPJ basta; a consulta sai sozinha e os dados aparecem resumidos", async () => {
+    consultarCnpj.mockResolvedValue(EMPRESA()); consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "110042490114" });
+    const h = montar();
+    expect(tem("campos-destinatario")).toBe(false);
+    await digitar(documento(), "11.222.333/0001-81");
+    expect(consultarCnpj).toHaveBeenCalledTimes(1);
+    expect(tem("campos-destinatario")).toBe(false);
+    expect(el.querySelector('[data-testid="resumo-destinatario"]').textContent).toMatch(/EMPRESA LTDA.*RUA A, 10.*110042490114/);
+    expect(h.valor).toMatchObject({ nome: "EMPRESA LTDA", cMun: "3550308" });
+    await act(async () => { botao("Alterar dados").click(); });
+    expect(tem("campos-destinatario")).toBe(true);
+    expect(el.textContent).not.toContain("IBGE");
+  });
+  it("trocar o CNPJ não deixa Inscrição Estadual nem complemento da empresa anterior", async () => {
+    consultarCnpj.mockResolvedValueOnce(EMPRESA()).mockResolvedValueOnce(EMPRESA({ razaoSocial: "OUTRA LTDA", complemento: "" }));
+    consultarInscricaoEstadual.mockResolvedValueOnce({ ok: true, ie: "110042490114" }).mockResolvedValueOnce({ ok: true, ie: "" });
+    const h = montar();
+    await digitar(documento(), "11222333000181");
+    await digitar(documento(), "11444777000161");
+    expect(h.valor).toMatchObject({ nome: "OUTRA LTDA", ie: "", xCpl: "" });
+    expect(el.textContent).toContain("Sem Inscrição Estadual");
+  });
+  it("resposta atrasada de um CNPJ já trocado é descartada", async () => {
+    let solta; consultarCnpj.mockReturnValueOnce(new Promise((r) => { solta = r; })).mockResolvedValueOnce(EMPRESA({ razaoSocial: "SEGUNDA LTDA" }));
+    consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "" });
+    const h = montar();
+    await digitar(documento(), "11222333000181");
+    await digitar(documento(), "11444777000161");
+    await act(async () => { solta(EMPRESA({ razaoSocial: "PRIMEIRA LTDA" })); });
+    expect(h.valor.nome).toBe("SEGUNDA LTDA");
+  });
+  it("cadastro sem número: abre os campos e diz o que falta", async () => {
+    consultarCnpj.mockResolvedValue(EMPRESA({ numero: "" })); consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "" });
+    montar();
+    await digitar(documento(), "11222333000181");
+    expect(tem("campos-destinatario")).toBe(true);
+    expect(el.textContent).toContain("Falta preencher: número.");
+  });
+  it("trocar a cidade à mão desfaz o código do município antigo e pede o novo", async () => {
+    consultarCnpj.mockResolvedValue(EMPRESA()); consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "" });
+    const h = montar();
+    await digitar(documento(), "11222333000181");
+    await act(async () => { botao("Alterar dados").click(); });
+    await digitar([...el.querySelectorAll("label")].find((l) => l.textContent.startsWith("Município")).querySelector("input"), "Guararapes");
+    expect(h.valor).toMatchObject({ xMun: "Guararapes", cMun: "" });
+    expect(el.textContent).toContain("Código do município no IBGE");
+  });
+  it("CEP completo busca o endereço sozinho", async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ logradouro: "Rua José Moana", bairro: "Jardim Iguatemi", localidade: "Guararapes", uf: "SP", ibge: "3518206" }) }));
+    const h = montar();
+    await act(async () => { botao("Preencher à mão").click(); });
+    await digitar([...el.querySelectorAll("label")].find((l) => l.textContent.startsWith("CEP")).querySelector("input"), "16705-424");
+    expect(h.valor).toMatchObject({ xLgr: "Rua José Moana", xMun: "Guararapes", UF: "SP", cMun: "3518206" });
   });
 });
