@@ -46,6 +46,7 @@ const LABELS_ADMIN = Object.fromEntries([
   ["whatsapp-config", "Configurações do WhatsApp"],
   ["painel-fiscal", "Painel Fiscal"],
   ["monitor-sefaz", "Monitor SEFAZ"],
+  ["atualizacoes-fiscais", "Atualizações fiscais"],
   ["notas-fiscais", "Notas Emitidas"],
   ["vendas-sem-nota", "Venda Balcão"],
   ["cancelamento-nfce", "Cancelar NFC-e"],
