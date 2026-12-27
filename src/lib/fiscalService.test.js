@@ -16,7 +16,7 @@ const ctx = {
 
 describe("resolverFiscalProduto — prioridade das fontes", () => {
   it("1º usa a configuração fiscal da loja quando o produto está vinculado", () => {
-    const r = resolverFiscalProduto({ id: 1, lojaFiscalRegraId: 10, ncmId: 1, cfopId: 3 }, ctx);
+    const r = resolverFiscalProduto({ id: 1, lojaFiscalRegraId: 10 }, ctx);
     expect(r.fonte).toBe("config-loja");
     expect(r.ncm).toBe("2106.90.90");
     expect(r.cfop).toBe("5.102");
@@ -60,10 +60,10 @@ describe("resolverFiscalProduto — prioridade das fontes", () => {
     expect(resolverFiscalProduto(undefined, ctx).fonte).toBe("indefinido");
   });
 
-  it("config da loja vence mesmo com cadastros por FK presentes", () => {
+  it("com cadastro próprio, NCM e CFOP são do produto e a tributação continua da config da loja", () => {
     const r = resolverFiscalProduto({ id: 5, lojaFiscalRegraId: 10, ncmId: 1, cfopId: 3 }, ctx);
     expect(r.fonte).toBe("config-loja");
-    expect(r.cfop).toBe("5.102"); // da config, não o 5.405 do cadastro
+    expect(r).toMatchObject({ ncm: "0901.21.00", cfop: "5.405", cstIcms: "102", icmsAliquota: 7 }); // não o CST 00 e os 18% do cadastro
   });
 });
 
@@ -165,8 +165,8 @@ describe("regra da loja sem NCM/CFOP: completa com o que foi vinculado ao produt
     const r = resolverFiscalProduto({ id: 2, lojaFiscalRegraId: 20, fiscal: { ncm: "2106.90.90", cfop: "5.102" } }, c);
     expect(r).toMatchObject({ ncm: "2106.90.90", cfop: "5.102", fonte: "config-loja" });
   });
-  it("nunca troca o que a regra já tem", () => {
-    const parcial = { ...ctx, lojaFiscalRegras: [{ ...regraSemIdent, ncmCodigo: "2106.90.90" }] };
+  it("com a prioridade do produto desligada, nunca troca o que a regra já tem", () => {
+    const parcial = { ...ctx, prioridadeDoProduto: false, lojaFiscalRegras: [{ ...regraSemIdent, ncmCodigo: "2106.90.90" }] };
     const r = resolverFiscalProduto({ id: 3, lojaFiscalRegraId: 20, ncmId: 1, cfopId: 3 }, parcial);
     expect(r.ncm).toBe("2106.90.90"); // da regra, não o 0901.21.00 do cadastro
     expect(r.cfop).toBe("5.405");
@@ -197,9 +197,10 @@ describe("prioridade do dado individual do produto (NCM, CFOP e CEST)", () => {
   const ligada = { ...c, prioridadeDoProduto: true };
   const produto = { id: 1, name: "Refrigerante", lojaFiscalRegraId: 30, fiscal: { ncm: "2202.10.00", cfop: "5405", cest: "03.007.00", cstIcms: "500 - ICMS cobrado por ST" } };
 
-  it("nasce desligada: a nota continua saindo com os dados da regra", () => {
-    expect(PRIORIDADE_DO_PRODUTO_ATIVA).toBe(false);
-    expect(resolverFiscalProduto(produto, c)).toMatchObject({ ncm: "2106.90.90", cfop: "5102", cest: "17.096.00" });
+  it("ligada por padrão; desligada, a nota sai com os dados da regra", () => {
+    expect(PRIORIDADE_DO_PRODUTO_ATIVA).toBe(true);
+    expect(resolverFiscalProduto(produto, c).ncm).toBe("2202.10.00");
+    expect(resolverFiscalProduto(produto, { ...c, prioridadeDoProduto: false })).toMatchObject({ ncm: "2106.90.90", cfop: "5102", cest: "17.096.00" });
   });
   it("ligada: o dado do produto vence e a origem informa quais campos são individuais", () => {
     const r = resolverFiscalProduto(produto, ligada);

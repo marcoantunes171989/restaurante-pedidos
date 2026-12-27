@@ -24,8 +24,13 @@ describe("resumo fiscal do produto", () => {
     expect(r.pronto).toBe(false);
     expect(r.problemas.join()).toContain("5102");
   });
-  it("NCM do produto diferente do da regra: avisa que não está em uso", () => {
+  it("NCM do produto diferente do da regra: vai para a nota e aparece como deste produto", () => {
     const r = resumoFiscalProduto(produto({ ncm: "2202.10.00" }), ctx({ ncmCodigo: "2106.90.90" }), "1");
+    expect(r.linhas[0]).toMatchObject({ valor: "2202.10.00", origem: "Deste produto" });
+    expect(r.semUso).toEqual([]);
+  });
+  it("com a prioridade do produto desligada, avisa que o NCM dele não está em uso", () => {
+    const r = resumoFiscalProduto(produto({ ncm: "2202.10.00" }), { ...ctx({ ncmCodigo: "2106.90.90" }), prioridadeDoProduto: false }, "1");
     expect(r.semUso).toEqual([{ campo: "NCM", doProduto: "2202.10.00", naNota: "2106.90.90" }]);
   });
 });
