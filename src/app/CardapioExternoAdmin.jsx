@@ -326,7 +326,7 @@ function AbaEntrega({ cfg, alterar, novaArea, aoDigitarArea, aoAdicionarArea, ao
         </div>
         <div>
           <label htmlFor="cardapio-externo-telefone-da-loja" className={CLASSE_ROTULO}>Telefone da loja</label>
-          <input id="cardapio-externo-telefone-da-loja" inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => alterar("telefoneLoja", e.target.value.replace(/D/g, "").slice(0, 11))} placeholder="DDD + número" className={CLASSE_CAMPO} />
+          <input id="cardapio-externo-telefone-da-loja" inputMode="numeric" value={cfg.telefoneLoja || ""} onChange={(e) => alterar("telefoneLoja", e.target.value.replace(/\D/g, "").slice(0, 11))} placeholder="DDD + número" className={CLASSE_CAMPO} />
         </div>
       </div>
       <p className="text-xs text-[var(--pp-text-muted)]">Endereço, telefone, taxa e tempo de entrega aparecem para o cliente no cardápio. A taxa é só um aviso — ela não é somada ao valor do pedido.</p>
