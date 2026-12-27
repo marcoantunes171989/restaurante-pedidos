@@ -710,7 +710,8 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
 
   // CAPTAÇÃO (migration 311): linha de divulgação do Pedido Prime. Quem escreve primeiro recebe a
   // apresentação e entra no funil do CRM; as respostas movem a etapa. Não usa o robô de cardápio.
-  if (cfg.captacao_ativa === true && !opts.recuperacao && telefoneDoPedido(ev.telefone)) {
+  // Com o funil neste número ela fica de fora: respondia a quem só queria fazer um pedido.
+  if (cfg.captacao_ativa === true && !opts.recuperacao && telefoneDoPedido(ev.telefone) && !(await agente.numeroTemFunil(lojaId))) {
     const chave = chaveTelefone(ev.telefone);
     if (chave) {
       const n = nomeDeTratamento({ conversa });
