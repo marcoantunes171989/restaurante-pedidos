@@ -19,7 +19,7 @@ const ABERTOS = ["marcado", "confirmado"];
 const ETAPA_CRM = {
   apresentado: "apresentacao", nome: "interessado", cidade: "interessado", sistema: "interessado", horario: "interessado",
   segmento: "interessado", mesas: "interessado", canais: "interessado",
-  agendado: "interessado", humano: "interessado", realizado: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
+  agendado: "interessado", humano: "interessado", realizado: "interessado", convertido: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
 };
 
 export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, conversar = null, reunioes = null, escreverRetorno = null, pausaAte, roboPausado }) {
@@ -39,6 +39,8 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return (data || []).map((c) => ({ ...sanearConfig({ ...c.config, ativo: c.ativo }), loja_id: c.loja_id }))
       .filter((c) => c.numero_loja_id === lojaDoNumero);
   }
+  /** O funil divide este número com os pedidos? Então a captação antiga (migration 311) não pode responder nele. */
+  const numeroTemFunil = async (lojaId) => (await funisDoNumero(lojaId)).length > 0;
   async function acharNoFunil(lojaId, telefone, jid) {
     if (telefone) { const l = await acharLead(lojaId, telefone); if (l) return l; }
     if (!jid) return null;
@@ -566,5 +568,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, entradaPeloLink, aoIniciar, iniciar, enviarLink };
+  return { configDe, numeroTemFunil, aoReceber, aoSair, rotina, donoDaConversa, entradaPeloLink, aoIniciar, iniciar, enviarLink };
 }

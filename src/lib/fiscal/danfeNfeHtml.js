@@ -32,6 +32,8 @@ const hora = (iso) => dataHoraLocal(iso).slice(11);
 
 export const EXPRESSAO_EPEC = "DANFE impresso em contingência - EPEC regularmente recebida pela Receita Federal do Brasil";
 export const ITENS_POR_FOLHA = 22;
+// O quadro da chave tem 79 mm úteis (84/196 dos 190 mm, menos as margens): com os 85 mm padrão as barras finais saíam cortadas e o leitor não lia.
+export const LARGURA_BARRAS_MM = 78;
 const FRETE = { 0: "0 - Remetente (CIF)", 1: "1 - Destinatário (FOB)", 2: "2 - Terceiros", 3: "3 - Próprio Remetente", 4: "4 - Próprio Destinatário", 9: "9 - Sem Ocorrência de Transporte" };
 
 export const CSS_DANFE_NFE = `
@@ -39,6 +41,7 @@ export const CSS_DANFE_NFE = `
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#000;font-family:"Times New Roman",Times,serif}
 .folha{width:100%;min-height:275mm;display:flex;flex-direction:column;font-size:10pt}
+.folha{padding-right:.3mm}
 .itensbox{flex:1 1 auto;display:flex;flex-direction:column;min-height:40mm}
 .itensbox table.itens{flex:1 1 auto}
 .fill td{border-bottom:0!important}
@@ -89,7 +92,7 @@ function cabecalho(d, folha, total) {
       <div class="b" style="margin-top:1mm">Nº ${esc(String(d.numero).padStart(9, "0").replace(/(\d{3})(\d{3})(\d{3})/, "$1.$2.$3"))}</div>
       <div class="b">SÉRIE ${esc(String(d.serie).padStart(3, "0"))}</div><div class="b">FOLHA ${folha}/${total}</div></div>
     <div class="c" style="text-align:center">
-      <div style="margin:1mm auto">${svgCode128c(d.chave)}</div>
+      <div style="margin:1mm auto">${svgCode128c(d.chave, { larguraMm: LARGURA_BARRAS_MM })}</div>
       <span class="r">Chave de acesso</span><div class="chave">${esc(chaveEmBlocos(d.chave))}</div>
       <div style="font-size:8pt;margin-top:1mm">Consulta de autenticidade no portal nacional da NF-e www.nfe.fazenda.gov.br/portal ou no site da Sefaz Autorizadora</div></div>
   </div>
@@ -165,11 +168,33 @@ function adicionais(d) {
   <div class="g" style="grid-template-columns:130fr 66fr"><div class="c" style="min-height:28mm"><span class="r">Informações complementares</span><div class="adic">${esc(linhas.join("\n"))}</div></div><div class="c"><span class="r">Reservado ao fisco</span></div></div>`;
 }
 
+// Quantas linhas um texto ocupa (estimativa folgada, em letras maiúsculas).
+const linhasDe = (textoLivre, porLinha) => String(textoLivre || "").split("\n").reduce((n, t) => n + Math.ceil(t.length / porLinha), 0);
+const ALTURA_LINHA_MM = 2.8;
+const alturaDoItem = (it) => 0.7 + ALTURA_LINHA_MM * (Math.max(1, linhasDe(it.xProd, 40)) + linhasDe(it.infAdProd, 44) + (it.ibscbs || it.is ? 2 : 0));
+/** Altura livre para os itens na folha A4: diminui com o quadro de IBS/CBS, a contingência e as informações complementares longas. */
+function alturaParaItens(d) {
+  const linhasExtras = Math.max(0, linhasDe(d.infCpl, 95) + linhasDe(d.infAdFisco, 95) + (d.homologacao ? 1 : 0) + (d.epec ? 5 : 0) - 8);
+  return 98 - (d.ibsCbsIs ? 20 : 0) - (d.epec ? 7 : 0) - linhasExtras * 3;
+}
+
+/** Separa os itens por folha, pela altura e no máximo ITENS_POR_FOLHA: item que não cabe empurrava uma folha sem cabeçalho. */
+export function itensPorFolha(d) {
+  const limite = alturaParaItens(d);
+  const lotes = [[]];
+  let usada = 0;
+  for (const it of d.itens || []) {
+    const h = alturaDoItem(it);
+    const atual = lotes[lotes.length - 1];
+    if (atual.length && (usada + h > limite || atual.length >= ITENS_POR_FOLHA)) { lotes.push([it]); usada = h; }
+    else { atual.push(it); usada += h; }
+  }
+  return lotes;
+}
+
 /** Corpo HTML do DANFE (uma via; EPEC = duas vias). */
 export function htmlDanfeNfe(d) {
-  const lotes = [];
-  const todos = d.itens || [];
-  for (let i = 0; i < Math.max(1, todos.length); i += ITENS_POR_FOLHA) lotes.push(todos.slice(i, i + ITENS_POR_FOLHA));
+  const lotes = itensPorFolha(d);
   const via = (nomeVia) => `<div class="via">${lotes.map((lote, i) => `<div class="folha">
     ${cabecalho(d, i + 1, lotes.length)}
     ${destinatario(d)}${imposto(d)}${totalIbsCbsIs(d.ibsCbsIs)}${itens(lote)}${adicionais(d)}

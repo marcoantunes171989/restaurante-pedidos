@@ -6,7 +6,7 @@ import { captacaoFriaApi } from "./captacaoFriaApi";
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${["app_funil_fechar", "app_funil_perder", "app_funil_apresentacao"].includes(nome) ? "402" : nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
@@ -20,6 +20,11 @@ export const funilVendasApi = {
   adicionar: (lojaId, itens) => rpc("app_funil_adicionar", { p_loja_id: lojaId, p_itens: itens }),
   editar: (lojaId, leadId, dados) => rpc("app_funil_editar", { p_loja_id: lojaId, p_lead_id: leadId, p_dados: dados }),
   mover: (lojaId, leadId, estado) => rpc("app_funil_mover", { p_loja_id: lojaId, p_lead_id: leadId, p_estado: estado }),
+  /** valor em reais; null = não informado. */
+  fechar: (lojaId, leadId, valor) => rpc("app_funil_fechar", { p_loja_id: lojaId, p_lead_id: leadId, p_valor: valor }),
+  perder: (lojaId, leadId, motivo) => rpc("app_funil_perder", { p_loja_id: lojaId, p_lead_id: leadId, p_motivo: motivo }),
+  /** resultado: realizado, faltou ou cancelado. */
+  apresentacao: (lojaId, id, resultado) => rpc("app_funil_apresentacao", { p_loja_id: lojaId, p_id: id, p_resultado: resultado }),
   /** minutos = 0 encerra a demonstração. */
   demonstracao: (lojaId, leadId, minutos) => rpc("app_funil_demonstracao", { p_loja_id: lojaId, p_lead_id: leadId, p_minutos: minutos }),
   /** Liga ou desliga só o robô de pedidos da loja; as outras configurações do WhatsApp não mudam. */

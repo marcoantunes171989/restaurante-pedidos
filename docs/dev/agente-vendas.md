@@ -171,3 +171,12 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - 1ª mensagem do funil encurtada: abertura, pergunta do segmento, quem é com convite, e saída com o aviso do assistente.
 - Sem migration. Publicar a função `whatsapp-evolution` e o site.
 - Quem já tem apresentação marcada e toca no link de novo recebe o lembrete do horário; se o horário passou, a equipe é avisada.
+
+## Venda fechada, motivo da perda e resultado da apresentação (27/12/2026) — migration 402
+
+- Etapa nova **Venda fechada** (`convertido`): pede o valor (opcional). O robô não responde a quem já comprou; PARAR bloqueia o contato sem desfazer a venda.
+- **Sem interesse** pela tela exige o motivo (`MOTIVOS_PERDA`). Recusa na conversa grava "Sem interesse"; 3 meses de silêncio, "Não respondeu".
+- Apresentação que já passou pede o resultado no cartão: realizada (Em negociação) ou não compareceu (Sua vez). A futura pode ser cancelada; o cliente não é avisado.
+- O cartão do CRM (331) acompanha: ganha, perdida com motivo ou reaberta. `arquivado_em` tira do quadro sem apagar; mudou de etapa, volta.
+- A captação antiga (311) não responde mais no número que o funil divide com os pedidos.
+- Ordem: publicar a função `whatsapp-evolution`, aplicar a 402, publicar o site e, por fim, rodar `supabase/manual/homologacao/funil-etapa1-2026-12-27/1_ajustes_do_funil.sql`.

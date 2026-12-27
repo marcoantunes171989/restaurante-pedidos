@@ -2,24 +2,47 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
-import { EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
-import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { EmptyState, FilterChip, PrimeButton, BotaoIcone, CampoMoeda } from "../../components/Prime";
+import { DESTINOS, MOTIVOS_PERDA, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
-import { horaLocal, nomeAmigavel } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
+import { horaLocal, nomeAmigavel, rotuloHorario } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // Conversas do funil de vendas, separadas do Atendimento da loja. A 1ª mensagem vem pronta e só sai no clique.
 const FILTROS = [
-  ["conversando", "Conversas"], ["naoLidas", "Não lidas"], ["voce", "Sua vez"], ["para_contatar", "Novos contatos"], ["encerrado", "Sem interesse"],
+  ["conversando", "Conversas"], ["naoLidas", "Não lidas"], ["voce", "Sua vez"], ["para_contatar", "Novos contatos"], ["convertido", "Venda fechada"], ["encerrado", "Sem interesse"],
 ];
 const nomeDe = (l) => nomeAmigavel(l.estabelecimento) || l.nome || formatarTelefone(l.telefone);
 const hora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+const FINAIS = ["convertido", "encerrado"];
 const ehPrimeira = (l) => colunaDoEstado(l.estado) === "para_contatar";
-const comVoce = (l, c) => l.estado === "humano" || atendenteAssumiu(c);
+const comVoce = (l, c) => ["humano", "convertido"].includes(l.estado) || atendenteAssumiu(c);
 
 const LINK = "inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-[#012E46] underline";
 const noCelular = () => Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 
-function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, autoLigado, enviadasHoje, intervaloMs, onVoltar, onMudou }) {
+// Fechar a venda pede o valor; perder pede o motivo. Nada é gravado até confirmar.
+function Desfecho({ tipo, ocupado, onCancelar, onConfirmar }) {
+  const [valor, setValor] = useState(null);
+  const [motivo, setMotivo] = useState("");
+  const venda = tipo === "convertido";
+  return (
+    <form aria-label={venda ? "Registrar venda fechada" : "Registrar motivo da perda"} className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] p-3"
+      onSubmit={(e) => { e.preventDefault(); onConfirmar(venda ? valor : motivo); }}>
+      {venda
+        ? <CampoMoeda modo="reais" rotulo="Valor da venda (opcional)" aria-label="Valor da venda" value={valor} onChange={setValor} className="min-w-0 flex-[1_1_12rem]" />
+        : (
+          <select aria-label="Motivo da perda" className={`${campo} !w-auto min-w-0 flex-[1_1_12rem]`} value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+            <option value="">Por que não fechou?</option>
+            {MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}
+          </select>
+        )}
+      <PrimeButton variante="ghost" disabled={ocupado} onClick={onCancelar}>Voltar</PrimeButton>
+      <PrimeButton type="submit" disabled={ocupado || (!venda && !motivo)}>{venda ? "Confirmar venda" : "Confirmar"}</PrimeButton>
+    </form>
+  );
+}
+
+function Chat({ lead, reuniao, conversa, lojaId, api, conectado, numero, roboLigado, autoLigado, enviadasHoje, intervaloMs, onVoltar, onMudou }) {
   const primeira = ehPrimeira(lead);
   const pronta = () => mensagemPronta(lead);
   const [contato, setContato] = useState(lead.nome || "");
@@ -36,6 +59,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
   const [mensagens, setMensagens] = useState([]);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [desfecho, setDesfecho] = useState(null);
   const enviando = useRef(false);
   const lista = useRef(null);
   const conversaId = conversa?.id ?? null;
@@ -91,10 +115,17 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
     if (lead.estado === "humano") await api.devolverLead(lojaId, lead.id);
   }, "O robô voltou a responder este cliente.");
   const assumir = () => executar(() => api.assumir(lojaId, conversaId), "Você assumiu: o robô não responde este cliente.");
-  const mover = (estado) => executar(async () => {
+  const encerrarCom = async (valor) => {
+    await executar(async () => {
+      if (desfecho === "convertido") await api.fechar(lojaId, lead.id, valor); else await api.perder(lojaId, lead.id, valor);
+      setDesfecho(null);
+    }, desfecho === "convertido" ? "Venda registrada. Parabéns!" : "Motivo registrado.");
+  };
+  const resultado = (r, ok) => executar(() => api.apresentacao(lojaId, reuniao.id, r), ok);
+  const mover = (estado) => (["convertido", "encerrado"].includes(estado) ? setDesfecho(estado) : executar(async () => {
     await api.mover(lojaId, lead.id, estado);
     if (estado === "para_contatar") setTexto(pronta()); else if (primeira) setTexto("");
-  }, "Etapa alterada.");
+  }, "Etapa alterada."));
   const coluna = colunaDoEstado(lead.estado);
   const dados = primeira ? [] : dadosColhidos(lead);
 
@@ -110,13 +141,13 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!primeira && conversaId && (
+          {!primeira && conversaId && lead.estado !== "convertido" && (
             <div className="flex gap-1" role="group" aria-label="Quem responde este cliente">
               <FilterChip size="sm" selected={!voce} icon={<Bot />} label="Robô" onClick={() => { if (voce) devolver(); }} />
               <FilterChip size="sm" selected={voce} icon={<User />} label="Eu respondo" onClick={() => { if (!voce) assumir(); }} />
             </div>
           )}
-          <select aria-label="Etapa do funil" className={`${campo} !w-auto`} value={coluna || ""} disabled={ocupado} onChange={(e) => mover(e.target.value)}>
+          <select aria-label="Etapa do funil" className={`${campo} !w-auto`} value={desfecho || coluna || ""} disabled={ocupado} onChange={(e) => { setDesfecho(null); mover(e.target.value); }}>
             {coluna === "agendado" && <option value="agendado" disabled>Apresentação marcada</option>}
             {DESTINOS.map((c) => <option key={c.id} value={c.id}>{c.titulo}</option>)}
           </select>
@@ -127,6 +158,15 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
             <summary className="flex min-h-[32px] cursor-pointer items-center font-semibold text-[#012E46]">Informações colhidas ({dados.length})</summary>
             <dl className="grid max-h-40 grid-cols-[auto_1fr] gap-x-3 gap-y-1 overflow-y-auto">{dados.flatMap(([k, v]) => [<dt key={k} className="text-[var(--pp-text-muted)]">{k}</dt>, <dd key={`${k}-v`} className="break-words">{v}</dd>])}</dl>
           </details>
+        )}
+        {desfecho && <Desfecho key={desfecho} tipo={desfecho} ocupado={ocupado} onCancelar={() => setDesfecho(null)} onConfirmar={encerrarCom} />}
+        {reuniao && lead.estado === "agendado" && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Resultado da apresentação">
+            <p className="min-w-0 flex-[1_1_10rem] text-xs font-semibold text-[var(--pp-text-body)]">{rotuloHorario(reuniao.inicio)}{reuniao.passou ? ": como foi?" : ""}</p>
+            {reuniao.passou && <PrimeButton disabled={ocupado} onClick={() => resultado("realizado", "Apresentação feita. O cartão foi para Em negociação.")}>Realizada</PrimeButton>}
+            {reuniao.passou && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => resultado("faltou", "Falta registrada. O cartão foi para Sua vez.")}>Não compareceu</PrimeButton>}
+            {!reuniao.passou && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => resultado("cancelado", "Apresentação cancelada. O cliente não foi avisado: combine outro horário com ele.")}>Cancelar apresentação</PrimeButton>}
+          </div>
         )}
         {lead.estado === "agendado" && (
           <div className="flex flex-wrap items-center gap-2">
@@ -193,9 +233,9 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
   );
 }
 
-export default function ConversasFunil({ lojaId, leads, api, conectado, numero, roboLigado, autoLigado, onLigarRobo, ocupado, selecionado, onSelecionar, onMudou, intervaloMs = 5000 }) {
+export default function ConversasFunil({ lojaId, leads, agenda = [], api, conectado, numero, roboLigado, autoLigado, onLigarRobo, ocupado, selecionado, onSelecionar, onMudou, intervaloMs = 5000 }) {
   const [conversas, setConversas] = useState([]);
-  const [filtro, setFiltro] = useState(() => (leads.some((l) => l.id === selecionado && ehPrimeira(l)) ? "para_contatar" : leads.some((l) => l.id === selecionado && l.estado === "encerrado") ? "encerrado" : "conversando"));
+  const [filtro, setFiltro] = useState(() => (leads.some((l) => l.id === selecionado && ehPrimeira(l)) ? "para_contatar" : leads.find((l) => l.id === selecionado && FINAIS.includes(l.estado))?.estado || "conversando"));
   const [busca, setBusca] = useState("");
   const [erro, setErro] = useState("");
   const marca = useRef(null);
@@ -222,10 +262,10 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
 
   const itens = useMemo(() => leads.map((lead) => ({ lead, conversa: conversaDoCliente(lead, conversas) }))
     .sort((a, b) => String(b.conversa?.ultima_msg_em || "").localeCompare(String(a.conversa?.ultima_msg_em || ""))), [leads, conversas]);
-  const andando = (l) => !ehPrimeira(l) && l.estado !== "encerrado";
+  const andando = (l) => !ehPrimeira(l) && !FINAIS.includes(l.estado);
   const passa = {
     conversando: ({ lead }) => andando(lead), naoLidas: ({ lead, conversa }) => andando(lead) && conversa?.nao_lidas > 0,
-    voce: ({ lead, conversa }) => andando(lead) && comVoce(lead, conversa), para_contatar: ({ lead }) => ehPrimeira(lead), encerrado: ({ lead }) => lead.estado === "encerrado",
+    voce: ({ lead, conversa }) => andando(lead) && comVoce(lead, conversa), para_contatar: ({ lead }) => ehPrimeira(lead), convertido: ({ lead }) => lead.estado === "convertido", encerrado: ({ lead }) => lead.estado === "encerrado",
   };
   const termo = busca.trim().toLowerCase();
   const visiveis = itens.filter(passa[filtro]).filter(({ lead }) => !termo || `${nomeDe(lead)} ${lead.cidade || ""} ${lead.telefone}`.toLowerCase().includes(termo));
@@ -272,7 +312,7 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
         </ul>
       </section>
       {aberto
-        ? <Chat key={aberto.lead.id} lead={aberto.lead} conversa={aberto.conversa} lojaId={lojaId} api={api} conectado={conectado} numero={numero} roboLigado={roboLigado} autoLigado={autoLigado} enviadasHoje={enviadasHoje} intervaloMs={intervaloMs} onVoltar={() => onSelecionar(null)} onMudou={mudou} />
+        ? <Chat key={aberto.lead.id} lead={aberto.lead} reuniao={apresentacaoAberta(aberto.lead, agenda)} conversa={aberto.conversa} lojaId={lojaId} api={api} conectado={conectado} numero={numero} roboLigado={roboLigado} autoLigado={autoLigado} enviadasHoje={enviadasHoje} intervaloMs={intervaloMs} onVoltar={() => onSelecionar(null)} onMudou={mudou} />
         : <div className="hidden flex-1 items-center justify-center p-6 md:flex"><EmptyState icone={<MessageCircle />} titulo="Escolha um cliente" dica="Acompanhe o robô, responda no lugar dele ou envie a primeira mensagem." /></div>}
     </div>
     </div>

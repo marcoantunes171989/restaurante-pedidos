@@ -35,6 +35,7 @@ export const ESTADOS = [
   { id: "humano", rotulo: "Com a equipe" },
   { id: "realizado", rotulo: "Apresentação feita" },
   { id: "proposta", rotulo: "Proposta" },
+  { id: "convertido", rotulo: "Venda fechada" },
   { id: "encerrado", rotulo: "Sem interesse" },
   { id: "parado", rotulo: "Voltar depois" },
 ];
@@ -446,6 +447,11 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
     falar(textoHorarios(opcoes, abertura));
   };
 
+  // Já é cliente: quem conversa é a equipe. PARAR vale, mas não desfaz a venda.
+  if (estado === "convertido") {
+    if (detectarOptOut(texto) === "parar") { r.naoContatar = true; falar("Pronto, não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*."); }
+    return r;
+  }
   if (detectarOptOut(texto) === "parar") {
     ir("encerrado", null); r.naoContatar = true; r.cancelar = estado === "agendado"; r.perdido = "Pediu para não receber contato";
     falar("Pronto, não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*.");

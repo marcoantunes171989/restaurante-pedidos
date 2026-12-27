@@ -10,10 +10,17 @@ export const COLUNAS = [
   { id: "agendado", titulo: "Apresentação marcada", dica: "O robô envia o lembrete", quem: "robo", estados: ["agendado"] },
   { id: "humano", titulo: "Sua vez", dica: "Assuma a conversa", quem: "voce", estados: ["humano"] },
   { id: "proposta", titulo: "Em negociação", dica: "Proposta e fechamento", quem: "voce", estados: ["realizado", "proposta"] },
+  { id: "convertido", titulo: "Venda fechada", dica: "Virou cliente", quem: "ganho", estados: ["convertido"] },
   { id: "encerrado", titulo: "Sem interesse", dica: "Recusou ou não respondeu", quem: "fim", estados: ["encerrado"] },
 ];
 /** Colunas para onde dá para mover à mão ("agendado" depende da agenda). */
 export const DESTINOS = COLUNAS.filter((c) => c.id !== "agendado");
+export const MOTIVOS_PERDA = ["Preço", "Já usa outro sistema", "Fechou com outro", "Não é o momento", "Só queria informação", "Não respondeu", "Sem interesse"];
+/** Apresentação ainda aberta deste cliente: { ...agendamento, passou } ou null. */
+export function apresentacaoAberta(lead, agenda, agora = new Date()) {
+  const a = (agenda || []).find((x) => x.lead_id === lead.id && ["marcado", "confirmado"].includes(x.status));
+  return a ? { ...a, passou: new Date(a.inicio) <= agora } : null;
+}
 export const colunaDoEstado = (estado) => COLUNAS.find((c) => c.estados.includes(estado))?.id || null;
 
 export const SEGMENTOS = ["Pizzaria", "Lanchonete", "Hamburgueria", "Restaurante", "Marmitaria", "Bar", "Cafeteria", "Sorveteria ou açaí"];
