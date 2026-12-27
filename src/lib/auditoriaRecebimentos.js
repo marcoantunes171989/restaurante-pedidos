@@ -1,4 +1,4 @@
-/** Auditoria de recebimentos (migrations 404 e 405): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
+/** Auditoria de recebimentos (migrations 404 e 407): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
 import { formatCurrency } from "./formatCurrency.js";
 import { funcaoAusente } from "./parametrosCaixa";
 import { intervaloIso } from "./relatorios/historicos.js";
@@ -70,7 +70,7 @@ const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", mo
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);
 
 const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-/** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (405). Falta em uma forma e sobra igual em outra dão zero. */
+/** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (407). Falta em uma forma e sobra igual em outra dão zero. */
 export function textoDaDiferenca(t) {
   const d = Number(t?.diferenca) || 0;
   if (!d) return "Total certo, mas com valores trocados entre as formas";
