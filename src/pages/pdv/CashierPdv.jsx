@@ -607,7 +607,7 @@ function CashierPdv({
     if (!registrarMovimentoCaixa) return;
     const dinheiroAntes = resumoCaixaSangria.esperadoEmDinheiro;
     const descricao = [motivo, observacao].filter(Boolean).join(" — ");
-    // O PIN vai junto: o servidor confere de novo antes de gravar a sangria (migration 380).
+    // O PIN vai junto: o servidor confere de novo antes de gravar a sangria ou o suprimento (migrations 380/403).
     const ok = await registrarMovimentoCaixa(tipo, valor, descricao, pin);
     if (!ok) return;
     if (fetchMovimentosCaixa && caixaAberto?.id) {
