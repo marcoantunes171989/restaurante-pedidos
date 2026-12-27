@@ -62,6 +62,22 @@ describe("PdvSangria (F11)", () => {
     expect(onConfirmar).toHaveBeenCalledWith(2000, "Reforço de troco", "", "suprimento");
   });
 
+  it("Pagamento a fornecedor avisa que a despesa não é lançada, e confirma com os mesmos dados", async () => {
+    const onConfirmar = vi.fn();
+    await montar({ onConfirmar });
+    expect(q("sangria-fornecedor")).toBeNull();
+    const motivo = (nome) => [...el.querySelectorAll("button")].find((b) => b.textContent === nome);
+    await act(async () => motivo("Pagamento a fornecedor").click());
+    expect(q("sangria-fornecedor").textContent).toBe("Esta sangria não lança a despesa. Avise a gestão para registrar o pagamento em Contas a Pagar.");
+    await digitarValor("12000");
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar.mock.calls).toEqual([[120, "Pagamento a fornecedor", "", "sangria"]]);
+    await act(async () => motivo("Depósito bancário").click());
+    expect(q("sangria-fornecedor")).toBeNull();
+    await act(async () => q("movimento-suprimento").click());
+    expect(q("sangria-fornecedor")).toBeNull();
+  });
+
   it("trocar entre sangria e suprimento zera o valor digitado", async () => {
     await montar();
     await digitarValor("5000");

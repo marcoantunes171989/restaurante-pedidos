@@ -266,7 +266,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
         >
           <div className="space-y-3">
             <CampoMoeda modo="reais" rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
-            <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento de fornecedor"} />
+            <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento a fornecedor"} />
+            {opTipo === "sangria" && <p data-testid="sangria-fornecedor" className="text-[12px] text-[var(--pp-text-muted)]">Pagou um fornecedor? A sangria não lança a despesa. Em Contas a Pagar, dê baixa na conta ou crie uma já como Pago.</p>}
             {pedePin && (
               <CampoTexto rotulo="PIN do supervisor *" type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={opPin} onChange={(e) => setOpPin(e.target.value.replace(/\D/g, ""))} />
             )}

@@ -17,6 +17,17 @@ describe("auditoria de lançamento", () => {
     expect(resumo({ acao: "cancelar", dados: { ...dados, motivo: "Em dobro" }, dadosAnteriores: { status: "pago" }, dadosNovos: { status: "cancelado", motivo_cancelamento: "Em dobro" } })).toBe("Energia (R$ 310,00) · motivo: Em dobro");
     expect(resumo({ acao: "criar" })).toBe("Energia (R$ 310,00) · despesa, pago");
   });
+  it("fornecedor e data da compra (migration 407)", () => {
+    expect(resumo({ acao: "criar", dados: { ...dados, situacao: "pendente", fornecedor: "Ambev", data_compra: "2026-12-20" } })).toBe("Energia (R$ 310,00) · despesa, pendente · fornecedor: Ambev · data da compra: 20/12/2026");
+    expect(resumo({ acao: "editar", dados: { ...dados, motivo: "Nota trocada" }, dadosAnteriores: { fornecedor: null }, dadosNovos: { fornecedor: "Ambev" } })).toBe("Energia (R$ 310,00) · fornecedor: de sem fornecedor para Ambev · motivo: Nota trocada");
+    expect(resumo({ acao: "editar", dados: { descricao: "Forno", motivo: null }, dadosAnteriores: { data_compra: null }, dadosNovos: { data_compra: "2026-12-20" } })).toBe("Forno · data da compra: de não informada para 20/12/2026");
+  });
+  it("cadastro de fornecedor", () => {
+    const ev = (acao, extra) => mapearEvento({ id: 3, acao, entidade: "fornecedor", entidadeId: 7, nivelRisco: "medio", dados: { nome: "Ambev", telefone: "***34" }, ...extra });
+    expect(ev("criar")).toMatchObject({ acao: "Fornecedor cadastrado", resumo: "Ambev", entidadeLabel: "Fornecedor #7" });
+    expect(ev("editar", { dadosAnteriores: { telefone: null }, dadosNovos: { telefone: "***34" } })).toMatchObject({ acao: "Fornecedor alterado", resumo: "Ambev · telefone: de vazio para ***34" });
+    expect(["inativar", "reativar"].map((a) => ev(a, { dadosAnteriores: { ativo: true }, dadosNovos: { ativo: false } })).map((e) => `${e.acao}: ${e.resumo}`)).toEqual(["Fornecedor inativado: Ambev", "Fornecedor reativado: Ambev"]);
+  });
   it("outros registros seguem como antes", () => {
     expect(mapearEvento({ id: 2, acao: "editar", entidade: "produto", entidadeId: 5, dadosAnteriores: { preco: 1 }, dadosNovos: { preco: 2 } })).toMatchObject({ resumo: "preco alterado de 1 para 2", entidadeLabel: "produto #5" });
   });

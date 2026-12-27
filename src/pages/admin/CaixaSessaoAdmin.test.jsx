@@ -61,6 +61,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("+ Suprimento"));
     expect(document.body.textContent).toContain("Registrar suprimento");
+    expect(document.querySelector('[data-testid="sangria-fornecedor"]')).toBeNull();
     await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "25");
     await digitar(document.querySelector('input[placeholder="Ex.: reforço de troco"]'), "troco");
     await clicar(botao("Registrar"));
@@ -77,6 +78,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     await clicar(botao("− Sangria"));
     const pin = () => document.querySelector('input[type="password"]');
     expect(Boolean(pin())).toBe(exigir);
+    expect(document.querySelector('[data-testid="sangria-fornecedor"]').textContent).toBe("Pagou um fornecedor? A sangria não lança a despesa. Em Contas a Pagar, dê baixa na conta ou crie uma já como Pago.");
     await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
     if (exigir) await digitar(pin(), "4321");
     await clicar(botao("Registrar"));

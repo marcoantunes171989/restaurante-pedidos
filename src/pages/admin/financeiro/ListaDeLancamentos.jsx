@@ -51,10 +51,11 @@ function Acoes({ l, onBaixar, onEditar, onCancelar, toque = false }) {
 }
 
 const Serie = ({ l }) => (l.serieId ? <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">{textoDaSerie(l)}</span> : null);
+const Fornecedor = ({ nome }) => (nome ? <span data-testid="lancamento-fornecedor" className="block break-words text-xs font-normal text-[var(--pp-text-muted)]">{nome}</span> : null);
 const Motivo = ({ l }) => (l.status === "cancelado" && l.motivoCancelamento ? <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">Motivo: {l.motivoCancelamento}</span> : null);
 
-/** `grupos`: [{ id, rotulo, linhas, total }]. Sem `rotulo`, o grupo sai sem título. */
-export default function ListaDeLancamentos({ grupos, porVencimento = false, ...acoes }) {
+/** `grupos`: [{ id, rotulo, linhas, total }]. Sem `rotulo`, o grupo sai sem título. `fornecedorDe(l)`: nome a mostrar, ou vazio. */
+export default function ListaDeLancamentos({ grupos, porVencimento = false, fornecedorDe = () => "", ...acoes }) {
  
   const larga = useLarguraMinima(768); // só uma versão é montada: com milhares de contas, as duas pesam
   if (!larga) {
@@ -72,7 +73,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, ...a
               {g.linhas.map((l) => (
                 <li key={l.id} data-testid="lancamento" className="border-b border-[var(--pp-border)] p-4 last:border-b-0">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 break-words font-semibold text-[var(--pp-text)]">{l.descricao}</p>
+                    <p className="min-w-0 break-words font-semibold text-[var(--pp-text)]">{l.descricao}<Fornecedor nome={fornecedorDe(l)} /></p>
                     <Valor l={l} />
                   </div>
                   <div className="mt-1 flex items-start justify-between gap-3">
@@ -113,6 +114,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, ...a
                     <td className="whitespace-nowrap text-[var(--pp-text-body)]">{dia(porVencimento ? l.vencimento : l.data)}<Vencimento l={l} /></td>
                     <td>
                       <span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span>
+                      <Fornecedor nome={fornecedorDe(l)} />
                       <Serie l={l} />
                       <Motivo l={l} />
                     </td>
