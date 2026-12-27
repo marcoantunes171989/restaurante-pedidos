@@ -19,8 +19,25 @@ export const semAjusteVisual = (html) => html
   .replace(/<(?:label|input|select|textarea)\b[^>]*>/g, (tag) => tag.replace(/ (?:id|for|aria-label)="[^"]*"/g, ""))
   .replace(/class="([^"]*)"/g, (_, classes) => `class="${classes.split(/\s+/).filter((c) => c && !/(?:^|:)shadow-/.test(c)).map(classeAtual).join(" ")}"`);
 
+const SIMBOLOS = /\s|✕|✓|○|●|＋|\+|→|[\u{1F300}-\u{1FAFF}]|\uFE0F/gu;
+/**
+ * Para telas que passaram ao Design System (outros botões, ícones e janelas): compara o que a pessoa vê e usa, e não as
+ * classes: textos na mesma ordem, campos (tipo, valor, opções, bloqueio) e botões (nome e bloqueio). Ícones e o X da janela ficam fora.
+ */
+export function telaParaAPessoa(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  const limpo = (t) => String(t || "").replace(SIMBOLOS, "");
+  const nome = (b) => limpo(b.getAttribute("aria-label") || b.textContent);
+  return {
+    texto: limpo(d.textContent),
+    campos: [...d.querySelectorAll("input,select,textarea")].map((c) => [c.tagName, c.type, c.value, c.disabled, c.placeholder || "", [...(c.options || [])].map((o) => `${o.value}:${o.textContent}:${o.selected}`)]),
+    botoes: [...d.querySelectorAll("button")].map((b) => [nome(b), b.disabled]).filter(([n]) => !/^Fechar/.test(n)),
+  };
+}
+
 // Monta o componente antigo e o novo lado a lado, cada um com props "frescas" (fabrica(lado)).
-export async function montarPar(Antigo, Novo, fabrica) {
+export async function montarPar(Antigo, Novo, fabrica, retrato = semAjusteVisual) {
   const lados = [];
   for (const [nome, Comp] of [["antigo", Antigo], ["novo", Novo]]) {
     const el = document.createElement("div");
@@ -34,7 +51,7 @@ export async function montarPar(Antigo, Novo, fabrica) {
   }
   const [a, b] = lados;
   const iguais = (rotulo = "") => {
-    expect(semAjusteVisual(b.el.innerHTML), `HTML diferente ${rotulo}`).toBe(semAjusteVisual(a.el.innerHTML));
+    expect(retrato(b.el.innerHTML), `tela diferente ${rotulo}`).toEqual(retrato(a.el.innerHTML));
     if (a.ctx.log) expect(b.ctx.log(), `chamadas diferentes ${rotulo}`).toEqual(a.ctx.log());
   };
   // Executa o mesmo roteiro nos dois lados e compara o HTML (e as chamadas registradas).

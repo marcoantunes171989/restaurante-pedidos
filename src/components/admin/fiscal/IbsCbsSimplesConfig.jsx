@@ -81,7 +81,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
           </div>
         </div>
         {x.ativo && aliquotaDesatualizada(x) && (
-          <p role="alert" className="text-xs font-semibold text-[#9A4A00]">Estas alíquotas não são deste mês. Confirme os valores com o contador e atualize o mês.</p>
+          <p role="alert" className="text-xs font-semibold text-[#8A5200]">Estas alíquotas não são deste mês. Confirme os valores com o contador e atualize o mês.</p>
         )}
         <p className="text-xs text-[var(--pp-text-muted)]">
           A alíquota efetiva muda com a receita dos últimos 12 meses: revise todo mês. CST, cClassTrib e atividade informados no produto valem sobre estes.
