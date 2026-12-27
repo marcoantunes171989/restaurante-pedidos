@@ -142,7 +142,7 @@ Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `sr
 
 ### Funil de captação (divulgação do Pedido Prime) — migration 311
 
-> Removido na migration 406: substituído pelo Funil de vendas (`agente-vendas.md`). Mantido como histórico.
+> Removido na migration 411: substituído pelo Funil de vendas (`agente-vendas.md`). Mantido como histórico.
 
 Segundo funil na mesma tela (**CRM → Captação Pedido Prime**), para a linha de WhatsApp de divulgação:
 

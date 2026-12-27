@@ -53,7 +53,7 @@ A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o pro
 Entram no agente: quem escreve primeiro, quem envia o formulário público com aceite (333) e quem a equipe cadastra
 declarando a autorização, e (migration 340) os contatos sincronizados da captação.
 
-## Base única (migration 406)
+## Base única (migration 411)
 - Saíram: telas Captação ativa e Agente de vendas, janela Sincronizar captação, 1º contato frio automático, captação
   simples (`captacao_ativa`), integração Pipedrive e as tabelas `tab_captacao_fila`, `_modelo` e `_config` (vazias).
 - Ficaram: base de CNPJ (`tab_captacao_lead`), lote das 8h e lista de bloqueio. Contato sem autorização só recebe a
@@ -61,7 +61,15 @@ declarando a autorização, e (migration 340) os contatos sincronizados da capta
 - **Bloquear número:** `app_funil_bloquear` (Captar clientes, ou motivo "Pediu para não receber contato" no cartão).
 - **Site:** quem marca o aceite entra em Novos contatos já na fila da 1ª mensagem automática.
 - O funil "Agente de vendas" do CRM é cópia feita por gatilho: continua no banco e não aparece na tela da loja.
-- Ordem: publicar a função `whatsapp-evolution`, publicar o site, aplicar a 406, apagar a função `pipedrive-sync`.
+- Ordem: publicar a função `whatsapp-evolution`, publicar o site, aplicar a 411, apagar a função `pipedrive-sync`.
+
+## Correções da validação de 27/12/2026 (migration 412)
+- **Celular com e sem o 9** é o mesmo cliente no cadastro, no bloqueio, na autorização e na importação
+  (`app_telefone_variantes`). Telefone fixo não ganha 9.
+- **Remarcar** não desmarca: a etapa continua "agendado", os novos horários valem por 48 h (`perfil.remarcando_em`) e o
+  antigo só sai quando a pessoa escolhe outro. "Manter" encerra a troca. Se nenhum servir, vai para o Marco com o antigo de pé.
+- **Lembrete** que falha tenta de novo na rotina seguinte, até 3 vezes; depois avisa no cartão.
+- Ordem: aplicar a 412, publicar a função `whatsapp-evolution`, publicar o site.
 
 ## Formulário da landing (335)
 A caixa "Quero receber mensagens…" vem desmarcada e é opcional. Só com ela marcada o site chama

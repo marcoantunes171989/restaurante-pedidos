@@ -7,7 +7,7 @@ const LOTE_IMPORTACAO = 500;
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${["app_funil_fechar", "app_funil_perder", "app_funil_apresentacao"].includes(nome) ? "402" : nome === "app_funil_bloquear" ? "406" : nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${["app_funil_fechar", "app_funil_perder", "app_funil_apresentacao"].includes(nome) ? "402" : nome === "app_funil_bloquear" ? "411" : nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
