@@ -10,8 +10,8 @@
 //   ≥ 6 cm × 0,8 cm). "SEM VALOR FISCAL" em homologação (item 3).
 //  EPEC: MOC 7.0 Visão Geral 3.3.4 — duas vias, protocolo do EPEC, motivo e
 //  hora da contingência e a expressão obrigatória.
-//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010 v1.00): CRT no
-//  quadro do emitente, campo reservado do regime de apuração do IBS/CBS
+//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010 v1.10): CRT no
+//  quadro do emitente (em toda nota), campo reservado do regime de apuração do IBS/CBS
 //  (sem tag definida ainda — a NT manda não imprimir nada nele até uma nota
 //  técnica futura definir a origem do dado), quadro "Total do IBS/CBS/IS"
 //  logo após o cálculo do ICMS/IPI, e detalhamento por item. Só aparece
@@ -95,7 +95,7 @@ function cabecalho(d, folha, total) {
   </div>
   <div class="g" style="grid-template-columns:112fr 84fr">${campo("Natureza da operação", d.natOp)}${campo(protRotulo, prot)}</div>
   <div class="g" style="grid-template-columns:65fr 65fr 66fr">${campo("Inscrição estadual", e.ie)}${campo("Insc. estadual do subst. trib.", e.iest || "")}${campo("CNPJ", doc(e.cnpj, e.cpf))}</div>
-  ${d.ibsCbsIs ? `<div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do Regime Tributário (CRT)", rotuloCrt(e.crt))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>` : ""}`;
+  <div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do Regime Tributário (CRT)", rotuloCrt(e.crt))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>`;
 }
 
 function destinatario(d) {

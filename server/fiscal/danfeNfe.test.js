@@ -131,6 +131,17 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
     expect(d.ibsCbsIs).toBeNull();
     expect(d.itens[0].ibscbs).toBeNull();
     expect(htmlDanfeNfe(d)).not.toContain("Total do IBS/CBS/IS");
+    expect(htmlDanfeNfe(d)).toContain("Código do Regime Tributário (CRT)"); // v1.10: em toda nota
+  });
+
+  it("v1.10: total da nota igual ao vNFTot e preço comercial pelo valor final, quando o XML traz", () => {
+    expect(PROC_SN).toContain("<vItem>135.00</vItem>");
+    expect(PROC_SN).toContain("<vNFTot>135.00</vNFTot>");
+    const outro = PROC_SN.replace("<vNFTot>135.00", "<vNFTot>140.00").replace("</vProd><cEANTrib>", "</vProd><vUnComFinal>46.00</vUnComFinal><vProdFinal>138.00</vProdFinal><cEANTrib>")
+      .replace("<total>", "<total><vProdFinalTot>138.00</vProdFinalTot>");
+    const d = dadosDanfeNfe({ xml: outro, fonte: "autorizada" });
+    expect(d.totais).toMatchObject({ vNF: 140, vProd: 138 });
+    expect(d.itens[0]).toMatchObject({ vUnCom: 46, vProd: 138 });
   });
 
   it("Simples Nacional (NT 2026.005): dadosDanfeNfe traz CRT, item e totais do IBS/CBS", () => {

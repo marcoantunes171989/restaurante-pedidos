@@ -4,7 +4,7 @@ import { chamarApiFiscal } from "./fiscalApi.js";
 export const REGIMES = [["1", "Simples Nacional"], ["2", "Simples com excesso de sublimite"], ["3", "Regime normal"], ["4", "MEI"]];
 export const MODELOS = [["nfce", "NFC-e"], ["nfe", "NF-e"]];
 export const NOME_FONTE = {
-  nfe: "Portal Nacional da NF-e", "svrs-avisos": "Avisos da SEFAZ RS", "cgibs-atos": "Atos conjuntos da Receita e do Comitê Gestor do IBS",
+  nfe: "Portal Nacional da NF-e", "nfe-pacotes": "Pacotes de validação da NF-e", "svrs-avisos": "Avisos da SEFAZ RS", "cgibs-atos": "Atos conjuntos da Receita e do Comitê Gestor do IBS",
   "ncm-siscomex": "Tabela de NCM (Siscomex)", "cgibs-tecnicos": "Atos técnicos da Receita e do Comitê Gestor do IBS",
 };
 export const nomeFonte = (id) => NOME_FONTE[id] || id;

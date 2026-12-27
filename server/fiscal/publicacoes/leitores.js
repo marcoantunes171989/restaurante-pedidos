@@ -50,15 +50,21 @@ export function lerNcmSiscomex(json) {
     .filter((n) => n.codigo.length === 8 && n.descricao);
 }
 
-/** Portal Nacional da NF-e, lista de notas técnicas (traz o link do PDF). */
-export function lerPortalNfe(html, base) {
+/** Pacote de schemas da nota ("Pacote de Liberação nº 010i v.1.03"): cada versão é uma novidade. Pacotes só de evento ficam de fora. */
+export function chavePacote(titulo) {
+  const m = /Pacote de Libera[cç][aã]o\s*(?:n[º°o]\s*)?(\d{3}[a-z])[\s_]*v\.?\s*(\d+\.\d+)/i.exec(titulo);
+  return m ? `xsd:${m[1].toLowerCase()}:${m[2]}` : "";
+}
+
+/** Portal Nacional da NF-e: lista de notas técnicas (padrão) ou de pacotes de schemas, com o link do arquivo. */
+export function lerPortalNfe(html, base, chaveDe = chaveNotaTecnica) {
   const itens = [];
   for (const m of String(html || "").split(/<\/body>/i)[0].matchAll(/<p>\s*<a[^>]*href="([^"]+)"[^>]*>\s*<span class="tituloConteudo">([\s\S]*?)<\/span>\s*<\/a>([\s\S]*?)(?=<p>\s*<a[^>]*href="[^"]+"[^>]*>\s*<span class="tituloConteudo">|$)/gi)) {
     const bruto = textoLimpo(m[2]);
-    const chave = chaveNotaTecnica(bruto);
+    const chave = chaveDe(bruto);
     if (!chave) continue;
     // A ementa é o primeiro bloco depois do link; o que vem adiante já é outra parte da página.
-    itens.push({ chave, titulo: bruto.replace(/\s*[-–]\s*Publicada? em.*$/i, ""), ementa: textoLimpo(m[3].split(/<\/div>\s*<\/p>/i)[0]), link: linkSeguro(m[1], base), publicadoEm: dataIso(bruto) });
+    itens.push({ chave, titulo: bruto.replace(/\s*[-–]?\s*\(?Publicad[ao] em.*$/i, ""), ementa: textoLimpo(m[3].split(/<\/div>\s*<\/p>/i)[0]), link: linkSeguro(m[1], base), publicadoEm: dataIso(bruto) });
   }
   return itens;
 }

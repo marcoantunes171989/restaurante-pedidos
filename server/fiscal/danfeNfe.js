@@ -109,7 +109,8 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
     const p = bloco(d, "prod"), icms = bloco(imp, "ICMS"), ipi = bloco(imp, "IPI");
     return {
       cProd: de(p, "cProd"), xProd: de(p, "xProd"), NCM: de(p, "NCM"), CFOP: de(p, "CFOP"), uCom: de(p, "uCom"),
-      qCom: num(de(p, "qCom")), vUnCom: num(de(p, "vUnCom")), vProd: num(de(p, "vProd")), vDesc: num(de(p, "vDesc")),
+      qCom: num(de(p, "qCom")), // Preço comercial (NT 2026.010 v1.10): o valor final do XML, quando houver; no Simples e no MEI é igual ao do item.
+      vUnCom: num(de(p, "vUnComFinal") ?? de(p, "vUnCom")), vProd: num(de(p, "vProdFinal") ?? de(p, "vProd")), vDesc: num(de(p, "vDesc")),
       cst: de(icms, "CSOSN") ? `${de(icms, "orig") ?? ""}${de(icms, "CSOSN")}` : `${de(icms, "orig") ?? ""}${de(icms, "CST") ?? ""}`,
       csosn: !!de(icms, "CSOSN"),
       vBC: num(de(icms, "vBC")), vICMS: num(de(icms, "vICMS")), pICMS: num(de(icms, "pICMS")),
@@ -129,8 +130,8 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
       ender: endereco(bloco(dest, "enderDest")) },
     totais: {
       vBC: num(de(tot, "vBC")), vICMS: num(de(tot, "vICMS")), vBCST: num(de(tot, "vBCST")), vST: num(de(tot, "vST")),
-      vProd: num(de(tot, "vProd")), vFrete: num(de(tot, "vFrete")), vSeg: num(de(tot, "vSeg")), vDesc: num(de(tot, "vDesc")),
-      vOutro: num(de(tot, "vOutro")), vIPI: num(de(tot, "vIPI")), vNF: num(de(tot, "vNF")),
+      vProd: num(de(totalXml, "vProdFinalTot") ?? de(tot, "vProd")), vFrete: num(de(tot, "vFrete")), vSeg: num(de(tot, "vSeg")), vDesc: num(de(tot, "vDesc")),
+      vOutro: num(de(tot, "vOutro")), vIPI: num(de(tot, "vIPI")), vNF: num(de(totalXml, "vNFTot") ?? de(tot, "vNF")),
     },
     modFrete: de(bloco(inf, "transp"), "modFrete"),
     itens,

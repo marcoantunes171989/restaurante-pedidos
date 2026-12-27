@@ -5,9 +5,10 @@
 //  Só encontra e guarda a publicação como "A revisar". Não interpreta, não avisa ninguém e não muda regra fiscal.
 // ════════════════════════════════════════════════════════════
 
-import { lerPortalNfe, lerNotasSvrs, lerAvisosSvrs, lerAtosCgibs, lerNcmSiscomex } from "./leitores.js";
+import { lerPortalNfe, chavePacote, lerNotasSvrs, lerAvisosSvrs, lerAtosCgibs, lerNcmSiscomex } from "./leitores.js";
 
 const NFE = "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=";
+const PACOTES = "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=BMPFMBoln3w=";
 const SVRS = "https://dfe-portal.svrs.rs.gov.br/Nfe/Documentos";
 const AVISOS = "https://dfe-portal.svrs.rs.gov.br/Nfe/Avisos";
 const ATOS = "https://www.cgibs.gov.br/atos-conjuntos";
@@ -17,6 +18,7 @@ const ATOS_TECNICOS = "https://www.cgibs.gov.br/atos-tecnicos-conjuntos";
 // `reserva`: a SEFAZ RS repete as notas técnicas; só entra se o portal nacional falhar.
 export const FONTES = Object.freeze([
   { id: "nfe", url: NFE, ler: (h) => lerPortalNfe(h, NFE), reserva: { url: SVRS, ler: (h) => lerNotasSvrs(h, SVRS) } },
+  { id: "nfe-pacotes", url: PACOTES, ler: (h) => lerPortalNfe(h, PACOTES, chavePacote) },
   { id: "svrs-avisos", url: AVISOS, ler: (h) => lerAvisosSvrs(h, AVISOS) },
   { id: "cgibs-atos", url: ATOS, ler: (h) => lerAtosCgibs(h, ATOS, "ato") },
   { id: "cgibs-tecnicos", url: ATOS_TECNICOS, ler: (h) => lerAtosCgibs(h, ATOS_TECNICOS, "tecnico") },

@@ -22,7 +22,7 @@ const MANUAL = {
     hash: "4615A93BB0D7C4E780F8D30EE77EDD5BA55C7D66",
   },
 };
-// Padrão do XSD oficial (PL 010h v1.03, infNFeSupl/qrCode) para tpEmis 9.
+// Padrão do XSD oficial (PL 010i v1.03, infNFeSupl/qrCode) para tpEmis 9.
 const XSD_V2_OFFLINE = /^((HTTPS?|https?):\/\/.*\?p=([0-9]{6}[0-9A-Z]{12}[0-9]{16}9[0-9]{9})\|[2]\|[1-2]\|([0]{1}[1-9]{1}|[1-2]{1}[0-9]{1}|[3]{1}[0-1]{1})\|(0|0\.[0-9]{2}|[1-9]{1}[0-9]{0,12}(\.[0-9]{2})?)\|[A-Fa-f0-9]{56}\|(0|[1-9]{1}([0-9]{1,5})?)\|[A-Fa-f0-9]{40})$/;
 
 describe("QR Code v2 — exemplos oficiais do manual", () => {
@@ -100,7 +100,7 @@ describe("montarNfceContingencia — NFC-e off-line assinada", () => {
   });
   const tag = (n) => (r.xml.match(new RegExp(`<${n}>([^<]*)</${n}>`)) || [])[1];
 
-  it("passa no XSD oficial (PL 010h v1.03)", async () => {
+  it("passa no XSD oficial (PL 010i v1.03)", async () => {
     const v = await validarNFeXsd(r.xml);
     expect(v.erros).toEqual([]);
     expect(v.valido).toBe(true);

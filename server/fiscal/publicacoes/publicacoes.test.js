@@ -1,9 +1,12 @@
 // Leitores com trechos REAIS das páginas oficiais (baixados em 26/12/2026) e o serviço com dependências falsas.
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { chaveNotaTecnica, lerAtosCgibs, lerAvisosSvrs, lerNcmSiscomex, lerNotasSvrs, lerPortalNfe } from "./leitores.js";
+import { chaveNotaTecnica, chavePacote, lerAtosCgibs, lerAvisosSvrs, lerNcmSiscomex, lerNotasSvrs, lerPortalNfe } from "./leitores.js";
 import { FONTES, processarPublicacoes } from "./servico.js";
 
+// Trecho da página "Esquemas XML" do portal, com um pacote da nota e um só de evento (que não entra).
+const PACOTES = '<p><a href="exibirArquivo.aspx?conteudo=2ZYb="><span class="tituloConteudo">Schemas XML NF-e - Pacote de Libera&ccedil;&atilde;o n&ordm; 010i v.1.03 - NT 2025.002 v.1.60 (Publicado em 21/12/2026)</span></a></p>' +
+  '<p><a href="exibirArquivo.aspx?conteudo=X="><span class="tituloConteudo">Esquemas XML NF-e - Pacote de Libera&ccedil;&atilde;o Evento Canc v1.01 (30/05/2014) (ZIP)</span></a></p>';
 const pagina = (n) => readFileSync(new URL(`./__fixtures__/${n}.html`, import.meta.url), "utf8");
 const NFE = "https://www.nfe.fazenda.gov.br/portal/lista", SVRS = "https://dfe-portal.svrs.rs.gov.br/Nfe/Documentos", CGIBS = "https://www.cgibs.gov.br/atos-conjuntos";
 
@@ -25,6 +28,11 @@ describe("leitores", () => {
     expect(l.map((x) => x.chave)).toEqual(["cgibs:ato:2025:1", "cgibs:ato:2026:2", "cgibs:ato:2026:27"]);
     expect(l[2]).toMatchObject({ publicadoEm: "2026-12-23", link: expect.stringMatching(/^https:\/\/www\.cgibs\.gov\.br\/upload\/.*27pdf/), ementa: expect.stringMatching(/^Altera o Ato Conjunto.*2026\.$/) });
   });
+  it("pacotes de schemas: cada versão é uma novidade; pacote só de evento fica de fora", () => {
+    expect(lerPortalNfe(PACOTES, NFE, chavePacote)).toEqual([{ chave: "xsd:010i:1.03", titulo: "Schemas XML NF-e - Pacote de Liberação nº 010i v.1.03 - NT 2025.002 v.1.60",
+      ementa: "", publicadoEm: "2026-12-21", link: "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=2ZYb=" }]);
+    expect(chavePacote("Schemas XML NF-e/NFC-e - Pacote de Liberação 010e_v.1.02 (ZIP)")).toBe("xsd:010e:1.02");
+  });
   it("a mesma nota técnica tem a mesma chave em grafias diferentes", () => {
     for (const t of ["Nota Técnica 2026.012 v1.00", "NT 2026.012 v.1.00 - Preço", "Nota Técnica 2026.12 versão 1.0"]) expect(chaveNotaTecnica(t), t).toBe("nt:2026.012:1.00");
     expect(chaveNotaTecnica("Nota Técnica 2026.001 v1.02b")).toBe("nt:2026.001:1.02b");
@@ -38,17 +46,17 @@ describe("leitores", () => {
 
 describe("serviço", () => {
   const html = { nfe: "nfe", "svrs-avisos": "svrs-avisos", "cgibs-atos": "cgibs-atos", "cgibs-tecnicos": "cgibs-atos" };
-  const porUrl = (u) => (u === SVRS ? pagina("svrs-documentos") : pagina(html[FONTES.find((f) => f.url === u).id]));
+  const porUrl = (u) => (/BMPFMBoln3w/.test(u) ? PACOTES : u === SVRS ? pagina("svrs-documentos") : pagina(html[FONTES.find((f) => f.url === u).id]));
   const deps = (extra = {}) => ({ baixar: vi.fn(async (u) => porUrl(u)), gravar: vi.fn(async () => ({ ok: true, novas: 1 })), superAdmin: async () => true, ...extra });
 
   it("só o administrador geral ou o agendador disparam a leitura", async () => {
     const d = deps({ superAdmin: async () => false });
     expect((await processarPublicacoes(d)).status).toBe(403);
     expect(d.baixar).not.toHaveBeenCalled();
-    expect((await processarPublicacoes(d, { agendado: true })).corpo).toMatchObject({ ok: true, novas: 4 });
+    expect((await processarPublicacoes(d, { agendado: true })).corpo).toMatchObject({ ok: true, novas: 5 });
   });
   it("portal nacional fora do ar: usa a SEFAZ RS; fonte sem reserva grava a falha e as outras seguem", async () => {
-    const d = deps({ baixar: vi.fn(async (u) => { if (/nfe\.fazenda|atos-tecnicos/.test(u)) throw new Error("Tempo esgotado."); return porUrl(u); }) });
+    const d = deps({ baixar: vi.fn(async (u) => { if (/04BIflQt1aY|atos-tecnicos/.test(u)) throw new Error("Tempo esgotado."); return porUrl(u); }) });
     const r = await processarPublicacoes(d, { agendado: true });
     const gravado = Object.fromEntries(d.gravar.mock.calls.map(([p]) => [p.p_fonte, p]));
     expect(gravado.nfe).toMatchObject({ p_erro: null, p_itens: expect.arrayContaining([expect.objectContaining({ chave: "nt:2026.007:1.12" })]) });
@@ -65,9 +73,9 @@ describe("serviço", () => {
     expect(lerNcmSiscomex("<html>")).toEqual([]);
     const gravarNcm = vi.fn(async () => ({ ok: true, gravados: 1 }));
     const baixar = vi.fn(async (u) => (/siscomex/.test(u) ? json : porUrl(u)));
-    expect((await processarPublicacoes(deps({ baixar, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 4, ncm: { ok: true, codigos: 1 } });
+    expect((await processarPublicacoes(deps({ baixar, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 5, ncm: { ok: true, codigos: 1 } });
     const caiu = vi.fn(async (u) => { if (/siscomex/.test(u)) throw new Error("fora"); return porUrl(u); });
-    expect((await processarPublicacoes(deps({ baixar: caiu, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 4, ncm: { ok: false } });
+    expect((await processarPublicacoes(deps({ baixar: caiu, gravarNcm }), { agendado: true })).corpo).toMatchObject({ ok: true, novas: 5, ncm: { ok: false } });
     expect(gravarNcm).toHaveBeenLastCalledWith({ p_itens: [], p_erro: "fora" });
   });
 });

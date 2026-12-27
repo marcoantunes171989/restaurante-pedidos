@@ -13,6 +13,7 @@ import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { dataHoraFiscal } from "./nfeXml.js";
+import { informaValorFinal } from "./valorFinal.js";
 import { UFS, codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
@@ -404,6 +405,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     },
     dest: dest.dest,
     itens,
+    ...(informaValorFinal({ ambiente, crt, data: dh }) ? { valorFinal: true } : {}),
     ...(transp ? { transp } : {}),
     pag: { detPag, vTroco: venda.totais.vTroco },
     ...(intermed ? { intermediador: intermed } : {}),

@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════
 //  Mensagens da comunicação com a SEFAZ (leiaute 4.00) e leitura dos
 //  retornos. Formatos validados contra os XSD oficiais (PL 9q para as
-//  mensagens + PL 010h para a NF-e).
+//  mensagens + PL 010i para a NF-e).
 //
 //  Códigos de situação (cStat) usados na interpretação — tabela de
 //  códigos do Manual de Orientação do Contribuinte (MOC); conferir lá ao

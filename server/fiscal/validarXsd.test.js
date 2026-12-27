@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { Buffer } from "node:buffer";
+import { readFileSync } from "node:fs";
+import { validateXML } from "xmllint-wasm";
 import { validarNFeXsd, lerManifesto } from "./validarXsd.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
 import { dadosNFeDaVenda, montarChaveAcesso } from "../../src/lib/fiscal/nfeDaVenda.js";
@@ -45,6 +47,11 @@ const MAPA = { dinheiro: "01", pix: "17", cartao_credito: "03" };
 
 const DEST_NFE = { documento: "11.222.333/0001-81", nome: "Empresa Cliente Ltda", ie: "111.222.333.444",
   ender: { xLgr: "Av Paulista", nro: "1000", xBairro: "Bela Vista", cMun: "3550308", xMun: "São Paulo", UF: "SP", CEP: "01310-100", fone: "(11) 3333-4444" } };
+const VENDA_PADRAO = [
+  { productId: 10, name: "X-Burger Duplo", price: 32.9, quantity: 2 },
+  { productId: 11, name: "Refrigerante Lata 350ml", price: 7, quantity: 3 },
+  { productId: 12, name: "Batata Rústica", price: 18.5, quantity: 1 },
+];
 async function notaValida({ ajustes = {}, pagamento, regras = REGRAS_SN, crt = "1", modelo = 65, cpf = "", itens, destNfe = DEST_NFE, ibpt = null, ibsCbsSn = null, entregaNfce = null, entregaOpcoes = null } = {}) {
   const venda = montarVendaFiscal({
     pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: itens || [
@@ -65,10 +72,10 @@ async function notaValida({ ajustes = {}, pagamento, regras = REGRAS_SN, crt = "
 }
 
 describe("schemas oficiais (manifesto)", () => {
-  it("pacote PL 010h v1.03 com hash conferido", () => {
+  it("pacote PL 010i v1.03 com hash conferido", () => {
     const m = lerManifesto();
-    expect(m.pacote).toBe("PL_010h_v1.03");
-    expect(m.zip_sha256).toBe("bcbf6b277f79a6983d69016dfe0430f09b8a191997a4706a24938acddc18dc81");
+    expect(m.pacote).toBe("PL_010i_v1.03");
+    expect(m.zip_sha256).toBe("dcc86a2234395c6bb8ef8d45ca78adadc41bc384893c96dbf6100bafa134ce61");
     expect(Object.keys(m.arquivos)).toContain("NFe/leiauteNFe_v4.00.xsd");
   });
 });
@@ -160,5 +167,42 @@ describe("empacotamento da função de emissão (Vercel)", () => {
     const bytes = lerWasmParaEmpacotar();
     expect(bytes.length).toBeGreaterThan(10000);
     expect([...bytes.subarray(0, 4)]).toEqual([0x00, 0x61, 0x73, 0x6d]); // assinatura "\0asm" de um módulo WebAssembly
+  });
+});
+
+// NT 2026.012: o pacote oficial com estes campos ainda não saiu. Aqui eles são incluídos em uma CÓPIA do schema, na ordem e no
+// tamanho que a nota técnica descreve, só para conferir o gerador. Quando o pacote sair, trocar pela validação normal.
+describe("valor final do produto (NT 2026.012), ainda desligado", () => {
+  const campo = (nome, tipo = "TDec_1302", min = "") => `<xs:element name="${nome}" type="${tipo}"${min}/>`;
+  const grupo = (...c) => `<xs:sequence minOccurs="0">${c.join("")}</xs:sequence>`;
+  function schemaSimulado() {
+    const ler = (f) => readFileSync(new URL(`./schemas/${lerManifesto().pacote}/NFe/${f}`, import.meta.url), "utf8").replace(/\r/g, "");
+    let l = ler("leiauteNFe_v4.00.xsd");
+    const antes = (marca, novo) => { expect(l.split(marca).length, marca).toBeGreaterThan(1); l = l.replace(marca, novo + marca); };
+    antes('<xs:element name="cEANTrib">', grupo(campo("vUnComFinal", "TDec_1110v"), campo("vProdFinal")));
+    antes('<xs:element name="vOutro" type="TDec_1302Opc" minOccurs="0">', grupo(campo("vDescLiq"), campo("vDescFinal")));
+    antes('<xs:element name="indTot">', grupo(campo("vOutroLiq"), campo("vOutroFinal")));
+    antes('<xs:element name="ICMSTot">', ["vProdFinalTot", "vDescLiqTot", "vDescFinalTot", "vFreteLiqTot", "vFreteFinalTot", "vSegLiqTot", "vSegFinalTot", "vOutroLiqTot", "vOutroFinalTot"]
+      .map((n) => campo(n, "TDec_1302", ' minOccurs="0"')).join(""));
+    return { schema: [{ fileName: "nfe_v4.00.xsd", contents: ler("nfe_v4.00.xsd") }],
+      preload: [{ fileName: "leiauteNFe_v4.00.xsd", contents: l }, ...["DFeTiposBasicos_v1.00.xsd", "tiposBasico_v4.00.xsd", "xmldsig-core-schema_v1.01.xsd"].map((f) => ({ fileName: f, contents: ler(f) }))] };
+  }
+  const montar = (crt, modelo) => {
+    const venda = montarVendaFiscal({ pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: VENDA_PADRAO }], produtos: PRODUTOS, ctxFiscal: { lojaFiscalRegras: REGRAS_SN.map((x) => ({ ...x, cfopCodigo: "5102" })) }, formas: FORMAS, mapaMeios: MAPA,
+      ajustes: { descontoCupom: 10, acrescimo: 2 }, regras: { taxaServico: "outras_despesas" }, pagamento: { total: 97.3, troco: 0, detalhes: [{ forma: "PIX", valor: 97.3 }] } });
+    const r = dadosNFeDaVenda({ venda, emitente: { ...EMIT, crt }, documento: "12345678000195", modelo, serie: 1, numero: 123, ambiente: "homologacao", dhEmi: "2027-04-05T15:30:00Z", destinatario: modelo === 55 ? DEST_NFE : null });
+    expect(r.ok, r.erro).toBe(true);
+    return r;
+  };
+
+  it.each([["1", 65], ["1", 55], ["4", 65], ["4", 55]])("regime %s, modelo %i: campos na ordem da nota técnica e somas iguais às dos itens", async (crt, modelo) => {
+    const r = montar(crt, modelo);
+    expect(montarXmlNFe(r.dados).xml).not.toMatch(/<v\w+Final/); // desligado
+    const { xml } = montarXmlNFe({ ...r.dados, valorFinal: true });
+    const v = await validateXML({ xml: [{ fileName: "nota.xml", contents: comAssinaturaDeTeste(xml, r.chave) }], ...schemaSimulado() });
+    expect(v.errors.map((e) => e.message)).toEqual([]);
+    const soma = (tag) => [...xml.matchAll(new RegExp(`<${tag}>([^<]+)<`, "g"))].reduce((s, m) => s + Math.round(Number(m[1]) * 100), 0);
+    for (const c of ["vProdFinal", "vDescLiq", "vDescFinal", "vOutroLiq", "vOutroFinal"]) expect(soma(`${c}Tot`), c).toBe(soma(c));
+    expect(soma("vProdFinal")).toBe(10530);
   });
 });
