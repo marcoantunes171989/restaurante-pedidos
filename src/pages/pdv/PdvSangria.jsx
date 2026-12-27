@@ -27,6 +27,8 @@ const TIPOS = {
   },
 };
 
+const PAGOU_FORNECEDOR = TIPOS.sangria.motivos[1];
+
 const VALORES_RAPIDOS = [100, 200, 500];
 
 export default function PdvSangria({
@@ -147,6 +149,9 @@ export default function PdvSangria({
                 <button key={m} type="button" aria-pressed={motivo === m} onClick={() => setMotivo(m)} className={chip(motivo === m)}>{m}</button>
               ))}
             </div>
+            {ehSangria && motivo === PAGOU_FORNECEDOR && (
+              <Aviso tipo="alerta" role="status" className="mt-2" data-testid="sangria-fornecedor">Esta sangria não lança a despesa. Avise a gestão para registrar o pagamento em Contas a Pagar.</Aviso>
+            )}
             {motivo === OUTRO && (
               <input value={motivoCustom} onChange={(e) => setMotivoCustom(e.target.value.slice(0, 120))} placeholder="Descreva o motivo" autoComplete="off"
                 aria-label="Descreva o motivo" className={`mt-2 ${CAMPO}`} />

@@ -70,7 +70,7 @@ export function modulosDoPlano(plano, planoModulos = []) {
 export const MODULO_DA_TELA = { "caixa-historico": "caixa", "caixa-tesouraria": "caixa", "caixa-pdvs": "caixa", "caixa-operadores": "caixa", "monitor-sefaz": "painel-fiscal", "atualizacoes-fiscais": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-funil": "whatsapp", entregadores: "cardapioext", ifood: "cardapioext" };
 
 // Telas sem item próprio no catálogo: seguem inteiramente a liberação da tela indicada (plano e ajustes).
-const SEGUE_A_TELA = { "analise-gerencial": "dashboard", "convenio-empresas": "convenio", "auditoria-recebimentos": "financeiro" };
+const SEGUE_A_TELA = { "analise-gerencial": "dashboard", "convenio-empresas": "convenio", "auditoria-recebimentos": "financeiro", fornecedores: "contas-pagar" };
 
 // Pode acessar um módulo? PERMISSIVO por padrão.
 // ctx.liberacoes = ajustes da empresa em foco (migration 326): tela > módulo > plano.
@@ -108,7 +108,8 @@ export function planoIncluiTela(slugTela, ctx = {}) {
   return permitidos.includes(slug);
 }
 
-export function getBlockedModuleMessage(slug, liberacoes = []) {
+export function getBlockedModuleMessage(slugTela, liberacoes = []) {
+  const slug = SEGUE_A_TELA[slugTela] || slugTela;
   const nome = MODULOS_LABEL[slug] || nomeDaTela(slug);
   const modulo = moduloDaTela(slug);
   const ajuste = ajusteDe(liberacoes, "tela", slug) || (modulo ? ajusteDe(liberacoes, "modulo", modulo.id) : null);

@@ -95,6 +95,13 @@ describe("planilha", () => {
     expect(csv).toHaveLength(3);
   });
 
+  it("com fornecedores, ganha duas colunas no fim, e nome iniciado por = não vira fórmula", () => {
+    const nomes = { 1: "=HYPERLINK(1)", 2: "Distribuidora" };
+    const csv = gerarCsv(...planilhaDosLancamentos([conta("2027-01-05", { fornecedorId: 1 }), conta("2027-01-05", { fornecedorId: 2, serieId: 9, parcela: 1, parcelas: 3 }), conta("2027-01-05"), conta("2027-01-05", { tipo: "receita" })],
+      { nomeDe: (l) => nomes[l.fornecedorId], compras: { 9: "2026-12-20" } })).split("\r\n");
+    expect(csv.map((l) => l.split(";").slice(11).join(";"))).toEqual(["Fornecedor;Data da compra", "'=HYPERLINK(1);", "Distribuidora;20/12/2026", "Sem fornecedor;", ";"]);
+  });
+
   it("texto que começa com menos e número não vira fórmula; número negativo continua número", () => {
     expect(gerarCsv(["-2+3+cmd|' /C calc'!A0", "-12,50", -3.5], [])).toBe("'-2+3+cmd|' /C calc'!A0;-12,50;-3,5");
   });
