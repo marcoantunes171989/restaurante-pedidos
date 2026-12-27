@@ -1,7 +1,8 @@
 import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useMemo, useState } from "react";
 import { Lock, CheckCircle2, TriangleAlert } from "lucide-react";
-import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
+import { formatCurrency } from "./pdvHelpers";
+import { textoDeReais } from "../../lib/valorEmReais.js";
 import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
 import { operadorPorCodigo } from "../../lib/caixaControle.js";
 import { Aviso, BarraDeTela, Cartao, Tecla, Total } from "../../components/caixa/ui.jsx";
@@ -26,6 +27,8 @@ import { BOTAO_BARRA, FOCO, botao } from "../../components/caixa/estilos.js";
 // ════════════════════════════════════════════════════════════════════════
 
 const CEDULAS = [200, 100, 50, 20, 10, 5, 2];
+// Valor calculado (cédulas, "Só o fundo") no formato do que se digita: em reais, como na abertura do caixa.
+const emTexto = (n) => (n > 0 ? n.toFixed(2).replace(".", ",") : "");
 
 export default function PdvFechamentoCaixa({
   exigePin = true,
@@ -51,12 +54,12 @@ export default function PdvFechamentoCaixa({
   // total direto, sem usar a contagem, fica null (a fita avisa "não informada", nunca inventa).
   const [cedulasDinheiro, setCedulasDinheiro] = useState(null);
   const [finalizadoraSel, setFinalizadoraSel] = useState(formas[0] || null);
-  const [digitos, setDigitos] = useState("");
+  const [texto, setTexto] = useState("");
   const [cedulas, setCedulas] = useState({});
   const [moedas, setMoedas] = useState("");
 
   const ehDinheiro = (f) => /dinheiro/i.test(f || "");
-  const valor = Number(digitos || 0) / 100;
+  const valor = Number(texto.replace(",", ".")) || 0;
   const somarCedulas = (mapaCedulas, valorMoedas) =>
     Math.round((CEDULAS.reduce((s, c) => s + (Number(mapaCedulas[c]) || 0) * c, 0) + (Number(String(valorMoedas).replace(",", ".")) || 0)) * 100) / 100;
 
@@ -66,16 +69,16 @@ export default function PdvFechamentoCaixa({
   function atualizarCedula(c, valorDigitado) {
     const novasCedulas = { ...cedulas, [c]: valorDigitado };
     setCedulas(novasCedulas);
-    setDigitos(String(Math.round(somarCedulas(novasCedulas, moedas) * 100)));
+    setTexto(emTexto(somarCedulas(novasCedulas, moedas)));
   }
   function atualizarMoedas(valorDigitado) {
     setMoedas(valorDigitado);
-    setDigitos(String(Math.round(somarCedulas(cedulas, valorDigitado) * 100)));
+    setTexto(emTexto(somarCedulas(cedulas, valorDigitado)));
   }
 
   function selecionar(forma) {
     setFinalizadoraSel(forma);
-    setDigitos("");
+    setTexto("");
     setCedulas({});
     setMoedas("");
   }
@@ -105,7 +108,7 @@ export default function PdvFechamentoCaixa({
   const qtdInformadas = formas.filter((f) => f in informados).length;
   const pendenciasTotal = (pendencias.mesasAbertas || 0) + (pendencias.comandasAbertas || 0) + (pendencias.balcaoAberto || 0) + (pendencias.externoAberto || 0);
   const podeEncerrar = faltam.length === 0 && pendenciasTotal === 0 && !processando && operadorOk;
-  const deixarSoFundo = () => setDigitos(String(Math.round(Math.max(0, fundoCaixa) * 100)));
+  const deixarSoFundo = () => setTexto(emTexto(Math.max(0, fundoCaixa)));
 
   const hora = abertoEmISO ? new Date(abertoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
   const identidade = [rotuloDoCaixa(caixaNumero) || null, operadorNome || null, hora ? `aberto ${hora}` : null].filter(Boolean).join(" · ");
@@ -175,8 +178,8 @@ export default function PdvFechamentoCaixa({
               <form onSubmit={informar} className="flex flex-wrap items-stretch gap-2">
                 <div className="min-w-[180px] flex-1 rounded-xl border-2 border-[#012E46] bg-white px-3 py-1.5">
                   <span className="block text-xs font-medium text-[var(--pp-text-muted)]">Total em {finalizadoraSel}{ehDinheiro(finalizadoraSel) ? " na gaveta" : ""}</span>
-                  <input value={digitos === "" ? "" : numeroParaMoeda(valor)} onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, 9))}
-                    inputMode="numeric" placeholder="0,00" autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
+                  <input value={texto} onChange={(e) => setTexto(textoDeReais(e.target.value).slice(0, 10))}
+                    inputMode="decimal" placeholder="0,00" autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
                     className="w-full bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none" />
                 </div>
                 {ehDinheiro(finalizadoraSel) && <button type="button" onClick={deixarSoFundo} className={botao("secundario")}>Só o fundo</button>}

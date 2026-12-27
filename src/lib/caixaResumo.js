@@ -26,6 +26,13 @@ export function parcelasNoCaixa(parcelas = [], total = 0, formas = []) {
   return lista.filter((p) => p.centavos > 0).map((p) => ({ forma: p.forma, valor: p.centavos / 100 }));
 }
 
+/**
+ * Quantas vendas há nos movimentos. Cada forma de pagamento grava uma linha; as de um mesmo recebimento têm a mesma
+ * hora do servidor e o mesmo destino ("Mesa 07"). Linha sem hora conta sozinha.
+ */
+const contarVendas = (vendas) =>
+  new Set(vendas.map((m, i) => (m.criadoEmISO ? `${m.criadoEmISO}|${(m.descricao || "").split(" · ").slice(1).join(" · ")}` : i))).size;
+
 export function resumoDoCaixa(movimentos = [], valorAbertura = 0) {
   const de = (tipo) => movimentos.filter((m) => m.tipo === tipo);
   const vendas = de("venda");
@@ -44,7 +51,7 @@ export function resumoDoCaixa(movimentos = [], valorAbertura = 0) {
 
   return {
     suprimentos, sangrias, porForma,
-    quantidadeDeVendas: vendas.length,
+    quantidadeDeVendas: contarVendas(vendas),
     totalEstornado,
     totalVendido: Math.round((somar(vendas) - totalEstornado) * 100) / 100,
     esperadoEmDinheiro: Math.round(((Number(valorAbertura) || 0) + suprimentos - sangrias + dinheiro) * 100) / 100,
