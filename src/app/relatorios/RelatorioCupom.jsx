@@ -3,10 +3,10 @@
 // cupons com detalhes, linha do tempo e auditoria local. Tudo é calculado
 // sobre os pedidos já carregados pela tela.
 import { useEffect, useRef, useState } from "react";
-import { Archive, Clock, Download, Eye, FileText, Mail, MessageCircle, Printer, Receipt, SlidersHorizontal, Star, Tag, TrendingUp, Wallet, XCircle } from "lucide-react";
+import { Archive, Clock, Download, Eye, FileText, Mail, MessageCircle, Printer, Receipt, SlidersHorizontal, Star, Tag, TrendingUp, Wallet, XCircle, X, ChevronDown, ChevronUp, Ellipsis } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
-import { CampoRotulado } from "../../components/Prime.jsx";
+import { CampoRotulado, PrimeButton } from "../../components/Prime.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -28,7 +28,7 @@ import { DropdownSelect, MenuAcoesCupom } from "./menusFlutuantes.jsx";
 import { ModalVisualizarCupom, TimelineVenda } from "./cupomVisual.jsx";
 
 const CLASSE_DO_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]";
-const CLASSE_DO_ROTULO = "mb-1 block text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+const CLASSE_DO_ROTULO = "mb-1 block text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 const CLASSE_DO_SELETOR = `${CLASSE_DO_CAMPO} flex items-center justify-between text-left`;
 
 const ORDENACOES = [
@@ -94,9 +94,9 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, categorias, formas 
         <input type="checkbox" checked={filtros.somenteReimpressos} onChange={(e) => definir("somenteReimpressos", e.target.checked)} /> Somente reimpressos
       </label>
       {ativos && (
-        <button onClick={limpar} className="self-end text-left text-[11px] font-semibold text-[#012E46] hover:text-[#012E46] sm:col-span-2 lg:col-span-4">✕ Limpar filtros</button>
+        <PrimeButton onClick={limpar} variante="ghost" compacto className="justify-self-start self-end sm:col-span-2 lg:col-span-4"><X className="h-3.5 w-3.5" aria-hidden="true" />Limpar filtros</PrimeButton>
       )}
-      <p className="text-[10px] text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-4">Filtro por "Operador" não disponível — nenhum pedido registra o usuário responsável no modelo de dados atual.</p>
+      <p className="text-xs text-[var(--pp-text-muted)] sm:col-span-2 lg:col-span-4">Filtro por "Operador" não disponível — nenhum pedido registra o usuário responsável no modelo de dados atual.</p>
     </div>
   );
 }
@@ -104,13 +104,13 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, categorias, formas 
 function CartaoDeDado({ rotulo, valor, compacto = false, classeDoValor = "text-sm" }) {
   return (
     <div className={`rounded-xl border border-[var(--pp-border)] bg-white ${compacto ? "p-2.5" : "p-3"}`}>
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className={`mt-0.5 pp-cabe ${classeDoValor} font-semibold text-[var(--pp-text)]`}>{valor}</p>
     </div>
   );
 }
 
-const TITULO_DA_SECAO = "mb-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+const TITULO_DA_SECAO = "mb-2 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
 
 function ItemVendido({ it }) {
   const temObservacao = it.removedIngredients?.length > 0 || it.extraIngredients?.length > 0 || it.observation;
@@ -122,7 +122,7 @@ function ItemVendido({ it }) {
         <span className="shrink-0 font-semibold text-[var(--pp-text)]">{formatCurrency(it.price * it.quantity)}</span>
       </div>
       {temObservacao && (
-        <div className="mt-1 space-y-0.5 text-[11px] text-[var(--pp-text-muted)]">
+        <div className="mt-1 space-y-0.5 text-xs text-[var(--pp-text-muted)]">
           {it.removedIngredients?.length > 0 && <p>Sem: {it.removedIngredients.join(", ")}</p>}
           {it.extraIngredients?.length > 0 && <p>Adicionais: {it.extraIngredients.join(", ")}</p>}
           {it.observation && <p>Obs: {it.observation}</p>}
@@ -165,7 +165,7 @@ function DetalheDoCupom({ o, acao, margem }) {
         <span className="text-sm font-semibold text-[var(--pp-text)]">{formatCurrency(orderTotal(o))} <span className={margem >= 0 ? "text-[#1F7A3D]" : "text-[#C81E4A]"}>· {formatCurrency(margem)}</span></span>
       </div>
 
-      <p className="mb-2 mt-3 text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Auditoria</p>
+      <p className="mb-2 mt-3 text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Auditoria</p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {auditoria.map(([r, v]) => <CartaoDeDado key={r} rotulo={r} valor={v} compacto classeDoValor="text-xs" />)}
       </div>
@@ -174,11 +174,8 @@ function DetalheDoCupom({ o, acao, margem }) {
 }
 
 // Botão pequeno da linha de ações do cartão (ícone ou texto curto).
-function BotaoDoCartao({ padding = "px-2.5", titulo, rotulo, aoClicar, children }) {
-  return (
-    <button onClick={aoClicar} title={titulo} aria-label={rotulo}
-      className={`rounded-lg border border-[var(--pp-border)] ${padding} py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]`}>{children}</button>
-  );
+function BotaoDoCartao({ titulo, rotulo, aoClicar, children }) {
+  return <PrimeButton variante="ghost" compacto onClick={aoClicar} title={titulo} aria-label={rotulo}>{children}</PrimeButton>;
 }
 
 function CartaoDeCupom(props) {
@@ -195,7 +192,7 @@ function CartaoDeCupom(props) {
             <span className="rounded-lg border border-[#012E46]/25 bg-[#012E46]/10 px-2.5 py-1 font-mono text-xs font-semibold text-[#012E46]">Cupom · {rotuloNumeroPedidoDia(o)}</span>
             <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text)]">{rotuloMesa(o.table) || "Balcão"}</span>
             {comandaVisivel(o.command) && <span className="rounded-lg bg-[rgba(1,46,70,0.06)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--pp-text-muted)]">{rotuloComanda(o.command)}</span>}
-            <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusMap[o.status]?.chip}`}>{statusMap[o.status]?.label}</span>
             {o.status === "cancelled" && <BadgeCupom tipo="cancelada">Cancelada</BadgeCupom>}
             {acao?.reimpressoCount > 0 && <BadgeCupom tipo="reimpressa">Reimpressa{acao.reimpressoCount > 1 ? ` ×${acao.reimpressoCount}` : ""}</BadgeCupom>}
             {acao?.enviadoQuando && <BadgeCupom tipo="enviada">Enviada</BadgeCupom>}
@@ -218,13 +215,13 @@ function CartaoDeCupom(props) {
         <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end">
           <span className="page-title text-lg font-semibold text-[var(--pp-text)]">{formatCurrency(totalComTaxa(o))}</span>
           <div className="relative flex flex-wrap items-center gap-1.5">
-            <BotaoDoCartao titulo="Visualizar" aoClicar={aoVisualizar}><Eye className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Visualizar</BotaoDoCartao>
-            <BotaoDoCartao padding="px-2" titulo={aberto ? "Recolher" : "Expandir"} aoClicar={aoExpandir}>{aberto ? "▲" : "▼"}</BotaoDoCartao>
+            <BotaoDoCartao titulo="Visualizar" aoClicar={aoVisualizar}><Eye className="h-3.5 w-3.5" aria-hidden="true" />Visualizar</BotaoDoCartao>
+            <BotaoDoCartao titulo={aberto ? "Recolher" : "Expandir"} rotulo={aberto ? "Recolher" : "Expandir"} aoClicar={aoExpandir}>{aberto ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}</BotaoDoCartao>
             <BotaoDoCartao titulo="Reimprimir" rotulo="Reimprimir" aoClicar={aoReimprimir}><Printer className="h-3.5 w-3.5" aria-hidden="true" /></BotaoDoCartao>
             <BotaoDoCartao titulo="Enviar" rotulo="Enviar" aoClicar={aoEnviar}><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /></BotaoDoCartao>
-            <button ref={(el) => { menuAnchorsRef.current[o.id] = el; }} onClick={aoAlternarMenu} title="Mais opções"
+            <PrimeButton ref={(el) => { menuAnchorsRef.current[o.id] = el; }} onClick={aoAlternarMenu} title="Mais opções"
               aria-haspopup="menu" aria-expanded={menuAberto}
-              className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]">⋯</button>
+              variante="ghost" aria-label="Mais opções" compacto><Ellipsis className="h-4 w-4" aria-hidden="true" /></PrimeButton>
             <MenuAcoesCupom anchorsRef={menuAnchorsRef} anchorId={o.id} aberto={menuAberto} onFechar={aoFecharMenu} itens={itensDoMenu} />
           </div>
         </div>
@@ -492,7 +489,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
           <BotaoAcao icone={FileText} onClick={() => exportarCupomPDF()} disabled={!ordenados.length}>PDF da lista</BotaoAcao>
           <BotaoAcao icone={Download} onClick={exportarCupomExcel} disabled={!ordenados.length}>CSV da lista</BotaoAcao>
         </BarraDeAcoes>
-        <p className="text-[11px] text-[var(--pp-text-muted)]">{textoDoResumoEmLote(ordenados.length, ativos || busca.trim(), ordenados)}</p>
+        <p className="text-xs text-[var(--pp-text-muted)]">{textoDoResumoEmLote(ordenados.length, ativos || busca.trim(), ordenados)}</p>
       </div>
       {toastCupom && <p className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-2.5 text-xs text-[var(--pp-text-body)]">{toastCupom}</p>}
 

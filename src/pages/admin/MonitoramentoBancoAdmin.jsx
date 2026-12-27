@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Database, Pause, Play } from "lucide-react";
-import { PageHeader } from "../../components/Prime";
+import { PageHeader, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
@@ -25,7 +25,6 @@ const ERROS = {
 };
 const NOME_AMBIENTE = { homologacao: "Homologação", producao: "Produção" };
 
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 function formatarBytes(bytes) {
@@ -52,9 +51,9 @@ function formatarHora(data) {
 function Metrica({ rotulo, valor, detalhe = null, alerta = false }) {
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="metrica">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className={`mt-1 text-xl font-semibold tabular-nums ${alerta ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}`}>{valor}</p>
-      {detalhe && <p className="text-[11px] text-[var(--pp-text-muted)]">{detalhe}</p>}
+      {detalhe && <p className="text-xs text-[var(--pp-text-muted)]">{detalhe}</p>}
     </div>
   );
 }
@@ -90,7 +89,7 @@ function GraficoLinha({ pontos, max, cor }) {
           <polyline key={i} points={seg.join(" ")} fill="none" stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-[var(--pp-text-muted)]">
+      <div className="mt-0.5 flex justify-between text-xs tabular-nums text-[var(--pp-text-muted)]">
         <span>{formatarHora(pontos[0]?.hora)}</span>
         <span>{formatarHora(pontos[Math.floor(pontos.length / 2)]?.hora)}</span>
         <span>{formatarHora(pontos[pontos.length - 1]?.hora)}</span>
@@ -176,15 +175,15 @@ export default function MonitoramentoBancoAdmin() {
         titulo="Monitoramento do Banco"
         descricao="Conexões, tamanho e usuários online do banco deste site. Homologação mostra só homologação; produção, só produção."
         acao={(
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => setPausado((p) => !p)}>
+          <PrimeButton variante="ghost" onClick={() => setPausado((p) => !p)}>
             {pausado ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
             {pausado ? "Retomar" : "Pausar"}
-          </button>
+          </PrimeButton>
         )}
       />
 
       {erro && (
-        <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
+        <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
           {erro}
         </div>
       )}
@@ -192,7 +191,7 @@ export default function MonitoramentoBancoAdmin() {
       {!dados ? (
         !erro && <CarregandoTexto />
       ) : !dados.ok ? (
-        <div className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm font-semibold text-[#C81E4A]">
+        <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm font-semibold text-[#C81E4A]">
           {ERROS[dados.error] || ERROS.METRICAS_INDISPONIVEIS}
         </div>
       ) : (
@@ -200,7 +199,7 @@ export default function MonitoramentoBancoAdmin() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]">
               {nomeAmbiente}
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tomSituacao}`} data-testid="situacao">{situacao}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tomSituacao}`} data-testid="situacao">{situacao}</span>
             </p>
             <p className="text-xs tabular-nums text-[var(--pp-text-muted)]">Atualizado às {formatarHora(atualizadoEm)}</p>
           </div>
@@ -222,7 +221,7 @@ export default function MonitoramentoBancoAdmin() {
             <GraficoLinha pontos={historico} max={dados.conexoesMax || 1} cor={cor} />
           </div>
 
-          <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">
+          <p className="mt-3 text-xs text-[var(--pp-text-muted)]">
             Consulta a cada 2 segundos, só com esta aba aberta. CPU e memória não aparecem porque o banco não informa isso por consulta comum.
           </p>
         </section>

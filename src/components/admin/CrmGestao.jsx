@@ -105,7 +105,7 @@ export function RelatorioFunil({ lojaId, funilId, api, agora }) {
         <span className="text-xs text-[var(--pp-text-muted)]">{dataBr(datas.de)} a {dataBr(datas.ate)}</span>
       </div>
       {erro && <AvisoCrm aviso={{ tipo: "erro", texto: erro }} />}
-      {!d && !erro && <div className="h-40 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" />}
+      {!d && !erro && <div className="h-40 animate-pulse rounded-xl bg-[#EEF1F4]" aria-busy="true" />}
       {d && (
         <>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
@@ -164,7 +164,7 @@ export function FormularioCaptacao({ lojaId, funis, api, origem = typeof window 
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_auto]" data-testid="crm-formulario">
       <section className={caixa} aria-label="Formulário de captação">
-        <p className="text-sm font-semibold text-[var(--pp-text)]">Formulário de captação <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${salvo?.ativo ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{salvo?.ativo ? "Ligado" : "Desligado"}</span></p>
+        <p className="text-sm font-semibold text-[var(--pp-text)]">Formulário de captação <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${salvo?.ativo ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{salvo?.ativo ? "Ligado" : "Desligado"}</span></p>
         <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Uma página sua para pedir orçamento. Quem preencher vira um cartão na primeira etapa do funil. Divulgue o link ou o QR Code.</p>
         <label className={rotulo}>Título da página<input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} maxLength={80} className={`${campo} mt-1`} /></label>
         <label className={rotulo}>Texto de apresentação<textarea value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} maxLength={400} rows={3} placeholder="Ex.: Conte como é o seu evento e a gente responde pelo WhatsApp." className={`${CRM_TEXTAREA} mt-1`} /></label>

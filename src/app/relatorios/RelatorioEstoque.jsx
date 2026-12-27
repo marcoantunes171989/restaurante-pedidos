@@ -55,7 +55,7 @@ function ListaEmCartoes({ itens, aoAbrir }) {
             <span className="flex items-start justify-between gap-2">
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{l.nome}</span>
-                <span className="block text-[11px] text-[var(--pp-text-muted)]">{l.categoria}</span>
+                <span className="block text-xs text-[var(--pp-text-muted)]">{l.categoria}</span>
               </span>
               <BadgeEstoque status={l.status} />
             </span>
@@ -231,7 +231,7 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
           </>
         )}
         <Paginador pagina={paginaAtual} total={ordenadas.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="produto(s)" />
-        {semCusto > 0 && <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
+        {semCusto > 0 && <p className="mt-3 text-xs text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
       </Cartao>
 
       {detalhe && (

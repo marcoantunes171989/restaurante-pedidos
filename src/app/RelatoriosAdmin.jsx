@@ -84,7 +84,7 @@ function AtalhoRelatorio({ icone: Icone, titulo, texto, onClick }) {
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/10 text-[#012E46]"><Icone className="h-4 w-4" aria-hidden="true" /></span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-[#012E46]">{titulo}</span>
-        <span className="block text-[11px] leading-snug text-[var(--pp-text-muted)]">{texto}</span>
+        <span className="block text-xs leading-snug text-[var(--pp-text-muted)]">{texto}</span>
       </span>
     </button>
   );

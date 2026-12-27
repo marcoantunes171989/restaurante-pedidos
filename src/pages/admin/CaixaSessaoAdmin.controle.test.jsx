@@ -60,7 +60,7 @@ describe("Cadastro de Operador", () => {
   it("exige código, nome e senha no cadastro novo", async () => {
     const api = { criar: vi.fn(async () => ({ id: 1 })), editar: vi.fn(), remover: vi.fn() };
     await render(<OperadoresCaixaAdmin operadores={[]} api={api} />);
-    await clicar(botao("+ Cadastrar operador"));
+    await clicar(botao("Cadastrar operador"));
     await clicar(botao("Salvar"));
     expect(api.criar).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("Informe o código.");
@@ -86,7 +86,7 @@ describe("Cadastro de PDV", () => {
     const api = { criar: vi.fn(async () => ({})), editar: vi.fn(), remover: vi.fn(), definirPadrao: vi.fn(), avisar: vi.fn() };
     await render(<PdvsCaixaAdmin pdvs={PDVS} politica={{ controla: false }} api={api} lojaId={1} />);
     expect(document.querySelector('[data-testid="pdv-1"]').textContent).toContain("Padrão");
-    await clicar(botao("+ Cadastrar PDV"));
+    await clicar(botao("Cadastrar PDV"));
     await clicar(botao("Salvar"));
     expect(api.criar).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("Informe o código.");
@@ -94,7 +94,7 @@ describe("Cadastro de PDV", () => {
   it("sugere o próximo número, recusa repetido e grava o número", async () => {
     const api = { criar: vi.fn(async () => ({})), editar: vi.fn(), remover: vi.fn(), definirPadrao: vi.fn(), avisar: vi.fn() };
     await render(<PdvsCaixaAdmin pdvs={PDVS.map((p) => ({ ...p, numero: p.id }))} api={api} lojaId={1} />);
-    await clicar(botao("+ Cadastrar PDV"));
+    await clicar(botao("Cadastrar PDV"));
     const [numero, codigo, nome] = document.querySelectorAll("input");
     expect(numero.value).toBe("3");
     await digitar(codigo, "03"); await digitar(nome, "Delivery");

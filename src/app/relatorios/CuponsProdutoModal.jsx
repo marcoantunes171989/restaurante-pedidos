@@ -1,5 +1,6 @@
 // Cupons em que um produto foi vendido no período, com impressão do relatório
 // (bobina de 80 mm ou A4) e acesso ao cupom não fiscal de cada venda.
+import { Printer } from "lucide-react";
 import { useState } from "react";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import PainelDetalhe from "../../components/ModalCentral.jsx";
@@ -11,6 +12,7 @@ import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { abrirImpressaoTermica } from "../pedidoUtil";
 import { CupomNaoFiscalModal } from "./CupomNaoFiscalModal.jsx";
 import { dataDoCupom } from "./cupomImpressao.js";
+import { PrimeButton } from "../../components/Prime.jsx";
 
 const agora = () => new Date().toLocaleString("pt-BR");
 const somar = (lista, valorDe) => lista.reduce((soma, x) => soma + valorDe(x), 0);
@@ -135,17 +137,17 @@ const OPCOES_DE_FORMATO = [["80mm", "80mm"], ["a4", "A4"]];
 function CartaoDoCupom({ o, nome, aoAbrir }) {
   const { qtd, valor } = vendaDoProduto(o, nome);
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
+    <div className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
       <div className="min-w-0 flex-1">
         <p className="pp-cabe text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{identificacaoPedido(o)}</p>
         <p className="pp-cabe text-sm text-[var(--pp-text)]">{o.customer || "-"} • {dataDoCupom(o)}</p>
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold text-[var(--pp-text)]">{qtd} un</p>
-        <p className="text-sm font-semibold text-[#2F9E52]">{formatCurrency(valor)}</p>
+        <p className="text-sm font-semibold text-[#1F7A3D]">{formatCurrency(valor)}</p>
       </div>
-      <button onClick={aoAbrir} title="Ver cupom não fiscal (imprimir / WhatsApp)"
-        className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)]">Cupom</button>
+      <PrimeButton onClick={aoAbrir} title="Ver cupom não fiscal (imprimir / WhatsApp)"
+        variante="ghost" className="shrink-0">Cupom</PrimeButton>
     </div>
   );
 }
@@ -183,7 +185,7 @@ export function CuponsProdutoModal({ nome, cupons, lojaInfo, onFechar }) {
           <div className="flex items-center gap-1 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-1">
             {OPCOES_DE_FORMATO.map(botaoDeFormato)}
           </div>
-          <button onClick={imprimirRelatorio} className="btn-imprimir rounded-xl px-4 py-2 text-xs font-semibold">Imprimir</button>
+          <PrimeButton onClick={imprimirRelatorio} compacto><Printer className="h-3.5 w-3.5" aria-hidden="true" />Imprimir</PrimeButton>
         </>}
         rodape={null}>
         {cupons.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum cupom pago com este produto no período.</p>}

@@ -96,7 +96,7 @@ export default function PdvAcrescimo({
               <button type="button" onClick={onFechar} className={botao("secundario")}>
                 Cancelar <Tecla className="hidden sm:inline">Esc</Tecla>
               </button>
-              <button type="submit" form="form-acrescimo" disabled={!pode || processando} data-testid="acrescimo-confirmar" style={{ backgroundColor: "#F38525" }} className={botao("destaque", "medio", "flex-wrap")}>
+              <button type="submit" form="form-acrescimo" disabled={!pode || processando} data-testid="acrescimo-confirmar" className={botao("primario", "medio", "flex-wrap")}>
                 {processando ? "Aplicando…" : "Aplicar acréscimo"} <Tecla className="hidden sm:inline">Enter</Tecla>
               </button>
             </div>
@@ -177,7 +177,7 @@ export default function PdvAcrescimo({
                 key={v}
                 type="button"
                 onClick={() => aplicarValorRapido(v)}
-                className="min-h-11 rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#012E46] hover:border-[#012E46]/40"
+                className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[#012E46] hover:border-[#012E46]/40"
               >
                 {tipo === "percentual" ? `${v}%` : `R$ ${v}`}
               </button>

@@ -1,3 +1,4 @@
+import { PrimeButton } from "../Prime.jsx";
 import { useState } from "react";
 import ModalCentral from "../ModalCentral.jsx";
 import { AvisoErro, Carregando } from "../graficos/Graficos.jsx";
@@ -35,22 +36,20 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
     setGravando(false);
   }
 
-  const secundario = "h-11 rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[#344054] disabled:opacity-40";
-  const principal = "h-11 rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <ModalCentral ariaLabel="Estornar venda" titulo="Estornar venda" subtitulo={plano?.total != null ? formatCurrency(plano.total) : null} tamanho="md" onFechar={onFechar}
       rodape={(
         <div className="space-y-2">
           {/* No rodapé fixo: em tela baixa o aviso ficava escondido abaixo da rolagem. */}
-          {confirmando && !feito && <p role="status" data-testid="estorno-aviso" className="text-[13px] font-semibold text-[var(--pp-laranja)] sm:text-right">O estorno não pode ser desfeito. Confirmar?</p>}
+          {confirmando && !feito && <p role="status" data-testid="estorno-aviso" className="text-[13px] font-semibold text-[#012E46] sm:text-right">O estorno não pode ser desfeito. Confirmar?</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {feito ? <button type="button" className={principal} onClick={onFechar}>Concluir</button> : (
+            {feito ? <PrimeButton onClick={onFechar}>Concluir</PrimeButton> : (
               <>
-                <button type="button" className={secundario} disabled={gravando} onClick={confirmando ? () => setConfirmando(false) : onFechar}>{confirmando ? "Revisar" : "Não estornar"}</button>
+                <PrimeButton variante="ghost" disabled={gravando} onClick={confirmando ? () => setConfirmando(false) : onFechar}>{confirmando ? "Revisar" : "Não estornar"}</PrimeButton>
                 {podeEstornar && (confirmando
-                  ? <button type="button" data-testid="estorno-confirmar" className={principal} disabled={gravando || faltam > 0} onClick={confirmar}>{gravando ? "Estornando…" : "Sim, estornar"}</button>
-                  : <button type="button" data-testid="estorno-continuar" className={principal} disabled={faltam > 0} onClick={() => setConfirmando(true)}>Estornar venda</button>)}
+                  ? <PrimeButton data-testid="estorno-confirmar" variante="danger" disabled={faltam > 0} carregando={gravando} onClick={confirmar}>{gravando ? "Estornando…" : "Sim, estornar"}</PrimeButton>
+                  : <PrimeButton data-testid="estorno-continuar" disabled={faltam > 0} onClick={() => setConfirmando(true)}>Estornar venda</PrimeButton>)}
               </>
             )}
           </div>
@@ -59,19 +58,19 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
       {feito ? (
         <p role="status" data-testid="estorno-feito" className="rounded-xl bg-[#E8F5EC] px-3 py-3 text-[13px] font-semibold text-[#1F7A3D]">Venda estornada. O registro original foi mantido no histórico.</p>
       ) : erro ? <AvisoErro mensagem={mensagemDoEstorno(erro)} onTentar={atualizar} /> : !plano ? <Carregando rotulo="Conferindo a venda…" /> : ausente ? (
-        <p className="text-[13px] text-[#667085]">O estorno fica disponível depois da atualização do banco de dados.</p>
+        <p className="text-[13px] text-[var(--pp-text-muted)]">O estorno fica disponível depois da atualização do banco de dados.</p>
       ) : (
         <>
           {bloqueios.length > 0 ? (
             <ul className="space-y-2" data-testid="estorno-bloqueios">
-              {bloqueios.map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[var(--pp-laranja)]">{textoDoBloqueio(b)}</li>)}
+              {bloqueios.map((b) => <li key={b.codigo} role="alert" className="rounded-xl bg-[#FEF3E2] px-3 py-3 text-[13px] font-semibold text-[#012E46]">{textoDoBloqueio(b)}</li>)}
             </ul>
           ) : (
             <>
               <dl className="space-y-3" data-testid="estorno-efeitos">
                 {efeitosDoEstorno(plano).map((e) => (
                   <div key={e.titulo}>
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#667085]">{e.titulo}</dt>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{e.titulo}</dt>
                     {e.linhas.map((l) => <dd key={l} className="mt-0.5 text-[13px] text-[#1F2933]">{l}</dd>)}
                   </div>
                 ))}
@@ -80,7 +79,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
                 <textarea aria-label="Justificativa do estorno" value={motivo} maxLength={255} rows={3} disabled={confirmando}
                   onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: cliente desistiu da compra"
                   className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-[13px] text-[#1F2933] outline-none focus:border-[#012E46] disabled:bg-[#F7F9FA]" />
-                {faltam > 0 && <span className="mt-1 block text-xs font-medium text-[#667085]">Faltam {faltam} letra(s).</span>}
+                {faltam > 0 && <span className="mt-1 block text-xs font-medium text-[var(--pp-text-muted)]">Faltam {faltam} letra(s).</span>}
               </label>
             </>
           )}

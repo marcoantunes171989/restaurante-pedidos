@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Scale, Pencil, Trash2, Plus } from "lucide-react";
-import { EmptyState } from "../../../Prime";
+import { Scale, Pencil, Trash2, Plus, TriangleAlert } from "lucide-react";
+import { EmptyState, PrimeButton, BotaoIcone } from "../../../Prime";
 import ChaveSituacao from "../../ChaveSituacao";
 import Confirmacao from "../../Confirmacao.jsx";
 import Paginacao from "../../../Paginacao.jsx";
-import { FISCAL_BTN } from "./botoes.js";
 import { BulkBar, FiltroSituacaoBusca } from "./BarrasDeLista.jsx";
 import { useFiltroLista } from "./useFiltroLista.js";
 import FiscalModalShell from "../FiscalModalShell";
@@ -29,8 +28,8 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
     <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Regras de ICMS</h3>
-          <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Defina a regra uma vez e vincule a vários NCMs — alterar aqui reflete em todos os produtos afetados.</p></div>
-        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> Cadastrar regra</button>
+          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Defina a regra uma vez e vincule a vários NCMs — alterar aqui reflete em todos os produtos afetados.</p></div>
+        <PrimeButton onClick={() => setCriando(true)} ><Plus size={16} aria-hidden="true" /> Cadastrar regra</PrimeButton>
       </div>
       <FiltroSituacaoBusca f={f} placeholder="Buscar regra por nome ou CST/CSOSN..." />
       <BulkBar n={sel.size} onAtivar={() => emLote(true)} onInativar={() => emLote(false)} onLimpar={() => setSel(new Set())} />
@@ -38,9 +37,9 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
       {f.filtrados.length === 0 ? (
         <EmptyState titulo={icms.length === 0 ? "Nenhuma regra de ICMS cadastrada" : "Nenhuma regra encontrada"}
           dica={icms.length === 0 ? "Cadastre a primeira regra (ex.: “Simples Nacional CSOSN 102”) e vincule-a aos NCMs. Requer a migration 081 aplicada no Supabase." : "Ajuste a busca ou o filtro de situação."}
-          acao={icms.length === 0 ? <button onClick={() => setCriando(true)} className={FISCAL_BTN}>+ Cadastrar regra</button> : null} />
+          acao={icms.length === 0 ? <PrimeButton onClick={() => setCriando(true)} ><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar regra</PrimeButton> : null} />
       ) : (<>
-        <label className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">
+        <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-muted)]">
           <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
         </label>
         <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
@@ -52,18 +51,18 @@ export default function FiscalIcmsLista({ icms, api, ncmsPorIcms, produtosPorIcm
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{r.nome}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                     {(r.cst || r.csosn) && <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">{r.cst ? `CST ${r.cst}` : `CSOSN ${r.csosn}`}</span>}
                     <span>{Number(r.aliquota || 0).toFixed(2)}%</span>
-                    {r.icmsSt && <span className="text-[var(--pp-laranja)]">ST · MVA {Number(r.mva || 0).toFixed(2)}%</span>}
+                    {r.icmsSt && <span className="text-[#012E46]">ST · MVA {Number(r.mva || 0).toFixed(2)}%</span>}
                     <span className="text-[var(--pp-text-muted)]">{nn} NCM{nn === 1 ? "" : "s"}</span>
                     <span className={pp > 0 ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}>{pp} produto{pp === 1 ? "" : "s"}</span>
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <ChaveSituacao ligada={r.ativo !== false} rotulo={`Regra ${r.nome} ativa`} textos={["Ativa", "Inativa"]} onAlternar={() => api.editarIcms(r.id, { ativo: !(r.ativo !== false) })} />
-                  <button onClick={() => setEditando(r)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(r)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <BotaoIcone onClick={() => setEditando(r)} title="Editar"  aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+                  <BotaoIcone onClick={() => setExcluir(r)} title="Excluir" perigo aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                 </div>
               </div>
             );
@@ -108,8 +107,8 @@ function IcmsModal({ icms = null, api, impacto = 0, onFechar }) {
   return (
     <FiscalModalShell titulo={ehEdicao ? "Editar regra de ICMS" : "Cadastrar regra de ICMS"} sub="Reutilizável: vincule esta regra a vários NCMs." erro={erro} salvando={salvando} onFechar={onFechar} onSalvar={salvar} podeSalvar={!!d.nome.trim()} rotulo={ehEdicao ? "Salvar alterações" : "Cadastrar regra"}>
       {ehEdicao && impacto > 0 && (
-        <div className="mb-3 rounded-xl border border-[rgba(243, 133, 37,0.3)] bg-[rgba(243, 133, 37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">
-          ⚠ Esta regra impacta <b>{impacto} produto(s)</b>. Alterá-la reflete em todos eles.
+        <div className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">
+          <TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Esta regra impacta <b>{impacto} produto(s)</b>. Alterá-la reflete em todos eles.
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

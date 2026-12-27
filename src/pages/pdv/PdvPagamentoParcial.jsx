@@ -34,7 +34,7 @@ const soDigitos = (texto) => texto.replace(/\D/g, "").slice(0, 9);
 function ItemEmAberto({ linha: l, qtd: q, marcar }) {
   const passo = l.porPeso ? l.qtdAberta : 1;
   return (
-    <div data-testid="parcial-item" className={`rounded-xl border px-3 py-2 ${q > 0 ? "border-[#012E46] bg-[#EEF4F7]" : "border-[#E5E7EB]"}`}>
+    <div data-testid="parcial-item" className={`rounded-xl border px-3 py-2 ${q > 0 ? "border-[#012E46] bg-[#EEF4F7]" : "border-[var(--pp-border)]"}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{l.nome}</span>
         <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.valorAberto)}</span>
@@ -149,7 +149,7 @@ export default function PdvPagamentoParcial({
 
           <Cartao titulo="O que está sendo pago" className="min-w-0 md:col-start-1 md:row-span-2 md:row-start-1">
             <div className="space-y-1.5">
-              {abertos.length === 0 && <p className="rounded-xl border border-dashed border-[#E5E7EB] px-3 py-4 text-center text-xs text-[var(--pp-text-muted)]">Todos os itens já foram marcados como pagos. Informe o valor.</p>}
+              {abertos.length === 0 && <p className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-xs text-[var(--pp-text-muted)]">Todos os itens já foram marcados como pagos. Informe o valor.</p>}
               {abertos.map((l) => <ItemEmAberto key={l.key} linha={l} qtd={selecao[l.key] || 0} marcar={marcar} />)}
             </div>
           </Cartao>

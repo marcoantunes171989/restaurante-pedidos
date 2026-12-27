@@ -3,7 +3,7 @@ import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, FiltersPanel, FilterGroup } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, FiltersPanel, FilterGroup, PrimeButton } from "../../components/Prime";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import DetalheSessao from "../../components/admin/acessos/DetalheSessao.jsx";
 import { ListaBloqueados, ListaEventos, ListaPermanencia, ListaSessoes } from "../../components/admin/acessos/ListasAcessos.jsx";
@@ -14,10 +14,9 @@ import { rotuloDispositivo } from "../../lib/accessControl/deviceInfo.js";
 import * as exportacao from "../../lib/accessControl/export.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "mt-1 min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const REGISTROS_POR_PAGINA_OPCOES = [10, 20, 30, 40, 50];
 const LIMITE_EXPORTACAO = 500;
@@ -155,7 +154,7 @@ function Indicadores({ metricas, aoVivo, isSuperAdmin, lojaInfo, contextoIniciad
       </div>
       {(isSuperAdmin || aoVivo) && (
         <p className="mt-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-          {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]">● Ao vivo</span>}
+          {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#5E8C31]" aria-hidden="true" />Ao vivo</span>}
           {isSuperAdmin && (lojaInfo
             ? `Sua presença em ${lojaInfo.nome} conta desde ${desde}; ao trocar de empresa, começa um período novo.`
             : "Sem empresa em foco: sua sessão não fica vinculada a nenhuma empresa.")}
@@ -168,7 +167,7 @@ function Indicadores({ metricas, aoVivo, isSuperAdmin, lojaInfo, contextoIniciad
 function AlertasRecentes({ alertas, onVerSeguranca }) {
   if (alertas.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
+    <section className="rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-[#012E46]">Alertas nas últimas 24h: {alertas.length}</p>
         <button type="button" onClick={onVerSeguranca} className="min-h-11 text-xs font-semibold text-[#012E46] underline underline-offset-2">Ver em Segurança</button>
@@ -205,8 +204,8 @@ function Paginacao({ total, pagina, totalPaginas, onAnterior, onProxima }) {
       <div
         className="flex gap-2"
       >
-        <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={onAnterior}>Anterior</button>
-        <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={onProxima}>Próxima</button>
+        <PrimeButton variante="ghost" disabled={pagina <= 0} onClick={onAnterior}>Anterior</PrimeButton>
+        <PrimeButton variante="ghost" disabled={pagina + 1>= totalPaginas} onClick={onProxima}>Próxima</PrimeButton>
       </div>
     </div>
   );
@@ -360,8 +359,8 @@ const pergunta = {
 function BotoesExportar({ onExcel, onPdf }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={BTN_SECUNDARIO} onClick={onExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</button>
-      <button type="button" className={BTN_SECUNDARIO} onClick={onPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</button>
+      <PrimeButton variante="ghost" onClick={onExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</PrimeButton>
+      <PrimeButton variante="ghost" onClick={onPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</PrimeButton>
     </div>
   );
 }
@@ -416,7 +415,7 @@ function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, loj
           {REGISTROS_POR_PAGINA_OPCOES.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </label>
-      <button type="button" className={BTN_SECUNDARIO} onClick={onLimpar}>Limpar filtros</button>
+      <PrimeButton variante="ghost" onClick={onLimpar}>Limpar filtros</PrimeButton>
     </div>
   );
 }

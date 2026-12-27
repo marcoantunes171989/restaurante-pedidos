@@ -7,7 +7,6 @@ import { CarregandoTexto } from "../Estados.jsx";
 
 // Parâmetros › Meta de faturamento: um valor por mês, por empresa (migration 367).
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const BOTAO_ANO = "min-h-11 min-w-11 rounded-xl border border-[var(--pp-border)] bg-white text-base font-semibold text-[#012E46] disabled:opacity-50";
 
 export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, anoInicial = new Date().getFullYear() }) {
   const [estado, setEstado] = useState({ fase: "carregando", metas: [] });
@@ -63,9 +62,9 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
           {estado.fase === "pronto" && (
             <>
               <div className="flex items-center gap-3">
-                <button type="button" className={BOTAO_ANO} aria-label="Ano anterior" disabled={alterado || salvando || ano <= 2000} onClick={() => trocarAno(ano - 1)}>‹</button>
+                <PrimeButton variante="ghost" aria-label="Ano anterior" disabled={alterado || salvando || ano <= 2000} onClick={() => trocarAno(ano - 1)}>‹</PrimeButton>
                 <span className="text-sm font-semibold text-[var(--pp-text)]" data-testid="meta-ano">{ano}</span>
-                <button type="button" className={BOTAO_ANO} aria-label="Próximo ano" disabled={alterado || salvando || ano >= 2099} onClick={() => trocarAno(ano + 1)}>›</button>
+                <PrimeButton variante="ghost" aria-label="Próximo ano" disabled={alterado || salvando || ano>= 2099} onClick={() => trocarAno(ano + 1)}>›</PrimeButton>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {MESES.map((nome, i) => (
@@ -82,7 +81,7 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
                   {alterado && (
                     <>
                       <span className="mr-auto text-[13px] font-semibold text-[var(--pp-text-body)]">Alterações não salvas</span>
-                      <button type="button" onClick={() => trocarAno(ano)} disabled={salvando} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46]">Descartar</button>
+                      <PrimeButton onClick={() => trocarAno(ano)} disabled={salvando} variante="ghost">Descartar</PrimeButton>
                     </>
                   )}
                   <PrimeButton type="submit" disabled={salvando || !alterado}>{salvando ? "Salvando…" : "Salvar metas"}</PrimeButton>

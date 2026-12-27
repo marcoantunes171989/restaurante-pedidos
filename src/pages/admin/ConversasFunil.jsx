@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
-import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import { EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
 import { DESTINOS, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
@@ -102,7 +102,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
     <section aria-label={`Conversa com ${nomeDe(lead)}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex flex-col gap-2 border-b border-[var(--pp-border)] p-3">
         <div className="flex items-center gap-2">
-          <PrimeButton variante="ghost" className="md:hidden" onClick={onVoltar} aria-label="Voltar para a lista"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></PrimeButton>
+          <BotaoIcone   onClick={onVoltar} aria-label="Voltar para a lista"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
           <div className="min-w-0 flex-1">
             <h2 className="break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(lead)}</h2>
             <p className="text-xs text-[var(--pp-text-muted)]">{[lead.segmento, lead.cidade, formatarTelefone(lead.telefone)].filter(Boolean).join(" · ")}</p>
@@ -135,7 +135,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
           </div>
         )}
         {demo && <p className="text-xs font-semibold text-[#3F6420]">Demonstração até {horaLocal(new Date(lead.perfil.demo_ate))}: quem responde é o robô de pedidos da loja.</p>}
-        {lead.motivo_equipe && <p className="text-xs font-semibold text-[#8A4B12]">{lead.motivo_equipe}</p>}
+        {lead.motivo_equipe && <p className="text-xs font-semibold text-[#8A5200]">{lead.motivo_equipe}</p>}
       </header>
 
       <div ref={lista} aria-live="polite" className="min-h-[8rem] flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[rgba(1,46,70,0.035)] p-3">
@@ -159,8 +159,8 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
             {como && <PrimeButton variante="ghost" disabled={ocupado || !texto.trim()} onClick={() => executar(() => api.autorizar(lojaId, lead.id, como, texto), autoLigado ? "Na fila: o sistema envia sozinho em dia útil, das 9h às 17h." : "Na fila. Ligue o envio automático para começar.")}>Enviar automaticamente</PrimeButton>}
           </div>
         ))}
-        {retorno && <p className="text-xs font-semibold text-[#8A4B12]">Este cliente não autorizou o contato, então nada sai sozinho. Se quiser, revise o texto e envie um único retorno.</p>}
-        {primeira && ehFixo(lead.telefone) && <p className="text-xs font-semibold text-[#8A4B12]">Telefone fixo: pode não ter WhatsApp. Prefira ligar.</p>}
+        {retorno && <p className="text-xs font-semibold text-[#8A5200]">Este cliente não autorizou o contato, então nada sai sozinho. Se quiser, revise o texto e envie um único retorno.</p>}
+        {primeira && ehFixo(lead.telefone) && <p className="text-xs font-semibold text-[#8A5200]">Telefone fixo: pode não ter WhatsApp. Prefira ligar.</p>}
         {primeira && (
           <div className="flex flex-wrap items-center gap-2">
             <input className={`${campo} !w-52`} aria-label="Nome do contato" placeholder="Nome do contato, se souber" maxLength={60} value={contato}
@@ -172,7 +172,7 @@ function Chat({ lead, conversa, lojaId, api, conectado, numero, roboLigado, auto
         <textarea className={`${CRM_TEXTAREA} min-h-[44px] resize-none`} rows={primeira ? 9 : retorno ? 6 : 2} maxLength={primeira ? 1500 : 4000} aria-label={primeira ? "Primeira mensagem" : "Mensagem"}
           placeholder="Escreva a resposta…" value={texto} onChange={(e) => setTexto(e.target.value)} onBlur={() => { if (primeira && texto !== lead.mensagem_inicial) guardar(texto); }}
           onKeyDown={(e) => { if (!primeira && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }} />
-        {primeira && texto.trim() && !avisaAssistente(texto) && <p className="text-xs text-[#8A4B12]">Este texto não avisa que um assistente virtual responde. Por isso, o robô vai se apresentar na primeira resposta.</p>}
+        {primeira && texto.trim() && !avisaAssistente(texto) && <p className="text-xs text-[#8A5200]">Este texto não avisa que um assistente virtual responde. Por isso, o robô vai se apresentar na primeira resposta.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <PrimeButton disabled={ocupado || !conectado || !texto.trim()} onClick={enviar}>{ocupado ? "Aguarde…" : primeira ? "Enviar primeira mensagem" : "Enviar"}</PrimeButton>
           {primeira && (
@@ -238,7 +238,7 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
   return (
     <div className="flex flex-col gap-3">
     {!roboLigado && (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.06)] px-4 py-3">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.06)] px-4 py-3">
         <p className="min-w-0 flex-[1_1_12rem] text-[13px] font-semibold text-[#C81E4A]">Robô do funil desligado: ninguém está respondendo os clientes.</p>
         <PrimeButton disabled={ocupado} onClick={onLigarRobo}>Ligar robô</PrimeButton>
       </div>
@@ -250,7 +250,7 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar clientes">
             {FILTROS.map(([id, rotulo]) => <FilterChip key={id} size="sm" selected={filtro === id} label={rotulo} badge={itens.filter(passa[id]).length || null} onClick={() => setFiltro(id)} />)}
           </div>
-          {erro && <p role="alert" className="text-xs text-[#8A4B12]">{erro}</p>}
+          {erro && <p role="alert" className="text-xs text-[#8A5200]">{erro}</p>}
         </div>
         <ul className="min-h-0 flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
           {!visiveis.length && <li className="p-4 text-center text-xs text-[var(--pp-text-muted)]">Nenhum cliente aqui</li>}
@@ -259,12 +259,12 @@ export default function ConversasFunil({ lojaId, leads, api, conectado, numero, 
               <button type="button" aria-current={lead.id === selecionado ? "true" : undefined} onClick={() => onSelecionar(lead.id)}
                 className={`flex min-h-[44px] w-full flex-col gap-0.5 p-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${lead.id === selecionado ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
                 <span className="flex w-full items-start justify-between gap-2"><span className="text-[13px] font-semibold text-[var(--pp-text)]">{nomeDe(lead)}</span>
-                  {!ehPrimeira(lead) && conversa?.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#3F6420] px-1.5 text-[11px] font-semibold text-white" aria-label={`${conversa.nao_lidas} não lidas`}>{conversa.nao_lidas}</span>}</span>
+                  {!ehPrimeira(lead) && conversa?.nao_lidas > 0 && <span className="shrink-0 rounded-full bg-[#3F6420] px-1.5 text-xs font-semibold text-white" aria-label={`${conversa.nao_lidas} não lidas`}>{conversa.nao_lidas}</span>}</span>
                 {ehPrimeira(lead)
                   ? <span className="text-xs text-[var(--pp-text-muted)]">{naFila(lead) && <span className="font-semibold text-[#3F6420]">Na fila · </span>}{[lead.segmento, lead.cidade].filter(Boolean).join(" · ") || formatarTelefone(lead.telefone)}</span>
                   : <>
                     <span className="line-clamp-1 text-xs text-[var(--pp-text-muted)]">{conversa?.ultima_previa || "Sem mensagens"}</span>
-                    <span className="text-[11px]"><span className={`font-semibold ${comVoce(lead, conversa) || !roboLigado ? "text-[#8A4B12]" : "text-[#3F6420]"}`}>{deQuem(lead, conversa)}</span><span className="text-[var(--pp-text-muted)]"> · {hora(conversa?.ultima_msg_em)}</span></span>
+                    <span className="text-xs"><span className={`font-semibold ${comVoce(lead, conversa) || !roboLigado ? "text-[#8A5200]" : "text-[#3F6420]"}`}>{deQuem(lead, conversa)}</span><span className="text-[var(--pp-text-muted)]"> · {hora(conversa?.ultima_msg_em)}</span></span>
                   </>}
               </button>
             </li>

@@ -56,7 +56,7 @@ export default function ParametroQrLogin({ supabase, lojaId, podeEditar = false 
       <LinhaConfig titulo="Entrar com QR Code" descricao="Mostra o botão de QR Code na tela de login, depois que a empresa é identificada.">
         <CampoSimNao testid="login-qr" rotulo="Permitir entrar com QR Code?" valor={valor}
           disabled={!podeEditar || salvando} onChange={escolher} />
-        {erro && <p role="alert" className="text-[12px] font-semibold text-[#A0173B]">{erro}</p>}
+        {erro && <p role="alert" className="text-xs font-semibold text-[#A0173B]">{erro}</p>}
       </LinhaConfig>
     </GrupoConfig>
   );

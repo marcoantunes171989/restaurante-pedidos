@@ -323,6 +323,16 @@ export function PrimeButton({ children, onClick, variante = "blue", compacto = f
   );
 }
 
+/** Ação só com ícone (editar, excluir) em linha de lista. `aria-label` é obrigatório. */
+export function BotaoIcone({ perigo = false, className = "", children, ...rest }) {
+  return (
+    <button type="button" {...rest}
+      className={`pp-controle-livre inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${perigo ? "text-[#C81E4A] hover:border-[#C81E4A]" : "text-[#012E46] hover:border-[#012E46]"} ${className}`}>
+      {children}
+    </button>
+  );
+}
+
 /** Escolha única entre poucas opções, lado a lado. `opcoes`: [[valor, texto], ...]. */
 export function Segmentado({ rotulo, opcoes, valor, onMudar }) {
   const idRotulo = useId();

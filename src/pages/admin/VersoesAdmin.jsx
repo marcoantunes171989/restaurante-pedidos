@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Globe, Pencil, RefreshCw, Search, Smartphone, Trash2 } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, PrimeButton, BotaoIcone } from "../../components/Prime";
 import { IconVersoes } from "../../components/PrimeIcons";
 import { fetchDispositivos, escutarDispositivos, renomearDispositivo, removerDispositivo } from "../../lib/supabase";
 import { tempoRelativo } from "../../lib/tempoRelativo.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_ICONE = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const CAMPO = "min-h-11 rounded-xl border border-[var(--pp-border)] bg-white text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40";
 
 const POR_PAGINA = 20;
@@ -63,8 +60,8 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
                 onKeyDown={(e) => { if (e.key === "Enter") salvar(); if (e.key === "Escape") setEditando(false); }}
                 className={`${CAMPO} min-w-0 flex-1 px-3`} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={`${BTN_PRIMARIO} flex-1`} onClick={salvar} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
-                <button type="button" className={`${BTN_SECUNDARIO} flex-1`} onClick={() => setEditando(false)} disabled={salvando}>Cancelar</button>
+                <PrimeButton className="flex-1" onClick={salvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
+                <PrimeButton variante="ghost" className="flex-1" onClick={() => setEditando(false)} disabled={salvando}>Cancelar</PrimeButton>
               </div>
             </div>
           ) : (
@@ -74,26 +71,26 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
           <p className="break-words text-xs text-[var(--pp-text-muted)]">
             {d.userEmail || "Usuário não identificado"} · {d.standalone ? "App instalado" : "Navegador"} · {empresa}
           </p>
-          <p className="text-[11px] text-[var(--pp-text-muted)]">Visto {tempoRelativo(d.ultimaAtividade)} · {dataHora(d.ultimaAtividade)}</p>
+          <p className="text-xs text-[var(--pp-text-muted)]">Visto {tempoRelativo(d.ultimaAtividade)} · {dataHora(d.ultimaAtividade)}</p>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-2">
         <div className="mr-auto text-left sm:mr-1 sm:text-right">
-          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${emDia ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.12)] text-[#F38525]"}`}>
+          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${emDia ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(243,133,37,0.12)] text-[#012E46]"}`}>
             {emDia ? "Atualizado" : "Desatualizado"}
           </span>
-          <p className="mt-0.5 font-mono text-[11px] text-[var(--pp-text-muted)]">{d.versao || "—"}</p>
+          <p className="mt-0.5 font-mono text-xs text-[var(--pp-text-muted)]">{d.versao || "—"}</p>
         </div>
-        <button type="button" aria-label={`Renomear ${d.nome || "aparelho sem nome"}`} title="Renomear" disabled={editando}
+        <BotaoIcone aria-label={`Renomear ${d.nome || "aparelho sem nome"}`} title="Renomear" disabled={editando}
           onClick={() => { setNome(d.nome || ""); setErro(""); setEditando(true); }}
-          className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46] disabled:opacity-40`}>
+          >
           <Pencil size={16} aria-hidden="true" />
-        </button>
-        <button type="button" aria-label={`Remover ${d.nome || "aparelho sem nome"}`} title="Remover registro deste aparelho" onClick={() => onRemover(d)}
-          className={`${BTN_ICONE} text-[#C81E4A] hover:border-[#C81E4A]`}>
+        </BotaoIcone>
+        <BotaoIcone aria-label={`Remover ${d.nome || "aparelho sem nome"}`} title="Remover registro deste aparelho" onClick={() => onRemover(d)}
+          perigo>
           <Trash2 size={16} aria-hidden="true" />
-        </button>
+        </BotaoIcone>
       </div>
     </li>
   );
@@ -111,11 +108,11 @@ function ConfirmarRemocao({ aparelho, onFechar }) {
     <PrimeModal titulo="Remover aparelho?" maxWidth="max-w-sm" onFechar={removendo ? undefined : onFechar}
       footer={(
         <>
-          <button type="button" className={BTN_SECUNDARIO} onClick={onFechar} disabled={removendo}>Cancelar</button>
-          <button type="button" data-testid="aparelho-remover-confirmar" onClick={confirmar} disabled={removendo}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#C81E4A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#A8183E] disabled:opacity-50">
+          <PrimeButton variante="ghost" onClick={onFechar} disabled={removendo}>Cancelar</PrimeButton>
+          <PrimeButton data-testid="aparelho-remover-confirmar" onClick={confirmar} carregando={removendo}
+            variante="danger">
             {removendo ? "Removendo…" : "Remover"}
-          </button>
+          </PrimeButton>
         </>
       )}>
       <p className="text-sm leading-6 text-[var(--pp-text-body)]">
@@ -176,9 +173,9 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
         titulo="Controle de Versões"
         descricao="Veja se cada computador, tablet e celular está na versão publicada."
         acao={(
-          <button type="button" className={BTN_SECUNDARIO} onClick={atualizarAgora} disabled={atualizando}>
+          <PrimeButton variante="ghost" onClick={atualizarAgora} disabled={atualizando}>
             <RefreshCw size={15} aria-hidden="true" className={atualizando ? "animate-spin" : ""} />Atualizar lista
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -193,7 +190,7 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
         </div>
         <div>
           <p className={ROTULO}>Desatualizados</p>
-          <p className={`mt-1 text-xl font-semibold tabular-nums ${daLoja.length - atualizados ? "text-[#F38525]" : "text-[#012E46]"}`}>{daLoja.length - atualizados}</p>
+          <p className={`mt-1 text-xl font-semibold tabular-nums ${daLoja.length - atualizados ? "text-[#012E46]" : "text-[#012E46]"}`}>{daLoja.length - atualizados}</p>
         </div>
       </section>
 
@@ -225,13 +222,13 @@ export default function VersoesAdmin({ lojas = [], lojaFiltro = null }) {
           )}
           {paginas > 1 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
                 <ChevronLeft size={15} aria-hidden="true" />Anterior
-              </button>
+              </PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="versoes-pagina">Página {atual} de {paginas} · {lista.length} aparelhos</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
                 Próxima<ChevronRight size={15} aria-hidden="true" />
-              </button>
+              </PrimeButton>
             </div>
           )}
         </div>

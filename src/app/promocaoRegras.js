@@ -1,14 +1,15 @@
+import { Banknote, Clock, Package, Percent, Star } from "lucide-react";
 import { formatCurrency } from "../lib/formatCurrency.js";
 import { TIMEZONE_PADRAO } from "../lib/horarioFuncionamentoService.js";
 
 // Regras das promoções (tipos, resumo do desconto e vigência), sem tela.
 
 export const TIPOS_PROMOCAO = [
-  { id: "percentual", label: "Percentual", icon: "％" },
-  { id: "valor", label: "Valor fixo", icon: "R$" },
-  { id: "combo", label: "Combo", icon: "🍔" },
-  { id: "destaque", label: "Destaque", icon: "⭐" },
-  { id: "horario", label: "Por horário", icon: "⏰" },
+  { id: "percentual", label: "Percentual", Icone: Percent },
+  { id: "valor", label: "Valor fixo", Icone: Banknote },
+  { id: "combo", label: "Combo", Icone: Package },
+  { id: "destaque", label: "Destaque", Icone: Star },
+  { id: "horario", label: "Por horário", Icone: Clock },
 ];
 export const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 

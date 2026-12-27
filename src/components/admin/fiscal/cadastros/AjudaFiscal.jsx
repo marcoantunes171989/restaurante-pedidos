@@ -6,7 +6,7 @@ import PainelDetalhe from "../../../ModalCentral.jsx";
 // Central de ajuda / documentação do módulo Fiscal (botão "?" no cabeçalho).
 // Índice à esquerda, conteúdo à direita, cores do sistema — inspirada na
 // Central de ajuda do PDV.
-const CLASSE_TEXTO_DA_AJUDA = "text-[14px] leading-relaxed text-[var(--pp-text-body)]";
+const CLASSE_TEXTO_DA_AJUDA = "text-sm leading-relaxed text-[var(--pp-text-body)]";
 const FISCAL_DOC = [
   { id: "visao", titulo: "Visão geral", blocos: [
     { p: "O módulo Fiscal centraliza a tributação em cadastros reutilizáveis. Você configura uma vez e vincula aos produtos, sem repetir item a item." },
@@ -63,7 +63,7 @@ export default function FiscalAjuda({ contexto = {}, onFechar }) {
           : (
             <ul key={i} className="space-y-1.5">
               {bloco.lista.map((item, j) => (
-                <li key={j} className={`flex gap-2 ${CLASSE_TEXTO_DA_AJUDA}`}><span className="text-[#F38525]">•</span><span>{item}</span></li>
+                <li key={j} className={`flex gap-2 ${CLASSE_TEXTO_DA_AJUDA}`}><span className="text-[#012E46]">•</span><span>{item}</span></li>
               ))}
             </ul>
           )

@@ -1,6 +1,8 @@
 // Janela de detalhe de uma comanda/atendimento do relatório de permanência:
 // indicadores, linha do tempo, resumo, produtos, financeiro, auditoria,
 // histórico do cliente e insights. Compara a comanda com as médias do período.
+import { CalendarDays, ChartColumn, Check, ChevronRight, CircleDollarSign, CreditCard, Flag, MessageCircle, Package, Target, Timer, TrendingUp } from "lucide-react";
+import { PrimeButton } from "../../components/Prime.jsx";
 import { useState } from "react";
 import PainelDetalhe from "../../components/ModalCentral.jsx";
 import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
@@ -13,8 +15,8 @@ import { BadgeEstoque } from "./emblemas.jsx";
 import { TimelineVenda } from "./cupomVisual.jsx";
 import { minutosEntreISO } from "./tempoEContato.js";
 
-const TITULO_DA_SECAO = "mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#64748B]";
-const CAIXA_DE_LISTA = "divide-y divide-[#F1F5F9] rounded-2xl border border-[var(--pp-border)]";
+const TITULO_DA_SECAO = "mb-2 text-xs font-semibold uppercase tracking-widest text-[#64748B]";
+const CAIXA_DE_LISTA = "divide-y divide-[#F1F5F9] rounded-xl border border-[var(--pp-border)]";
 const LINHA_FINANCEIRA = "flex items-center justify-between px-3.5 py-2 text-sm";
 
 function Secao({ titulo, children }) {
@@ -25,7 +27,7 @@ function Secao({ titulo, children }) {
 function CartaoDeFato({ rotulo, valor }) {
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-[#F8FAFC] p-2.5">
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-[#64748B]">{rotulo}</p>
       <p className="mt-0.5 pp-cabe text-xs font-semibold text-[#0D1B2A]">{valor}</p>
     </div>
   );
@@ -43,9 +45,9 @@ export function ItemComandaDetalheE({ item }) {
   const [aberto, setAberto] = useState(false);
   const temDetalhe = item.removedIngredients?.length > 0 || item.extraIngredients?.length > 0 || !!item.observation;
   const chip = (
-    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusMap[item.statusPedido]?.chip || "border-slate-200 bg-slate-100 text-slate-600"}`}>{rotuloDoStatus(item.statusPedido)}</span>
+    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${statusMap[item.statusPedido]?.chip || "border-slate-200 bg-slate-100 text-slate-600"}`}>{rotuloDoStatus(item.statusPedido)}</span>
   );
-  const seta = temDetalhe ? (aberto ? "▾ " : "▸ ") : "";
+  const seta = temDetalhe && <ChevronRight className={`mr-1 inline h-3.5 w-3.5 align-[-2px] transition ${aberto ? "rotate-90" : ""}`} aria-hidden="true" />;
   return (
     <div className="rounded-xl border border-[var(--pp-border)]">
       <button type="button" onClick={() => temDetalhe && setAberto((v) => !v)}
@@ -56,9 +58,9 @@ export function ItemComandaDetalheE({ item }) {
         <span className="text-right font-semibold text-[#0D1B2A]">{formatCurrency(item.price * item.quantity)}</span>
         <span className="hidden justify-self-end sm:block">{chip}</span>
       </button>
-      <p className="px-3 pb-2 text-[10px] text-[#94A3B8] sm:hidden">{item.quantity}x · un. {formatCurrency(item.price)} · {rotuloDoStatus(item.statusPedido)}</p>
+      <p className="px-3 pb-2 text-xs text-[#94A3B8] sm:hidden">{item.quantity}x · un. {formatCurrency(item.price)} · {rotuloDoStatus(item.statusPedido)}</p>
       {aberto && temDetalhe && (
-        <div className="space-y-0.5 border-t border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#64748B]">
+        <div className="space-y-0.5 border-t border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2 text-xs text-[#64748B]">
           {item.removedIngredients?.length > 0 && <p>Ingredientes removidos: {item.removedIngredients.join(", ")}</p>}
           {item.extraIngredients?.length > 0 && <p>Adicionais: {item.extraIngredients.join(", ")}</p>}
           {item.observation && <p>Observações: {item.observation}</p>}
@@ -118,15 +120,15 @@ export function ModalDetalheComanda({
   const subtotal = c.pedidos.reduce((s, o) => s + orderTotal(o), 0);
 
   const resumo = [
-    ["📅", "Abertura", dataHora(c.inicio), "Início do atendimento"],
-    ["🏁", "Fechamento", dataHora(c.fim), "Encerramento / pagamento"],
-    ["⏱️", "Permanência", formatarDuracaoMin(c.minutos), "Tempo total na mesa"],
-    ["💰", "Valor total", formatCurrency(c.valor), "Total cobrado"],
-    ["🎯", "Ticket médio", formatCurrency(c.ticketMedio), "Por pedido da comanda"],
-    ["📦", "Qtde itens", `${c.itens}`, "Itens consumidos"],
-    ["💳", "Forma de pagamento", c.formaPagamento || "Não informado", "Registrada no pedido"],
-    ["📊", "Comparação com a média", variacaoPct != null ? `${variacaoPct >= 0 ? "+" : ""}${variacaoPct.toFixed(0)}%` : "—", "Frente à média do período"],
-    ["📈", "Lucro estimado", lucroEstimado != null ? `${formatCurrency(lucroEstimado)} · ${margemPct.toFixed(0)}%` : "—", temCusto ? "Preço − custo cadastrado" : "Nenhum produto com custo cadastrado"],
+    [CalendarDays, "Abertura", dataHora(c.inicio), "Início do atendimento"],
+    [Flag, "Fechamento", dataHora(c.fim), "Encerramento / pagamento"],
+    [Timer, "Permanência", formatarDuracaoMin(c.minutos), "Tempo total na mesa"],
+    [CircleDollarSign, "Valor total", formatCurrency(c.valor), "Total cobrado"],
+    [Target, "Ticket médio", formatCurrency(c.ticketMedio), "Por pedido da comanda"],
+    [Package, "Qtde itens", `${c.itens}`, "Itens consumidos"],
+    [CreditCard, "Forma de pagamento", c.formaPagamento || "Não informado", "Registrada no pedido"],
+    [ChartColumn, "Comparação com a média", variacaoPct != null ? `${variacaoPct >= 0 ? "+" : ""}${variacaoPct.toFixed(0)}%` : "—", "Frente à média do período"],
+    [TrendingUp, "Lucro estimado", lucroEstimado != null ? `${formatCurrency(lucroEstimado)} · ${margemPct.toFixed(0)}%` : "—", temCusto ? "Preço − custo cadastrado" : "Nenhum produto com custo cadastrado"],
   ];
   const selos = indicadoresDaComanda({ c, variacaoPct, mediaTicketGeral, mediaItensGeral, mediaPreparoGeral, historicoCliente, pedidos: pedidosOrdenados });
   const insights = insightsDaComanda({ c, variacaoPct, mediaTempoAtePagamentoGeral, mediaTicketGeral, historicoCliente, horarioReferencia });
@@ -135,12 +137,11 @@ export function ModalDetalheComanda({
     ["Subtotal", formatCurrency(subtotal)], ["Desconto", "—"], ["Acréscimos", "—"],
     ["Taxa de serviço", formatCurrency(c.valor - subtotal)], ["Taxa de entrega", "—"],
   ];
-  const corDoLucro = lucroEstimado == null ? "text-[#94A3B8]" : lucroEstimado >= 0 ? "text-[#10B981]" : "text-[#EF4444]";
+  const corDoLucro = lucroEstimado == null ? "text-[#94A3B8]" : lucroEstimado >= 0 ? "text-[#1F7A3D]" : "text-[#C81E4A]";
   const auditoria = [
     ["Criado por", "—"], ["Alterado por", "—"], ["Cancelado por", "—"],
     ["Reimpresso por", "—"], ["Última alteração", dataHora(c.fim)], ["Qtde. reimpressões", "—"],
   ];
-  const botaoDoTopo = "rounded-xl border border-[var(--pp-border)] px-3 py-2 text-xs font-semibold";
 
   return (
     <PainelDetalhe aberto={!!comanda} ariaLabel={`Detalhe da comanda ${c.comanda}`} onFechar={onFechar} colunas={2} tamanho="xl"
@@ -151,39 +152,39 @@ export function ModalDetalheComanda({
         <span className="text-[#64748B]">Valor total: <b className="text-[#0D1B2A]">{formatCurrency(c.valor)}</b></span>
       </>}
       acoes={<>
-        <button onClick={() => onVerCupom?.(ultimoPedido)} title="Ver o cupom do pedido mais recente desta comanda" className={`${botaoDoTopo} text-[#012E46] transition hover:bg-[#E8EDF0]`}>Ver cupom</button>
-        <button onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Imprimir o cupom do pedido mais recente" className={`${botaoDoTopo} text-[#334155] transition hover:bg-[#F1F5F9]`}>Imprimir</button>
-        <button onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Compartilhar o cupom por WhatsApp" className={`${botaoDoTopo} text-[#334155] transition hover:bg-[#F1F5F9]`}>💬 Compartilhar</button>
+        <PrimeButton onClick={() => onVerCupom?.(ultimoPedido)} title="Ver o cupom do pedido mais recente desta comanda" variante="ghost" compacto>Ver cupom</PrimeButton>
+        <PrimeButton onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Imprimir o cupom do pedido mais recente" variante="ghost" compacto>Imprimir</PrimeButton>
+        <PrimeButton onClick={() => onImprimirCompartilhar?.(ultimoPedido)} title="Compartilhar o cupom por WhatsApp" variante="ghost" compacto><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />Compartilhar</PrimeButton>
       </>}>
-      {c.pedidos.length > 1 && <p className="-mt-3 text-[10px] text-[#94A3B8]">Esta comanda agrupa {c.pedidos.length} pedidos — as ações acima usam o cupom do pedido mais recente ({ultimoPedido.id}), pois não existe um cupom único por comanda no modelo de dados.</p>}
+      {c.pedidos.length > 1 && <p className="-mt-3 text-xs text-[#94A3B8]">Esta comanda agrupa {c.pedidos.length} pedidos — as ações acima usam o cupom do pedido mais recente ({ultimoPedido.id}), pois não existe um cupom único por comanda no modelo de dados.</p>}
       {selos.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {selos.map((ind, i) => (
-            <span key={i} className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ background: `${ind.cor}1A`, color: ind.cor }}>✔ {ind.texto}</span>
+            <span key={i} className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${ind.cor}1A`, color: PETROLEO }}><Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" style={{ color: ind.cor }} aria-hidden="true" />{ind.texto}</span>
           ))}
         </div>
       )}
 
-      <div className="rounded-2xl border border-[var(--pp-border)] p-4">
+      <div className="rounded-xl border border-[var(--pp-border)] p-4">
         <p className={TITULO_DA_SECAO.replace("mb-2", "mb-3")}>Linha do tempo</p>
         <TimelineVenda pedido={pedidoDaLinhaDoTempo} />
       </div>
 
       <Secao titulo="Resumo">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {resumo.map(([icone, titulo, valor, desc]) => (
+          {resumo.map(([Icone, titulo, valor, desc]) => (
             <div key={titulo} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-              <span className="text-sm" aria-hidden="true">{icone}</span>
-              <p className="mt-1 text-[9px] font-semibold uppercase tracking-widest text-[#64748B]">{titulo}</p>
+              <Icone className="h-4 w-4 text-[#012E46]" aria-hidden="true" />
+              <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-[#64748B]">{titulo}</p>
               <p className="mt-0.5 pp-cabe text-sm font-semibold text-[#0D1B2A]" title={valor}>{valor}</p>
-              <p className="mt-0.5 pp-cabe text-[10px] text-[#94A3B8]" title={desc}>{desc}</p>
+              <p className="mt-0.5 pp-cabe text-xs text-[#94A3B8]" title={desc}>{desc}</p>
             </div>
           ))}
         </div>
       </Secao>
 
       <Secao titulo="Produtos da comanda">
-        <div className="hidden grid-cols-[1fr_60px_70px_80px_90px] gap-2 px-3 pb-1 text-[9px] font-semibold uppercase tracking-widest text-[#94A3B8] sm:grid">
+        <div className="hidden grid-cols-[1fr_60px_70px_80px_90px] gap-2 px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-[#94A3B8] sm:grid">
           <span>Produto</span><span className="text-right">Qtd.</span><span className="text-right">Unitário</span><span className="text-right">Total</span><span className="justify-self-end">Status</span>
         </div>
         <div className="space-y-1.5">
@@ -214,7 +215,7 @@ export function ModalDetalheComanda({
 
       <Secao titulo="Auditoria">
         <GradeDeFatos fatos={auditoria} />
-        <p className="mt-1.5 text-[10px] text-[#94A3B8]">Não há coluna de operador/reimpressões por pedido no banco hoje — campos exibidos como "—" não foram inventados.</p>
+        <p className="mt-1.5 text-xs text-[#94A3B8]">Não há coluna de operador/reimpressões por pedido no banco hoje — campos exibidos como "—" não foram inventados.</p>
       </Secao>
 
       {historicoCliente && (

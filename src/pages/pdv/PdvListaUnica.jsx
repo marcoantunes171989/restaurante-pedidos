@@ -93,7 +93,7 @@ function FichaDaMesa({ mesa, selecionada, agora, onAbrir }) {
       aria-pressed={selecionada}
       aria-label={`${mesa.label} · ${meta.label}${apoio ? ` · ${apoio}` : ""}`}
       title={`${mesa.label} · ${meta.label}${livre && mesa.localizacao ? ` · ${mesa.localizacao}` : ""}`}
-      className={`flex h-full ${aviso ? "min-h-[80px]" : "min-h-[60px]"} py-2 w-full min-w-0 flex-col justify-between gap-1 rounded-xl border-2 px-2.5 text-left shadow-sm transition active:scale-[0.98] ${FOCO} ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46] ring-offset-1" : "hover:brightness-[0.98]"}`}
+      className={`flex h-full ${aviso ? "min-h-[80px]" : "min-h-[60px]"} py-2 w-full min-w-0 flex-col justify-between gap-1 rounded-xl border-2 px-2.5 text-left transition active:scale-[0.98] ${FOCO} ${meta.border} ${meta.card} ${selecionada ? "ring-2 ring-[#012E46] ring-offset-1" : "hover:brightness-[0.98]"}`}
     >
       <span className="flex items-center justify-between gap-1">
         <span className={`pp-mesa-numero text-[20px] font-semibold leading-none tabular-nums ${meta.texto}`}>{String(mesa.numero).padStart(2, "0")}</span>
@@ -232,7 +232,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
             placeholder="Buscar pedido…"
             title="Buscar por número do pedido, mesa, comanda ou cliente (F2)"
             aria-label="Buscar por número do pedido, mesa, comanda ou cliente"
-            className="min-h-11 w-full rounded-xl border-2 border-[#012E46]/25 bg-white pl-9 pr-10 text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] sm:text-[13px]"
+            className={`min-h-11 w-full rounded-xl border-2 border-[#012E46]/25 bg-white pl-9 ${busca ? "pr-10" : "pr-2"} text-base font-semibold text-[var(--pp-text)] outline-none transition placeholder:font-normal placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] sm:text-[13px]`}
           />
           {busca && (
             <button type="button" onClick={() => onBuscaChange?.("")} aria-label="Limpar busca" className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
@@ -360,8 +360,8 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
               return (
                 <li key={c.key} className="flex items-stretch gap-1.5">
                   <button type="button" title={`${titulo} · ${c.solicitada ? "Pediu a conta" : "Em consumo"}`} onClick={() => aoClicarConta(c, categoria)} data-testid="lista-unica-card"
-                    className={`flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl border border-l-4 px-3 py-2 text-left shadow-sm transition ${FOCO} ${
-                      selecionada ? "border-[#012E46] bg-[var(--pp-primary-soft)]" : c.solicitada ? "border-[#E5E7EB] border-l-[#E0A100] bg-white hover:border-[#012E46]/40" : "border-[#E5E7EB] border-l-[#012E46]/40 bg-white hover:border-[#012E46]/40"
+                    className={`flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl border border-l-4 px-3 py-2 text-left transition ${FOCO} ${
+                      selecionada ? "border-[#012E46] bg-[var(--pp-primary-soft)]" : c.solicitada ? "border-[var(--pp-border)] border-l-[#E0A100] bg-white hover:border-[#012E46]/40" : "border-[var(--pp-border)] border-l-[#012E46]/40 bg-white hover:border-[#012E46]/40"
                     }`}>
                     <LinhaDoCard>
                       <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{titulo}</span>

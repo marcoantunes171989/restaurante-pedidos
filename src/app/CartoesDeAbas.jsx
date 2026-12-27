@@ -1,3 +1,4 @@
+import { Smartphone } from "lucide-react";
 import { entrarTelaCheia, sairTelaCheia } from "./telaCheia";
 import { acessosOperacionais } from "../lib/appSessaoLogin";
 import { CARTAO_ABA_ATIVO, CARTAO_ABA_BASE, CARTAO_ABA_INATIVO, CARTAO_ABA_MOBILE_INATIVO } from "../lib/estilosAdmin.js";
@@ -31,11 +32,11 @@ export function CartoesDeAbas({ abas, abaAtiva, aoAbrirAba, usuario, aoAbrirOper
       ))}
       {mostrarOperacaoMobile && (
         <button onClick={aoAbrirOperacaoMobile} className={classeDoCartao(abaAtiva === "opmobile", CARTAO_ABA_MOBILE_INATIVO)}>
-          <p className="text-sm font-semibold">📱 Operação Mobile</p>
+          <p className="text-sm font-semibold"><Smartphone className="mr-1 inline h-4 w-4 align-[-2px]" aria-hidden="true" />Operação Mobile</p>
           <p className="mt-1 text-xs opacity-75">Central de pedidos, cozinha, bar e caixa no celular</p>
         </button>
       )}
-      <button onClick={aoSair} className="rounded-3xl border p-4 text-left transition" style={ESTILO_SAIR}>
+      <button onClick={aoSair} className="rounded-xl border p-4 text-left transition" style={ESTILO_SAIR}>
         <p className="text-sm font-semibold">Sair</p>
         <p className="mt-1 text-xs opacity-75">Encerrar sessão</p>
       </button>

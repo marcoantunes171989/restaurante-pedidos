@@ -8,7 +8,7 @@ export default function ControleAcessosSecao({ isSuperAdmin, lojaInfo, lojas, lo
     return (
       <main className="mx-auto max-w-lg rounded-xl border border-[var(--pp-border)] bg-white p-6 text-center">
         <h3 className="text-lg font-semibold text-[#012E46]">Acesso negado</h3>
-        <p className="mt-2 text-sm text-[#6B7280]">
+        <p className="mt-2 text-sm text-[var(--pp-text-muted)]">
           O Controle de Acessos é exclusivo do administrador geral do projeto.
         </p>
       </main>

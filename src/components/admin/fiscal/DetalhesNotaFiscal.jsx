@@ -5,7 +5,7 @@ import { buscarHistoricoDocumento, conferirNotaSefaz, explicarNota, textoDiagnos
 import { buscarXmlDaNota, consumidorDoXml } from "../../../lib/fiscal/xmlNota";
 import {
   camposDaNota,
-  CLASSE_ACAO_DISCRETA,
+  
   CLASSE_COR_FALHA,
   CLASSE_COR_SUCESSO,
   CLASSE_TITULO_MINUSCULO,
@@ -16,6 +16,7 @@ import {
 import { ConteudoDoHistorico } from "./detalhes/ConteudoDoHistorico";
 import { AcoesDestaTela, BaixaDoNumero, ExplicacaoDoStatus, ValidacaoNaSefaz } from "./detalhes/PecasDaAbaDetalhes";
 import { CarregandoTexto } from "../../Estados.jsx";
+import { PrimeButton } from "../../Prime.jsx";
 
 /*
  * Painel "Detalhes e histórico" de uma nota, em duas abas:
@@ -55,22 +56,22 @@ function useConsumidorDoXml(supabase, nota) {
 function AbaDoPainel({ id, rotulo, ativa, onEscolher }) {
   return (
     <button type="button" role="tab" aria-selected={ativa} data-testid={`aba-${id}`} onClick={() => onEscolher(id)}
-      className={`px-3 py-1.5 text-[12px] font-semibold ${ativa ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
+      className={`px-3 py-1.5 text-xs font-semibold ${ativa ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
   );
 }
 
 function MensagemDoHistorico({ hist, vazio }) {
   if (hist.carregando) return <CarregandoTexto rotulo="Carregando o histórico…" />;
   if (hist.erro) {
-    const corDoErro = hist.pendente ? "text-[var(--pp-laranja)]" : CLASSE_COR_FALHA;
+    const corDoErro = hist.pendente ? "text-[#012E46]" : CLASSE_COR_FALHA;
     const complemento = hist.pendente ? " Peça para rodar o script no banco. Enquanto isso, a aba Detalhes já mostra a situação e o motivo atuais." : "";
     return (
-      <p className={`text-[12px] ${corDoErro}`} data-testid="historico-erro">
+      <p className={`text-xs ${corDoErro}`} data-testid="historico-erro">
         {hist.erro}{complemento}
       </p>
     );
   }
-  return vazio ? <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum evento registrado ainda.</p> : null;
+  return vazio ? <p className="text-xs text-[var(--pp-text-muted)]">Nenhum evento registrado ainda.</p> : null;
 }
 
 export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], onFechar }) {
@@ -126,11 +127,11 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-[var(--pp-text)]">Detalhes e histórico</p>
         <div className="flex gap-2">
-          <button type="button" className={CLASSE_ACAO_DISCRETA} onClick={copiarDiagnostico}>Copiar diagnóstico</button>
-          <button type="button" className={CLASSE_ACAO_DISCRETA} onClick={onFechar}>Fechar</button>
+          <PrimeButton variante="ghost" compacto onClick={copiarDiagnostico}>Copiar diagnóstico</PrimeButton>
+          <PrimeButton variante="ghost" compacto onClick={onFechar}>Fechar</PrimeButton>
         </div>
       </div>
-      {copiado && <p role="status" className={`mt-1 text-[12px] font-semibold ${CLASSE_COR_SUCESSO}`}>{copiado}</p>}
+      {copiado && <p role="status" className={`mt-1 text-xs font-semibold ${CLASSE_COR_SUCESSO}`}>{copiado}</p>}
 
       <div aria-label="Detalhes e histórico" className="mt-2 inline-flex overflow-hidden rounded-xl border border-[var(--pp-border)]" role="tablist">
         <AbaDoPainel id="detalhes" rotulo="Detalhes" ativa={abaSelecionada === "detalhes"} onEscolher={selecionarAba} />
@@ -144,7 +145,7 @@ export default function DetalhesNotaFiscal({ nota, supabase, tentativas = [], on
             {camposDaNota(nota, consumidor).map(([nome, valor]) => (
               <div key={nome} className="min-w-0">
                 <dt className={CLASSE_TITULO_MINUSCULO}>{nome}</dt>
-                <dd className="break-words text-[12px] text-[var(--pp-text)]">{valor}</dd>
+                <dd className="break-words text-xs text-[var(--pp-text)]">{valor}</dd>
               </div>
             ))}
           </dl>

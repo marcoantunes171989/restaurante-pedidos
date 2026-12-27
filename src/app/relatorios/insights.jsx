@@ -4,7 +4,7 @@ import { AlertTriangle, Star, TrendingUp } from "lucide-react";
 // Ícone e cor de cada tom; vermelho fica reservado ao caso realmente crítico.
 const TONS_DO_INSIGHT = {
   success: { Icone: TrendingUp, bg: "bg-[#2F9E52]/10 text-[#1F7A3D]" },
-  warning: { Icone: AlertTriangle, bg: "bg-[#F38525]/10 text-[var(--pp-laranja)]" },
+  warning: { Icone: AlertTriangle, bg: "bg-[#F38525]/10 text-[#012E46]" },
   info:    { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
   violet:  { Icone: Star, bg: "bg-[#012E46]/10 text-[#012E46]" },
   danger:  { Icone: AlertTriangle, bg: "bg-[#C81E4A]/10 text-[#C81E4A]" },
@@ -19,7 +19,7 @@ export function InsightCardVendas({ tom = "info", titulo, texto, acaoLabel, onAc
         <p className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</p>
         <p className="mt-0.5 text-xs leading-relaxed text-[var(--pp-text)]">{texto}</p>
         {acaoLabel && onAcao && (
-          <button onClick={onAcao} className="mt-1.5 text-[11px] font-semibold text-[#012E46] transition hover:text-[#012E46]">{acaoLabel} →</button>
+          <button onClick={onAcao} className="mt-1.5 text-xs font-semibold text-[#012E46] transition hover:text-[#012E46]">{acaoLabel} →</button>
         )}
       </div>
     </div>

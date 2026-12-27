@@ -20,7 +20,7 @@ const montar = (props) => {
 const botao = (t) => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === t || b.getAttribute("aria-label") === t);
 const clicar = (b) => act(async () => { b.click(); });
 const job = (id, extra) => ({ id, status: "pendente", setorNome: `Setor ${id}`, pedidoId: `P${id}`, ...extra });
-const cartoes = () => el.querySelectorAll("li.rounded-2xl");
+const cartoes = () => el.querySelectorAll("li.rounded-xl");
 
 describe("ImpressoesCozinhaAdmin", () => {
   it("conta, avisa o que precisa de manutenção e filtra", async () => {

@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { limpar, montarPar } from "../../lib/testing/compararAntigoNovo.jsx";
+import { limpar, montarPar, telaParaAPessoa } from "../../lib/testing/compararAntigoNovo.jsx";
 import ControleAcessosSecao from "./ControleAcessosSecao.jsx";
 
 vi.mock("./ControleAcessosAdmin", () => ({
@@ -45,7 +45,7 @@ describe("ControleAcessosSecao: novo × antigo", () => {
     it(`renderiza igual (isSuperAdmin=${isSuperAdmin})`, async () => {
       const par = await montarPar(Antigo, Novo, () => ({
         props: { isSuperAdmin, lojaInfo: { id: 1 }, lojas: [{ id: 1 }, { id: 2 }], lojaContexto: 2, onLojaContextoChange: () => {} },
-      }));
+      }), telaParaAPessoa);
       await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
       par.iguais("depois do carregamento");
       expect(par.b.el.textContent).toContain(isSuperAdmin ? "lojaContexto" : "Acesso negado");

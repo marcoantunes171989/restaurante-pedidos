@@ -239,7 +239,7 @@ import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado } from "./components/Prime";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
 import AberturaDoCaixa from "./components/caixa/AberturaDoCaixa";
@@ -292,14 +292,14 @@ import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import { // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_CRIAR_GRUPO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_LARANJA, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
+  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus } from "lucide-react";
+import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight } from "lucide-react";
 import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
@@ -4919,18 +4919,18 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
 // ════════════════════════════════════════════════════════════
 // ── Ícones inline (tema claro) para o Programa de Fidelidade ──
 const FidIco = {
-  pessoas: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  estrela: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z" /></svg>,
-  presente: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></svg>,
-  dinheiro: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="9" /><path d="M14.5 9a2.5 2 0 0 0-2.5-1.5c-1.4 0-2.5.7-2.5 1.8 0 2.4 5 1.2 5 3.6 0 1.1-1.1 1.8-2.5 1.8A2.5 2 0 0 1 9.5 15M12 6.5v11" /></svg>,
-  config: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
-  info: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>,
-  download: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>,
-  lapis: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>,
-  lixo: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>,
-  mais: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 5v14M5 12h14" /></svg>,
-  check: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M20 6L9 17l-5-5" /></svg>,
-  seta: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M5 12h14M12 5l7 7-7 7" /></svg>,
+  pessoas: Users,
+  estrela: Star,
+  presente: Gift,
+  dinheiro: Banknote,
+  config: Settings,
+  info: Info,
+  download: Download,
+  lapis: Pencil,
+  lixo: Trash2,
+  mais: Plus,
+  check: Check,
+  seta: ArrowRight,
 };
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
 // Variação mês a mês de uma métrica (soma no mês atual vs. anterior)
@@ -5039,11 +5039,11 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         acao={<div
           className="relative"
         >
-          <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
+          <PrimeButton aria-expanded={configAberto} onClick={() => setConfigAberto((v) => !v)}><FidIco.config className="h-4 w-4" aria-hidden="true" /> Configurações do Programa</PrimeButton>
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
-              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
+              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
                 <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
@@ -5075,7 +5075,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               <div className="min-w-0">
                 <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
                 <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-                <p className="mt-0.5 text-[11px] font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
+                <p className="mt-0.5 text-xs font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
               </div>
             </div>
           </div>
@@ -5128,7 +5128,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               </div>
             )}
             <div className="mt-4 flex justify-end">
-              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
+              <PrimeButton onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })}>Salvar Regra</PrimeButton>
             </div>
           </section>
 
@@ -5138,7 +5138,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               className="flex flex-wrap items-center justify-between gap-2"
             >
               <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
-              <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
+              <PrimeButton onClick={() => setModalRec({})}><FidIco.mais className="h-4 w-4" aria-hidden="true" /> Nova Recompensa</PrimeButton>
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="pp-tabela min-w-[560px]">
@@ -5161,14 +5161,14 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                       <td className="font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
                       <td>
                         <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
+                          className={`min-h-9 rounded-full px-3 py-1 text-xs font-semibold transition ${r.ativo === false ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6420] hover:bg-[#5E8C31]/25"}`}>
                           {r.ativo === false ? "Inativa" : "Ativa"}
                         </button>
                       </td>
                       <td>
                         <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => setModalRec(r)} title="Editar" className={BOTAO_EDITAR_RECOMPENSA}><FidIco.lapis /></button>
-                          <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
+                          <BotaoIcone onClick={() => setModalRec(r)} title="Editar" aria-label={`Editar ${r.nome}`}><FidIco.lapis className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+                          <BotaoIcone perigo onClick={() => setConfirmarExcluir(r)} title="Excluir" aria-label={`Excluir ${r.nome}`}><FidIco.lixo className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                         </div>
                       </td>
                     </tr>
@@ -5201,11 +5201,11 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <tbody>
                   {ranking.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
                   {ranking.slice(0, 5).map((c, i) => {
-                    const medalha = [LARANJA, "#9CA3AF", PETROLEO][i];
+                    const medalha = ["var(--pp-destaque)", PETROLEO, PETROLEO][i];
                     return (
                       <tr key={c.id}>
                         <td>
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
+                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? (i === 0 ? "text-[#012E46]" : "text-white") : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
                         </td>
                         <td className="font-semibold text-dash-navy">
                           <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
@@ -5231,7 +5231,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               {COMO.map((c, i) => (
                 <div key={c.n} className="relative flex gap-3">
                   {i < COMO.length - 1 && <span className="absolute left-[15px] top-9 h-[calc(100%-4px)] w-px bg-[var(--pp-border)]" />}
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: c.cor }}>{c.n}</span>
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold " style={{ background: c.cor, color: c.cor === LARANJA ? PETROLEO : "#FFFFFF" }}>{c.n}</span>
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
                     <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{c.d}</p>
@@ -5247,7 +5247,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             <ul className="mt-3 space-y-2.5">
               {DICAS.map((d) => (
                 <li key={d} className="flex items-start gap-2 text-sm text-dash-navy">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6021] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6420] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
                   {d}
                 </li>
               ))}
@@ -5259,8 +5259,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
             <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
-              <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
-              <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
+              <PrimeButton variante="ghost" onClick={exportarClientes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Clientes</PrimeButton>
+              <PrimeButton variante="ghost" onClick={exportarMovimentacoes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Movimentações</PrimeButton>
             </div>
           </section>
         </div>
@@ -5290,18 +5290,13 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
       {/* Confirmar exclusão */}
       {confirmarExcluir && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={() => setConfirmarExcluir(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
-            <div>
-              <h2 className="text-lg font-semibold text-dash-navy">Excluir recompensa?</h2>
-              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-              <button onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#C81E4A] py-3 text-sm font-semibold text-white transition hover:opacity-90">Excluir</button>
-            </div>
-          </div>
-        </div>
+        <PrimeModal titulo="Excluir recompensa?" onFechar={() => setConfirmarExcluir(null)} maxWidth="max-w-sm"
+          footer={<>
+            <PrimeButton variante="ghost" onClick={() => setConfirmarExcluir(null)}>Cancelar</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }}>Excluir</PrimeButton>
+          </>}>
+          <p className="text-sm text-[var(--pp-text-body)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
+        </PrimeModal>
       )}
     </main>
   );
@@ -5315,23 +5310,17 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
   const lbl = CAMPO_LABEL_CLS;
   const valido = f.nome.trim().length > 0 && Number(f.pontosNecessarios) > 0;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-semibold text-dash-navy">{recompensa ? "Editar recompensa" : "Nova recompensa"}</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
-        </div>
-        <div className="space-y-4 px-6 py-5">
+    <PrimeModal titulo={recompensa ? "Editar recompensa" : "Nova recompensa"} onFechar={onFechar} maxWidth="max-w-md"
+      footer={<>
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido}>{recompensa ? "Salvar alterações" : "Criar recompensa"}</PrimeButton>
+      </>}>
+        <div className="space-y-4">
           <div><label htmlFor="app-nome-2" className={lbl}>Nome *</label><input id="app-nome-2" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
           <div><label htmlFor="app-descricao" className={lbl}>Descrição</label><input id="app-descricao" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
           <div><label htmlFor="app-pontos-necessarios" className={lbl}>Pontos necessários *</label><input id="app-pontos-necessarios" inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
-        <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">{recompensa ? "Salvar alterações" : "Criar recompensa"}</button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }
 
@@ -5823,15 +5812,15 @@ function AdicionaisEditor({ value = [], onChange }) {
           aria-label="Nome do adicional" placeholder="Adicional (ex.: Bacon)" className={`${inp} flex-1 basis-full sm:basis-0`} />
         <input value={preco} onChange={(e) => { const { display } = handleMoeda(e); setPreco(display); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           aria-label="Preço do adicional" inputMode="numeric" placeholder="R$ 0,00" className={`${inp} min-w-0 flex-1 sm:w-28 sm:flex-none`} />
-        <button type="button" onClick={add} className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#F38525] px-4 text-sm font-semibold text-[#012E46] transition hover:bg-[#F38525]">＋ Incluir</button>
+        <PrimeButton onClick={add} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
       </div>
       {(value || []).length > 0 && (
         <div className="mt-2 space-y-1.5">
           {value.map((a, i) => (
             <div key={i} className={LINHA_ITEM_BRANCA}>
               <span className="min-w-0 break-words text-sm font-semibold text-[var(--pp-text)]">{a.nome}</span>
-              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#2F9E52]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
-                <button type="button" aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(200,30,74,0.12)] text-xs text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.24)]">✕</button></span>
+              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#1F7A3D]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
+                <BotaoIcone perigo aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))}><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone></span>
             </div>
           ))}
         </div>
@@ -5939,7 +5928,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
         <div className={MOLDURA_FOTO_80}>
           {exibir
             ? <img src={exibir} alt="prévia" className="h-full w-full object-cover" onError={() => {}} />
-            : <div className="flex h-full w-full items-center justify-center text-2xl">🖼️</div>
+            : <div className="flex h-full w-full items-center justify-center text-[var(--pp-text-muted)]"><ImageIcone className="h-7 w-7" aria-hidden="true" /></div>
           }
           {uploading && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -5954,20 +5943,18 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           <div
             className="flex gap-2"
           >
-            <button type="button" onClick={() => fileRef.current?.click()}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.05)]">
-              ⬆ {exibir ? "Trocar foto" : "Escolher foto"}
-            </button>
+            <PrimeButton variante="ghost" onClick={() => fileRef.current?.click()} className="flex-1">
+              <Upload className="h-4 w-4" aria-hidden="true" /> {exibir ? "Trocar foto" : "Escolher foto"}
+            </PrimeButton>
             {exibir && (
-              <button type="button" onClick={() => { setPrevia(""); setErroArquivo(""); onFileChange(null); onImageUrl(""); }}
-                className="min-h-11 shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#C81E4A]">Remover</button>
+              <PrimeButton variante="danger" onClick={() => { setPrevia(""); setErroArquivo(""); onFileChange(null); onImageUrl(""); }} className="shrink-0">Remover</PrimeButton>
             )}
           </div>
           {/* OU URL */}
           <div
             className="relative"
           >
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]">🔗</span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]"><Link2 className="h-3.5 w-3.5" aria-hidden="true" /></span>
             <input
               aria-label="Endereço da imagem (URL)"
               value={previa ? "" : (urlAtual || "")}
@@ -5978,8 +5965,8 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           </div>
         </div>
       </div>
-      {previa && <p className="text-[11px] font-semibold text-[#1F7A3D]">✅ Arquivo selecionado — será enviado ao salvar.</p>}
-      {(erroArquivo || erroUpload) && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">❌ {erroArquivo || erroUpload}</p>}
+      {previa && <p className="text-xs font-semibold text-[#1F7A3D]"><Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Arquivo selecionado — será enviado ao salvar.</p>}
+      {(erroArquivo || erroUpload) && <p role="alert" className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroArquivo || erroUpload}</p>}
     </div>
   );
 }
@@ -6191,8 +6178,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const mais = (titulo, desc, children) => (
     <details className="group rounded-xl border border-[var(--pp-border)] bg-white" data-testid="produto-mais">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{titulo}</span><span className="block text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</span></span>
-        <span aria-hidden="true" className="shrink-0 text-lg text-[var(--pp-text-muted)] transition group-open:rotate-180">⌄</span>
+        <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{titulo}</span><span className="block text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</span></span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-[var(--pp-text-muted)] transition group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="space-y-3 border-t border-[var(--pp-border)] p-2 sm:space-y-4 sm:p-4">{children}</div>
     </details>
@@ -6201,7 +6188,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
       <div className="mb-3 flex items-start gap-2.5">
         <span className={ICONE_PETROLEO_7}>{icon}</span>
-        <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
+        <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
       </div>
       {children}
     </section>
@@ -6213,7 +6200,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const regra = (on, onClick, titulo, desc) => (
     <div className="flex items-start gap-2.5">
       {toggle(on, onClick, titulo)}
-      <div className="min-w-0"><p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p><p className="text-[11px] leading-snug text-[var(--pp-text-muted)]">{desc}</p></div>
+      <div className="min-w-0"><p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p><p className="text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</p></div>
     </div>
   );
   const fIn = (k, label, ph, full = false) => (
@@ -6226,9 +6213,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         <option value="">Selecione...</option>{(fis[k] && !opts.includes(fis[k]) ? [fis[k], ...opts] : opts).map((o) => <option key={o} value={o}>{o}</option>)}
       </select></div>
   );
-  const chipCanal = (k, label) => (
+  const chipCanal = (k, label, Icone) => (
     <button type="button" aria-pressed={!!f[k]} onClick={() => set(k, !f[k])} className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[k] ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
-      <span>{f[k] ? "✓" : "○"}</span>{label}
+      {f[k] ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Icone className="h-3.5 w-3.5" aria-hidden="true" />}{label}
     </button>
   );
 
@@ -6244,17 +6231,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* Cabeçalho */}
         <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 sm:px-6 ${baixa ? "py-1" : "py-2.5 sm:py-3"}`} style={{ paddingTop: `max(${baixa ? 4 : 10}px, env(safe-area-inset-top))` }}>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243,133,37,0.12)] text-lg text-[#F38525] sm:flex">{ehEdicao ? "✏️" : "＋"}</span>
+            <span className="hidden h-10 w-10 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46] sm:flex">{ehEdicao ? <Pencil className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}</span>
             <div className="min-w-0"><h2 className="pp-cabe text-lg font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar produto" : "Cadastrar produto"}</h2>
               {!baixa && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{ehEdicao ? produto?.name : "Para vender basta nome, categoria e preço."}</p>}</div>
           </div>
-          <button type="button" aria-label="Fechar janela" onClick={tentarFechar} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
+          <BotaoIcone aria-label="Fechar janela" onClick={tentarFechar}><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
         </div>
         {/* Abas — barra fixa (fora da rolagem), alinhada ao conteúdo, com respiro */}
         <div role="tablist" aria-label="Partes do cadastro" className="grid shrink-0 grid-cols-5 border-b border-[var(--pp-border)] bg-white px-1 sm:flex sm:gap-1 sm:px-6">
           {ABAS.map(([id, rot, curto]) => (
             <button key={id} type="button" role="tab" aria-label={rot} aria-selected={aba === id} onClick={() => setAba(id)}
-              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-[12px] font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#F38525] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
+              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-xs font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#F38525] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
           ))}
         </div>
 
@@ -6266,17 +6253,17 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               className="min-w-0 flex-1"
             >
               <p className="pp-cabe text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
-              <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
-              {f.description && <p className="mt-0.5 pp-cabe text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
+              <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{f.time}</span>}</p>
+              {f.description && <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? "✓ Produto ativo" : "○ Inativo"}</button>
-              <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
+              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Produto ativo</> : "Inativo"}</button>
+              <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}><FileText className="h-3.5 w-3.5" aria-hidden="true" />{fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
             </div></div>
 
           {/* ══ ABA GERAL ══ */}
           {aba === "geral" && (<>
-            {secao("ℹ️", "O essencial", "Os campos com * são os únicos obrigatórios.", <>
+            {secao(<Info className="h-4 w-4" aria-hidden="true" />, "O essencial", "Os campos com * são os únicos obrigatórios.", <>
               <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
                 <div><label htmlFor="app-nome-do-produto" className={PP_LBL}>Nome do produto *</label><input id="app-nome-do-produto" autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
                   <NomeNaNotaFiscal nomeProduto={f.name} />
@@ -6284,49 +6271,49 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input id="app-preco-de-venda" inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
-                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
+                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
                   : <SeletorCategoria valorId={f.categoriaId} aoMudar={(c) => setF((cur) => ({ ...cur, categoriaId: c.id, category: c.nome }))} categorias={categoriasAtivas} />}
               </div>
               <div className="mt-3"><label htmlFor="app-descricao-aparece-no-cardapio" className={PP_LBL}>Descrição (aparece no cardápio)</label>
                 <textarea id="app-descricao-aparece-no-cardapio" value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
-                <p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
+                <p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
             </>)}
-            {secao("🖼️", "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
+            {secao(<ImageIcone className="h-4 w-4" aria-hidden="true" />, "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
               <SeletorImagem urlAtual={f.imageUrl} onImageUrl={(u) => set("imageUrl", u)} onFileChange={setArquivoImg} uploading={uploadando} erroUpload={erroUpload} />
-              <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
             </>)}
             {mais("Preparo, ingredientes e adicionais", "Opcional: tempo de preparo, o que vai no produto e extras pagos.", <>
               <div className="sm:max-w-xs"><label htmlFor="app-tempo-de-preparo" className={PP_LBL}>Tempo de preparo</label><select id="app-tempo-de-preparo" value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
-              {secao("🌿", "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
-              {secao("⭐", "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
+              {secao(<Leaf className="h-4 w-4" aria-hidden="true" />, "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
+              {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
             </>)}
           </>)}
 
           {/* ══ ABA COMERCIAL & ESTOQUE ══ */}
           {aba === "comercial" && (<>
-            {secao("⚖️", "Venda por peso (balança)", "Para comida por quilo: o caixa pesa o prato na balança e o sistema cobra o peso × o preço por kg.", <>
+            {secao(<Scale className="h-4 w-4" aria-hidden="true" />, "Venda por peso (balança)", "Para comida por quilo: o caixa pesa o prato na balança e o sistema cobra o peso × o preço por kg.", <>
               {linha("Vendido por peso", f.vendaPorPeso, () => {
                 const liga = !f.vendaPorPeso;
                 set("vendaPorPeso", liga);
                 // A nota sai em KG: preenche a unidade comercial se ainda estiver vazia.
                 if (liga && !fis.unidadeComercial) setF2("unidadeComercial", "KG - Quilograma");
               })}
-              {f.vendaPorPeso && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">O preço de venda passa a ser o <b className="font-semibold text-[var(--pp-text)]">preço por kg</b>. O peso vem sempre da balança, nunca digitado.</p>}
+              {f.vendaPorPeso && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">O preço de venda passa a ser o <b className="font-semibold text-[var(--pp-text)]">preço por kg</b>. O peso vem sempre da balança, nunca digitado.</p>}
             </>)}
-            {secao("🏷️", "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
+            {secao(<Tag className="h-4 w-4" aria-hidden="true" />, "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><input id="app-custo" inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
                 <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><input id="app-preco-promocional" inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#2F9E52]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
+                <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#1F7A3D]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
-            {secao("📦", "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
+            {secao(<Package className="h-4 w-4" aria-hidden="true" />, "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
               <div className="mb-3">{linha("Controlar estoque deste produto", f.controlaEstoque, () => set("controlaEstoque", !f.controlaEstoque))}</div>
               {f.vendaPorPeso && <p role="note" className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A4B0F]">Produto vendido por peso não controla estoque em quilos: a baixa é só em números inteiros e o saldo fica errado.{f.controlaEstoque ? " Desligue o controle de estoque deste produto." : ""}</p>}
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
                 <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
-                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
+                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-xs font-semibold ${estoqueSaudavel ? "text-[#1F7A3D]" : "text-[#012E46]"}`}><ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
             {mais("Regras de preço e estoque", "Ajustes avançados; o padrão atende a maioria das lojas.",
@@ -6339,7 +6326,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA OPERAÇÃO ══ */}
           {aba === "operacao" && (<>
-            {secao("🌐", "Onde vender", "Controle onde o produto aparece para os clientes.", <>
+            {secao(<Globe className="h-4 w-4" aria-hidden="true" />, "Onde vender", "Controle onde o produto aparece para os clientes.", <>
               {linha("Disponível para venda", f.disponivel, () => set("disponivel", !f.disponivel))}
               <div className="mt-3">
                 <p className={PP_LBL}>Dias da semana em que vende</p>
@@ -6350,9 +6337,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 />
               </div>
               <p className={`${PP_LBL} mt-3`}>Visível em</p>
-              <div className="flex flex-wrap gap-2">{chipCanal("visivelTablet", "📲 Tablet")}{chipCanal("visivelQr", "🔳 QR Code")}{chipCanal("visivelExterno", "🌐 Cardápio externo")}</div>
+              <div className="flex flex-wrap gap-2">{chipCanal("visivelTablet", "Tablet", Tablet)}{chipCanal("visivelQr", "QR Code", QrCode)}{chipCanal("visivelExterno", "Cardápio externo", Globe)}</div>
             </>)}
-            {secao("⭐", "Destaque do produto", "Destaque o produto para aumentar vendas e visibilidade.", <>
+            {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Destaque do produto", "Destaque o produto para aumentar vendas e visibilidade.", <>
               {linha("Produto em destaque", f.isFeatured, () => set("isFeatured", !f.isFeatured))}
               {f.isFeatured && (<div className="mt-3"><p className={PP_LBL}>Etiqueta do destaque</p><div className="flex flex-wrap gap-2">{["Mais vendido", "Sugestão do chef", "Novo", "Especial da casa", "Promoção", "Destaque"].map((lab) => <FilterChip key={lab} size="sm" selected={f.featuredLabel === lab} label={lab} onClick={() => set("featuredLabel", lab)} />)}</div></div>)}
             </>)}
@@ -6389,23 +6376,23 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     className={`min-h-11 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${tipoProduto === t.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46]"}`}>{t.nome}</button>
                 ))}
               </div>
-              <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Categoria: <b className="font-semibold text-[var(--pp-text)]">{catNome}</b>{!tipoOverride && <span> · tipo automático</span>}</p>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Categoria: <b className="font-semibold text-[var(--pp-text)]">{catNome}</b>{!tipoOverride && <span> · tipo automático</span>}</p>
             </>)}
 
-            {sugestoes.length > 0 && secao("✨", "Sugestões para este tipo", "Um clique cria o grupo de opções já configurado — você pode editar depois.",
+            {sugestoes.length > 0 && secao(<Sparkles className="h-4 w-4" aria-hidden="true" />, "Sugestões para este tipo", "Um clique cria o grupo de opções já configurado — você pode editar depois.",
               <div
                 className="flex flex-wrap gap-2"
               >
                 {sugestoes.map((p) => (
                   <button key={p.nome} type="button" onClick={() => addGrupo(p)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.12)]">
-                    <span className="text-base leading-none">＋</span>{p.nome}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(243,133,37,0.12)]">
+                    <Plus className="h-4 w-4" aria-hidden="true" />{p.nome}
                     {p.obrigatorio && <span className={SELO_OBRIGATORIO}>obrigatório</span>}
                   </button>
                 ))}
               </div>)}
 
-            {secao("⭐", "Grupos de opções", ehEdicao ? "Aparecem para o cliente ao pedir. Neste produto já cadastrado, cada alteração aqui é salva na hora." : "Ex.: Ponto da carne, Número de fatias, Tamanho, Borda. Aparecem para o cliente ao pedir.", <>
+            {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Grupos de opções", ehEdicao ? "Aparecem para o cliente ao pedir. Neste produto já cadastrado, cada alteração aqui é salva na hora." : "Ex.: Ponto da carne, Número de fatias, Tamanho, Borda. Aparecem para o cliente ao pedir.", <>
               {grupos.length === 0 && <p className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-muted)]">Nenhum grupo ainda. Use as sugestões acima ou crie um grupo abaixo.</p>}
               <div className="space-y-3">
                 {grupos.map((g) => {
@@ -6422,36 +6409,35 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                         {/* Excluir o grupo apaga as opções dele: pede um segundo toque. */}
                         <button type="button" aria-label={grupoExcluindo === chaveGrupo(g) ? `Confirmar exclusão do grupo ${g.nome}` : `Excluir o grupo ${g.nome}`} onBlur={() => setGrupoExcluindo(null)}
                           onClick={() => { if (grupoExcluindo === chaveGrupo(g)) { removeGrupo(g); setGrupoExcluindo(null); } else setGrupoExcluindo(chaveGrupo(g)); }}
-                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[#C81E4A] bg-[#C81E4A] text-white" : "border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : "🗑"}</button>
+                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[#C81E4A] bg-[#C81E4A] text-white" : "border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : <Trash2 className="h-4 w-4 mx-auto" aria-hidden="true" />}</button>
                       </div>
                       <div className="mt-2.5 space-y-1.5">
                         {ops.map((o) => (
                           <div key={ehEdicao ? o.id : o._tid} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
                             <span className="min-w-0 flex-1 break-words text-sm text-[var(--pp-text)]">{o.nome}</span>
-                            <span className="text-xs font-semibold text-[#2F9E52]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
-                            <button type="button" aria-label={`Remover a opção ${o.nome}`} onClick={() => removeOpcaoG(g, o)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--pp-text-muted)] transition hover:text-[#C81E4A]">🗑</button>
+                            <span className="text-xs font-semibold text-[#1F7A3D]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
+                            <BotaoIcone perigo aria-label={`Remover a opção ${o.nome}`} onClick={() => removeOpcaoG(g, o)}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                           </div>
                         ))}
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
                         <input value={nd.nome} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, nome: e.target.value } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Nova opção" placeholder="Nova opção (ex.: Ao ponto)" className={`${PP_INP} flex-1 basis-full sm:basis-0`} />
                         <input value={nd.precoDelta} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, precoDelta: e.target.value.replace(/[^\d.,-]/g, "") } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Preço extra da opção" inputMode="decimal" placeholder="+ R$" className={`${PP_INP} min-w-0 flex-1 sm:w-24 sm:flex-none`} />
-                        <button type="button" onClick={() => addOpcaoG(g)} className="flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white transition hover:bg-[#012E46]">＋ Incluir</button>
+                        <PrimeButton onClick={() => addOpcaoG(g)} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              <button type="button" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })}
-                className={BOTAO_CRIAR_GRUPO}><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
-              <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
+              <PrimeButton variante="ghost" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })} className="mt-3"><Plus className="h-4 w-4" aria-hidden="true" /> Criar grupo em branco</PrimeButton>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
             </>)}
           </>)}
 
           {/* ══ ABA FISCAL ══ */}
           {aba === "fiscal" && (<>
             <SituacaoFiscal resumo={resumoFiscal} />
-            {secao("📦", "O que é o produto", "Dados da mercadoria que aparecem na nota.", <>
+            {secao(<Package className="h-4 w-4" aria-hidden="true" />, "O que é o produto", "Dados da mercadoria que aparecem na nota.", <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   {ncmSel
@@ -6462,7 +6448,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 {fSel("unidadeComercial", "Vendido por", UNIDADES_DO_PRODUTO)}
               </div>
             </>)}
-            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
+            {secao(<Receipt className="h-4 w-4" aria-hidden="true" />, "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
               {lojaFiscalRegras.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
@@ -6473,10 +6459,10 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                       </select>
                     </div>
                     {configFiscalSel && (
-                      <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
-                        <p className="flex flex-wrap items-center gap-2 font-semibold text-[#012E46]">🔗 {configFiscalSel.regraNome || "Configuração"}
-                          <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 text-[11px] font-semibold">v{configFiscalSel.versaoImportada}</span>
-                          {configFiscalSel.customizada && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#F38525]">Customizada</span>}
+                      <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-xs text-[var(--pp-text-body)]">
+                        <p className="flex flex-wrap items-center gap-2 font-semibold text-[#012E46]"><Link2 className="h-3.5 w-3.5" aria-hidden="true" /> {configFiscalSel.regraNome || "Configuração"}
+                          <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 text-xs font-semibold">v{configFiscalSel.versaoImportada}</span>
+                          {configFiscalSel.customizada && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">Customizada</span>}
                         </p>
                         <p className="mt-1">{[configFiscalSel.cfopCodigo && `CFOP ${configFiscalSel.cfopCodigo}`, (configFiscalSel.cstIcms || configFiscalSel.csosn) && `ICMS ${configFiscalSel.cstIcms || configFiscalSel.csosn} · ${Number(configFiscalSel.icmsAliquota || 0).toFixed(2)}%`, configFiscalSel.ncmCodigo && `NCM ${configFiscalSel.ncmCodigo}`].filter(Boolean).join(" · ") || "Sem parâmetros preenchidos"}</p>
                       </div>
@@ -6486,9 +6472,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             <QuadroDaNota resumo={resumoFiscal} />
             {ehEdicao && produto?.id != null && <HistoricoFiscal produtoId={produto.id} buscar={fetchHistoricoFiscalProduto} nomeDoVinculo={nomeDoVinculoFiscal} onRestaurar={restaurarFiscal} />}
             {mais("Dados para o contador", "NCM vinculado, CFOP, PIS, COFINS, código de barras, IBS/CBS e textos da nota.", <>
-            {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
+            {secao(<FolderOpen className="h-4 w-4" aria-hidden="true" />, "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
-                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
                       <div className="min-w-[220px] flex-1"><label htmlFor="app-ncm-vinculado" className={PP_LBL}>NCM vinculado</label>
@@ -6501,19 +6487,19 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     {ncmSel && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         <div className={CAIXA_INFO_PETROLEO}>
-                          <p className={TITULO_PETROLEO}>🔗 NCM {ncmSel.codigo}</p>
+                          <p className={TITULO_PETROLEO}><Link2 className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />NCM {ncmSel.codigo}</p>
                           <p className="mt-0.5">{[ncmSel.descricao, ncmSel.unidade && `Unid. ${ncmSel.unidade}`, ncmSel.cest && `CEST ${ncmSel.cest}`].filter(Boolean).join(" · ") || "Sem detalhes"}</p>
                         </div>
                         <div className={CAIXA_INFO_LARANJA}>
-                          <p className={TITULO_LARANJA}>⚖ Regra de ICMS</p>
+                          <p className={TITULO_PETROLEO}><Scale className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Regra de ICMS</p>
                           <p className="mt-0.5">{icmsDoNcm ? `${icmsDoNcm.nome} · ${(icmsDoNcm.cst || icmsDoNcm.csosn || "—")} · ${Number(icmsDoNcm.aliquota || 0).toFixed(2)}%` : "Este NCM ainda não tem regra de ICMS vinculada."}</p>
                         </div>
                       </div>
                     )}
-                    <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">O NCM centraliza NCM + CEST + regra de ICMS. Os demais vínculos (CFOP, PIS, COFINS, IPI, CEST) estão logo abaixo.</p>
+                    <p className="mt-2 text-xs text-[var(--pp-text-muted)]">O NCM centraliza NCM + CEST + regra de ICMS. Os demais vínculos (CFOP, PIS, COFINS, IPI, CEST) estão logo abaixo.</p>
                   </>)}
             </>)}
-            {fiscalVinc && secao("🔗", "Vínculos fiscais", "Selecione os cadastros reutilizáveis do módulo Fiscal. Alterar a regra no cadastro reflete em todos os produtos vinculados.", <>
+            {fiscalVinc && secao(<Link2 className="h-4 w-4" aria-hidden="true" />, "Vínculos fiscais", "Selecione os cadastros reutilizáveis do módulo Fiscal. Alterar a regra no cadastro reflete em todos os produtos vinculados.", <>
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
@@ -6535,21 +6521,21 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ))}
               </div>
             </>)}
-            {secao("🧾", "Dados fiscais do item (inerentes à mercadoria)", "Só o que pertence ao PRODUTO. A tributação (CFOP, CST, alíquotas) vem da Configuração/Regra Fiscal da loja — não se repete por produto.", <>
+            {secao(<Receipt className="h-4 w-4" aria-hidden="true" />, "Dados fiscais do item (inerentes à mercadoria)", "Só o que pertence ao PRODUTO. A tributação (CFOP, CST, alíquotas) vem da Configuração/Regra Fiscal da loja — não se repete por produto.", <>
               <div className="grid gap-3 sm:grid-cols-4">
                 {fIn("sku", "Código interno / SKU", "Ex.: XSALADA")}
                 {fIn("gtin", "GTIN / EAN (código de barras)", "Ex.: 7891234567890")}
                 {cestResolvido
-                  ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-[11px]">(do cadastro vinculado)</span></div></div>
+                  ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-xs">(do cadastro vinculado)</span></div></div>
                   : fIn("cest", "CEST", "Ex.: 17.015.00")}
                 {fSel("unidadeTributavel", "Unidade tributável", UNIDADES_DO_PRODUTO)}
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
               <div className="mt-3"><label htmlFor="app-observacoes-fiscais" className={PP_LBL}>Observações fiscais</label><textarea id="app-observacoes-fiscais" value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
-              <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
+              <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-xs text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]"><Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                <summary className="min-h-11 cursor-pointer content-center text-[12px] font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (ICMS, PIS, COFINS e IPI só valem sem parâmetro fiscal escolhido; CST, cClassTrib e atividade de IBS/CBS valem sempre)</summary>
+                <summary className="min-h-11 cursor-pointer content-center text-xs font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (ICMS, PIS, COFINS e IPI só valem sem parâmetro fiscal escolhido; CST, cClassTrib e atividade de IBS/CBS valem sempre)</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   {fSel("cstIcms", "CST / CSOSN ICMS", ["102 - Tributada pelo Simples", "101 - Tributada com permissão de crédito", "500 - ICMS cobrado por ST", "00 - Tributada integralmente"])}
                   {fIn("aliquotaIcms", "Alíquota ICMS (%)", "18,00")}
@@ -6565,25 +6551,25 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   {fSel("cAtivSN", "Atividade no Simples", ATIVIDADES_SN.map(([c, r]) => `${c} - ${r}`))}
                   {fIn("cCredPres", "cCredPres", "Ex.: 001")}
                 </div>
-                <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">CFOP não é característica fixa da mercadoria — depende da operação. Deixe estes campos vazios para usar a regra fiscal.</p>
+                <p className="mt-2 text-xs text-[var(--pp-text-muted)]">CFOP não é característica fixa da mercadoria — depende da operação. Deixe estes campos vazios para usar a regra fiscal.</p>
               </details>
             </>)}
-            {secao("🖨️", "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
+            {secao(<Printer className="h-4 w-4" aria-hidden="true" />, "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label htmlFor="app-descricao-resumida-no-danfe-nfc" className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input id="app-descricao-resumida-no-danfe-nfc" value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
-                <div><label htmlFor="app-informacao-complementar" className={PP_LBL}>Informação complementar</label><input id="app-informacao-complementar" value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
+                <div><label htmlFor="app-descricao-resumida-no-danfe-nfc" className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input id="app-descricao-resumida-no-danfe-nfc" value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
+                <div><label htmlFor="app-informacao-complementar" className={PP_LBL}>Informação complementar</label><input id="app-informacao-complementar" value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
               </div>
             </>)}
-            {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
+            {secao(<MessageSquare className="h-4 w-4" aria-hidden="true" />, "Observações do item no documento", "Mensagens e notas do próprio produto.",
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
                 <div><label htmlFor="app-observacoes-internas" className={PP_LBL}>Observações internas</label><textarea id="app-observacoes-internas" value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
-              <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>
+              <p className="font-semibold text-[#012E46]"><Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Regime, ambiente e operação são da LOJA</p>
               <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Parâmetros</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
             </div>
             </>)}
@@ -6593,24 +6579,24 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* Rodapé */}
         <div className={`shrink-0 space-y-1.5 border-t border-[var(--pp-border)] px-3 sm:px-6 ${baixa ? "py-1.5" : "py-2.5 sm:py-3"}`} style={{ paddingBottom: `max(${baixa ? 6 : 10}px, env(safe-area-inset-bottom))` }}>
           {!valido && !baixa && <button type="button" onClick={() => setAba("geral")} className="block min-h-8 text-left text-xs font-semibold text-[#8A5200] underline-offset-2 hover:underline" data-testid="produto-faltam">Falta preencher: {faltam.join(", ")}.</button>}
-          {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]">❌ {erroUpload}</p>}
+          {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroUpload}</p>}
           <div
             className="flex gap-2"
           >
-            <button type="button" onClick={tentarFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:px-5">Cancelar</button>
-            <PrimeButton onClick={handleSalvar} disabled={!valido || uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "⏳ Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "💾 Salvar alterações" : "＋ Cadastrar produto")}</PrimeButton>
+            <PrimeButton variante="ghost" onClick={tentarFechar}>Cancelar</PrimeButton>
+            <PrimeButton onClick={handleSalvar} disabled={!valido} carregando={uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "Salvar alterações" : "Cadastrar produto")}</PrimeButton>
           </div>
         </div>
         {/* A pergunta fica por cima da janela: não aperta o formulário nem empurra os botões. */}
         {confirmarSaida && (
           <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl" data-testid="produto-descartar">
+            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-xl bg-white p-4 shadow-2xl" data-testid="produto-descartar">
               <p className="text-center text-[15px] font-semibold text-[var(--pp-text)]">Há alterações sem salvar. Sair mesmo assim?</p>
               <div
                 className="flex flex-wrap gap-2"
               >
-                <button type="button" autoFocus onClick={() => setConfirmarSaida(false)} className="min-h-11 flex-1 basis-32 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#012E46]">Continuar editando</button>
-                <button type="button" onClick={onFechar} className="min-h-11 flex-1 basis-32 rounded-xl bg-[#C81E4A] px-3 text-[13px] font-semibold text-white">Descartar</button>
+                <PrimeButton variante="ghost" autoFocus onClick={() => setConfirmarSaida(false)} className="flex-1 basis-32">Continuar editando</PrimeButton>
+                <PrimeButton variante="danger" onClick={onFechar} className="flex-1 basis-32">Descartar</PrimeButton>
               </div>
             </div>
           </div>

@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, PrimeButton, BotaoIcone } from "../../components/Prime";
 import { IconUsuarios } from "../../components/PrimeIcons";
 import UsuarioFormModal from "../../components/admin/usuarios/UsuarioFormModal";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 import { rotuloAcesso, textoBuscaUsuario } from "../../lib/usuarioForm";
 
 const POR_PAGINA = 20;
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_ICONE = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition disabled:cursor-not-allowed disabled:opacity-30";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 const iniciais = (nome) => String(nome || "").trim().split(/\s+/).filter(Boolean)
@@ -24,7 +21,7 @@ function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[var(--pp-text)]">
             <span className="pp-cabe">{u.name}</span>
-            {u.superAdmin && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">ADMIN GERAL</span>}
+            {u.superAdmin && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">ADMIN GERAL</span>}
           </p>
           <p className="break-words text-xs text-[var(--pp-text-muted)]">
             {[rotuloAcesso(u), u.role || "Sem cargo", empresa, `${acessos} ${acessos === 1 ? "acesso" : "acessos"}`].filter(Boolean).join(" · ")}
@@ -33,13 +30,13 @@ function Linha({ u, empresa, onAlternar, onEditar, onExcluir }) {
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2">
         <div className="mr-auto sm:mr-2"><ChaveSituacao ligada={!!u.active} rotulo={`Usuário ${u.name} ativo`} onAlternar={onAlternar} /></div>
-        <button type="button" aria-label={`Editar ${u.name}`} title="Editar" onClick={onEditar} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}>
+        <BotaoIcone aria-label={`Editar ${u.name}`} title="Editar" onClick={onEditar}>
           <Pencil size={16} aria-hidden="true" />
-        </button>
-        <button type="button" aria-label={`Excluir ${u.name}`} title={u.superAdmin ? "O administrador geral não pode ser excluído" : "Excluir"} disabled={u.superAdmin} onClick={onExcluir}
-          className={`${BTN_ICONE} text-[#C81E4A] enabled:hover:border-[#C81E4A]`}>
+        </BotaoIcone>
+        <BotaoIcone aria-label={`Excluir ${u.name}`} title={u.superAdmin ? "O administrador geral não pode ser excluído" : "Excluir"} disabled={u.superAdmin} onClick={onExcluir}
+          perigo>
           <Trash2 size={16} aria-hidden="true" />
-        </button>
+        </BotaoIcone>
       </div>
     </li>
   );
@@ -78,9 +75,9 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
         titulo="Usuários"
         descricao={!isSuperAdmin && lojaInfo ? `Equipe com acesso ao sistema. Novos usuários ficam em ${lojaInfo.nome}.` : "Equipe com acesso ao sistema, com cargo, empresa e telas liberadas."}
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
+          <PrimeButton onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar usuário
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -114,13 +111,13 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
           )}
           {paginas > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
                 <ChevronLeft size={15} aria-hidden="true" />Anterior
-              </button>
+              </PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="usuarios-pagina">Página {atual} de {paginas} · {lista.length} usuários</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
                 Próxima<ChevronRight size={15} aria-hidden="true" />
-              </button>
+              </PrimeButton>
             </div>
           )}
         </div>
@@ -132,9 +129,9 @@ export default function UsuariosAdmin({ users = [], addUser, toggleUserStatus, e
         <PrimeModal titulo="Excluir usuário?" maxWidth="max-w-sm" onFechar={() => setParaExcluir(null)}
           footer={(
             <>
-              <button type="button" className={BTN_SECUNDARIO} onClick={() => setParaExcluir(null)}>Cancelar</button>
-              <button type="button" data-testid="usuario-excluir-confirmar" onClick={() => { removerUsuario(paraExcluir.id); setParaExcluir(null); }}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#C81E4A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#A8183E]">Excluir</button>
+              <PrimeButton variante="ghost" onClick={() => setParaExcluir(null)}>Cancelar</PrimeButton>
+              <PrimeButton data-testid="usuario-excluir-confirmar" onClick={() => { removerUsuario(paraExcluir.id); setParaExcluir(null); }}
+                variante="danger">Excluir</PrimeButton>
             </>
           )}>
           <p className="text-sm leading-6 text-[var(--pp-text-body)]">

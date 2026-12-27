@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { EmptyState } from "../../../Prime";
+import { EmptyState, PrimeButton, BotaoIcone } from "../../../Prime";
 import ChaveSituacao from "../../ChaveSituacao";
 import Confirmacao from "../../Confirmacao.jsx";
 import Paginacao from "../../../Paginacao.jsx";
-import { FISCAL_BTN } from "./botoes.js";
 import { BulkBar, FiltroSituacaoBusca } from "./BarrasDeLista.jsx";
 import { useFiltroLista } from "./useFiltroLista.js";
 import FiscalModalShell from "../FiscalModalShell";
@@ -32,8 +31,8 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h3><p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">{subtitulo}</p></div>
-        <button onClick={() => setCriando(true)} className={FISCAL_BTN}><Plus size={16} aria-hidden="true" /> {novoRotulo}</button>
+        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h3><p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{subtitulo}</p></div>
+        <PrimeButton onClick={() => setCriando(true)} ><Plus size={16} aria-hidden="true" /> {novoRotulo}</PrimeButton>
       </div>
       <FiltroSituacaoBusca f={f} placeholder={buscaPh} />
       <BulkBar n={sel.size} onAtivar={() => emLote(true)} onInativar={() => emLote(false)} onLimpar={() => setSel(new Set())} />
@@ -41,9 +40,9 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
       {f.filtrados.length === 0 ? (
         <EmptyState titulo={itens.length === 0 ? emptyTitulo : "Nenhum registro encontrado"}
           dica={itens.length === 0 ? emptyDica : "Ajuste a busca ou o filtro de situação."}
-          acao={itens.length === 0 ? <button onClick={() => setCriando(true)} className={FISCAL_BTN}>+ {novoRotulo}</button> : null} />
+          acao={itens.length === 0 ? <PrimeButton onClick={() => setCriando(true)} ><Plus className="h-4 w-4" aria-hidden="true" /> {novoRotulo}</PrimeButton> : null} />
       ) : (<>
-        <label className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">
+        <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-muted)]">
           <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
         </label>
         <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
@@ -55,15 +54,15 @@ function FiscalListaSimples({ titulo, subtitulo, itens, api, usoDe, buscaPh, tex
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${tile.cor === "laranja" ? "bg-[rgba(243,133,37,0.12)] text-[#8A5200]" : "bg-[rgba(1,46,70,0.12)] text-[#012E46]"}`}>{tile.txt}</span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-semibold text-[var(--pp-text)]">{nomeDe(x)}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--pp-text-muted)]">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
                     {renderResumo(x)}
                     <span className={uso > 0 ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}>{uso} {rotuloUso}{uso === 1 ? "" : "s"}</span>
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   <ChaveSituacao ligada={x.ativo !== false} rotulo={`${nomeDe(x)} ativo`} onAlternar={() => api.editar(x.id, { ativo: !(x.ativo !== false) })} />
-                  <button onClick={() => setEditando(x)} title="Editar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(x)} title="Excluir" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  <BotaoIcone onClick={() => setEditando(x)} title="Editar"  aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+                  <BotaoIcone onClick={() => setExcluir(x)} title="Excluir" perigo aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                 </div>
               </div>
             );

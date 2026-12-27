@@ -107,8 +107,8 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
               ["Dias com venda", inteiro(diario.diasComVenda), `de ${diario.dias}`],
             ].map(([rotulo, valor, sub]) => (
               <div key={rotulo} className="rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2">
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
-                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">{sub}</span></dd>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
+                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{sub}</span></dd>
               </div>
             ))}
           </dl>

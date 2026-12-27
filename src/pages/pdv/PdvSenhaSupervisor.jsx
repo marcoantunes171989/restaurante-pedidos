@@ -25,7 +25,7 @@ export default function PdvSenhaSupervisor({ titulo = "Autorização do supervis
         rodape={(
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={onFechar} className={botao("secundario")}>Cancelar</button>
-            <button type="submit" form="form-pin" disabled={!pode || processando} data-testid="senha-supervisor-confirmar" className={botao("destaque", "medio", "btn-laranja")}>
+            <button type="submit" form="form-pin" disabled={!pode || processando} data-testid="senha-supervisor-confirmar" className={botao("primario")}>
               {processando ? "Verificando…" : "Autorizar"}
             </button>
           </div>

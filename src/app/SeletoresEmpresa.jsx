@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { IconEmpresa, IconBusca } from "../components/PrimeIcons";
 import {
@@ -58,7 +59,7 @@ function BuscaEmpresaMenu({ texto, aoDigitar }) {
           value={texto}
           onChange={(e) => aoDigitar(e.target.value)}
           placeholder="Buscar empresa..."
-          className="w-full bg-transparent text-[10px] text-white outline-none placeholder:text-white/40"
+          className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/40"
         />
       </div>
     </div>
@@ -70,7 +71,7 @@ function OpcaoMenuEmpresa({ marcada, aoEscolher, icone, children }) {
     <button onClick={aoEscolher} className={estiloItemMenu(marcada)} role="option" aria-selected={marcada}>
       <span className={estiloAvatarMenu(marcada)}>{icone}</span>
       {children}
-      {marcada && <span className="shrink-0 text-white">✓</span>}
+      {marcada && <Check className="h-3.5 w-3.5 shrink-0 text-white" aria-hidden="true" />}
     </button>
   );
 }
@@ -105,8 +106,8 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
       >
         <span className={CAMPO_MENU_ICONE}>{empresaAtual ? <IconEmpresa /> : <Globo />}</span>
         <div className="min-w-0 flex-1">
-          <p className="pp-cabe text-[14px] font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
-          <p className="pp-cabe text-[12px] font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
+          <p className="pp-cabe text-sm font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
+          <p className="pp-cabe text-xs font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
         </div>
         <SetaParaBaixo className={`h-3 w-3 shrink-0 text-white/75 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} />
       </button>
@@ -124,7 +125,7 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
                 <OpcaoMenuEmpresa key={l.id} marcada={valor === l.id} aoEscolher={() => escolher(l.id)} icone={<IconEmpresa />}>
                   <span className="min-w-0 flex-1">
                     <span className="block pp-cabe">{l.nome}</span>
-                    <span className="block pp-cabe text-[8.5px] text-white/55">
+                    <span className="block pp-cabe text-xs text-white/55">
                       {l.prefixo}
                       {l.active === false ? " • inativa" : ""}
                     </span>
@@ -186,7 +187,7 @@ export function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
                   <span className="min-w-0 flex-1 pp-cabe">
                     {l.nome} <span className={marcada ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span>
                   </span>
-                  {marcada && <span className="shrink-0" aria-hidden="true">✓</span>}
+                  {marcada && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 </button>
               );
             })}

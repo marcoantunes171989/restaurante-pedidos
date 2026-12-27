@@ -82,7 +82,7 @@ export default function PontosUsadosVencidos({ supabase, lojaId }) {
                 {dados.porDia.map((d) => (
                   <li key={d.dia} className="rounded-xl border border-[var(--pp-border)] p-3">
                     <dl className="grid grid-cols-2 gap-2">
-                      <div className="col-span-2 text-[12px] font-semibold text-[#012E46]">{diaDoRelatorio(d.dia)}</div>
+                      <div className="col-span-2 text-xs font-semibold text-[#012E46]">{diaDoRelatorio(d.dia)}</div>
                       <Dado rotulo="Usados">{inteiro(d.usados)}</Dado>
                       <Dado rotulo="Vencidos">{inteiro(d.vencidos)}</Dado>
                     </dl>
@@ -121,10 +121,10 @@ export default function PontosUsadosVencidos({ supabase, lojaId }) {
                       className="grid w-full gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-left transition hover:border-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_minmax(0,1.6fr)_7rem]">
                       <dl className="contents">
                         <Dado rotulo="Data">{l.grupo === "vencido" ? dia(l.quando) : dataHora(l.quando)}</Dado>
-                        <Dado rotulo="Cliente">{l.cliente || "Não identificado"}<span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{l.telefone}</span></Dado>
+                        <Dado rotulo="Cliente">{l.cliente || "Não identificado"}<span className="block text-xs font-medium text-[var(--pp-text-muted)]">{l.telefone}</span></Dado>
                         <Dado rotulo={rotuloDaLinha(l)}>
                           {l.vendaId ? `${(l.pedidos || []).join(", ")} · ${textoDaNota(l.notas?.[0])}` : l.descricao || "—"}
-                          {(l.cupom || l.valor != null) && <span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{[l.valor != null && formatCurrency(l.valor), l.cupom && `Cupom ${l.cupom}`].filter(Boolean).join(" · ")}</span>}
+                          {(l.cupom || l.valor != null) && <span className="block text-xs font-medium text-[var(--pp-text-muted)]">{[l.valor != null && formatCurrency(l.valor), l.cupom && `Cupom ${l.cupom}`].filter(Boolean).join(" · ")}</span>}
                         </Dado>
                         <Dado rotulo="Pontos"><span className={Number(l.pontos) < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}>{comSinal(l.pontos)}</span></Dado>
                       </dl>

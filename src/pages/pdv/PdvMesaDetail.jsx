@@ -14,7 +14,7 @@ function linhasDaMesa(mesa) {
 
 function FichaLinha({ Icone, rotulo, valor }) {
   return (
-    <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
       <span className="flex items-center gap-1 text-xs font-medium text-[var(--pp-text-muted)]">{Icone ? <Icone size={12} aria-hidden="true" /> : null}{rotulo}</span>
       <span className="block pp-cabe text-sm font-semibold text-[#012E46]">{valor}</span>
     </div>
@@ -27,7 +27,7 @@ const DICA_SEM_SELECAO = "Toque em uma mesa ou pedido delivery. No Delivery, use
 /** Faixa de cima da ficha: nome da mesa, selo "Disponível" e a frase de apoio. */
 function TopoDaFicha({ nomeDaMesa }) {
   return (
-    <div className="shrink-0 border-b border-[#E5E7EB] bg-white px-3 py-3">
+    <div className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="pp-cabe text-lg font-semibold tracking-tight text-[#012E46]">{nomeDaMesa}</h2>
         <span className="shrink-0 rounded-full bg-[#DFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[#1F7A3D]">Disponível</span>
@@ -45,7 +45,7 @@ function MesaLivre({ mesa }) {
       <div className="grid flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-3">
         {linhasDaMesa(mesa).map(([titulo, conteudo, Figura]) => <FichaLinha key={titulo} rotulo={titulo} valor={conteudo} Icone={Figura} />)}
       </div>
-      <div className="shrink-0 border-t border-[#E5E7EB] bg-white px-3 py-2">
+      <div className="shrink-0 border-t border-[var(--pp-border)] bg-white px-3 py-2">
         <p className="text-xs leading-snug text-[var(--pp-text-muted)]">{AVISO_PEDIDOS_AUTOMATICOS}</p>
       </div>
     </div>
@@ -69,7 +69,7 @@ export default function PdvMesaDetail({ conta, mesaLivre = null, className = "" 
   if (conta) return null;
   const painel = mesaLivre ? <MesaLivre mesa={mesaLivre} /> : <SemSelecao />;
   return (
-    <aside className={`flex w-full flex-col overflow-hidden border-[#E5E7EB] bg-[#F7F9FA] ${className}`}>
+    <aside className={`flex w-full flex-col overflow-hidden border-[var(--pp-border)] bg-[#F7F9FA] ${className}`}>
       {painel}
     </aside>
   );

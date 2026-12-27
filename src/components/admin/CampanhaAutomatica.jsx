@@ -5,7 +5,7 @@ import { PrimeButton } from "../Prime";
 import { whatsappAutomaticoApi } from "../../lib/whatsappAutomatico";
 import { LIMITES, textoFinal, validarMensagem } from "../../../supabase/functions/whatsapp-evolution/campanha.js";
 
-const CAIXA = "mt-2 rounded-2xl border border-[var(--pp-border)] p-3";
+const CAIXA = "mt-2 rounded-xl border border-[var(--pp-border)] p-3";
 const APOIO = "text-xs leading-5 text-[#667085]";
 const AVISO = "mt-2 rounded-xl border border-[rgba(243,133,37,0.45)] bg-[var(--pp-destaque-soft)] px-3 py-2 text-xs font-semibold leading-5 text-[#012E46]";
 const ROTULOS = { ativa: "Enviando", pausada: "Pausada", concluida: "Concluída", cancelada: "Cancelada" };

@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal, CampoTexto } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, CampoTexto, PrimeButton } from "../../components/Prime";
 import { IconPermissoes } from "../../components/PrimeIcons";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const SEM_TIPO = "Outras";
 // Tipo sugerido ao abrir o cadastro de uma nova permissão.
@@ -28,7 +26,7 @@ function NovaPermissaoModal({ accessForm, setAccessForm, tipos, onSalvar, onFech
     <PrimeModal titulo="Nova permissão" subtitulo="O código é usado pelo sistema para montar o menu." maxWidth="max-w-md" onFechar={onFechar}>
       <form onSubmit={salvar} className="space-y-3">
         <CampoTexto rotulo="Código do acesso *" name="codigo" autoFocus value={accessForm.id} onChange={mudar("id")} placeholder="Ex.: relatorios" inputClassName="font-mono" />
-        <p className="-mt-1 text-[11px] text-[var(--pp-text-muted)]">Sem espaços nem acentos.</p>
+        <p className="-mt-1 text-xs text-[var(--pp-text-muted)]">Sem espaços nem acentos.</p>
         <CampoTexto rotulo="Nome do acesso *" name="nome" value={accessForm.label} onChange={mudar("label")} placeholder="Ex.: Relatórios" />
         <div className="grid gap-3 sm:grid-cols-2">
           <CampoTexto rotulo="Tipo / grupo" name="tipo" list="tipos-de-permissao" value={accessForm.type} onChange={mudar("type")} placeholder="Ex.: Operacional" />
@@ -36,8 +34,8 @@ function NovaPermissaoModal({ accessForm, setAccessForm, tipos, onSalvar, onFech
         </div>
         <datalist id="tipos-de-permissao">{tipos.map((t) => <option key={t} value={t} />)}</datalist>
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className={BTN_SECUNDARIO} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={BTN_PRIMARIO} disabled={!pode}>Cadastrar permissão</button>
+          <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+          <PrimeButton type="submit"  disabled={!pode}>Cadastrar permissão</PrimeButton>
         </div>
       </form>
     </PrimeModal>
@@ -73,9 +71,9 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
         titulo="Permissões"
         descricao="Telas e módulos que podem ser liberados para cada usuário. Permissão inativa não aparece na hora de liberar; quem já a tem continua com ela."
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={abrirCadastro}>
+          <PrimeButton onClick={abrirCadastro}>
             <Plus size={16} aria-hidden="true" />Cadastrar permissão
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -101,7 +99,7 @@ export default function PermissoesAdmin({ accesses = [], accessForm, setAccessFo
           )}
           {[...grupos].map(([tipo, itens]) => (
             <div key={tipo} data-testid="permissao-grupo">
-              <h2 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{tipo} · {itens.length}</h2>
+              <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{tipo} · {itens.length}</h2>
               <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                 {itens.map((a) => (
                   <li key={a.id} data-testid="permissao-linha" className="flex items-center gap-3 px-3 py-2.5">
