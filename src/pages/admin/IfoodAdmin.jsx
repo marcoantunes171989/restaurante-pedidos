@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { RefreshCw, Settings, ShoppingBag } from "lucide-react";
 import { PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import CartaoIfood from "../../components/ifood/CartaoIfood.jsx";
 import useIfoodPedidos from "../../components/ifood/useIfoodPedidos.jsx";
@@ -77,18 +76,21 @@ export default function IfoodAdmin({
   return (
     <section className="pdv-toque space-y-3" data-testid="ifood-tela">
       <PageHeader
-        icone={<ShoppingBag />} titulo="iFood" descricao="Aceite, acompanhe a cozinha e despache."
-        indicadores={config ? [{ valor: situacao.valor, rotulo: config.ultimaSincronizacao ? `· atualizado ${hora(config.ultimaSincronizacao)}` : "", tom: situacao.tom }] : []}
+        titulo="iFood" descricao="Aceite os pedidos do iFood, acompanhe a cozinha e despache."
+        indicadores={config ? [{ valor: situacao.valor, rotulo: config.ultimaSincronizacao ? `às ${hora(config.ultimaSincronizacao)}` : "", tom: situacao.tom }] : []}
         acao={
           <div className="flex gap-2">
-            <PrimeButton variante="ghost" disabled={ocupado} onClick={() => carregar(true)}><RefreshCw size={16} aria-hidden="true" />Atualizar</PrimeButton>
-            {dados.podeConfigurar && <PrimeButton onClick={() => { setErroConfig(""); setConfigAberta(true); }}><Settings size={16} aria-hidden="true" />Configurar</PrimeButton>}
+            <PrimeButton variante="ghost" disabled={ocupado} onClick={() => carregar(true)}>Atualizar</PrimeButton>
+            {dados.podeConfigurar && <PrimeButton onClick={() => { setErroConfig(""); setConfigAberta(true); }}>Configurar</PrimeButton>}
           </div>
         }
       />
 
       {dados.erro && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{dados.erro}</p>}
-      {config?.ultimoErro && <p className="text-xs font-semibold text-[#C81E4A]">Última busca no iFood: {config.ultimoErro}</p>}
+      {config?.merchantId && !dados.credenciaisNoServidor && !dados.superAdmin && (
+        <p className="text-[13px] font-semibold text-[#C81E4A]">A ligação com o iFood ainda não foi liberada. Fale com o suporte do Pedido Prime.</p>
+      )}
+      {config?.ultimoErro && (dados.credenciaisNoServidor || dados.superAdmin) && <p className="text-xs font-semibold text-[#C81E4A]">Última busca no iFood: {config.ultimoErro}</p>}
       {msg && <p role="status" className="text-[13px] font-semibold text-[#8A5200]">{msg}</p>}
       {avisoNota}
       {config?.merchantId && !config.confirmado && (

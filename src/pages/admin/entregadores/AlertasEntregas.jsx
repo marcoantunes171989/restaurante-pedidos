@@ -2,7 +2,7 @@
 // sem GPS e entrega confirmada longe do endereço (esta, com a chave do Google).
 // Lê app_entregas_mapa (306) e app_entrega_trajeto (308); não grava nada.
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CheckCircle2, MapPinOff, SatelliteDish, TriangleAlert } from "lucide-react";
+import { BellRing, MapPinOff, SatelliteDish, TriangleAlert } from "lucide-react";
 import { Cartao } from "../../../components/graficos/Graficos.jsx";
 import { funcaoAusente, mapaEntregas, trajetoDaEntrega } from "../../../lib/entregadoresApi";
 import { alertaDaConfirmacao, alertasGpsParado, confirmadasHoje, MINUTOS_GPS_PARADO } from "../../../lib/alertasEntrega";
@@ -66,17 +66,12 @@ export default function AlertasEntregas({ lojaId = null, orders = [], intervaloM
   }, [chaveHoje]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const alertas = useMemo(() => [...alertasGpsParado(mapa, agora), ...confirmacoes], [mapa, agora, confirmacoes]);
-  if (semBanco) return null;
+  if (semBanco || alertas.length === 0) return null;
 
   return (
     <Cartao titulo="Alertas das entregas" descricao={`GPS parado há ${MINUTOS_GPS_PARADO} min ou mais e confirmações de hoje sem GPS${temChaveGoogleMaps() ? " ou longe do endereço" : ""}.`}
-      acao={alertas.length ? <span className="inline-flex items-center gap-1 rounded-full bg-[#C81E4A] px-2.5 py-1 text-xs font-semibold text-white"><BellRing className="h-3.5 w-3.5" aria-hidden="true" />{alertas.length}</span> : null}>
+      acao={<span className="inline-flex items-center gap-1 rounded-full bg-[#C81E4A] px-2.5 py-1 text-xs font-semibold text-white"><BellRing className="h-3.5 w-3.5" aria-hidden="true" />{alertas.length}</span>}>
       <div data-testid="alertas-entregas">
-        {alertas.length === 0 ? (
-          <p className="flex items-center gap-2 rounded-xl bg-[#DFF3E6] px-3 py-2 text-[12.5px] font-semibold text-[#1F7A3D]">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Tudo certo: nenhum GPS parado e nenhuma confirmação de hoje para conferir.
-          </p>
-        ) : (
           <ul className="space-y-1.5">
             {alertas.map((a) => {
               const e = ESTILO[a.tipo];
@@ -88,7 +83,6 @@ export default function AlertasEntregas({ lojaId = null, orders = [], intervaloM
               );
             })}
           </ul>
-        )}
       </div>
     </Cartao>
   );

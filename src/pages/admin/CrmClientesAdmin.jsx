@@ -6,10 +6,10 @@
 //  cliente abre na janela central do sistema.
 // ════════════════════════════════════════════════════════════
 import { useMemo, useState } from "react";
-import { Check, ChevronRight, Download, MessageCircle, Settings, SlidersHorizontal } from "lucide-react";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { Check, ChevronRight, MessageCircle } from "lucide-react";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS } from "../../components/Prime";
 import { Paginador } from "../../components/graficos/Graficos.jsx";
-import { IconBusca, IconCrm } from "../../components/PrimeIcons";
+import { BarraDaLista, CampoBusca, CLASSE_LISTA, FiltroContado, MaisFiltros, Numeros } from "../../components/Lista.jsx";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import ModalCentral from "../../components/ModalCentral.jsx";
 import CampanhaAutomatica from "../../components/admin/CampanhaAutomatica.jsx";
@@ -85,7 +85,6 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
   const [ordem, setOrdem] = useState("pedidos");
   const [segmento, setSegmento] = useState("todos");
   const [filtros, setFiltros] = useState(SEM_FILTROS);
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [selecionado, setSelecionado] = useState(null);
   const [campanhaAberta, setCampanhaAberta] = useState(false);
@@ -219,14 +218,12 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
   const paginaAtual = Math.min(pagina, paginas);
   const visiveis = filtrados.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
-  const filtrosAtivos = Object.values(filtros).filter((v) => v !== "todos").length;
-  const temRecorte = filtrosAtivos > 0 || segmento !== "todos" || !!busca.trim();
   const clienteAberto = dados.find((c) => chaveCliente(c) === selecionado) || null;
   const rotuloSegmento = SEGMENTOS.find((s) => s[0] === segmento)?.[1] || "Todos";
 
   const escolherSegmento = (v) => { setSegmento(v); setPagina(1); };
+  const mudarOrdem = (v) => { setOrdem(v); setPagina(1); };
   const mudarFiltro = (chave, v) => { setFiltros((f) => ({ ...f, [chave]: v })); setPagina(1); };
-  const limpar = () => { setBusca(""); setSegmento("todos"); setFiltros(SEM_FILTROS); setPagina(1); };
   const verSegmento = (v) => { setBusca(""); setFiltros(SEM_FILTROS); escolherSegmento(v); setAba("clientes"); };
 
   // Retenção
@@ -258,25 +255,24 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
 
   return (
     <main className="space-y-4">
-      <PageHeader icone={<IconCrm />} titulo="CRM — Clientes" descricao="Quem compra, quanto compra e quem precisa de atenção."
+      <PageHeader titulo="Clientes" descricao="Quem compra, quanto compra e quem precisa de atenção."
         acao={(
           <div className="flex flex-wrap gap-2" aria-label="Ações do CRM">
-            <PrimeButton variante="ghost" onClick={() => setConfigAberta(true)}><Settings aria-hidden="true" className="h-4 w-4" />Configurar</PrimeButton>
-            <PrimeButton variante="ghost" onClick={exportarClientesCSV}><Download aria-hidden="true" className="h-4 w-4" />Exportar</PrimeButton>
+            <PrimeButton variante="ghost" onClick={() => setConfigAberta(true)}>Configurar</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportarClientesCSV}>Exportar</PrimeButton>
             <PrimeButton onClick={() => setCampanhaAberta(true)}>Criar campanha</PrimeButton>
           </div>
         )} />
 
       {/* Período e números principais */}
-      <section aria-label="Resumo do período" className="space-y-2">
+      <section aria-label="Resumo do período" className="space-y-3">
         <FiltroPeriodo valor={preset} onMudar={(v) => { setPreset(v); setPagina(1); }} ini={dataIni} fim={dataFim} onIni={setDataIni} onFim={setDataFim} />
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Numero rotulo="Vendas a clientes identificados" valor={formatCurrency(totalGeral)} apoio={`${totalPedidos} pedido(s)`} />
-          <Numero rotulo="Ticket médio" valor={totalPedidos > 0 ? formatCurrency(ticketGeral) : "—"} apoio="por pedido" />
-          <Numero rotulo="Clientes que compraram" valor={comPedidos} apoio={`de ${dados.length} identificados`} />
-          <Numero rotulo="Recorrência" valor={taxaRecorrencia != null ? `${taxaRecorrencia}%` : "—"} apoio={`${recorrentes} voltaram a comprar`} />
-        </div>
-        <p className="text-xs text-[var(--pp-text-muted)]">Valores calculados sobre <b className="font-semibold text-[var(--pp-text)]">{rotuloPeriodo}</b>.</p>
+        <Numeros rotulo={`Números de ${rotuloPeriodo}`} itens={[
+          { rotulo: "Vendas a clientes identificados", valor: formatCurrency(totalGeral), apoio: `${totalPedidos} pedido(s)` },
+          { rotulo: "Ticket médio", valor: totalPedidos > 0 ? formatCurrency(ticketGeral) : "—" },
+          { rotulo: "Compraram", valor: comPedidos, apoio: `de ${dados.length} clientes` },
+          { rotulo: "Voltaram a comprar", valor: taxaRecorrencia != null ? `${taxaRecorrencia}%` : "—", apoio: `${recorrentes} cliente(s)` },
+        ]} />
       </section>
 
       {/* Abas */}
@@ -291,50 +287,19 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
       </div>
 
       {aba === "clientes" && (
-        <section className={CARTAO}>
-          <div className="flex flex-wrap gap-1.5" aria-label="Segmentos de clientes">
-            {SEGMENTOS.map(([v, t]) => (
-              <FilterChip key={v} size="sm" selected={segmento === v} label={`${t} ${contagem[v]}`} onClick={() => escolherSegmento(v)} />
-            ))}
-          </div>
-
-          <div className="mt-3 flex flex-col gap-2 md:flex-row">
-            <div className="relative min-w-0 flex-1">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-              <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar cliente" placeholder="Buscar por nome, telefone ou pedido"
-                className={`${CAMPO_INPUT_CLS} !rounded-xl !pl-11`} />
-            </div>
-            <div className="flex gap-2">
-              <select value={ordem} onChange={(e) => { setOrdem(e.target.value); setPagina(1); }} aria-label="Ordenar por" className={`${CAMPO_SELECT_CLS} min-w-0 flex-1 !rounded-xl md:w-56`}>
-                {ORDENS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-              </select>
-              <PrimeButton variante="ghost" aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((v) => !v)} className="shrink-0">
-                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />Filtros{filtrosAtivos > 0 ? ` (${filtrosAtivos})` : ""}
-              </PrimeButton>
-            </div>
-          </div>
-
-          {filtrosAbertos && (
-            <div className="mt-2 grid gap-3 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-3 sm:grid-cols-3">
-              {FILTROS_EXTRAS.map((f) => (
-                <label key={f.chave} className="min-w-0">
-                  <span className={CAMPO_LABEL_CLS}>{f.rotulo}</span>
-                  <select value={filtros[f.chave]} onChange={(e) => mudarFiltro(f.chave, e.target.value)} className={`${CAMPO_SELECT_CLS} !rounded-xl`}>
-                    {f.opcoes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                  </select>
-                </label>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-3 flex min-h-6 flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[var(--pp-text-muted)]" aria-live="polite">{filtrados.length} cliente(s){temRecorte ? ` de ${dados.length}` : ""}</p>
-            {temRecorte && <button type="button" onClick={limpar} className="text-xs font-semibold text-[#012E46] underline underline-offset-2">Limpar filtros</button>}
-          </div>
+        <section aria-label="Lista de clientes" className="space-y-3">
+          <BarraDaLista>
+            <CampoBusca rotulo="Buscar cliente" placeholder="Nome, telefone ou pedido" valor={busca} onMudar={(v) => { setBusca(v); setPagina(1); }} />
+            <MaisFiltros onLimpar={() => { setFiltros(SEM_FILTROS); mudarOrdem("pedidos"); }} campos={[
+              { rotulo: "Ordenar por", valor: ordem, padrao: "pedidos", onMudar: mudarOrdem, opcoes: ORDENS },
+              ...FILTROS_EXTRAS.map((f) => ({ rotulo: f.rotulo, valor: filtros[f.chave], padrao: "todos", onMudar: (v) => mudarFiltro(f.chave, v), opcoes: f.opcoes })),
+            ]} />
+          </BarraDaLista>
+          <FiltroContado rotulo="Grupo de clientes" valor={segmento} onMudar={escolherSegmento} opcoes={SEGMENTOS.map(([v, t]) => [v, t, contagem[v]])} />
 
           {filtrados.length === 0 ? (
-            <div className="mt-2">
-              <EmptyState icone={<IconCrm />}
+            <div>
+              <EmptyState
                 titulo={clientes.length === 0 ? "Ainda não existem clientes identificados." : "Nenhum cliente encontrado."}
                 dica={clientes.length === 0
                   ? "Os clientes entram aqui quando pedem pelo cardápio digital externo informando nome e telefone. Divulgue o link em Cadastros › Cardápio externo."
@@ -342,16 +307,17 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
             </div>
           ) : (
             <>
-              <div aria-hidden="true" className={`mt-2 hidden border-b border-[var(--pp-border)] pb-2 pl-3 pr-16 ${ROTULO} ${COLUNAS}`}>
+              <div className={CLASSE_LISTA}>
+              <div aria-hidden="true" className={`hidden border-b border-[var(--pp-border)] py-2.5 pl-3 pr-16 ${ROTULO} ${COLUNAS}`}>
                 <span>#</span><span>Cliente</span><span>Classificação</span><span>Último pedido</span>
                 <span className="text-right">Pedidos</span><span className="text-right">Ticket médio</span><span className="text-right">Total gasto</span><span />
               </div>
-              <ul className="mt-2 space-y-2 xl:mt-0 xl:space-y-0">
+              <ul className="[&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                 {visiveis.map((c, i) => {
                   const posicao = (paginaAtual - 1) * POR_PAGINA + i + 1;
                   const primeiro = posicao === 1 && (ordem === "pedidos" || ordem === "valor" || ordem === "ticket");
                   return (
-                    <li key={chaveCliente(c)} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] pr-2 transition hover:bg-[#F7F9FA] xl:rounded-none xl:border-0 xl:border-b">
+                    <li key={chaveCliente(c)} className="flex items-center gap-2 pr-2 transition hover:bg-[#F7F9FA]">
                       <button type="button" onClick={() => setSelecionado(chaveCliente(c))} aria-label={`Abrir cliente ${c.nome}`}
                         className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 p-3 text-left ${COLUNAS}`}>
                         <span className={`hidden text-xs font-semibold tabular-nums xl:block ${primeiro ? "flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--pp-destaque-soft)] text-[#012E46] xl:flex" : "text-[var(--pp-text-muted)]"}`}>{posicao}º</span>
@@ -370,13 +336,14 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
                         <ChevronRight aria-hidden="true" className="hidden h-4 w-4 text-[var(--pp-text-muted)] xl:block" />
                       </button>
                       <a href={linkWhats(c.telefone)} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${c.nome} no WhatsApp`} title="Chamar no WhatsApp"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420] transition hover:bg-[rgba(94,140,49,0.2)]">
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#3F6420] transition hover:bg-[rgba(94,140,49,0.12)]">
                         <MessageCircle aria-hidden="true" className="h-4 w-4" />
                       </a>
                     </li>
                   );
                 })}
               </ul>
+              </div>
               <Paginador pagina={paginaAtual} total={filtrados.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="cliente(s)" />
             </>
           )}
@@ -407,7 +374,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
             <section className={CARTAO}>
               <h2 className="text-base font-semibold text-[#012E46]">Retenção</h2>
               <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-                <Numero rotulo="Entre pedidos" valor={tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} dias` : "—"} apoio="tempo médio" />
+                <Numero rotulo="Entre pedidos" valor={tempoMedioEntrePedidos != null ? `${tempoMedioEntrePedidos} ${tempoMedioEntrePedidos === 1 ? "dia" : "dias"}` : "—"} apoio="tempo médio" />
                 <Numero rotulo="Novos" valor={contagem.novo} apoio="1 pedido no período" />
                 <Numero rotulo="Recuperáveis" valor={recuperaveis} apoio="inativos que já voltaram" />
                 <Numero rotulo="Pontos" valor={pontosDistribuidos.toLocaleString("pt-BR")} apoio="distribuídos na fidelidade" />

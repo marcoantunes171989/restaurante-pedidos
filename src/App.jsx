@@ -110,7 +110,6 @@ import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
-import {  } from "./pages/pdv/pdvHelpers";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
 import { rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
@@ -120,13 +119,11 @@ import { ContextoCaixaDoComputador, bancoAceitaVariosCaixas, nomeCurtoDoCaixa, n
 import ConfirmModal from "./components/ConfirmModal.jsx";
 import { ehDominioProducao } from "./lib/ehDominioProducao.js";
 import { formatarDuracaoMin } from "./lib/duracaoMin.js";
-import {  } from "./lib/modulosOperacionais.js";
 import CategoriaAdmin from "./pages/admin/CategoriaAdmin.jsx";
 import CuponsAdmin from "./pages/admin/CuponsAdmin.jsx";
 import SetoresCozinhaAdmin from "./pages/admin/SetoresCozinhaAdmin.jsx";
 import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
-import {  } from "./components/admin/MenuLateral";
 import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
@@ -155,7 +152,6 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 
 // Login por usuário (migration 298): nas listas o acesso aparece como
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
-import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
@@ -163,7 +159,6 @@ import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";
-import {  } from "./app/relatorios/RelatorioEstoque.jsx";
 import { MesaAdmin } from "./app/MesaAdmin.jsx";
 import { useEstadoBaseDoApp } from "./app/estadoBaseDoApp.js";
 import { useAtalhoDaPaleta, useDestaquesDaSecao, useMenuDoAdmin } from "./app/estadoDoAdmin.js";
@@ -207,19 +202,6 @@ import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoe
 import { rawParaMoeda, moedaParaNum, handleMoeda } from "./app/moedaDigitada.js";
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
-import {  } from "./app/MenuLateralAdmin.jsx";
-import {  } from "./app/relatorios/RelatorioSatisfacao.jsx";
-import {  } from "./app/relatorios/RelatorioPermanencia.jsx";
-import {  } from "./app/relatorios/estilosDosRelatorios.js";
-import {  } from "./app/relatorios/RelatorioCupom.jsx";
-import {  } from "./app/relatorios/CupomNaoFiscalModal.jsx";
-import {  } from "./app/relatorios/CuponsProdutoModal.jsx";
-import {  } from "./app/relatorios/emblemas.jsx";
-import {  } from "./app/relatorios/coresDosEmblemas.js";
-import {  } from "./app/relatorios/tempoEContato.js";
-import {  } from "./app/relatorios/perfilCliente.jsx";
-import {  } from "./app/relatorios/cupomVisual.jsx";
-import {  } from "./app/relatorios/menusFlutuantes.jsx";
 import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
 import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
 import {
@@ -243,7 +225,7 @@ import { isValidCommand } from "./app/comanda";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
-import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
+import { IconProdutos, IconPagamento, IconBusca, IconCarteira, IconRecibo, IconImpressora } from "./components/PrimeIcons";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
@@ -268,7 +250,6 @@ import FiscalAdmin from "./pages/admin/CadastrosFiscaisAdmin";
 import { PP_INP, PP_LBL } from "./lib/classesCampoAdmin.js";
 import { fallbackImage } from "./lib/fallbackImage.js";
 import { soDigitos } from "./lib/soDigitosTexto.js";
-import {  } from "./lib/formatarDataBR.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
@@ -288,7 +269,6 @@ import ListaDeLancamentos from "./pages/admin/financeiro/ListaDeLancamentos.jsx"
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { emDias, hojeISO as hojeLocal } from "./lib/periodos.js";
 import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
-import {  } from "./lib/horarioFuncionamentoService";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
 import { MSG_SESSAO_ENCERRADA } from "./lib/sessaoAuth";
@@ -305,7 +285,7 @@ import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupom
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import {
   // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_SUAVE_10, ICONE_SUAVE_6, ICONE_SUAVE_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_PETROLEO_6, PONTO_PETROLEO_8, SELO_ATENCAO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_SUAVE, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO,
+  AVISO_EMPRESA_CAIXA, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_PETROLEO_6, PONTO_PETROLEO_8, SELO_ATENCAO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_SUAVE, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO,
 } from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
@@ -313,9 +293,12 @@ import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight, Bell, LifeBuoy, Lightbulb } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, EllipsisVertical } from "lucide-react";
 import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, MaisFiltros, Numeros, Situacao } from "./components/Lista.jsx";
+import ModalCentral from "./components/ModalCentral.jsx";
+import Paginacao from "./components/Paginacao.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
@@ -378,6 +361,8 @@ export { formatarDuracaoMin };
 
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
 export { isValidCommand };
+// Telas do painel que ainda moram neste arquivo: exportadas para os testes.
+export { ChamadosPainel, ComandasGestaoAdmin, FidelidadeAdmin };
 
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
@@ -3899,17 +3884,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 // Selos de situação — tema CLARO do painel, paleta oficial (laranja de ação,
 // azul petróleo institucional, verde de sucesso, âmbar semântico, vermelho erro).
 const SIT_COMANDA = {
-  aberta:               { label: "Aberta",            cls: SELO_SUAVE },
-  em_preparo:           { label: "Em preparo",        cls: SELO_PETROLEO },
-  pronta:               { label: "Pronta",            cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  aguardando_pagamento: { label: "Aguard. pagamento", cls: SELO_ATENCAO },
-  finalizada:           { label: "Finalizada",        cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  cancelada:            { label: "Cancelada",         cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
-};
-// Rótulo da última movimentação por situação da comanda.
-const MOV_COMANDA = {
-  aberta: "Novo pedido", em_preparo: "Itens enviados", pronta: "Pronto para servir",
-  aguardando_pagamento: "Aguardando pagamento", finalizada: "Pagamento recebido", cancelada: "Comanda cancelada",
+  aberta:               { label: "Aberta",            nome: "Aberta",               tom: "neutro",   cls: SELO_SUAVE },
+  em_preparo:           { label: "Em preparo",        nome: "Em preparo",           tom: "acao",     cls: SELO_PETROLEO },
+  pronta:               { label: "Pronta",            nome: "Pronta",               tom: "ok",       cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  aguardando_pagamento: { label: "Aguard. pagamento", nome: "Aguardando pagamento", tom: "destaque", cls: SELO_ATENCAO },
+  finalizada:           { label: "Finalizada",        nome: "Finalizada",           tom: "ok",       cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  cancelada:            { label: "Cancelada",         nome: "Cancelada",            tom: "erro",     cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
 };
 // Formatação de horário / tempo relativo / duração para a tabela de comandas.
 function fmtHoraComanda(iso) {
@@ -3919,13 +3899,8 @@ function fmtHoraComanda(iso) {
   const hoje = d.toDateString() === new Date().toDateString();
   return hoje ? `Hoje, ${hh}:${mm}` : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}, ${hh}:${mm}`;
 }
-function fmtRelativoComanda(ms) {
-  const min = Math.max(0, Math.round(ms / 60000));
-  if (min < 1) return "Agora mesmo";
-  if (min < 60) return `Há ${min} min`;
-  const h = Math.floor(min / 60), r = min % 60;
-  return `Há ${h}h${r ? ` ${String(r).padStart(2, "0")}min` : ""}`;
-}
+// Na tela, a partir de dois dias o tempo aparece em dias (o arquivo exportado segue em horas).
+const fmtTempoNaTela = (min) => (min >= 2880 ? `${Math.floor(min / 1440)} dias` : fmtDuracaoComanda(min));
 function fmtDuracaoComanda(min) {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60), r = min % 60;
@@ -4159,10 +4134,6 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
 
   const abertos = grupos.filter((g) => ABERTAS_KEYS.includes(g.sit));
   const mediaMin = abertos.length ? abertos.reduce((s, g) => s + g.mins, 0) / abertos.length : 0;
-  const kAbertas = grupos.filter((g) => g.sit === "aberta").length;
-  const kPreparo = grupos.filter((g) => g.sit === "em_preparo").length;
-  const kPronta = grupos.filter((g) => g.sit === "pronta").length;
-  const kPagto = grupos.filter((g) => g.sit === "aguardando_pagamento").length;
   const kValor = abertos.reduce((s, g) => s + g.totalComTaxa, 0);
   const kTempo = abertos.length ? Math.round(mediaMin) : 0;
 
@@ -4175,7 +4146,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
     const d = new Date(g.iso);
     return d >= periodoIniData && d <= periodoFimData;
   };
-  const casaStatus = (g) => filtro === "todas" ? true : filtro === "em_andamento" ? ABERTAS_KEYS.includes(g.sit) : g.sit === filtro;
+  const casaStatus = (g, situacao = filtro) => situacao === "todas" ? true : situacao === "em_andamento" ? ABERTAS_KEYS.includes(g.sit) : g.sit === situacao;
   const casaOrigem = (g) => origem === "todas" ? true : origem === "externo" ? g.externo : !g.externo;
   // Ordena SEMPRE pelo dia primeiro (para manter cada data em um bloco contíguo)
   // e, dentro do dia, pela ordenação escolhida. Dias mais recentes no topo —
@@ -4187,8 +4158,10 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
     menor: (a, b) => a.totalComTaxa - b.totalComTaxa,
   };
   const diaDir = ordenacao === "antigas" ? 1 : -1;
-  const filtradas = grupos
-    .filter((g) => casaStatus(g) && casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)))
+  // As quantidades do filtro de situação contam o mesmo recorte da lista (período, origem e busca).
+  const recorte = grupos.filter((g) => casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)));
+  const filtradas = recorte
+    .filter((g) => casaStatus(g))
     .sort((a, b) => diaDir * a.diaKey.localeCompare(b.diaKey) || (ORDENADORES[ordenacao] || ORDENADORES.recentes)(a, b));
 
   // Totais por dia (sobre o conjunto filtrado, não só a página) — alimentam o
@@ -4207,15 +4180,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   const totalPaginas = Math.max(1, Math.ceil(totalItens / porPagina));
   const pgAtual = Math.min(pagina, totalPaginas);
   const inicio = (pgAtual - 1) * porPagina;
-  const visiveis = filtradas.slice(inicio, inicio + porPagina);
-  const paginasVisiveis = () => {
-    if (totalPaginas <= 7) return Array.from({ length: totalPaginas }, (_, i) => i + 1);
-    if (pgAtual <= 4) return [1, 2, 3, 4, 5, "…", totalPaginas];
-    if (pgAtual >= totalPaginas - 3) return [1, "…", totalPaginas - 4, totalPaginas - 3, totalPaginas - 2, totalPaginas - 1, totalPaginas];
-    return [1, "…", pgAtual - 1, pgAtual, pgAtual + 1, "…", totalPaginas];
-  };
-
-  function limparFiltros() { setBusca(""); setFiltro("em_andamento"); setPeriodo("hoje"); setPeriodoIni(""); setPeriodoFim(""); setOrigem("todas"); setOrdenacao("recentes"); setPagina(1); }
+  // Um bloco por dia, na ordem da lista.
+  const dias = [];
+  filtradas.slice(inicio, inicio + porPagina).forEach((g) => {
+    const ultimo = dias[dias.length - 1];
+    if (ultimo?.dia === g.diaKey) ultimo.linhas.push(g);
+    else dias.push({ dia: g.diaKey, linhas: [g] });
+  });
+  function limparFiltros() { setOrigem("todas"); setOrdenacao("recentes"); setPorPagina(20); setPagina(1); }
   function atualizar() { setAtualizadoEm(Date.now()); }
   function exportar() {
     const dataCurta = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString("pt-BR") : ""; };
@@ -4251,217 +4223,81 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   }
   const grupoMenu = menu ? filtradas.find((g) => g.chave === menu.chave) : null;
 
-  const CHIPS = [
-    { id: "em_andamento", label: "Em andamento", dot: true }, { id: "todas", label: "Todas" }, { id: "aberta", label: "Abertas" },
-    { id: "em_preparo", label: "Em preparo" }, { id: "pronta", label: "Prontas" }, { id: "aguardando_pagamento", label: "Aguard. pagamento" },
-    { id: "finalizada", label: "Finalizadas" }, { id: "cancelada", label: "Canceladas" },
-  ];
-  const KPIS = [
-    { rot: "Pedidos abertos", val: kAbertas, cor: LARANJA, Icone: IconComanda },
-    { rot: "Em preparo", val: kPreparo, cor: PETROLEO, Icone: IconRecibo },
-    { rot: "Prontos", val: kPronta, cor: "#5E8C31", Icone: IconCheck },
-    { rot: "Aguardando pagamento", val: kPagto, cor: LARANJA, Icone: IconPagamento },
-    { rot: "Valor em aberto", val: formatCurrency(kValor), cor: "#5E8C31", Icone: IconCarteira },
-    { rot: "Tempo médio em aberto", val: kTempo ? fmtDuracaoComanda(kTempo) : "—", cor: PETROLEO, Icone: IconRelogio },
+  const SITUACOES = [
+    ["em_andamento", "Em andamento"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"],
+    ["aguardando_pagamento", "Aguardando pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"], ["todas", "Todas"],
   ];
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-  const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
 
   const arvoreDaTela4387 = (
-    <main
-      className="space-y-5"
-    >
-      {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_SUAVE_10}><IconComanda /></span>
-            Controle de Comandas
-          </h2>
-          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Pedidos separados por dia, com status, taxa de serviço e valores em tempo real.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-[var(--pp-text-muted)]"><b className="text-dash-navy">{totalItens}</b> {totalItens === 1 ? "pedido encontrado" : "pedidos encontrados"}</span>
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
-          <button onClick={atualizar} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={exportar} disabled={totalItens === 0} className="btn-petroleo inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"><IconRecibo /> Exportar</button>
-        </div>
+    <main className="space-y-5">
+      <PageHeader titulo="Comandas" descricao="Um pedido por linha, separado por dia, com situação, taxa de serviço e total."
+        acao={<div className="flex flex-wrap gap-2">
+          <PrimeButton variante="ghost" onClick={atualizar} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>
+          <PrimeButton variante="ghost" onClick={exportar} disabled={totalItens === 0}>Exportar</PrimeButton>
+        </div>} />
+
+      <Numeros rotulo="Em aberto agora" itens={[
+        { rotulo: "Em aberto agora", valor: formatCurrency(kValor), apoio: `${abertos.length} ${abertos.length === 1 ? "pedido" : "pedidos"}, de todas as datas` },
+        { rotulo: "Tempo médio em aberto", valor: kTempo ? fmtTempoNaTela(kTempo) : "—" },
+      ]} />
+
+      <div className="space-y-3">
+        <BarraDaLista>
+          <CampoBusca rotulo="Buscar pedido por número, comanda, mesa, cliente, telefone ou item" placeholder="Pedido, mesa ou cliente" valor={busca} onMudar={comReset(setBusca)} />
+          <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} />
+          <MaisFiltros onLimpar={limparFiltros} campos={[
+            { rotulo: "Origem", valor: origem, padrao: "todas", onMudar: comReset(setOrigem), opcoes: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
+            { rotulo: "Ordenação", valor: ordenacao, padrao: "recentes", onMudar: comReset(setOrdenacao), opcoes: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
+            { rotulo: "Itens por página", valor: String(porPagina), padrao: "20", onMudar: (v) => comReset(setPorPagina)(Number(v)), opcoes: [["10", "10"], ["20", "20"], ["50", "50"]] },
+          ]} />
+        </BarraDaLista>
+        <FiltroContado valor={filtro} onMudar={comReset(setFiltro)}
+          opcoes={SITUACOES.map(([id, nome]) => [id, nome, recorte.filter((g) => casaStatus(g, id)).length])} />
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-            <div className="min-w-0">
-              <p className="text-xs leading-tight font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-              <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Chips de status */}
-      <div
-        className="flex flex-wrap gap-2"
-      >
-        {CHIPS.map((c) => (
-          <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/50 hover:text-[#012E46]"}`}>
-            {c.label}{c.dot && <span className={`${PONTO_BASE_6} ${filtro === c.id ? FUNDO_BRANCO : FUNDO_LARANJA}`} />}
-          </button>
-        ))}
-      </div>
-
-      {/* Barra de filtros */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-        <label className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-          <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
-            className="pp-busca-pedidos w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
-        </label>
-        <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
-          {[
-            { rot: "Status", val: filtro, set: setFiltro, ops: [["em_andamento", "Em andamento"], ["todas", "Todos"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"], ["aguardando_pagamento", "Aguard. pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"]] },
-            { rot: "Origem", val: origem, set: setOrigem, ops: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
-            { rot: "Ordenação", val: ordenacao, set: setOrdenacao, ops: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
-          ].map((s) => (
-            <label key={s.rot} className={`${selBox} xl:w-48`}>
-              <div
-                className="min-w-0 flex-1"
-              >
-                <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
-                <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
-                  {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-            </label>
-          ))}
-          <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
-        </div>
-      </div>
-
-      {/* Tabela */}
       {totalItens === 0 ? (
-        <EmptyState titulo="Nenhum pedido encontrado" dica="Ajuste os filtros ou aguarde novas movimentações no salão." />
+        <EmptyState titulo="Nenhum pedido encontrado" dica="Mude a situação, o período ou a busca." />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
-          <div className="overflow-x-auto">
-            <table className="pp-tabela min-w-[1080px]">
-              <thead>
-                <tr>
-                  <th>Comanda</th>
-                  <th>Cliente/Origem</th>
-                  <th>Status</th>
-                  <th>Itens</th>
-                  <th>Horário</th>
-                  <th>Tempo/Duração</th>
-                  <th>Financeiro</th>
-                  <th className="text-right">Total</th>
-                  <th>Última movimentação</th>
-                  <th className="text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(() => {
-                  let ultimoDia = null;
-                  const linhas = [];
-                  visiveis.forEach((g) => {
-                    // Cabeçalho de seção sempre que o dia muda — separa os pedidos
-                    // por data, com o total do dia (já com a taxa de serviço).
-                    if (g.diaKey !== ultimoDia) {
-                      ultimoDia = g.diaKey;
-                      const td = totaisPorDia[g.diaKey] || { count: 0, taxa: 0, total: 0 };
-                      linhas.push(
-                        <tr key={`dia-${g.diaKey}`} className="bg-[var(--pp-bg)]">
-                          <td colSpan={10} className="border-y border-[var(--pp-border)]">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="flex items-center gap-2 text-[13px] font-semibold text-dash-navy">
-                                <span className={ICONE_SUAVE_6}><IconRelogio /></span>
-                                {fmtDiaComanda(g.iso)}
-                                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span>
-                              </span>
-                              <span className="text-[13px] font-semibold text-dash-navy">
-                                {formatCurrency(td.total)}
-                                {td.taxa > 0 && <span className="ml-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">(inclui taxa {formatCurrency(td.taxa)})</span>}
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    }
+        <div className="space-y-5">
+          {dias.map(({ dia, linhas }) => {
+            const td = totaisPorDia[dia];
+            return (
+              <section key={dia} aria-label={fmtDiaComanda(linhas[0].iso)}>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h2 className="text-base font-semibold text-[#012E46]">{fmtDiaComanda(linhas[0].iso)} <span className="text-[13px] font-normal text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span></h2>
+                  <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(td.total)}{td.taxa > 0 && <span className="ml-1.5 text-[13px] font-normal text-[var(--pp-text-muted)]">com taxa de {formatCurrency(td.taxa)}</span>}</p>
+                </div>
+                <ul className={CLASSE_LISTA}>
+                  {linhas.map((g) => {
                     const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
                     const acimaMedia = ABERTAS_KEYS.includes(g.sit) && mediaMin > 0 && g.mins > mediaMin;
-                    const corTempo = g.sit === "em_preparo" ? "#012E46" : g.sit === "pronta" ? "#3F6420" : g.sit === "aguardando_pagamento" ? "#012E46" : acimaMedia ? "#F38525" : "#F38525";
-                    const itensPed = g.pedidos[0]?.items || [];
-                    const preview = itensPed.map((it) => `${it.quantity}× ${it.name}`);
-                    const previewTxt = preview.slice(0, 2).join(", ") + (preview.length > 2 ? ` +${preview.length - 2}` : "");
-                    linhas.push(
-                      <tr key={g.chave} className="transition">
-                        <td className="font-mono text-[13px] font-semibold text-dash-navy">{g.comanda || `Mesa ${g.mesa || "—"}`}</td>
-                        <td>
-                          <p className="font-semibold text-dash-navy">{g.mesa ? `${g.mesa}` : "Externo"}{g.cliente ? ` · ${g.cliente}` : ""}</p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{g.externo ? "Externo" : "Atendimento local"}</p>
-                        </td>
-                        <td><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sit.cls}`}>{sit.label}</span></td>
-                        <td>
-                          <p className="font-semibold text-dash-navy">{g.itens} {g.itens === 1 ? "item" : "itens"}</p>
-                          {previewTxt && <p className="max-w-[220px] pp-cabe text-xs text-[var(--pp-text-muted)]" title={preview.join(", ")}>{previewTxt}</p>}
-                        </td>
-                        <td><p className="font-medium text-dash-navy">{fmtHoraComanda(g.iso)}</p></td>
-                        <td>
-                          <p className="font-semibold" style={{ color: corTempo }}>
-                            {g.finalizado ? `${sit.label} · ${fmtDuracaoComanda(g.duracao)}` : `${g.sit === "em_preparo" ? "Em preparo há" : g.sit === "pronta" ? "Pronta há" : g.sit === "aguardando_pagamento" ? "Aguardando há" : "Aberto há"} ${fmtDuracaoComanda(g.mins)}`}
-                          </p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{g.finalizado ? "Duração total" : acimaMedia ? "Acima da média" : "Dentro da média"}</p>
-                        </td>
-                        <td>
-                          <p className="font-medium text-dash-navy">{formatCurrency(g.totalComTaxa)}</p>
-                          {g.taxa > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(g.total)} + taxa {formatCurrency(g.taxa)}</p>}
-                          <p className={`text-xs font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
-                            {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
-                          </p>
-                        </td>
-                        <td className="text-right font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa)}</td>
-                        <td>
-                          <p className="font-medium text-dash-navy">{fmtRelativoComanda(g.movMs)}</p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{MOV_COMANDA[g.sit] || "—"}</p>
-                        </td>
-                        <td className="text-right">
-                          <button onClick={(e) => abrirMenu(e, g.chave)} aria-label="Ações do pedido" aria-haspopup="menu" aria-expanded={menu?.chave === g.chave}
-                            className={`${MENU_ACAO_BASE} ${menu?.chave === g.chave ? MENU_ACAO_ABERTO : MENU_ACAO_FECHADO}`}>⋮</button>
-                        </td>
-                      </tr>
+                    const itensPed = (g.pedidos[0]?.items || []).map((it) => `${it.quantity}× ${it.name}`);
+                    const quem = [g.comanda || null, g.mesa || (g.externo ? "Externo" : null), g.cliente].filter(Boolean).join(" · ") || "Mesa —";
+                    const pagamento = g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.taxa > 0 ? `${formatCurrency(g.total)} + taxa` : null;
+                    return (
+                      <li key={g.chave} className={CLASSE_LINHA}>
+                        <div className="min-w-0 flex-[1_1_14rem]">
+                          <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{quem}</p>
+                          <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]" title={itensPed.join(", ")}>{fmtHoraComanda(g.iso)} · {itensPed.slice(0, 2).join(", ") || "Sem itens"}{itensPed.length > 2 && ` e mais ${itensPed.length - 2}`}</p>
+                        </div>
+                        <div className="min-w-0 sm:w-48">
+                          <Situacao tom={sit.tom}>{sit.nome}</Situacao>
+                          <p className="text-[13px] text-[var(--pp-text-muted)]">{g.finalizado ? `Durou ${fmtTempoNaTela(g.duracao)}` : <>há {fmtTempoNaTela(g.mins)}{acimaMedia && <span className="font-semibold text-[#8A5200]">, acima da média</span>}</>}</p>
+                        </div>
+                        <div className="ml-auto text-right sm:w-36">
+                          <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(g.totalComTaxa)}</p>
+                          {pagamento && <p className="text-[13px] text-[var(--pp-text-muted)]">{pagamento}</p>}
+                        </div>
+                        <AcaoDaLinha onClick={(e) => abrirMenu(e, g.chave)} aria-label={`Ações do pedido ${quem}`} aria-haspopup="menu" aria-expanded={menu?.chave === g.chave} className="w-11"><EllipsisVertical className="h-5 w-5" aria-hidden="true" /></AcaoDaLinha>
+                      </li>
                     );
-                  });
-                  return linhas;
-                })()}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Rodapé / paginação */}
-          <div className="flex flex-col gap-3 border-t border-[var(--pp-border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-[var(--pp-text-muted)]">Mostrando {totalItens === 0 ? 0 : inicio + 1}–{Math.min(inicio + porPagina, totalItens)} de {totalItens} {totalItens === 1 ? "pedido" : "pedidos"}</p>
-            <div
-              className="flex items-center gap-2"
-            >
-              <span className="text-sm text-[var(--pp-text-muted)]">Itens por página</span>
-              <select aria-label="Itens por página" value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
-                {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setPagina(Math.max(1, pgAtual - 1))} disabled={pgAtual <= 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">‹</button>
-              {paginasVisiveis().map((p, i) => p === "…" ? (
-                <span key={`e${i}`} className="px-1.5 text-sm text-[var(--pp-text-muted)]">…</span>
-              ) : (
-                <button key={p} onClick={() => setPagina(p)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${p === pgAtual ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{p}</button>
-              ))}
-              <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
-            </div>
-          </div>
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+          <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalItens} porPagina={porPagina} onMudar={setPagina} rotulo="pedidos" />
         </div>
       )}
 
@@ -4492,35 +4328,26 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         const t = temposEtapaComanda(g);
         const metricas = [
           ["Itens", g.itens], ["Subtotal", formatCurrency(g.total)],
-          ["Taxa de serviço", formatCurrency(g.taxa || 0)], ["Total c/ taxa", formatCurrency(g.totalComTaxa ?? g.total)],
-          [g.finalizado ? "Duração" : "Aberto há", fmtDuracaoComanda(g.finalizado ? g.duracao : g.mins)],
+          ["Taxa de serviço", formatCurrency(g.taxa || 0)], ["Total com taxa", formatCurrency(g.totalComTaxa ?? g.total)],
+          ["Pagamento", g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"],
+          [g.finalizado ? "Duração" : "Aberto há", fmtTempoNaTela(g.finalizado ? g.duracao : g.mins)],
         ];
         const passos = [["Abertura", g.iso], ["Início do preparo", t.prepISO], ["Pronto", t.pronISO], ["Última movimentação", g.ultima]].filter(([, v]) => v);
         const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
         const arvoreDaTela4609 = (
-          <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#012E46]/60 p-4" onClick={() => setDetalhe(null)}>
-            <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
-              <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] p-5">
-                <div className="min-w-0">
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <span className="font-mono text-sm font-semibold text-dash-navy">{g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)}</span>
-                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${sit.cls}`}>{sit.label}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{g.mesa || "Externo"}{g.cliente ? ` · ${g.cliente}` : ""} · {g.externo ? "Externo" : "Atendimento local"}</p>
-                </div>
-                <button onClick={() => setDetalhe(null)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--pp-border)] text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]"><X size={16} aria-hidden="true" /></button>
-              </div>
-              <div className="space-y-5 overflow-y-auto p-5">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ModalCentral ariaLabel={`Detalhes de ${g.comanda || g.mesa || "pedido externo"}`} tamanho="md" onFechar={() => setDetalhe(null)}
+            titulo={g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)} badges={<Situacao tom={sit.tom}>{sit.nome}</Situacao>}
+            subtitulo={`${g.mesa || "Externo"}${g.cliente ? ` · ${g.cliente}` : ""} · ${g.externo ? "Externo" : "Atendimento local"}`}
+            rodape={<div className="flex flex-wrap justify-end gap-2">
+              <PrimeButton variante="ghost" onClick={() => copiarCodigo(g)}>Copiar código</PrimeButton>
+              <PrimeButton variante="ghost" onClick={() => exportarUma(g)}>Exportar CSV</PrimeButton>
+              <PrimeButton onClick={() => abrirPDFComanda(g, pdfOpts)}>Exportar PDF</PrimeButton>
+            </div>}>
+                <dl className="text-sm [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                   {metricas.map(([l, v]) => (
-                    <div key={l} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{l}</p>
-                      <p className="page-title mt-0.5 text-base font-semibold text-dash-navy">{v}</p>
-                    </div>
+                    <div key={l} className="flex items-baseline justify-between gap-3 py-2"><dt className="text-[var(--pp-text-muted)]">{l}</dt><dd className="font-semibold tabular-nums text-[#012E46]">{v}</dd></div>
                   ))}
-                </div>
+                </dl>
                 {etapas.length > 0 && (
                   <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
                     <div
@@ -4549,14 +4376,6 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                  <div><p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
-                    <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
-                      {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
-                    </p>
-                  </div>
-                  <span className="page-title text-xl font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa ?? g.total)}</span>
-                </div>
                 <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
                   <div className="space-y-3">
                     {g.pedidos.map((o, idx) => (
@@ -4577,14 +4396,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     ))}
                   </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--pp-border)] p-4">
-                <button onClick={() => copiarCodigo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Copiar código</button>
-                <button onClick={() => exportarUma(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Exportar CSV</button>
-                <button onClick={() => abrirPDFComanda(g, pdfOpts)} className="btn-petroleo rounded-xl px-4 py-2 text-sm font-semibold">Exportar PDF</button>
-              </div>
-            </div>
-          </div>
+          </ModalCentral>
         );
         return arvoreDaTela4609;
       })()}
@@ -5060,20 +4872,6 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
 //  Fidelidade — tela admin
 // ════════════════════════════════════════════════════════════
 // ── Ícones inline (tema claro) para o Programa de Fidelidade ──
-const FidIco = {
-  pessoas: Users,
-  estrela: Star,
-  presente: Gift,
-  dinheiro: Banknote,
-  config: Settings,
-  info: Info,
-  download: Download,
-  lapis: Pencil,
-  lixo: Trash2,
-  mais: Plus,
-  check: Check,
-  seta: ArrowRight,
-};
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
 // Variação mês a mês de uma métrica (soma no mês atual vs. anterior)
 function deltaMesFid(atual, anterior) {
@@ -5092,7 +4890,6 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const [modalRec, setModalRec] = useState(null); // null | {} (nova) | recompensa (editar)
   const [confirmarExcluir, setConfirmarExcluir] = useState(null);
   const [verTodasRec, setVerTodasRec] = useState(false);
-  const regraRef = useRef(null);
   useEffect(() => { setValorPorPonto(regra?.valorPorPonto ?? 1); setPontosPorReal(regra?.pontosPorReal ?? 100); setValidade(String(regra?.validadeDias ?? "")); }, [regra?.id, regra?.valorPorPonto, regra?.pontosPorReal, regra?.validadeDias]);
 
   const fidelidadeLigada = fidelidadeHabilitada(regra);
@@ -5139,12 +4936,12 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
     .filter((c) => c.pontos > 0).sort((a, b) => b.pontos - a.pontos);
   const recVisiveis = verTodasRec ? recompensas : recompensas.slice(0, 5);
 
-  const KPIS = [
-    { rot: "Clientes Cadastrados", val: fmtInt(met.totalClientes), d: deltaMesFid(met.cadMes, met.cadAnt), cor: LARANJA, Icone: FidIco.pessoas },
-    { rot: "Pontos Emitidos", val: fmtInt(met.emitidos), d: deltaMesFid(met.emitidosMes, met.emitidosAnt), cor: PETROLEO, Icone: FidIco.estrela },
-    { rot: "Pontos Resgatados", val: fmtInt(met.resgatados), d: deltaMesFid(met.resgMes, met.resgAnt), cor: "#5E8C31", Icone: FidIco.presente },
-    { rot: "Valor Gerado", val: formatCurrency(met.valorGerado), d: deltaMesFid(met.valorMes, met.valorAnt), cor: PETROLEO, Icone: FidIco.dinheiro },
-  ];
+  const numeros = [
+    ["Clientes cadastrados", fmtInt(met.totalClientes), deltaMesFid(met.cadMes, met.cadAnt)],
+    ["Pontos emitidos", fmtInt(met.emitidos), deltaMesFid(met.emitidosMes, met.emitidosAnt)],
+    ["Pontos resgatados", fmtInt(met.resgatados), deltaMesFid(met.resgMes, met.resgAnt)],
+    ["Vendas que geraram pontos", formatCurrency(met.valorGerado), deltaMesFid(met.valorMes, met.valorAnt)],
+  ].map(([rotulo, valor, delta]) => ({ rotulo, valor, apoio: delta.txt, corDoApoio: delta.cor }));
 
   // Exportações CSV (dados reais)
   function baixarCsv(nome, linhas) {
@@ -5162,35 +4959,26 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       ...transacoes.map((t) => [t.criadoEmISO ? new Date(t.criadoEmISO).toLocaleString("pt-BR") : "", nomeCli[t.clienteId] || "—", rotuloDoLancamento(t), t.pontos, t.descricao || ""])]);
   }
 
-  const inpCard = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
-  const COMO = [
-    { n: 1, cor: LARANJA, Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
-    { n: 2, cor: PETROLEO, Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
-    { n: 3, cor: "#3F6420", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
-  ];
-  const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
 
   const arvoreDaTela5255 = (
     <main
       className="space-y-5"
     >
       {/* Cabeçalho */}
-      <PageHeader icone={<FidIco.presente />}
-        titulo="Programa de Fidelidade" descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
-        indicadores={[{ valor: fidelidadeLigada ? "Ativo" : "Inativo", rotulo: "status", tom: fidelidadeLigada ? "ok" : "alerta" }]}
+      <PageHeader titulo="Fidelidade" descricao="O cliente acumula pontos a cada compra e troca por recompensas ou por desconto na conta. Aqui ficam a regra de pontos, as recompensas e quem tem mais pontos."
+        indicadores={[{ valor: "Programa", rotulo: fidelidadeLigada ? "ativo" : "inativo", tom: fidelidadeLigada ? "ok" : "alerta" }]}
         acao={<div
           className="relative"
         >
-          <PrimeButton aria-expanded={configAberto} onClick={() => setConfigAberto((v) => !v)}><FidIco.config className="h-4 w-4" aria-hidden="true" /> Configurações do Programa</PrimeButton>
+          <PrimeButton variante="ghost" aria-expanded={configAberto} onClick={() => setConfigAberto((v) => !v)}>Ligar ou desligar</PrimeButton>
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
               <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4">
-                <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
-                <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-sm font-semibold text-dash-navy">{fidelidadeLigada ? "Ativo" : "Inativo"}</span>
-                  <button type="button" role="switch" aria-checked={fidelidadeLigada} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !fidelidadeLigada && regraLiveAtiva }); setConfigAberto(false); }}
+                  <button type="button" role="switch" aria-label="Programa de fidelidade" aria-checked={fidelidadeLigada} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !fidelidadeLigada && regraLiveAtiva }); setConfigAberto(false); }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${fidelidadeLigada ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}>
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${fidelidadeLigada ? "translate-x-5" : "translate-x-0.5"}`} />
                   </button>
@@ -5208,205 +4996,88 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         </React.Suspense>
       )}
       {visao === "programa" && (<>
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-              <div className="min-w-0">
-                <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-                <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-                <p className="mt-0.5 text-xs font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
-              </div>
-            </div>
+      <Numeros rotulo="Números do programa" itens={numeros} />
+
+      <section aria-label="Regra de pontos" className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
+        <h2 className="text-base font-semibold text-[#012E46]">Regra de pontos</h2>
+        <div className={`mt-4 grid gap-4 sm:grid-cols-2 ${regra?.temValidade ? "lg:grid-cols-3" : ""}`}>
+          <div>
+            <label htmlFor="fidelidade-ganho" className={CAMPO_LABEL_CLS}>Compras para ganhar 1 ponto (R$)</label>
+            <input id="fidelidade-ganho" inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={CAMPO_INPUT_CLS} />
           </div>
-        ))}
-      </div>
-
-      {/* Corpo: 2/3 (regra + recompensas + ranking) · 1/3 (como funciona + dicas + exportar) */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          {/* Regra de Pontuação */}
-          <section ref={regraRef} className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="flex items-center gap-1.5 text-base font-semibold text-dash-navy">Regra de Pontuação <span className="text-[var(--pp-text-muted)] [&>svg]:h-3.5 [&>svg]:w-3.5" title="A cada R$ gasto o cliente acumula pontos."><FidIco.info /></span></h3>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              {/* Ganho */}
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Ganho — valor em R$ para ganhar 1 ponto:</span>
-                <div
-                  className="flex items-center gap-2"
-                >
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-                  <input aria-label="Valor em reais para ganhar 1 ponto" inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
-                </div>
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">A cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras o cliente ganha <b className="text-dash-navy">1 ponto</b> · R$ {String(Math.round(vppLive * 50 * 100) / 100).replace(".", ",")} = <b className="text-dash-navy">50 pontos</b></p>
-              </div>
-              {/* Resgate */}
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resgate — pontos que valem R$ 1,00:</span>
-                <div
-                  className="flex items-center gap-2"
-                >
-                  <input aria-label="Pontos que valem R$ 1,00" inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
-                </div>
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">O cliente pode pagar a conta com pontos: <b className="text-dash-navy">{fmtInt(pprLive)} pts = R$ 1,00</b>.</p>
-              </div>
+          <div>
+            <label htmlFor="fidelidade-resgate" className={CAMPO_LABEL_CLS}>Pontos para descontar R$ 1,00</label>
+            <input id="fidelidade-resgate" inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={CAMPO_INPUT_CLS} />
+          </div>
+          {regra?.temValidade && (
+            <div>
+              <label htmlFor="validade-pontos" className={CAMPO_LABEL_CLS}>Validade dos pontos (dias)</label>
+              <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={CAMPO_INPUT_CLS} />
+              <p className="mt-1.5 text-[13px] text-[var(--pp-text-muted)]">Vale para os pontos novos; os que o cliente já tem não mudam.</p>
             </div>
-            {/* Descrição viva de como o programa funciona com a configuração atual */}
-            <p className="mt-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm leading-6 text-[var(--pp-text-body)]">
-              {regraLiveAtiva
-                ? <><b className="text-dash-navy">Como funciona hoje:</b> o cliente ganha <b className="text-dash-navy">1 ponto</b> a cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras e pode usar <b className="text-dash-navy">{fmtInt(pprLive)} pontos</b> para abater <b className="text-dash-navy">R$ 1,00</b> no pagamento da conta. Exemplo: uma compra de <b className="text-dash-navy">R$ 100,00</b> gera <b className="text-dash-navy">{fmtInt(ptsEmCem)} pontos</b> (≈ <b className="text-dash-navy">{formatCurrency(creditoCem)}</b> em créditos para resgate).</> : <><b className="text-dash-navy">Programa sem pontuação:</b> ao salvar ganho e resgate com valor zero, novos pontos não serão acumulados ou trocados. Os saldos já existentes permanecerão armazenados internamente e não serão exibidos aos clientes.</>}
-            </p>
-            {regra?.temValidade && (
-              <div className="mt-4">
-                <label htmlFor="validade-pontos" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Validade dos pontos (dias)</label>
-                <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={`${inpCard} max-w-[12rem] font-semibold`} />
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">{Number(validade) > 0
-                  ? <>Pontos lançados a partir de agora vencem em <b className="text-dash-navy">{Number(validade)} dia(s)</b>. Os que o cliente já tem não mudam. No resgate saem primeiro os que vencem antes.</>
-                  : "Vazio: os pontos novos não vencem. Os que já têm data continuam com ela."}</p>
-              </div>
-            )}
-            <div className="mt-4 flex justify-end">
-              <PrimeButton onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })}>Salvar Regra</PrimeButton>
-            </div>
-          </section>
-
-          {/* Recompensas Disponíveis */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <div
-              className="flex flex-wrap items-center justify-between gap-2"
-            >
-              <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
-              <PrimeButton onClick={() => setModalRec({})}><FidIco.mais className="h-4 w-4" aria-hidden="true" /> Nova Recompensa</PrimeButton>
-            </div>
-            <div className="mt-4 overflow-x-auto">
-              <table className="pp-tabela min-w-[560px]">
-                <thead>
-                  <tr>
-                    <th>Recompensa</th><th>Descrição</th><th>Pontos Necessários</th><th>Status</th><th className="text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recompensas.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhuma recompensa cadastrada.</td></tr>}
-                  {recVisiveis.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <span className="flex items-center gap-2 font-semibold text-dash-navy">
-                          <span className={ICONE_SUAVE_7}><FidIco.presente /></span>
-                          {r.nome}
-                        </span>
-                      </td>
-                      <td className="text-[var(--pp-text-muted)]">{r.descricao || "—"}</td>
-                      <td className="font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
-                      <td>
-                        <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
-                          className={`min-h-9 rounded-full px-3 py-1 text-xs font-semibold transition ${r.ativo === false ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6420] hover:bg-[#5E8C31]/25"}`}>
-                          {r.ativo === false ? "Inativa" : "Ativa"}
-                        </button>
-                      </td>
-                      <td>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <BotaoIcone onClick={() => setModalRec(r)} title="Editar" aria-label={`Editar ${r.nome}`}><FidIco.lapis className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-                          <BotaoIcone perigo onClick={() => setConfirmarExcluir(r)} title="Excluir" aria-label={`Excluir ${r.nome}`}><FidIco.lixo className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {recompensas.length > 5 && (
-              <div className="mt-3 text-center">
-                <button onClick={() => setVerTodasRec((v) => !v)} className="text-sm font-semibold text-[#012E46] hover:underline">{verTodasRec ? "Mostrar menos" : `Ver todas as recompensas (${recompensas.length})`}</button>
-              </div>
-            )}
-          </section>
-
-          {/* Clientes com Mais Pontos */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <div
-              className="flex items-center justify-between gap-2"
-            >
-              <h3 className="text-base font-semibold text-dash-navy">Clientes com Mais Pontos</h3>
-              {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
-            </div>
-            <div className="mt-4 overflow-x-auto">
-              <table className="pp-tabela min-w-[560px]">
-                <thead>
-                  <tr>
-                    <th>Posição</th><th>Cliente</th><th>Pontos</th><th>Última Compra</th><th className="text-right">Total Gasto</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ranking.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
-                  {ranking.slice(0, 5).map((c, i) => {
-                    const medalha = ["var(--pp-destaque)", PETROLEO, PETROLEO][i];
-                    return (
-                      <tr key={c.id}>
-                        <td>
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? (i === 0 ? "text-[#012E46]" : "text-white") : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
-                        </td>
-                        <td className="font-semibold text-dash-navy">
-                          <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
-                        </td>
-                        <td className="font-semibold text-dash-navy">{fmtInt(c.pontos)} pts</td>
-                        <td className="text-[var(--pp-text-muted)]">{c.ultimo ? new Date(c.ultimo).toLocaleDateString("pt-BR") : "—"}</td>
-                        <td className="text-right font-semibold text-dash-navy">{formatCurrency(c.total)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          )}
         </div>
-
-        {/* Coluna lateral */}
-        <div className="space-y-5">
-          {/* Como funciona */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Como funciona?</h3>
-            <div className="mt-4 space-y-4">
-              {COMO.map((c, i) => (
-                <div key={c.n} className="relative flex gap-3">
-                  {i < COMO.length - 1 && <span className="absolute left-[15px] top-9 h-[calc(100%-4px)] w-px bg-[var(--pp-border)]" />}
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold " style={{ background: c.cor, color: c.cor === LARANJA ? PETROLEO : "#FFFFFF" }}>{c.n}</span>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
-                    <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{c.d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Dicas */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Dicas para engajar mais</h3>
-            <ul className="mt-3 space-y-2.5">
-              {DICAS.map((d) => (
-                <li key={d} className="flex items-start gap-2 text-sm text-dash-navy">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6420] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
-                  {d}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Exportar Relatórios */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
-            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
-              <PrimeButton variante="ghost" onClick={exportarClientes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Clientes</PrimeButton>
-              <PrimeButton variante="ghost" onClick={exportarMovimentacoes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Movimentações</PrimeButton>
-            </div>
-          </section>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-[1_1_18rem] text-sm text-[var(--pp-text-body)]">
+            {regraLiveAtiva
+              ? <>Uma compra de R$ 100,00 gera <b className="text-[#012E46]">{fmtInt(ptsEmCem)} pontos</b>, que valem <b className="text-[#012E46]">{formatCurrency(creditoCem)}</b> de desconto.</>
+              : "Com ganho ou resgate em zero, o cliente não acumula nem troca pontos. Os saldos atuais ficam guardados, mas não aparecem para ele."}
+          </p>
+          <PrimeButton onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })}>Salvar regra</PrimeButton>
         </div>
-      </div>
+      </section>
+
+      <section aria-label="Recompensas" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[#012E46]">Recompensas</h2>
+          <PrimeButton onClick={() => setModalRec({})}>Nova recompensa</PrimeButton>
+        </div>
+        {recompensas.length === 0 ? <EmptyState titulo="Nenhuma recompensa cadastrada" dica="Crie a primeira para o cliente ter o que trocar pelos pontos." /> : (
+          <ul className={CLASSE_LISTA}>
+            {recVisiveis.map((r) => (
+              <li key={r.id} className={CLASSE_LINHA}>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{r.nome}</p>
+                  {r.descricao && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{r.descricao}</p>}
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-[#012E46] sm:w-28">{fmtInt(r.pontosNecessarios)} pontos</p>
+                <div className="sm:w-24"><Situacao tom={r.ativo === false ? "neutro" : "ok"}>{r.ativo === false ? "Inativa" : "Ativa"}</Situacao></div>
+                <AcoesDaLinha>
+                  <AcaoDaLinha onClick={() => setModalRec(r)} aria-label={`Editar ${r.nome}`}>Editar</AcaoDaLinha>
+                  <AcaoDaLinha className="sm:min-w-[5.25rem]" onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} aria-label={`${r.ativo === false ? "Ativar" : "Inativar"} ${r.nome}`}>{r.ativo === false ? "Ativar" : "Inativar"}</AcaoDaLinha>
+                  <AcaoDaLinha perigo onClick={() => setConfirmarExcluir(r)} aria-label={`Excluir ${r.nome}`}>Excluir</AcaoDaLinha>
+                </AcoesDaLinha>
+              </li>
+            ))}
+          </ul>
+        )}
+        {recompensas.length > 5 && <AcaoDaLinha onClick={() => setVerTodasRec((v) => !v)}>{verTodasRec ? "Mostrar menos" : `Ver todas (${recompensas.length})`}</AcaoDaLinha>}
+      </section>
+
+      <section aria-label="Clientes com mais pontos" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[#012E46]">Clientes com mais pontos</h2>
+          <div className="flex flex-wrap gap-2">
+            <PrimeButton variante="ghost" onClick={exportarClientes}>Exportar clientes</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportarMovimentacoes}>Exportar movimentações</PrimeButton>
+          </div>
+        </div>
+        {ranking.length === 0 ? <EmptyState titulo="Nenhum cliente com pontos ainda" dica="Os pontos aparecem depois da primeira compra com o programa ativo." /> : (
+          <ul className={CLASSE_LISTA}>
+            {ranking.slice(0, 5).map((c) => (
+              <li key={c.id} className={CLASSE_LINHA}>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{c.nome}</p>
+                  <p className="text-[13px] text-[var(--pp-text-muted)]">{c.ultimo ? `Última compra em ${new Date(c.ultimo).toLocaleDateString("pt-BR")}` : "Sem compras"} · {formatCurrency(c.total)} no total</p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-[#012E46] sm:w-28 sm:text-right">{fmtInt(c.pontos)} pontos</p>
+                <AcoesDaLinha><AcaoDaLinha onClick={() => setClienteHistorico(c.id)} aria-label={`Histórico de ${c.nome}`}>Histórico</AcaoDaLinha></AcoesDaLinha>
+              </li>
+            ))}
+          </ul>
+        )}
+        {onVerClientes && <AcaoDaLinha onClick={onVerClientes}>Ver todos os clientes</AcaoDaLinha>}
+      </section>
 
       </>)}
 
@@ -5472,17 +5143,14 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
 // Tipos de chamado — tema CLARO do painel (paleta oficial): laranja de ação
 // (garçom), âmbar (conta), roxo (ajuda) e verde (limpeza).
 const CHAMADO_TIPOS = {
-  garcom:  { label: "Garçom",  Icone: Bell, cor: LARANJA, cls: SELO_ATENCAO },
-  conta:   { label: "Conta",   Icone: Receipt, cor: LARANJA, cls: SELO_ATENCAO },
-  ajuda:   { label: "Ajuda",   Icone: LifeBuoy, cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
-  limpeza: { label: "Limpeza", Icone: Sparkles, cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  garcom: { label: "Garçom" }, conta: { label: "Conta" }, ajuda: { label: "Ajuda" }, limpeza: { label: "Limpeza" },
 };
 // Prioridade pelo tempo de espera (SLA): crítico ≥ 10 min, atenção ≥ 5 min.
 const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
 const CHAMADO_PRIOS = {
-  critico: { label: "Crítico", cor: "#C81E4A" },
-  atencao: { label: "Atenção", cor: LARANJA },
-  normal:  { label: "Normal",  cor: "#5E8C31" },
+  critico: { label: "Crítico", tom: "erro" },
+  atencao: { label: "Atenção", tom: "destaque" },
+  normal:  { label: "Normal",  tom: "neutro" },
 };
 const CHAMADO_PRIO_PESO = { critico: 3, atencao: 2, normal: 1 };
 function chamadoPrioridade(esperaMin) {
@@ -5494,6 +5162,7 @@ function fmtEsperaChamado(min) {
   const m = Math.max(0, Math.round(min));
   if (m < 1) return "agora mesmo";
   if (m < 60) return `há ${m} min`;
+  if (m >= 2880) return `há ${Math.floor(m / 1440)} dias`;
   const h = Math.floor(m / 60), r = m % 60;
   return `há ${h}h${r ? ` ${r}min` : ""}`;
 }
@@ -5525,7 +5194,6 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const [periodoFim, setPeriodoFim] = useState("");
   const [pagina, setPagina] = useState(1);
   const [expandido, setExpandido] = useState(null);
-  const [alertasAbertos, setAlertasAbertos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState(() => Date.now());
   const agora = Date.now();
   const POR_PAGINA = 8;
@@ -5546,10 +5214,8 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
     }), [chamados, agora, usuarios]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── KPIs operacionais AO VIVO (independem do período): fila aberta agora ──
-  const h1 = agora - 3600000;
   const abertos = enriquecidos.filter((c) => !c.atendido);
   const criticos = abertos.filter((c) => c.prioridade === "critico").length;
-  const novosUltimaHora = abertos.filter((c) => c.criadoMs >= h1).length;
 
   // ── Período de análise (rege KPIs de análise + Visão analítica) ──
   const [aData, bData] = intervaloPeriodo(periodoAnalise, periodoIni, periodoFim);
@@ -5570,7 +5236,6 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   // Ranking de mesas e análise por tipo / SLA / tendência — no período.
   const porMesa = {}; chamadosPeriodo.forEach((c) => { const m = c.mesa || "—"; porMesa[m] = (porMesa[m] || 0) + 1; });
   const mesasRank = Object.entries(porMesa).map(([mesa, n]) => ({ mesa, n })).sort((a, b) => b.n - a.n);
-  const mesaTop = mesasRank[0] || null;
 
   const porTipo = Object.keys(CHAMADO_TIPOS).map((t) => ({ t, ...CHAMADO_TIPOS[t], n: chamadosPeriodo.filter((c) => c.tipo === t).length }));
   const totalTipo = porTipo.reduce((s, x) => s + x.n, 0);
@@ -5604,13 +5269,16 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
     antigos: (a, b) => a.criadoMs - b.criadoMs,
     recentes: (a, b) => b.criadoMs - a.criadoMs,
   };
-  const fila = enriquecidos
-    .filter((c) => fEstado === "abertos" ? !c.atendido : c.estado === fEstado)
+  const noEstado = (c, estado) => estado === "abertos" ? !c.atendido : c.estado === estado;
+  // As quantidades do filtro de situação contam o mesmo recorte da fila.
+  const recorte = enriquecidos
     .filter((c) => fTipo === "todos" || c.tipo === fTipo)
     .filter((c) => fPrio === "todas" || c.prioridade === fPrio)
     .filter((c) => fEspera === "todos" || (c.esperaMin != null && c.esperaMin >= Number(fEspera)))
     .filter((c) => fResp === "todos" || (fResp === "nao" ? c.atendidoPor == null : String(c.atendidoPor) === fResp))
-    .filter((c) => !q || `${c.mesa || ""} ${CHAMADO_TIPOS[c.tipo]?.label || ""} ${c.responsavel || ""}`.toLowerCase().includes(q))
+    .filter((c) => !q || `${c.mesa || ""} ${CHAMADO_TIPOS[c.tipo]?.label || ""} ${c.responsavel || ""}`.toLowerCase().includes(q));
+  const fila = recorte
+    .filter((c) => noEstado(c, fEstado))
     .sort(ORDENADORES[ordenacao] || ORDENADORES.prioridade);
   const totalFila = fila.length;
   const totalPaginas = Math.max(1, Math.ceil(totalFila / POR_PAGINA));
@@ -5620,311 +5288,127 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const recentes = enriquecidos.filter((c) => c.atendido && c.atendidoEmISO).sort((a, b) => new Date(b.atendidoEmISO) - new Date(a.atendidoEmISO)).slice(0, 6);
   const respOpcoes = [...new Set(enriquecidos.map((c) => c.atendidoPor).filter((x) => x != null).map(String))];
 
-  function limparFiltros() { setBusca(""); setFTipo("todos"); setFEstado("abertos"); setFPrio("todas"); setFEspera("todos"); setFResp("todos"); setOrdenacao("prioridade"); setPeriodoAnalise("hoje"); setPeriodoIni(""); setPeriodoFim(""); setPagina(1); }
+  function limparFiltros() { setFTipo("todos"); setFPrio("todas"); setFEspera("todos"); setFResp("todos"); setOrdenacao("prioridade"); setPagina(1); }
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-  const periodoBaixo = periodoLabel.toLowerCase();
-
-  const KPIS = [
-    { rot: "Pendentes agora", val: abertos.length, cor: LARANJA, Icone: IconComanda, sub: novosUltimaHora > 0 ? `+${novosUltimaHora} na última hora` : "estável na última hora" },
-    { rot: "Críticos", val: criticos, cor: "#C81E4A", Icone: IconAlerta, sub: `acima de ${CHAMADO_SLA_CRITICO} min de espera` },
-    { rot: "Tempo médio de resposta", val: tmr != null ? fmtRespostaChamado(tmr) : "—", cor: "#012E46", Icone: IconRelogio, sub: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} vs. período anterior` : `${periodoBaixo} · sem base anterior`, subCor: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
-    { rot: "Mesa com mais chamados", val: mesaTop ? mesaTop.mesa : "—", cor: PETROLEO, Icone: IconUsuarios, sub: mesaTop ? `${mesaTop.n} ${mesaTop.n === 1 ? "chamado" : "chamados"} · ${periodoBaixo}` : `sem chamados · ${periodoBaixo}` },
-    { rot: "Atendidos", val: atendidosPeriodo.length, cor: "#5E8C31", Icone: IconCheck, sub: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} vs. período anterior` : `${dentroPrazo} no prazo · ${periodoBaixo}`, subCor: deltaAtend != null ? (deltaAtend >= 0 ? "#3F6420" : "#C81E4A") : null },
-  ];
-  const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
-  const CHIP_ESTADOS = [["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
-  const CHIP_TIPOS = [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])];
+  const ESTADOS = [["abertos", "Em aberto"], ["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
+  const TITULO_BLOCO = "mb-3 text-sm font-semibold text-[#012E46]";
+  const barras = (itens, maior) => (
+    <ul className="space-y-2.5">
+      {itens.map(({ nome, n, apoio }) => (
+        <li key={nome} className="text-[13px]">
+          <p className="mb-1 flex justify-between gap-2"><span className="text-[var(--pp-text)]">{nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{n}{apoio && <span className="ml-1 font-normal text-[var(--pp-text-muted)]">{apoio}</span>}</span></p>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={BARRA_PETROLEO} style={{ width: `${maior ? (n / maior) * 100 : 0}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
 
   const arvoreDaTela5713 = (
-    <main
-      className="space-y-5"
-    >
-      {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_SUAVE_10}><IconMesas /></span>
-            Chamados de Mesa
-          </h2>
-          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Solicitações dos clientes em tempo real — garçom, conta, ajuda e limpeza.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
-          <button onClick={() => setAtualizadoEm(Date.now())} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={() => setAlertasAbertos((v) => !v)} className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${alertasAbertos ? "border-[#F38525] bg-[#F38525]/10 text-[#012E46]" : "border-[#F38525]/40 bg-[#F38525]/8 text-[#012E46] hover:bg-[#012E46]/15"}`}><IconAlerta /> Configurar alertas</button>
-        </div>
-      </div>
+    <main className="space-y-5">
+      <PageHeader titulo="Chamados de mesa"
+        descricao={`Pedidos de garçom, conta, ajuda e limpeza feitos pelas mesas. Depois de ${CHAMADO_SLA_ATENCAO} minutos sem atendimento o chamado entra em atenção; a partir de ${CHAMADO_SLA_CRITICO} minutos ele fica crítico.`}
+        indicadores={criticos > 0 ? [{ valor: criticos, rotulo: criticos === 1 ? "crítico" : "críticos", tom: "erro" }] : []}
+        acao={<PrimeButton variante="ghost" onClick={() => setAtualizadoEm(Date.now())} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>} />
 
-      {alertasAbertos && (
-        <div className={AVISO_SUAVE}>
-          <p className="font-semibold">Regras de alerta por tempo de espera (SLA)</p>
-          <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#C81E4A]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
-        </div>
-      )}
+      <section aria-label="Fila de chamados" className="space-y-3">
+        <BarraDaLista>
+          <FiltroContado valor={fEstado} onMudar={comReset(setFEstado)}
+            opcoes={ESTADOS.map(([id, nome]) => [id, nome, recorte.filter((c) => noEstado(c, id)).length])} />
+          <CampoBusca rotulo="Buscar chamado por mesa, tipo ou responsável" placeholder="Mesa, tipo ou responsável" valor={busca} onMudar={comReset(setBusca)} />
+          <MaisFiltros onLimpar={limparFiltros} campos={[
+            { rotulo: "Tipo", valor: fTipo, padrao: "todos", onMudar: comReset(setFTipo), opcoes: [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])] },
+            { rotulo: "Prioridade", valor: fPrio, padrao: "todas", onMudar: comReset(setFPrio), opcoes: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
+            { rotulo: "Tempo de espera", valor: fEspera, padrao: "todos", onMudar: comReset(setFEspera), opcoes: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
+            { rotulo: "Responsável", valor: fResp, padrao: "todos", onMudar: comReset(setFResp), opcoes: [["todos", "Todos"], ["nao", "Não atribuído"], ...respOpcoes.map((id) => [id, nomeResp(id)])] },
+            { rotulo: "Ordenar por", valor: ordenacao, padrao: "prioridade", onMudar: comReset(setOrdenacao), opcoes: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
+          ]} />
+        </BarraDaLista>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-            <div className="min-w-0">
-              <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-              <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-              {k.sub && <p className="mt-0.5 pp-cabe text-[11px] font-semibold" style={{ color: k.subCor || "var(--pp-text-muted)" }}>{k.sub}</p>}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Barra de filtros */}
-      <div className="space-y-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-            <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por mesa, tipo ou responsável"
-              className="w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {CHIP_TIPOS.map(([id, label]) => (
-              <button key={id} onClick={() => comReset(setFTipo)(id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/50"}`}>{label}</button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {CHIP_ESTADOS.map(([id, label]) => (
-              <button key={id} onClick={() => comReset(setFEstado)(fEstado === id ? "abertos" : id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fEstado === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/40"}`}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            { rot: "Prioridade", val: fPrio, set: setFPrio, ops: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
-            { rot: "Tempo de espera", val: fEspera, set: setFEspera, ops: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
-            { rot: "Responsável", val: fResp, set: setFResp, ops: [["todos", "Todos"], ["nao", "Não atribuído"], ...respOpcoes.map((id) => [id, nomeResp(id)])] },
-            { rot: "Ordenar por", val: ordenacao, set: setOrdenacao, ops: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
-          ].map((s) => (
-            <label key={s.rot} className={selBox}>
-              <div
-                className="min-w-0 flex-1"
-              >
-                <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
-                <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
-                  {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-            </label>
-          ))}
-          <FiltroPeriodo valor={periodoAnalise} onMudar={comReset(setPeriodoAnalise)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
-        </div>
-      </div>
-
-      {/* Fila de chamados + Visão analítica */}
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        {/* Fila */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="page-title flex items-center gap-2 text-lg font-semibold text-dash-navy">Fila de chamados
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#012E46]/12 px-1.5 text-xs font-semibold text-[#012E46]">{totalFila}</span>
-            </h3>
-            <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Ordenar por: <b className="text-dash-navy">{({ prioridade: "Prioridade", antigos: "Mais antigos", recentes: "Mais recentes" })[ordenacao]}</b></span>
-          </div>
-
-          {totalFila === 0 ? (
-            <EmptyState titulo="Nenhum chamado nesta fila" dica="Ajuste os filtros ou aguarde novas solicitações das mesas." />
-          ) : (
-            <div className="space-y-2.5">
+        {totalFila === 0 ? (
+          <EmptyState titulo="Nenhum chamado nesta fila" dica="Quando uma mesa chamar, o pedido aparece aqui." />
+        ) : (
+          <>
+            <ul className={CLASSE_LISTA}>
               {visiveis.map((c) => {
                 const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
-                const p = c.atendido ? null : (CHAMADO_PRIOS[c.prioridade] || CHAMADO_PRIOS.normal);
-                const critico = c.prioridade === "critico";
+                const p = CHAMADO_PRIOS[c.prioridade] || CHAMADO_PRIOS.normal;
                 const aberto = expandido === c.id;
                 return (
-                  <div key={c.id} className={`rounded-xl border bg-white p-4 transition ${critico ? "border-[rgba(200,30,74,0.4)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)]"}`}>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <div className="min-w-[120px]">
-                        <p className="page-title text-base font-semibold text-dash-navy">{c.mesa || "Mesa —"}</p>
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">Origem: {c.origem}</p>
-                      </div>
-                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${t.cls}`}><t.Icone size={14} aria-hidden="true" /> {t.label}</span>
-                      <div className="min-w-[110px] text-[13px]">
-                        <p className="flex items-center gap-1.5 font-semibold text-dash-navy"><IconRelogio /> {fmtEsperaChamado(c.esperaMin ?? 0)}</p>
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">Responsável: {c.responsavel || "Não atribuído"}</p>
-                      </div>
-                      {p && <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: p.cor }}><span className="h-2 w-2 rounded-full" style={{ background: p.cor }} />{p.label}</span>}
-                      <div className="ml-auto flex items-center gap-2">
-                        {c.estado === "em_atendimento"
-                          ? <button onClick={() => atenderChamado(c.id)} className="btn-verde rounded-xl px-4 py-2 text-[13px] font-semibold">Marcar atendido</button>
-                          : <button onClick={() => assumirChamado(c.id)} className="btn-petroleo rounded-xl px-4 py-2 text-[13px] font-semibold">Assumir</button>}
-                        <button onClick={() => setExpandido(aberto ? null : c.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Ver detalhes</button>
-                      </div>
+                  <li key={c.id} className={CLASSE_LINHA}>
+                    <div className="min-w-0 flex-[1_1_12rem]">
+                      <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.mesa || "Mesa —"} <span className="font-normal">· {t.label}</span></p>
+                      <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{c.responsavel ? `Com ${c.responsavel}` : "Sem responsável"}</p>
                     </div>
+                    <div className="min-w-0 sm:w-48">
+                      {c.atendido ? <Situacao tom="ok">Atendido</Situacao> : <Situacao tom={p.tom}>{p.label}</Situacao>}
+                      <p className="text-[13px] text-[var(--pp-text-muted)]">{c.atendido ? `respondido em ${c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}` : fmtEsperaChamado(c.esperaMin ?? 0)}</p>
+                    </div>
+                    <AcoesDaLinha className="sm:w-60 sm:justify-end">
+                      <AcaoDaLinha aria-expanded={aberto} aria-label={`Detalhes do chamado de ${c.mesa || "mesa"}`} onClick={() => setExpandido(aberto ? null : c.id)}>Detalhes</AcaoDaLinha>
+                      {c.estado === "em_atendimento" && <PrimeButton compacto onClick={() => atenderChamado(c.id)}>Marcar atendido</PrimeButton>}
+                      {c.estado === "pendente" && <PrimeButton compacto onClick={() => assumirChamado(c.id)}>Assumir</PrimeButton>}
+                    </AcoesDaLinha>
                     {aberto && (
-                      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pp-border)] pt-3 text-[13px] sm:grid-cols-4">
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Comanda</p><p className="font-semibold text-dash-navy">{c.comanda || "—"}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Aberto às</p><p className="font-semibold text-dash-navy">{fmtHoraChamado(c.criadoEmISO)}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Estado</p><p className="font-semibold text-dash-navy">{c.estado === "em_atendimento" ? "Em atendimento" : c.estado === "atendido" ? "Atendido" : "Pendente"}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Origem</p><p className="font-semibold text-dash-navy">{c.origem}</p></div>
-                      </div>
+                      <dl className="flex w-full flex-wrap gap-x-8 gap-y-1 pb-1 text-[13px]">
+                        {[["Comanda", c.comanda || "—"], ["Aberto às", fmtHoraChamado(c.criadoEmISO)], ["Origem", c.origem]].map(([rotulo, valor]) => (
+                          <div key={rotulo} className="flex gap-1.5"><dt className="text-[var(--pp-text-muted)]">{rotulo}</dt><dd className="font-semibold text-[var(--pp-text)]">{valor}</dd></div>
+                        ))}
+                      </dl>
                     )}
-                  </div>
+                  </li>
                 );
               })}
+            </ul>
+            <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalFila} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="chamados" />
+          </>
+        )}
+      </section>
 
-              {/* Paginação */}
-              {totalFila > POR_PAGINA && (
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <p className="text-sm text-[var(--pp-text-muted)]">Mostrando {inicio + 1}–{Math.min(inicio + POR_PAGINA, totalFila)} de {totalFila} chamados</p>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => setPagina(Math.max(1, pgAtual - 1))} disabled={pgAtual <= 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">‹</button>
-                    {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((pp) => (
-                      <button key={pp} onClick={() => setPagina(pp)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${pp === pgAtual ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{pp}</button>
-                    ))}
-                    <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+      <section aria-label="Análise dos chamados" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-[#012E46]">Análise</h2>
+          <FiltroPeriodo valor={periodoAnalise} onMudar={setPeriodoAnalise} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
         </div>
-
-        {/* Visão analítica */}
-        <div className="space-y-4 rounded-xl border border-[var(--pp-border)] bg-white p-4">
-          <h3 className="page-title text-lg font-semibold text-dash-navy">Visão analítica <span className="text-xs font-semibold text-[var(--pp-text-muted)]">· {periodoBaixo}</span></h3>
-
-          {/* Chamados por tipo (rosca) */}
-          <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Chamados por tipo</p>
-            <div
-              className="flex-wrap flex items-center gap-4"
-            >
-              <div className="relative h-[130px] w-[130px] shrink-0">
-                <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
-                  <circle cx="70" cy="70" r="54" fill="none" stroke="#EAE0D6" strokeWidth="18" />
-                  {totalTipo > 0 && (() => {
-                    const C = 2 * Math.PI * 54; let acc = 0;
-                    return porTipo.filter((x) => x.n > 0).map((x) => {
-                      const len = (x.n / totalTipo) * C; const el = <circle key={x.t} cx="70" cy="70" r="54" fill="none" stroke={x.cor} strokeWidth="18" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} strokeLinecap="butt" />; acc += len; return el;
-                    });
-                  })()}
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Total</span>
-                  <span className="page-title text-2xl font-semibold text-dash-navy">{totalTipo}</span>
-                </div>
-              </div>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                {porTipo.map((x) => (
-                  <div key={x.t} className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: x.cor }} />
-                    <span className="text-dash-navy">{x.label}</span>
-                    <span className="ml-auto font-semibold text-dash-navy">{x.n} <span className="font-semibold text-[var(--pp-text-muted)]">({totalTipo ? Math.round((x.n / totalTipo) * 100) : 0}%)</span></span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Mesas com mais chamados */}
-          <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Mesas com mais chamados</p>
-            {mesasRank.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Sem chamados no período.</p> : (
-              <div className="space-y-2">
-                {mesasRank.slice(0, 4).map((m) => (
-                  <div key={m.mesa} className="flex items-center gap-2 text-[13px]">
-                    <span className="w-16 shrink-0 font-semibold text-dash-navy">{m.mesa}</span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#EAE0D6]"><div className={BARRA_PETROLEO} style={{ width: `${Math.max(8, (m.n / mesasRank[0].n) * 100)}%` }} /></div>
-                    <span className="w-5 shrink-0 text-right font-semibold text-dash-navy">{m.n}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* SLA + Tendência */}
-          <div
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">SLA de atendimento</p>
-              <div
-                className="flex items-center gap-3"
-              >
-                <div className="relative h-[76px] w-[76px] shrink-0">
-                  <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#EAE0D6" strokeWidth="10" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke={slaPct >= 80 ? "#5E8C31" : slaPct >= 50 ? "#F38525" : "#C81E4A"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(slaPct / 100) * 2 * Math.PI * 32} ${2 * Math.PI * 32}`} />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center"><span className="page-title text-base font-semibold text-dash-navy">{slaPct}%</span></div>
-                </div>
-                <div className="min-w-0 text-[12px]">
-                  <p className="font-semibold text-[#3F6420]">Dentro do prazo <b>{slaPct}%</b></p>
-                  <p className="mt-1 text-[var(--pp-text-muted)]">Acima de {CHAMADO_SLA_CRITICO} min</p>
-                  <p className="font-semibold text-[#C81E4A]">{acimaPrazo} {acimaPrazo === 1 ? "chamado" : "chamados"}</p>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tendência <span className="normal-case text-[var(--pp-text-muted)]">· {periodoBaixo}</span></p>
-              <svg viewBox="0 0 240 80" className="h-[70px] w-full">
+        <Numeros rotulo={`Números do período: ${periodoLabel}`} itens={[
+          { rotulo: "Tempo médio de resposta", valor: tmr != null ? fmtRespostaChamado(tmr) : "—", apoio: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} que no período anterior` : null, corDoApoio: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
+          { rotulo: "Atendidos", valor: atendidosPeriodo.length, apoio: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} que no período anterior` : null },
+          { rotulo: `Em até ${CHAMADO_SLA_CRITICO} minutos`, valor: atendidosPeriodo.length ? `${slaPct}%` : "—", apoio: atendidosPeriodo.length ? `${acimaPrazo} fora do prazo` : null },
+        ]} />
+        {totalTipo > 0 && (
+          <div className="grid gap-x-10 gap-y-6 rounded-xl border border-[var(--pp-border)] bg-white p-5 md:grid-cols-3">
+            <div><h3 className={TITULO_BLOCO}>Por tipo</h3>{barras(porTipo.map((x) => ({ nome: x.label, n: x.n, apoio: `(${Math.round((x.n / totalTipo) * 100)}%)` })), Math.max(...porTipo.map((x) => x.n)))}</div>
+            <div><h3 className={TITULO_BLOCO}>Mesas que mais chamam</h3>{barras(mesasRank.slice(0, 4).map((m) => ({ nome: m.mesa, n: m.n })), mesasRank[0].n)}</div>
+            <div>
+              <h3 className={TITULO_BLOCO}>Chamados ao longo do período</h3>
+              <svg viewBox="0 0 240 80" className="h-24 w-full" role="img" aria-label={buckets.map((b) => `${b.rot}: ${b.n}`).join(", ")}>
                 {(() => {
-                  const pts = buckets.map((b, i) => { const x = 10 + (i / (buckets.length - 1)) * 220; const y = 70 - (b.n / maxBucket) * 56; return [x, y]; });
+                  const pts = buckets.map((b, i) => [10 + (i / (buckets.length - 1)) * 220, 70 - (b.n / maxBucket) * 56]);
                   const linha = pts.map((p) => p.join(",")).join(" ");
-                  const area = `10,70 ${linha} 230,70`;
                   return <>
-                    <polygon points={area} fill={PETROLEO} opacity="0.08" />
-                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill={PETROLEO} />)}
+                    <polygon points={`10,70 ${linha} 230,70`} fill={PETROLEO} opacity="0.08" />
+                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </>;
                 })()}
               </svg>
-              <div className="mt-1 flex justify-between text-[10px] font-semibold text-[var(--pp-text-muted)]"><span>{buckets[0]?.rot}</span><span>{buckets[buckets.length - 1]?.rot}</span></div>
+              <p className="flex justify-between text-[13px] text-[var(--pp-text-muted)]"><span>{buckets[0]?.rot}</span><span>{buckets[buckets.length - 1]?.rot}</span></p>
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Sugestão do sistema */}
-          {mesaTop && mesaTop.n >= 3 && (
-            <div className={CAIXA_PETROLEO_SUAVE}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]"><Lightbulb size={14} aria-hidden="true" /> Sugestão do sistema</p>
-              <p className="mt-1.5 text-[13px] text-dash-navy">{mesaTop.mesa} concentrou {mesaTop.n} chamados ({periodoBaixo}). Verificar necessidade de apoio no salão.</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Atendidos recentemente */}
       {recentes.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
-          <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3">
-            <h3 className="page-title flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-dash-navy"><IconCheck /> Atendidos recentemente</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="pp-tabela min-w-[720px]">
-              <thead>
-                <tr>
-                  <th>Mesa</th><th>Tipo</th><th>Responsável</th>
-                  <th>Horário</th><th>Tempo de resposta</th><th>Origem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentes.map((c) => {
-                  const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
-                  return (
-                    <tr key={c.id}>
-                      <td className="font-semibold text-dash-navy">{c.mesa || "—"}</td>
-                      <td><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}><t.Icone size={14} aria-hidden="true" /> {t.label}</span></td>
-                      <td className="text-dash-navy">{c.responsavel || "—"}</td>
-                      <td className="text-[var(--pp-text-muted)]">{fmtHoraChamado(c.atendidoEmISO)}</td>
-                      <td className="font-semibold text-dash-navy">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</td>
-                      <td className="text-[var(--pp-text-muted)]">{c.origem}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <section aria-label="Atendidos recentemente">
+          <h2 className="mb-3 text-lg font-semibold text-[#012E46]">Atendidos recentemente</h2>
+          <ul className={CLASSE_LISTA}>
+            {recentes.map((c) => (
+              <li key={c.id} className={CLASSE_LINHA}>
+                <p className="min-w-0 flex-[1_1_12rem] text-sm text-[var(--pp-text)]"><span className="font-semibold">{c.mesa || "—"}</span> · {(CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom).label}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)] sm:w-56">{fmtHoraChamado(c.atendidoEmISO)}{c.responsavel && ` por ${c.responsavel}`}</p>
+                <p className="ml-auto text-sm font-semibold tabular-nums text-[#012E46]">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   );
