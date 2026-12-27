@@ -27,6 +27,7 @@ const ICONE_DA_TELA_EXTERNA = {
 const TELAS_FISCAIS = [
   ["painel-fiscal", CheckCircle2, "Painel Fiscal"],
   ["monitor-sefaz", Activity, "Monitor SEFAZ"],
+  ["atualizacoes-fiscais", Landmark, "Atualizações fiscais"],
   ["notas-fiscais", ClipboardList, "Notas Emitidas"],
   ["vendas-sem-nota", Receipt, "Venda Balcão"],
   ["cancelamento-nfce", SearchX, "Cancelar NFC-e"],

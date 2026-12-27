@@ -171,7 +171,7 @@ describe('REL-02D: regra única de acesso da Cozinha', () => {
     ])
     // Telas fiscais saíram de Gestão para o grupo Fiscal, com os MESMOS ids (permissões intactas).
     expect(ids(ADMIN_FISCAL_ITENS)).toEqual([
-      'painel-fiscal', 'monitor-sefaz', 'notas-fiscais', 'vendas-sem-nota', 'cancelamento-nfce',
+      'painel-fiscal', 'monitor-sefaz', 'atualizacoes-fiscais', 'notas-fiscais', 'vendas-sem-nota', 'cancelamento-nfce',
       'cancelamento-nfe', 'xmls-fiscais', 'dados-fiscais-empresa', 'emissao-fiscal', 'config-fiscal',
       'tributos-ibpt', 'testes-fiscais', 'fiscal', 'como-funciona-fiscal',
     ])

@@ -2,7 +2,7 @@
   "pacote": "PL_eventos_e_consulta",
   "baixado_em": "2026-11-15",
   "fonte": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=BMPFMBoln3w=",
-  "uso": "Envelope genérico de evento e consulta (PL 010d v1.03, CNPJ alfanumérico) + conteúdo de cada evento (pacotes específicos). Tipos básicos e assinatura vêm do PL_010h_v1.03.",
+  "uso": "Envelope genérico de evento e consulta (PL 010d v1.03, CNPJ alfanumérico) + conteúdo de cada evento (pacotes específicos). Tipos básicos e assinatura vêm do PL_010i_v1.03.",
   "origens": {
     "PL_010d_v1.03 (10/07/2026, conteudo=%20pBOYTXBtbk=)": {
       "zip_sha256": "45ceefe4dfbbfec93958283b650a2f1e1734784f4770d070b9907754de081d9b",

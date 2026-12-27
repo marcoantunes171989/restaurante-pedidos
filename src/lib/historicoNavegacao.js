@@ -30,7 +30,7 @@ const GRUPOS_SECOES_ADMIN = {
     "setores", "setor-impressoras", "impressoes", "operacaomobile", "acessosop", "products", "categorias",
   ],
   fiscal: [
-    "painel-fiscal", "monitor-sefaz", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe",
+    "painel-fiscal", "monitor-sefaz", "atualizacoes-fiscais", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe",
     "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais",
     "como-funciona-fiscal", "fiscal", "config-fiscal",
   ],

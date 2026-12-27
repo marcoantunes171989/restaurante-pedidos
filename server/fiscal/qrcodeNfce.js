@@ -1,13 +1,13 @@
 // ════════════════════════════════════════════════════════════
 //  QR Code da NFC-e (somente servidor — o CSC nunca vai ao navegador).
 //
-//  v3 (NT 2025.001; formato conforme padrão do XSD do PL 010h v1.03),
+//  v3 (NT 2025.001; formato conforme padrão do XSD do PL 010i v1.03),
 //  emissão normal: <url>?p=<chave>|3|<tpAmb>  — SEM CSC e sem hash.
 //  v2 (ainda aceita): <url>?p=<chave>|2|<tpAmb>|<idCSC>|<hash>, com hash =
 //  SHA-1 (hex) de "<chave>|2|<tpAmb>|<idCSC>" concatenado ao CSC.
 //  ⚠ O cálculo do hash v2 segue o manual do QR Code (NT 2015.002); conferir
 //  com o manual vigente antes de usar v2 em produção.
-//  Contingência off-line (tpEmis 9, Etapa E7): o XSD vigente (PL 010h v1.03)
+//  Contingência off-line (tpEmis 9, Etapa E7): o XSD vigente (PL 010i v1.03)
 //  só aceita a v2 off-line: <url>?p=<chave>|2|<tpAmb>|<dia>|<vNF>|<digVal>|<idCSC>|<hash>,
 //  digVal = DigestValue (texto base64) convertido para hexa; hash = SHA-1 (hex,
 //  maiúsculo) de "<parâmetros 1 a 7 separados por |>" + CSC. Fonte: "Manual de

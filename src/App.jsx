@@ -342,6 +342,7 @@ const EmissaoFiscalConfig = preguicoso(() => import("./components/admin/fiscal/E
 const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/TabelaIbptConfig.jsx"));
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
 const MonitorSefaz = preguicoso(() => import("./components/admin/fiscal/MonitorSefaz.jsx"));
+const AtualizacoesFiscais = preguicoso(() => import("./components/admin/fiscal/AtualizacoesFiscais.jsx"));
 const IfoodAdmin = preguicoso(() => import("./pages/admin/IfoodAdmin.jsx"));
 const IfoodAlerta = preguicoso(() => import("./components/admin/IfoodAlerta.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
@@ -4650,6 +4651,12 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               <ComoFuncionaFiscal onIr={(tela) => { setFiscalAba(null); setAdminSection(tela); }} />
             </main>
           )}
+          {ativo === "atualizacoes-fiscais" && (precisaEmpresa && !isSuperAdmin ? avisoEmpresa : (
+            <main className="space-y-3">
+              <PageHeader icone={<ClipboardList className="h-4 w-4" />} titulo="Atualizações fiscais" descricao="Mudanças oficiais que podem afetar as suas notas, conferidas antes de aparecer aqui. Nada muda sozinho no seu sistema." />
+              <AtualizacoesFiscais key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} />
+            </main>
+          ))}
           {ativo === "monitor-sefaz" && (
             <main className="space-y-3">
               <PageHeader icone={<Activity className="h-4 w-4" />} titulo="Monitor SEFAZ" descricao="Situação da NFC-e, da NF-e e do CT-e em todos os estados, com aviso de instabilidade e contingência." />

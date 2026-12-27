@@ -69,6 +69,7 @@ export const ADMIN_GESTAO_ITENS = itensDoMenu([
 export const ADMIN_FISCAL_ITENS = itensDoMenu([
   ["painel-fiscal", "Painel Fiscal"],
   ["monitor-sefaz", "Monitor SEFAZ"],
+  ["atualizacoes-fiscais", "Atualizações fiscais"],
   ["notas-fiscais", "Notas Emitidas"],
   ["vendas-sem-nota", "Venda Balcão"],
   ["cancelamento-nfce", "Cancelar NFC-e"],

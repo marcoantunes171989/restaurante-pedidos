@@ -15,7 +15,7 @@ import {
   problemaMarketplace,
   temTerceiro,
 } from "../../lib/fiscal/entregaNfce";
-import { consultarCnpj } from "../../lib/cnpjLookup";
+import { consultarCnpj, consultarInscricaoEstadual } from "../../lib/cnpjLookup";
 import {
   validarDocumentoFiscal,
   normalizarDocumentoFiscal,
@@ -87,16 +87,22 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
     const r = await consultarCnpj(valor.documento);
     if (!r.ok) { setCnpjEstado({ buscando: false, erro: r.motivo, aviso: "" }); return; }
     const c = r.dados.campos;
+    const irregular = r.dados.situacao.descricao && !r.dados.situacao.ativa;
+    const digitada = String(valor.ie || "").trim();
+    // IE ativa no estado e não informada = rejeição 232. A consulta só preenche o campo vazio; quem decide é o operador.
+    const consulta = irregular ? { ok: false } : await consultarInscricaoEstadual(valor.documento, c.uf);
     setCnpjEstado({
       buscando: false, erro: "",
-      aviso: r.dados.situacao.descricao && !r.dados.situacao.ativa
-        ? `Situação cadastral na Receita: ${r.dados.situacao.descricao}. A SEFAZ não autoriza nota para CNPJ que não está ativo.` : "",
+      aviso: irregular
+        ? `Situação cadastral na Receita: ${r.dados.situacao.descricao}. A SEFAZ não autoriza nota para CNPJ que não está ativo.`
+        : !consulta.ok && !digitada ? "Não foi possível consultar a Inscrição Estadual. Pergunte ao cliente: se a empresa tiver, a nota sem ela é rejeitada."
+          : consulta.ok && consulta.ie && digitada && digitada.replace(/\D/g, "") !== consulta.ie ? `Confira a Inscrição Estadual: a consulta pública mostra ${consulta.ie}.` : "",
     });
     onChange({
       ...valor,
       ...Object.fromEntries(Object.entries({
         nome: r.dados.nome, CEP: c.cep, xLgr: c.logradouro, nro: c.numero, xCpl: c.complemento,
-        xBairro: c.bairro, xMun: c.municipio, UF: c.uf, cMun: c.codigoMunicipioIbge, fone: c.telefoneFiscal,
+        xBairro: c.bairro, xMun: c.municipio, UF: c.uf, cMun: c.codigoMunicipioIbge, fone: c.telefoneFiscal, ...(digitada ? {} : { ie: consulta.ie }),
       }).filter(([, v]) => v)),
     });
   }

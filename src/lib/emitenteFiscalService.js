@@ -341,7 +341,7 @@ export function podeUsarProducao() {
 }
 
 // IE do emitente: leiaute NF-e/NFC-e, tipo TIe = [0-9]{2,14}|ISENTO
-// (tiposBasico_v4.00.xsd, PL_010h).
+// (tiposBasico_v4.00.xsd, PL_010i).
 export function inscricaoEstadualValida(ie) {
   return /^([0-9]{2,14}|ISENTO)$/.test(String(ie ?? "").trim().toUpperCase());
 }
