@@ -3973,6 +3973,7 @@ function dbParaLancamento(r) {
     motivoCancelamento: r.motivo_cancelamento ?? "", // migration 390
     dataPagamento: r.data_pagamento ?? null, // dia da baixa (migrations 267 e 391)
     serieId: r.serie_id ?? null, parcela: r.parcela ?? null, parcelas: r.parcelas ?? null, // parcelada ou recorrente (migration 399)
+    fornecedorId: r.fornecedor_id ?? null, // migration 407
   }
 }
 function lancamentoParaDb(l) {
@@ -3983,6 +3984,7 @@ function lancamentoParaDb(l) {
     forma_pagamento: l.formaPagamento || null, observacao: l.observacao || null,
     data_pagamento: l.status === "pago" ? l.dataPagamento || null : null,
     ...(l.motivoAlteracao ? { motivo_alteracao: l.motivoAlteracao.trim() } : {}), // só para mudar conta já paga (migration 390)
+    ...(l.enviaFornecedor ? { fornecedor_id: l.fornecedorId ?? null } : {}), // só quando a pessoa mexeu: banco sem a 407 não tem a coluna
   }
 }
 /** Todos os lançamentos da loja, em páginas. A falha sobe, para a tela avisar. */
@@ -4036,11 +4038,13 @@ export async function criarSerie(lojaId, chave, f) {
   const { data, error } = await supabase.rpc('app_lancamento_serie_criar', { p_loja_id: lojaId, p_chave: chave, p_dados: {
     modo: f.repeticao, intervalo: f.intervalo, tipo: f.tipo, ...dadosDaSerie(f),
     ...(f.repeticao === 'parcelada' ? { parcelas: Number(f.parcelas), valorDe: f.valorDe } : {}),
+    ...(f.dataCompra ? { dataCompra: f.dataCompra } : {}),
   } })
   if (error) throw error
   return data
 }
-const dadosDaSerie = (f) => ({ descricao: f.descricao, categoria: f.categoria, valor: f.valor, vencimento: f.vencimento, formaPagamento: f.formaPagamento })
+const dadosDaSerie = (f) => ({ descricao: f.descricao, categoria: f.categoria, valor: f.valor, vencimento: f.vencimento, formaPagamento: f.formaPagamento,
+  ...(f.enviaFornecedor ? { fornecedorId: f.fornecedorId ?? null } : {}) }) // sem a chave, o banco mantém o fornecedor de cada conta
 /** Muda a conta e as próximas pendentes da mesma repetição; devolve quantas mudaram. */
 export async function alterarSerie(lancamentoId, f) {
   const { data, error } = await supabase.rpc('app_lancamento_serie_alterar', { p_lancamento_id: lancamentoId, p_dados: dadosDaSerie(f) })

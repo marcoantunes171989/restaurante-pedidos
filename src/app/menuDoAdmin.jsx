@@ -43,7 +43,7 @@ const TELAS_FISCAIS = [
 ];
 
 const TELAS_FINANCEIRAS = [
-  ["financeiro", "Visão Financeira"], ["lancamentos", "Lançamentos"], ["contas-receber", "Contas a Receber"], ["contas-pagar", "Contas a Pagar"],
+  ["financeiro", "Visão Financeira"], ["lancamentos", "Lançamentos"], ["contas-receber", "Contas a Receber"], ["contas-pagar", "Contas a Pagar"], ["fornecedores", "Fornecedores"],
   ["convenio-empresas", "Empresas Convênio"], ["convenio", "Convênio"], ["auditoria-recebimentos", "Auditoria de recebimentos"], ["caixa", "Fechamento de Caixa"], ["caixa-historico", "Histórico de Caixas"], ["caixa-tesouraria", "Conferência da Tesouraria"], ["pagamento", "Formas de Pagamento"], ["fiscal-caixa", "Fiscal de Caixa"],
 ];
 // Cadastros do controle financeiro do caixa (migration 360): PDV vale nos dois modos; operador e fechamento só com controle LIGADO.

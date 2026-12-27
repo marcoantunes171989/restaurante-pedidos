@@ -129,6 +129,22 @@ const RECUSAS = [
   ["serie_nao_encontrada", "Esta conta não faz parte de uma repetição. Recarregue a página."],
   ["lancamento_pagamento_futuro", "A data do pagamento não pode ser depois de hoje."],
   ["lancamento_pagamento_antigo", "A data do pagamento está muito antiga. Confira o ano."],
+  ["fornecedor_nome_curto", "Escreva o nome, com pelo menos 2 letras."],
+  ["fornecedor_documento_invalido", "CNPJ ou CPF inválido. Confira ou deixe vazio."],
+  ["fornecedor_dados_invalidos", "Algum campo está longo demais. Confira e salve de novo."],
+  ["fornecedor_repetido", 'Outro fornecedor já usa este nome ou documento: "{nome}". Nada foi alterado.'],
+  ["fornecedor_alterado_por_outro", "Outra pessoa alterou este fornecedor. Nada foi salvo. Recarregue a página."],
+  ["fornecedor_inativo", '"{nome}" está inativo. Reative em Fornecedores ou escolha outro.'],
+  ["fornecedor_so_em_despesa", "Só despesa tem fornecedor. Confira a natureza da conta."],
+  ["fornecedor_invalido", "Fornecedor não encontrado. Recarregue a página e escolha de novo."],
+  ["fk_lancamento_", "Fornecedor não encontrado. Recarregue a página e escolha de novo."], // as travas da tabela (migration 407)
+  ["serie_compra_vazia", "Informe a data da compra."],
+  ["serie_compra_futura", "A data da compra não pode ser depois de hoje."],
+  ["serie_compra_antiga", "A data da compra está muito antiga. Confira o ano."],
+  ["serie_compra_so_parcelada", "Só despesa parcelada tem data da compra."],
+  ["serie_motivo_da_data", `Escreva o motivo para trocar a data da compra (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras).`],
+  ["não está liberado para a sua empresa", "Este módulo não está liberado para a sua empresa. Os registros continuam guardados."],
+  ["Manutenção em andamento", "Manutenção em andamento. Tente de novo em alguns minutos."],
   ["data_pagamento", "Falta uma atualização do banco (391) para guardar a data do pagamento."],
   ["motivo_cancelamento", "Falta uma atualização do banco (390) para cancelar lançamentos."],
   ["row-level security", "Seu usuário não tem permissão para mexer no Financeiro."],
@@ -141,5 +157,6 @@ export function motivoDaRecusa(erro, padrao) {
   // Nenhuma linha devolvida: o usuário não alcança o lançamento, ou ele não existe mais.
   if (erro?.code === "PGRST116") return "Lançamento não encontrado ou sem permissão. Recarregue a página.";
   const texto = String(erro?.message || "");
-  return RECUSAS.find(([codigo]) => texto.includes(codigo))?.[1] || padrao;
+  const recusa = RECUSAS.find(([codigo]) => texto.includes(codigo))?.[1];
+  return recusa ? recusa.replace("{nome}", () => erro.details || "Este fornecedor") : padrao; // o banco manda o nome em `details`
 }
