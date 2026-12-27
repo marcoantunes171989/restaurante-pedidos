@@ -61,7 +61,7 @@ export function CaixaDeInstalacao({ cap, temPrompt, processando, aoInstalar }) {
       type="button"
       onClick={aoInstalar}
       disabled={processando}
-      className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--pp-primary-hover)] text-sm font-semibold text-[#012E46] transition hover:bg-[var(--pp-primary)] disabled:opacity-40"
+      className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl btn-petroleo bg-[var(--pp-primary-hover)] text-sm font-semibold text-white transition hover:bg-[var(--pp-primary)] disabled:opacity-40"
     >
       <Download aria-hidden="true" size={15} /> Instalar o Pedido Prime
     </button>
@@ -114,7 +114,7 @@ const COR_BOA = "text-[var(--pp-success-text)]";
 export function QuadroDeStatus({ cap, permissao, swAtivo }) {
   const permissaoInfo = ROTULO_PERMISSAO[permissao] || ROTULO_PERMISSAO.default;
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
+    <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
       <LinhaDeStatus
         primeira
         rotulo="Status do app"

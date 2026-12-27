@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, AlertTriangle, XCircle, Receipt, Wallet, Clock3, FileText, KeyRound, Calculator, ArrowRight } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Receipt, Wallet, Clock3, FileText, KeyRound, Calculator, ArrowRight, Check } from "lucide-react";
 import {
   buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, buscarConfigFiscalVenda, resumoTabelasIbpt,
 } from "../../../lib/fiscal/fiscalApi";
@@ -8,6 +8,7 @@ import { alertasFiscais } from "../../../lib/fiscal/alertasFiscais";
 import { passosAtivacao } from "../../../lib/fiscal/ativacaoFiscal";
 import { indicadoresNotas, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "../../../lib/fiscal/painelFiscal";
 import { CarregandoTexto } from "../../Estados.jsx";
+import { PrimeButton } from "../../Prime.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Painel Fiscal (etapa 2) — visão geral SÓ DE LEITURA: nada aqui grava.
@@ -19,23 +20,22 @@ import { CarregandoTexto } from "../../Estados.jsx";
 
 const TOM_STATUS = {
   ok: "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]",
-  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[var(--pp-laranja)]",
+  alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[#012E46]",
   erro: "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
 const ICONE_STATUS = { ok: CheckCircle2, alerta: AlertTriangle, erro: XCircle, neutro: Receipt };
-const botaoLeve = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#012E46] transition hover:border-[#012E46] hover:bg-[#012E46]/5";
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function Indicador({ valor, rotulo, tom, Icone }) {
-  const cor = tom === "erro" ? "text-[#C81E4A]" : tom === "alerta" ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text)]";
-  const fundoIcone = tom === "erro" ? "bg-[#FDECEF] text-[#C81E4A]" : tom === "alerta" ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#012E46]/[0.06] text-[#012E46]";
+  const cor = tom === "erro" ? "text-[#C81E4A]" : tom === "alerta" ? "text-[#012E46]" : "text-[var(--pp-text)]";
+  const fundoIcone = tom === "erro" ? "bg-[#FDECEF] text-[#C81E4A]" : tom === "alerta" ? "bg-[#FEF3E2] text-[#012E46]" : "bg-[#012E46]/[0.06] text-[#012E46]";
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${fundoIcone}`} aria-hidden="true"><Icone size={17} /></span>
       <div className="min-w-0">
         <p className={`text-[20px] font-semibold leading-tight ${cor}`}>{valor}</p>
-        <p className="text-[12px] text-[var(--pp-text-muted)]">{rotulo}</p>
+        <p className="text-xs text-[var(--pp-text-muted)]">{rotulo}</p>
       </div>
     </div>
   );
@@ -99,16 +99,16 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
 
   return (
     <div className="space-y-3" data-testid="painel-fiscal">
-      <div className={`rounded-2xl border px-4 py-3 ${TOM_STATUS[status.tom]}`} role="status">
+      <div className={`rounded-xl border px-4 py-3 ${TOM_STATUS[status.tom]}`} role="status">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-start gap-2.5">
             <IconeStatus size={19} className="mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <p className="text-[15px] font-semibold">{status.titulo}</p>
-              <p className="text-[12px] opacity-90">{status.detalhe}</p>
+              <p className="text-xs opacity-90">{status.detalhe}</p>
             </div>
           </div>
-          <span className="rounded-full border border-current px-3 py-1 text-[12px] font-semibold">
+          <span className="rounded-full border border-current px-3 py-1 text-xs font-semibold">
             {amb === "producao" ? "Produção (valor fiscal)" : amb === "homologacao" ? "Homologação (sem valor fiscal)" : "Simulação (emissão desligada)"}
           </span>
         </div>
@@ -126,12 +126,12 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
           {alertas.map((a) => {
             const IconeAlerta = a.nivel === "erro" ? XCircle : AlertTriangle;
             return (
-              <div key={a.id} className={`flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2.5 text-[13px] font-semibold ${TOM_STATUS[a.nivel]}`}>
+              <div key={a.id} className={`flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${TOM_STATUS[a.nivel]}`}>
                 <IconeAlerta size={16} className="shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{a.texto}</span>
-                <button type="button" className={botaoLeve} onClick={() => onIr(destinoDoAlerta(a.destino))}>
+                <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino))}>
                   {a.destino === "emissao" ? "Abrir Emissão" : a.destino === "ibpt" ? "Abrir Tributos (IBPT)" : "Ver notas"}
-                </button>
+                </PrimeButton>
               </div>
             );
           })}
@@ -141,7 +141,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
       <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="painel-passos">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="painel-passos" className="text-base font-semibold tracking-tight text-[#012E46]">{ativacao.ligada && ativacao.prontos ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
-          <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>
+          <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
           <div className="h-full rounded-full bg-[#1F7A3D]" style={{ width: `${Math.round((ativacao.feitos / ativacao.total) * 100)}%` }} />
@@ -152,39 +152,39 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
             return (
               <li key={p.id} className={`rounded-xl border px-3 py-2 ${atual ? "border-[#012E46] bg-[#F3F7F9]" : "border-[var(--pp-border)]"}`}>
                 <div className="flex flex-wrap items-start gap-2">
-                  <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? "✓" : i + 1}</span>
+                  <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.ok ? "bg-[#1F7A3D] text-white" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`}>{p.ok ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}</span>
                   <div className="min-w-0 flex-[1_1_12rem]">
                     <p className={`text-[13px] ${p.ok ? "text-[var(--pp-text-body)]" : "font-semibold text-[var(--pp-text)]"}`}>{p.titulo}<span className="sr-only">{p.ok ? " — pronto" : " — pendente"}</span></p>
-                    <p className="text-[12px] text-[var(--pp-text-muted)]">{p.detalhe}</p>
+                    <p className="text-xs text-[var(--pp-text-muted)]">{p.detalhe}</p>
                     {!p.ok && p.lista?.length > 0 && (
-                      <ul className="mt-1 list-disc pl-4 text-[12px] text-[var(--pp-text-body)]">
+                      <ul className="mt-1 list-disc pl-4 text-xs text-[var(--pp-text-body)]">
                         {p.lista.map((x) => <li key={x.id}>{x.nome}: {x.pendencias.join(", ")}</li>)}
                       </ul>
                     )}
                   </div>
                   {!p.ok && (
-                    <button type="button" className={botaoLeve} onClick={() => onIr(destinoDoPasso(p.alvo))}>
+                    <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoPasso(p.alvo))}>
                       {p.id === "ligar" ? "Ir para Emissão" : p.acao || "Fazer agora"} <ArrowRight size={13} aria-hidden="true" />
-                    </button>
+                    </PrimeButton>
                   )}
                 </div>
               </li>
             );
           })}
         </ol>
-        <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Este painel só mostra a situação. As ações (cadastrar certificado, ligar a emissão, corrigir produtos) são feitas nas telas indicadas pelos botões.</p>
+        <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Este painel só mostra a situação. As ações (cadastrar certificado, ligar a emissão, corrigir produtos) são feitas nas telas indicadas pelos botões.</p>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label="Atalhos">
-        <button type="button" className={`${botaoLeve} justify-start py-3`} onClick={() => onIr({ tela: "notas-fiscais", aba: null })}>
+        <PrimeButton variante="ghost" compacto className="justify-start" onClick={() => onIr({ tela: "notas-fiscais", aba: null })}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06]" aria-hidden="true"><FileText size={14} /></span> Notas emitidas
-        </button>
-        <button type="button" className={`${botaoLeve} justify-start py-3`} onClick={() => onIr({ tela: "emissao-fiscal", aba: null })}>
+        </PrimeButton>
+        <PrimeButton variante="ghost" compacto className="justify-start" onClick={() => onIr({ tela: "emissao-fiscal", aba: null })}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06]" aria-hidden="true"><KeyRound size={14} /></span> Certificado, CSC e séries
-        </button>
-        <button type="button" className={`${botaoLeve} justify-start py-3`} onClick={() => onIr({ tela: "tributos-ibpt", aba: null })}>
+        </PrimeButton>
+        <PrimeButton variante="ghost" compacto className="justify-start" onClick={() => onIr({ tela: "tributos-ibpt", aba: null })}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#012E46]/[0.06]" aria-hidden="true"><Calculator size={14} /></span> Tributos (IBPT)
-        </button>
+        </PrimeButton>
       </section>
     </div>
   );

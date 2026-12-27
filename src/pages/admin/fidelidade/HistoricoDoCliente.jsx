@@ -8,7 +8,7 @@ import { useConsulta } from "../relatorios/useConsulta.js";
 
 const LISTA = "divide-y divide-[var(--pp-border)]";
 const LINHA = "flex items-start justify-between gap-3 py-2 text-[13px] text-[var(--pp-text)]";
-const APOIO = "block text-[11px] text-[var(--pp-text-muted)]";
+const APOIO = "block text-xs text-[var(--pp-text-muted)]";
 
 /** Saldo, pontos a vencer, lançamentos e compras de um cliente. */
 export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFechar }) {
@@ -59,7 +59,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
                     </span>
                     <span className="shrink-0 text-right font-semibold tabular-nums">
                       <span className={v.estornada ? "line-through opacity-60" : ""}>{formatCurrency(v.total)}</span>
-                      {v.estornada && <span className="block text-[11px] text-[#C81E4A]">Estornada</span>}
+                      {v.estornada && <span className="block text-xs text-[#C81E4A]">Estornada</span>}
                     </span>
                   </li>
                 ))}

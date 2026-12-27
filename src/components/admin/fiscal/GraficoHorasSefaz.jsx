@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DOCUMENTOS } from "../../../lib/fiscal/sefazMapa";
 import { STATUS, SITUACOES_GRAFICO, leiturasDaUf, trechosDaLinha, resumoDaLinha, barrasDaUf } from "../../../lib/fiscal/monitorSefaz";
+import { PrimeButton } from "../../Prime.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Últimas 24 horas da UF, um quadro por documento.
@@ -23,7 +24,7 @@ const descreverHora = (b) => (b.total ? SITUACOES_GRAFICO.filter((s) => b.partes
 
 function Eixo({ agoraMs }) {
   return (
-    <div className="mt-0.5 flex justify-between text-[10px] text-[var(--pp-text-muted)]" aria-hidden="true">
+    <div className="mt-0.5 flex justify-between text-xs text-[var(--pp-text-muted)]" aria-hidden="true">
       {[24, 18, 12, 6].map((h) => <span key={h}>{hm(agoraMs - h * 60 * MIN_MS)}</span>)}
       <span>agora</span>
     </div>
@@ -43,7 +44,7 @@ function Linha({ nome, leituras, trechos, agoraMs }) {
   return (
     <div>
       <div className="mt-1 flex gap-1.5">
-        <div className="relative h-24 w-12 shrink-0 text-[10px] text-[var(--pp-text-muted)]" aria-hidden="true">
+        <div className="relative h-24 w-12 shrink-0 text-xs text-[var(--pp-text-muted)]" aria-hidden="true">
           {NIVEIS.map(([s, rotulo]) => <span key={s} className="absolute right-0 -translate-y-1/2" style={{ top: `${NIVEL[s]}%` }}>{rotulo}</span>)}
         </div>
         <div className="relative h-24 min-w-0 flex-1 touch-pan-y" onPointerMove={apontar} onPointerDown={apontar} onPointerLeave={() => setPonteiro(null)} data-testid="linha-area">
@@ -67,7 +68,7 @@ function Linha({ nome, leituras, trechos, agoraMs }) {
       </div>
       <div className="pl-[54px]"><Eixo agoraMs={agoraMs} /></div>
       {ponteiro != null && (
-        <p className="text-[11px] font-semibold text-[#012E46]" data-testid="grafico-leitura">{diaHm(ponteiro)} — {sob ? STATUS[sob.status].rotulo : "sem leitura"}</p>
+        <p className="text-xs font-semibold text-[#012E46]" data-testid="grafico-leitura">{diaHm(ponteiro)} — {sob ? STATUS[sob.status].rotulo : "sem leitura"}</p>
       )}
     </div>
   );
@@ -91,7 +92,7 @@ function Barras({ id, nome, barras, agoraMs }) {
         ))}
       </div>
       <Eixo agoraMs={agoraMs} />
-      {escolhida && <p className="text-[11px] font-semibold text-[#012E46]" data-testid="grafico-leitura">{diaHm(escolhida.hora)} — {descreverHora(escolhida)}</p>}
+      {escolhida && <p className="text-xs font-semibold text-[#012E46]" data-testid="grafico-leitura">{diaHm(escolhida.hora)} — {descreverHora(escolhida)}</p>}
     </div>
   );
 }
@@ -100,7 +101,7 @@ function Numero({ valor, rotulo, cor }) {
   return (
     <div>
       <p className="text-[20px] font-semibold leading-tight" style={{ color: cor || "var(--pp-text)" }}>{valor}</p>
-      <p className="text-[11px] text-[var(--pp-text-muted)]">{rotulo}</p>
+      <p className="text-xs text-[var(--pp-text-muted)]">{rotulo}</p>
     </div>
   );
 }
@@ -117,8 +118,8 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
     return () => { vivo = false; };
   }, [chamar, uf, atualizadoEm]);
 
-  if (!resposta) return <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]">Carregando o gráfico de {uf}…</p>;
-  if (!resposta.ok) return <p className="mt-3 text-[12px] font-semibold text-[#8A5300]" data-testid="grafico-erro">{resposta.erro || "Não foi possível ler o gráfico."}</p>;
+  if (!resposta) return <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Carregando o gráfico de {uf}…</p>;
+  if (!resposta.ok) return <p className="mt-3 text-xs font-semibold text-[#8A5300]" data-testid="grafico-erro">{resposta.erro || "Não foi possível ler o gráfico."}</p>;
 
   const agoraMs = new Date(resposta.agora).getTime();
   const series = DOCUMENTOS.map((d) => {
@@ -132,18 +133,18 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Legenda">
           {NIVEIS.map(([s]) => (
-            <li key={s} className="flex items-center gap-1 text-[11px] text-[var(--pp-text)]">
+            <li key={s} className="flex items-center gap-1 text-xs text-[var(--pp-text)]">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: COR[s] }} aria-hidden="true" />{STATUS[s].rotulo}
             </li>
           ))}
-          <li className="flex items-center gap-1 text-[11px] text-[var(--pp-text)]">
+          <li className="flex items-center gap-1 text-xs text-[var(--pp-text)]">
             <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#9AA5AD]" aria-hidden="true" />Sem leitura
           </li>
         </ul>
         <div className="flex gap-1" role="group" aria-label="Tipo de gráfico">
           {[["linha", "Linha"], ["barras", "Barras"]].map(([id, rotulo]) => (
             <button key={id} type="button" aria-pressed={formato === id} onClick={() => setFormato(id)}
-              className={`min-h-9 rounded-xl border px-3 text-[12px] font-semibold ${formato === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
+              className={`min-h-9 rounded-xl border px-3 text-xs font-semibold ${formato === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
               {rotulo}
             </button>
           ))}
@@ -156,7 +157,7 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
           <div key={id} className="mt-3 rounded-xl border border-[var(--pp-border)] p-3" data-testid={`grafico-${id}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[13px] font-semibold text-[#012E46]">{nome}</span>
-              <span className="text-[12px] text-[var(--pp-text)]" data-testid={`ultimo-${id}`}>
+              <span className="text-xs text-[var(--pp-text)]" data-testid={`ultimo-${id}`}>
                 {ultimo
                   ? <>Último minuto lido <strong className="font-semibold">{hm(ultimo.t)}</strong> · <strong className="font-semibold" style={{ color: ultimo.status === "instavel" ? "#8A5300" : COR[ultimo.status] }}>{STATUS[ultimo.status].rotulo}</strong></>
                   : "Nenhuma leitura nas últimas 24 h"}
@@ -177,13 +178,13 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
         );
       })}
 
-      <button type="button" onClick={() => setTabela((v) => !v)} aria-expanded={tabela}
-        className="mt-3 min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[12px] font-semibold text-[#012E46]">
+      <PrimeButton onClick={() => setTabela((v) => !v)} aria-expanded={tabela}
+        variante="ghost" compacto className="mt-3">
         {tabela ? "Ocultar tabela" : "Ver em tabela"}
-      </button>
+      </PrimeButton>
       {tabela && (
         <div className="mt-2 max-h-64 overflow-auto">
-          <table className="w-full text-left text-[11px] text-[var(--pp-text)]">
+          <table className="w-full text-left text-xs text-[var(--pp-text)]">
             <thead><tr><th className="py-1 font-semibold">Hora</th>{series.map((s) => <th key={s.id} className="py-1 font-semibold">{s.nome}</th>)}</tr></thead>
             <tbody>
               {series[0].barras.map((b, i) => i).reverse().map((i) => (
@@ -196,7 +197,7 @@ export default function GraficoHorasSefaz({ uf, chamar, atualizadoEm }) {
           </table>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Só há leitura nos minutos em que o monitor coletou: com a tela aberta ou com a coleta agendada configurada.</p>
+      <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Só há leitura nos minutos em que o monitor coletou: com a tela aberta ou com a coleta agendada configurada.</p>
     </div>
   );
 }

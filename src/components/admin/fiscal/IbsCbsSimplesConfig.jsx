@@ -3,13 +3,10 @@ import CampoSimNao from "../CampoSimNao";
 import { useState } from "react";
 import { ATIVIDADES_SN, aliquotaDesatualizada, normalizarIbsCbsSn, pendenciasIbsCbsSn } from "../../../lib/fiscal/ibsCbsSimples";
 import { salvarIbsCbsSn } from "../../../lib/fiscal/fiscalApi";
-import {
-  CAMPO_INPUT_CLS as CLASSE_CAMPO,
+import { CAMPO_INPUT_CLS as CLASSE_CAMPO,
   CAMPO_LABEL_CLS as CLASSE_ROTULO,
-  CAMPO_SELECT_CLS as CLASSE_SELECT,
-} from "../../Prime";
+  CAMPO_SELECT_CLS as CLASSE_SELECT, PrimeButton } from "../../Prime";
 
-const botao = "inline-flex min-h-10 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const soNumeros = (v, n) => v.replace(/\D/g, "").slice(0, n);
 const percentual = (v) => v.replace(",", ".").replace(/[^0-9.]/g, "").slice(0, 8);
 
@@ -56,7 +53,7 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
   return (
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="emissao-ibscbs" data-testid="ibscbs-simples">
       <h3 id="emissao-ibscbs" className="text-base font-semibold tracking-tight text-[#012E46]">IBS/CBS do Simples Nacional</h3>
-      <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
+      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
         Para empresa do Simples (CRT 1) sem regime regular de IBS/CBS. Preencha com o contador: o sistema não escolhe códigos nem alíquotas.
         Ligado, as notas de homologação já levam os campos; as de produção, só a partir da data de início.
       </p>
@@ -84,14 +81,14 @@ export default function IbsCbsSimplesConfig({ supabase, lojaId, config, onSalvo 
           </div>
         </div>
         {x.ativo && aliquotaDesatualizada(x) && (
-          <p role="alert" className="text-[12px] font-semibold text-[#9A4A00]">Estas alíquotas não são deste mês. Confirme os valores com o contador e atualize o mês.</p>
+          <p role="alert" className="text-xs font-semibold text-[#8A5200]">Estas alíquotas não são deste mês. Confirme os valores com o contador e atualize o mês.</p>
         )}
-        <p className="text-[12px] text-[var(--pp-text-muted)]">
+        <p className="text-xs text-[var(--pp-text-muted)]">
           A alíquota efetiva muda com a receita dos últimos 12 meses: revise todo mês. CST, cClassTrib e atividade informados no produto valem sobre estes.
         </p>
-        <button type="submit" disabled={salvando} className={botao}>{salvando ? "Salvando…" : "Salvar IBS/CBS"}</button>
+        <PrimeButton type="submit" carregando={salvando}>{salvando ? "Salvando…" : "Salvar IBS/CBS"}</PrimeButton>
       </form>
-      {msg && <p role="status" className={`mt-2 text-[12px] font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
     </section>
   );
 }

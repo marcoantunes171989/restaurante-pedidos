@@ -4,6 +4,7 @@ import { CAMPOS_REGRA_CMP, fmtCampoRegra, UFS_BR, TIPOS_OPERACAO_FISCAL, MODELOS
 import PainelDetalhe from "../../../ModalCentral.jsx";
 import FiscalModalShell from "../FiscalModalShell";
 import { PP_INP, PP_LBL } from "../../../../lib/classesCampoAdmin.js";
+import { PrimeButton } from "../../../Prime.jsx";
 
 // Modal só-leitura dos parâmetros de uma regra/cópia.
 export function LojaRegraVerModal({ titulo, dados, onFechar }) {
@@ -12,7 +13,7 @@ export function LojaRegraVerModal({ titulo, dados, onFechar }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
         {CAMPOS_REGRA_CMP.map((c) => (
           <div key={c.k} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{c.label}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{c.label}</p>
             <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtCampoRegra(c, dados)}</p>
           </div>
         ))}
@@ -33,13 +34,13 @@ export function CompararVersaoModal({ imp, nova, api, onFechar }) {
       onFechar={onFechar}
       rodape={(
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} className="flex-1 h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Ignorar</button>
-          <button type="button" disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} className="flex-1 h-11 rounded-xl border border-[var(--pp-border)] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40 sm:flex-none">Manter atual</button>
-          <button type="button" disabled={salvando} onClick={() => run(() => api.aplicarVersao(imp.id, { versao: nova.versao, snapshot: nova }))} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none">{salvando ? "Salvando…" : `Atualizar para v${nova.versao}`}</button>
+          <PrimeButton disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, true))} variante="ghost" className="flex-1 sm:flex-none">Ignorar</PrimeButton>
+          <PrimeButton disabled={salvando} onClick={() => run(() => api.manter(imp.id, nova.versao, false))} variante="ghost" className="flex-1 sm:flex-none">Manter atual</PrimeButton>
+          <PrimeButton carregando={salvando} onClick={() => run(() => api.aplicarVersao(imp.id, { versao: nova.versao, snapshot: nova }))} className="flex-1 sm:flex-none">{salvando ? "Salvando…" : `Atualizar para v${nova.versao}`}</PrimeButton>
         </div>
       )}>
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)]">
-        <div className="grid grid-cols-[1.2fr_1fr_1fr] bg-[#F7F9FA] text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+        <div className="grid grid-cols-[1.2fr_1fr_1fr] bg-[#F7F9FA] text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
           <div className="px-3 py-2">Campo</div><div className="px-3 py-2">Config. atual</div><div className="px-3 py-2">Nova versão</div>
         </div>
         {(mudancas.length ? mudancas : difs).map(({ c, a, b, mudou }) => (
@@ -50,7 +51,7 @@ export function CompararVersaoModal({ imp, nova, api, onFechar }) {
           </div>
         ))}
       </div>
-      {imp.customizada && <p className="rounded-xl border border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Atenção: esta cópia foi customizada. Atualizar substitui os valores pela nova versão da Central.</p>}
+      {imp.customizada && <p className="rounded-xl border border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">Atenção: esta cópia foi customizada. Atualizar substitui os valores pela nova versão da Central.</p>}
     </PainelDetalhe>
   );
 }

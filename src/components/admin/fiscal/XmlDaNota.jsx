@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { baixarXml, buscarXmlDaNota, filtrarLinhas, nomeArquivoXml, resumoDoXml, xmlIndentado, xmlParaLinhas } from "../../../lib/fiscal/xmlNota";
 import { copiarTexto } from "./detalhes/apoioDetalhes";
 import {
-  CLASSE_ACAO_CLARA,
-  CLASSE_ACAO_ESCURA,
+  
+  
   CLASSE_TITULO_DE_CAMPO,
   LIMITE_DE_TAGS_NA_TELA,
   linhasDoResumo,
 } from "./xml/apoioDoXml";
 import { EscolhaDeExibicao, TagsEncontradas, XmlIndentado } from "./xml/PecasDoXml";
 import { CarregandoTexto } from "../../Estados.jsx";
+import { PrimeButton } from "../../Prime.jsx";
 
 /*
  * Painel "XML da nota": consulta as tags, pesquisa dentro delas (nome, valor ou caminho) e baixa o arquivo.
@@ -68,9 +69,9 @@ function CabecalhoDoXml({ titulo, podeAgir, aoBaixar, aoCopiar, aoFechar }) {
       <div
         className="flex flex-wrap gap-2"
       >
-        <button type="button" className={CLASSE_ACAO_ESCURA} disabled={!podeAgir} onClick={aoBaixar} data-testid="xml-baixar">Baixar XML</button>
-        <button type="button" className={CLASSE_ACAO_CLARA} disabled={!podeAgir} onClick={aoCopiar}>Copiar XML</button>
-        <button type="button" className={CLASSE_ACAO_CLARA} onClick={aoFechar}>Fechar</button>
+        <PrimeButton compacto disabled={!podeAgir} onClick={aoBaixar} data-testid="xml-baixar">Baixar XML</PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!podeAgir} onClick={aoCopiar}>Copiar XML</PrimeButton>
+        <PrimeButton variante="ghost" compacto onClick={aoFechar}>Fechar</PrimeButton>
       </div>
     </div>
   );
@@ -123,12 +124,12 @@ export default function XmlDaNota({ buscar, nota, onFechar }) {
     >
       <CabecalhoDoXml titulo={`XML da ${siglaDoModelo} nº ${nota.numero}`} podeAgir={!!leituraDoXml.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
       {aviso && (
-        <p role="status" className="mt-1 text-[12px] font-semibold text-[#1F7A3D]">{aviso}</p>
+        <p role="status" className="mt-1 text-xs font-semibold text-[#1F7A3D]">{aviso}</p>
       )}
       {leituraDoXml.carregando && <CarregandoTexto rotulo="Carregando o XML…" className="mt-2" />}
-      {leituraDoXml.erro && <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
+      {leituraDoXml.erro && <p className="mt-2 text-xs font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
       {analise.erro && (
-        <p className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>
+        <p className="mt-2 text-xs font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>
       )}
 
       {leituraDoXml.dados && !analise.erro && (
@@ -140,7 +141,7 @@ export default function XmlDaNota({ buscar, nota, onFechar }) {
             {linhasDoResumo(sumarioDasTags, leituraDoXml.dados).map(([nome, valor]) => (
               <div key={nome} className="min-w-0">
                 <dt className={CLASSE_TITULO_DE_CAMPO}>{nome}</dt>
-                <dd className="break-all text-[12px] text-[var(--pp-text)]">{valor}</dd>
+                <dd className="break-all text-xs text-[var(--pp-text)]">{valor}</dd>
               </div>
             ))}
           </dl>
@@ -152,7 +153,7 @@ export default function XmlDaNota({ buscar, nota, onFechar }) {
             <EscolhaDeExibicao modo={modo} onEscolher={setModo} />
           </div>
           <p
-            className="mt-1 text-[11px] text-[var(--pp-text-muted)]"
+            className="mt-1 text-xs text-[var(--pp-text-muted)]"
             data-testid="xml-contagem"
           >
             {contagem}

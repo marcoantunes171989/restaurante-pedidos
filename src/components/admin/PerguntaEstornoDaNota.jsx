@@ -3,6 +3,7 @@ import ModalCentral from "../ModalCentral.jsx";
 import EstornoDeVenda from "./EstornoDeVenda.jsx";
 import { dataHora, vendasDaNota } from "../../lib/relatorios/historicos.js";
 import { formatCurrency } from "../../pages/pdv/pdvHelpers.js";
+import { PrimeButton } from "../Prime.jsx";
 
 /**
  * Depois de cancelar uma nota: pergunta se a venda também deve ser estornada. Só aparece para quem administra
@@ -37,9 +38,9 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
     <ModalCentral ariaLabel="Estornar também a venda" titulo="Nota cancelada" subtitulo="A venda ainda está valendo." tamanho="md" onFechar={onFechar}
       rodape={(
         <div className="flex justify-end">
-          <button type="button" data-testid="so-a-nota" onClick={onFechar} className="h-11 w-full rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[#344054] sm:w-auto">
+          <PrimeButton data-testid="so-a-nota" onClick={onFechar} variante="ghost" className="w-full sm:w-auto">
             {estornadas.length ? "Fechar" : "Só a nota"}
-          </button>
+          </PrimeButton>
         </div>
       )}>
       {falhou ? (
@@ -52,11 +53,11 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
               <li key={v.vendaId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] p-3">
                 <span className="min-w-0 text-[13px] text-[#1F2933]">
                   <span className="font-semibold">{formatCurrency(v.total)}</span> · {dataHora(v.quando)}
-                  <span className="block text-[11px] text-[#667085]">{[v.cliente, (v.pedidos || []).join(", ")].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-xs text-[var(--pp-text-muted)]">{[v.cliente, (v.pedidos || []).join(", ")].filter(Boolean).join(" · ")}</span>
                 </span>
                 {estornadas.includes(v.vendaId)
                   ? <span className="text-[13px] font-semibold text-[#1F7A3D]">Estornada</span>
-                  : <button type="button" data-testid={`estornar-venda-${v.vendaId}`} onClick={() => setEstornando(v.vendaId)} className="h-9 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white">Estornar venda</button>}
+                  : <PrimeButton data-testid={`estornar-venda-${v.vendaId}`} onClick={() => setEstornando(v.vendaId)} >Estornar venda</PrimeButton>}
               </li>
             ))}
           </ul>

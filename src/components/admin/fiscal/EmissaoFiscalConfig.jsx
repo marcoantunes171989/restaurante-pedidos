@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { FilterChip } from "../../Prime";
+import { FilterChip, PrimeButton } from "../../Prime";
 import { FileSignature, KeyRound, ListOrdered, CreditCard } from "lucide-react";
 import {
   buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, salvarSerieFiscal,
@@ -43,15 +43,14 @@ const ABAS_EMISSAO = [
 ];
 // Seção para onde cada atalho do assistente leva (a aba precisa estar visível antes de rolar até ela).
 const ABA_DO_ALVO = { "emissao-cert": "certificado", "emissao-csc": "certificado", "emissao-series": "series", "emissao-pag": "pagamentos" };
-const COR_DO_CERTIFICADO = { ok: "text-[#1F7A3D]", vencendo: "text-[var(--pp-laranja)]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
+const COR_DO_CERTIFICADO = { ok: "text-[#1F7A3D]", vencendo: "text-[#012E46]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
 const MSG_SEM_CADASTRO_FISCAL = "Cadastro fiscal da empresa não encontrado.";
 const SERIE_INICIAL = { modelo: 65, serie: "1", proximoNumero: "1" };
 const CSC_VAZIO = { idCsc: "", codigo: "" };
 
 // ---- Estilos ----
-const CLASSE_BOTAO = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const CLASSE_CAMPO = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const CLASSE_ROTULO = "mb-1 block text-[12px] font-semibold text-[var(--pp-text-body)]";
+const CLASSE_ROTULO = "mb-1 block text-xs font-semibold text-[var(--pp-text-body)]";
 const CLASSE_CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CLASSE_TEXTO_MUDO = "text-[var(--pp-text-muted)]";
 
@@ -59,7 +58,7 @@ const soDigitos = (texto, maximo) => texto.replace(/\D/g, "").slice(0, maximo);
 
 function Aviso({ msg }) {
   if (!msg) return null;
-  return <p role="status" className={`mt-2 text-[12px] font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>;
+  return <p role="status" className={`mt-2 text-xs font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>;
 }
 
 /** Título de seção com o ícone no quadradinho azul claro. */
@@ -74,7 +73,7 @@ function TituloDaSecao({ id, Icone, children }) {
 
 /** Botão "Testar conexão" de um modelo (NFC-e ou NF-e). */
 function BotaoTestarConexao({ id, rotulo, ocupado, ocupadoCom, onClick }) {
-  return <button id={id} type="button" onClick={onClick} disabled={ocupado} className={CLASSE_BOTAO}>{ocupadoCom ? "Testando…" : rotulo}</button>;
+  return <PrimeButton id={id} onClick={onClick} disabled={ocupado}>{ocupadoCom ? "Testando…" : rotulo}</PrimeButton>;
 }
 
 /** Bloco de CSC de um ambiente: situação do cadastro + mini-formulário (ids com sufixo "-prod" na produção). */
@@ -82,7 +81,7 @@ function BlocoCsc({ ambiente, cadastrado, valor, onMudar, onEnviar, enviando }) 
   const sufixo = ambiente === "producao" ? "-prod" : "";
   return (
     <BlocoAmbiente ambiente={ambiente}>
-      <p className="mb-2 text-[12px]">
+      <p className="mb-2 text-xs">
         {cadastrado
           ? <span className="font-semibold text-[#1F7A3D]">Cadastrado (id {cadastrado.idCsc})</span>
           : <span className={CLASSE_TEXTO_MUDO}>Não cadastrado</span>}
@@ -98,7 +97,7 @@ function BlocoCsc({ ambiente, cadastrado, valor, onMudar, onEnviar, enviando }) 
           <label htmlFor={`emissao-csc-cod${sufixo}`} className={CLASSE_ROTULO}>CSC</label>
           <input id={`emissao-csc-cod${sufixo}`} type="password" autoComplete="off" value={valor.codigo} onChange={(e) => onMudar((c) => ({ ...c, codigo: e.target.value }))} className={CLASSE_CAMPO} />
         </div>
-        <button type="submit" disabled={enviando === `csc-${ambiente}`} className={CLASSE_BOTAO}>{enviando === `csc-${ambiente}` ? "Salvando…" : "Salvar"}</button>
+        <PrimeButton type="submit" carregando={enviando === `csc-${ambiente}`}>{enviando === `csc-${ambiente}` ? "Salvando…" : "Salvar"}</PrimeButton>
       </form>
     </BlocoAmbiente>
   );
@@ -125,7 +124,7 @@ function BlocoSerie({ ambiente, series, formulario, onMudar, onSalvar, enviando 
           <label htmlFor={`emissao-serie-prox${sufixo}`} className={CLASSE_ROTULO}>Próximo número</label>
           <input id={`emissao-serie-prox${sufixo}`} inputMode="numeric" value={formulario.proximoNumero} onChange={(e) => onMudar((f) => ({ ...f, proximoNumero: soDigitos(e.target.value, 9) }))} className={CLASSE_CAMPO} />
         </div>
-        <button type="submit" disabled={enviando === `serie-${ambiente}`} className={CLASSE_BOTAO}>{enviando === `serie-${ambiente}` ? "Salvando…" : "Salvar"}</button>
+        <PrimeButton type="submit" carregando={enviando === `serie-${ambiente}`}>{enviando === `serie-${ambiente}` ? "Salvando…" : "Salvar"}</PrimeButton>
       </form>
     </BlocoAmbiente>
   );
@@ -144,7 +143,7 @@ function CampoCodigoPagamento({ forma, chave, valor, onMudar }) {
 }
 
 const AVISO_PONTOS = (
-  <p className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[12px] text-[var(--pp-text-body)]" data-testid="dica-pontos">
+  <p className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text-body)]" data-testid="dica-pontos">
     <b>Pontos (programa de fidelidade):</b> deixe o código em branco. O valor pago em pontos é lançado na nota como <b>desconto incondicional</b>, rateado
     proporcionalmente nos produtos, com a informação na nota (padrão aceito pela SEFAZ-SP, RC 32591/2025 — confirme com o contador). Se preencher um código (ex.: 19), os pontos passam a valer como meio de pagamento.
   </p>
@@ -440,7 +439,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-cert">
           <TituloDaSecao id="emissao-cert" Icone={FileSignature}>Certificado digital A1</TituloDaSecao>
           <p className={`mt-1 text-[13px] font-semibold ${COR_DO_CERTIFICADO[situacao.estado]}`}>{situacao.texto}</p>
-          {certificado && <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`}>{certificado.titular}</p>}
+          {certificado && <p className={`text-xs ${CLASSE_TEXTO_MUDO}`}>{certificado.titular}</p>}
           <form onSubmit={enviarCertificado} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <div className="min-w-0">
               <label htmlFor="emissao-pfx" className={CLASSE_ROTULO}>Arquivo do certificado (.pfx)</label>
@@ -450,9 +449,9 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
               <label htmlFor="emissao-senha" className={CLASSE_ROTULO}>Senha do certificado</label>
               <input id="emissao-senha" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} className={CLASSE_CAMPO} />
             </div>
-            <button type="submit" disabled={enviando === "cert"} className={CLASSE_BOTAO}>{enviando === "cert" ? "Enviando…" : certificado ? "Trocar certificado" : "Enviar certificado"}</button>
+            <PrimeButton type="submit" carregando={enviando === "cert"}>{enviando === "cert" ? "Enviando…" : certificado ? "Trocar certificado" : "Enviar certificado"}</PrimeButton>
           </form>
-          <p className={`mt-2 text-[12px] ${CLASSE_TEXTO_MUDO}`}>O arquivo e a senha vão direto para o cofre do servidor. A tela nunca mostra a senha de volta. O certificado é o mesmo para homologação e produção — só muda qual SEFAZ ele fala.</p>
+          <p className={`mt-2 text-xs ${CLASSE_TEXTO_MUDO}`}>O arquivo e a senha vão direto para o cofre do servidor. A tela nunca mostra a senha de volta. O certificado é o mesmo para homologação e produção — só muda qual SEFAZ ele fala.</p>
           <Aviso msg={msg.cert} />
           {certificado && (
             <div
@@ -462,7 +461,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
                 ambiente="homologacao"
               >
                 <p
-                  className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]"
+                  className="mb-2 text-xs font-semibold text-[var(--pp-text-body)]"
                 >Testar conexão com a SEFAZ:</p>
                 <div
                   className="flex flex-wrap gap-2"
@@ -477,7 +476,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
                   data-testid="teste-producao"
                 >
                   <p
-                    className="mb-2 text-[12px] font-semibold text-[var(--pp-text-body)]"
+                    className="mb-2 text-xs font-semibold text-[var(--pp-text-body)]"
                   >Testar conexão com a SEFAZ:</p>
                   <div
                     className="flex flex-wrap gap-2"
@@ -485,7 +484,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
                     {emitente?.nfceHabilitada && <BotaoTestarConexao id="emissao-testar-prod-65" rotulo="NFC-e" ocupado={ocupado} ocupadoCom={enviando === "testeP65"} onClick={() => testarConexao(65, "producao")} />}
                     {emitente?.nfeHabilitada && <BotaoTestarConexao id="emissao-testar-prod-55" rotulo="NF-e" ocupado={ocupado} ocupadoCom={enviando === "testeP55"} onClick={() => testarConexao(55, "producao")} />}
                   </div>
-                  <p className={`mt-2 text-[11px] ${CLASSE_TEXTO_MUDO}`}>Só consulta se o serviço está no ar. Não gera nota nem número.</p>
+                  <p className={`mt-2 text-xs ${CLASSE_TEXTO_MUDO}`}>Só consulta se o serviço está no ar. Não gera nota nem número.</p>
                 </BlocoAmbiente>
               )}
             </div>
@@ -495,7 +494,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-csc">
           <TituloDaSecao id="emissao-csc" Icone={KeyRound}>CSC da NFC-e (código de segurança da SEFAZ)</TituloDaSecao>
-          <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
+          <p className={`mt-1 text-xs ${CLASSE_TEXTO_MUDO}`}>Gerado no portal da SEFAZ do seu estado. O QR Code versão 3 dispensa o CSC na emissão normal; ele continua útil para a versão 2.</p>
           <div
             className="mt-3 grid gap-3 sm:grid-cols-2"
           >
@@ -510,7 +509,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       <div hidden={aba !== "series"} data-aba="series">
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-series">
           <TituloDaSecao id="emissao-series" Icone={ListOrdered}>Séries e numeração</TituloDaSecao>
-          <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
+          <p className={`mt-1 text-xs ${CLASSE_TEXTO_MUDO}`}>Homologação e produção têm numeração separada. O sistema não deixa voltar para um número já usado.</p>
           <div
             className="mt-3 grid gap-3 sm:grid-cols-2"
           >
@@ -525,7 +524,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
       <div className="space-y-3" hidden={aba !== "pagamentos"} data-aba="pagamentos">
         <section className={CLASSE_CARTAO} aria-labelledby="emissao-pag">
           <TituloDaSecao id="emissao-pag" Icone={CreditCard}>Pagamentos e taxa de serviço na nota</TituloDaSecao>
-          <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>Código de 2 dígitos da tabela oficial de meios de pagamento (Informe Técnico ENCAT). Confirme com o contador.</p>
+          <p className={`mt-1 text-xs ${CLASSE_TEXTO_MUDO}`}>Código de 2 dígitos da tabela oficial de meios de pagamento (Informe Técnico ENCAT). Confirme com o contador.</p>
           <form onSubmit={salvarPagamentos} className="mt-3 space-y-3">
             {formas.length === 0 && <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Nenhuma forma de pagamento ativa.</p>}
             {temFormaDePontos && AVISO_PONTOS}
@@ -543,7 +542,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
                 <option value="fora_da_nota">Fica fora da nota</option>
               </select>
             </div>
-            <button type="submit" disabled={enviando === "pag"} className={CLASSE_BOTAO}>Salvar pagamentos</button>
+            <PrimeButton type="submit" disabled={enviando === "pag"}>Salvar pagamentos</PrimeButton>
           </form>
           <Aviso msg={msg.pag} />
         </section>

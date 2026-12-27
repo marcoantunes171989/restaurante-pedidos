@@ -125,7 +125,7 @@ export function AvisoFlutuante({ aviso, aoVer, aoDispensar }) {
       role="status"
       aria-live="polite"
       data-testid="notif-aviso-toast"
-      className="fixed inset-x-3 top-3 z-[110] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3.5 shadow-xl"
+      className="fixed inset-x-3 top-3 z-[110] mx-auto flex max-w-md items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3.5 shadow-xl"
       style={{ marginTop: "env(safe-area-inset-top)" }}
     >
       <span aria-hidden="true" className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tom}`}>

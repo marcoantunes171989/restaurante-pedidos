@@ -1,3 +1,4 @@
+import { Check, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { IconBusca, IconQr } from "../components/PrimeIcons";
 import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, FilterChip, PageHeader, PrimeButton } from "../components/Prime";
@@ -25,12 +26,12 @@ function passaNoFiltro(produto, filtro) {
 }
 
 function Etiqueta({ cor, children }) {
-  return <span className={`rounded-full border ${cor.borda} ${cor.fundo} px-2 py-0.5 text-[9px] font-semibold ${cor.texto}`}>{children}</span>;
+  return <span className={`rounded-full border ${cor.borda} ${cor.fundo} px-2 py-0.5 text-xs font-semibold ${cor.texto}`}>{children}</span>;
 }
 
 const COR_INGREDIENTES = { borda: "border-[rgba(1,46,70,0.25)]", fundo: "bg-[rgba(1,46,70,0.08)]", texto: "text-[#012E46]" };
 const COR_ADICIONAIS = { borda: "border-[rgba(94,140,49,0.25)]", fundo: "bg-[rgba(94,140,49,0.1)]", texto: "text-[#3F6420]" };
-const COR_BEBIDA = { borda: "border-[rgba(243,133,37,0.3)]", fundo: "bg-[var(--pp-destaque-soft)]", texto: "text-[#F38525]" };
+const COR_BEBIDA = { borda: "border-[rgba(243,133,37,0.3)]", fundo: "bg-[var(--pp-destaque-soft)]", texto: "text-[#012E46]" };
 
 function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
   const noQr = apareceNoQr(p);
@@ -41,10 +42,10 @@ function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
     <div className={`rounded-xl border border-[var(--pp-border)] bg-white p-3 transition ${noQr ? "" : "opacity-60"}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
+          <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
           <div className="min-w-0">
             <p className="pp-cabe font-semibold text-[var(--pp-text)]">{p.name}</p>
-            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
+            <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
             <div className="mt-1 flex flex-wrap gap-1">
               {removeIngredientes && <Etiqueta cor={COR_INGREDIENTES}>remove ingredientes</Etiqueta>}
               {temAdicionais && <Etiqueta cor={COR_ADICIONAIS}>adicionais</Etiqueta>}
@@ -52,16 +53,17 @@ function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
             </div>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
           <select aria-label="Setor responsável" value={p.setorId ?? ""} onChange={(e) => aoSalvar({ setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
             <option value="">Sem setor</option>
             {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
           </select>
           <button
             onClick={() => aoSalvar({ visivelQr: !noQr })}
-            className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${noQr ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}
+            aria-pressed={!!noQr}
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition ${noQr ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}
           >
-            {noQr ? "✓ No QR" : "Fora do QR"}
+            {noQr && <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{noQr ? "No QR" : "Fora do QR"}
           </button>
         </div>
       </div>
@@ -113,7 +115,7 @@ export function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdu
             <LinhaProduto key={p.id} produto={p} setoresAtivos={setoresAtivos} aoSalvar={(campos) => salvarProdutoQr(p.id, campos)} />
           ))}
         </div>
-        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 "Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-[var(--pp-text-body)]">Produtos</b>.</p>
+        <p className="mt-3 text-xs text-[var(--pp-text-muted)]"><Lightbulb className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />"Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-[var(--pp-text-body)]">Produtos</b>.</p>
       </div>
     </main>
   );

@@ -5,9 +5,9 @@ import { normalizarEntregaNfce } from "../../../lib/fiscal/entregaNfce";
 import { useEnderecoDoPedido } from "../../../hooks/useEnderecoDoPedido";
 import PdvNotaFiscalCampos from "../../../pages/pdv/PdvNotaFiscalCampos";
 import { dadosDoCupom } from "./CupomVendaBalcao";
+import { PrimeButton } from "../../Prime.jsx";
 
 // Formulário "emitir NFC-e ou NF-e" de uma venda já paga (Venda Balcão e iFood).
-const botao = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 // Sem impressora marcada em Setor Impressoras, a nota não imprime sozinha aqui (texto do botão
@@ -52,17 +52,17 @@ export default function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponi
   return (
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="painel-emissao-venda">
       <p className="text-[13px] font-semibold text-[var(--pp-text)]" data-testid="total-nota">Total da nota: {brl(venda.total)}</p>
-      <p className="text-[12px] text-[var(--pp-text-body)]" data-testid="pagamento-travado">
+      <p className="text-xs text-[var(--pp-text-body)]" data-testid="pagamento-travado">
         Pago em: {resumo.pagamentos.map((p) => `${p.forma} ${brl(p.valor)}`).join(" + ")}{resumo.troco > 0 ? ` · troco ${brl(resumo.troco)}` : ""}
       </p>
-      <p className="text-[11px] text-[var(--pp-text-muted)]">Itens, valores e forma de pagamento são os do caixa e não podem ser alterados aqui.</p>
+      <p className="text-xs text-[var(--pp-text-muted)]">Itens, valores e forma de pagamento são os do caixa e não podem ser alterados aqui.</p>
       <PdvNotaFiscalCampos valor={nota} onChange={(v) => { setNota(v); setErro(""); }} permiteBalcao={false} ajudas={ajudas} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel}
         entregaDisponivel={entregaDisponivel} entregaConfig={entregaConfig} pedidoDeEntrega={/entreg/i.test(venda.mesa || "")}
         pedidoComEndereco={endereco ? { endereco, cliente: "" } : null} />
-      {erro && <p role="alert" className="mt-2 text-[12px] font-semibold text-[#C81E4A]" data-testid="erro-nota">{erro}</p>}
-      <button type="button" className={`${botao} mt-3 w-full sm:w-auto`} disabled={ocupado || (tipo !== "nfce" && tipo !== "nfe")} onClick={emitir} data-testid="btn-emitir-venda">
+      {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[#C81E4A]" data-testid="erro-nota">{erro}</p>}
+      <PrimeButton className="mt-3 w-full sm:w-auto" disabled={tipo !== "nfce" && tipo !== "nfe"} carregando={ocupado} onClick={emitir} data-testid="btn-emitir-venda">
         {ocupado ? "Emitindo…" : tipo === "nfe" ? "Emitir NF-e" : "Emitir NFC-e"}
-      </button>
+      </PrimeButton>
     </div>
   );
 }

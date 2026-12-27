@@ -103,7 +103,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
     : conteudo);
   if (lojaId == null) return comFinanceiro(<p className="rounded-xl border border-[var(--pp-border)] bg-white p-4 text-sm text-[var(--pp-text-body)]">Selecione uma empresa para configurar o caixa.</p>);
   if (estado.fase === "carregando") return comFinanceiro(<CarregandoTexto rotulo="Carregando parâmetros…" />);
-  if (estado.fase === "erro") return comFinanceiro(<p role="alert" className="rounded-2xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-4 text-sm text-[#A0173B]">{estado.texto}</p>);
+  if (estado.fase === "erro") return comFinanceiro(<p role="alert" className="rounded-xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-4 text-sm text-[#A0173B]">{estado.texto}</p>);
   if (estado.fase === "sem-banco") return comFinanceiro(semBanco);
 
   const alterado = JSON.stringify(form) !== JSON.stringify(gravado);
@@ -118,7 +118,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
       </GrupoConfig>
       <form onSubmit={salvar} className="space-y-3" data-testid="parametros-caixa">
         {!estado.definido && (
-          <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[var(--pp-laranja)]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
+          <p className="rounded-xl border border-[#F38525]/40 bg-[#F38525]/10 p-3 text-sm text-[#012E46]">Esta empresa ainda não definiu os parâmetros. Confira e salve.</p>
         )}
         <GrupoConfig titulo="Valores da venda">
           <LinhaConfig titulo="Taxa de serviço" descricao="Aplicada no fechamento de contas de consumo no local. Retirada e entrega externas não têm taxa.">
@@ -140,11 +140,11 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
           </LinhaConfig>
         </GrupoConfig>
         {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${aviso.tipo === "erro" ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>{aviso.texto}</p>}
-        <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_6px_20px_rgba(1,46,70,0.12)]" : ""}`} data-testid="barra-salvar">
+        <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_6px_20px_rgba(1,46,70,0.12)]" : ""}`} data-testid="barra-salvar">
           {alterado && (
             <>
               <span className="mr-auto text-[13px] font-semibold text-[var(--pp-text-body)]">Alterações não salvas</span>
-              <button type="button" onClick={descartar} disabled={salvando} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46]">Descartar</button>
+              <PrimeButton onClick={descartar} disabled={salvando} variante="ghost">Descartar</PrimeButton>
             </>
           )}
           <PrimeButton type="submit" disabled={salvando || (!alterado && estado.definido)}>{salvando ? "Salvando…" : "Salvar parâmetros"}</PrimeButton>

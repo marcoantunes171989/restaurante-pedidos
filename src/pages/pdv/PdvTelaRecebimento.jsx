@@ -19,7 +19,7 @@ export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, conclui
               <ArrowLeft size={15} aria-hidden="true" /> Produtos
             </button>
           </BarraDeTela>
-          <div className="flex shrink-0 justify-center border-b border-[#E5E7EB] px-3 py-2">
+          <div className="flex shrink-0 justify-center border-b border-[var(--pp-border)] px-3 py-2">
             <PdvPassos onPasso={onPasso} passo={passo} maxPasso={podeFechar ? 2 : 1} desabilitado={false} />
           </div>
         </>

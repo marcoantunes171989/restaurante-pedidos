@@ -109,7 +109,7 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
                       <td className="text-right font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</td>
                       <td className="text-right tabular-nums">{moedaOuTraco(l.ticket)}</td>
                       <td className="text-right tabular-nums">{inteiro(l.cancelados)}</td>
-                      <td className="text-[12px] text-[#667085]">{l.formas.length ? l.formas.map((f) => `${f.forma} ${formatCurrency(f.valor)}`).join(" · ") : "—"}</td>
+                      <td className="text-xs text-[var(--pp-text-muted)]">{l.formas.length ? l.formas.map((f) => `${f.forma} ${formatCurrency(f.valor)}`).join(" · ") : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -122,7 +122,7 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
                 </tfoot>
               </table>
             </div>
-            {r.semPdvPedidos > 0 && <p className="mt-2 text-[12px] text-[#667085]">"Sem PDV": {inteiro(r.semPdvPedidos)} pedido(s) anteriores ao controle por PDV ou de loja sem o parâmetro definido.</p>}
+            {r.semPdvPedidos > 0 && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">"Sem PDV": {inteiro(r.semPdvPedidos)} pedido(s) anteriores ao controle por PDV ou de loja sem o parâmetro definido.</p>}
           </Cartao>
         </div>
       )}

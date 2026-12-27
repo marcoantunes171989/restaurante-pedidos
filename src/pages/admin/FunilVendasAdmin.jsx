@@ -37,7 +37,7 @@ function CartaoCliente({ l, agenda, retornoAtivo, onAbrir }) {
       {reuniao && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{rotuloHorario(reuniao.inicio)}</span>}
       {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
       {retorno && <span className="mt-1 block text-xs text-[var(--pp-text-body)]">{retorno}</span>}
-      {l.motivo_equipe && <span className={`mt-1 block text-xs font-semibold ${l.estado === "encerrado" ? "text-[var(--pp-text-muted)]" : "text-[#8A4B12]"}`}>{l.motivo_equipe}</span>}
+      {l.motivo_equipe && <span className={`mt-1 block text-xs font-semibold ${l.estado === "encerrado" ? "text-[var(--pp-text-muted)]" : "text-[#8A5200]"}`}>{l.motivo_equipe}</span>}
     </button>
   );
 }
@@ -59,7 +59,7 @@ function Quadro({ leads, agenda, retornoAtivo, onAbrir, onCaptar }) {
           return (
             <button key={c.id} type="button" aria-pressed={aberta} aria-label={`${c.titulo}: ${por[c.id].length}`} onClick={() => setEtapa(c.id)}
               className={`flex min-h-[52px] min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-[13px] font-semibold leading-tight transition ${aberta ? "border-[#012E46] bg-[#012E46] !text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
-              <Icone className={`h-4 w-4 shrink-0 ${aberta ? "text-white" : c.quem === "voce" ? "text-[#8A4B12]" : "text-[#012E46]"}`} aria-hidden="true" />
+              <Icone className={`h-4 w-4 shrink-0 ${aberta ? "text-white" : c.quem === "voce" ? "text-[#8A5200]" : "text-[#012E46]"}`} aria-hidden="true" />
               <span className="min-w-0 flex-1">{c.titulo}</span>
               <span className="tabular-nums">{por[c.id].length}</span>
             </button>
@@ -74,7 +74,7 @@ function Quadro({ leads, agenda, retornoAtivo, onAbrir, onCaptar }) {
           const Icone = ICONES[c.id];
           const itens = por[c.id];
           return (
-            <section key={c.id} aria-label={c.titulo} className={`min-w-0 flex-col overflow-hidden rounded-2xl bg-[rgba(1,46,70,0.05)] ${etapa === c.id ? "flex" : "hidden sm:flex"}`}>
+            <section key={c.id} aria-label={c.titulo} className={`min-w-0 flex-col overflow-hidden rounded-xl bg-[rgba(1,46,70,0.05)] ${etapa === c.id ? "flex" : "hidden sm:flex"}`}>
               <header className={`border-b-4 px-3 py-2.5 min-[1800px]:min-h-[5.5rem] ${TOPO[c.quem]}`}>
                 <h4 className="flex items-start gap-2 font-semibold leading-tight !text-white">
                   <Icone className="mt-0.5 h-4 w-4 shrink-0 sm:hidden xl:block" aria-hidden="true" /><span className="min-w-0 flex-1">{c.titulo}</span>
@@ -143,7 +143,7 @@ function Captar({ ocupado, onAdicionar }) {
           </div>
           <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Nome do contato (opcional)</span><input className={campo} aria-label="Nome do contato" value={f.nome} onChange={muda("nome")} maxLength={60} /></label>
           <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Algo que você viu no negócio (opcional)</span><input className={campo} aria-label="Destaque" placeholder="Ex.: vocês têm mais de 45 sabores e fazem entrega" value={f.destaque} onChange={muda("destaque")} maxLength={200} /></label>
-          {pronto && <div><span className={CRM_ROTULO}>Mensagem que será preparada</span><p data-testid="previa-mensagem" className="mt-1 rounded-2xl bg-[rgba(1,46,70,0.06)] whitespace-pre-line px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{primeiraMensagem(f)}</p></div>}
+          {pronto && <div><span className={CRM_ROTULO}>Mensagem que será preparada</span><p data-testid="previa-mensagem" className="mt-1 rounded-xl bg-[rgba(1,46,70,0.06)] whitespace-pre-line px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{primeiraMensagem(f)}</p></div>}
           <div className="flex justify-end"><PrimeButton type="submit" disabled={!pronto || ocupado}><Plus className="h-4 w-4" aria-hidden="true" />Colocar no funil</PrimeButton></div>
         </form>
       ) : (
@@ -151,8 +151,8 @@ function Captar({ ocupado, onAdicionar }) {
           <p className="text-[13px] text-[var(--pp-text-body)]">Uma linha por cliente, nesta ordem: <strong>estabelecimento; telefone; cidade; segmento; o que você viu; nome do contato</strong>. Os três últimos são opcionais.</p>
           <textarea className={CRM_TEXTAREA} rows={7} aria-label="Lista de clientes" placeholder="Pizzaria Exemplo; 18 99999-0000; Araçatuba; Pizzaria; vocês têm rodízio às quintas; Ana" value={lista} onChange={(e) => setLista(e.target.value)} />
           <label className="text-[13px] font-semibold text-[var(--pp-text-body)]">Ou escolha um arquivo CSV <input type="file" accept=".csv,.txt" className="mt-1 block w-full max-w-full text-[13px] font-normal" onChange={lerArquivo} /></label>
-          {erros.length > 0 && <ul role="alert" className="rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs text-[#8A4B12]">{erros.slice(0, 5).map((e) => <li key={e}>{e}</li>)}{erros.length > 5 && <li>e mais {erros.length - 5}</li>}</ul>}
-          <div className="flex justify-end"><PrimeButton disabled={!itens.length || itens.length > 100 || ocupado} onClick={importar}>{itens.length > 100 ? "Máximo de 100 por vez" : `Colocar ${itens.length || ""} no funil`}</PrimeButton></div>
+          {erros.length > 0 && <ul role="alert" className="rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs text-[#8A5200]">{erros.slice(0, 5).map((e) => <li key={e}>{e}</li>)}{erros.length > 5 && <li>e mais {erros.length - 5}</li>}</ul>}
+          <div className="flex justify-end"><PrimeButton disabled={!itens.length || itens.length> 100 || ocupado} onClick={importar}>{itens.length > 100 ? "Máximo de 100 por vez" : `Colocar ${itens.length || ""} no funil`}</PrimeButton></div>
         </section>
       )}
     </div>
@@ -215,7 +215,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
       <main data-testid="funil-vendas" aria-busy={!erro}>
         {erro
           ? <EmptyState icone={<Filter />} titulo="Não foi possível abrir o funil de vendas" dica={<span role="alert">{erro}</span>} acao={<PrimeButton onClick={recarregar}>Tentar de novo</PrimeButton>} />
-          : <div className="h-40 animate-pulse rounded-2xl bg-slate-100"><span className="sr-only">Carregando…</span></div>}
+          : <div className="h-40 animate-pulse rounded-xl bg-[#EEF1F4]"><span className="sr-only">Carregando…</span></div>}
       </main>
     );
   }
@@ -237,9 +237,9 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
   return (
     <main className="flex flex-col gap-3" data-testid="funil-vendas">
       <PageHeader icone={<Filter />} titulo="Funil de vendas" descricao="Capte os clientes, envie a primeira mensagem e acompanhe as conversas até a proposta." />
-      {zap?.status !== "conectado" && <p role="status" className="px-1 text-xs font-semibold text-[#8A4B12]">O WhatsApp desta empresa não está conectado. Conecte em WhatsApp → Configurações.</p>}
-      {config.retorno_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A4B12]">Retorno automático pausado: {config.retorno_pausa_motivo}</p>}
-      {config.auto_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A4B12]">Envio automático pausado: {config.auto_pausa_motivo}</p>}
+      {zap?.status !== "conectado" && <p role="status" className="px-1 text-xs font-semibold text-[#8A5200]">O WhatsApp desta empresa não está conectado. Conecte em WhatsApp → Configurações.</p>}
+      {config.retorno_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A5200]">Retorno automático pausado: {config.retorno_pausa_motivo}</p>}
+      {config.auto_pausa_motivo && <p role="alert" className="px-1 text-xs font-semibold text-[#8A5200]">Envio automático pausado: {config.auto_pausa_motivo}</p>}
       <details open={robosAbertos} onToggle={(e) => setRobosAbertos(e.currentTarget.open)} className={`${cartao} !py-1`} aria-label="Robôs deste número">
         <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-[13px]">
           <span className="font-semibold text-[var(--pp-text)]">Robôs e envios</span>

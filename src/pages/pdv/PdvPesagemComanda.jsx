@@ -557,7 +557,7 @@ export default function PdvPesagemComanda({
                 const esgotado = p.disponivelHoje === false || (p.controlaEstoque && Number(p.estoque) <= 0);
                 return (
                   <button key={p.id} type="button" disabled={esgotado} onClick={() => adicionarUnidade(p)} data-testid={`pesagem-produto-${p.id}`}
-                    className="min-h-16 rounded-xl border border-[#E5E7EB] bg-white p-2.5 shadow-sm text-left transition hover:border-[#012E46] disabled:opacity-50">
+                    className="min-h-16 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 text-left transition hover:border-[#012E46] disabled:opacity-50">
                     <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{p.name}</span>
                     <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">{esgotado ? "Esgotado" : formatCurrency(precoDe(p))}</span>
                   </button>
@@ -611,7 +611,7 @@ export default function PdvPesagemComanda({
           <ul className="mt-3 space-y-1.5 lg:min-h-[96px]" data-testid="pesagem-itens">
             {carrinho.length === 0 && <li className="py-3 text-center text-sm text-[var(--pp-text-muted)]">Nenhum item. Ponha o prato na balança ou leia a comanda.</li>}
             {carrinho.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 shadow-sm" data-testid={l.prato ? "pesagem-linha-prato" : "pesagem-linha-unidade"}>
+              <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-2.5 py-1.5" data-testid={l.prato ? "pesagem-linha-prato" : "pesagem-linha-unidade"}>
                 {l.prato ? (
                   <span className="shrink-0 rounded-lg bg-[#012E46] px-2 py-1 text-xs font-semibold tabular-nums text-white">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                 ) : (

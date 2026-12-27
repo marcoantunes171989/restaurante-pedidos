@@ -1,3 +1,4 @@
+import { ChefHat, ClipboardList, CreditCard, Lightbulb, RotateCcw, Star, Wine } from "lucide-react";
 import { useState } from "react";
 import { IconBusca, IconPermissoes } from "../components/PrimeIcons";
 import { FilterChip, PageHeader } from "../components/Prime";
@@ -16,6 +17,8 @@ import {
 } from "../lib/estilosAdmin.js";
 
 // Acessos operacionais (Pedidos, Cozinha, Bar e Caixa) liberados por usuário.
+
+const ICONE_DO_MODULO = { pedidos: ClipboardList, cozinha: ChefHat, bar: Wine, caixa: CreditCard };
 
 const MODULOS_TOTAIS = ["pedidos", "cozinha", "bar", "caixa"];
 
@@ -40,19 +43,20 @@ function LinhaUsuario({ usuario, aoMarcarTotal, aoMarcarModulo, aoRestaurar }) {
               <p className={NOME_USUARIO}>{usuario.name}</p>
               {!usuario.active && <span className={SELO_INATIVO}>Inativo</span>}
             </div>
-            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
+            <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{usuario.role || "Operador"}{acesso ? ` · ${acesso}` : ""}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {ehAdmin ? (
-            <span className={SELO_ACESSO_TOTAL}>⭐ Acesso total (admin)</span>
+            <span className={SELO_ACESSO_TOTAL}><Star className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Acesso total (admin)</span>
           ) : (
             <>
               <FilterChip size="sm" selected={efetivo.total} label="Acesso total" onClick={() => aoMarcarTotal(!efetivo.total)} />
-              {OP_MODULOS.map((modulo) => (
-                <FilterChip key={modulo.id} size="sm" selected={efetivo[modulo.id]} icon={modulo.ic} label={modulo.label} onClick={() => aoMarcarModulo(modulo.id, !efetivo[modulo.id])} />
-              ))}
-              <button onClick={aoRestaurar} title="Restaurar acesso padrão (legado)" className={BOTAO_PADRAO_LEGADO}>↺ Padrão</button>
+              {OP_MODULOS.map((modulo) => {
+                const Icone = ICONE_DO_MODULO[modulo.id] || ClipboardList;
+                return <FilterChip key={modulo.id} size="sm" selected={efetivo[modulo.id]} icon={<Icone className="h-3.5 w-3.5" aria-hidden="true" />} label={modulo.label} onClick={() => aoMarcarModulo(modulo.id, !efetivo[modulo.id])} />;
+              })}
+              <button onClick={aoRestaurar} title="Restaurar acesso padrão (legado)" className={BOTAO_PADRAO_LEGADO}><RotateCcw className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Padrão</button>
             </>
           )}
         </div>
@@ -106,7 +110,7 @@ export function AcessosOperacionaisAdmin({ users = [], definirAcessos = async ()
             />
           ))}
         </div>
-        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 Operadores com <b className="font-semibold text-[var(--pp-text-body)]">apenas 1 módulo</b> entram direto nele ao abrir a Operação Mobile; com mais de um, veem a <b className="font-semibold text-[var(--pp-text-body)]">Central Operacional</b>. Usuários nunca configurados aqui seguem os acessos atuais (Cozinha = quem tem "Cozinha"; Caixa = quem tem "Pagamento").</p>
+        <p className="mt-3 text-xs text-[var(--pp-text-muted)]"><Lightbulb className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Operadores com <b className="font-semibold text-[var(--pp-text-body)]">apenas 1 módulo</b> entram direto nele ao abrir a Operação Mobile; com mais de um, veem a <b className="font-semibold text-[var(--pp-text-body)]">Central Operacional</b>. Usuários nunca configurados aqui seguem os acessos atuais (Cozinha = quem tem "Cozinha"; Caixa = quem tem "Pagamento").</p>
       </div>
     </main>
   );

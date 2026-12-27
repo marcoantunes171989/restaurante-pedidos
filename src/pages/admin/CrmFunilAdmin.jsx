@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmClock, ArrowDown, ArrowUp, KanbanSquare, Plus, SatelliteDish, Settings2, Trash2 } from "lucide-react";
-import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import { EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
 import SincronizarCaptacao from "../../components/admin/SincronizarCaptacao";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
@@ -61,7 +61,7 @@ function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId, api, o
         </div>
       )}>
       {perdendo && (
-        <div className="space-y-2 rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.05)] p-3">
+        <div className="space-y-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.05)] p-3">
           <label className={rotulo}>Por que perdeu?
             <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`${campo} mt-1`}>
               <option value="">Escolha o motivo</option>
@@ -166,12 +166,12 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
       <section className="space-y-2" aria-label="Etapas">
         <p className={rotuloSecao}>Etapas, na ordem do quadro</p>
         {etapas.map((e, i) => (
-          <div key={e.chave} className="space-y-2 rounded-2xl border border-[var(--pp-border)] p-3">
+          <div key={e.chave} className="space-y-2 rounded-xl border border-[var(--pp-border)] p-3">
             <div className="flex items-center gap-2">
               <input value={e.nome} onChange={(ev) => mudar(i, { nome: ev.target.value })} maxLength={60} aria-label={`Nome da etapa ${i + 1}`} className={`${campo} min-w-0 flex-1`} />
-              <PrimeButton variante="ghost" aria-label={`Subir etapa ${i + 1}`} disabled={i === 0} onClick={() => trocar(i, i - 1)}><ArrowUp className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-              <PrimeButton variante="ghost" aria-label={`Descer etapa ${i + 1}`} disabled={i === etapas.length - 1} onClick={() => trocar(i, i + 1)}><ArrowDown className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-              <PrimeButton variante="danger" aria-label={`Remover etapa ${i + 1}`} disabled={etapas.length === 1} onClick={() => setEtapas((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" aria-hidden="true" /></PrimeButton>
+              <BotaoIcone  aria-label={`Subir etapa ${i + 1}`} disabled={i === 0} onClick={() => trocar(i, i - 1)}><ArrowUp className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+              <BotaoIcone  aria-label={`Descer etapa ${i + 1}`} disabled={i === etapas.length - 1} onClick={() => trocar(i, i + 1)}><ArrowDown className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+              <BotaoIcone perigo aria-label={`Remover etapa ${i + 1}`} disabled={etapas.length === 1} onClick={() => setEtapas((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <label className={rotulo}>Chance de ganho (%)
@@ -189,7 +189,7 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
             </div>
           </div>
         ))}
-        <PrimeButton variante="ghost" disabled={etapas.length >= 12} onClick={() => setEtapas((l) => [...l, ...comChave([{ nome: "", probabilidade: 0, dias_alerta: 0, cor: CORES_ETAPA[l.length % CORES_ETAPA.length] }])])}>
+        <PrimeButton variante="ghost" disabled={etapas.length>= 12} onClick={() => setEtapas((l) => [...l, ...comChave([{ nome: "", probabilidade: 0, dias_alerta: 0, cor: CORES_ETAPA[l.length % CORES_ETAPA.length] }])])}>
           <Plus className="h-4 w-4" aria-hidden="true" />Adicionar etapa
         </PrimeButton>
       </section>
@@ -258,7 +258,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
   if (!quadro) {
     return erro
       ? <EmptyState icone={<SatelliteDish />} titulo="Não foi possível abrir o funil" dica={<span role="alert">{erro}</span>} acao={<PrimeButton onClick={() => { setErro(""); carregar(); }}>Tentar de novo</PrimeButton>} />
-      : <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" aria-busy="true"><span className="sr-only">Carregando funil…</span></div>;
+      : <div className="h-[40vh] animate-pulse rounded-xl bg-[#EEF1F4]" aria-busy="true"><span className="sr-only">Carregando funil…</span></div>;
   }
 
   const hoje = agora || new Date();
@@ -331,7 +331,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                   <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
                   <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{cartoes.length}</span>
                 </p>
-                <p className="text-[11px] text-[var(--pp-text-muted)]">{brl(total)} · {etapa.probabilidade}% de chance</p>
+                <p className="text-xs text-[var(--pp-text-muted)]">{brl(total)} · {etapa.probabilidade}% de chance</p>
               </header>
               <ul className="flex max-h-[60vh] flex-1 flex-col gap-2 overflow-y-auto p-2">
                 {cartoes.map((o) => {
@@ -346,8 +346,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                         className={`w-full cursor-grab rounded-xl border p-3 text-left transition active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
                         {o.contato_nome && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
-                        {tarefa && <span className={`mt-1 block pp-cabe text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
-                        <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
+                        {tarefa && <span className={`mt-1 block pp-cabe text-xs font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A5200]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
+                        <span className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--pp-text-muted)]">
                           <span className="text-xs font-semibold text-[var(--pp-text)]">{brl(o.valor)}</span>
                           <span className={parada ? "font-semibold text-[#C81E4A]" : ""}>
                             {parada && <AlarmClock className="mr-1 inline h-3 w-3" aria-hidden="true" />}{diasNaEtapa(o, hoje)} d na etapa
@@ -357,7 +357,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                     </li>
                   );
                 })}
-                {cartoes.length === 0 && <li className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">Sem oportunidades</li>}
+                {cartoes.length === 0 && <li className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-xs text-[var(--pp-text-muted)]">Sem oportunidades</li>}
               </ul>
             </section>
           ))}

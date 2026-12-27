@@ -58,7 +58,7 @@ export function Total({ rotulo, valor, className = "", ...resto }) {
 }
 
 const AVISOS = {
-  info: "border-[#E5E7EB] bg-[#F7F9FA] text-[#012E46]",
+  info: "border-[var(--pp-border)] bg-[#F7F9FA] text-[#012E46]",
   alerta: "border-[#F5DFA3] bg-[#FFFBEB] text-[#6B4200]",
   erro: "border-[#F5C2C0] bg-[#FEF3F2] text-[var(--pp-danger)]",
   ok: "border-[#BBE5C8] bg-[#ECF8F0] text-[#1F7A3D]",
@@ -148,7 +148,7 @@ export function FormasDePagamento({ formas, marcada, onEscolher, rotular = (form
         return (
           <button key={forma.id ?? forma.nome} type="button" onClick={() => onEscolher?.(forma)} aria-pressed={ativa}
             className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border-2 px-1.5 py-1 text-center text-[13px] font-semibold leading-tight [overflow-wrap:anywhere] transition lg:min-h-14 ${FOCO} ${
-              ativa ? "border-[#012E46] bg-[#012E46] text-white" : "border-[#E5E7EB] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
+              ativa ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]/40"
             }`}>
             {numeradas && i < 9 && (
               <span aria-hidden="true" data-num={i + 1}
@@ -194,7 +194,7 @@ export function BotaoGuardado({ acao, onClick, ...resto }) {
 /** Faixa de baixo das telas cheias: a ação principal fica sempre à vista. */
 export function RodapeDeAcao({ children }) {
   return (
-    <footer className="shrink-0 border-t border-[#E5E7EB] bg-white px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
+    <footer className="shrink-0 border-t border-[var(--pp-border)] bg-white px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
       {children}
     </footer>
   );

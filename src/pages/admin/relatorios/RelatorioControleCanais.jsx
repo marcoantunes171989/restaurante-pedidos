@@ -158,7 +158,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                     <p className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</p>
                     <p className="shrink-0 text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</p>
                   </div>
-                  <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-[#667085]">
+                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs text-[var(--pp-text-muted)]">
                     <div><dt>Pedidos</dt><dd className="font-semibold text-[#344054]">{inteiro(l.pedidos)} · {formatarPct(l.pctPedidos)}</dd></div>
                     <div><dt>% valor</dt><dd className="font-semibold text-[#344054]">{formatarPct(l.pctValor)}</dd></div>
                     <div><dt>Ticket</dt><dd className="font-semibold text-[#344054]">{moedaOuTraco(l.ticket)}</dd></div>
@@ -166,7 +166,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                   {(l.varValor != null || l.cancelados > 0) && (
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                       <Variacao valor={l.varValor} comparadoA="anterior" />
-                      {l.cancelados > 0 && <span className="text-[11px] text-[#667085]">{inteiro(l.cancelados)} cancelado(s)</span>}
+                      {l.cancelados > 0 && <span className="text-xs text-[var(--pp-text-muted)]">{inteiro(l.cancelados)} cancelado(s)</span>}
                     </div>
                   )}
                 </li>
@@ -192,7 +192,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                     <tr key={l.id} className={maior?.id === l.id ? "bg-[var(--pp-destaque-soft)]" : ""}>
                       <td>
                         <span className="flex items-center gap-2 font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</span>
-                        <span className="block pl-[18px] text-[11px] text-[#667085]">{l.descricao}</span>
+                        <span className="block pl-[18px] text-xs text-[var(--pp-text-muted)]">{l.descricao}</span>
                       </td>
                       <td className="text-right">{inteiro(l.pedidos)}</td>
                       <td className="text-right">{formatarPct(l.pctPedidos)}</td>
@@ -204,7 +204,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                         </span>
                       </td>
                       <td className="text-right">{moedaOuTraco(l.ticket)}</td>
-                      <td>{l.varValor == null ? <span className="text-[11px] text-[#98A2B3]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
+                      <td>{l.varValor == null ? <span className="text-xs text-[#98A2B3]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
                       <td className="text-right">{inteiro(l.cancelados)}</td>
                     </tr>
                   ))}
@@ -223,7 +223,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                 </tfoot>
               </table>
             </div>
-            <p className="mt-3 text-[11px] text-[#667085]">Pedidos e valor contam as vendas pagas. A linha em destaque é o canal que mais faturou.</p>
+            <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Pedidos e valor contam as vendas pagas. A linha em destaque é o canal que mais faturou.</p>
           </Cartao>
         </div>
       )}

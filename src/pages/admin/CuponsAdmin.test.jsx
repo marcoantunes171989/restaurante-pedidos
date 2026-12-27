@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import CuponsNova from "./CuponsAdmin.jsx";
 import { act } from "react";
-import { achar, clicar, digitar, limpar, montarPar, semAjusteVisual } from "../../lib/testing/compararAntigoNovo.jsx";
+import { achar, clicar, digitar, limpar, montarPar, telaParaAPessoa } from "../../lib/testing/compararAntigoNovo.jsx";
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useEffect, useState } from "react";
 import { PageHeader, EmptyState } from "../../components/Prime";
@@ -37,15 +37,15 @@ const botao = (el, t) => achar(el, "button", t);
 async function correr(ms) { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); }
 
 describe("CuponsAdmin: novo × antigo", () => {
-  it("HTML estático igual (com cupons, vazio, com erro)", () => {
+  it("mesmo conteúdo (com cupons, vazio, com erro)", () => {
     for (const p of [fabrica()().props, fabrica({ lista: [] })().props, fabrica({ erro: "falhou" })().props]) {
-      expect(semAjusteVisual(renderToStaticMarkup(<CuponsNova {...p} />))).toBe(semAjusteVisual(renderToStaticMarkup(<CuponsAntiga {...p} />)));
+      expect(telaParaAPessoa(renderToStaticMarkup(<CuponsNova {...p} />))).toEqual(telaParaAPessoa(renderToStaticMarkup(<CuponsAntiga {...p} />)));
     }
   });
 
   it("validações do formulário e criação (sucesso, local, falha, exceção)", { timeout: 30000 }, async () => {
     for (const add of [{ ok: true }, true, { ok: true, local: true }, { ok: false, erro: "Código repetido" }, { ok: false }, new Error("rede")]) {
-      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ add }));
+      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ add }), telaParaAPessoa);
       expect(botao(par.b.el, "Criar cupom").disabled).toBe(true);
       await par.passo("codigo", (el) => digitar(campo(el, "Código"), "ab c1"));
       await par.passo("codigo curto", (el) => digitar(campo(el, "Código"), "ab"));
@@ -78,7 +78,7 @@ describe("CuponsAdmin: novo × antigo", () => {
 
   it("editar: preenche o formulário, salva, cancela e falha", { timeout: 30000 }, async () => {
     for (const editar of [{ ok: true }, { ok: false, erro: "Código em uso" }]) {
-      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ editar }));
+      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ editar }), telaParaAPessoa);
       for (const nome of ["PRIME10", "FIXO5", "LIVRE"]) {
         const cartao = (el) => [...el.querySelectorAll("article")].find((a) => a.textContent.includes(nome));
         await par.passo(`editar ${nome}`, (el) => clicar(achar(cartao(el), "button", "Editar")));
@@ -97,7 +97,7 @@ describe("CuponsAdmin: novo × antigo", () => {
 
   it("ativar/desativar com sucesso e com erro; feedback some só se ok", async () => {
     for (const toggle of [undefined, { ok: true }, { ok: false, erro: "Sem permissão" }, { ok: false }]) {
-      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ toggle }));
+      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ toggle }), telaParaAPessoa);
       await par.passo("desativar", (el) => clicar(botao(el, "Desativar")));
       await correr(1000);
       par.iguais("1s");
@@ -110,7 +110,7 @@ describe("CuponsAdmin: novo × antigo", () => {
 
   it("excluir: confirmar, cancelar, erro do servidor, Esc e duplo clique", async () => {
     for (const remover of [{ ok: true }, { ok: false, erro: "cupom_possui_usos" }, { ok: false }]) {
-      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ remover }));
+      const par = await montarPar(CuponsAntiga, CuponsNova, fabrica({ remover }), telaParaAPessoa);
       await par.passo("excluir", (el) => clicar(botao(el, "Excluir")));
       expect(par.b.el.textContent).toContain("Excluir cupom?");
       await par.passo("cancelar", (el) => clicar(achar(el, "[role=alertdialog] button", "Cancelar")));
@@ -130,7 +130,7 @@ describe("CuponsAdmin: novo × antigo", () => {
     const par = await montarPar(CuponsAntiga, CuponsNova, () => {
       const chamadas = [];
       return { log: () => chamadas, props: { ...fabrica()().props, removerCupom: (...a) => { chamadas.push(["remover", ...a]); return new Promise((r) => { soltar = r; }); } } };
-    });
+    }, telaParaAPessoa);
     await par.passo("excluir", (el) => clicar(botao(el, "Excluir")));
     await par.passo("confirmar + duplo", async (el) => { const b = achar(el, "[role=alertdialog] button", "Excluir cupom"); b.click(); b.click(); });
     await par.passo("Esc em andamento", () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
@@ -142,7 +142,7 @@ describe("CuponsAdmin: novo × antigo", () => {
   });
 
   it("erro de carga e lista vazia; props novas", async () => {
-    const par = await montarPar(CuponsAntiga, CuponsNova, fabrica());
+    const par = await montarPar(CuponsAntiga, CuponsNova, fabrica(), telaParaAPessoa);
     await par.rerender("erro", (p) => ({ ...p, cuponsErro: "Falha X" }));
     await par.rerender("vazio", (p) => ({ ...p, cuponsErro: "", cupons: [] }));
     await par.rerender("um", (p) => ({ ...p, cupons: [cupons[0]] }));

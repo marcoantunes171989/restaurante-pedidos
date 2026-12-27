@@ -44,10 +44,10 @@ function gruposDaSessao(sessao) {
 }
 
 function Grupo({ titulo, children }) {
-  const classeDoTitulo = "mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]";
+  const classeDoTitulo = "mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#012E46]";
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-3.5">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] p-3.5">
       <h4 className={classeDoTitulo}>{titulo}</h4>
       <dl className="space-y-2">{children}</dl>
     </section>
@@ -57,7 +57,7 @@ function Grupo({ titulo, children }) {
 function Campo({ rotulo, valor }) {
   return (
     <div className="grid grid-cols-[8.5rem_1fr] items-start gap-2 border-b border-[var(--pp-border)] pb-2 last:border-0 last:pb-0">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
       <dd className="break-all text-sm font-semibold text-[var(--pp-text)]">{valor ?? "—"}</dd>
     </div>
   );
@@ -91,7 +91,7 @@ function desenharPermanencia(tela) {
           {formatarDuracao(tela.durationMs)}
         </p>
       </div>
-      <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">
+      <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
         {formatarHora(tela.startedAt)}
         {tela.endedAt ? ` → ${formatarHora(tela.endedAt)}` : " · em andamento"}
       </p>
@@ -117,7 +117,7 @@ function Acoes({ ativa, temAparelho, encerrando, excluindo, bloqueando, onEncerr
   return (
     <div className="space-y-2">
       {(ativa || !temAparelho) && (
-        <p className="text-[12px] text-[var(--pp-text-muted)]">
+        <p className="text-xs text-[var(--pp-text-muted)]">
           {ativa ? "Encerrar derruba a sessão no aparelho na hora. " : ""}
           {!temAparelho && "Sem ID de aparelho nesta sessão — bloqueio indisponível (usuário precisa relogar após a migration 101)."}
         </p>

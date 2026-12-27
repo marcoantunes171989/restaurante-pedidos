@@ -1,3 +1,4 @@
+import { PrimeButton } from "../../components/Prime.jsx";
 import { useState, useEffect } from "react";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { reservarNumeroNfce, registrarNfceSimulada, fetchNfceEmitidas } from "../../lib/supabase";
@@ -11,7 +12,7 @@ import DanfeNfceCupom from "../../components/admin/fiscal/DanfeNfceCupom.jsx";
 function NfceKpi({ rotulo, valor, tom }) {
   return (
     <div className="bg-white px-3 py-2.5">
-      <p className="text-[11px] font-medium text-[#6B7280]">{rotulo}</p>
+      <p className="text-xs font-medium text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className="text-[15px] font-semibold" style={{ color: tom || "#111111" }}>{valor}</p>
     </div>
   );
@@ -89,24 +90,24 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
     }
   }
 
-  if (emitente === undefined) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-8 text-center text-sm text-[#6B7280]" style={{ fontFamily: "Inter, sans-serif" }}>Carregando emitente…</div>;
+  if (emitente === undefined) return <div className="rounded-xl border border-[var(--pp-border)] bg-white p-8 text-center text-sm text-[var(--pp-text-muted)]" style={{ fontFamily: "Inter, sans-serif" }}>Carregando emitente…</div>;
 
-  const barraPct = pct >= 100 ? "#2F9E52" : pct >= 60 ? "#F38525" : "#C81E4A";
+  const barraPct = pct >= 100 ? "#1F7A3D" : pct >= 60 ? "#F38525" : "#C81E4A";
 
   return (
     <div className="space-y-3">
       {/* Aviso de simulação — nunca deve parecer autorização fiscal */}
-      <div className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-2.5">
-        <p className="text-[13px] font-semibold text-[var(--pp-laranja)]">SIMULAÇÃO — SEM VALIDADE FISCAL</p>
-        <p className="text-[12px] text-[#6B7280]">Conferência estrutural interna. Não emite, não assina e não contata a SEFAZ.</p>
+      <div className="rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-2.5">
+        <p className="text-[13px] font-semibold text-[#012E46]">SIMULAÇÃO — SEM VALIDADE FISCAL</p>
+        <p className="text-xs text-[var(--pp-text-muted)]">Conferência estrutural interna. Não emite, não assina e não contata a SEFAZ.</p>
       </div>
 
       {/* Cabeçalho + situação */}
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Pré-validação NFC-e</h3>
-            <p className="text-[12px] text-[#6B7280]">Venda simulada → resolução fiscal do produto → aptidão para emissão futura.</p></div>
-          <span className={`rounded-full border px-3 py-1 text-[12px] font-semibold ${pv.apto ? "border-[rgba(47,158,82,0.35)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"}`}>{pv.apto ? "✔ Apto (simulação)" : "⚠ Pendências"}</span>
+            <p className="text-xs text-[var(--pp-text-muted)]">Venda simulada → resolução fiscal do produto → aptidão para emissão futura.</p></div>
+          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${pv.apto ? "border-[rgba(47,158,82,0.35)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#012E46]"}`}>{pv.apto ? "Apto (simulação)" : "Pendências"}</span>
         </div>
 
         {/* KPIs */}
@@ -114,39 +115,39 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
           <NfceKpi rotulo="Ambiente" valor={rotuloAmbienteNfce(pv.ambiente)} tom="#012E46" />
           <NfceKpi rotulo="Série NFC-e" valor={rascunho.serie} />
           <NfceKpi rotulo="Cadastro fiscal" valor={`${pct}%`} tom={barraPct} />
-          <NfceKpi rotulo="Pendências emitente" valor={pv.pendenciasEmitente.length} tom={pv.pendenciasEmitente.length ? "#C81E4A" : "#2F9E52"} />
+          <NfceKpi rotulo="Pendências emitente" valor={pv.pendenciasEmitente.length} tom={pv.pendenciasEmitente.length ? "#C81E4A" : "#1F7A3D"} />
         </div>
 
         {/* Barra de completude */}
         <div className="mt-3">
-          <div className="mb-1 flex items-center justify-between text-[11px] text-[#6B7280]"><span>Emitente {emitente ? (pv.pendenciasEmitente.length ? "incompleto" : "completo") : "não cadastrado"}</span><span>{itensOk}/{rascunho.totais.qtdItens} itens OK</span></div>
+          <div className="mb-1 flex items-center justify-between text-xs text-[var(--pp-text-muted)]"><span>Emitente {emitente ? (pv.pendenciasEmitente.length ? "incompleto" : "completo") : "não cadastrado"}</span><span>{itensOk}/{rascunho.totais.qtdItens} itens OK</span></div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barraPct }} /></div>
         </div>
 
-        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Cadastro fiscal do emitente pendente — abra <b>Parâmetros › Dados da Empresa</b>.</p>}
+        {!emitente && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-xs font-semibold text-[#012E46]">Cadastro fiscal do emitente pendente — abra <b>Parâmetros › Dados da Empresa</b>.</p>}
         {pv.pendenciasEmitente.length > 0 && (
           <div className="mt-3">
-            <p className="text-[12px] font-semibold text-[#111111]">Pendências do emitente</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">{pv.pendenciasEmitente.map((p) => <span key={p} className="rounded-full border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">{p}</span>)}</div>
+            <p className="text-xs font-semibold text-[var(--pp-text)]">Pendências do emitente</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">{pv.pendenciasEmitente.map((p) => <span key={p} className="rounded-full border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">{p}</span>)}</div>
           </div>
         )}
       </div>
 
       {/* Itens da venda simulada */}
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-        <h4 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
+        <h4 className="mb-3 text-[13px] font-semibold text-[#012E46]">Itens (amostra) — resolução fiscal</h4>
         {rascunho.itens.length === 0 ? (
           <EmptyState titulo="Sem produtos" dica="Cadastre produtos e vincule uma configuração fiscal (aba Produtos)." />
         ) : (
           <div className="space-y-2">
             {rascunho.itens.map((it) => (
-              <div key={it.seq} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[#6B7280]">
-                <span className="min-w-[140px] flex-1 pp-cabe font-semibold text-[#111111]">{it.nome}</span>
+              <div key={it.seq} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[var(--pp-text-muted)]">
+                <span className="min-w-[140px] flex-1 pp-cabe font-semibold text-[var(--pp-text)]">{it.nome}</span>
                 <span>{formatCurrency(it.valorTotal)}</span>
-                <span className="rounded-full border border-[var(--pp-border)] bg-white px-2 py-0.5 text-[11px] text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
+                <span className="rounded-full border border-[var(--pp-border)] bg-white px-2 py-0.5 text-xs text-[#012E46]">{rotuloFonteFiscal(it.fiscal.fonte)}</span>
                 {it.pendencias.length === 0
-                  ? <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#2F9E52]">OK</span>
-                  : <span className="rounded-full bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">{it.pendencias.join(" · ")}</span>}
+                  ? <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-xs font-semibold text-[#1F7A3D]">OK</span>
+                  : <span className="rounded-full bg-[rgba(200,30,74,0.08)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">{it.pendencias.join(" · ")}</span>}
               </div>
             ))}
           </div>
@@ -155,15 +156,15 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
 
       {/* Chave de acesso (exemplo, simulada) */}
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-        <h4 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Chave de acesso (simulada)</h4>
+        <h4 className="mb-2 text-[13px] font-semibold text-[#012E46]">Chave de acesso (simulada)</h4>
         {chave.chave ? (
           <>
             <p className="break-all rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 font-mono text-[13px] text-[#012E46]">{chave.chave}</p>
-            <p className="mt-1.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Chave gerada apenas para validação estrutural interna. Não autorizada pela SEFAZ.</p>
-            <p className="mt-0.5 text-[11px] text-[#6B7280]">44 dígitos · modelo 65 · número/cNF simulados (a numeração real vem na fase de emissão).</p>
+            <p className="mt-1.5 text-xs font-semibold text-[#012E46]">Chave gerada apenas para validação estrutural interna. Não autorizada pela SEFAZ.</p>
+            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">44 dígitos · modelo 65 · número/cNF simulados (a numeração real vem na fase de emissão).</p>
           </>
         ) : (
-          <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">{chave.erro}</p>
+          <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-xs font-semibold text-[#012E46]">{chave.erro}</p>
         )}
       </div>
 
@@ -171,32 +172,29 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
       <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-[13px] font-semibold uppercase tracking-wide text-[#012E46]">Emitir NFC-e (simulação)</h4>
-            <p className="text-[12px] text-[#6B7280]">Numera a nota, gera a chave definitiva, simula a autorização e monta o cupom. Sem SEFAZ, sem valor fiscal.</p>
+            <h4 className="text-[13px] font-semibold text-[#012E46]">Emitir NFC-e (simulação)</h4>
+            <p className="text-xs text-[var(--pp-text-muted)]">Numera a nota, gera a chave definitiva, simula a autorização e monta o cupom. Sem SEFAZ, sem valor fiscal.</p>
           </div>
-          <button
-            type="button" onClick={emitir} disabled={!pv.apto || emitindo}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ background: "#012E46", color: "#FFFFFF" }}
+          <PrimeButton onClick={emitir} disabled={!pv.apto} carregando={emitindo}
             title={pv.apto ? "Emitir NFC-e simulada" : "Resolva as pendências antes de emitir"}>
             {emitindo ? "Emitindo…" : "Emitir simulação"}
-          </button>
+          </PrimeButton>
         </div>
-        {!pv.apto && <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">Resolva as pendências acima para habilitar a emissão simulada.</p>}
-        {erroEmissao && <p className="mt-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-[12px] font-semibold text-[#C81E4A]">{erroEmissao}</p>}
+        {!pv.apto && <p className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.07)] px-3 py-2 text-xs font-semibold text-[#012E46]">Resolva as pendências acima para habilitar a emissão simulada.</p>}
+        {erroEmissao && <p className="mt-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erroEmissao}</p>}
 
         {historico.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-[12px] font-semibold text-[#111111]">Notas emitidas (simulação) · {historico.length}</p>
+            <p className="mb-2 text-xs font-semibold text-[var(--pp-text)]">Notas emitidas (simulação) · {historico.length}</p>
             <div className="space-y-2">
               {historico.map((n) => (
                 <button key={n.id ?? n.chave} type="button" onClick={() => setCupom(n)}
-                  className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[#6B7280] transition hover:border-[#012E46]">
-                  <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
-                  <span className="min-w-[120px] flex-1 pp-cabe font-mono text-[11px] text-[#111111]">{formatarChaveNfce(n.chave)}</span>
+                  className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F9FAFB] px-3 py-2 text-left text-[13px] text-[var(--pp-text-muted)] transition hover:border-[#012E46]">
+                  <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">Nº {n.numero}/{n.serie}</span>
+                  <span className="min-w-[120px] flex-1 pp-cabe font-mono text-xs text-[var(--pp-text)]">{formatarChaveNfce(n.chave)}</span>
                   <span>{formatCurrency(n.valorTotal)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${n.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{n.status === "autorizada" ? "✔ Autorizada" : "Rejeitada"}</span>
-                  <span className="text-[11px] text-[#012E46]">Ver cupom →</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${n.status === "autorizada" ? "bg-[rgba(47,158,82,0.12)] text-[#1F7A3D]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>{n.status === "autorizada" ? "Autorizada" : "Rejeitada"}</span>
+                  <span className="text-xs text-[#012E46]">Ver cupom</span>
                 </button>
               ))}
             </div>

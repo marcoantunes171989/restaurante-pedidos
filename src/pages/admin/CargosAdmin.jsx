@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { BadgeCheck, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal, CampoTexto } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, CampoTexto, PrimeButton, BotaoIcone } from "../../components/Prime";
 import { IconCargos } from "../../components/PrimeIcons";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
-const BTN_ICONE = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition disabled:cursor-not-allowed disabled:opacity-30";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 // Cadastro e edição na mesma janela (Enter salva).
@@ -33,8 +30,8 @@ function CargoModal({ cargo = null, onSalvar, onFechar }) {
         <CampoTexto rotulo="Nome do cargo *" name="nome" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Garçom, Gerente, Caixa" />
         <CampoTexto rotulo="Descrição" name="descricao" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Breve descrição das funções" />
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className={BTN_SECUNDARIO} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={BTN_PRIMARIO} disabled={!pode}>{cargo ? "Salvar alterações" : "Cadastrar cargo"}</button>
+          <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+          <PrimeButton type="submit"  disabled={!pode}>{cargo ? "Salvar alterações" : "Cadastrar cargo"}</PrimeButton>
         </div>
       </form>
     </PrimeModal>
@@ -63,9 +60,9 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
         titulo="Cargos / Perfis"
         descricao="Perfis que aparecem no cadastro de usuários e empresas. Cargo em uso não pode ser excluído, só inativado."
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
+          <PrimeButton onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar cargo
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -100,18 +97,18 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
                       <div className="min-w-0 flex-1">
                         <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
                         {c.descricao && <p className="break-words text-xs text-[var(--pp-text-muted)]">{c.descricao}</p>}
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">{qtd === 0 ? "Sem usuários" : `${qtd} ${qtd === 1 ? "usuário" : "usuários"}`}</p>
+                        <p className="text-xs text-[var(--pp-text-muted)]">{qtd === 0 ? "Sem usuários" : `${qtd} ${qtd === 1 ? "usuário" : "usuários"}`}</p>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center justify-end gap-2">
                       <div className="mr-auto sm:mr-2"><ChaveSituacao ligada={c.active !== false} rotulo={`Cargo ${c.nome} ativo`} onAlternar={() => toggleCargo(c.id)} /></div>
-                      <button type="button" aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setEmEdicao(c)} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}>
+                      <BotaoIcone aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setEmEdicao(c)} >
                         <Pencil size={16} aria-hidden="true" />
-                      </button>
-                      <button type="button" aria-label={`Excluir ${c.nome}`} title={qtd > 0 ? "Há usuários neste cargo: inative em vez de excluir" : "Excluir"} disabled={qtd > 0} onClick={() => setParaExcluir(c)}
-                        className={`${BTN_ICONE} text-[#C81E4A] enabled:hover:border-[#C81E4A]`}>
+                      </BotaoIcone>
+                      <BotaoIcone aria-label={`Excluir ${c.nome}`} title={qtd> 0 ? "Há usuários neste cargo: inative em vez de excluir" : "Excluir"} disabled={qtd > 0} onClick={() => setParaExcluir(c)}
+                        perigo>
                         <Trash2 size={16} aria-hidden="true" />
-                      </button>
+                      </BotaoIcone>
                     </div>
                   </li>
                 );
@@ -127,9 +124,9 @@ export default function CargosAdmin({ cargos = [], users = [], addCargo, editarC
         <PrimeModal titulo="Excluir cargo?" maxWidth="max-w-sm" onFechar={() => setParaExcluir(null)}
           footer={(
             <>
-              <button type="button" className={BTN_SECUNDARIO} onClick={() => setParaExcluir(null)}>Cancelar</button>
-              <button type="button" data-testid="cargo-excluir-confirmar" onClick={() => { removerCargo(paraExcluir.id); setParaExcluir(null); }}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#C81E4A] px-4 text-[13px] font-semibold text-white transition hover:bg-[#A8183E]">Excluir</button>
+              <PrimeButton variante="ghost" onClick={() => setParaExcluir(null)}>Cancelar</PrimeButton>
+              <PrimeButton data-testid="cargo-excluir-confirmar" onClick={() => { removerCargo(paraExcluir.id); setParaExcluir(null); }}
+                variante="danger">Excluir</PrimeButton>
             </>
           )}>
           <p className="text-sm leading-6 text-[var(--pp-text-body)]">

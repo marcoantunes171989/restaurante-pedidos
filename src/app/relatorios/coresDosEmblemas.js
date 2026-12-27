@@ -10,7 +10,7 @@ export const ESTOQUE_STATUS = {
   critico: { label: "Crítico", cor: "#C81E4A" },
   excesso: { label: "Excesso", cor: "#5591B0" },
   semMovimento: { label: "Sem movimento", cor: "#64748B" },
-  semControle: { label: "Sem controle", cor: "#667085" },
+  semControle: { label: "Sem controle", cor: "#5B6472" },
 };
 
 // Classificação por valor e situação comportamental do cliente. Ouro, prata e
@@ -38,13 +38,16 @@ export const SCORE_CLASSIFICACAO_CORES = {
 };
 
 
-// Texto escuro em fundos claros e branco em fundos escuros (luminância YIQ).
+// Preto ou branco: o que tiver mais contraste com o fundo (luminância WCAG).
 // Usado dentro de segmentos coloridos por style inline, onde o remapeamento
 // global de .text-white não se aplica.
 export function corTextoContraste(hex) {
   const h = String(hex || "").replace("#", "");
   if (h.length < 6) return "#FFFFFF";
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const luminancia = (r * 299 + g * 587 + b * 114) / 1000; // 0 (escuro) … 255 (claro)
-  return luminancia >= 150 ? "#2D3436" : "#FFFFFF";
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const canal = parseInt(h.slice(i, i + 2), 16) / 255;
+    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+  });
+  const luminancia = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminancia > 0.183 ? "#111111" : "#FFFFFF"; // 0,183: onde os dois empatam em 4,5:1
 }

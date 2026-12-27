@@ -22,7 +22,7 @@ function AbaDaColuna({ coluna, ativa, quantidade, aoSelecionar }) {
       role="tab"
       aria-selected={ativa}
       onClick={aoSelecionar}
-      className={`${CLASSE_ABA} ${ativa ? "bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-[0_1px_3px_rgba(43,35,32,0.08)]" : "text-[var(--pp-text-muted)]"}`}>
+      className={`${CLASSE_ABA} ${ativa ? "bg-[var(--pp-surface)] text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: STATUS_ACCENT[coluna.key] }} />
         {coluna.titulo}
@@ -43,7 +43,7 @@ export default function OrdersKanban({ dataColunas, renderCard, colunasConfig = 
   return (
     <div>
       {/* Abas: só aparecem no celular */}
-      <div aria-label="Status dos pedidos" className="mb-3 flex gap-1.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5 md:hidden" role="tablist">
+      <div aria-label="Status dos pedidos" className="mb-3 flex gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5 md:hidden" role="tablist">
         {colunasConfig.map((coluna) => (
           <AbaDaColuna
             key={coluna.key}

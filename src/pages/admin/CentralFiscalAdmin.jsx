@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Landmark, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { CatalogoFiscalModal, FiscalRegraModal, FiscalTemplateModal } from "../../components/admin/central-fiscal/Formularios.jsx";
@@ -8,12 +8,9 @@ import { CATALOGOS_FISCAIS, STATUS_REGRA } from "../../lib/centralFiscal.js";
 import { formatarDataBR } from "../../lib/formatarDataBR.js";
 
 const POR_PAGINA = 10;
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_ICONE = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-const PILULA = "rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const PILULA = "rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-xs font-semibold text-[#012E46]";
 const CAIXA = "h-4 w-4 shrink-0 accent-[#012E46]";
 
 const ABAS = [
@@ -32,7 +29,7 @@ const ABAS = [
 
 function SeloStatus({ status }) {
   const s = STATUS_REGRA[status] || STATUS_REGRA.rascunho;
-  return <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>{s.rot}</span>;
+  return <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>{s.rot}</span>;
 }
 
 const vigencia = (v) => (v?.vigenciaInicio ? `vigência ${formatarDataBR(v.vigenciaInicio)}${v.vigenciaFim ? ` a ${formatarDataBR(v.vigenciaFim)}` : ""}` : "");
@@ -65,7 +62,7 @@ function Painel({ titulo, apoio, novo = null, onNovo, placeholder, lista, total,
           <h2 className="text-base font-semibold tracking-tight text-[#012E46]">{titulo}</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-[var(--pp-text-muted)]">{apoio}</p>
         </div>
-        {novo && <button type="button" className={BTN_PRIMARIO} onClick={onNovo}><Plus size={16} aria-hidden="true" />{novo}</button>}
+        {novo && <PrimeButton onClick={onNovo}><Plus size={16} aria-hidden="true" />{novo}</PrimeButton>}
       </div>
 
       <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -87,9 +84,9 @@ function Painel({ titulo, apoio, novo = null, onNovo, placeholder, lista, total,
           : children}
         {lista.paginas > 1 && (
           <div className="mt-3 flex items-center justify-between gap-3">
-            <button type="button" className={BTN_SECUNDARIO} disabled={lista.atual === 1} onClick={() => lista.irPara(lista.atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</button>
+            <PrimeButton variante="ghost" disabled={lista.atual === 1} onClick={() => lista.irPara(lista.atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</PrimeButton>
             <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="fiscal-pagina">Página {lista.atual} de {lista.paginas} · {lista.filtrados.length} itens</p>
-            <button type="button" className={BTN_SECUNDARIO} disabled={lista.atual === lista.paginas} onClick={() => lista.irPara(lista.atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></button>
+            <PrimeButton variante="ghost" disabled={lista.atual === lista.paginas} onClick={() => lista.irPara(lista.atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></PrimeButton>
           </div>
         )}
       </div>
@@ -125,10 +122,10 @@ function Catalogo({ tipo, itens, api, ehSuper }) {
         {ehSuper && sel.size > 0 && (
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#012E46]/[0.06] px-3 py-2" data-testid="fiscal-lote">
             <p className="mr-auto text-xs font-semibold text-[#012E46]">{sel.size} selecionado(s)</p>
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => emLote("ativar")}>Ativar</button>
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => emLote("inativar")}>Inativar</button>
-            <button type="button" className={`${BTN_SECUNDARIO} !text-[#C81E4A]`} onClick={() => setExcluirLote(true)}>Excluir selecionados</button>
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => setSel(new Set())}>Limpar</button>
+            <PrimeButton variante="ghost" onClick={() => emLote("ativar")}>Ativar</PrimeButton>
+            <PrimeButton variante="ghost" onClick={() => emLote("inativar")}>Inativar</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => setExcluirLote(true)}>Excluir selecionados</PrimeButton>
+            <PrimeButton variante="ghost" onClick={() => setSel(new Set())}>Limpar</PrimeButton>
           </div>
         )}
         {ehSuper && (
@@ -150,8 +147,8 @@ function Catalogo({ tipo, itens, api, ehSuper }) {
                 {ehSuper ? (
                   <>
                     <div className="mr-auto sm:mr-2"><ChaveSituacao ligada={x.ativo !== false} rotulo={`${cfg.singular} ${x.codigo} ativo`} onAlternar={() => api.editar(x.id, { ativo: x.ativo === false })} /></div>
-                    <button type="button" aria-label={`Editar ${x.codigo}`} title="Editar" onClick={() => setEditando(x)} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}><Pencil size={16} aria-hidden="true" /></button>
-                    <button type="button" aria-label={`Excluir ${x.codigo}`} title="Excluir" onClick={() => setExcluir(x)} className={`${BTN_ICONE} text-[#C81E4A] hover:border-[#C81E4A]`}><Trash2 size={16} aria-hidden="true" /></button>
+                    <BotaoIcone aria-label={`Editar ${x.codigo}`} title="Editar" onClick={() => setEditando(x)} ><Pencil size={16} aria-hidden="true" /></BotaoIcone>
+                    <BotaoIcone aria-label={`Excluir ${x.codigo}`} title="Excluir" onClick={() => setExcluir(x)} perigo><Trash2 size={16} aria-hidden="true" /></BotaoIcone>
                   </>
                 ) : <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{x.ativo !== false ? "Ativo" : "Inativo"}</span>}
               </div>
@@ -200,20 +197,20 @@ function Regras({ regras, versoes, api, catalogos, ehSuper }) {
                   <p className="break-words text-xs text-[var(--pp-text-muted)]">
                     {juntar(r.segmento, r.regime, `v${publicada?.versao ?? r.versaoAtual ?? "—"} publicada`, `${versoesDe(r.id).length} versão(ões)`, vigencia(publicada))}
                   </p>
-                  {rascunho && <p className="text-xs font-semibold text-[#F38525]">Rascunho v{rascunho.versao} pendente</p>}
+                  {rascunho && <p className="text-xs font-semibold text-[#012E46]">Rascunho v{rascunho.versao} pendente</p>}
                 </div>
                 {ehSuper && (
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     {rascunho ? (
                       <>
-                        <button type="button" className={BTN_SECUNDARIO} onClick={() => setEditando({ regra: r, versao: rascunho })}><Pencil size={15} aria-hidden="true" />Editar rascunho</button>
-                        <button type="button" className={BTN_PRIMARIO} onClick={() => api?.publicar({ regraId: r.id, versaoId: rascunho.id, versao: rascunho.versao })}><CheckCircle2 size={15} aria-hidden="true" />Publicar v{rascunho.versao}</button>
+                        <PrimeButton variante="ghost" onClick={() => setEditando({ regra: r, versao: rascunho })}><Pencil size={15} aria-hidden="true" />Editar rascunho</PrimeButton>
+                        <PrimeButton onClick={() => api?.publicar({ regraId: r.id, versaoId: rascunho.id, versao: rascunho.versao })}><CheckCircle2 size={15} aria-hidden="true" />Publicar v{rascunho.versao}</PrimeButton>
                       </>
                     ) : (
-                      <button type="button" className={BTN_SECUNDARIO} onClick={() => api?.novaVersao(r.id, publicada || versoesDe(r.id)[0] || {})}><Plus size={15} aria-hidden="true" />Nova versão</button>
+                      <PrimeButton variante="ghost" onClick={() => api?.novaVersao(r.id, publicada || versoesDe(r.id)[0] || {})}><Plus size={15} aria-hidden="true" />Nova versão</PrimeButton>
                     )}
-                    <button type="button" className={BTN_SECUNDARIO} onClick={() => api.inativar(r.id, r.status !== "inativa")}>{r.status === "inativa" ? "Reativar" : "Inativar"}</button>
-                    <button type="button" aria-label={`Excluir ${r.nome}`} title="Excluir" onClick={() => setExcluir(r)} className={`${BTN_ICONE} text-[#C81E4A] hover:border-[#C81E4A]`}><Trash2 size={16} aria-hidden="true" /></button>
+                    <PrimeButton variante="ghost" onClick={() => api.inativar(r.id, r.status !== "inativa")}>{r.status === "inativa" ? "Reativar" : "Inativar"}</PrimeButton>
+                    <BotaoIcone aria-label={`Excluir ${r.nome}`} title="Excluir" onClick={() => setExcluir(r)} perigo><Trash2 size={16} aria-hidden="true" /></BotaoIcone>
                   </div>
                 )}
               </li>
@@ -258,11 +255,11 @@ function Templates({ templates, templateRegras, regras, api, ehSuper }) {
                     <p className="text-xs text-[var(--pp-text-muted)]">{juntar(t.segmento, t.regime, `${vinculos.length} regra(s)`)}</p>
                   </div>
                   <div className="flex shrink-0 items-center justify-end gap-2">
-                    <button type="button" aria-expanded={expandido} className={BTN_SECUNDARIO} onClick={() => setAberto(expandido ? null : t.id)}>
+                    <PrimeButton aria-expanded={expandido} variante="ghost" onClick={() => setAberto(expandido ? null : t.id)}>
                       Regras<ChevronDown size={15} aria-hidden="true" className={expandido ? "rotate-180" : ""} />
-                    </button>
-                    {ehSuper && <button type="button" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditando(t)} className={`${BTN_ICONE} text-[#012E46] hover:border-[#012E46]`}><Pencil size={16} aria-hidden="true" /></button>}
-                    {ehSuper && <button type="button" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => setExcluir(t)} className={`${BTN_ICONE} text-[#C81E4A] hover:border-[#C81E4A]`}><Trash2 size={16} aria-hidden="true" /></button>}
+                    </PrimeButton>
+                    {ehSuper && <BotaoIcone aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditando(t)} ><Pencil size={16} aria-hidden="true" /></BotaoIcone>}
+                    {ehSuper && <BotaoIcone aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => setExcluir(t)} perigo><Trash2 size={16} aria-hidden="true" /></BotaoIcone>}
                   </div>
                 </div>
                 {expandido && (
@@ -356,14 +353,14 @@ function VisaoGeral({ contagem, totalCst, onIr }) {
             <button key={aba} type="button" onClick={() => onIr(aba)} className="rounded-xl p-2 text-left transition hover:bg-[#F7F9FA]">
               <span className={`block ${ROTULO}`}>{rotulo}</span>
               <span className="mt-1 block text-xl font-semibold tabular-nums text-[#012E46]">{valor}</span>
-              <span className="block text-[11px] text-[var(--pp-text-muted)]">{apoio}</span>
+              <span className="block text-xs text-[var(--pp-text-muted)]">{apoio}</span>
             </button>
           ))}
         </div>
       </section>
       <section className={CARTAO}>
         <h2 className="text-base font-semibold tracking-tight text-[#012E46]">Como a Central Fiscal funciona</h2>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[var(--pp-text-body)] marker:text-[#F38525]">
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[var(--pp-text-body)] marker:text-[var(--pp-destaque)]">
           <li>A base é global: configurada uma vez, fica disponível para todas as lojas.</li>
           <li>Cada loja importa uma referência e ganha uma cópia própria, ajustável conforme a orientação contábil.</li>
           <li>Alterações da loja são locais e nunca mudam a Central nem outra loja.</li>

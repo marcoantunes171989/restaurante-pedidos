@@ -8,6 +8,7 @@ import {
 import GraficoHorasSefaz from "./GraficoHorasSefaz";
 import AoVivoSefaz from "./AoVivoSefaz";
 import AvisoSefazWhatsapp from "./AvisoSefazWhatsapp";
+import { PrimeButton } from "../../Prime.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Monitor SEFAZ: status de NFC-e, NF-e e CT-e nas 27 UFs, com contingência.
@@ -32,7 +33,7 @@ const nomeDoc = (id) => DOCUMENTOS.find((d) => d.id === id)?.nome || id;
 function Selo({ status }) {
   const t = TOM[status];
   return (
-    <span className={`inline-flex items-center gap-1 text-[12px] font-semibold ${t.texto}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${t.texto}`}>
       <t.Icone size={14} aria-hidden="true" />{STATUS[status].rotulo}
     </span>
   );
@@ -109,7 +110,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
     return (
       <div className={`${CARTAO} p-4`} data-testid="monitor-sefaz">
         <p className={`text-[13px] ${erro ? "font-semibold text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{erro || "Consultando as SEFAZ…"}</p>
-        {erro && <button type="button" onClick={() => carregar()} className="mt-2 min-h-9 rounded-xl bg-[#012E46] px-3 text-[13px] font-semibold text-white">Tentar de novo</button>}
+        {erro && <PrimeButton onClick={() => carregar()} compacto className="mt-2">Tentar de novo</PrimeButton>}
       </div>
     );
   }
@@ -132,7 +133,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                     <span className="text-[13px] font-semibold text-[var(--pp-text)]">{d.nome}</span>
                     <Selo status={l.status} />
                   </div>
-                  <p className="mt-1 text-[12px] text-[var(--pp-text)]">{orientacao(d.id, l)}</p>
+                  <p className="mt-1 text-xs text-[var(--pp-text)]">{orientacao(d.id, l)}</p>
                 </div>
               );
             })}
@@ -143,11 +144,11 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
       {avisoApi && lojaInfo?.id != null && <AvisoSefazWhatsapp key={lojaInfo.id} lojaId={lojaInfo.id} api={avisoApi} />}
 
       {contingencia.ativa.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[#C81E4A]/40 bg-[#FDECEF] px-4 py-3 text-[#C81E4A]" role="alert" data-testid="monitor-contingencia-ativa">
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#C81E4A]/40 bg-[#FDECEF] px-4 py-3 text-[#C81E4A]" role="alert" data-testid="monitor-contingencia-ativa">
           <Siren size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="text-[13px] font-semibold">Contingência ativa (NF-e)</p>
-            {contingencia.ativa.map((c, i) => <p key={i} className="text-[12px]">{c.texto}</p>)}
+            {contingencia.ativa.map((c, i) => <p key={i} className="text-xs">{c.texto}</p>)}
           </div>
         </div>
       )}
@@ -163,7 +164,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                 className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 text-[13px] font-semibold ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
                 {d.nome}
                 {problemas > 0 && (
-                  <span className="min-w-5 rounded-full bg-[#C81E4A] px-1.5 text-center text-[11px] font-semibold text-white"
+                  <span className="min-w-5 rounded-full bg-[#C81E4A] px-1.5 text-center text-xs font-semibold text-white"
                     title={`${problemas} estado(s) instável ou indisponível`} data-testid={`balao-${d.id}`}>{problemas}</span>
                 )}
               </button>
@@ -172,15 +173,15 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AoVivoSefaz ultimaLeitura={coleta.publicaEm} recebidoEm={recebidoEm} intervaloMs={ATUALIZA_MS} />
-          <button type="button" disabled={ocupado} onClick={() => carregar({ acao: "sefaz_monitor", forcar: true })}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#012E46] px-3 text-[13px] font-semibold text-white disabled:opacity-60">
+          <PrimeButton disabled={ocupado} onClick={() => carregar({ acao: "sefaz_monitor", forcar: true })}
+            compacto>
             <RefreshCw size={14} className={ocupado ? "animate-spin" : ""} aria-hidden="true" />Atualizar
-          </button>
+          </PrimeButton>
         </div>
       </div>
 
       {(erro || falhas > 0 || coleta.diretaErro) && (
-        <p className="rounded-xl border border-[#F2C36B] bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[#8A5300]" data-testid="monitor-aviso">
+        <p className="rounded-xl border border-[#F2C36B] bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#8A5300]" data-testid="monitor-aviso">
           {erro || coleta.diretaErro || `${falhas} fonte(s) oficial(is) não responderam agora; o último dado continua visível por até 15 minutos.`}
         </p>
       )}
@@ -189,7 +190,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
         {["operando", "instavel", "indisponivel", "sem_dados"].map((s) => (
           <div key={s} className="bg-white px-3 py-3 sm:px-4">
             <p className={`text-[20px] font-semibold leading-tight ${totais[s] && s !== "operando" ? TOM[s].texto : "text-[var(--pp-text)]"}`}>{totais[s]}</p>
-            <p className="text-[12px] text-[var(--pp-text-muted)]">UFs · {STATUS[s].rotulo.toLowerCase()}</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">UFs · {STATUS[s].rotulo.toLowerCase()}</p>
           </div>
         ))}
       </div>
@@ -197,7 +198,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
       <section className={`${CARTAO} p-4`} aria-label={`${nomeDoc(documento)} por estado`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[15px] font-semibold text-[#012E46]">{nomeDoc(documento)} por estado</p>
-          <label className="inline-flex min-h-9 items-center gap-2 text-[12px] font-semibold text-[#012E46]">
+          <label className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#012E46]">
             <input type="checkbox" checked={soProblemas} onChange={(e) => setSoProblemas(e.target.checked)} className="h-4 w-4 accent-[#012E46]" />
             Só quem precisa de atenção
           </label>
@@ -213,7 +214,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                   <span className="text-[15px] font-semibold text-[var(--pp-text)]">{l.uf}</span>
                   {l.contingencia ? <Siren size={14} className="text-[#C81E4A]" aria-hidden="true" /> : <span className={`h-2.5 w-2.5 rounded-full ${TOM[l.status].ponto}`} aria-hidden="true" />}
                 </span>
-                <span className={`block pp-cabe text-[11px] font-semibold ${TOM[l.status].texto}`}>{STATUS[l.status].rotulo}</span>
+                <span className={`block pp-cabe text-xs font-semibold ${TOM[l.status].texto}`}>{STATUS[l.status].rotulo}</span>
               </button>
             </li>
           ))}
@@ -225,16 +226,16 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
               <Selo status={aberta.status} />
             </div>
             <p className="mt-1 text-[13px] text-[var(--pp-text)]">{orientacao(documento, aberta)}</p>
-            {aberta.motivo && <p className="mt-1 text-[12px] text-[var(--pp-text)]">{aberta.motivo}</p>}
-            {aberta.contingencia && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">{aberta.contingencia.texto}</p>}
-            {aberta.agendada && <p className="mt-1 text-[12px] font-semibold text-[#8A5300]">Contingência agendada: {aberta.agendada.texto}</p>}
-            <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">
+            {aberta.motivo && <p className="mt-1 text-xs text-[var(--pp-text)]">{aberta.motivo}</p>}
+            {aberta.contingencia && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{aberta.contingencia.texto}</p>}
+            {aberta.agendada && <p className="mt-1 text-xs font-semibold text-[#8A5300]">Contingência agendada: {aberta.agendada.texto}</p>}
+            <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
               {aberta.fonte ? `${ROTULO_FONTE[aberta.fonte]} · lido às ${hora(aberta.coletadoEm)}${aberta.desde ? ` · nesta situação desde ${diaHora(aberta.desde)}` : ""}` : "Ainda não há leitura desta SEFAZ."}
             </p>
           </div>
         )}
         {documento === "nfce" && semCertificado && (
-          <p className="mt-3 text-[12px] text-[var(--pp-text-muted)]" data-testid="monitor-sem-certificado">
+          <p className="mt-3 text-xs text-[var(--pp-text-muted)]" data-testid="monitor-sem-certificado">
             SP, MG, PR, MS, MT, AM e GO não têm página pública de NFC-e: aparecem como “Sem dados” até o administrador geral escolher um certificado A1 para a consulta direta.
           </p>
         )}
@@ -244,7 +245,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
         <section className={`${CARTAO} p-4`} aria-label="Gráfico das últimas 24 horas">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[15px] font-semibold text-[#012E46]">Últimas 24 horas</p>
-            <label className="flex items-center gap-2 text-[12px] font-semibold text-[#012E46]">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#012E46]">
               Estado
               <select value={ufGrafico} onChange={(e) => setUfAberta(e.target.value)} data-testid="grafico-uf"
                 className="min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-2 text-[13px] text-[var(--pp-text)]">
@@ -264,7 +265,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
               <li key={a.autorizador} className="flex items-center justify-between gap-3 py-1.5">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[var(--pp-text)]">{nomeAutorizador(a.autorizador)}</p>
-                  <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{a.autorizador.startsWith("SVC-") ? "Contingência da NF-e" : a.ufs.join(", ")}</p>
+                  <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{a.autorizador.startsWith("SVC-") ? "Contingência da NF-e" : a.ufs.join(", ")}</p>
                 </div>
                 <Selo status={a.status} />
               </li>
@@ -275,18 +276,18 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
         <div className="min-w-0 space-y-3">
           <section className={`${CARTAO} p-4`} aria-label="Avisos" data-testid="monitor-avisos">
             <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><Wrench size={15} aria-hidden="true" />Avisos programados</p>
-            {contingencia.agendada.map((c, i) => <p key={i} className="mt-1.5 text-[12px] text-[#8A5300]">Contingência agendada: {c.texto}</p>)}
-            <p className="mt-1.5 text-[12px] text-[var(--pp-text)]">SVRS: {coleta.manutencao || "sem leitura do aviso de manutenção."}</p>
-            <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">
+            {contingencia.agendada.map((c, i) => <p key={i} className="mt-1.5 text-xs text-[#8A5300]">Contingência agendada: {c.texto}</p>)}
+            <p className="mt-1.5 text-xs text-[var(--pp-text)]">SVRS: {coleta.manutencao || "sem leitura do aviso de manutenção."}</p>
+            <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">
               Contingência SVC-AN lida às {hora(contingencia.svcAnEm)} · SVC-RS {contingencia.svcRsEm ? `consultada às ${hora(contingencia.svcRsEm)}` : "sem consulta (precisa do certificado)"}.
             </p>
           </section>
           <section className={`${CARTAO} p-4`} aria-label="Histórico" data-testid="monitor-historico">
             <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><History size={15} aria-hidden="true" />Mudanças nas últimas 24 h</p>
-            {historico.length === 0 && <p className="mt-1.5 text-[12px] text-[var(--pp-text-muted)]">Nenhuma mudança registrada.</p>}
+            {historico.length === 0 && <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">Nenhuma mudança registrada.</p>}
             <ul className="mt-1.5 max-h-64 space-y-1 overflow-y-auto">
               {historico.map((h, i) => (
-                <li key={i} className="flex items-center justify-between gap-2 text-[12px]">
+                <li key={i} className="flex items-center justify-between gap-2 text-xs">
                   <span className="pp-cabe text-[var(--pp-text)]">{diaHora(h.em)} · {nomeDoc(h.modelo)} · {nomeAutorizador(h.autorizador)}</span>
                   <Selo status={h.status} />
                 </li>
@@ -299,7 +300,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
       {isSuperAdmin && (
         <section className={`${CARTAO} p-4`} aria-label="Consulta direta" data-testid="monitor-certificado">
           <label className="block text-[13px] font-semibold text-[#012E46]" htmlFor="monitor-loja-cert">Certificado usado na consulta direta (administrador geral)</label>
-          <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
             O A1 desta empresa passa a consultar, a cada 5 minutos, só o “status do serviço” nas SEFAZ sem página pública. Nada é emitido. Peça a autorização do dono do certificado.
           </p>
           <select id="monitor-loja-cert" value={coleta.lojaCertificadoId ?? ""} disabled={ocupado}
@@ -311,7 +312,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
         </section>
       )}
 
-      <p className="text-[11px] text-[var(--pp-text-muted)]">
+      <p className="text-xs text-[var(--pp-text-muted)]">
         Fontes oficiais: portais nacionais da NF-e e do CT-e, portal DF-e da SVRS e consulta de status da própria SEFAZ. É um indicativo: a resposta da nota é o que vale.
       </p>
     </div>

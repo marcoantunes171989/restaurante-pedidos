@@ -119,7 +119,7 @@ export default function RelatorioVendasPorQuilo({ orders, periodo, ini, fim, rot
         </Cartao>
       )}
 
-      <p className="flex items-center gap-1.5 text-[11px] text-[var(--pp-text-muted)]">
+      <p className="flex items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
         Só pedidos pagos, sem cancelados. Dia pela data do pedido; horário pela hora da pesagem.
       </p>

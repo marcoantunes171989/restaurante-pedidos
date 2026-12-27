@@ -57,7 +57,7 @@ export default function LojaFiscalConfig({ importadas = [], regras = [], versoes
       }} />
 
       {pendentes > 0 && aba !== "minha" && (
-        <button onClick={() => setAba("minha")} className="w-full rounded-2xl border border-[rgba(243, 133, 37,0.35)] bg-[rgba(243, 133, 37,0.08)] px-4 py-3 text-left text-[13px] font-semibold text-[#F38525]">
+        <button onClick={() => setAba("minha")} className="w-full rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-left text-[13px] font-semibold text-[#012E46]">
           {pendentes} atualização(ões) fiscal(is) disponível(is) — revise em “Minha loja”.
         </button>
       )}

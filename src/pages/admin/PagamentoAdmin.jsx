@@ -1,7 +1,7 @@
 import CampoSimNao from "../../components/admin/CampoSimNao";
 import { useState } from "react";
-import { Banknote, CreditCard, Handshake, Pencil, QrCode, Search, Trash2, Wallet } from "lucide-react";
-import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect } from "../../components/Prime";
+import { Banknote, CreditCard, Handshake, Pencil, QrCode, Search, Trash2, Wallet, Plus } from "lucide-react";
+import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect, BotaoIcone } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
 
 // ════════════════════════════════════════════════════════════
@@ -32,13 +32,11 @@ const ICONE_TIPO = {
   ifood: Wallet,
 };
 
-const BTN_PRIMARIO = "rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]";
-const BTN_SECUNDARIO = "rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]";
 
 function Chave({ ligada, onClick, rotulo }) {
   return (
     <button type="button" role="switch" aria-checked={ligada} aria-label={rotulo} onClick={onClick}
-      className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold text-[#667085] transition hover:text-[#012E46]">
+      className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold text-[var(--pp-text-muted)] transition hover:text-[#012E46]">
       <span className={`relative h-5 w-9 rounded-full transition ${ligada ? "bg-[#2F9E52]" : "bg-[#CBD5DA]"}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${ligada ? "left-[18px]" : "left-0.5"}`} />
       </span>
@@ -62,10 +60,10 @@ function FormaModal({ forma, onSalvar, onFechar }) {
       maxWidth="max-w-md"
       footer={(
         <>
-          <button type="button" onClick={onFechar} className={BTN_SECUNDARIO}>Cancelar</button>
-          <button type="button" data-testid="forma-salvar" disabled={!valido || !alterado} onClick={() => onSalvar(f)} className={BTN_PRIMARIO}>
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton data-testid="forma-salvar" disabled={!valido || !alterado} onClick={() => onSalvar(f)} >
             {editando ? "Salvar alterações" : "Cadastrar forma"}
-          </button>
+          </PrimeButton>
         </>
       )}
     >
@@ -129,7 +127,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           {formasPagamento.length === 0 && (
             <li className="py-10 text-center">
               <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma forma cadastrada.</p>
-              <button type="button" onClick={() => setAbrindoCadastro(true)} className={`${BTN_SECUNDARIO} mt-3 !px-4 !py-2 !text-xs`}>+ Cadastrar forma</button>
+              <PrimeButton onClick={() => setAbrindoCadastro(true)} variante="ghost" className="mt-3"><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar forma</PrimeButton>
             </li>
           )}
           {formasPagamento.length > 0 && filtradas.length === 0 && <li className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma forma encontrada.</li>}
@@ -139,22 +137,22 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
             return (
               <li key={f.id} data-testid="forma-linha"
                 className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 transition hover:border-[#012E46]/30 ${ativa ? "" : "bg-[#F7F9FA]"}`}>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ativa ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[#8798A1]"}`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ativa ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[var(--pp-text-muted)]"}`}>
                   <Icone className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-[1_1_8rem]">
-                  <p className={`pp-cabe text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{f.nome}</p>
+                  <p className={`pp-cabe text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{f.nome}</p>
                   <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
                 </div>
                 <Chave ligada={ativa} rotulo={`${ativa ? "Desativar" : "Ativar"} ${f.nome}`} onClick={() => toggleFormaPagamento(f.id)} />
-                <button type="button" onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"
-                  className="shrink-0 rounded-xl border border-[var(--pp-border)] p-2 text-[#012E46] transition hover:bg-[#F7F9FA]">
+                <BotaoIcone onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"
+                   >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => setFormaParaExcluir(f)} aria-label={`Excluir ${f.nome}`} title="Excluir"
-                  className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] p-2 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">
+                </BotaoIcone>
+                <BotaoIcone onClick={() => setFormaParaExcluir(f)} aria-label={`Excluir ${f.nome}`} title="Excluir"
+                  perigo >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </BotaoIcone>
               </li>
             );
           })}
@@ -171,9 +169,9 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           maxWidth="max-w-sm"
           footer={(
             <>
-              <button type="button" onClick={() => setFormaParaExcluir(null)} className={BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(formaParaExcluir.id); setFormaParaExcluir(null); }}
-                className="rounded-xl bg-[#C81E4A] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#A8173D] active:scale-95">Sim, excluir</button>
+              <PrimeButton onClick={() => setFormaParaExcluir(null)} variante="ghost">Cancelar</PrimeButton>
+              <PrimeButton data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(formaParaExcluir.id); setFormaParaExcluir(null); }}
+                variante="danger">Sim, excluir</PrimeButton>
             </>
           )}
         >

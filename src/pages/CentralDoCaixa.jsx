@@ -170,7 +170,7 @@ function CaixaEmUso() {
   const { caixaId, abertos, trocar } = useContext(ContextoCaixaDoComputador);
   if (abertos.length < 2 || !trocar) return null;
   return (
-    <button type="button" onClick={trocar} data-testid="caixa-em-uso" className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[#D0D5DD] bg-white px-4 text-left text-[13px] text-[#667085]">
+    <button type="button" onClick={trocar} data-testid="caixa-em-uso" className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[#D0D5DD] bg-white px-4 text-left text-[13px] text-[var(--pp-text-muted)]">
       <span className="min-w-0">Recebendo em <b className="font-semibold text-[#012E46]">{abertos.find((c) => c.id === caixaId)?.nome || "nenhum caixa"}</b></span>
       <span className="shrink-0 font-semibold text-[#012E46] underline">Trocar</span>
     </button>

@@ -7,7 +7,7 @@ import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
 // Pílula com fundo translúcido (cor + "1A") e texto na cor cheia.
 function Pilula({ cor, antes = "", children }) {
   return (
-    <span className={`${antes}rounded-full px-2 py-0.5 text-[10px] font-semibold`} style={{ background: `${cor}1A`, color: cor }}>
+    <span className={`${antes}rounded-full px-2 py-0.5 text-xs font-semibold`} style={{ background: `${cor}1A`, color: cor }}>
       {children}
     </span>
   );

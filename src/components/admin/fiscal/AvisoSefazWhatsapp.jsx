@@ -5,6 +5,7 @@ import { chaveCampanha } from "../../../../supabase/functions/whatsapp-evolution
 import { REGRAS, CONFIG_PADRAO } from "../../../../supabase/functions/whatsapp-evolution/sefazAviso.js";
 import { DOCUMENTOS } from "../../../lib/fiscal/sefazMapa";
 import { CarregandoTexto } from "../../Estados.jsx";
+import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  "Avisar no WhatsApp quando a SEFAZ cair" (migration 349).
@@ -13,7 +14,6 @@ import { CarregandoTexto } from "../../Estados.jsx";
 // ════════════════════════════════════════════════════════════
 
 const CAMPO = "min-h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)]";
-const BOTAO = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold disabled:opacity-60";
 const TIPO = { caiu: "Fora do ar", instavel: "Instável", voltou: "Voltou", teste: "Teste" };
 const STATUS_ENVIO = { pendente: "aguardando envio", enviado: "enviado", falhou: "falhou", limitado: "não enviado (limite do dia)", silencioso: "registrado sem aviso" };
 
@@ -77,8 +77,8 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
     return (
       <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" data-testid="aviso-sefaz-erro">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><MessageCircle size={16} aria-hidden="true" />Avisar no WhatsApp quando a SEFAZ cair</p>
-        <p className="mt-2 text-[12px] font-semibold text-[#8A5300]">{estado.erro}</p>
-        <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Este recurso precisa que a função do WhatsApp esteja atualizada neste ambiente e que você seja gestor da empresa.</p>
+        <p className="mt-2 text-xs font-semibold text-[#8A5300]">{estado.erro}</p>
+        <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Este recurso precisa que a função do WhatsApp esteja atualizada neste ambiente e que você seja gestor da empresa.</p>
       </section>
     );
   }
@@ -90,41 +90,40 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label="Aviso por WhatsApp" data-testid="aviso-sefaz">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><MessageCircle size={16} aria-hidden="true" />Avisar no WhatsApp quando a SEFAZ cair</p>
-        <span className={`rounded-full border px-3 py-1 text-[12px] font-semibold ${estado.dados.config.ativo ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-estado">
+        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${estado.dados.config.ativo ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-estado">
           {estado.dados.config.ativo ? "Ligado" : "Desligado"}
         </span>
       </div>
-      <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
+      <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
         {`Quando a SEFAZ${uf ? ` de ${uf}` : ""} fica fora do ar por ${REGRAS.confirmarQuedaMin} minutos, e quando volta, o WhatsApp da loja manda uma mensagem para estes números. No máximo ${REGRAS.maxPorDia} avisos por dia.`}
       </p>
       {!conectado && (
-        <p className="mt-2 rounded-xl border border-[#F2C36B] bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[#8A5300]" data-testid="aviso-sem-whatsapp">
+        <p className="mt-2 rounded-xl border border-[#F2C36B] bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#8A5300]" data-testid="aviso-sem-whatsapp">
           O WhatsApp da loja não está conectado. Conecte em Cardápio Externo › WhatsApp: sem isso nenhum aviso é enviado.
         </p>
       )}
 
       <div className="mt-3 space-y-2">
-        <p className="text-[12px] font-semibold text-[var(--pp-text)]">Quem recebe (celular com DDD)</p>
+        <p className="text-xs font-semibold text-[var(--pp-text)]">Quem recebe (celular com DDD)</p>
         {form.telefones.map((t, i) => (
           <div key={i} className="flex gap-2">
             <input className={CAMPO} inputMode="tel" placeholder="(11) 99999-9999" value={t} aria-label={`Número ${i + 1}`} data-testid="aviso-numero"
               onChange={(e) => trocarNumero(i, e.target.value)} />
             {form.telefones.length > 1 && (
-              <button type="button" aria-label={`Remover número ${i + 1}`} onClick={() => mudar("telefones", form.telefones.filter((_, j) => j !== i))}
-                className="grid min-h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[#012E46]"><X size={15} aria-hidden="true" /></button>
+              <BotaoIcone aria-label={`Remover número ${i + 1}`} onClick={() => mudar("telefones", form.telefones.filter((_, j) => j !== i))}><X size={15} aria-hidden="true" /></BotaoIcone>
             )}
           </div>
         ))}
         {form.telefones.length < REGRAS.maxTelefones && (
-          <button type="button" onClick={() => mudar("telefones", [...form.telefones, ""])} className="inline-flex min-h-9 items-center gap-1 text-[12px] font-semibold text-[#012E46]">
+          <button type="button" onClick={() => mudar("telefones", [...form.telefones, ""])} className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[#012E46]">
             <Plus size={14} aria-hidden="true" />Adicionar número
           </button>
         )}
-        {invalido && <p className="text-[12px] font-semibold text-[#C81E4A]" data-testid="aviso-numero-invalido">&quot;{invalido}&quot; não é um celular com DDD válido.</p>}
+        {invalido && <p className="text-xs font-semibold text-[#C81E4A]" data-testid="aviso-numero-invalido">&quot;{invalido}&quot; não é um celular com DDD válido.</p>}
       </div>
 
       <fieldset className="mt-3">
-        <legend className="text-[12px] font-semibold text-[var(--pp-text)]">Avisar sobre</legend>
+        <legend className="text-xs font-semibold text-[var(--pp-text)]">Avisar sobre</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {DOCUMENTOS.map((d) => (
             <label key={d.id} className="inline-flex min-h-9 items-center gap-2 text-[13px] text-[var(--pp-text)]">
@@ -148,19 +147,19 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
 
       <div className="mt-3 flex flex-wrap gap-2">
         {form.ativo
-          ? <button type="button" disabled={ocupado} onClick={() => salvar(false)} className={`${BOTAO} border border-[var(--pp-border)] bg-white text-[#012E46]`}>Desligar aviso</button>
-          : <button type="button" disabled={ocupado || Boolean(invalido) || !numeros.length || !form.documentos.length} onClick={() => salvar(true)} className={`${BOTAO} bg-[#012E46] text-white`}>Ligar aviso</button>}
-        <button type="button" disabled={ocupado || Boolean(invalido)} onClick={() => salvar(form.ativo)} className={`${BOTAO} border border-[var(--pp-border)] bg-white text-[#012E46]`}>Salvar</button>
-        <button type="button" disabled={ocupado || !salvo || !conectado} onClick={testar} className={`${BOTAO} border border-[var(--pp-border)] bg-white text-[#012E46]`}>Enviar mensagem de teste</button>
+          ? <PrimeButton disabled={ocupado} onClick={() => salvar(false)} variante="ghost">Desligar aviso</PrimeButton>
+          : <PrimeButton disabled={ocupado || Boolean(invalido) || !numeros.length || !form.documentos.length} onClick={() => salvar(true)} >Ligar aviso</PrimeButton>}
+        <PrimeButton disabled={ocupado || Boolean(invalido)} onClick={() => salvar(form.ativo)} variante="ghost">Salvar</PrimeButton>
+        <PrimeButton disabled={ocupado || !salvo || !conectado} onClick={testar} variante="ghost">Enviar mensagem de teste</PrimeButton>
       </div>
-      {aviso.texto && <p role="status" data-testid="aviso-retorno" className={`mt-2 text-[12px] font-semibold ${aviso.tom === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+      {aviso.texto && <p role="status" data-testid="aviso-retorno" className={`mt-2 text-xs font-semibold ${aviso.tom === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
 
       {avisos.length > 0 && (
         <div className="mt-3" data-testid="aviso-historico">
-          <p className="text-[12px] font-semibold text-[var(--pp-text)]">Últimos avisos</p>
+          <p className="text-xs font-semibold text-[var(--pp-text)]">Últimos avisos</p>
           <ul className="mt-1 divide-y divide-[var(--pp-border)]">
             {avisos.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-[12px] text-[var(--pp-text)]">
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs text-[var(--pp-text)]">
                 <span>{quando(a.criado_em)} · {nomeDoc(a.documento)} · {TIPO[a.tipo] || a.tipo}</span>
                 <span className="text-[var(--pp-text-muted)]">{STATUS_ENVIO[a.status] || a.status}{a.status === "enviado" ? ` (${a.enviados})` : ""}</span>
               </li>

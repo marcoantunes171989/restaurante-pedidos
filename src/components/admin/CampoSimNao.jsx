@@ -9,7 +9,7 @@ export default function CampoSimNao({ rotulo, valor, onChange, disabled = false,
   return (
     <div role="radiogroup" aria-label={rotulo} className={className} data-testid={testid}>
       <span className={CAMPO_LABEL_CLS}>{rotulo}</span>
-      {ajuda && <p className="mb-1.5 text-[12px] text-[var(--pp-text-muted)]">{ajuda}</p>}
+      {ajuda && <p className="mb-1.5 text-xs text-[var(--pp-text-muted)]">{ajuda}</p>}
       <div className="flex gap-2">
         {opcoes.map(([v, texto, sufixo]) => {
           const marcado = valor !== null && !!valor === v;

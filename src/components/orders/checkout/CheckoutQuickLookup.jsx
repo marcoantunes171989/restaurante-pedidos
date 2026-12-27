@@ -27,13 +27,13 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
   const { mesasOcupadas, mesasTotal, comandasEmAberto, contasAguardando, faturamentoTurno } = indicadores;
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4">
         <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Consulta rápida</h2>
         <div className="flex flex-col gap-2">
           {CONSULTA.map(({ id, label, icon: Icon }) => {
             const ativo = id === tipoAtivo;
             const corDoBotao = ativo
-              ? "btn-laranja text-[#012E46]"
+              ? "btn-petroleo text-white"
               : "border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]";
             return (
               <button key={id} type="button" aria-pressed={ativo}
@@ -46,7 +46,7 @@ export default function CheckoutQuickLookup({ tipoAtivo = "mesa", indicadores })
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
+      <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4">
         <h2 className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">
           <BarChart3 aria-hidden="true" size={14} /> Indicadores do turno
         </h2>

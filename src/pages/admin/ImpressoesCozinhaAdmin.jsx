@@ -1,3 +1,4 @@
+import { PageHeader, PrimeButton } from "../../components/Prime";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -30,18 +31,18 @@ const FILTROS_DA_FILA = [
 
 // ---- Aparência (classes por extenso para o Tailwind enxergar) --------------------------------
 const BORDA_PADRAO = "border border-[var(--pp-border)]";
-const CARTAO_BRANCO = `rounded-2xl ${BORDA_PADRAO} bg-white`;
+const CARTAO_BRANCO = `rounded-xl ${BORDA_PADRAO} bg-white`;
 const TEXTO_APOIO_PEQUENO = "text-xs text-[var(--pp-text-muted)]";
-const ROTULO_SELO = "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase";
+const ROTULO_SELO = "rounded-full px-2 py-0.5 text-xs font-semibold uppercase";
 
 const ESTILO_BOTAO_REIMPRIMIR = {
   borda: "border-[rgba(243,133,37,0.3)]",
-  texto: "text-[#F38525]",
+  texto: "text-[#012E46]",
   hover: "hover:bg-[rgba(243,133,37,0.08)]",
 };
 const ESTILO_BOTAO_MARCAR = {
   borda: "border-[rgba(47,158,82,0.3)]",
-  texto: "text-[#2F9E52]",
+  texto: "text-[#1F7A3D]",
   hover: "hover:bg-[rgba(47,158,82,0.08)]",
 };
 const ESTILO_BOTAO_CANCELAR = {
@@ -50,16 +51,16 @@ const ESTILO_BOTAO_CANCELAR = {
   hover: "hover:bg-[rgba(1,46,70,0.04)]",
 };
 
-const CHIP_SELECIONADO = "border-[#F38525] bg-[rgba(243,133,37,0.12)] text-[#F38525]";
+const CHIP_SELECIONADO = "border-[#012E46] bg-[#012E46] text-white";
 const CHIP_COMUM = "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
 
 const BOTAO_SETA_PAGINA = [
-  "flex h-8 min-w-[32px] items-center justify-center rounded-lg border border-[var(--pp-border)]",
+  "flex h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--pp-border)]",
   "bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition",
   "hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40",
 ].join(" ");
-const BOTAO_NUMERO_PAGINA = "flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition";
-const NUMERO_PAGINA_ATUAL = "bg-[#F38525] text-[#012E46]";
+const BOTAO_NUMERO_PAGINA = "flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition";
+const NUMERO_PAGINA_ATUAL = "bg-[#012E46] text-white";
 const NUMERO_PAGINA_OUTRO = "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
 
 const RESOLVIDA = { precisaIntervencao: false };
@@ -129,43 +130,10 @@ function FiltrosDeStatus({ selecionado, onEscolher }) {
 
 const TEXTO_CABECALHO = "Acompanhe se as comandas saíram automaticamente por setor. Itens em atenção precisam de manutenção ou reimpressão manual.";
 
-function TituloDaTela() {
-  return (
-    <div
-      className="flex items-start gap-4"
-    >
-      <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#F38525]"
-      >
-        <Printer
-          size={22}
-          aria-hidden="true"
-        />
-      </span>
-      <div>
-        <h3 className="page-title text-lg font-semibold tracking-tight text-[var(--pp-text)] sm:text-xl">Impressões Setores</h3>
-        <p className="mt-1 max-w-2xl text-[13px] leading-6 text-[var(--pp-text-muted)]">{TEXTO_CABECALHO}</p>
-      </div>
-    </div>
-  );
-}
-
 function Cabecalho({ onRecarregar }) {
-  const classeDoBotao = `inline-flex items-center gap-1.5 rounded-xl ${BORDA_PADRAO} bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]`;
   return (
-    <div className={`relative overflow-hidden rounded-[2rem] ${BORDA_PADRAO} bg-white p-6`}>
-      <div
-        className="relative flex flex-wrap items-start justify-between gap-4"
-      >
-        <TituloDaTela />
-        <button type="button" onClick={() => onRecarregar?.()} className={classeDoBotao}>
-          <RefreshCw
-            size={14}
-            aria-hidden="true"
-          /> Atualizar
-        </button>
-      </div>
-    </div>
+    <PageHeader icone={<Printer aria-hidden="true" />} titulo="Impressões Setores" descricao={TEXTO_CABECALHO}
+      acao={<PrimeButton variante="ghost" onClick={() => onRecarregar?.()}><RefreshCw size={16} aria-hidden="true" /> Atualizar</PrimeButton>} />
   );
 }
 
@@ -179,10 +147,10 @@ function AvisoManutencao({ emAtencao, impressoras, categorias }) {
 
   return (
     <div
-      className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]"
+      className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-4 py-3 text-sm text-[var(--pp-text-body)]"
     >
       <p
-        className="flex items-center gap-2 font-semibold text-[#F38525]"
+        className="flex items-center gap-2 font-semibold text-[#012E46]"
       >
         <AlertTriangle
           size={16}
@@ -223,7 +191,7 @@ function Resumo({ impressoes, emAtencao }) {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {indicadores.map(({ rotulo, valor, cor }) => (
         <div key={rotulo} className={`${CARTAO_BRANCO} p-3.5`}>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
           <p className="mt-1.5 text-xl font-semibold tabular-nums" style={{ color: cor }}>{valor}</p>
         </div>
       ))}
@@ -232,7 +200,7 @@ function Resumo({ impressoes, emAtencao }) {
 }
 
 function BotaoDaFila({ estilo, travado, onClick, children }) {
-  const classe = `rounded-xl border ${estilo.borda} bg-white px-3 py-1.5 text-xs font-semibold ${estilo.texto} transition ${estilo.hover} disabled:opacity-50`;
+  const classe = `rounded-xl border ${estilo.borda} bg-white min-h-9 px-3 py-1.5 text-xs font-semibold ${estilo.texto} transition ${estilo.hover} disabled:opacity-50`;
   return (
     <button type="button" disabled={travado} onClick={onClick} className={classe}>
       {children}
@@ -258,7 +226,7 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
           >
             <span className={`${ROTULO_SELO} ${situacao.chip}`}>{situacao.label}</span>
             {fila.precisaIntervencao && (
-              <span className="rounded-full bg-[rgba(200,30,74,0.12)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#C81E4A]">
+              <span className="rounded-full bg-[rgba(200,30,74,0.12)] px-2 py-0.5 text-xs font-semibold uppercase text-[#C81E4A]">
                 Intervenção</span>
             )}
             <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">
@@ -310,7 +278,7 @@ function Paginacao({ atual, total, registros, onIr }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3">
-      <p className="text-[11px] text-[var(--pp-text-muted)]">Página {atual} de {total} · {registros} registro(s)</p>
+      <p className="text-xs text-[var(--pp-text-muted)]">Página {atual} de {total} · {registros} registro(s)</p>
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
           onClick={() => onIr((pagina) => Math.max(1, pagina - 1))}
@@ -347,7 +315,7 @@ function ListaVazia() {
     <div
       className="py-10 text-center"
     >
-      <CheckCircle2 className="mx-auto text-[#2F9E52]" size={28} aria-hidden="true" />
+      <CheckCircle2 className="mx-auto text-[#1F7A3D]" size={28} aria-hidden="true" />
       <p className="mt-2 font-semibold text-[var(--pp-text)]">Nada pendente neste filtro</p>
       <p className="mt-1 text-sm text-[var(--pp-text-muted)]">As impressões automáticas por setor estão em dia.</p>
     </div>
@@ -365,7 +333,7 @@ function paginarFilas(filas, paginaPedida) {
 // Quadro branco com as filas da página (ou o aviso de lista vazia) e a paginação.
 function QuadroDasFilas({ filas, pagina, acoes, processandoId, onIrParaPagina }) {
   return (
-    <div className={`rounded-[2rem] ${BORDA_PADRAO} bg-white p-5`}>
+    <div className={`rounded-xl ${BORDA_PADRAO} bg-white p-5`}>
       {filas.length === 0 ? (
         <ListaVazia />
       ) : (

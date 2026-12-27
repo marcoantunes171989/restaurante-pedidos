@@ -96,7 +96,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
       </main>
     );
   }
-  if (!resumo) return <main data-testid="captacao-fria" aria-busy="true"><span className="sr-only">Carregando…</span><div className="h-40 animate-pulse rounded-2xl bg-slate-100" /></main>;
+  if (!resumo) return <main data-testid="captacao-fria" aria-busy="true"><span className="sr-only">Carregando…</span><div className="h-40 animate-pulse rounded-xl bg-[#EEF1F4]" /></main>;
 
   const segmentos = resumo.por_segmento || [];
   const maxSeg = Math.max(1, ...segmentos.map((s) => s.total));
@@ -105,7 +105,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
     <main className="flex flex-col gap-3" data-testid="captacao-fria">
       <PageHeader icone={<Users />} titulo="Captação ativa por segmento" descricao="Restaurantes e similares da base pública de CNPJ. Importe, filtre por segmento e veja a fila que seria enviada." />
 
-      <div role="status" data-testid="faixa-simulacao" className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-[13px] text-[var(--pp-text)]">
+      <div role="status" data-testid="faixa-simulacao" className="rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-[13px] text-[var(--pp-text)]">
         <p className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />Envio DESLIGADO nesta tela — a fila abaixo é simulação</p>
         <p className="mt-0.5 text-[13px] text-[var(--pp-text-body)]">Para falar com estes contatos, use <strong>Sincronizar captação</strong> no Funil de vendas ou no Agente de vendas. O envio é feito pelo agente, só com o 1º contato ligado na configuração dele.</p>
       </div>
@@ -143,7 +143,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
                   {SEGMENTO_POR_ID[s.segmento]?.rotulo || s.segmento}
                   <span className="mt-1.5 block h-1.5 rounded bg-[rgba(1,46,70,0.08)]" aria-hidden="true"><span className="block h-1.5 rounded bg-[#012E46]" style={{ width: `${(s.total / maxSeg) * 100}%` }} /></span>
                 </button>
-                <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-[var(--pp-text-muted)]">
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs text-[var(--pp-text-muted)]">
                   {[["Total", s.total], ["Novos", s.novos], ["Enviados", s.enviados], ["Respostas", s.respostas], ["Clientes", s.convertidos], ["Saídas", s.optouts]].map(([rotulo, n]) => (
                     <div key={rotulo}><dt>{rotulo}</dt><dd className="text-[13px] font-semibold tabular-nums text-[var(--pp-text)]">{n}</dd></div>
                   ))}
@@ -179,7 +179,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
         )}
         {exemplo && (
           <div className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-3" data-testid="exemplo-mensagem">
-            <p className="text-[11px] text-[var(--pp-text-muted)]">Exemplo — para {exemplo.lead.nome_fantasia} ({fmtTel(exemplo.lead.telefone)}), às {fmtHora(exemplo.agendado_para)}:</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">Exemplo — para {exemplo.lead.nome_fantasia} ({fmtTel(exemplo.lead.telefone)}), às {fmtHora(exemplo.agendado_para)}:</p>
             <p className="mt-1 whitespace-pre-line text-[13px]">{textoDe(exemplo.lead)}</p>
           </div>
         )}
@@ -229,7 +229,7 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           {modelos.length === 0 && <li className="text-sm text-[var(--pp-text-muted)]">Usando os 2 modelos padrão. Crie os seus para editar.</li>}
           {modelos.map((m) => (
             <li key={m.id} className="flex items-start justify-between gap-2 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2">
-              <div className="min-w-0"><p className="text-[13px] font-semibold">{m.nome} {m.ativo === false && <span className="text-[11px] font-normal text-[var(--pp-text-muted)]">(inativo)</span>}</p><p className="line-clamp-2 text-xs text-[var(--pp-text-muted)]">{m.texto}</p></div>
+              <div className="min-w-0"><p className="text-[13px] font-semibold">{m.nome} {m.ativo === false && <span className="text-xs font-normal text-[var(--pp-text-muted)]">(inativo)</span>}</p><p className="line-clamp-2 text-xs text-[var(--pp-text-muted)]">{m.texto}</p></div>
               <PrimeButton variante="ghost" onClick={() => setRascunho({ ...m })}>Editar</PrimeButton>
             </li>
           ))}
@@ -277,15 +277,15 @@ export default function CaptacaoFriaAdmin({ lojaId, api = captacaoFriaApi, agora
           {leads.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 py-2" data-testid="lead">
               <div className="min-w-0 flex-[1_1_12rem]"><p className="pp-cabe text-[13px] font-semibold">{l.nome_fantasia}</p><p className="text-xs text-[var(--pp-text-muted)]">{SEGMENTO_POR_ID[l.segmento]?.rotulo || l.segmento} · {l.municipio || "—"}/{l.uf} · {fmtTel(l.telefone)}</p></div>
-              <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
-              {l.pipedrive_deal_id ? <span className="rounded-full bg-[rgba(94,140,49,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">no Pipedrive</span> : null}
+              <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">{rotuloStatus[l.status] || l.status}</span>
+              {l.pipedrive_deal_id ? <span className="rounded-full bg-[rgba(94,140,49,0.15)] px-2 py-0.5 text-xs font-semibold text-[#3F6420]">no Pipedrive</span> : null}
               <PrimeButton variante="ghost" disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.marcar(lojaId, l.id, "interessado"), "Marcado como interessado.")}>Interessado</PrimeButton>
               <PrimeButton variante="ghost" disabled={ocupado || l.status === "opt_out"} onClick={() => executar(() => api.bloquear(lojaId, l.telefone, "Bloqueado pela equipe"), "Telefone bloqueado: não será contatado.")}>Bloquear</PrimeButton>
             </li>
           ))}
         </ul>
       </section>
-      <p className="px-1 text-[11px] text-[var(--pp-text-muted)]">Padrão de limites inicial: {CONFIG_PADRAO.limite_diario}/dia, {CONFIG_PADRAO.hora_inicio}–{CONFIG_PADRAO.hora_fim}, dias úteis. Detalhes e riscos em docs/dev/captacao-whatsapp-cnpj.md.</p>
+      <p className="px-1 text-xs text-[var(--pp-text-muted)]">Padrão de limites inicial: {CONFIG_PADRAO.limite_diario}/dia, {CONFIG_PADRAO.hora_inicio}–{CONFIG_PADRAO.hora_fim}, dias úteis. Detalhes e riscos em docs/dev/captacao-whatsapp-cnpj.md.</p>
     </main>
   );
 }

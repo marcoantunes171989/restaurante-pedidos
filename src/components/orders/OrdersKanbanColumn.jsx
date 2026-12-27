@@ -7,7 +7,7 @@ import { STATUS_ACCENT } from "./orderStatusColors.js";
 // `renderCard(pedido, variante)` monta o OrderCard com as props de cada pedido.
 export default function OrdersKanbanColumn({ pedidos = [], renderCard, titulo, variante, vazio }) {
   return (
-    <div className="flex min-h-[220px] flex-col rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
+    <div className="flex min-h-[220px] flex-col rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3.5">
       <div className="sticky top-0 z-[1] mb-3 flex items-center gap-2.5 rounded-xl bg-[var(--pp-bg)] px-1 py-1">
         <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_ACCENT[variante] }} />
         <h3 className="pp-titulo-item flex-1 text-sm font-semibold text-[var(--pp-text)]">{titulo}</h3>
