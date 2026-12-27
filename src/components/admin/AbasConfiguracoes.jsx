@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /*
@@ -17,7 +17,7 @@ const ESPERA_DA_ROLAGEM_SUAVE_MS = 260;
 
 const CLASSE_DEGRADE = "pointer-events-none absolute inset-y-0 z-10 w-8";
 const CLASSE_NAVEGACAO = "mb-4 rounded-xl border border-[var(--pp-border)] bg-white p-2";
-const CLASSE_SETA = "absolute top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--pp-border)] bg-white text-[var(--pp-text)] shadow-sm";
+const CLASSE_SETA = "absolute top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--pp-border)] bg-white text-[var(--pp-text)]";
 
 /** Degradê de uma das bordas, avisando que há mais abas escondidas daquele lado. */
 function DegradeDaBorda({ lado }) {
@@ -89,7 +89,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
               <button key={aba.id} ref={selecionada ? abaAtivaRef : undefined} type="button" aria-current={selecionada ? "page" : undefined} onClick={() => onAbrir(aba.id)}
                 title={travada ? "Disponível em outro plano" : aba.ajuda} data-testid={`aba-config-${aba.id}`}
                 className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition ${selecionada ? "bg-[#012E46] text-white" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]"}`}>
-                {aba.rotulo}{travada ? " 🔒" : ""}
+                {aba.rotulo}{travada && <Lock className="ml-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}
               </button>
             );
           })}
@@ -97,7 +97,7 @@ export default function AbasConfiguracoes({ abas = [], ativa, onAbrir, bloqueada
         {podeRolarParaEsquerda && <SetaDeRolagem lado="esquerda" onClick={() => rolar(-1)} />}
         {podeRolarParaDireita && <SetaDeRolagem lado="direita" onClick={() => rolar(1)} />}
       </div>
-      <p className="px-1.5 pt-1 text-[12px] text-[var(--pp-text-muted)]" data-testid="ajuda-aba-config">{abaAtual.ajuda}</p>
+      <p className="px-1.5 pt-1 text-xs text-[var(--pp-text-muted)]" data-testid="ajuda-aba-config">{abaAtual.ajuda}</p>
     </nav>
   );
 }

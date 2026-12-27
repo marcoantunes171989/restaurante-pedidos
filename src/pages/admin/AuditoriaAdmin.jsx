@@ -1,15 +1,13 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Copy, Download, RefreshCw, Search, ShieldCheck } from "lucide-react";
-import { PageHeader, EmptyState, CampoPeriodo, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, EmptyState, CampoPeriodo, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral.jsx";
 import { Dado } from "../../components/graficos/Graficos.jsx";
 import { AUDIT_RISCO, RISCO_PESO, fmtDataHora, mapearEvento } from "../../lib/auditoria.js";
 import { celulaCsv } from "../../lib/celulaCsv.js";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const ORDENS = {
   recentes: { rotulo: "Mais recentes", valor: (e) => new Date(e.quandoISO).getTime(), dir: -1 },
@@ -33,7 +31,7 @@ const variacao = (atual, antes) => (antes > 0 ? Math.round(((atual - antes) / an
 function Risco({ risco }) {
   const r = AUDIT_RISCO[risco] || AUDIT_RISCO.medio;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${r.classes}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${r.classes}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${r.dot}`} />{r.label}
     </span>
   );
@@ -47,8 +45,8 @@ function Indicador({ rotulo, valor, delta = null, ruim = false, apoio = "" }) {
     <div className="min-w-0">
       <p className={ROTULO}>{rotulo}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
-      {delta != null && <p className={`text-[11px] font-semibold ${cor}`}>{delta === 0 ? "igual ao período anterior" : `${subiu ? "+" : "−"}${Math.abs(delta)}% sobre o período anterior`}</p>}
-      {apoio && <p className="text-[11px] text-[var(--pp-text-muted)]">{apoio}</p>}
+      {delta != null && <p className={`text-xs font-semibold ${cor}`}>{delta === 0 ? "igual ao período anterior" : `${subiu ? "+" : "−"}${Math.abs(delta)}% sobre o período anterior`}</p>}
+      {apoio && <p className="text-xs text-[var(--pp-text-muted)]">{apoio}</p>}
     </div>
   );
 }
@@ -166,10 +164,10 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
         descricao={`Acessos e alterações críticas. Atualizado em ${fmtDataHora(ultimaAtt.toISOString())}.`}
         acao={(
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={atualizar} disabled={atualizando}>
+            <PrimeButton variante="ghost" onClick={atualizar} disabled={atualizando}>
               <RefreshCw size={15} aria-hidden="true" className={atualizando ? "animate-spin" : ""} />Atualizar
-            </button>
-            <button type="button" className={BTN_PRIMARIO} onClick={exportar}><Download size={15} aria-hidden="true" />Exportar CSV</button>
+            </PrimeButton>
+            <PrimeButton onClick={exportar}><Download size={15} aria-hidden="true" />Exportar CSV</PrimeButton>
           </div>
         )}
       />
@@ -204,14 +202,14 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
               {Object.entries(ORDENS).map(([id, o]) => <option key={id} value={id}>{o.rotulo}</option>)}
             </select>
           </label>
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setFiltros(SEM_FILTRO); setPagina(1); }}>Limpar filtros</button>
+          <PrimeButton variante="ghost" onClick={() => { setFiltros(SEM_FILTRO); setPagina(1); }}>Limpar filtros</PrimeButton>
         </div>
 
         <div className="mt-3">
           {erro ? (
             <div role="alert" className="py-8 text-center">
               <p className="text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os registros de auditoria.</p>
-              <button type="button" className={`${BTN_SECUNDARIO} mt-3`} onClick={atualizar}>Tentar novamente</button>
+              <PrimeButton variante="ghost" className="mt-3" onClick={atualizar}>Tentar novamente</PrimeButton>
             </div>
           ) : atualizando ? (
             <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Atualizando…</p>
@@ -226,10 +224,10 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
                   <li key={e.id} data-testid="evento-linha">
                     <button type="button" onClick={() => setSelId(e.id)} className={`flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-[#F7F9FA] ${e.risco === "critico" ? "bg-[#C81E4A]/[0.04]" : ""}`}>
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-[11px] font-semibold text-[#3F6420]">Analisado</span>}</span>
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-xs font-semibold text-[#3F6420]">Analisado</span>}</span>
                         <span className="block break-words text-xs text-[var(--pp-text-muted)]">{[e.usuarioNome, e.perfil, e.entidadeLabel, fmtDataHora(e.quandoISO)].filter((v) => v && v !== "—").join(" · ")}</span>
                         {e.resumo !== "—" && <span className="line-clamp-2 break-words text-xs text-[var(--pp-text-body)]">{e.resumo}</span>}
-                        <span className="block break-words text-[11px] text-[var(--pp-text-muted)]">{[e.origem, e.ip, e.dispositivo].filter((v) => v && v !== "—").join(" · ")}</span>
+                        <span className="block break-words text-xs text-[var(--pp-text-muted)]">{[e.origem, e.ip, e.dispositivo].filter((v) => v && v !== "—").join(" · ")}</span>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
                     </button>
@@ -242,8 +240,8 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
                   <select aria-label="Eventos por página" value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }} className={`${CAMPO_SELECT_CLS} !w-auto`}>
                     {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} por página</option>)}
                   </select>
-                  <button type="button" className={BTN_SECUNDARIO} disabled={atual <= 1} onClick={() => setPagina(atual - 1)}>Anterior</button>
-                  <button type="button" className={BTN_SECUNDARIO} disabled={atual >= totalPaginas} onClick={() => setPagina(atual + 1)}>Próxima</button>
+                  <PrimeButton variante="ghost" disabled={atual <= 1} onClick={() => setPagina(atual - 1)}>Anterior</PrimeButton>
+                  <PrimeButton variante="ghost" disabled={atual>= totalPaginas} onClick={() => setPagina(atual + 1)}>Próxima</PrimeButton>
                 </div>
               </div>
             </>
@@ -257,10 +255,10 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
           rodape={(
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
               {erroMarcar && <p role="alert" className="text-xs font-semibold text-[#C81E4A] sm:mr-auto">Não foi possível salvar agora.</p>}
-              <button type="button" className={BTN_SECUNDARIO} onClick={() => copiar(selecionado)}><Copy size={15} aria-hidden="true" />{copiado ? "Copiado!" : "Copiar registro"}</button>
-              <button type="button" className={BTN_PRIMARIO} onClick={() => marcar(selecionado)} disabled={selecionado.analisado || marcando}>
+              <PrimeButton variante="ghost" onClick={() => copiar(selecionado)}><Copy size={15} aria-hidden="true" />{copiado ? "Copiado!" : "Copiar registro"}</PrimeButton>
+              <PrimeButton onClick={() => marcar(selecionado)} disabled={selecionado.analisado || marcando}>
                 {selecionado.analisado ? "Analisado" : marcando ? "Salvando…" : "Marcar como analisado"}
-              </button>
+              </PrimeButton>
             </div>
           )}>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

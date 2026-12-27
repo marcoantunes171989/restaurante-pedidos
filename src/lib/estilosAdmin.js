@@ -4,10 +4,10 @@
 export const LARANJA = "#F38525";
 export const PETROLEO = "#012E46";
 
-export const CARTAO_ADMIN = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
+export const CARTAO_ADMIN = "rounded-xl border border-[var(--pp-border)] bg-white p-5";
 export const CARTAO_ADMIN_FOLGADO = "rounded-[2rem] border border-[var(--pp-border)] bg-white p-6 shadow-[0_1px_2px_rgba(1,46,70,0.05),0_18px_40px_-24px_rgba(1,46,70,0.25)]";
 export const CARTAO_INDICADOR = "rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.05)]";
-export const CARTAO_USUARIO = "rounded-2xl border border-[var(--pp-border)] bg-white p-3.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)]";
+export const CARTAO_USUARIO = "rounded-xl border border-[var(--pp-border)] bg-white p-3.5";
 export const CARTAO_FILTROS_MESA = "rounded-3xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
 export const CHIP_NEUTRO = "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]";
 export const ICONE_LARANJA_10 = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F38525]/30 bg-[#F38525]/10 text-[#F38525] [&>svg]:h-5 [&>svg]:w-5";
@@ -50,7 +50,6 @@ export const DICA_PROXIMA_ACAO = "mt-2 rounded-xl bg-[#012E46]/10 px-3 py-2 text
 export const BOTAO_ICONE_PERMANENCIA_BASE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#012E46] focus-visible:ring-offset-1";
 export const ORDENAR_CABECALHO = "flex items-center gap-1 transition hover:text-[#012E46]";
 export const REMOVER_FILTRO = "text-[#012E46] hover:text-[#012E46]";
-export const BOTAO_EDITAR_RECOMPENSA = "rounded-lg border border-[var(--pp-border)] bg-white p-1.5 text-[#012E46] transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4";
 export const SELO_CHAMADO_LARANJA = "border-[#F38525]/35 bg-[#F38525]/12 text-[#F38525]";
 export const SELO_CHAMADO_LARANJA_TEXTO_PETROLEO = "border-[#F38525]/35 bg-[#F38525]/12 text-[#012E46]";
 export const AVISO_LARANJA_SUAVE = "rounded-2xl border border-[#F38525]/30 bg-[#F38525]/[0.06] p-4 text-sm text-dash-navy";

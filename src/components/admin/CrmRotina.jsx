@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, History, Trash2 } from "lucide-react";
-import { PrimeButton } from "../Prime";
+import { PrimeButton, BotaoIcone } from "../Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao } from "./CrmUi";
 import { TIPOS_TAREFA, dataBr, hojeLocal, situacaoTarefa } from "../../lib/crmFunil";
 
@@ -9,14 +9,14 @@ import { TIPOS_TAREFA, dataBr, hojeLocal, situacaoTarefa } from "../../lib/crmFu
 const nomeTipo = (id) => TIPOS_TAREFA.find((t) => t.id === id)?.rotulo || "Tarefa";
 const SELO = {
   atrasada: ["Atrasada", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"],
-  hoje: ["Hoje", "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]"],
+  hoje: ["Hoje", "bg-[rgba(243,133,37,0.15)] text-[#8A5200]"],
   futura: ["Agendada", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"],
   feita: ["Feita", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
 };
 
 function Selo({ quando }) {
   const [texto, cor] = SELO[quando];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{texto}</span>;
+  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${cor}`}>{texto}</span>;
 }
 
 /** Executa uma ação, recarrega e mostra o erro, se houver. */
@@ -49,11 +49,11 @@ export function TarefasDaOportunidade({ op, atividades, agora, lojaId, api, onMu
               onChange={(e) => executar(() => api.concluirAtividade(lojaId, a.id, e.target.checked))} />
             <span className="min-w-0 flex-1">
               <span className={`block text-[13px] font-semibold text-[var(--pp-text)] ${a.feita_em ? "line-through" : ""}`}>{a.titulo}</span>
-              <span className="block text-[11px] text-[var(--pp-text-muted)]">{nomeTipo(a.tipo)} · {dataBr(a.para)}{a.automatica ? " · automática" : ""}</span>
+              <span className="block text-xs text-[var(--pp-text-muted)]">{nomeTipo(a.tipo)} · {dataBr(a.para)}{a.automatica ? " · automática" : ""}</span>
             </span>
             <Selo quando={situacaoTarefa(a, agora)} />
-            <button type="button" disabled={ocupado} aria-label={`Excluir tarefa ${a.titulo}`} onClick={() => executar(() => api.excluirAtividade(lojaId, a.id))}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+            <BotaoIcone disabled={ocupado} aria-label={`Excluir tarefa ${a.titulo}`} onClick={() => executar(() => api.excluirAtividade(lojaId, a.id))}
+              perigo ><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
           </li>
         ))}
       </ul>
@@ -102,7 +102,7 @@ export function HistoricoCrm({ lojaId, api, oportunidadeId = null, telefone = nu
         {(itens || []).map((h) => (
           <li key={h.id} className="rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2">
             <p className="whitespace-pre-wrap text-[13px] text-[var(--pp-text)]">{h.texto}</p>
-            <p className="text-[11px] text-[var(--pp-text-muted)]">
+            <p className="text-xs text-[var(--pp-text-muted)]">
               {new Date(h.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
               {telefone && h.oportunidade ? ` · ${h.oportunidade}` : ""}{h.autor ? ` · ${String(h.autor).split("@")[0]}` : ""}
             </p>
@@ -148,8 +148,8 @@ function LinhaAutomacao({ etapa, atual, lojaId, api, onMudou }) {
   const { ocupado, erro, executar } = useAcao(onMudou);
   const mudou = titulo !== (atual?.titulo || "") || (titulo && (tipo !== atual?.tipo || Number(dias) !== atual?.dias));
   return (
-    <div className="space-y-1.5 rounded-2xl border border-[var(--pp-border)] p-3">
-      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}{atual ? <span className="ml-2 text-[11px] text-[#3F6420]">ligada</span> : null}</p>
+    <div className="space-y-1.5 rounded-xl border border-[var(--pp-border)] p-3">
+      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}{atual ? <span className="ml-2 text-xs text-[#3F6420]">ligada</span> : null}</p>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto_6rem_auto]">
         <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="Vazio = sem tarefa automática" aria-label={`Tarefa automática de ${etapa.nome}`} className={campo} />
         <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label={`Tipo da tarefa de ${etapa.nome}`} className={campo}>

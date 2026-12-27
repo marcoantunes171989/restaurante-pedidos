@@ -25,12 +25,12 @@ import { NOTAS, ATRASOS, estrelas, previaPesquisa, resumoPesquisas, tomMedia, ME
 
 const pct = (n) => (n == null ? "—" : `${Math.round(n * 100)}%`);
 const nomeDe = (c) => c.nome_preferido || c.nome || formatarNumeroWhats(c.telefone) || "Cliente";
-const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A4A10]", critico: "text-[#C81E4A]" };
+const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A5200]", critico: "text-[#C81E4A]" };
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
 
 function SeloStatus({ status }) {
   const s = STATUS_POR_ID[status] || STATUS[0];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cor}`}>{s.rotulo}</span>;
+  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${s.cor}`}>{s.rotulo}</span>;
 }
 
 function Barra({ rotulo, n, max }) {
@@ -94,14 +94,14 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
             ))}
           </ul>
           <PrimeButton variante="ghost" className="mt-2" disabled={!aberto(1)} onClick={copiarSegunda}>Copiar segunda para terça a sexta</PrimeButton>
-          {ativo && semNenhumDia && <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Nenhum dia aberto: sem horário definido a loja é tratada como sempre aberta.</p>}
+          {ativo && semNenhumDia && <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A5200]">Nenhum dia aberto: sem horário definido a loja é tratada como sempre aberta.</p>}
         </div>
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem fora do horário
             <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1500))} rows={5} aria-label="Mensagem fora do horário" placeholder={MENSAGEM_PADRAO}
               className={`${CRM_TEXTAREA} mt-1`} />
           </label>
-          <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{abre}"} (quando abre) · {"{horarios}"} (resumo da semana). Vazio = texto padrão.</p>
+          <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{abre}"} (quando abre) · {"{horarios}"} (resumo da semana). Vazio = texto padrão.</p>
           <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
             <p className={rotuloSecao}>Como o cliente vê</p>
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-fora-horario">{previa}</p>
@@ -147,16 +147,16 @@ function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
             <input value={link} onChange={(e) => setLink(e.target.value.slice(0, 500))} placeholder="https://g.page/r/..." aria-label="Link de avaliação" className={`${campo} mt-1`} inputMode="url" />
           </label>
           {linkInvalido
-            ? <p role="alert" className="text-[11px] font-semibold text-[#C81E4A]">O link precisa começar com https://</p>
-            : <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Quem dá nota 5 recebe este link (ex.: avaliação no Google). Vazio = não envia link.</p>}
-          <p className="rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-text-body)]">Usa o aviso de “pedido entregue”: os <b>avisos de status</b> precisam estar ligados em WhatsApp → Configurações.</p>
+            ? <p role="alert" className="text-xs font-semibold text-[#C81E4A]">O link precisa começar com https://</p>
+            : <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Quem dá nota 5 recebe este link (ex.: avaliação no Google). Vazio = não envia link.</p>}
+          <p className="rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-xs leading-5 text-[var(--pp-text-body)]">Usa o aviso de “pedido entregue”: os <b>avisos de status</b> precisam estar ligados em WhatsApp → Configurações.</p>
         </div>
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem da pesquisa
             <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1000))} rows={4} aria-label="Mensagem da pesquisa" placeholder={PESQUISA_PADRAO}
               className={`${CRM_TEXTAREA} mt-1`} />
           </label>
-          <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{pedido}"} · {"{loja}"}. Vazio = texto padrão.</p>
+          <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{pedido}"} · {"{loja}"}. Vazio = texto padrão.</p>
           <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
             <p className={rotuloSecao}>Como o cliente vê</p>
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-pesquisa">{previaPesquisa({ modelo: mensagem, loja: nomeLoja || "sua loja" })}</p>
@@ -213,12 +213,12 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span className={`text-sm font-semibold ${p.nota <= 3 ? "text-[#C81E4A]" : "text-[#3F6420]"}`} aria-label={`Nota ${p.nota}`}>{estrelas(p.nota)}</span>
                             <span className="pp-cabe text-xs font-semibold text-[var(--pp-text)]">{p.cliente || formatarNumeroWhats(`55${p.telefone}`)}</span>
-                            <span className="text-[11px] text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
+                            <span className="text-xs text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
                           </span>
                           {p.comentario && <span className="mt-0.5 block break-words text-xs leading-5 text-[var(--pp-text-body)]">“{p.comentario}”</span>}
-                          {p.nota <= 3 && !p.comentario && <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">Sem comentário ainda.</span>}
+                          {p.nota <= 3 && !p.comentario && <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">Sem comentário ainda.</span>}
                         </span>
-                        <span className="shrink-0 text-right text-[11px] text-[var(--pp-text-muted)]">
+                        <span className="shrink-0 text-right text-xs text-[var(--pp-text-muted)]">
                           {p.respondida_em ? new Date(p.respondida_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : ""}
                           {p.nota <= 3 && onAbrirAtendimento && <button type="button" onClick={onAbrirAtendimento} className="mt-1 block min-h-[32px] font-semibold text-[#012E46] underline">Atender</button>}
                         </span>
@@ -245,10 +245,10 @@ function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onAbrirAtendimento,
         </div>
       </div>}
 
-      <div className="rounded-2xl border border-[var(--pp-border)] p-3 text-xs leading-5 text-[var(--pp-text-body)]">
+      <div className="rounded-xl border border-[var(--pp-border)] p-3 text-xs leading-5 text-[var(--pp-text-body)]">
         <p className="line-clamp-3 break-words">{c.ultima_direcao === "saida" ? "Loja: " : "Cliente: "}{c.ultima_previa || "—"}</p>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-[var(--pp-text-muted)]">
-          <div><dt>1ª resposta</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.primeira != null ? `${formatarDuracao(c.m.primeira)}${c.m.primeira <= slaMin ? " ✓" : " ✗"}` : "sem resposta"}</dd></div>
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-[var(--pp-text-muted)]">
+          <div><dt>1ª resposta</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.primeira != null ? `${formatarDuracao(c.m.primeira)}${c.m.primeira <= slaMin ? " (na meta)" : " (fora da meta)"}` : "sem resposta"}</dd></div>
           <div><dt>Resposta da equipe</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{formatarDuracao(c.m.humana)}</dd></div>
           <div><dt>Mensagens do cliente</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.entradas}</dd></div>
           <div><dt>Quem atendeu</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.humanoNaConversa ? "Equipe" : c.m.robo ? "Robô/IA" : "—"}</dd></div>
@@ -395,9 +395,9 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     return (
       <main className="flex flex-col gap-3" data-testid="crm-passivo" aria-busy="true">
         <span className="sr-only">Carregando atendimento…</span>
-        <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
-        <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-[#EEF1F4]" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-[#EEF1F4]" />)}</div>
+        <div className="h-[40vh] animate-pulse rounded-xl bg-[#EEF1F4]" />
       </main>
     );
   }
@@ -469,19 +469,19 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
                     <SeloStatus status={c.m.status} />
-                    {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
-                    {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#3B5B7A]"><Moon className="mr-1 inline h-3 w-3" aria-hidden="true" />Fora do horário</span>}
-                    {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#8A4A10]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</span>}
+                    {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-xs font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
+                    {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-xs font-semibold text-[#3B5B7A]"><Moon className="mr-1 inline h-3 w-3" aria-hidden="true" />Fora do horário</span>}
+                    {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-xs font-semibold text-[#8A5200]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</span>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>
-                  <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">
+                  <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(c.telefone)} · {c.m.humanoNaConversa ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</> : c.m.robo ? <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô/IA</> : "sem resposta"}{c.responsavel_nome ? ` · resp.: ${c.responsavel_nome}` : ""}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
                   {c.m.esperando
                     ? <span className={`block text-xs font-semibold tabular-nums ${TOM_ESPERA[tomEspera(c.m.espera, sla)]}`}><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{formatarDuracao(c.m.espera)}</span>
-                    : <span className="block text-[11px] text-[var(--pp-text-muted)]">{hora(c.ultima_msg_em)}</span>}
+                    : <span className="block text-xs text-[var(--pp-text-muted)]">{hora(c.ultima_msg_em)}</span>}
                 </span>
               </button>
             </li>
@@ -522,11 +522,11 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
               <span key={h} title={`${String(h).padStart(2, "0")}h: ${n}`} className={`flex-1 rounded-t ${h === resumo.horaDePico ? "bg-[#F38525]" : "bg-[#012E46]"}`} style={{ height: `${maxHora ? Math.max(n ? 6 : 2, (n / maxHora) * 100) : 2}%`, opacity: n ? 1 : 0.15 }} />
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-[var(--pp-text-muted)]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+          <div className="mt-1 flex justify-between text-xs text-[var(--pp-text-muted)]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
         </div>
       </section>
       {pesquisa && <SecaoSatisfacao linhas={avaliacoes} onAbrirAtendimento={onAbrirAtendimento} />}
-      {fila.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
+      {fila.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
 
       {sel && !aoLado && (
         <ModalCentral ariaLabel="Conversa" tamanho="md" rodape={null} onFechar={() => setSelId(null)} titulo={nomeDe(sel)} subtitulo={formatarNumeroWhats(sel.telefone)}>

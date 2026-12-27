@@ -291,14 +291,14 @@ import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import { // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
+  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X } from "lucide-react";
+import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight } from "lucide-react";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
@@ -4879,18 +4879,18 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
 // ════════════════════════════════════════════════════════════
 // ── Ícones inline (tema claro) para o Programa de Fidelidade ──
 const FidIco = {
-  pessoas: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  estrela: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z" /></svg>,
-  presente: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></svg>,
-  dinheiro: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="9" /><path d="M14.5 9a2.5 2 0 0 0-2.5-1.5c-1.4 0-2.5.7-2.5 1.8 0 2.4 5 1.2 5 3.6 0 1.1-1.1 1.8-2.5 1.8A2.5 2 0 0 1 9.5 15M12 6.5v11" /></svg>,
-  config: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
-  info: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>,
-  download: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>,
-  lapis: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>,
-  lixo: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>,
-  mais: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 5v14M5 12h14" /></svg>,
-  check: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M20 6L9 17l-5-5" /></svg>,
-  seta: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M5 12h14M12 5l7 7-7 7" /></svg>,
+  pessoas: Users,
+  estrela: Star,
+  presente: Gift,
+  dinheiro: Banknote,
+  config: Settings,
+  info: Info,
+  download: Download,
+  lapis: Pencil,
+  lixo: Trash2,
+  mais: Plus,
+  check: Check,
+  seta: ArrowRight,
 };
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
 // Variação mês a mês de uma métrica (soma no mês atual vs. anterior)
@@ -4999,11 +4999,11 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         acao={<div
           className="relative"
         >
-          <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
+          <PrimeButton aria-expanded={configAberto} onClick={() => setConfigAberto((v) => !v)}><FidIco.config className="h-4 w-4" aria-hidden="true" /> Configurações do Programa</PrimeButton>
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
-              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
+              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
                 <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
@@ -5035,7 +5035,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               <div className="min-w-0">
                 <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
                 <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-                <p className="mt-0.5 text-[11px] font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
+                <p className="mt-0.5 text-xs font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
               </div>
             </div>
           </div>
@@ -5088,7 +5088,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               </div>
             )}
             <div className="mt-4 flex justify-end">
-              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
+              <PrimeButton onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })}>Salvar Regra</PrimeButton>
             </div>
           </section>
 
@@ -5098,7 +5098,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               className="flex flex-wrap items-center justify-between gap-2"
             >
               <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
-              <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
+              <PrimeButton onClick={() => setModalRec({})}><FidIco.mais className="h-4 w-4" aria-hidden="true" /> Nova Recompensa</PrimeButton>
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="pp-tabela min-w-[560px]">
@@ -5121,14 +5121,14 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                       <td className="font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
                       <td>
                         <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
+                          className={`min-h-9 rounded-full px-3 py-1 text-xs font-semibold transition ${r.ativo === false ? "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6420] hover:bg-[#5E8C31]/25"}`}>
                           {r.ativo === false ? "Inativa" : "Ativa"}
                         </button>
                       </td>
                       <td>
                         <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => setModalRec(r)} title="Editar" className={BOTAO_EDITAR_RECOMPENSA}><FidIco.lapis /></button>
-                          <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
+                          <BotaoIcone onClick={() => setModalRec(r)} title="Editar" aria-label={`Editar ${r.nome}`}><FidIco.lapis className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+                          <BotaoIcone perigo onClick={() => setConfirmarExcluir(r)} title="Excluir" aria-label={`Excluir ${r.nome}`}><FidIco.lixo className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                         </div>
                       </td>
                     </tr>
@@ -5161,11 +5161,11 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
                 <tbody>
                   {ranking.length === 0 && <tr><td colSpan={5} className="text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
                   {ranking.slice(0, 5).map((c, i) => {
-                    const medalha = [LARANJA, "#9CA3AF", PETROLEO][i];
+                    const medalha = ["var(--pp-destaque)", PETROLEO, PETROLEO][i];
                     return (
                       <tr key={c.id}>
                         <td>
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
+                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? (i === 0 ? "text-[#012E46]" : "text-white") : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
                         </td>
                         <td className="font-semibold text-dash-navy">
                           <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
@@ -5191,7 +5191,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
               {COMO.map((c, i) => (
                 <div key={c.n} className="relative flex gap-3">
                   {i < COMO.length - 1 && <span className="absolute left-[15px] top-9 h-[calc(100%-4px)] w-px bg-[var(--pp-border)]" />}
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: c.cor }}>{c.n}</span>
+                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold " style={{ background: c.cor, color: c.cor === LARANJA ? PETROLEO : "#FFFFFF" }}>{c.n}</span>
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
                     <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{c.d}</p>
@@ -5207,7 +5207,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             <ul className="mt-3 space-y-2.5">
               {DICAS.map((d) => (
                 <li key={d} className="flex items-start gap-2 text-sm text-dash-navy">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6021] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6420] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
                   {d}
                 </li>
               ))}
@@ -5219,8 +5219,8 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
             <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
             <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
             <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
-              <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
-              <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
+              <PrimeButton variante="ghost" onClick={exportarClientes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Clientes</PrimeButton>
+              <PrimeButton variante="ghost" onClick={exportarMovimentacoes}><FidIco.download className="h-4 w-4" aria-hidden="true" /> Movimentações</PrimeButton>
             </div>
           </section>
         </div>
@@ -5250,18 +5250,13 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
       {/* Confirmar exclusão */}
       {confirmarExcluir && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={() => setConfirmarExcluir(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
-            <div>
-              <h2 className="text-lg font-semibold text-dash-navy">Excluir recompensa?</h2>
-              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-              <button onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#C81E4A] py-3 text-sm font-semibold text-white transition hover:opacity-90">Excluir</button>
-            </div>
-          </div>
-        </div>
+        <PrimeModal titulo="Excluir recompensa?" onFechar={() => setConfirmarExcluir(null)} maxWidth="max-w-sm"
+          footer={<>
+            <PrimeButton variante="ghost" onClick={() => setConfirmarExcluir(null)}>Cancelar</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }}>Excluir</PrimeButton>
+          </>}>
+          <p className="text-sm text-[var(--pp-text-body)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
+        </PrimeModal>
       )}
     </main>
   );
@@ -5275,23 +5270,17 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
   const lbl = CAMPO_LABEL_CLS;
   const valido = f.nome.trim().length > 0 && Number(f.pontosNecessarios) > 0;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-semibold text-dash-navy">{recompensa ? "Editar recompensa" : "Nova recompensa"}</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
-        </div>
-        <div className="space-y-4 px-6 py-5">
+    <PrimeModal titulo={recompensa ? "Editar recompensa" : "Nova recompensa"} onFechar={onFechar} maxWidth="max-w-md"
+      footer={<>
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido}>{recompensa ? "Salvar alterações" : "Criar recompensa"}</PrimeButton>
+      </>}>
+        <div className="space-y-4">
           <div><label htmlFor="app-nome-2" className={lbl}>Nome *</label><input id="app-nome-2" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
           <div><label htmlFor="app-descricao" className={lbl}>Descrição</label><input id="app-descricao" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
           <div><label htmlFor="app-pontos-necessarios" className={lbl}>Pontos necessários *</label><input id="app-pontos-necessarios" inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
-        <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">{recompensa ? "Salvar alterações" : "Criar recompensa"}</button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }
 

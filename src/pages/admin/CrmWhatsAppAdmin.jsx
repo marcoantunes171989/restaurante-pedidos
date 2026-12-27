@@ -28,13 +28,13 @@ import {
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (n) => `${Math.round((n || 0) * 100)}%`;
-const CORES_AVATAR = ["#012E46", "#5E8C31", "#8A4A10", "#3B5B7A", "#7A3B69", "#2F6F6A"];
+const CORES_AVATAR = ["#012E46", "#3F6420", "#8A5200", "#3B5B7A", "#7A3B69", "#2F6F6A"];
 const iniciais = (c) => (nomeDoContato(c) || "?").replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "#";
 const corAvatar = (c) => CORES_AVATAR[Number(String(c.telefone).slice(-2)) % CORES_AVATAR.length];
 
 function SeloEtapa({ etapa }) {
   const e = ETAPA_POR_ID[etapa];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${e?.cor || ""}`}>{e?.rotulo || etapa}</span>;
+  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${e?.cor || ""}`}>{e?.rotulo || etapa}</span>;
 }
 
 // Cartão de etapa do funil: clica para filtrar; a barra mostra a proporção do total.
@@ -44,7 +44,7 @@ function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
     <button type="button" role="tab" aria-selected={ativo} title={etapa.dica} onClick={onClick}
       className={`min-h-[64px] rounded-xl border bg-white p-3 text-left transition active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="pp-cabe text-[11px] font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
+        <span className="pp-cabe text-xs font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
         <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{n}</span>
       </span>
       <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true">
@@ -83,7 +83,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
     <section className="rounded-xl border border-[var(--pp-border)] bg-white" aria-label="Captação automática" data-testid="captacao-painel">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
+          <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Quem escrever para este número recebe a apresentação do Pedido Prime sozinho e entra no funil. O robô de cardápio fica pausado nesta linha.</p>
         </div>
         <div className="flex gap-2">
@@ -91,7 +91,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
           <PrimeButton disabled={!!ocupado || !cap.conectado} onClick={() => salvar({ ativa: !cap.ativa }, cap.ativa ? "Captação desligada." : "Captação ligada.")}>{cap.ativa ? "Desligar" : "Ligar captação"}</PrimeButton>
         </div>
       </div>
-      {!cap.conectado && <p className="mx-3 mb-3 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A4A10] sm:mx-4">Conecte o WhatsApp da loja (WhatsApp → Configurações) para ligar a captação.</p>}
+      {!cap.conectado && <p className="mx-3 mb-3 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A5200] sm:mx-4">Conecte o WhatsApp da loja (WhatsApp → Configurações) para ligar a captação.</p>}
       {aberto && (
         <div className="grid gap-4 border-t border-[var(--pp-border)] p-3 sm:p-4 lg:grid-cols-[1fr_auto]">
           <div className="space-y-3">
@@ -100,7 +100,7 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
               <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">Coloque na bio do Instagram, em anúncios, no site e nos materiais. Quem clicar abre a conversa já com a mensagem pronta.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <input readOnly value={link || "Conecte o número para gerar o link"} aria-label="Link da captação" className={`${campo} min-w-0 flex-1`} onFocus={(e) => e.target.select()} />
-                <PrimeButton variante="ghost" disabled={!link} onClick={copiar}><Copy className="h-4 w-4" aria-hidden="true" />{copiado ? "Copiado ✓" : "Copiar link"}</PrimeButton>
+                <PrimeButton variante="ghost" disabled={!link} onClick={copiar}><Copy className="h-4 w-4" aria-hidden="true" />{copiado ? "Copiado" : "Copiar link"}</PrimeButton>
               </div>
             </div>
             <div>
@@ -116,12 +116,12 @@ function PainelCaptacao({ lojaId, api, cap, onMudou }) {
           </div>
           <div className="flex flex-col items-center gap-2">
             <p className={rotuloSecao}>QR Code</p>
-            {qr ? <img src={qr} alt="QR Code da captação" className="h-40 w-40 rounded-xl border border-[var(--pp-border)] sm:h-48 sm:w-48" /> : <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[var(--pp-border)] text-center text-[11px] text-[var(--pp-text-muted)] sm:h-48 sm:w-48">{link ? "Gerando…" : "Sem número conectado"}</div>}
+            {qr ? <img src={qr} alt="QR Code da captação" className="h-40 w-40 rounded-xl border border-[var(--pp-border)] sm:h-48 sm:w-48" /> : <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[var(--pp-border)] text-center text-xs text-[var(--pp-text-muted)] sm:h-48 sm:w-48">{link ? "Gerando…" : "Sem número conectado"}</div>}
             {qr && <a href={qr} download="qr-captacao-pedido-prime.png" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Download className="h-4 w-4" aria-hidden="true" />Baixar QR Code</a>}
           </div>
         </div>
       )}
-      <p className="border-t border-[var(--pp-border)] px-3 py-2 text-[11px] leading-4 text-[var(--pp-text-muted)] sm:px-4">Só entra no funil quem escreveu primeiro. “PARAR” ou “sem interesse” encerra na hora. Acompanhamento de quem não respondeu é uma mensagem por vez, feita pela equipe.</p>
+      <p className="border-t border-[var(--pp-border)] px-3 py-2 text-xs leading-4 text-[var(--pp-text-muted)] sm:px-4">Só entra no funil quem escreveu primeiro. “PARAR” ou “sem interesse” encerra na hora. Acompanhamento de quem não respondeu é uma mensagem por vez, feita pela equipe.</p>
     </section>
   );
 }
@@ -181,10 +181,10 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
         </div>
       </div>}
 
-      <div className="rounded-2xl border border-[var(--pp-border)] p-3">
-        <div className="flex items-center gap-2"><SeloEtapa etapa={c.etapa} /><span className="text-[11px] text-[var(--pp-text-muted)]">{c.etapaAuto ? "automática" : "definida pela equipe"}</span></div>
+      <div className="rounded-xl border border-[var(--pp-border)] p-3">
+        <div className="flex items-center gap-2"><SeloEtapa etapa={c.etapa} /><span className="text-xs text-[var(--pp-text-muted)]">{c.etapaAuto ? "automática" : "definida pela equipe"}</span></div>
         <p className="mt-1.5 text-xs leading-5 text-[var(--pp-text-body)]">{c.etapaMotivo}</p>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-[var(--pp-text-muted)]">
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-[var(--pp-text-muted)]">
           {captacao ? (
             <>
               <div><dt>Captado</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.captado_em ? haQuanto(c.captado_em) : "—"}</dd></div>
@@ -222,7 +222,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
           <PrimeButton disabled={!msg.trim() || !!ocupado || (c.nao_contatar && !c.conversa_id)} onClick={enviar}><Send className="h-4 w-4" aria-hidden="true" />{ocupado === "enviar" ? "Enviando…" : "Enviar pelo WhatsApp"}</PrimeButton>
           {c.conversa_id && onAbrirAtendimento && <PrimeButton variante="ghost" onClick={onAbrirAtendimento}>Abrir no atendimento</PrimeButton>}
         </div>
-        <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Uma mensagem por vez, só para quem já falou ou comprou. Disparo em massa pode bloquear o número da loja.</p>
+        <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Uma mensagem por vez, só para quem já falou ou comprou. Disparo em massa pode bloquear o número da loja.</p>
       </section>
 
       <section className="space-y-3" aria-label="Classificação">
@@ -331,9 +331,9 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
     return (
       <main className="flex flex-col gap-3" data-testid="crm-whatsapp" aria-busy="true">
         <span className="sr-only">Carregando CRM…</span>
-        <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
-        <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-[#EEF1F4]" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-[#EEF1F4]" />)}</div>
+        <div className="h-[40vh] animate-pulse rounded-xl bg-[#EEF1F4]" />
       </main>
     );
   }
@@ -412,16 +412,16 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
                     <SeloEtapa etapa={c.etapa} />
-                    {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">Não contatar</span>}
+                    {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Não contatar</span>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(telefoneWhats(c.telefone))}
                     {c.pedidos_qtd > 0 ? ` · ${c.pedidos_qtd} pedido(s) · ${brl(c.pedidos_total)}` : ""}
                     {c.ultima_msg_em ? ` · msg ${haQuanto(c.ultima_msg_em)}` : ""}
                   </span>
-                  {c.abordar && <span className="mt-1 block text-[11px] font-semibold text-[#8A4A10]"><ArrowRight className="mr-1 inline h-3 w-3" aria-hidden="true" />{c.abordar.motivo}</span>}
+                  {c.abordar && <span className="mt-1 block text-xs font-semibold text-[#8A5200]"><ArrowRight className="mr-1 inline h-3 w-3" aria-hidden="true" />{c.abordar.motivo}</span>}
                   {(c.tags || []).length > 0 && (
-                    <span className="mt-1 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-text-body)]">{t}</span>)}</span>
+                    <span className="mt-1 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-xs font-medium text-[var(--pp-text-body)]">{t}</span>)}</span>
                   )}
                 </span>
               </button>
