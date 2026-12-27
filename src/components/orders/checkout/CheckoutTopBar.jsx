@@ -36,7 +36,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
             {menuAberto && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuAberto(false)} />
-                <div role="menu" aria-label="Telas externas (fiscal)" className="absolute left-0 top-full z-20 mt-1 w-64 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-xl">
+                <div role="menu" aria-label="Telas externas (fiscal)" className="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-xl">
                   <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Telas externas (fiscal)</p>
                   {telasExternas.map((t) => (
                     <button key={t.id} type="button" role="menuitem" onClick={() => { t.onAbrir(); setMenuAberto(false); }}
@@ -51,7 +51,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
         )}
         <LogoPP size={34} />
         <p className="pp-cabe text-lg font-semibold leading-tight tracking-tight">
-          <span className="text-[var(--op-nav-accent)]">Pedido Prime</span> <span className="text-[var(--pp-primary)]">PDV</span>
+          <span className="text-[var(--op-nav-accent)]">Pedido Prime PDV</span>
         </p>
       </div>
 

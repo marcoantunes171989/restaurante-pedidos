@@ -26,7 +26,7 @@ const ICONS = {
 export default function OperationalBottomNav({ items, active, onNavigate }) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--pp-border)] bg-[var(--pp-surface)]/92 shadow-[0_-6px_24px_rgba(43,35,32,.08)] backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--pp-border)] bg-white"
       aria-label="Navegação operacional"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -41,7 +41,7 @@ export default function OperationalBottomNav({ items, active, onNavigate }) {
               onClick={() => onNavigate(item.id)}
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-[14px] py-2 text-[11px] transition-colors duration-[180ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--op-nav-accent)] focus-visible:ring-offset-2 sm:text-xs ${
+              className={`relative flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] transition-colors duration-[180ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--op-nav-accent)] focus-visible:ring-offset-2 sm:text-xs ${
                 isActive ? "font-semibold text-[var(--op-nav-accent)]" : "font-medium text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
               }`}
               style={isActive ? { background: "var(--op-nav-accent-soft)" } : undefined}

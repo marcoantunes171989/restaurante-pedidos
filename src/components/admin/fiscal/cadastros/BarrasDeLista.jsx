@@ -1,17 +1,17 @@
 import { Search } from "lucide-react";
-import { FilterChip } from "../../../Prime";
+import { FilterChip, PrimeButton } from "../../../Prime";
 
 // Barra de seleção em lote (comum às listas fiscais): ativar/inativar/excluir.
 export function BulkBar({ n, onAtivar, onInativar, onExcluir = null, onLimpar }) {
   if (n === 0) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
-      <span className="text-[12px] font-semibold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
+      <span className="text-xs font-semibold text-[#012E46]">{n} selecionado{n === 1 ? "" : "s"}</span>
       <div className="ml-auto flex gap-2">
-        <button onClick={onAtivar} className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#1F7A3D] transition hover:bg-[rgba(47,158,82,0.16)]">Ativar</button>
-        <button onClick={onInativar} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">Inativar</button>
-        {onExcluir && <button onClick={onExcluir} className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>}
-        <button onClick={onLimpar} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">Limpar</button>
+        <PrimeButton onClick={onAtivar} variante="ghost" compacto>Ativar</PrimeButton>
+        <PrimeButton onClick={onInativar} variante="ghost" compacto>Inativar</PrimeButton>
+        {onExcluir && <PrimeButton onClick={onExcluir} variante="danger" compacto>Excluir</PrimeButton>}
+        <PrimeButton onClick={onLimpar} variante="ghost" compacto>Limpar</PrimeButton>
       </div>
     </div>
   );

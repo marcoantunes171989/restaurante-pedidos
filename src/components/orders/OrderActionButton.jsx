@@ -33,7 +33,7 @@ export default function OrderActionButton({ a, compact = false, variante }) {
       type="button"
       onClick={aoClicar}
       disabled={a.disabled || executando}
-      className={`btn-laranja flex items-center justify-center gap-2 rounded-xl font-semibold text-[#012E46] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[var(--pp-bg)] disabled:text-[var(--pp-text-muted)] disabled:active:scale-100 ${classes}`}
+      className={`${a.disabled ? "border border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : "btn-petroleo text-white"} flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${classes}`}
     >
       {executando ? <Loader2 aria-hidden="true" size={icone} className="shrink-0 animate-spin" /> : <Icone aria-hidden="true" size={icone} className="shrink-0" />}
       {a.l}

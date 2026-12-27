@@ -201,7 +201,7 @@ function OrderCard({
   cardRef, destacado = false,
 }) {
   return (
-    <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
+    <article className={`relative overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-1"

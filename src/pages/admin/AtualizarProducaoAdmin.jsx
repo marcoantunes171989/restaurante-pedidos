@@ -4,7 +4,7 @@ import {
   ExternalLink, Info, Loader2, LockKeyhole, LockKeyholeOpen, RefreshCw, Rocket, ServerCog,
   Users, X, XCircle,
 } from "lucide-react";
-import { PageHeader, FilterChip } from "../../components/Prime";
+import { PageHeader, FilterChip, PrimeButton } from "../../components/Prime";
 import { supabase } from "../../lib/supabase.js";
 import {
   agendamentoMinimoValido,
@@ -68,15 +68,11 @@ function CopiarSha({ sha }) {
       title="Copiar SHA completo"
       className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 font-mono text-[13px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.06)]">
       {curto(sha)} <Copy className="h-3 w-3 text-[var(--pp-text-muted)]" />
-      {copiado && <span className="text-[11px] font-semibold text-[#5E8C31]">copiado!</span>}
+      {copiado && <span className="text-xs font-semibold text-[#3F6420]">copiado!</span>}
     </button>
   );
 }
 
-const BTN = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_PRIMARIO = `${BTN} border-[#012E46] bg-[#012E46] text-white hover:border-[#0B4561] hover:bg-[#0B4561]`;
-const BTN_SECUNDARIO = `${BTN} border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]`;
-const BTN_PERIGO = `${BTN} border-[rgba(200,30,74,0.3)] bg-white text-[#C81E4A] hover:border-[#C81E4A]`;
 
 function Cartao({ titulo, icone = null, children, acao = null }) {
   return (
@@ -92,7 +88,7 @@ function Cartao({ titulo, icone = null, children, acao = null }) {
 
 const CAIXA = {
   ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-  alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]",
+  alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#012E46]",
   erro: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
@@ -119,14 +115,14 @@ function ConfirmDialog({ aberto, titulo, children, confirmarLabel = "Confirmar",
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={processando ? undefined : onCancelar}>
       <div role="alertdialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
+        className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5">
         <h3 className="text-base font-semibold text-[var(--pp-text)]">{titulo}</h3>
         <div className="mt-2 space-y-2 text-sm leading-6 text-[var(--pp-text-body)]">{children}</div>
         <div className="mt-5 flex gap-3">
-          <button type="button" onClick={onCancelar} disabled={processando} className={`${BTN_SECUNDARIO} flex-1`}>{cancelarLabel}</button>
-          <button type="button" data-testid="release-confirmar" onClick={onConfirmar} disabled={processando} className={`${perigo ? BTN_PERIGO : BTN_PRIMARIO} flex-1`}>
+          <PrimeButton onClick={onCancelar} disabled={processando} variante="ghost" className="flex-1">{cancelarLabel}</PrimeButton>
+          <PrimeButton data-testid="release-confirmar" onClick={onConfirmar} carregando={processando} variante={perigo ? "danger" : "blue"} className="flex-1">
             {processando ? "Aguarde…" : confirmarLabel}
-          </button>
+          </PrimeButton>
         </div>
       </div>
     </div>
@@ -183,7 +179,7 @@ function AmbienteCard({ ambiente, envData, healthData }) {
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${ehProd ? "bg-[#012E46] text-white" : "bg-[rgba(243,133,37,0.1)] text-[rgba(243,133,37,1)]"}`}>
             <ServerCog className="h-4 w-4" />
           </span>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{nome}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{nome}</p>
         </div>
         <Selo tipo={HEALTH_TIPO[statusGeral] || "neutro"}>{HEALTH_LABEL[statusGeral] || "Desconhecido"}</Selo>
       </div>
@@ -260,9 +256,9 @@ function ResumoAmbientesSecao() {
   return (
     <Cartao titulo="Ambientes" icone={<ServerCog className="h-4 w-4" />}
       acao={(
-        <button type="button" className={BTN_SECUNDARIO} onClick={() => carregar()}>
+        <PrimeButton variante="ghost" onClick={() => carregar()}>
           <RefreshCw className="h-4 w-4" /> Atualizar
-        </button>
+        </PrimeButton>
       )}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <AmbienteCard ambiente="homologacao" envData={envHml} healthData={estado.health?.homologacao} />
@@ -372,9 +368,9 @@ function BloqueioAcessoSecao() {
               </span>
             )}
             {emManutencao && (
-              <button type="button" className={BTN_SECUNDARIO} onClick={onDesbloquear} disabled={ocupado}>
+              <PrimeButton variante="ghost" onClick={onDesbloquear} disabled={ocupado}>
                 <LockKeyholeOpen className="h-4 w-4" /> Desbloquear
-              </button>
+              </PrimeButton>
             )}
           </div>
           <p className="flex items-center gap-1 text-sm text-[var(--pp-text-body)]">
@@ -398,9 +394,9 @@ function BloqueioAcessoSecao() {
             </div>
           )}
           {!emManutencao && (
-            <button type="button" className={BTN_PRIMARIO} onClick={() => setConfirmando(true)} disabled={!podeBloquear}>
+            <PrimeButton  onClick={() => setConfirmando(true)} disabled={!podeBloquear}>
               <LockKeyhole className="h-4 w-4" /> {ocupado ? "Bloqueando…" : "Bloquear acesso"}
-            </button>
+            </PrimeButton>
           )}
         </div>
       <ConfirmDialog aberto={confirmando} titulo="Bloquear acesso dos usuários?" processando={ocupado}
@@ -416,7 +412,6 @@ function BloqueioAcessoSecao() {
 // releases logo abaixo, e informa quantos itens existem no total.
 const COMMITS_POR_PAGINA = 10; // mesmo tamanho de página do histórico
 const LISTA_DE_COMMITS = "mt-3 divide-y divide-[var(--pp-border)] text-sm";
-const CLASSE_BOTAO_PAGINA = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40";
 
 function ListaDeNovidades({ commits = [] }) {
   const [paginaEscolhida, definirPaginaEscolhida] = useState(1);
@@ -444,12 +439,12 @@ function ListaDeNovidades({ commits = [] }) {
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
           <span>Mostrando {primeiro + 1}–{ultimo} de {qtdCommits} · página {paginaValida}/{totalPaginas}</span>
           <div className="flex shrink-0 gap-1.5">
-            <button type="button" disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((atual) => atual - 1)} className={CLASSE_BOTAO_PAGINA}>
+            <PrimeButton disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((atual) => atual - 1)} variante="ghost" compacto>
               ‹ Anterior
-            </button>
-            <button type="button" disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((atual) => atual + 1)} className={CLASSE_BOTAO_PAGINA}>
+            </PrimeButton>
+            <PrimeButton disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((atual) => atual + 1)} variante="ghost" compacto>
               Próxima ›
-            </button>
+            </PrimeButton>
           </div>
         </div>
       )}
@@ -500,10 +495,10 @@ function HistoricoReleasesSecao() {
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
                 <span>Mostrando {(paginaValida - 1) * HISTORICO_POR_PAGINA + 1}–{Math.min(paginaValida * HISTORICO_POR_PAGINA, qtdRegistros)} de {qtdRegistros} · página {paginaValida}/{totalPaginas}</span>
                 <div className="flex shrink-0 gap-1.5">
-                  <button type="button" disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((p) => p - 1)}
-                    className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">‹ Anterior</button>
-                  <button type="button" disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((p) => p + 1)}
-                    className="rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40">Próxima ›</button>
+                  <PrimeButton disabled={paginaValida <= 1} onClick={() => definirPaginaEscolhida((p) => p - 1)}
+                    variante="ghost" compacto>‹ Anterior</PrimeButton>
+                  <PrimeButton disabled={paginaValida >= totalPaginas} onClick={() => definirPaginaEscolhida((p) => p + 1)}
+                    variante="ghost" compacto>Próxima ›</PrimeButton>
                 </div>
               </div>
             )}
@@ -519,7 +514,7 @@ const CONFERENCIA = {
   ok: [CheckCircle2, "text-[#5E8C31]"],
   erro: [XCircle, "text-[#C81E4A]"],
   info: [Info, "text-[#012E46]"],
-  andando: [Loader2, "animate-spin text-[#F38525]"],
+  andando: [Loader2, "animate-spin text-[#012E46]"],
 };
 function Conferencia({ estado, children }) {
   const [Icone, cor] = CONFERENCIA[estado];
@@ -715,9 +710,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         titulo="Atualizar Produção"
         descricao="Publique na produção a versão que você validou na homologação."
         acao={(
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); carregarPreflight(); acompanhar(); }} disabled={enviando}>
+          <PrimeButton variante="ghost" onClick={() => { setErro(null); carregarPreflight(); acompanhar(); }} disabled={enviando}>
             <RefreshCw className="h-4 w-4" /> Atualizar
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -734,9 +729,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
               <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
                 Versão <CopiarSha sha={agendada.targetSha} /> · o Supabase Cron do HML dispara sozinho na hora certa, sem precisar desta tela aberta.
               </p>
-              <button type="button" className={`${BTN_PERIGO} mt-3`} onClick={() => setConfirmarCancelarAgendamento(true)} disabled={cancelandoAgendamento}>
+              <PrimeButton variante="danger" className="mt-3" onClick={() => setConfirmarCancelarAgendamento(true)} carregando={cancelandoAgendamento}>
                 <X className="h-4 w-4" /> {cancelandoAgendamento ? "Cancelando…" : "Cancelar agendamento"}
-              </button>
+              </PrimeButton>
             </>
           ) : (
             <>
@@ -775,7 +770,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
         {erro && (
           <div role="alert" className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-sm ${CAIXA.erro}`}>
             <span className="min-w-0 flex-1 break-words">{erro}</span>
-            <button type="button" aria-label="Fechar aviso" onClick={() => setErro(null)} className="shrink-0"><X className="h-4 w-4" /></button>
+            <button type="button" aria-label="Fechar aviso" onClick={() => setErro(null)} className="pp-controle-livre -m-1.5 shrink-0 rounded-lg p-1.5"><X className="h-4 w-4" /></button>
           </div>
         )}
         {erroConferencia && <div role="alert" className="mb-3"><Caixa tipo="erro">{erroConferencia}</Caixa></div>}
@@ -802,13 +797,13 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
           </>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" className={BTN_PRIMARIO} onClick={() => { setErro(null); setConfirmarPublicar(true); }} disabled={!pode || enviando || emAndamento}>
+          <PrimeButton  onClick={() => { setErro(null); setConfirmarPublicar(true); }} disabled={!pode || emAndamento} carregando={enviando}>
             <Rocket className="h-4 w-4" /> {enviando ? "Enviando…" : emAndamento ? "Atualização em andamento…" : "Atualizar produção agora"}
-          </button>
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => { setErro(null); abrirAgendar(); }} disabled={!pode || enviando || emAndamento || temScriptDeProducao}
+          </PrimeButton>
+          <PrimeButton variante="ghost" onClick={() => { setErro(null); abrirAgendar(); }} disabled={!pode || enviando || emAndamento || temScriptDeProducao}
             title={temScriptDeProducao ? "Com script de banco, use \"Atualizar produção agora\": o agendamento não aplica scripts." : undefined}>
             <CalendarClock className="h-4 w-4" /> Agendar para depois
-          </button>
+          </PrimeButton>
         </div>
         {onIrVersoes && (
           <button type="button" onClick={onIrVersoes} className="mt-3 block text-sm font-semibold text-[#012E46] underline">
@@ -846,9 +841,9 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
                       {m.file}{m.status === "modified" ? " (alterada)" : ""}
                       {m.escopo === "hml" && <Selo tipo="neutro">só HML, não roda no PROD</Selo>}
                     </span>
-                    <button type="button" className={BTN_SECUNDARIO} onClick={() => baixar(m.file)} disabled={baixando === m.file}>
+                    <PrimeButton variante="ghost" onClick={() => baixar(m.file)} carregando={baixando === m.file}>
                       <Download className="h-4 w-4" /> {baixando === m.file ? "Baixando…" : "Ver SQL"}
-                    </button>
+                    </PrimeButton>
                   </li>
                 ))}
               </ul>
@@ -870,22 +865,22 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
 
       {agendarAberto && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#012E46]/60 p-4 backdrop-blur-sm" onClick={() => !agendando && setAgendarAberto(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[var(--pp-border)] bg-white p-5 shadow-2xl">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--pp-text)]"><CalendarClock className="h-4 w-4 text-[rgba(243,133,37,1)]" /> Agendar publicação</h3>
             <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Escolha quando a versão {curto(preflight?.targetSha)} deve ir para produção, no horário de Brasília.</p>
             <label className="mt-3 block text-sm">
-              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
+              <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Data e hora</span>
               <input type="datetime-local" value={agendarQuando} min={brasiliaDatetimeLocal(AGENDAMENTO_FOLGA_CLIENTE_MS)}
                 onChange={(e) => { setAgendarQuando(e.target.value); setAgendarErro(""); }}
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
-              <span className="mt-1 block text-[11px] text-[var(--pp-text-muted)]">Mínimo de 5 minutos a partir de agora.</span>
-              {agendarErro && <span role="alert" className="mt-1 block text-[11px] font-semibold text-[#C81E4A]">{agendarErro}</span>}
+              <span className="mt-1 block text-xs text-[var(--pp-text-muted)]">Mínimo de 5 minutos a partir de agora.</span>
+              {agendarErro && <span role="alert" className="mt-1 block text-xs font-semibold text-[#C81E4A]">{agendarErro}</span>}
             </label>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => setAgendarAberto(false)} disabled={agendando} className={`${BTN_SECUNDARIO} flex-1`}>Cancelar</button>
-              <button type="button" onClick={pedirConfirmacaoAgendar} disabled={!agendarQuando || agendando} className={`${BTN_PRIMARIO} flex-1`}>
+              <PrimeButton onClick={() => setAgendarAberto(false)} disabled={agendando} variante="ghost" className="flex-1">Cancelar</PrimeButton>
+              <PrimeButton onClick={pedirConfirmacaoAgendar} disabled={!agendarQuando} carregando={agendando} className="flex-1">
                 {agendando ? "Agendando…" : "Agendar"}
-              </button>
+              </PrimeButton>
             </div>
           </div>
         </div>

@@ -20,7 +20,7 @@ function BotaoDeFiltro({ rotulo, cor, ativo, quantidade, aoClicar }) {
       aria-selected={ativo}
       type="button"
       onClick={aoClicar}
-      className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] ${estilo}`}
+      className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)] ${estilo}`}
     >
       {cor && (
         <span

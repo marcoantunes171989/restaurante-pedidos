@@ -78,7 +78,7 @@ export function CadastroRecipientes({ config, onMudar, lerDaBalanca }) {
   }
 
   return (
-    <div className="rounded-xl border border-[#E5E7EB] p-3" data-testid="cadastro-recipientes">
+    <div className="rounded-xl border border-[var(--pp-border)] p-3" data-testid="cadastro-recipientes">
       <p className="text-[13px] font-semibold text-[var(--pp-text)]">Tipos de prato e recipiente</p>
       <p className="text-xs text-[var(--pp-text-muted)]">Cadastre o peso de cada prato vazio e escolha na hora de pesar.</p>
 

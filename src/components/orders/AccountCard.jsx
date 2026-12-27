@@ -91,7 +91,7 @@ function BotaoReceber({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`btn-laranja flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#012E46] transition-colors duration-150 ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary-hover)]`}
+      className={`btn-petroleo flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white transition-colors duration-150 ${CLASSE_FOCO} focus-visible:outline-[var(--pp-primary-hover)]`}
     >
       <CreditCard
         aria-hidden="true"
@@ -131,7 +131,7 @@ function BotaoDetalhes({ aberto, onClick }) {
 function DetalhesDaConta({ o, itens, pagamento, fidelidade, opcoes, entrega, percentual, total, pago, pagando, aviso, onFinalizar }) {
   return (
     <div
-      className="mt-3 space-y-2 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3"
+      className="mt-3 space-y-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3"
     >
       <DetalhesDosValores itens={itens} sub={pagamento.sub} entrega={entrega} percentual={percentual} taxa={pagamento.taxa} total={total} />
       {!pago && <AvisosDeFidelidade fidelidade={fidelidade} pediuPontos={/pontos/i.test(o.pagamentoForma || "")} />}
@@ -184,7 +184,7 @@ export default function AccountCard({
   const receber = () => (onAbrirCheckout ? onAbrirCheckout(o) : setAberto(true));
 
   return (
-    <article className={`relative overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_10px_rgba(43,35,32,0.05)] transition-shadow duration-200 hover:shadow-[0_4px_18px_rgba(43,35,32,0.09)] ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
+    <article className={`relative overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 ${destacado ? "pp-order-destaque" : ""}`} ref={cardRef}>
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-1"

@@ -103,7 +103,7 @@ function ItemDaPaleta({ funcao, ativo, aoExecutar, aoPassarMouse }) {
 /** Campo de busca por código ou nome; em captura de atalho fica limpo e pede a tecla. */
 function CampoDeBusca({ capturando, termo, campoRef, aoDigitar, aoTeclar }) {
   return (
-    <div className={`flex items-center gap-2 rounded-xl border-2 px-3 ${capturando ? "border-[#F38525]" : "border-[#012E46]"}`}>
+    <div className={`flex items-center gap-2 rounded-xl border-2 px-3 ${capturando ? "border-[var(--pp-destaque)]" : "border-[#012E46]"}`}>
       <span aria-hidden="true" className="font-semibold text-[var(--pp-text-muted)]">#</span>
       <input ref={campoRef} value={capturando ? "" : termo} onKeyDown={aoTeclar}
         onChange={(evento) => aoDigitar(evento.target.value)}
@@ -124,14 +124,14 @@ function PdvPaletaFuncoes({ aberta, funcoes = [], atalho = null, onAtalhoChange,
   const { visiveis, grupos, indiceAtivo, capturandoAtalho } = paleta;
   if (!aberta) return null;
 
-  const classeDoFundo = "fixed inset-0 z-[130] flex items-start justify-center bg-black/55 p-3 pt-[6vh] backdrop-blur-sm";
+  const classeDoFundo = "fixed inset-0 z-[130] flex items-start justify-center bg-[#012E46]/60 p-3 pt-[6vh] backdrop-blur-sm";
   const janela = (
     <div className={classeDoFundo} data-testid="paleta-funcoes" onMouseDown={paleta.fecharAoClicarNoFundo}>
       <div aria-labelledby="paleta-titulo" aria-modal="true" role="dialog" className="flex max-h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
         <header className="space-y-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="paleta-titulo" className="text-base font-semibold text-[var(--pp-text)]">Funções do PDV</h2>
-            <button type="button" onClick={paleta.fechar} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]">
+            <h2 id="paleta-titulo" className="text-lg font-semibold tracking-tight text-[#012E46]">Funções do PDV</h2>
+            <button type="button" onClick={paleta.fechar} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--pp-border)] px-3 text-xs font-semibold text-[#012E46] transition hover:bg-[var(--pp-bg)]">
               Fechar <Tecla>Esc</Tecla><IconeFechar size={13} aria-hidden="true" />
             </button>
           </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
 import { IconEmpresas } from "../../components/PrimeIcons";
 import ChaveSituacao from "../../components/admin/ChaveSituacao";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
@@ -11,8 +11,6 @@ import { soDigitos } from "../../lib/mascaras.js";
 const POR_PAGINA = 20;
 const MODOS = { interno: "Uso interno", externo: "Uso externo", ambos: "Interno e externo" };
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
 const rotuloDocumento = (doc) => (doc ? `${soDigitos(doc).length === 11 ? "CPF" : "CNPJ"} ${formatarDoc(doc)}` : "Sem CNPJ/CPF");
@@ -50,9 +48,9 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
         titulo="Empresas"
         descricao={lojaInfo ? `Empresa em foco: ${lojaInfo.nome} (${lojaInfo.prefixo}).` : "Cadastro das empresas, prefixos de comanda e situação."}
         acao={(
-          <button type="button" className={BTN_PRIMARIO} onClick={() => setCadastroAberto(true)}>
+          <PrimeButton  onClick={() => setCadastroAberto(true)}>
             <Plus size={16} aria-hidden="true" />Cadastrar empresa
-          </button>
+          </PrimeButton>
         )}
       />
 
@@ -86,8 +84,8 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--pp-text)]">
                         <span className="min-w-0 break-words">{l.nome}</span>
-                        {emFoco && <span className="rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-[10px] font-semibold text-[#012E46]">ATUAL</span>}
-                        {l.licencaBloqueada && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#C81E4A]">Licença suspensa</span>}
+                        {emFoco && <span className="rounded-full bg-[#012E46]/[0.07] px-2 py-0.5 text-xs font-semibold text-[#012E46]">ATUAL</span>}
+                        {l.licencaBloqueada && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Licença suspensa</span>}
                       </p>
                       <p className="break-words text-xs text-[var(--pp-text-muted)]">
                         Comandas <span className="font-mono font-semibold text-[#012E46]">{l.prefixo}-000001</span> · {rotuloDocumento(l.documento)} · {MODOS[l.modoUso] || MODOS.interno}
@@ -99,10 +97,10 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
                           desabilitada={ativa && emFoco} dica={ativa && emFoco ? "A empresa em foco não pode ser inativada" : undefined}
                           onAlternar={() => (ativa ? setInativar(l) : toggleLoja(l.id))} />
                       </div>
-                      <button type="button" aria-label={`Editar ${l.nome}`} title="Editar dados e fiscal" onClick={() => setEmEdicao(l)}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:border-[#012E46]">
+                      <BotaoIcone aria-label={`Editar ${l.nome}`} title="Editar dados e fiscal" onClick={() => setEmEdicao(l)}
+                        >
                         <Pencil size={16} aria-hidden="true" />
-                      </button>
+                      </BotaoIcone>
                     </div>
                   </li>
                 );
@@ -111,9 +109,9 @@ export default function EmpresasAdmin({ lojas = [], toggleLoja, editarLoja, loja
           )}
           {paginas > 1 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</button>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}><ChevronLeft size={15} aria-hidden="true" />Anterior</PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="empresas-pagina">Página {atual} de {paginas} · {lista.length} empresas</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></button>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>Próxima<ChevronRight size={15} aria-hidden="true" /></PrimeButton>
             </div>
           )}
         </div>

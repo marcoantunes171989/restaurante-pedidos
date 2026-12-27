@@ -184,7 +184,7 @@ export default function OrderActionsMenu({
 
   const painel = aberto && (
     <>
-      {!ehDesktop && <div className="fixed inset-0 z-[95]" style={{ background: "rgba(33, 24, 20, 0.32)", backdropFilter: "blur(2px)" }} onClick={fechar} aria-hidden="true" />}
+      {!ehDesktop && <div className="fixed inset-0 z-[95]" style={{ background: "rgba(1, 46, 70, 0.6)", backdropFilter: "blur(2px)" }} onClick={fechar} aria-hidden="true" />}
       <div
         ref={painelRef}
         id={painelId}

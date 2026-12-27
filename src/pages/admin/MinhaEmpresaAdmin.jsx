@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, FileText, Package, User } from "lucide-react";
-import { PageHeader, EmptyState } from "../../components/Prime";
+import { PageHeader, EmptyState, PrimeButton } from "../../components/Prime";
 import { IconEmpresa } from "../../components/PrimeIcons";
 import LojaCadastroModal from "../../components/admin/loja/LojaCadastroModal";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -9,8 +9,7 @@ import { totalPedido } from "../../lib/relatorios/analiseVendas.js";
 
 const PRODUTOS_POR_PAGINA = 10;
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-const BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--pp-border)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
 const rotuloAcesso = (u) => (u?.usuario ? `@${u.usuario}` : emailVisivel(u?.email));
 
@@ -61,13 +60,13 @@ function ListaProdutos({ produtos }) {
       </Lista>
       {total > 1 && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+          <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
             <ChevronLeft size={15} aria-hidden="true" />Anterior
-          </button>
+          </PrimeButton>
           <p className="text-xs text-[var(--pp-text-muted)]" data-testid="produtos-pagina">Página {atual} de {total}</p>
-          <button type="button" className={BTN_SECUNDARIO} disabled={atual === total} onClick={() => setPagina(atual + 1)}>
+          <PrimeButton variante="ghost" disabled={atual === total} onClick={() => setPagina(atual + 1)}>
             Próxima<ChevronRight size={15} aria-hidden="true" />
-          </button>
+          </PrimeButton>
         </div>
       )}
     </>
@@ -90,7 +89,7 @@ function Cadastro({ lojaInfo, usuarios, produtos, formasPagamento, categoriasDb,
       <div role="tablist" aria-label="Cadastros da empresa" className="flex flex-wrap gap-1 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-1">
         {abas.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)}
-            className={`min-h-10 rounded-lg px-3.5 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[#667085] hover:text-[#012E46]"}`}>
+            className={`min-h-10 rounded-lg px-3.5 text-[13px] font-semibold transition ${aba === a.id ? "bg-[#012E46] text-white" : "text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
             {a.rotulo} <span className="tabular-nums">{a.itens.length}</span>
           </button>
         ))}
@@ -168,9 +167,9 @@ export default function MinhaEmpresaAdmin({ lojaInfo, usuarios = [], produtos = 
         titulo="Minha Empresa"
         descricao="Cadastro da sua empresa. Quem cria e altera empresas é o administrador geral."
         acao={emitenteFiscalApi && (
-          <button type="button" className={BTN_SECUNDARIO} onClick={() => setFiscalAberto(true)}>
+          <PrimeButton variante="ghost" onClick={() => setFiscalAberto(true)}>
             <FileText size={15} aria-hidden="true" />Cadastro fiscal da empresa
-          </button>
+          </PrimeButton>
         )}
       />
 

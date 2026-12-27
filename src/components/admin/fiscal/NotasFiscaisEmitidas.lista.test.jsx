@@ -39,14 +39,14 @@ describe("Notas emitidas: lista compacta, ambiente e paginação", () => {
     expect(q("chave-acesso")).toBeNull();
     expect(q("nota-detalhe")).toBeNull();
     expect(container.textContent).not.toContain("protocolo 135260000000001");
-    expect(qa("btn-expandir")[0].textContent).toBe("+");
+    expect(qa("btn-expandir")[0].getAttribute("aria-label")).toMatch(/^Expandir /);
   });
   it("+ expande só a nota escolhida (chave, protocolo e ações) e − recolhe", async () => {
     await montar();
     const [b1, b2] = qa("btn-expandir");
     await clicar(b1);
     expect(qa("nota-detalhe")).toHaveLength(1);
-    expect(b1.textContent).toBe("−");
+    expect(b1.getAttribute("aria-label")).toMatch(/^Recolher /);
     expect(b1.getAttribute("aria-expanded")).toBe("true");
     expect(b2.getAttribute("aria-expanded")).toBe("false");
     expect(q("chave-acesso")).not.toBeNull();

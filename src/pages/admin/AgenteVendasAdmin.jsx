@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, CalendarCheck, Send } from "lucide-react";
+import { Bot, CalendarCheck, Send, TriangleAlert } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { agenteVendasApi } from "../../lib/agenteVendasApi";
@@ -41,14 +41,14 @@ function Passos({ passos, onIr, ocupado }) {
         {passos.map((p, i) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? "bg-[#5E8C31] text-white" : i === atual ? "bg-[#012E46] text-white" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{p.feito ? "✓" : i + 1}</span>
+              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? "bg-[#3F6420] text-white" : i === atual ? "bg-[#012E46] text-white" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{p.feito ? "✓" : i + 1}</span>
               <div className="min-w-0">
                 <p className={`text-[13px] font-semibold ${p.feito ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-text)]"}`}>{p.titulo}{p.feito && <span className="sr-only"> (pronto)</span>}</p>
                 {i === atual && <p className="text-xs text-[var(--pp-text-muted)]">{p.dica}</p>}
               </div>
             </div>
             {i === atual && (p.ir !== "whatsapp" || onIr.whatsapp) && <PrimeButton disabled={ocupado} onClick={() => onIr[p.ir]()}>{p.botao}</PrimeButton>}
-            {i === atual && p.ir === "whatsapp" && !onIr.whatsapp && <span className="text-xs font-semibold text-[#8A4B12]">Menu WhatsApp → Configurações</span>}
+            {i === atual && p.ir === "whatsapp" && !onIr.whatsapp && <span className="text-xs font-semibold text-[#8A5200]">Menu WhatsApp → Configurações</span>}
           </li>
         ))}
       </ol>
@@ -60,7 +60,7 @@ function Passos({ passos, onIr, ocupado }) {
 function PrecisaDeVoce({ leads, ocupado, onAcao }) {
   if (!leads.length) return null;
   return (
-    <section className="rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)] p-4" aria-label="Precisa de você">
+    <section className="rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)] p-4" aria-label="Precisa de você">
       <p className="text-sm font-semibold text-[var(--pp-text)]">Precisa de você ({leads.length})</p>
       <p className="text-xs text-[var(--pp-text-muted)]">O agente parou nestas conversas. Responda pelo WhatsApp e, se quiser, devolva para ele continuar.</p>
       <ul className="mt-2 flex flex-col gap-2">
@@ -68,11 +68,11 @@ function PrecisaDeVoce({ leads, ocupado, onAcao }) {
           <li key={l.id} className={`${cartao} flex flex-wrap items-center justify-between gap-3`}>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)}</p>
-              <p className="text-xs text-[#8A4B12]">{l.motivo_equipe || "Você assumiu esta conversa"}</p>
+              <p className="text-xs text-[#8A5200]">{l.motivo_equipe || "Você assumiu esta conversa"}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <a className={`${botaoLinha} inline-flex items-center`} href={`https://wa.me/55${l.telefone}`} target="_blank" rel="noreferrer">Abrir conversa</a>
-              <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onAcao(l.id, "devolver")}>Devolver ao agente</button>
+              <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onAcao(l.id, "devolver")}>Devolver ao agente</PrimeButton>
             </div>
           </li>
         ))}
@@ -95,9 +95,9 @@ function Agenda({ itens, ocupado, onStatus }) {
             </div>
             {aberto && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onStatus(a.id, "realizado")}>Realizada</button>
-                <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onStatus(a.id, "faltou")}>Não veio</button>
-                <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onStatus(a.id, "cancelado")}>Cancelar</button>
+                <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onStatus(a.id, "realizado")}>Realizada</PrimeButton>
+                <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onStatus(a.id, "faltou")}>Não veio</PrimeButton>
+                <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onStatus(a.id, "cancelado")}>Cancelar</PrimeButton>
               </div>
             )}
           </li>
@@ -151,15 +151,15 @@ function Leads({ leads, ocupado, onAdicionar, onAcao }) {
           {lista.map((l) => (
             <li key={l.id} className={`${cartao} flex flex-wrap items-center justify-between gap-3`}>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)} <span className="ml-1 rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold">{ESTADO_POR_ID[l.estado]?.rotulo || l.estado}</span></p>
+                <p className="text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)} <span className="ml-1 rounded-full bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-xs font-semibold">{ESTADO_POR_ID[l.estado]?.rotulo || l.estado}</span></p>
                 <p className="text-xs text-[var(--pp-text-muted)]">{[l.nome, l.cidade, l.segmento, l.mesas != null && `${l.mesas} mesas`, l.canais && `link: ${l.canais}`, l.sistema_atual && `hoje: ${l.sistema_atual}`, fmtTel(l.telefone), l.origem === "captacao" && "captação"].filter(Boolean).join(" · ")}</p>
-                {l.motivo_equipe && <p className="mt-0.5 text-xs font-semibold text-[#8A4B12]">⚠ {l.motivo_equipe}</p>}
+                {l.motivo_equipe && <p className="mt-0.5 text-xs font-semibold text-[#8A5200]"><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{l.motivo_equipe}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {l.estado === "humano"
-                  ? <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onAcao(l.id, "devolver")}>Devolver ao agente</button>
-                  : l.estado !== "encerrado" && <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onAcao(l.id, "assumir")}>Assumir</button>}
-                {l.estado !== "encerrado" && <button type="button" className={botaoLinha} disabled={ocupado} onClick={() => onAcao(l.id, "encerrar")}>Encerrar</button>}
+                  ? <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onAcao(l.id, "devolver")}>Devolver ao agente</PrimeButton>
+                  : l.estado !== "encerrado" && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onAcao(l.id, "assumir")}>Assumir</PrimeButton>}
+                {l.estado !== "encerrado" && <PrimeButton variante="ghost" disabled={ocupado} onClick={() => onAcao(l.id, "encerrar")}>Encerrar</PrimeButton>}
               </div>
             </li>
           ))}
@@ -184,7 +184,7 @@ function Simulador({ config }) {
     const msg = texto.trim();
     if (!msg) return;
     const r = decidir({ lead, texto: msg, config });
-    const extra = r.equipe ? [{ de: "sistema", texto: `⚠ Chama a equipe: ${r.equipe}` }] : r.agendar ? [{ de: "sistema", texto: `📅 Entra na agenda: ${rotuloHorario(r.agendar)}` }] : [];
+    const extra = r.equipe ? [{ de: "sistema", texto: `Chama a equipe: ${r.equipe}` }] : r.agendar ? [{ de: "sistema", texto: `Entra na agenda: ${rotuloHorario(r.agendar)}` }] : [];
     setLead({ ...lead, ...r.campos });
     if (r.ignorar) extra.push({ de: "sistema", texto: "Resposta automática: o agente espera uma pessoa." });
     setChat((c) => [...c, { de: "cliente", texto: msg }, ...r.respostas.map((x) => ({ de: "agente", texto: x })), ...extra]);
@@ -207,7 +207,7 @@ function Simulador({ config }) {
       <p className="mt-2 text-xs font-semibold text-[var(--pp-text-body)]">Situação: {ESTADO_POR_ID[lead.estado]?.rotulo}</p>
       <ol className="mt-2 flex max-h-[26rem] flex-col gap-2 overflow-y-auto" aria-live="polite">
         {chat.map((m, i) => (
-          <li key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-[13px] leading-5 ${m.de === "cliente" ? "self-end bg-[rgba(94,140,49,0.14)]" : m.de === "agente" ? "self-start bg-[rgba(1,46,70,0.06)]" : "self-center bg-[rgba(243,133,37,0.12)] font-semibold"}`}>{m.texto}</li>
+          <li key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-[13px] leading-5 ${m.de === "cliente" ? "self-end bg-[rgba(94,140,49,0.14)]" : m.de === "agente" ? "self-start bg-[rgba(1,46,70,0.06)]" : "self-center bg-[rgba(243,133,37,0.12)] font-semibold"}`}>{m.texto}</li>
         ))}
       </ol>
       <form onSubmit={enviar} className="mt-3 flex gap-2">
@@ -215,9 +215,9 @@ function Simulador({ config }) {
         <PrimeButton type="submit"><Send className="h-4 w-4" aria-hidden="true" />Enviar</PrimeButton>
       </form>
       <div className="mt-2 flex flex-wrap gap-2">
-        {chat.length === 0 && <button type="button" className={botaoLinha} onClick={captacao}>Simular contato da captação</button>}
-        {lead.proxima_acao_em && <button type="button" className={botaoLinha} onClick={retomar}>Simular que o cliente sumiu</button>}
-        {chat.length > 0 && <button type="button" className={botaoLinha} onClick={() => { setLead(inicial); setChat([]); }}>Recomeçar</button>}
+        {chat.length === 0 && <PrimeButton variante="ghost" onClick={captacao}>Simular contato da captação</PrimeButton>}
+        {lead.proxima_acao_em && <PrimeButton variante="ghost" onClick={retomar}>Simular que o cliente sumiu</PrimeButton>}
+        {chat.length > 0 && <PrimeButton variante="ghost" onClick={() => { setLead(inicial); setChat([]); }}>Recomeçar</PrimeButton>}
       </div>
     </section>
   );
@@ -247,7 +247,7 @@ function Configuracao({ inicial, ocupado, onSalvar, onSincronizar }) {
       <div className="grid gap-2 sm:grid-cols-3">{numero("duracao_min", "Duração (minutos)", 10, 240)}</div>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Link ou local da apresentação</span><input className={campo} value={c.local} onChange={set("local")} maxLength={300} /></label>
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>O que o agente sabe do Pedido Prime</span><textarea className={CRM_TEXTAREA} rows={8} value={c.sobre_produto} onChange={set("sobre_produto")} maxLength={6000} placeholder="Funções, como funciona a implantação, o que está por vir… Não escreva preços se quiser falar deles pessoalmente." /></label>
-      <details className="rounded-2xl border border-[var(--pp-border)] p-3" open={c.frio_ativo || undefined}>
+      <details className="rounded-xl border border-[var(--pp-border)] p-3" open={c.frio_ativo || undefined}>
         <summary className="min-h-[44px] cursor-pointer py-2.5 text-[13px] font-semibold text-[var(--pp-text)]">Opções avançadas</summary>
         <div className="mt-2 flex flex-col gap-3">
           <div className="grid gap-2 sm:grid-cols-3">
@@ -260,19 +260,19 @@ function Configuracao({ inicial, ocupado, onSalvar, onSincronizar }) {
       <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Mensagem de apresentação — o cliente recebe este texto (vazio = texto padrão; use {"{nome}"})</span><textarea className={CRM_TEXTAREA} rows={5} value={c.apresentacao} onChange={set("apresentacao")} maxLength={1500} /></label>
       <div>
         <span className={CRM_ROTULO}>Como o cliente vai receber</span>
-        <p data-testid="previa-apresentacao" className="mt-1 whitespace-pre-wrap rounded-2xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContato("Ana", c.apresentacao)}</p>
+        <p data-testid="previa-apresentacao" className="mt-1 whitespace-pre-wrap rounded-xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContato("Ana", c.apresentacao)}</p>
       </div>
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.05)] p-3">
+      <fieldset className="flex flex-col gap-3 rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.05)] p-3">
         <legend className={CRM_ROTULO}>Lista de CNPJ (quem não pediu contato)</legend>
         <p className="text-[13px] text-[var(--pp-text-body)]">São pessoas que <strong>não pediram contato</strong>. Como o WhatsApp usado não é a API oficial, denúncias podem <strong>bloquear o número</strong>. Sai de segunda a sexta, 9h às 17h, uma por vez, sem insistir em quem não responde, e pausa sozinho se houver muita recusa ou falha.</p>
-        {c.frio_pausa_motivo && !c.frio_ativo && <p role="status" className="text-[13px] font-semibold text-[#C81E4A]">⚠ Pausado: {c.frio_pausa_motivo}</p>}
+        {c.frio_pausa_motivo && !c.frio_ativo && <p role="status" className="text-[13px] font-semibold text-[#C81E4A]"><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Pausado: {c.frio_pausa_motivo}</p>}
         <label className="flex min-h-[44px] items-center gap-2 text-[13px] font-semibold"><input type="checkbox" className="h-5 w-5" checked={c.frio_ativo} onChange={(e) => setC((v) => ({ ...v, frio_ativo: e.target.checked }))} />Enviar o 1º contato para quem veio da captação (entendo o risco)</label>
         <div className="grid gap-2 sm:grid-cols-2">
           {numero("frio_limite_dia", "Por dia (máximo 20)", 0, 20)}
           {numero("frio_intervalo_min", "Intervalo entre envios (minutos)", 2, 60)}
         </div>
         <label className="flex flex-col gap-1"><span className={CRM_ROTULO}>Texto do 1º contato (vazio = texto padrão; use {"{estabelecimento}"})</span><textarea className={CRM_TEXTAREA} rows={5} value={c.apresentacao_frio} onChange={set("apresentacao_frio")} maxLength={900} /></label>
-        <p data-testid="previa-frio" className="whitespace-pre-wrap rounded-2xl bg-white px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContatoFrio("Pizzaria do Zé", c.apresentacao_frio)}</p>
+        <p data-testid="previa-frio" className="whitespace-pre-wrap rounded-xl bg-white px-3 py-2 text-[13px] leading-5 text-[var(--pp-text-body)]">{textoPrimeiroContatoFrio("Pizzaria do Zé", c.apresentacao_frio)}</p>
         <div><PrimeButton variante="ghost" onClick={onSincronizar}>Sincronizar captação</PrimeButton></div>
       </fieldset>
         </div>
@@ -313,7 +313,7 @@ export default function AgenteVendasAdmin({ lojaId, lojaNome = "", onConfigurarW
       <main data-testid="agente-vendas" aria-busy={!erro}>
         {erro
           ? <EmptyState icone={<Bot />} titulo="Não foi possível abrir o agente de vendas" dica={<span role="alert">{erro}</span>} acao={<PrimeButton onClick={recarregar}>Tentar de novo</PrimeButton>} />
-          : <div className="h-40 animate-pulse rounded-2xl bg-slate-100"><span className="sr-only">Carregando…</span></div>}
+          : <div className="h-40 animate-pulse rounded-xl bg-[#EEF1F4]"><span className="sr-only">Carregando…</span></div>}
       </main>
     );
   }
@@ -338,18 +338,18 @@ export default function AgenteVendasAdmin({ lojaId, lojaNome = "", onConfigurarW
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--pp-text)]">{!config.ativo ? "Agente desligado" : pendencia ? "Agente ligado, mas sem funcionar" : "Agente ligado e atendendo"}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{[lojaNome, zap?.numero && `WhatsApp ${zap.numero}`].filter(Boolean).join(" · ") || "Nenhum número conectado nesta empresa."}</p>
-          {pendencia && <p role="status" className="mt-1 text-xs font-semibold text-[#8A4B12]">⚠ {pendencia}</p>}
+          {pendencia && <p role="status" className="mt-1 text-xs font-semibold text-[#8A5200]"><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{pendencia}</p>}
         </div>
         {config.ativo
           ? <PrimeButton disabled={ocupado} onClick={() => salvar({ ...config, ativo: false }, "Agente desligado.")}>Desligar agente</PrimeButton>
           : <PrimeButton disabled={ocupado || confirmando} onClick={() => setConfirmando(true)}>Ligar agente</PrimeButton>}
         {confirmando && (
-          <div role="alertdialog" aria-label="Confirmar número de vendas" className="w-full rounded-2xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)] p-3">
+          <div role="alertdialog" aria-label="Confirmar número de vendas" className="w-full rounded-xl border border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)] p-3">
             <p className="text-[13px] font-semibold text-[var(--pp-text)]">Este número é só de vendas?</p>
             <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">Com o agente ligado, {lojaNome ? <strong>{lojaNome}</strong> : "esta empresa"} <strong>para de receber pedidos</strong> pelo robô do WhatsApp. Não ligue no número de uma loja que atende clientes.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <PrimeButton disabled={ocupado} onClick={ligar}>Sim, é só de vendas</PrimeButton>
-              <button type="button" className={botaoLinha} onClick={() => setConfirmando(false)}>Voltar</button>
+              <PrimeButton variante="ghost" onClick={() => setConfirmando(false)}>Voltar</PrimeButton>
             </div>
           </div>
         )}

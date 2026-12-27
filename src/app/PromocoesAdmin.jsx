@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X, Calendar, CalendarDays, Check, Clock, FolderOpen, Pencil, Plus, Trash2, TriangleAlert, UtensilsCrossed } from "lucide-react";
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import SeletorDiasSemana from "../components/common/SeletorDiasSemana.jsx";
 import { IconBusca, IconPromocao } from "../components/PrimeIcons";
@@ -10,8 +11,10 @@ import {
   FilterChip,
   PageHeader,
   PrimeButton,
+  PrimeModal,
+  BotaoIcone,
 } from "../components/Prime";
-import { CARTAO_INDICADOR } from "../lib/estilosAdmin.js";
+import { CARTAO_USUARIO } from "../lib/estilosAdmin.js";
 import { dataLocal, horaCurta } from "../lib/periodos.js";
 import { DIAS_CURTOS, TIPOS_PROMOCAO, promoResumoDesconto, promocaoVigente, relogioDaLoja, rotuloDoTipo } from "./promocaoRegras.js";
 
@@ -25,7 +28,7 @@ function idsDeProdutos(promocao) {
   return promocao?.produtoId ? [promocao.produtoId] : [];
 }
 
-const CLASSE_ALERTA_VERMELHO = "rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700";
+const CLASSE_ALERTA_VERMELHO = "rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]";
 
 // ── Lista ───────────────────────────────────────────────────
 
@@ -35,44 +38,38 @@ function CartaoPromocao({ promocao: p, vigente, nomesProdutos, nomeCategoria, ao
   const formatarData = (iso) => (iso ? dataLocal(iso).toLocaleDateString("pt-BR") : "—");
 
   return (
-    <article className={`flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-5 transition hover:-translate-y-0.5 ${p.ativo ? "" : "opacity-70"}`}>
+    <article className={`flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-5 ${p.ativo ? "" : "opacity-70"}`}>
       <div className="flex items-start justify-between gap-2">
-        <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#012E46]">{rotuloDoTipo(p.tipo)}</span>
-        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${p.ativo ? "bg-[rgba(47,158,82,0.12)] text-[#2F9E52]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{p.ativo ? "Ativa" : "Inativa"}</span>
+        <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#012E46]">{rotuloDoTipo(p.tipo)}</span>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${p.ativo ? "bg-[rgba(47,158,82,0.12)] text-[#1F7A3D]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{p.ativo ? "Ativa" : "Inativa"}</span>
       </div>
       <h3 className="page-title mt-3 text-base font-semibold tracking-tight text-[#012E46]">{p.nome}</h3>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[var(--pp-laranja)]">{promoResumoDesconto(p)}</span>
+        <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[#012E46]">{promoResumoDesconto(p)}</span>
         {p.ativo && (vigente
-          ? <span className="text-[11px] font-semibold text-[#2F9E52]">● vigente agora</span>
-          : <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">fora de vigência</span>)}
+          ? <span className="text-xs font-semibold text-[#1F7A3D]">vigente agora</span>
+          : <span className="text-xs font-semibold text-[var(--pp-text-muted)]">fora de vigência</span>)}
       </div>
       {p.descricao && <p className="mt-1.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{p.descricao}</p>}
-      <ul className="mt-3 flex-1 space-y-1 text-[11px] leading-5 text-[var(--pp-text-muted)]">
-        {(p.dataInicio || p.dataFim) && <li>📅 {formatarData(p.dataInicio)} → {formatarData(p.dataFim)}</li>}
-        {(p.horaInicio || p.horaFim) && <li>⏰ {horaCurta(p.horaInicio) || "—"} às {horaCurta(p.horaFim) || "—"}</li>}
-        {temDias && <li>🗓️ {p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", ")}</li>}
-        {nomesProdutos.length > 0 && <li className="pp-cabe">🍽️ {nomesProdutos.join(", ")}</li>}
-        {nomeCategoria && <li>📂 {nomeCategoria}</li>}
+      <ul className="mt-3 flex-1 space-y-1 text-xs leading-5 text-[var(--pp-text-muted)]">
+        {(p.dataInicio || p.dataFim) && <li><Calendar className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{formatarData(p.dataInicio)} a {formatarData(p.dataFim)}</li>}
+        {(p.horaInicio || p.horaFim) && <li><Clock className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{horaCurta(p.horaInicio) || "—"} às {horaCurta(p.horaFim) || "—"}</li>}
+        {temDias && <li><CalendarDays className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", ")}</li>}
+        {nomesProdutos.length > 0 && <li className="pp-cabe"><UtensilsCrossed className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{nomesProdutos.join(", ")}</li>}
+        {nomeCategoria && <li><FolderOpen className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{nomeCategoria}</li>}
         <li>{canais || "Oculta no cardápio e no tablet"}</li>
       </ul>
       <div className="mt-4 flex items-center gap-2 border-t border-[var(--pp-border)] pt-3">
-        <button type="button" onClick={aoAlternar} className="min-h-11 flex-1 rounded-xl border border-[var(--pp-border)] bg-white text-xs font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:min-h-9">{p.ativo ? "Pausar" : "Ativar"}</button>
-        <button type="button" onClick={aoEditar} aria-label={`Editar promoção ${p.nome}`} title="Editar"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] sm:h-9 sm:w-9">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-        </button>
-        <button type="button" onClick={aoExcluir} aria-label={`Excluir promoção ${p.nome}`} title="Excluir"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 sm:h-9 sm:w-9">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
-        </button>
+        <PrimeButton variante="ghost" onClick={aoAlternar} className="flex-1">{p.ativo ? "Pausar" : "Ativar"}</PrimeButton>
+        <BotaoIcone onClick={aoEditar} aria-label={`Editar promoção ${p.nome}`} title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+        <BotaoIcone perigo onClick={aoExcluir} aria-label={`Excluir promoção ${p.nome}`} title="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
       </div>
     </article>
   );
 }
 
 function BotaoNovaPromocao({ aoClicar }) {
-  return <PrimeButton onClick={aoClicar}><span className="text-lg leading-none">+</span> Nova promoção</PrimeButton>;
+  return <PrimeButton onClick={aoClicar}><Plus className="h-4 w-4" aria-hidden="true" /> Nova promoção</PrimeButton>;
 }
 
 export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categoriasDb = [], addPromocao, editarPromocao, togglePromocao, removerPromocao }) {
@@ -114,9 +111,9 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
 
   const indicadores = [
     { l: "Total de promoções", v: promocoes.length, cor: "#012E46" },
-    { l: "Ativas", v: totalAtivas, cor: "#2F9E52" },
-    { l: "Vigentes agora", v: totalVigentes, cor: "#F38525" },
-    { l: "Inativas", v: totalInativas, cor: "#8A7D73" },
+    { l: "Ativas", v: totalAtivas, cor: "#1F7A3D" },
+    { l: "Vigentes agora", v: totalVigentes, cor: "#012E46" },
+    { l: "Inativas", v: totalInativas, cor: "#5B6577" },
   ];
 
   return (
@@ -137,8 +134,8 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
       {/* KPIs — superfícies brancas, acento na paleta oficial */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {indicadores.map(({ l, v, cor }) => (
-          <div key={l} className={CARTAO_INDICADOR}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{l}</p>
+          <div key={l} className={CARTAO_USUARIO}>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{l}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: cor }}>{v}</p>
           </div>
         ))}
@@ -275,7 +272,7 @@ function mensagemBeneficio(tipo) {
 }
 
 function classeBordaErro(erro) {
-  return erro ? "!border-red-400/70" : "";
+  return erro ? "!border-[#C81E4A]" : "";
 }
 
 function CampoDesconto({ rotulo, modo, valor, placeholder, aoMudar, filtro }) {
@@ -314,21 +311,13 @@ export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = []
   const tipoComValor = f.tipo === "percentual" || f.tipo === "valor";
 
   return (
-    <div className="fixed inset-0 z-[180] flex items-center justify-center bg-[#012E46]/75 p-2 backdrop-blur-sm sm:p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl sm:max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.07)] text-[#012E46]"><IconPromocao /></span>
-            <div>
-              <h2 className="page-title text-lg font-semibold tracking-tight text-[#012E46]">{promocao ? "Editar promoção" : "Nova promoção"}</h2>
-              <p className="text-xs text-[var(--pp-text-muted)]">Configure benefício, público e período</p>
-            </div>
-          </div>
-          <button onClick={onFechar} aria-label="Fechar promoção" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.04)] sm:h-9 sm:w-9">✕</button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-4 py-3 text-xs leading-5 text-[var(--pp-text-body)]">
+    <PrimeModal titulo={promocao ? "Editar promoção" : "Nova promoção"} subtitulo="Configure benefício, público e período" onFechar={onFechar} maxWidth="max-w-3xl"
+      footer={<>
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar(f)} disabled={!valido}>{promocao ? "Salvar alterações" : "Criar promoção"}</PrimeButton>
+      </>}>
+        <div className="space-y-5">
+          <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] px-4 py-3 text-xs leading-5 text-[var(--pp-text-body)]">
             <b className="font-semibold text-[#012E46]">Dica:</b> use um nome curto, descreva o benefício e defina produtos ou categoria. Sem vínculo, a promoção pode ser aplicada de forma geral.
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -350,11 +339,12 @@ export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = []
                   <button
                     key={t.id}
                     type="button"
+                    aria-pressed={escolhido}
                     onClick={() => alterar({ tipo: t.id })}
                     className={`rounded-xl border px-2 py-2.5 text-center transition ${escolhido ? "border-[#F38525] bg-[#F38525]/10" : "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.04)]"}`}
                   >
-                    <p className="text-base leading-none">{t.icon}</p>
-                    <p className={`mt-1 text-[10px] font-semibold ${escolhido ? "text-[var(--pp-laranja)]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
+                    <t.Icone className="mx-auto h-[18px] w-[18px] text-[#012E46]" aria-hidden="true" />
+                    <p className={`mt-1 text-xs font-semibold ${escolhido ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{t.label}</p>
                   </button>
                 );
               })}
@@ -368,14 +358,14 @@ export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = []
             </div>
           )}
           {beneficioInvalido && (tipoComValor || f.tipo === "combo") && (
-            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
+            <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">
               {mensagemBeneficio(f.tipo)}
             </p>
           )}
           {f.tipo === "combo" && (
             <div>
               <CampoDesconto rotulo="Preço do combo (R$) *" modo="decimal" valor={f.descontoValor} placeholder="49,90" filtro={/[^\d.,]/g} aoMudar={(v) => alterar({ descontoValor: v })} />
-              <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Preço fechado do combo. Selecione abaixo os <b className="font-semibold text-[#012E46]">produtos que compõem o combo</b> — o cliente adiciona todos de uma vez por este valor.</p>
+              <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Preço fechado do combo. Selecione abaixo os <b className="font-semibold text-[#012E46]">produtos que compõem o combo</b> — o cliente adiciona todos de uma vez por este valor.</p>
             </div>
           )}
           <div>
@@ -389,12 +379,12 @@ export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = []
             {f.produtoIds.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {f.produtoIds.map((id) => (
-                  <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-[#F38525]/30 bg-[#F38525]/10 px-3 py-1 text-xs font-semibold text-[var(--pp-laranja)]">🍽️ {nomeProdutoOuId(id)}
-                    <button type="button" onClick={() => retirarProduto(id)} aria-label={`Remover ${nomeProdutoOuId(id)}`} className="text-red-600 hover:text-red-700">✕</button></span>
+                  <span key={id} className="inline-flex items-center gap-1.5 rounded-full border border-[#F38525]/30 bg-[#F38525]/10 px-3 py-1 text-xs font-semibold text-[#012E46]">{nomeProdutoOuId(id)}
+                    <button type="button" onClick={() => retirarProduto(id)} aria-label={`Remover ${nomeProdutoOuId(id)}`} className="relative -mr-1 flex h-6 w-6 items-center justify-center rounded-full text-[#C81E4A] before:absolute before:-inset-2 before:content-[\'\'] hover:bg-[rgba(200,30,74,0.12)]"><X className="h-3.5 w-3.5" aria-hidden="true" /></button></span>
                 ))}
-                <button type="button" onClick={() => alterar({ produtoIds: [] })} className="rounded-full px-2 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)] underline hover:text-[var(--pp-text)]">limpar</button>
+                <button type="button" onClick={() => alterar({ produtoIds: [] })} className="rounded-full px-2 py-1 text-xs font-semibold text-[var(--pp-text-muted)] underline hover:text-[var(--pp-text)]">limpar</button>
               </div>
-            ) : <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">Selecione um ou mais produtos. Deixe vazio para a oferta valer no geral.</p>}
+            ) : <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">Selecione um ou mais produtos. Deixe vazio para a oferta valer no geral.</p>}
           </div>
           <div>
             <label htmlFor="promocoes-categoria-vinculada-opcional" className={CAMPO_LABEL_CLS}>Categoria vinculada (opcional)</label>
@@ -409,39 +399,28 @@ export function PromocaoModal({ fuso, promocao, produtos = [], categoriasDb = []
             <div><label htmlFor="promocoes-hora-inicio" className={CAMPO_LABEL_CLS}>Hora início</label><input id="promocoes-hora-inicio" type="time" value={f.horaInicio || ""} onChange={(e) => alterar({ horaInicio: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaRetroativa)}`} /></div>
             <div><label htmlFor="promocoes-hora-fim" className={CAMPO_LABEL_CLS}>Hora fim</label><input id="promocoes-hora-fim" type="time" value={f.horaFim || ""} onChange={(e) => alterar({ horaFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${classeBordaErro(horaInvalida)}`} /></div>
           </div>
-          {inicioRetroativo && <p className={CLASSE_ALERTA_VERMELHO}>⚠ A data de <b>Início</b> não pode ser retroativa. Use a data de hoje ({new Date(hoje + "T00:00").toLocaleDateString("pt-BR")}) ou futura.</p>}
-          {horaRetroativa && <p className={CLASSE_ALERTA_VERMELHO}>⚠ Como o início é hoje, a <b>Hora início</b> não pode ser anterior ao horário atual ({horaAgora}).</p>}
-          {dataInvalida && <p className={CLASSE_ALERTA_VERMELHO}>⚠ A data <b>Fim</b> é anterior à data <b>Início</b>. Assim a promoção nunca fica vigente — ajuste para salvar.</p>}
-          {horaInvalida && <p className={CLASSE_ALERTA_VERMELHO}>⚠ A <b>Hora fim</b> é anterior à <b>Hora início</b>. Para promoção que vira a madrugada, deixe a hora fim em branco.</p>}
+          {inicioRetroativo && <p className={CLASSE_ALERTA_VERMELHO}><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />A data de <b>Início</b> não pode ser retroativa. Use a data de hoje ({new Date(hoje + "T00:00").toLocaleDateString("pt-BR")}) ou futura.</p>}
+          {horaRetroativa && <p className={CLASSE_ALERTA_VERMELHO}><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Como o início é hoje, a <b>Hora início</b> não pode ser anterior ao horário atual ({horaAgora}).</p>}
+          {dataInvalida && <p className={CLASSE_ALERTA_VERMELHO}><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />A data <b>Fim</b> é anterior à data <b>Início</b>. Assim a promoção nunca fica vigente — ajuste para salvar.</p>}
+          {horaInvalida && <p className={CLASSE_ALERTA_VERMELHO}><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />A <b>Hora fim</b> é anterior à <b>Hora início</b>. Para promoção que vira a madrugada, deixe a hora fim em branco.</p>}
           <div>
             <span className={CAMPO_LABEL_CLS}>Dias da semana válidos</span>
             <SeletorDiasSemana selecionados={f.diasSemana} onToggle={alternarDia} />
           </div>
           <div className="flex flex-wrap gap-2">
-            {[["mostrarCardapio", "📱 Exibir no cardápio externo"], ["mostrarTablet", "📲 Exibir no tablet"]].map(([campo, texto]) => (
+            {[["mostrarCardapio", "Exibir no cardápio externo"], ["mostrarTablet", "Exibir no tablet"]].map(([campo, texto]) => (
               <button
                 key={campo}
                 type="button"
+                aria-pressed={!!f[campo]}
                 onClick={() => alterar({ [campo]: !f[campo] })}
-                className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[campo] ? "border-[#F38525]/50 bg-[#F38525]/10 text-[var(--pp-laranja)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[campo] ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}
               >
-                <span className={`mr-1.5 ${f[campo] ? "" : "opacity-40"}`}>{f[campo] ? "✓" : "○"}</span>{texto}
+                {f[campo] && <Check className="h-3.5 w-3.5" aria-hidden="true" />}{texto}
               </button>
             ))}
           </div>
         </div>
-
-        <div className="flex shrink-0 gap-3 border-t border-[var(--pp-border)] bg-white px-5 py-4 sm:px-6">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3.5 text-sm font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">Cancelar</button>
-          <button
-            onClick={() => valido && onSalvar(f)}
-            disabled={!valido}
-            className="btn-laranja flex-[2] rounded-2xl py-3.5 text-sm font-semibold text-[#012E46] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {promocao ? "Salvar alterações" : "+ Criar promoção"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }

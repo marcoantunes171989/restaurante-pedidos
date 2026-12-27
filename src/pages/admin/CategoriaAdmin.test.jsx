@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import CategoriaNova from './CategoriaAdmin.jsx'
-import { achar, clicar, digitar, limpar, montarPar, semAjusteVisual, tecla } from '../../lib/testing/compararAntigoNovo.jsx'
+import { achar, clicar, digitar, limpar, montarPar, telaParaAPessoa, tecla } from '../../lib/testing/compararAntigoNovo.jsx'
 // Imports usados pela cópia do código antigo (no fim do arquivo).
 import { useState } from 'react'
 import { PageHeader } from '../../components/Prime'
@@ -44,15 +44,15 @@ function fabrica({ ok = true, semImpressoras = false, lista = categoriasDb } = {
 const botao = (el, t) => achar(el, 'button', t)
 
 describe('CategoriaAdmin: novo × antigo', () => {
-  it('HTML estático igual (lista, vazia, sem impressoras)', () => {
+  it('mesmo conteúdo (lista, vazia, sem impressoras)', () => {
     for (const lista of [categoriasDb, []]) {
       const p = fabrica({ lista })().props
-      expect(semAjusteVisual(renderToStaticMarkup(<CategoriaNova {...p} />))).toBe(semAjusteVisual(renderToStaticMarkup(<CategoriaAntiga {...p} />)))
+      expect(telaParaAPessoa(renderToStaticMarkup(<CategoriaNova {...p} />))).toEqual(telaParaAPessoa(renderToStaticMarkup(<CategoriaAntiga {...p} />)))
     }
   })
 
   it('busca, limpar busca e lista vazia', async () => {
-    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica())
+    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica(), telaParaAPessoa)
     for (const termo of ['beb', 'inativa', 'ativa', 'térm', 'bar', 'zzz', '']) {
       await par.passo(`busca ${termo}`, (el) => digitar(achar(el, 'input'), termo))
     }
@@ -61,7 +61,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
   })
 
   it('ativar/inativar pela lista e excluir (bloqueado e confirmado)', async () => {
-    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica())
+    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica(), telaParaAPessoa)
     await par.passo('toggle', (el) => clicar(el.querySelector('[aria-label="Inativar categoria Bebidas"]')))
     await par.passo('toggle inativa', (el) => clicar(el.querySelector('[aria-label="Ativar categoria Entradas"]')))
     await par.passo('excluir com produto', (el) => clicar(el.querySelector('[aria-label="Excluir categoria Bebidas"]')))
@@ -79,10 +79,10 @@ describe('CategoriaAdmin: novo × antigo', () => {
 
   it('cadastro: validação, Enter, salvar com sucesso e com falha', async () => {
     for (const ok of [true, false]) {
-      const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok }))
+      const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok }), telaParaAPessoa)
       await par.passo('abrir', (el) => clicar(botao(el, 'Cadastrar categoria')))
       expect(par.b.el.textContent).toContain('Nova categoria')
-      expect(achar(par.b.el, '.fixed button', '+ Cadastrar categoria').disabled).toBe(true)
+      expect(achar(par.b.el, '.fixed button', 'Cadastrar categoria').disabled).toBe(true)
       await par.passo('nome', (el) => digitar(el.querySelector('input[autofocus], .fixed input'), 'Massas'))
       await par.passo('Enter sem impressora', (el) => tecla(el.querySelector('.fixed input'), 'Enter'))
       const [, selImp, selSetor] = [0, ...par.b.el.querySelectorAll('.fixed select')]
@@ -93,7 +93,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
       await par.passo('setor 2', (el) => digitar(el.querySelectorAll('.fixed select')[1], '2'))
       expect(selSetor).toBeTruthy()
       await par.passo('Enter salva', (el) => tecla(el.querySelector('.fixed input'), 'Enter'))
-      await par.passo('salvar botão', (el) => { const b = achar(el, '.fixed button', '+ Cadastrar categoria'); if (b) clicar(b); })
+      await par.passo('salvar botão', (el) => { const b = achar(el, '.fixed button', 'Cadastrar categoria'); if (b) clicar(b); })
       expect(par.b.ctx.log().filter((c) => c[0] === 'add').length).toBeGreaterThan(0)
       expect(par.b.ctx.log()[0]).toEqual(['add', 'Massas', { setorId: 2, impressoraId: 3 }])
       limpar()
@@ -101,10 +101,10 @@ describe('CategoriaAdmin: novo × antigo', () => {
   })
 
   it('cadastro sem impressoras ativas e fechar', async () => {
-    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ semImpressoras: true }))
+    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ semImpressoras: true }), telaParaAPessoa)
     await par.passo('abrir', (el) => clicar(botao(el, 'Cadastrar categoria')))
     expect(par.b.el.textContent).toContain('Nenhuma impressora ativa')
-    await par.passo('fechar X', (el) => clicar(el.querySelector('[aria-label="Fechar cadastro"]')))
+    await par.passo('fechar X', (el) => clicar(el.querySelector('[aria-label^="Fechar"]')))
     await par.passo('abrir', (el) => clicar(botao(el, 'Cadastrar categoria')))
     await par.passo('fechar cancelar', (el) => clicar(botao(el, 'Cancelar')))
   })
@@ -112,7 +112,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
   it('edição: abre, edita, salva, alterna status, fecha; sem impressoras', async () => {
     for (const semImpressoras of [false, true]) {
       for (const ok of [true, false]) {
-        const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok, semImpressoras }))
+        const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok, semImpressoras }), telaParaAPessoa)
         for (const nome of ['Bebidas', 'Entradas', 'Vazia']) {
           await par.passo(`abrir ${nome}`, (el) => clicar(achar(el, '.cursor-pointer', nome)))
           expect(par.b.el.textContent).toContain('Editar categoria')
@@ -128,7 +128,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
           await par.passo('setor', (el) => digitar(el.querySelectorAll('.fixed select')[semImpressoras ? 0 : 1], '4'))
           await par.passo('alternar status', (el) => clicar([...el.querySelectorAll('.fixed button')].find((b) => ['Ativa', 'Inativa'].includes(b.textContent))))
           await par.passo('salvar', (el) => { const b = achar(el, 'button', 'Salvar alterações'); if (b) clicar(b); })
-          await par.passo('fechar', (el) => { const x = el.querySelector('[aria-label="Fechar edição"]'); if (x) clicar(x); })
+          await par.passo('fechar', (el) => { const x = el.querySelector('[aria-label^="Fechar"]'); if (x) clicar(x); })
         }
         limpar()
       }
@@ -137,7 +137,7 @@ describe('CategoriaAdmin: novo × antigo', () => {
 
   it('edição: Enter salva (com mudança) e fecha só se salvou', async () => {
     for (const ok of [true, false]) {
-      const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok }))
+      const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica({ ok }), telaParaAPessoa)
       await par.passo('abrir', (el) => clicar(achar(el, '.cursor-pointer', 'Bebidas')))
       await par.passo('Enter sem mudança (salva mesmo assim)', (el) => tecla(el.querySelector('.fixed input'), 'Enter'))
       await par.passo('abrir', (el) => clicar(achar(el, '.cursor-pointer', 'Vazia')))
@@ -149,9 +149,9 @@ describe('CategoriaAdmin: novo × antigo', () => {
   })
 
   it('edição sem mudança desabilita salvar; fechar X e fundo', async () => {
-    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica())
+    const par = await montarPar(CategoriaAntiga, CategoriaNova, fabrica(), telaParaAPessoa)
     await par.passo('abrir', (el) => clicar(achar(el, '.cursor-pointer', 'Bebidas')))
-    await par.passo('fechar X', (el) => clicar(el.querySelector('[aria-label="Fechar edição"]')))
+    await par.passo('fechar X', (el) => clicar(el.querySelector('[aria-label^="Fechar"]')))
     await par.passo('abrir', (el) => clicar(achar(el, '.cursor-pointer', 'Entradas')))
     await par.passo('clique na caixa não fecha', (el) => clicar(el.querySelector('.fixed > div')))
     await par.passo('fundo fecha', (el) => clicar(el.querySelector('.fixed')))

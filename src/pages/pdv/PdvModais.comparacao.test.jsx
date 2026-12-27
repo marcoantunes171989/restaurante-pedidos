@@ -15,6 +15,8 @@ import { situacaoComanda } from '../../lib/comandaCadastro'
 import { formatCurrency, MESA_STATUS_META, normalizarComanda, numeroMesaDe, orderTotal, produtoPorPeso, rotuloMesa } from './pdvHelpers'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+// Única diferença visual aceita: a bolinha "Ocupada" da legenda passou ao laranja real (o tema do caixa a pintava de petróleo).
+const comLegendaAntiga = (html) => html.replaceAll('h-2.5 w-2.5 rounded-full bg-[var(--pp-destaque)]', 'h-2.5 w-2.5 rounded-full bg-[#F38525]')
 afterEach(() => { document.body.innerHTML = '' })
 
 // Componentes de referência, indexados pelos mesmos nomes exportados pela versão nova.
@@ -122,7 +124,7 @@ describe('PdvModais: versão nova × antiga', () => {
       expect(antigo.quadros.length).toBeGreaterThan(3)
       expect(novo.chamadas).toEqual(antigo.chamadas)
       for (let posicao = 0; posicao < antigo.quadros.length; posicao++) {
-        expect(semAjusteVisual(novo.quadros[posicao]), `${nomeDaJanela} quadro ${posicao}`).toBe(semAjusteVisual(antigo.quadros[posicao]))
+        expect(comLegendaAntiga(semAjusteVisual(novo.quadros[posicao])), `${nomeDaJanela} quadro ${posicao}`).toBe(semAjusteVisual(antigo.quadros[posicao]))
       }
     })
   }

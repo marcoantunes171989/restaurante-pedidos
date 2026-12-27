@@ -1,6 +1,7 @@
+import { MessageCircle, Bot, Check, Coffee, CreditCard, Lightbulb, Link2, Megaphone, MessageSquare, Plus, ShieldCheck, Smartphone, TriangleAlert, Zap, ChevronDown } from "lucide-react";
 import { confirmar } from "../../lib/confirmar.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { numeroWhatsAppValido } from "../../lib/whatsappPedido";
 import { MODELOS_AVISO, MARCADORES_AVISO, textoAvisoStatus, textoLembretePagamento } from "../../../supabase/functions/whatsapp-evolution/robo.js";
@@ -17,24 +18,21 @@ const ROTULO_COBRANCA = { pendente: "Aguardando", pago: "Pago", expirado: "Expir
 //  ficava no Cardápio Externo). `api` é injetável (prévia/testes).
 // ════════════════════════════════════════════════════════════
 
-const btnPetroleo = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#023a58] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnClaro = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
-const btnPerigo = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[rgba(200,30,74,0.24)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)] active:scale-95 disabled:opacity-40";
 const inp = CAMPO_INPUT_CLS;
 const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const rotulo = CAMPO_LABEL_CLS;
 
 // Seções da tela: [id, rótulo, ícone, descrição].
 const DADOS_DAS_ABAS = [
-  ["conexao", "Conexão", "📱", "Número da loja e QR Code"],
-  ["robo", "Robô e IA", "🤖", "Como o atendimento responde"],
-  ["mensagens", "Mensagens automáticas", "📣", "Avisos de status do pedido"],
-  ["respostas", "Respostas rápidas", "⚡", "Atalhos do atendimento"],
-  ["pix", "Pix", "💠", "Cobrança pela conversa"],
-  ["link", "Pedido pelo link", "🔗", "Resumo do cardápio no WhatsApp"],
-  ["privacidade", "Privacidade", "🛡️", "Aparelho e região do cliente"],
+  ["conexao", "Conexão", Smartphone, "Número da loja e QR Code"],
+  ["robo", "Robô e IA", Bot, "Como o atendimento responde"],
+  ["mensagens", "Mensagens automáticas", Megaphone, "Avisos de status do pedido"],
+  ["respostas", "Respostas rápidas", Zap, "Atalhos do atendimento"],
+  ["pix", "Pix", CreditCard, "Cobrança pela conversa"],
+  ["link", "Pedido pelo link", Link2, "Resumo do cardápio no WhatsApp"],
+  ["privacidade", "Privacidade", ShieldCheck, "Aparelho e região do cliente"],
 ];
-const ABAS = DADOS_DAS_ABAS.map(([id, rotulo, icone, descricao]) => ({ id, rotulo, icone, descricao }));
+const ABAS = DADOS_DAS_ABAS.map(([id, rotulo, Icone, descricao]) => ({ id, rotulo, Icone, descricao }));
 
 // Lembrete de inatividade (migration 252): minutos sem resposta do cliente.
 const LEMBRETE_TELA = [
@@ -45,19 +43,19 @@ const LEMBRETE_TELA = [
 // Os tempos vêm das medições em homologação: a IA leva ~6 s para pensar e soma
 // a espera para juntar mensagens seguidas e o "digitando…".
 const DADOS_DOS_RITMOS = [
-  ["rapido", "⚡", "Rápido", "Responde logo, com “digitando…” curto.", "9 s", "~2 s"],
-  ["natural", "💬", "Natural", "Equilíbrio entre agilidade e jeito de gente.", "12 s", "~4 s"],
-  ["calmo", "☕", "Calmo", "Mais pausado, parece alguém digitando com calma.", "16 s", "~7 s"],
+  ["rapido", Zap, "Rápido", "Responde logo, com “digitando…” curto.", "9 s", "~2 s"],
+  ["natural", MessageSquare, "Natural", "Equilíbrio entre agilidade e jeito de gente.", "12 s", "~4 s"],
+  ["calmo", Coffee, "Calmo", "Mais pausado, parece alguém digitando com calma.", "16 s", "~7 s"],
 ];
-const RITMOS_TELA = DADOS_DOS_RITMOS.map(([id, icone, rotulo, descricao, ia, robo]) => ({ id, icone, rotulo, descricao, ia, robo }));
+const RITMOS_TELA = DADOS_DOS_RITMOS.map(([id, Icone, rotulo, descricao, ia, robo]) => ({ id, Icone, rotulo, descricao, ia, robo }));
 const RITMO_PADRAO = "natural";
 
-const CLASSE_DICA = "mt-1.5 text-[11px] leading-5 text-[var(--pp-text-muted)]";
+const CLASSE_DICA = "mt-1.5 text-xs leading-5 text-[var(--pp-text-muted)]";
 const CLASSE_PAGINA = "mx-auto w-full max-w-6xl space-y-4 pb-24";
 const CLASSE_CONTEUDO = "min-w-0 space-y-4";
 const CLASSE_BARRA_SALVAR = "mx-auto flex max-w-6xl items-center justify-between gap-3";
 
-const CLASSE_ROTULO_RESUMO = "block text-[11px] font-semibold text-[var(--pp-text-muted)]";
+const CLASSE_ROTULO_RESUMO = "block text-xs font-semibold text-[var(--pp-text-muted)]";
 const CLASSE_VALOR_RESUMO = "mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--pp-text)]";
 // Cor do ponto de cada tom do cartão-resumo.
 const PONTO_DO_TOM = { ok: "bg-[#5E8C31]", alerta: "bg-[#F38525]", neutro: "bg-[var(--pp-border)]" };
@@ -83,10 +81,10 @@ function NavegacaoDasAbas({ abaAtual, abaAtivaRef, aoEscolher }) {
               ref={ativa ? abaAtivaRef : undefined}
               onClick={() => aoEscolher(item.id)}
               className={`${CLASSE_ABA_BASE} ${ativa ? CLASSE_ABA_ATIVA : CLASSE_ABA_INATIVA}`}>
-              <span aria-hidden="true" className="lg:text-base">{item.icone}</span>
+              <item.Icone className="h-4 w-4 shrink-0 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block">{item.rotulo}</span>
-                <span className={`hidden text-[11px] font-medium lg:block ${ativa ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{item.descricao}</span>
+                <span className={`hidden text-xs font-medium lg:block ${ativa ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>{item.descricao}</span>
               </span>
             </button>
           );
@@ -96,7 +94,7 @@ function NavegacaoDasAbas({ abaAtual, abaAtivaRef, aoEscolher }) {
   );
 }
 
-const CLASSE_OPCAO_RITMO = "rounded-2xl border px-3.5 py-3 text-left transition";
+const CLASSE_OPCAO_RITMO = "rounded-xl border px-3.5 py-3 text-left transition";
 const CLASSE_RITMO_ATIVO = "border-[#012E46] bg-[rgba(1,46,70,0.05)] ring-1 ring-[#012E46]";
 const CLASSE_RITMO_INATIVO = "border-[var(--pp-border)] bg-white hover:bg-[rgba(1,46,70,0.03)]";
 
@@ -116,11 +114,11 @@ function EscolhaDoRitmo({ ritmoAtual, aoEscolher }) {
               <span
                 className="flex flex-wrap items-center justify-between gap-2"
               >
-                <span className="text-sm font-semibold text-[var(--pp-text)]">{ritmo.icone} {ritmo.rotulo}</span>
-                {ritmo.id === RITMO_PADRAO && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-[10px] font-semibold text-[#012E46]">padrão</span>}
+                <span className="text-sm font-semibold text-[var(--pp-text)]"><ritmo.Icone className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{ritmo.rotulo}</span>
+                {ritmo.id === RITMO_PADRAO && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 text-xs font-semibold text-[#012E46]">padrão</span>}
               </span>
-              <span className="mt-1 block text-[11.5px] leading-5 text-[var(--pp-text-muted)]">{ritmo.descricao}</span>
-              <span className="mt-1.5 block text-[11.5px] font-semibold text-[var(--pp-text-body)]">IA: cerca de {ritmo.ia} · robô: {ritmo.robo}</span>
+              <span className="mt-1 block text-xs leading-5 text-[var(--pp-text-muted)]">{ritmo.descricao}</span>
+              <span className="mt-1.5 block text-xs font-semibold text-[var(--pp-text-body)]">IA: cerca de {ritmo.ia} · robô: {ritmo.robo}</span>
             </button>
           );
         })}
@@ -201,16 +199,16 @@ function Chave({ on, onClick, label, hint, disabled }) {
 function SeloStatus({ status }) {
   const mapa = {
     conectado: ["Conectado", "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"],
-    aguardando_qr: ["Aguardando leitura do QR", "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[var(--pp-laranja)]"],
+    aguardando_qr: ["Aguardando leitura do QR", "border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] text-[#012E46]"],
     desconectado: ["Desconectado", "border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] text-[var(--pp-text-muted)]"],
   };
   const [txt, cls] = mapa[status] || mapa.desconectado;
-  return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${cls}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{txt}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${cls}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{txt}</span>;
 }
 
 function Bolha({ texto }) {
   return (
-    <div className="rounded-2xl rounded-tl-sm border border-[var(--pp-border)] bg-[#F4F7F9] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text)] whitespace-pre-line break-words">
+    <div className="rounded-xl rounded-tl-sm border border-[var(--pp-border)] bg-[#F4F7F9] px-3 py-2 text-[13px] leading-5 text-[var(--pp-text)] whitespace-pre-line break-words">
       {texto || <span className="text-[var(--pp-text-muted)]">(sem mensagem)</span>}
     </div>
   );
@@ -350,21 +348,19 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
   return (
     <main className={CLASSE_PAGINA} data-testid="whatsapp-config">
       {/* Cabeçalho */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-[var(--pp-text)] sm:text-xl">Configurações do WhatsApp</h2>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)] sm:text-sm">Conecte o número da loja, ajuste o robô e a IA e personalize as mensagens que o cliente recebe.</p>
-        </div>
+      <PageHeader icone={<MessageCircle />} titulo="Configurações do WhatsApp"
+        descricao="Conecte o número da loja, ajuste o robô e a IA e personalize as mensagens que o cliente recebe."
+        acao={(
         <div className="flex flex-wrap items-center gap-2">
           {cfg ? <SeloStatus status={cfg.status} /> : carregando && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pp-text-muted)]" />Verificando conexão…</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text-muted)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--pp-text-muted)]" />Verificando conexão…</span>
           )}
-          {onAbrirAtendimento && conectado && <button type="button" className={btnPetroleo} onClick={onAbrirAtendimento}>💬 Abrir atendimento</button>}
+          {onAbrirAtendimento && conectado && <PrimeButton onClick={onAbrirAtendimento}><MessageSquare className="h-4 w-4" aria-hidden="true" /> Abrir atendimento</PrimeButton>}
         </div>
-      </header>
+        )} />
 
       {erroServidor && (
-        <p role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2.5 text-xs font-semibold text-[#C81E4A]">⚠ Servidor do WhatsApp indisponível no momento: {erroServidor}</p>
+        <p role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2.5 text-xs font-semibold text-[#C81E4A]"><TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Servidor do WhatsApp indisponível no momento: {erroServidor}</p>
       )}
 
       {/* Situação de cada parte; tocar leva à seção correspondente */}
@@ -382,9 +378,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
         // "pulo" de layout quando o conteúdo real chegar.
         <div className={`${cartao} space-y-3`} aria-busy="true">
           <span className="sr-only">Carregando configurações…</span>
-          <div className="h-5 w-40 animate-pulse rounded-lg bg-slate-100" />
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-10 w-48 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-5 w-40 animate-pulse rounded-lg bg-[#EEF1F4]" />
+          <div className="h-24 animate-pulse rounded-xl bg-[#EEF1F4]" />
+          <div className="h-10 w-48 animate-pulse rounded-xl bg-[#EEF1F4]" />
         </div>
       ) : (
         <>
@@ -401,9 +397,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                       <li>No celular, abra o <b>WhatsApp → Dispositivos conectados → Conectar dispositivo</b> e aponte para o QR (use a câmera do próprio WhatsApp).</li>
                     </ol>
                   </div>
-                  <button type="button" className={btnPetroleo} disabled={!!ocupado} onClick={() => executar("conectar", () => api.conectar(lojaId))}>
-                    {ocupado === "conectar" ? "Gerando QR Code…" : "📱 Conectar WhatsApp"}
-                  </button>
+                  <PrimeButton disabled={!!ocupado} onClick={() => executar("conectar", () => api.conectar(lojaId))}>
+                    {ocupado === "conectar" ? "Gerando QR Code…" : <><Smartphone className="h-4 w-4" aria-hidden="true" /> Conectar WhatsApp</>}
+                  </PrimeButton>
                 </div>
               ) : cfg.status === "aguardando_qr" ? (
                 <div className="grid gap-5 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-center">
@@ -414,29 +410,29 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                     <h3 className="text-base font-semibold text-[var(--pp-text)]">Leia o QR Code com o WhatsApp da loja</h3>
                     <p className="text-sm leading-6 text-[var(--pp-text-body)]">No celular: <b>WhatsApp → Dispositivos conectados → Conectar dispositivo</b>. Use a câmera <b>de dentro do WhatsApp</b> (a câmera comum só mostra um texto). O QR se renova sozinho.</p>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("qr", () => api.conectar(lojaId))}>↻ Novo QR</button>
-                      <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => executar("reiniciar", async () => { const r = await api.reiniciar(lojaId); return r?.config ? r : api.status(lojaId); }, "Conexão reiniciada. Se aparecer um QR novo, leia de novo.")}>Já li, mas não conectou</button>
-                      <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={() => executar("desconectar", () => api.desconectar(lojaId))}>Cancelar</button>
+                      <PrimeButton variante="ghost" disabled={!!ocupado} onClick={() => executar("qr", () => api.conectar(lojaId))}>↻ Novo QR</PrimeButton>
+                      <PrimeButton variante="ghost" disabled={!!ocupado} onClick={() => executar("reiniciar", async () => { const r = await api.reiniciar(lojaId); return r?.config ? r : api.status(lojaId); }, "Conexão reiniciada. Se aparecer um QR novo, leia de novo.")}>Já li, mas não conectou</PrimeButton>
+                      <PrimeButton variante="danger" disabled={!!ocupado} onClick={() => executar("desconectar", () => api.desconectar(lojaId))}>Cancelar</PrimeButton>
                     </div>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.08)] px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.08)] px-4 py-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#3F6420]">✓ WhatsApp conectado</p>
+                      <p className="text-sm font-semibold text-[#3F6420]"><Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />WhatsApp conectado</p>
                       <p className="text-xs text-[var(--pp-text-body)]">{formatarNumeroWhats(cfg.numero_conectado) || "Número da loja"}{cfg.conectado_em ? ` · desde ${new Date(cfg.conectado_em).toLocaleDateString("pt-BR")}` : ""}</p>
                     </div>
-                    <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={async () => { if ((await confirmar({ titulo: "Desconectar WhatsApp", mensagem: "Desconectar o WhatsApp da loja? O robô e os avisos param até conectar de novo.", confirmar: "Desconectar" })) !== null) executar("desconectar", () => api.desconectar(lojaId), "WhatsApp desconectado."); }}>Desconectar</button>
+                    <PrimeButton variante="danger" disabled={!!ocupado} onClick={async () => { if ((await confirmar({ titulo: "Desconectar WhatsApp", mensagem: "Desconectar o WhatsApp da loja? O robô e os avisos param até conectar de novo.", confirmar: "Desconectar" })) !== null) executar("desconectar", () => api.desconectar(lojaId), "WhatsApp desconectado."); }}>Desconectar</PrimeButton>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
                     <div>
                       <label className={rotulo} htmlFor="wa-teste">Enviar mensagem de teste para</label>
                       <input id="wa-teste" type="tel" inputMode="numeric" value={numeroTeste} onChange={(e) => setNumeroTeste(e.target.value.replace(/\D/g, "").slice(0, 13))} placeholder="DDD + número" className={inp} />
                     </div>
-                    <button type="button" className={btnClaro} disabled={numeroTeste.length < 10 || !!ocupado} onClick={() => executar("teste", () => api.teste(lojaId, numeroTeste), "Mensagem de teste enviada.")}>
+                    <PrimeButton variante="ghost" disabled={numeroTeste.length < 10 || !!ocupado} onClick={() => executar("teste", () => api.teste(lojaId, numeroTeste), "Mensagem de teste enviada.")}>
                       {ocupado === "teste" ? "Enviando…" : "Enviar teste"}
-                    </button>
+                    </PrimeButton>
                   </div>
                   <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Não remova o aparelho "Pedido Prime" em Dispositivos conectados no celular — isso desconecta o atendimento.</p>
                 </div>
@@ -461,7 +457,7 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 <label className={rotulo} htmlFor="wa-boas-vindas">Mensagem de boas-vindas (opcional)</label>
                 <textarea id="wa-boas-vindas" rows={3} maxLength={500} value={rascunho.mensagem_boas_vindas || ""} onChange={(e) => set("mensagem_boas_vindas", e.target.value)}
                   placeholder="Ex.: Aqui é da Burger Station, o melhor smash da cidade! 🍔" className={`${inp} resize-y`} />
-                <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{(rascunho.mensagem_boas_vindas || "").length}/500</p>
+                <p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{(rascunho.mensagem_boas_vindas || "").length}/500</p>
               </div>
               <EscolhaDoRitmo ritmoAtual={rascunho.ritmo || RITMO_PADRAO} aoEscolher={(id) => set("ritmo", id)} />
               <fieldset data-testid="lembrete-inatividade">
@@ -503,9 +499,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                       className="flex w-full items-center justify-between gap-3 text-left">
                       <span>
                         <span className="block text-sm font-semibold text-[var(--pp-text)]">{m.rotulo}</span>
-                        <span className="text-[11px] text-[var(--pp-text-muted)]">{personalizado ? "Texto personalizado" : "Texto padrão"}</span>
+                        <span className="text-xs text-[var(--pp-text-muted)]">{personalizado ? "Texto personalizado" : "Texto padrão"}</span>
                       </span>
-                      <span className="text-[var(--pp-text-muted)]" aria-hidden="true">{aberto ? "▴" : "▾"}</span>
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--pp-text-muted)] transition ${aberto ? "rotate-180" : ""}`} aria-hidden="true" />
                     </button>
                     {aberto && (
                       <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -533,13 +529,13 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
               <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Atalhos que aparecem na tela de Atendimento para responder com um toque (ex.: chave Pix, tempo de entrega, endereço da loja).</p>
               {respostas.length === 0 && <EmptyState compacto titulo="Nenhuma resposta rápida ainda." dica="" />}
               {respostas.map((r, i) => (
-                <div key={i} className="grid gap-2 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-[180px_1fr_auto] sm:items-start">
+                <div key={i} className="grid gap-2 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-[180px_1fr_auto] sm:items-start">
                   <input value={r.titulo} maxLength={40} onChange={(e) => setResposta(i, "titulo", e.target.value)} placeholder="Título (ex.: Pix)" aria-label={`Título da resposta ${i + 1}`} className={`${inp} py-2.5 text-[13px]`} />
                   <textarea value={r.texto} maxLength={1000} rows={2} onChange={(e) => setResposta(i, "texto", e.target.value)} placeholder="Texto que será inserido na resposta" aria-label={`Texto da resposta ${i + 1}`} className={`${inp} resize-y py-2.5 text-[13px]`} />
-                  <button type="button" className={btnPerigo} onClick={() => set("respostas_rapidas", respostas.filter((_, j) => j !== i))} aria-label={`Remover resposta ${i + 1}`}>Remover</button>
+                  <PrimeButton variante="danger" onClick={() => set("respostas_rapidas", respostas.filter((_, j) => j !== i))} aria-label={`Remover resposta ${i + 1}`}>Remover</PrimeButton>
                 </div>
               ))}
-              {respostas.length < 30 && <button type="button" className={btnClaro} onClick={() => set("respostas_rapidas", [...respostas, { titulo: "", texto: "" }])}>＋ Adicionar resposta rápida</button>}
+              {respostas.length < 30 && <PrimeButton variante="ghost" onClick={() => set("respostas_rapidas", [...respostas, { titulo: "", texto: "" }])}><Plus className="h-4 w-4" aria-hidden="true" /> Adicionar resposta rápida</PrimeButton>}
             </section>
           )}
 
@@ -555,10 +551,10 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                   </p>
                 </div>
                 {asaasAtivo
-                  ? <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420]">● Ativo · {cfg.asaas_ambiente === "producao" ? "Produção" : "Teste (sandbox)"}</span>
-                  : <span className="inline-flex items-center rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">Desligado</span>}
+                  ? <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-xs font-semibold text-[#3F6420]"><span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />Ativo · {cfg.asaas_ambiente === "producao" ? "Produção" : "Teste (sandbox)"}</span>
+                  : <span className="inline-flex items-center rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text-muted)]">Desligado</span>}
               </div>
-              {asaasAtivo && <p className="rounded-2xl bg-[#F4F7F9] px-4 py-3 text-xs text-[var(--pp-text-body)]">Chave Pix que recebe: <b className="break-all">{cfg.asaas_chave_pix}</b></p>}
+              {asaasAtivo && <p className="rounded-xl bg-[#F4F7F9] px-4 py-3 text-xs text-[var(--pp-text-body)]">Chave Pix que recebe: <b className="break-all">{cfg.asaas_chave_pix}</b></p>}
               <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
                 <div>
                   <label className={rotulo} htmlFor="wa-asaas-ambiente">Ambiente</label>
@@ -573,23 +569,23 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                     placeholder="Asaas → Integrações → Chave de API" className={inp} />
                 </div>
               </div>
-              <p className="text-[11px] leading-5 text-[var(--pp-text-muted)]">A chave fica guardada no cofre do servidor e nunca volta para a tela. A conta Asaas precisa estar aprovada e com uma chave Pix cadastrada; no Asaas você também pode ligar a transferência automática para o banco da loja.</p>
+              <p className="text-xs leading-5 text-[var(--pp-text-muted)]">A chave fica guardada no cofre do servidor e nunca volta para a tela. A conta Asaas precisa estar aprovada e com uma chave Pix cadastrada; no Asaas você também pode ligar a transferência automática para o banco da loja.</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={btnPetroleo} disabled={!!ocupado || (!asaasAtivo && !asaas.apiKey.trim())}
+                <PrimeButton disabled={!!ocupado || (!asaasAtivo && !asaas.apiKey.trim())}
                   onClick={() => executar("asaas", () => api.pixAsaasAtivar(lojaId, { ambiente: ambienteAsaas, apiKey: asaas.apiKey.trim() }).then((r) => { setAsaas((a) => ({ ...a, apiKey: "" })); if (r?.config) setRascunho((x) => ({ ...x, ...r.config })); return r; }), "Pix integrado ativado.")}>
                   {ocupado === "asaas" ? "Validando…" : asaasAtivo ? "Atualizar" : "Ativar Pix integrado"}
-                </button>
-                {asaasAtivo && <button type="button" className={btnPerigo} disabled={!!ocupado} onClick={() => executar("asaas-off", () => api.pixAsaasDesativar(lojaId), "Pix integrado desligado.")}>Desligar</button>}
+                </PrimeButton>
+                {asaasAtivo && <PrimeButton variante="danger" disabled={!!ocupado} onClick={() => executar("asaas-off", () => api.pixAsaasDesativar(lojaId), "Pix integrado desligado.")}>Desligar</PrimeButton>}
               </div>
               {cobrancas.length > 0 && (
                 <div>
                   <p className={rotulo}>Últimas cobranças Pix</p>
-                  <ul className="divide-y divide-[var(--pp-border)] rounded-2xl border border-[var(--pp-border)]">
+                  <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                     {cobrancas.slice(0, 8).map((c) => (
                       <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_7.5rem] items-center gap-x-3 gap-y-1 px-3 py-2 text-xs sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem_6rem]">
                         <span className="pp-cabe font-semibold text-[var(--pp-text)]">{c.pedido_id}</span>
                         <span className="text-right tabular-nums text-[var(--pp-text-body)]">{Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-                        <span className={`justify-self-end rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : c.status === "divergente" ? "bg-[rgba(200,30,74,0.08)] text-[#8F1736]" : "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]"}`}>{ROTULO_COBRANCA[c.status] || c.status}</span>
+                        <span className={`justify-self-end rounded-full px-2 py-0.5 text-xs font-semibold ${c.status === "pago" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : c.status === "divergente" ? "bg-[rgba(200,30,74,0.08)] text-[#8F1736]" : "bg-[rgba(243,133,37,0.12)] text-[#012E46]"}`}>{ROTULO_COBRANCA[c.status] || c.status}</span>
                         <span className="col-span-3 text-right sm:col-span-1">{c.comprovante_url && <a href={c.comprovante_url} target="_blank" rel="noreferrer" className="font-semibold text-[#012E46] underline">Comprovante</a>}</span>
                       </li>
                     ))}
@@ -629,9 +625,9 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 <div>
                   <p className={rotulo}>Como o cliente recebe (pedido de exemplo de R$ 64,80)</p>
                   <Bolha texto={textoPix({ nome: "Maria", valor: 64.8, pedido: "PED-1048" })} />
-                  <p className="mt-2 break-all rounded-2xl border border-[var(--pp-border)] bg-[#F4F7F9] px-3 py-2 font-mono text-[11px] text-[var(--pp-text-body)]">{gerarPixCopiaECola({ chave: rascunho.pix_chave, tipo: rascunho.pix_tipo, nome: rascunho.pix_nome || lojaInfo?.nome, cidade: rascunho.pix_cidade, valor: 64.8, txid: "PPPED1048" })}</p>
+                  <p className="mt-2 break-all rounded-xl border border-[var(--pp-border)] bg-[#F4F7F9] px-3 py-2 font-mono text-xs text-[var(--pp-text-body)]">{gerarPixCopiaECola({ chave: rascunho.pix_chave, tipo: rascunho.pix_tipo, nome: rascunho.pix_nome || lojaInfo?.nome, cidade: rascunho.pix_cidade, valor: 64.8, txid: "PPPED1048" })}</p>
                 </div>
-              ) : <p role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-xs text-[#8F1736]">A chave não confere com o tipo escolhido.</p>)}
+              ) : <p role="alert" className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-xs text-[#8F1736]">A chave não confere com o tipo escolhido.</p>)}
             </section>
             </div>
           )}
@@ -649,10 +645,10 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 onClick={() => executar("origem", async () => { const v = await api.definirExibirOrigem(lojaId, !origemLiberada); if (vivo.current) setOrigemLiberada(v); },
                   !origemLiberada ? "Exibição liberada para esta loja." : "Exibição bloqueada. As localizações guardadas desta loja foram apagadas.")} />
               <ul className="space-y-1.5 rounded-xl border border-[var(--pp-border)] bg-white p-3 text-xs leading-5 text-[var(--pp-text-body)]">
-                <li>✓ <b>Tipo de aparelho</b>: o WhatsApp informa só o tipo. <b>Marca e modelo não são enviados</b> e não aparecem.</li>
-                <li>✓ <b>Região</b>: vem do DDD (onde a linha foi registrada), não de onde a pessoa está agora.</li>
-                <li>✓ <b>Localização exata</b>: só quando o cliente envia a localização na conversa. Fica guardada apenas com a opção liberada.</li>
-                <li>🛡️ <b>LGPD</b>: uso exclusivo da equipe desta loja, para atendimento e entrega. Ao bloquear, as localizações guardadas são apagadas.</li>
+                <li><Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /><b>Tipo de aparelho</b>: o WhatsApp informa só o tipo. <b>Marca e modelo não são enviados</b> e não aparecem.</li>
+                <li><Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /><b>Região</b>: vem do DDD (onde a linha foi registrada), não de onde a pessoa está agora.</li>
+                <li><Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /><b>Localização exata</b>: só quando o cliente envia a localização na conversa. Fica guardada apenas com a opção liberada.</li>
+                <li><ShieldCheck className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /><b>LGPD</b>: uso exclusivo da equipe desta loja, para atendimento e entrega. Ao bloquear, as localizações guardadas são apagadas.</li>
               </ul>
             </section>
           )}
@@ -664,23 +660,23 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
                 <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">Depois de pedir pelo cardápio digital, o WhatsApp do cliente abre com o resumo do pedido para ele enviar à loja.</p>
               </div>
               {conectado && cfg?.avisos_ativos && (
-                <p className="rounded-2xl border border-[rgba(1,46,70,0.15)] bg-[rgba(1,46,70,0.04)] px-3 py-2.5 text-xs leading-5 text-[var(--pp-text-body)]">
-                  💡 Com o WhatsApp automático conectado e os avisos ligados, o cliente já recebe a confirmação e cada etapa do pedido sozinho — este resumo pode ficar desligado.
+                <p className="rounded-xl border border-[rgba(1,46,70,0.15)] bg-[rgba(1,46,70,0.04)] px-3 py-2.5 text-xs leading-5 text-[var(--pp-text-body)]">
+                  <Lightbulb className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Com o WhatsApp automático conectado e os avisos ligados, o cliente já recebe a confirmação e cada etapa do pedido sozinho — este resumo pode ficar desligado.
                 </p>
               )}
               <Chave on={link.pedidoViaWhatsapp} onClick={() => setLink((l) => ({ ...l, pedidoViaWhatsapp: !l.pedidoViaWhatsapp }))} label="Abrir o WhatsApp do cliente com o resumo do pedido" hint="Após confirmar o pedido no cardápio, o cliente envia o resumo para a loja." />
               <div>
                 <label className={rotulo} htmlFor="wa-link-numero">WhatsApp comercial que recebe o resumo</label>
                 <input id="wa-link-numero" type="tel" inputMode="numeric" value={link.whatsappNumero} onChange={(e) => setLink((l) => ({ ...l, whatsappNumero: e.target.value.replace(/\D/g, "").slice(0, 13) }))} placeholder="Ex.: 5511987654321" className={inp} />
-                <p className="mt-1.5 text-[11px] text-[var(--pp-text-muted)]">DDI + DDD + número.{cfg?.numero_conectado ? <> Número conectado: <button type="button" className="font-semibold text-[#012E46] underline" onClick={() => setLink((l) => ({ ...l, whatsappNumero: cfg.numero_conectado }))}>usar {formatarNumeroWhats(cfg.numero_conectado)}</button></> : null}</p>
+                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">DDI + DDD + número.{cfg?.numero_conectado ? <> Número conectado: <button type="button" className="font-semibold text-[#012E46] underline" onClick={() => setLink((l) => ({ ...l, whatsappNumero: cfg.numero_conectado }))}>usar {formatarNumeroWhats(cfg.numero_conectado)}</button></> : null}</p>
               </div>
               <div>
                 <label className={rotulo} htmlFor="wa-link-msg">Mensagem inicial</label>
                 <textarea id="wa-link-msg" rows={3} maxLength={180} value={link.whatsappMensagem} onChange={(e) => setLink((l) => ({ ...l, whatsappMensagem: e.target.value.slice(0, 180) }))} placeholder="Olá! Fiz um pedido pelo cardápio digital." className={`${inp} resize-y`} />
-                <p className="mt-1 text-right text-[10px] text-[var(--pp-text-muted)]">{link.whatsappMensagem.length}/180</p>
+                <p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{link.whatsappMensagem.length}/180</p>
               </div>
-              {linkInvalido && <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-laranja)]">Informe um número comercial válido antes de ativar.</p>}
-              <button type="button" className={btnPetroleo} disabled={!linkAlterado || !!ocupado} onClick={salvarLink}>{ocupado === "link" ? "Salvando…" : "Salvar pedido pelo link"}</button>
+              {linkInvalido && <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2 text-xs font-semibold text-[#012E46]">Informe um número comercial válido antes de ativar.</p>}
+              <PrimeButton disabled={!linkAlterado || !!ocupado} onClick={salvarLink}>{ocupado === "link" ? "Salvando…" : "Salvar pedido pelo link"}</PrimeButton>
             </section>
           )}
         </>
@@ -688,12 +684,12 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
 
       {aviso && (
         <p role={aviso.tipo === "erro" ? "alert" : "status"} aria-live="polite"
-          className={`rounded-2xl border px-3 py-2.5 text-xs font-semibold ${aviso.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
-          {aviso.tipo === "erro" ? "⚠ " : "✓ "}{aviso.texto}
+          className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${aviso.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
+          {aviso.tipo === "erro" ? <TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{aviso.texto}
         </p>
       )}
 
-      <p className="rounded-2xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-laranja)]">
+      <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs leading-5 text-[#012E46]">
         Use o número comercial da loja e só para atender quem chamou ou fez pedido. Nada de mensagens em massa: o WhatsApp pode bloquear o número.
       </p>
       </div>
@@ -705,8 +701,8 @@ export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomatico
           <div className={CLASSE_BARRA_SALVAR}>
             <p className="text-xs font-semibold text-[var(--pp-text-body)]">Você tem alterações não salvas.</p>
             <div className="flex gap-2">
-              <button type="button" className={btnClaro} disabled={!!ocupado} onClick={() => setRascunho({ ...cfg })}>Descartar</button>
-              <button type="button" className={btnPetroleo} disabled={!!ocupado} onClick={salvarAutomatico}>{ocupado === "salvar" ? "Salvando…" : "Salvar alterações"}</button>
+              <PrimeButton variante="ghost" disabled={!!ocupado} onClick={() => setRascunho({ ...cfg })}>Descartar</PrimeButton>
+              <PrimeButton disabled={!!ocupado} onClick={salvarAutomatico}>{ocupado === "salvar" ? "Salvando…" : "Salvar alterações"}</PrimeButton>
             </div>
           </div>
         </div>

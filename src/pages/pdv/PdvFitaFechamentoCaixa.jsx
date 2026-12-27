@@ -26,7 +26,7 @@ export default function PdvFitaFechamentoCaixa({ relatorio, meta, onFechar, onIm
       )}>
       <div className="rounded-xl bg-[#F7F9FA] p-2">
         <iframe title="Prévia do Relatório de Fechamento de Caixa" data-testid="fita-fechamento-iframe" srcDoc={htmlCompleto}
-          className="mx-auto block h-[75dvh] w-full max-w-[340px] rounded-lg border border-[#E5E7EB] bg-white shadow-sm" />
+          className="mx-auto block h-[75dvh] w-full max-w-[340px] rounded-lg border border-[var(--pp-border)] bg-white" />
       </div>
     </Janela>
   );

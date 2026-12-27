@@ -8,7 +8,7 @@ import { formatCurrency } from "./pdvHelpers";
 function AvisoDaNota({ nfe }) {
   return (
     <div
-      className="flex items-start gap-2 rounded-xl border border-[#E5E7EB] bg-[#F7F9FA] p-3 text-xs text-[var(--pp-text-body)]"
+      className="flex items-start gap-2 rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] p-3 text-xs text-[var(--pp-text-body)]"
       data-testid="aviso-nfce-sozinha"
     >
       <IconeImpressora className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
@@ -48,7 +48,7 @@ function Recebimentos({ pagamentos, recebido, troco, pontosGanhar }) {
       {pagamentos.map((pagto) => (
         <LinhaResumo key={pagto.id} rotulo={pagto.forma} valor={formatCurrency(pagto.valor)} />
       ))}
-      <div className="border-t border-[#E5E7EB] pt-1.5"><LinhaResumo rotulo="Recebido" valor={formatCurrency(recebido)} /></div>
+      <div className="border-t border-[var(--pp-border)] pt-1.5"><LinhaResumo rotulo="Recebido" valor={formatCurrency(recebido)} /></div>
       {troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} />}
       {pontosGanhar > 0 && <Ajuste rotulo="Pontos ao cliente" valor={pontosGanhar} cor="text-[#1F7A3D]" />}
     </div>

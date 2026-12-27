@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LayoutList } from "lucide-react";
-import { EmptyState } from "../../../Prime";
+import { EmptyState, PrimeButton } from "../../../Prime";
 import { UFS_BR, REGIMES_FISCAIS, SEGMENTOS_FISCAIS } from "../../../../lib/centralFiscal.js";
 
 // Sugestões por segmento (Fase 4): a loja informa segmento/UF/regime e vê
@@ -47,7 +47,7 @@ export default function LojaFiscalSugestoes({ templates = [], templateRegras = [
           <select id="sugestoes-segmento-regime-tributario" value={perfil.regime} onChange={(e) => setP("regime", e.target.value)} className={selCls}><option value="">Todos</option>{REGIMES_FISCAIS.map((s) => <option key={s}>{s}</option>)}</select></div>
       </div>
 
-      <p className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">As sugestões são referência e não garantem o enquadramento tributário — confirme com o seu contador antes de emitir.</p>
+      <p className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">As sugestões são referência e não garantem o enquadramento tributário — confirme com o seu contador antes de emitir.</p>
 
       {compativeis.length === 0 ? (
         <EmptyState titulo="Nenhum template compatível" dica="Ajuste o perfil acima ou aguarde a Central publicar templates para o seu segmento." />
@@ -67,7 +67,7 @@ export default function LojaFiscalSugestoes({ templates = [], templateRegras = [
                       <span className="text-[#3F6420]">{rs.length} regra(s)</span>
                     </div>
                   </div>
-                  {rs.length > 0 && <button onClick={() => importarTemplate(t)} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">Importar template</button>}
+                  {rs.length > 0 && <PrimeButton onClick={() => importarTemplate(t)} compacto className="ml-auto">Importar template</PrimeButton>}
                 </div>
                 {rs.length > 0 && (
                   <div className="mt-3 space-y-1.5">
@@ -77,8 +77,8 @@ export default function LojaFiscalSugestoes({ templates = [], templateRegras = [
                         <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text-body)]">
                           <span className="flex-1 font-semibold text-[var(--pp-text)]">{r.nome}</span>
                           {imp
-                            ? <span className="rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-[11px] font-semibold text-[#3F6420]">Importada</span>
-                            : <button onClick={() => pub && api.importar({ regraGlobalId: r.id, regraNome: r.nome, versao: pub.versao, snapshot: pub })} className="rounded-lg border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Importar</button>}
+                            ? <span className="rounded-full border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] px-2 py-0.5 text-xs font-semibold text-[#3F6420]">Importada</span>
+                            : <PrimeButton onClick={() => pub && api.importar({ regraGlobalId: r.id, regraNome: r.nome, versao: pub.versao, snapshot: pub })} variante="ghost" compacto>Importar</PrimeButton>}
                         </div>
                       );
                     })}

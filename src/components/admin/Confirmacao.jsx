@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import ModalCentral from "../ModalCentral.jsx";
-
-const BTN = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[13px] font-semibold transition disabled:opacity-50";
+import { PrimeButton } from "../Prime.jsx";
 
 // Pergunta antes de uma ação que não se desfaz. Com `campo`, pede também um texto (ex.: motivo do bloqueio);
 // `campo.obrigatorio` só libera o botão depois de preenchido; `campo.valido(texto)`, quando o texto serve.
@@ -16,9 +15,8 @@ export default function Confirmacao({ titulo, mensagem, confirmar, desistir = "C
     <ModalCentral ariaLabel={titulo} titulo={titulo} tamanho="md" onFechar={onFechar} camada={camada}
       rodape={(
         <div className="flex justify-end gap-2">
-          <button type="button" className={`${BTN} border border-[var(--pp-border)] bg-white text-[#012E46]`} onClick={onFechar}>{desistir}</button>
-          <button type="button" data-testid="acesso-confirmar" disabled={travado} className={`${BTN} text-white ${perigo ? "bg-[#C81E4A] hover:bg-[#A8183E]" : "bg-[#012E46] hover:bg-[#0B4561]"}`}
-            onClick={aceitar}>{confirmar}</button>
+          <PrimeButton variante="ghost" onClick={onFechar}>{desistir}</PrimeButton>
+          <PrimeButton data-testid="acesso-confirmar" disabled={travado} variante={perigo ? "danger" : "blue"} onClick={aceitar}>{confirmar}</PrimeButton>
         </div>
       )}>
       <p className="text-sm leading-6 text-[var(--pp-text-body)]">{mensagem}</p>

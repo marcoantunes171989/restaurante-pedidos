@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, QrCode, Search } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import { IconLink } from "../../components/PrimeIcons";
 import QRLoginCardModal from "../../components/admin/usuarios/QRLoginCardModal";
 import { rotuloAcesso, textoBuscaUsuario } from "../../lib/usuarioForm";
@@ -12,11 +12,9 @@ const ACOES_MODULO = [
 ];
 const TODAS_AS_ACOES = ACOES_MODULO.map(([k]) => k);
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 
-const SeloAdmin = () => <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">ADMIN GERAL</span>;
+const SeloAdmin = () => <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">ADMIN GERAL</span>;
 
 // Quantas telas ativas o usuário tem e quais permissões inativas ainda estão com ele.
 function resumoAcessos(usuario, accesses) {
@@ -62,8 +60,8 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
         onFechar={() => (qrAberto ? setQrAberto(false) : onFechar())}
         footer={(
           <>
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => setQrAberto(true)}><QrCode size={15} aria-hidden="true" />QR de login</button>
-            <button type="button" className={BTN_PRIMARIO} onClick={onFechar}>Concluir</button>
+            <PrimeButton variante="ghost" onClick={() => setQrAberto(true)}><QrCode size={15} aria-hidden="true" />QR de login</PrimeButton>
+            <PrimeButton onClick={onFechar}>Concluir</PrimeButton>
           </>
         )}>
         <div className="space-y-3">
@@ -71,8 +69,8 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
             <b className="text-xl font-semibold tabular-nums text-[#012E46]" data-testid="acessos-contagem">{liberadas} de {ativas.length}</b> telas liberadas. Cada mudança é salva na hora.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={liberarTodas}>Liberar todas</button>
-            <button type="button" className={`${BTN_SECUNDARIO} !text-[#C81E4A] hover:!border-[#C81E4A]`} onClick={() => definirAcessos(usuario.id, [])}>Bloquear todas</button>
+            <PrimeButton variante="ghost" onClick={liberarTodas}>Liberar todas</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => definirAcessos(usuario.id, [])}>Bloquear todas</PrimeButton>
             {outrosUsuarios.length > 0 && (
               <select aria-label="Copiar acesso de outro usuário" value="" className={`${CAMPO_SELECT_CLS} sm:!w-auto`}
                 onChange={(e) => { const u = outrosUsuarios.find((x) => String(x.id) === e.target.value); if (u) definirAcessos(usuario.id, [...(u.accessIds || [])]); }}>
@@ -111,7 +109,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
                             <FilterChip key={k} size="sm" label={rotulo} selected={acoesDe(a.id).includes(k)} onClick={() => alternarAcao(a.id, k)} />
                           ))}
                         </div>
-                        <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">
+                        <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
                           {Array.isArray(acoes[a.id]) ? "Ações escolhidas para este usuário." : "Todas as ações liberadas (padrão)."}
                           {Array.isArray(acoes[a.id]) && <button type="button" onClick={() => restaurar(a.id)} className="ml-2 font-semibold text-[#012E46] underline">Restaurar padrão</button>}
                         </p>
@@ -125,7 +123,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
 
           {inativas.length > 0 && (
             <div data-testid="acessos-inativos">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F38525]">Permissões inativas que este usuário ainda tem</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#012E46]">Permissões inativas que este usuário ainda tem</p>
               <ul className="mt-1.5 divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                 {inativas.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-3 py-2">
@@ -211,7 +209,7 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
                         <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${temAcesso(u) ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>
                           {liberadas}/{totalAtivas} telas
                         </span>
-                        {inativas.length > 0 && <span className="mt-0.5 block text-[11px] text-[#F38525]">+ {inativas.length} inativa{inativas.length === 1 ? "" : "s"}</span>}
+                        {inativas.length > 0 && <span className="mt-0.5 block text-xs text-[#012E46]">+ {inativas.length} inativa{inativas.length === 1 ? "" : "s"}</span>}
                       </span>
                       <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
                     </button>
@@ -222,13 +220,13 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
           )}
           {paginas > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
                 <ChevronLeft size={15} aria-hidden="true" />Anterior
-              </button>
+              </PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="vinculos-pagina">Página {atual} de {paginas} · {lista.length} usuários</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
                 Próxima<ChevronRight size={15} aria-hidden="true" />
-              </button>
+              </PrimeButton>
             </div>
           )}
         </div>

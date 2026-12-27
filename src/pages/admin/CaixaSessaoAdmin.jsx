@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { History, LockKeyhole, Printer, Unlock, Users } from "lucide-react";
-import { PageHeader, PrimeButton, CampoMoeda, CampoSelect, CampoTexto, PrimeModal } from "../../components/Prime";
+import { PageHeader, PrimeButton, CampoMoeda, CampoSelect, CampoTexto, PrimeModal, BotaoIcone } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
 import ResumoFiscalCaixa from "../../components/fiscal/ResumoFiscalCaixa";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -13,7 +13,6 @@ import { numeroDoCaixa } from "../pdv/pdvPainelCaixa";
 import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
 import { controlaFinanceiroCaixa, semControleDeCaixa, pdvPadraoDaLoja, operadorPorCodigo, validarFechamentoCaixa } from "../../lib/caixaControle.js";
 
-const BTN_COMPROVANTE = "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--pp-border)] text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Fechamento de Caixa (migration 042)
@@ -164,7 +163,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
       {semControle ? (
         <section className="mx-auto w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5" data-testid="caixa-sem-controle">
           <h3 className="text-[15px] font-semibold text-[#012E46]">Esta empresa não controla o financeiro do caixa</h3>
-          <p className="mt-1 text-[13px] text-[#667085]">Não há abertura nem fechamento de caixa: as vendas usam o PDV padrão{pdvPadraoDaLoja(pdvs) ? <> (<b>{pdvPadraoDaLoja(pdvs).nome}</b>)</> : ""}. Para controlar turno, fundo de troco e conferência, altere em Parâmetros › Controle financeiro do caixa.</p>
+          <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Não há abertura nem fechamento de caixa: as vendas usam o PDV padrão{pdvPadraoDaLoja(pdvs) ? <> (<b>{pdvPadraoDaLoja(pdvs).nome}</b>)</> : ""}. Para controlar turno, fundo de troco e conferência, altere em Parâmetros › Controle financeiro do caixa.</p>
         </section>
       ) : !caixaAberto ? (
         <section className="mx-auto w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-5">
@@ -172,10 +171,10 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Unlock className="h-[18px] w-[18px]" aria-hidden="true" /></span>
             <div className="min-w-0">
               <h3 className="text-[15px] font-semibold text-[#012E46]">Caixa fechado</h3>
-              <p className="text-[13px] text-[#667085]">Informe o operador, o PDV e o valor de abertura.</p>
+              <p className="text-[13px] text-[var(--pp-text-muted)]">Informe o operador, o PDV e o valor de abertura.</p>
             </div>
           </div>
-          <button type="button" onClick={onAbrirCaixa} className={`${CAIXA_BTN_PRIMARIO} mt-4 w-full`}>Abrir caixa</button>
+          <PrimeButton onClick={onAbrirCaixa} className="mt-4 w-full">Abrir caixa</PrimeButton>
         </section>
       ) : (
         <>
@@ -187,21 +186,21 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           </section>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => abrirOperacao("suprimento")} className={CAIXA_BTN_SECUNDARIO}>+ Suprimento</button>
-            <button type="button" onClick={() => abrirOperacao("sangria")} className={CAIXA_BTN_SECUNDARIO}>− Sangria</button>
-            <button type="button" onClick={abrirFechamento} className={`${CAIXA_BTN_PRIMARIO} ml-auto`}><LockKeyhole className="h-4 w-4" aria-hidden="true" /> Fechar caixa</button>
+            <PrimeButton onClick={() => abrirOperacao("suprimento")} variante="ghost">+ Suprimento</PrimeButton>
+            <PrimeButton onClick={() => abrirOperacao("sangria")} variante="ghost">− Sangria</PrimeButton>
+            <PrimeButton onClick={abrirFechamento} className="ml-auto"><LockKeyhole className="h-4 w-4" aria-hidden="true" /> Fechar caixa</PrimeButton>
           </div>
 
           {/* Vendas por forma de pagamento */}
           <section className="rounded-xl border border-[var(--pp-border)] bg-white">
             <h3 className="border-b border-[var(--pp-border)] px-4 py-3 text-sm font-semibold text-[#012E46]">Vendas por forma de pagamento</h3>
             {Object.keys(vendasPorForma).length === 0 ? (
-              <p className="px-4 py-3 text-[13px] text-[#667085]">Nenhuma venda registrada nesta sessão.</p>
+              <p className="px-4 py-3 text-[13px] text-[var(--pp-text-muted)]">Nenhuma venda registrada nesta sessão.</p>
             ) : (
               <ul className="grid gap-x-8 px-4 py-1 sm:grid-cols-2">
                 {Object.entries(vendasPorForma).map(([f, v]) => (
                   <li key={f} className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] py-2 text-[13px]">
-                    <span className="text-[#111111]">{f}</span><span className="font-semibold tabular-nums text-[#012E46]">{formatCurrency(v)}</span>
+                    <span className="text-[var(--pp-text)]">{f}</span><span className="font-semibold tabular-nums text-[#012E46]">{formatCurrency(v)}</span>
                   </li>
                 ))}
               </ul>
@@ -215,21 +214,21 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
               <div className="max-h-64 overflow-y-auto">
                 {[...movimentos].reverse().map((m) => (
                   <div key={m.id} className="flex items-center gap-3 border-t border-[var(--pp-border)] px-4 py-2 text-[13px] first:border-t-0">
-                    <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
-                    <span className="min-w-0 flex-1 pp-cabe text-[#667085]">{m.descricao || "—"}</span>
-                    <span className={`font-semibold tabular-nums ${saiDoCaixa(m) ? "text-[#B45309]" : "text-[#111111]"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
+                    <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
+                    <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-muted)]">{m.descricao || "—"}</span>
+                    <span className={`font-semibold tabular-nums ${saiDoCaixa(m) ? "text-[#B45309]" : "text-[var(--pp-text)]"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
                     {m.tipo === "sangria" || m.tipo === "suprimento"
-                      ? <button type="button" onClick={() => verMovimento(m)} aria-label={`Ver comprovante de ${m.tipo} de ${formatCurrency(m.valor)}`} title="Ver comprovante" className={BTN_COMPROVANTE}><Printer className="h-4 w-4" aria-hidden="true" /></button>
+                      ? <BotaoIcone onClick={() => verMovimento(m)} aria-label={`Ver comprovante de ${m.tipo} de ${formatCurrency(m.valor)}`} title="Ver comprovante" ><Printer className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                       : <span className="w-8 shrink-0" aria-hidden="true" />}
                   </div>
                 ))}
               </div>
               {/* A abertura fica fora da rolagem, sempre à vista. */}
               <div className="flex items-center gap-3 border-t border-[var(--pp-border)] px-4 py-2 text-[13px]">
-                <span className="w-24 shrink-0 rounded-full bg-[#F2F4F7] px-2 py-0.5 text-center text-[11px] font-semibold text-[#475467]">Abertura</span>
-                <span className="min-w-0 flex-1 pp-cabe text-[#667085]">Fundo de troco</span>
-                <span className="font-semibold tabular-nums text-[#111111]">{formatCurrency(caixaAberto.valorAbertura)}</span>
-                <button type="button" onClick={verAbertura} aria-label="Ver comprovante de abertura" title="Ver comprovante" className={BTN_COMPROVANTE}><Printer className="h-4 w-4" aria-hidden="true" /></button>
+                <span className="w-24 shrink-0 rounded-full bg-[#F2F4F7] px-2 py-0.5 text-center text-xs font-semibold text-[#475467]">Abertura</span>
+                <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-muted)]">Fundo de troco</span>
+                <span className="font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(caixaAberto.valorAbertura)}</span>
+                <BotaoIcone onClick={verAbertura} aria-label="Ver comprovante de abertura" title="Ver comprovante" ><Printer className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
               </div>
             </section>
           )}
@@ -247,8 +246,8 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           onFechar={() => setOpTipo(null)}
           footer={(
             <>
-              <button type="button" onClick={() => setOpTipo(null)} className={CAIXA_BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" onClick={confirmarOp} disabled={gravando} className={CAIXA_BTN_PRIMARIO}>Registrar</button>
+              <PrimeButton onClick={() => setOpTipo(null)} variante="ghost">Cancelar</PrimeButton>
+              <PrimeButton onClick={confirmarOp} disabled={gravando} >Registrar</PrimeButton>
             </>
           )}
         >
@@ -270,14 +269,14 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
           onFechar={() => setFechando(false)}
           footer={(
             <>
-              <button type="button" onClick={() => setFechando(false)} className={CAIXA_BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" onClick={confirmarFechamento} disabled={gravando || contado == null} className={CAIXA_BTN_PRIMARIO}>Confirmar fechamento</button>
+              <PrimeButton onClick={() => setFechando(false)} variante="ghost">Cancelar</PrimeButton>
+              <PrimeButton onClick={confirmarFechamento} disabled={gravando || contado == null} >Confirmar fechamento</PrimeButton>
             </>
           )}
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px]">
-              <span className="text-[#667085]">Esperado em dinheiro</span>
+              <span className="text-[var(--pp-text-muted)]">Esperado em dinheiro</span>
               <span className="text-base font-semibold tabular-nums text-[#012E46]">{formatCurrency(esperadoDinheiro)}</span>
             </div>
             {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
@@ -302,15 +301,13 @@ export default function CaixaSessaoAdmin({ caixaAberto, api, operadores = [], op
 }
 
 // Botões e indicador da tela "Fechamento de Caixa" (admin): petróleo = ação, contorno = secundária.
-const CAIXA_BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]";
-const CAIXA_BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 function MetricaCaixa({ rotulo, valor, sub = null, cor = "text-[#012E46]" }) {
   return (
     <div className="pp-cartao-valor min-w-0 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-widest max-sm:tracking-normal text-[#667085]">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest max-sm:tracking-normal text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className={`pp-valor-cartao mt-1 text-xl font-semibold tabular-nums ${cor}`}>{valor}</p>
-      {sub && <p className="mt-0.5 pp-cabe text-[12px] text-[#667085]">{sub}</p>}
+      {sub && <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{sub}</p>}
     </div>
   );
 }
@@ -331,7 +328,6 @@ function OperadoresCaixaModal({ operadores = [], api, onFechar }) {
     setSalvando(false);
     setEditando(null);
   }
-  const botaoLinha = "rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]";
   return (
     <PrimeModal
       titulo={!editando ? "Operadores de caixa" : editando.id ? "Editar operador" : "Novo operador"}
@@ -339,27 +335,27 @@ function OperadoresCaixaModal({ operadores = [], api, onFechar }) {
       maxWidth="max-w-md"
       onFechar={onFechar}
       footer={!editando ? (
-        <button type="button" onClick={() => abrirForm(null)} className={CAIXA_BTN_PRIMARIO}>+ Cadastrar operador</button>
+        <PrimeButton onClick={() => abrirForm(null)} >+ Cadastrar operador</PrimeButton>
       ) : (
         <>
-          <button type="button" onClick={() => setEditando(null)} className={CAIXA_BTN_SECUNDARIO}>Cancelar</button>
-          <button type="button" onClick={salvar} disabled={!nome.trim() || !codigo.trim() || salvando} className={CAIXA_BTN_PRIMARIO}>{salvando ? "Salvando…" : "Salvar"}</button>
+          <PrimeButton onClick={() => setEditando(null)} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton onClick={salvar} disabled={!nome.trim() || !codigo.trim()} carregando={salvando} >{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
         </>
       )}
     >
       {!editando ? (
         <div className="space-y-2">
-          {operadores.length === 0 && <p className="text-[13px] text-[#667085]">Nenhum operador cadastrado ainda.</p>}
+          {operadores.length === 0 && <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum operador cadastrado ainda.</p>}
           {operadores.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] px-3 py-2">
               <div className="min-w-0">
-                <p className="pp-cabe text-[13px] font-semibold text-[#111111]">{o.nome} {!o.ativo && <span className="text-[11px] font-normal text-[#667085]">(inativo)</span>}</p>
-                <p className="text-[12px] text-[#667085]">Código {o.codigo}</p>
+                <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{o.nome} {!o.ativo && <span className="text-xs font-normal text-[var(--pp-text-muted)]">(inativo)</span>}</p>
+                <p className="text-xs text-[var(--pp-text-muted)]">Código {o.codigo}</p>
               </div>
               <div className="flex shrink-0 gap-1.5">
-                <button type="button" onClick={() => abrirForm(o)} className={botaoLinha}>Editar</button>
-                <button type="button" onClick={() => api.editar(o.id, { ativo: !o.ativo })} className={botaoLinha}>{o.ativo ? "Desativar" : "Ativar"}</button>
-                <button type="button" onClick={() => api.remover(o.id)} className="rounded-lg border border-[#C81E4A]/30 bg-white px-2.5 py-1 text-[12px] font-semibold text-[#C81E4A] transition hover:bg-[#C81E4A]/[0.06]">Remover</button>
+                <PrimeButton onClick={() => abrirForm(o)} variante="ghost" compacto>Editar</PrimeButton>
+                <PrimeButton onClick={() => api.editar(o.id, { ativo: !o.ativo })} variante="ghost" compacto>{o.ativo ? "Desativar" : "Ativar"}</PrimeButton>
+                <PrimeButton onClick={() => api.remover(o.id)} variante="danger" compacto>Remover</PrimeButton>
               </div>
             </div>
           ))}

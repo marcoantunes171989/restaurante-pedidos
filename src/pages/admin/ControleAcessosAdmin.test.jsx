@@ -207,7 +207,7 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     const aviso = api.escutarControleAcessos.mock.calls[0][0];
     api.listarSessoesAcesso.mockClear();
     await act(async () => { aviso(); aviso(); });
-    expect(document.body.textContent).toContain("● Ao vivo");
+    expect(document.body.textContent).toContain("Ao vivo");
     expect(api.listarSessoesAcesso).not.toHaveBeenCalled();
     await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     expect(api.listarSessoesAcesso).toHaveBeenCalledTimes(1);

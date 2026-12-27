@@ -8,6 +8,7 @@ import {
   linhaCsvDoMovimento, mensagemDoHistorico, textoDaVariacao, todasAsLinhas, variacaoDoMovimento,
 } from "../../../lib/relatorios/historicos.js";
 import { useConsulta } from "./useConsulta.js";
+import { PrimeButton } from "../../../components/Prime.jsx";
 
 const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
@@ -84,10 +85,10 @@ export default function MovimentacoesEstoque({ supabase, lojaId, products = [], 
               <li key={m.id} className="rounded-xl border border-[var(--pp-border)] p-3">
                 <dl className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_6rem_8rem_minmax(0,2fr)]">
                   <Dado rotulo="Data">{dataHora(m.quando)}</Dado>
-                  <Dado rotulo="Produto">{m.produto}<span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">{TIPOS_MOVIMENTO[m.tipo] || m.tipo}</span></Dado>
+                  <Dado rotulo="Produto">{m.produto}<span className="block text-xs font-medium text-[var(--pp-text-muted)]">{TIPOS_MOVIMENTO[m.tipo] || m.tipo}</span></Dado>
                   <Dado rotulo="Movimento"><span className={variacaoDoMovimento(m) < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}>{textoDaVariacao(m)}</span></Dado>
                   <Dado rotulo="Antes → depois">{m.antes} → {m.depois}</Dado>
-                  <Dado rotulo="Justificativa">{justificativaDoMovimento(m)}{m.usuario && <span className="block text-[11px] font-medium text-[var(--pp-text-muted)]">por {m.usuario}</span>}</Dado>
+                  <Dado rotulo="Justificativa">{justificativaDoMovimento(m)}{m.usuario && <span className="block text-xs font-medium text-[var(--pp-text-muted)]">por {m.usuario}</span>}</Dado>
                 </dl>
               </li>
             ))}
@@ -130,11 +131,11 @@ function AjusteDeEstoque({ supabase, produtos, produtoInicial = "", onFechar, on
     <ModalCentral ariaLabel="Ajustar estoque" titulo="Ajustar estoque" subtitulo="Fica registrado com o seu nome." tamanho="md" onFechar={onFechar}
       rodape={(
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[var(--pp-border)] px-6 text-sm font-semibold text-[var(--pp-text-body)]">Cancelar</button>
-          <button type="button" data-testid="ajuste-estoque-confirmar" onClick={confirmar} disabled={!pronto || gravando}
-            className="h-11 rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton data-testid="ajuste-estoque-confirmar" onClick={confirmar} disabled={!pronto} carregando={gravando}
+            >
             {gravando ? "Gravando…" : "Gravar ajuste"}
-          </button>
+          </PrimeButton>
         </div>
       )}>
       <label className="block text-[13px] font-semibold text-[var(--pp-text-body)]">Produto

@@ -145,11 +145,11 @@ export default function OrderDetailsDialog({
   const org = origemDe(o);
 
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4" style={{ background: "rgba(33, 24, 20, 0.32)", backdropFilter: "blur(2px)" }} onClick={onFechar}>
+    <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4" style={{ background: "rgba(1, 46, 70, 0.6)", backdropFilter: "blur(4px)" }} onClick={onFechar}>
       <div
         ref={painelRef}
         role="dialog" aria-modal="true" aria-labelledby="detalhes-pedido-titulo"
-        className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[24px] border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-[0_18px_48px_rgba(57,40,31,0.16)] sm:max-h-[85dvh] sm:w-[480px] sm:rounded-[22px]"
+        className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-[0_18px_48px_rgba(57,40,31,0.16)] sm:max-h-[85dvh] sm:w-[480px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] p-4">
@@ -160,7 +160,7 @@ export default function OrderDetailsDialog({
             </div>
             <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{[rotuloMesa(tableBase || o.table), tableSub, rotuloComandaOuContato(o)].filter(Boolean).join(" · ")}</p>
           </div>
-          <button onClick={onFechar} type="button" aria-label="Fechar detalhes do pedido" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)]">
+          <button onClick={onFechar} type="button" aria-label="Fechar detalhes do pedido" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[#012E46] transition hover:bg-[var(--pp-bg)]">
             <X aria-hidden="true" size={18} />
           </button>
         </div>

@@ -5,6 +5,7 @@ import { enviarXmlPorEmail, compartilharXmlsPorWhatsApp } from "../../../lib/fis
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
 import XmlDaNota from "./XmlDaNota.jsx";
 import { useMemo, useState } from "react";
+import { PrimeButton } from "../../Prime.jsx";
 
 /*
  * Tela "XMLs fiscais": pesquisa os XMLs guardados (NFC-e e NF-e) por período, chave de acesso e qualquer
@@ -12,11 +13,8 @@ import { useMemo, useState } from "react";
  * Também envia os XMLs por e-mail ou pelo compartilhamento do aparelho (WhatsApp).
  */
 
-const ESTILO_BASE_BOTAO = "inline-flex min-h-9 items-center justify-center rounded-xl px-3 py-1.5 text-[12px] font-semibold transition";
-const CLASSE_BOTAO_PRINCIPAL = `${ESTILO_BASE_BOTAO} bg-[#012E46] text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45`;
-const CLASSE_BOTAO_LEVE = `${ESTILO_BASE_BOTAO} border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] disabled:opacity-45`;
 const CLASSE_CAMPO = "min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const CLASSE_ROTULO_PEQUENO = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
+const CLASSE_ROTULO_PEQUENO = "text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 const CLASSE_CABECALHO = "px-2 py-1.5 font-semibold";
 const CLASSE_TEXTO_ERRO = "text-[#C81E4A]";
 const CLASSE_TEXTO_OK = "text-[#1F7A3D]";
@@ -43,7 +41,7 @@ function SeloDaSituacao({ nota }) {
       {nota.status === "cancelado"
         ? <span className={`rounded bg-[#FDECEF] px-1.5 py-0.5 font-semibold ${CLASSE_TEXTO_ERRO}`}>Cancelada</span>
         : <span className={`rounded bg-[#E8F5EC] px-1.5 py-0.5 font-semibold ${CLASSE_TEXTO_OK}`}>Autorizada</span>}
-      {nota.ambiente === "homologacao" ? <span className="ml-1 text-[11px] text-[var(--pp-text-muted)]">teste</span> : null}
+      {nota.ambiente === "homologacao" ? <span className="ml-1 text-xs text-[var(--pp-text-muted)]">teste</span> : null}
     </>
   );
 }
@@ -57,14 +55,14 @@ function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabas
         <td><input type="checkbox" checked={marcada} onChange={onMarcar} aria-label={`Selecionar ${sigla} ${nota.numero}`} /></td>
         <td className="whitespace-nowrap">{formatarDataHora(nota.quando)}</td>
         <td className="whitespace-nowrap font-semibold text-[var(--pp-text)]">{sigla} {nota.numero}/{nota.serie}</td>
-        <td className="break-all font-mono text-[11px]">{nota.chave}</td>
+        <td className="break-all font-mono text-xs">{nota.chave}</td>
         <td className="whitespace-nowrap">{formatarMoeda(nota.valorTotal)}</td>
         <td><SeloDaSituacao nota={nota} /></td>
         <td
           className="whitespace-nowrap text-right"
         >
-          <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onBaixar}>Baixar</button>{" "}
-          <button type="button" className={CLASSE_BOTAO_LEVE} aria-expanded={aberta} onClick={onVer}>{aberta ? "Ocultar tags" : "Ver tags"}</button>
+          <PrimeButton variante="ghost" compacto onClick={onBaixar}>Baixar</PrimeButton>{" "}
+          <PrimeButton variante="ghost" compacto aria-expanded={aberta} onClick={onVer}>{aberta ? "Ocultar tags" : "Ver tags"}</PrimeButton>
         </td>
       </tr>
       {aberta && (
@@ -116,8 +114,8 @@ function FormularioDeEmail({ quantidade, destinatario, onMudar, enviando, onEnvi
         <span className={CLASSE_ROTULO_PEQUENO}>E-mail do destinatário</span>
         <input type="email" required value={destinatario} onChange={(e) => onMudar(e.target.value)} className={`${CLASSE_CAMPO} mt-0.5 block w-full`} data-testid="xmls-email-destinatario" placeholder="contador@exemplo.com.br" />
       </label>
-      <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={enviando} data-testid="xmls-email-enviar">{enviando ? "Enviando…" : `Enviar ${quantidade} XML(s)`}</button>
-      <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onCancelar} data-testid="xmls-email-cancelar">Cancelar</button>
+      <PrimeButton type="submit" compacto carregando={enviando} data-testid="xmls-email-enviar">{enviando ? "Enviando…" : `Enviar ${quantidade} XML(s)`}</PrimeButton>
+      <PrimeButton variante="ghost" compacto onClick={onCancelar} data-testid="xmls-email-cancelar">Cancelar</PrimeButton>
     </form>
   );
 }
@@ -259,7 +257,7 @@ function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionad
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p
-        className="text-[12px] font-semibold text-[var(--pp-text)]"
+        className="text-xs font-semibold text-[var(--pp-text)]"
         data-testid="xmls-contagem"
       >
         {contagem}
@@ -267,19 +265,19 @@ function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionad
       <div
         className="flex min-w-0 max-w-full flex-wrap items-center gap-2"
       >
-        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
-          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 min-w-0 max-w-full py-0 text-[12px]`}>
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]">Notas canceladas
+          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 min-w-0 max-w-full py-0 text-xs`}>
             {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
           </select>
         </label>
-        <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={!quantidadeSelecionada || !!exportando} onClick={onExportarSelecionadas} data-testid="xmls-exportar-sel">
+        <PrimeButton compacto disabled={!quantidadeSelecionada || !!exportando} onClick={onExportarSelecionadas} data-testid="xmls-exportar-sel">
           {exportando ? `Exportando ${exportando.feito}/${exportando.total}…` : `Exportar selecionadas (${quantidadeSelecionada})`}
-        </button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!totalVisivel || !!exportando} onClick={onExportarTodas} data-testid="xmls-exportar-todas">Exportar todas as {totalVisivel}</button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada} onClick={onAlternarEmail} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada || enviandoWhats} onClick={onWhatsApp} data-testid="xmls-whatsapp">
+        </PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!totalVisivel || !!exportando} onClick={onExportarTodas} data-testid="xmls-exportar-todas">Exportar todas as {totalVisivel}</PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!quantidadeSelecionada} onClick={onAlternarEmail} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!quantidadeSelecionada} carregando={enviandoWhats} onClick={onWhatsApp} data-testid="xmls-whatsapp">
           {enviandoWhats ? "Preparando…" : `Enviar por WhatsApp (${quantidadeSelecionada})`}
-        </button>
+        </PrimeButton>
       </div>
     </div>
   );
@@ -360,15 +358,15 @@ export default function XmlsFiscais({ lojaInfo, supabase }) {
         >
           <input type="search" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} aria-label="Pesquisar por chave de acesso ou conteúdo do XML" data-testid="xmls-busca"
             placeholder="Chave de acesso ou qualquer campo do XML (ex.: 3526…, burger, 21069090, xProd=burger, vNF=36.90)" className={`${CLASSE_CAMPO} min-w-[240px] flex-1`} />
-          <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</button>
+          <PrimeButton type="submit" compacto carregando={!!resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</PrimeButton>
         </div>
         <p
-          className="text-[11px] text-[var(--pp-text-muted)]"
+          className="text-xs text-[var(--pp-text-muted)]"
         >Várias palavras = todas precisam aparecer no XML. <b>tag=valor</b> procura só naquela tag (ex.: <code>NCM=21069090</code>, <code>xNome=maria</code>). Não diferencia maiúscula, mas diferencia acento.</p>
       </form>
 
       {resultadoBusca.erro && <p className={`mt-3 text-[13px] font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{resultadoBusca.erro}</p>}
-      {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-[12px] font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
+      {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-xs font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
 
       {resultadoBusca.buscou && !resultadoBusca.erro && (
         <div

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import { PageHeader, EmptyState, PrimeModal } from "../../components/Prime.jsx";
+import { PageHeader, EmptyState, PrimeModal, PrimeButton } from "../../components/Prime.jsx";
 import ChaveSituacao from "../../components/admin/ChaveSituacao.jsx";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { buscarCotacaoDolar, cotacaoPrecisaAtualizar } from "../../lib/cotacao.js";
@@ -16,22 +16,20 @@ import {
 } from "../../lib/integracoes.js";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:bg-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 
-const TOM = { ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", atencao: "bg-[#FEF0E4] text-[#8A4B10]", neutro: "bg-[#EEF1F4] text-[#475467]" };
+const TOM = { ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", atencao: "bg-[#FEF0E4] text-[#8A5200]", neutro: "bg-[#EEF1F4] text-[var(--pp-text-body)]" };
 const NIVEL = {
   critico: { rotulo: "Crítico", cls: "bg-[#FDECEF] text-[#C81E4A]" },
-  atencao: { rotulo: "Atenção", cls: "bg-[#FEF0E4] text-[#8A4B10]" },
-  info: { rotulo: "Aviso", cls: "bg-[#EEF1F4] text-[#475467]" },
+  atencao: { rotulo: "Atenção", cls: "bg-[#FEF0E4] text-[#8A5200]" },
+  info: { rotulo: "Aviso", cls: "bg-[#EEF1F4] text-[var(--pp-text-body)]" },
 };
 const COR_LIMITE = { ok: "#012E46", atencao: "#F38525", estourado: "#C81E4A" };
 
-const Selo = ({ tom = "neutro", children }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TOM[tom]}`}>{children}</span>;
+const Selo = ({ tom = "neutro", children }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${TOM[tom]}`}>{children}</span>;
 
 function intervalo(periodo, ini, fim) {
   const [a, b] = intervaloPeriodo(periodo, ini, fim);
@@ -79,7 +77,7 @@ function GraficoDiario({ usos, de, ate }) {
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-[var(--pp-text-muted)]">
+          <div className="mt-1 flex justify-between text-xs text-[var(--pp-text-muted)]">
             <span>{serie[0].dia.split("-").reverse().join("/")}</span>
             <span>maior dia: {fmtNumero(pico)}</span>
             <span>{serie[serie.length - 1].dia.split("-").reverse().join("/")}</span>
@@ -109,7 +107,7 @@ function ServicoDaLoja({ loja, servico, onSalvar }) {
   }
 
   return (
-    <li className="rounded-2xl border border-[var(--pp-border)] p-3" data-testid={`integracao-${servico.id}`}>
+    <li className="rounded-xl border border-[var(--pp-border)] p-3" data-testid={`integracao-${servico.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[#012E46]">{servico.nome}</p>
@@ -145,9 +143,9 @@ function ServicoDaLoja({ loja, servico, onSalvar }) {
             Bloquear ao atingir
           </label>
         )}
-        <button type="button" onClick={salvar} disabled={!mudou || salvando} className={`${BTN_PRIMARIO} ml-auto`}>{salvando ? "Salvando…" : "Salvar"}</button>
+        <PrimeButton onClick={salvar} disabled={!mudou} carregando={salvando} className="ml-auto">{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
       </div>
-      {!servico.controlavel && <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Somente acompanhamento: o limite gera alerta, sem bloquear a operação.</p>}
+      {!servico.controlavel && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Somente acompanhamento: o limite gera alerta, sem bloquear a operação.</p>}
     </li>
   );
 }
@@ -157,7 +155,7 @@ function DetalheDaLoja({ loja, cotacao, historico, onSalvar, onFechar }) {
   return (
     <PrimeModal titulo={loja.nome} subtitulo="Consumo, situação e controle de cada integração" onFechar={onFechar} maxWidth="max-w-3xl">
       {loja.tokens.length > 0 && (
-        <div className="mb-4 rounded-2xl bg-[#F4F7F8] p-3">
+        <div className="mb-4 rounded-xl bg-[#F4F7F8] p-3">
           <p className={ROTULO}>Custo de IA no período</p>
           <p className="mt-1 text-[20px] font-semibold text-[#012E46]">{fmtUsd(loja.custo)}{cotacao ? ` · ${fmtBrl(loja.custo * cotacao)}` : ""}</p>
           <ul className="mt-2 space-y-1">
@@ -218,18 +216,18 @@ function Precos({ precos, onSalvar, onFechar }) {
   const mudar = (i, campo, v) => setLinhas((atual) => atual.map((l, n) => (n === i ? { ...l, [campo]: v } : l)));
   return (
     <PrimeModal titulo="Preços para o custo estimado" subtitulo="US$ por 1 milhão de tokens" onFechar={onFechar} maxWidth="max-w-2xl"
-      footer={<button type="button" onClick={salvar} disabled={salvando} className={BTN_PRIMARIO}>{salvando ? "Salvando…" : "Salvar preços"}</button>}>
+      footer={<PrimeButton onClick={salvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar preços"}</PrimeButton>}>
       <label className="mb-4 block w-56">
         <span className={ROTULO}>Cotação do dólar (R$)</span>
         <input inputMode="decimal" value={cambio} onChange={(e) => setCambio(e.target.value)} placeholder="Ex.: 5,40" className={`${CAMPO} mt-1`} />
       </label>
-      <p className="-mt-2 mb-4 text-[12px] text-[var(--pp-text-muted)]">
+      <p className="-mt-2 mb-4 text-xs text-[var(--pp-text-muted)]">
         {quando
           ? `Atualizada sozinha pelo Banco Central em ${quando.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Se você digitar outro valor, ele vale até a próxima atualização automática (12 h).`
           : "Será preenchida sozinha pelo Banco Central ao abrir esta tela."}
       </p>
       {linhas.map((l, i) => (
-        <fieldset key={l.chave} className="mb-3 rounded-2xl border border-[var(--pp-border)] p-3">
+        <fieldset key={l.chave} className="mb-3 rounded-xl border border-[var(--pp-border)] p-3">
           <legend className="px-1 text-xs font-semibold text-[#012E46]">{l.chave}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[["entrada", "Entrada"], ["saida", "Saída"], ["cache_leitura", "Cache lido"], ["cache_escrita", "Cache gravado"]].map(([campo, rotulo]) => (
@@ -339,15 +337,15 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
       <PageHeader icone={<Plug />} titulo="Integrações" descricao="Consumo, custo e controle de acesso das integrações de cada empresa."
         acao={(
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={carregar} disabled={carregando} className={BTN_SECUNDARIO}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</button>
-            <button type="button" onClick={() => setPrecos(true)} disabled={!dados} className={BTN_SECUNDARIO}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Preços</button>
-            <button type="button" onClick={exportar} disabled={!dados} className={BTN_PRIMARIO}><Download className="h-4 w-4" aria-hidden="true" />Exportar</button>
+            <PrimeButton onClick={carregar} disabled={carregando} variante="ghost"><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</PrimeButton>
+            <PrimeButton onClick={() => setPrecos(true)} disabled={!dados} variante="ghost"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Preços</PrimeButton>
+            <PrimeButton onClick={exportar} disabled={!dados}><Download className="h-4 w-4" aria-hidden="true" />Exportar</PrimeButton>
           </div>
         )} />
 
       <div className="flex justify-end"><FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="w-full lg:w-auto" /></div>
 
-      {erro && <p role="alert" className="rounded-2xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="rounded-xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
       {carregando && !dados && !erro && <CarregandoTexto />}
 
       {dados && (
@@ -374,7 +372,7 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
                 {alertas.map((a, i) => (
                   <li key={i}>
                     <button type="button" onClick={() => setAberta(a.lojaId)} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-left hover:bg-[#F4F7F8]">
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${NIVEL[a.nivel].cls}`}>{NIVEL[a.nivel].rotulo}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${NIVEL[a.nivel].cls}`}>{NIVEL[a.nivel].rotulo}</span>
                       <span className="min-w-0 text-[13px] text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">{a.loja}</b> — {a.texto}</span>
                     </button>
                   </li>
@@ -419,10 +417,10 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
             <ul className="mt-3 space-y-2 xl:hidden">
               {lojas.map((l) => (
                 <li key={l.id ?? "plataforma"}>
-                  <button type="button" onClick={() => setAberta(l.id)} className="w-full rounded-2xl border border-[var(--pp-border)] p-3 text-left">
+                  <button type="button" onClick={() => setAberta(l.id)} className="w-full rounded-xl border border-[var(--pp-border)] p-3 text-left">
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[#012E46]">{l.nome}</span>
-                      <span className="flex items-center gap-2">{alertasDaLoja(l) > 0 && <Selo tom="atencao">{alertasDaLoja(l)} alerta(s)</Selo>}<ChevronRight className="h-4 w-4 text-[#667085]" aria-hidden="true" /></span>
+                      <span className="flex items-center gap-2">{alertasDaLoja(l) > 0 && <Selo tom="atencao">{alertasDaLoja(l)} alerta(s)</Selo>}<ChevronRight className="h-4 w-4 text-[var(--pp-text-muted)]" aria-hidden="true" /></span>
                     </span>
                     <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4">
                       {colunas.map(([nome, valor]) => (

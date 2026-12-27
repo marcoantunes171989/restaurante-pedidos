@@ -130,7 +130,7 @@ function ResumoDoTurno({
   ];
 
   const botaoFechar = (
-    <button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-2xl text-sm font-semibold text-[#012E46]">
+    <button type="button" onClick={onFechar} className="btn-laranja min-h-12 w-full rounded-xl text-sm font-semibold text-[#012E46]">
       Fechar resumo
     </button>
   );

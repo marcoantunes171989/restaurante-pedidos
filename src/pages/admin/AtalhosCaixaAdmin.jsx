@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keyboard, RotateCcw, Info, CheckCircle2 } from "lucide-react";
-import { PageHeader, StatusBadge } from "../../components/Prime";
+import { PageHeader, StatusBadge, PrimeButton } from "../../components/Prime";
 import {
   ACOES_ATALHO_PDV, ACOES_ATALHO_CTRL, ATALHOS_FIXOS_REFERENCIA, TECLAS_ATALHO_PDV,
   lerAtalhosPersonalizadosPdv, salvarAtalhosPersonalizadosPdv,
@@ -37,7 +37,7 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
       onClick={clicavel ? onClick : undefined}
       title={titulo}
       disabled={disabled}
-      className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition
+      className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-xs font-semibold transition
         ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[var(--pp-border)]"}
         ${destaque ? "" : ""}
         ${clicavel ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default"}
@@ -204,14 +204,14 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       />
 
       {!selecao && (
-        <p className="flex items-center gap-1.5 text-xs text-[#6B7280]">
+        <p className="flex items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
           <Info className="h-3.5 w-3.5 shrink-0" /> O rodapé do caixa continua mostrando as teclas padrão.
         </p>
       )}
 
-      {erro && <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{erro}</div>}
+      {erro && <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm font-semibold text-[#C81E4A]" role="alert">{erro}</div>}
       {aviso && !erro && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700" role="status">
+        <div className="flex items-center gap-2 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] px-4 py-3 text-sm font-semibold text-[#3F6420]" role="status">
           <CheckCircle2 className="h-4 w-4 shrink-0" /> {aviso}
         </div>
       )}
@@ -227,11 +227,11 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       <div className="rounded-xl border bg-white" style={{ borderColor: BORDA }}>
         <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: BORDA }}>
           <h3 className="text-sm font-semibold text-[#012E46]">Ações e teclas (F2–F12)</h3>
-          <button type="button" onClick={restaurarPadrao} disabled={!temPersonalizacao}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40"
+          <PrimeButton onClick={restaurarPadrao} disabled={!temPersonalizacao}
+            variante="ghost" compacto
             style={{ borderColor: BORDA }}>
             <RotateCcw className="h-3.5 w-3.5" /> Restaurar padrão
-          </button>
+          </PrimeButton>
         </div>
         <ul className="divide-y" style={{ borderColor: BORDA }}>
           {ACOES_ATALHO_PDV.map((acao) => {
@@ -241,16 +241,16 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
             return (
               <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
+                  <p className="text-sm font-semibold text-[var(--pp-text)]">{acao.label}</p>
+                  <p className="hidden pp-cabe text-xs text-[var(--pp-text-muted)] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{acao.teclaPadrao}</span>}
-                  <button type="button" onClick={() => selecionar("fkey", acao.id)}
-                    className="min-w-14 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
+                  {alterada && <span className="text-xs text-[var(--pp-text-muted)] line-through">{acao.teclaPadrao}</span>}
+                  <PrimeButton onClick={() => selecionar("fkey", acao.id)}
+                    variante="ghost" compacto
                     style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
                     {teclaAtual}
-                  </button>
+                  </PrimeButton>
                 </div>
               </li>
             );
@@ -270,16 +270,16 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
             return (
               <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
+                  <p className="text-sm font-semibold text-[var(--pp-text)]">{acao.label}</p>
+                  <p className="hidden pp-cabe text-xs text-[var(--pp-text-muted)] sm:block">{acao.descricao}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{rotuloTeclaCtrl(acao.teclaPadrao)}</span>}
-                  <button type="button" onClick={() => selecionar("ctrl", acao.id)}
-                    className="min-w-20 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
+                  {alterada && <span className="text-xs text-[var(--pp-text-muted)] line-through">{rotuloTeclaCtrl(acao.teclaPadrao)}</span>}
+                  <PrimeButton onClick={() => selecionar("ctrl", acao.id)}
+                    variante="ghost" compacto
                     style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
                     {rotuloTeclaCtrl(teclaAtual)}
-                  </button>
+                  </PrimeButton>
                 </div>
               </li>
             );
@@ -293,7 +293,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
           {ATALHOS_FIXOS_REFERENCIA.map((a) => (
             <div key={a.tecla} className="flex items-center gap-2">
               <StatusBadge tipo="neutro">{a.tecla}</StatusBadge>
-              <span className="pp-cabe text-[#374151]">{a.label}</span>
+              <span className="pp-cabe text-[var(--pp-text-body)]">{a.label}</span>
             </div>
           ))}
         </div>

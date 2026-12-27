@@ -11,9 +11,9 @@
 import { Loader2 as IconeCarregando } from "lucide-react";
 
 const CLASSE_BASE_DO_CARD =
-  "pp-cartao-valor group relative flex flex-col gap-2.5 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200";
+  "pp-cartao-valor group relative flex flex-col gap-2.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left transition-all duration-200";
 const CLASSE_DO_CARD_CLICAVEL =
-  "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(43,35,32,0.06)]";
+  "cursor-pointer hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)] active:translate-y-0";
 
 // Financeiro: chip petróleo + linha superior petróleo + fundo levemente
 // petróleo (~4,5%). O verde segue reservado a "confirmação/pronto".

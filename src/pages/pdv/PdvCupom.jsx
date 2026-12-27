@@ -103,7 +103,7 @@ export default function PdvCupom({
             <Total rotulo={<>Novo total <span className="font-normal">(antes {formatCurrency(totalSemCupom)} · taxa recalculada)</span></>} valor={formatCurrency(ehValido ? novoTotal : totalSemCupom)} />
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={onFechar} className={botao("secundario")}>Cancelar <Tecla className="hidden sm:inline">Esc</Tecla></button>
-              <button type="submit" form="form-cupom" disabled={!pode} data-testid="cupom-confirmar" style={{ backgroundColor: "#F38525" }} className={botao("destaque", "medio", "flex-wrap")}>
+              <button type="submit" form="form-cupom" disabled={!pode} data-testid="cupom-confirmar" className={botao("primario", "medio", "flex-wrap")}>
                 {processando ? "Aplicando…" : "Aplicar cupom"} <Tecla className="hidden sm:inline">Enter</Tecla>
               </button>
             </div>
@@ -136,7 +136,7 @@ export default function PdvCupom({
           </div>
         </label>
         {ehValido && (
-          <div className="mt-3 rounded-2xl border border-[#BFE3CB] bg-[#F2FBF5] p-3 sm:p-4" data-testid="cupom-valido">
+          <div className="mt-3 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] p-3 sm:p-4" data-testid="cupom-valido">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-[#1F7A3D]">
                 <CheckCircle2 size={18} aria-hidden="true" /> Cupom válido · {resumoCupom(statusUi)}
@@ -151,7 +151,7 @@ export default function PdvCupom({
         {!ehValido && estadoVisivel && (() => {
           const tom = TOM_ERRO[["minimo", "ainda_nao", "horario", "canal"].includes(statusUi.status) ? "aviso" : "erro"];
           return (
-            <div className={`mt-3 flex items-start gap-2 rounded-2xl border p-3 ${tom.bg} ${tom.border}`} data-testid="cupom-invalido">
+            <div className={`mt-3 flex items-start gap-2 rounded-xl border p-3 ${tom.bg} ${tom.border}`} data-testid="cupom-invalido">
               <XCircle size={18} className={`mt-0.5 shrink-0 ${tom.icone}`} aria-hidden="true" />
               <p className={`text-sm font-semibold ${tom.texto}`}>{statusUi.motivo || "Cupom inválido."}</p>
             </div>

@@ -4,7 +4,7 @@ import {
   ShieldCheck, BadgeCheck, Building2, User, Check, Loader2, Plus,
   Pencil, Trash2, KeyRound, CreditCard, QrCode, ScanLine, CheckCircle2, XCircle,
 } from "lucide-react";
-import { PageHeader, PrimeButton, EmptyState, PrimeModal, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS } from "../../components/Prime";
+import { PageHeader, PrimeButton, BotaoIcone, EmptyState, PrimeModal, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS } from "../../components/Prime";
 import {
   listarAutorizadoresCaixa, salvarAutorizadorCaixa, excluirAutorizadorCaixa, verificarAutorizadorCaixa,
 } from "../../lib/fiscalCaixaApi";
@@ -21,8 +21,6 @@ import { criarBufferLeitorCartao } from "../../lib/leitorCartao";
 // ════════════════════════════════════════════════════════════
 const PETROLEO = "#012E46";
 
-const BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]";
-const BTN_SECUNDARIO = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-50";
 const CAMPO_ERRO = "!border-[#C81E4A]";
 
 const ICONES_CARGO = { ShieldCheck, BadgeCheck, Building2, User };
@@ -147,11 +145,10 @@ function AutorizadorFormModal({ modo, autorizador, lojaInfo, isSuperAdmin, lojas
       maxWidth="max-w-2xl"
       footer={(
         <>
-          <button type="button" onClick={onFechar} disabled={salvando} className={BTN_SECUNDARIO}>Cancelar</button>
-          <button type="button" data-testid="autorizador-salvar" onClick={submeter} disabled={!valido || salvando} className={BTN_PRIMARIO}>
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          <PrimeButton onClick={onFechar} disabled={salvando} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton data-testid="autorizador-salvar" onClick={submeter} disabled={!valido} carregando={salvando}>
             {salvando ? "Salvando..." : edicao ? "Salvar alterações" : "Cadastrar"}
-          </button>
+          </PrimeButton>
         </>
       )}
     >
@@ -219,13 +216,12 @@ function AutorizadorFormModal({ modo, autorizador, lojaInfo, isSuperAdmin, lojas
             <Rotulo icone={CreditCard}>Cartão de liberação</Rotulo>
             <Ajuda>{edicao && form.temCartao ? "Já tem cartão — gere um novo ou leia outro para substituir." : "Gere um código, ou passe um cartão/QR no leitor (USB, modo teclado)."}</Ajuda>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={gerarCartao} className={`${BTN_SECUNDARIO} !px-3 !py-2 !text-xs`}>
+              <PrimeButton compacto onClick={gerarCartao} variante="ghost">
                 <QrCode className="h-3.5 w-3.5" aria-hidden="true" /> Gerar novo código
-              </button>
-              <button type="button" onClick={() => setLendoCartao((v) => !v)}
-                className={`${BTN_SECUNDARIO} !px-3 !py-2 !text-xs ${lendoCartao ? "!border-[#F38525] !bg-[#F38525] !text-[#012E46]" : ""}`}>
+              </PrimeButton>
+              <PrimeButton compacto variante={lendoCartao ? "destaque" : "ghost"} aria-pressed={lendoCartao} onClick={() => setLendoCartao((v) => !v)}>
                 <ScanLine className="h-3.5 w-3.5" aria-hidden="true" /> {lendoCartao ? "Aguardando leitura…" : "Ler no leitor"}
-              </button>
+              </PrimeButton>
             </div>
             <input value={form.cartaoCodigo} onChange={(e) => patch("cartaoCodigo", e.target.value)} onBlur={() => marcar("cartaoCodigo")}
               placeholder={edicao && form.temCartao ? "(manter cartão atual)" : "Ou digite/cole o código aqui"} autoComplete="off" aria-label="Código do cartão"
@@ -239,7 +235,7 @@ function AutorizadorFormModal({ modo, autorizador, lojaInfo, isSuperAdmin, lojas
             <img src={qrUrl} alt="QR Code do cartão" className="h-20 w-20 shrink-0 rounded" />
             <p className="text-xs text-[var(--pp-text-muted)]">
               QR Code deste código — imprima ou mostre na tela para liberar pelo leitor de QR.
-              <span className="mt-1 block font-mono text-[11px] font-semibold text-[var(--pp-text)]">{form.cartaoCodigo}</span>
+              <span className="mt-1 block font-mono text-xs font-semibold text-[var(--pp-text)]">{form.cartaoCodigo}</span>
             </p>
           </div>
         )}
@@ -304,9 +300,9 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
         <form onSubmit={(e) => { e.preventDefault(); verificar(); }}>
           <input value={credencial} onChange={(e) => setCredencial(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" type="password" autoFocus
             aria-label="PIN a testar" placeholder="Digite o PIN" className={`${CAMPO_INPUT_CLS} text-center text-lg tracking-[0.3em] placeholder:text-sm placeholder:tracking-normal`} />
-          <button type="submit" disabled={!pinValido(credencial) || verificando} className={`${BTN_PRIMARIO} mt-3 w-full`}>
+          <PrimeButton type="submit" disabled={!pinValido(credencial)} carregando={verificando} className="mt-3 w-full">
             {verificando ? "Verificando…" : "Verificar"}
-          </button>
+          </PrimeButton>
         </form>
       ) : (
         <div className="rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-sm text-[var(--pp-text-muted)]">
@@ -315,7 +311,7 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
         </div>
       )}
       {resultado && (
-        <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${resultado.ok ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3E]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]"}`} role="status">
+        <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${resultado.ok ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]"}`} role="status">
           {resultado.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
           {resultado.ok ? `Liberado — ${resultado.autorizador?.nome} (${rotuloCargo(resultado.autorizador?.cargo)})` : resultado.code === "TOO_MANY_ATTEMPTS" ? PIN_BLOQUEADO : "Credencial não encontrada."}
         </div>
@@ -327,7 +323,7 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
 // Pílula de credencial (PIN / cartão): verde quando definida, cinza quando não.
 function Credencial({ ligada, icone: Icone, children }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${ligada ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3E]" : "border-[var(--pp-border)] bg-[#F7F9FA] text-[#8798A1]"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${ligada ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-[#F7F9FA] text-[var(--pp-text-muted)]"}`}>
       <Icone className="h-3 w-3" aria-hidden="true" /> {children}
     </span>
   );
@@ -379,7 +375,6 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
 
   const vazio = !carregando && lista.length === 0;
   const ativos = lista.filter((a) => a.ativo).length;
-  const botaoIcone = "shrink-0 rounded-xl border p-2 transition disabled:opacity-50";
 
   return (
     <div className="space-y-3">
@@ -412,11 +407,11 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
             {lista.map((a) => (
               <li key={a.id} data-testid="autorizador-linha"
                 className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:border-[#012E46]/30 ${a.ativo ? "bg-white" : "bg-[#F7F9FA]"}`}>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.ativo ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[#8798A1]"}`}>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.ativo ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[var(--pp-text-muted)]"}`}>
                   <IconeCargo nome={a.cargo} className="h-[18px] w-[18px]" />
                 </span>
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className={`pp-cabe text-sm font-semibold ${a.ativo ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{a.nome}</p>
+                  <p className={`pp-cabe text-sm font-semibold ${a.ativo ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{a.nome}</p>
                   <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{rotuloCargo(a.cargo)}{a.ativo ? "" : " · inativo"}</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -425,19 +420,16 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   {(a.temPin || a.temCartao) && (
-                    <button type="button" onClick={() => setTestando(a)} aria-label={`Testar liberação de ${a.nome}`} title="Testar liberação"
-                      className={`${botaoIcone} border-[var(--pp-border)] text-[#012E46] hover:bg-[#F7F9FA]`}>
+                    <BotaoIcone onClick={() => setTestando(a)} aria-label={`Testar liberação de ${a.nome}`} title="Testar liberação">
                       <ScanLine className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </BotaoIcone>
                   )}
-                  <button type="button" onClick={() => setModal({ modo: "editar", autorizador: a })} aria-label={`Editar ${a.nome}`} title="Editar"
-                    className={`${botaoIcone} border-[var(--pp-border)] text-[#012E46] hover:bg-[#F7F9FA]`}>
+                  <BotaoIcone onClick={() => setModal({ modo: "editar", autorizador: a })} aria-label={`Editar ${a.nome}`} title="Editar">
                     <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button type="button" onClick={() => setConfirmarExcluir(a)} disabled={excluindo === a.id} aria-label={`Excluir ${a.nome}`} title="Excluir"
-                    className={`${botaoIcone} border-[rgba(200,30,74,0.25)] text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]`}>
+                  </BotaoIcone>
+                  <BotaoIcone perigo onClick={() => setConfirmarExcluir(a)} disabled={excluindo === a.id} aria-label={`Excluir ${a.nome}`} title="Excluir">
                     {excluindo === a.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                  </BotaoIcone>
                 </div>
               </li>
             ))}
@@ -467,9 +459,9 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
           maxWidth="max-w-sm"
           footer={(
             <>
-              <button type="button" onClick={() => setConfirmarExcluir(null)} className={BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" data-testid="autorizador-excluir-confirmar" onClick={() => excluir(confirmarExcluir)}
-                className="rounded-xl bg-[#C81E4A] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#A8173D] active:scale-95">Sim, excluir</button>
+              <PrimeButton onClick={() => setConfirmarExcluir(null)} variante="ghost">Cancelar</PrimeButton>
+              <PrimeButton data-testid="autorizador-excluir-confirmar" onClick={() => excluir(confirmarExcluir)}
+                variante="danger">Sim, excluir</PrimeButton>
             </>
           )}
         >

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link2, Search } from "lucide-react";
 import { produtosSemFiscal } from "../../../../lib/fiscal/ativacaoFiscal.js";
-import { EmptyState } from "../../../Prime";
+import { EmptyState, PrimeButton } from "../../../Prime";
 import { fallbackImage } from "../../../../lib/fallbackImage.js";
 import Paginacao from "../../../Paginacao.jsx";
 
@@ -57,26 +57,25 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
       </div>
 
       {/* Barra de ação em lote */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.06)] px-4 py-2.5">
         <span className="text-xs font-semibold text-[#012E46]">{sel.size} selecionado(s)</span>
         <select aria-label="Configuração a aplicar" value={alvo} onChange={(e) => setAlvo(e.target.value)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
           <option value="">Desvincular (sem configuração)</option>
           {importadas.map((c) => <option key={c.id} value={c.id}>{c.regraNome || `Config #${c.id}`}{c.versaoImportada ? ` (v${c.versaoImportada})` : ""}</option>)}
         </select>
-        <button disabled={sel.size === 0} onClick={aplicar} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561] disabled:opacity-40">Aplicar aos selecionados</button>
+        <PrimeButton disabled={sel.size === 0} onClick={aplicar} compacto className="ml-auto">Aplicar aos selecionados</PrimeButton>
       </div>
 
       {/* Crédito do Simples (%) em lote: obrigatório nos produtos em CSOSN 101; o valor vem do contador (0,01 a 5%). */}
       {api?.aplicarCredito && (
         <div className="mb-3 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5" data-testid="credito-lote">
           <div>
-            <label htmlFor="credito-simples-lote" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
+            <label htmlFor="credito-simples-lote" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Crédito do Simples (%) — CSOSN 101</label>
             <input id="credito-simples-lote" inputMode="decimal" value={creditoLote} onChange={(e) => setCreditoLote(e.target.value.replace(/[^0-9,.]/g, "").slice(0, 5))} placeholder="Ex.: 1,25"
               className="w-36 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
           </div>
-          <button type="button" disabled={sel.size === 0 || !creditoLote} onClick={aplicarCredito}
-            className="rounded-xl bg-[#012E46] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-40">Aplicar crédito aos {sel.size} selecionado(s)</button>
-          <p className="basis-full text-[11px] text-[var(--pp-text-muted)]">Informe o percentual da tabela do Simples confirmado pelo contador. Mescla no cadastro de cada produto, sem apagar origem, unidade ou outros dados fiscais.</p>
+          <PrimeButton disabled={sel.size === 0 || !creditoLote} onClick={aplicarCredito}>Aplicar crédito aos {sel.size} selecionado(s)</PrimeButton>
+          <p className="basis-full text-xs text-[var(--pp-text-muted)]">Informe o percentual da tabela do Simples confirmado pelo contador. Mescla no cadastro de cada produto, sem apagar origem, unidade ou outros dados fiscais.</p>
         </div>
       )}
 
@@ -107,7 +106,7 @@ export default function LojaFiscalProdutos({ produtos = [], importadas = [], ctx
                     {nome
                       ? <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 font-semibold text-[#012E46]"><Link2 className="mr-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />{nome}</span>
                       : <span className="text-[var(--pp-text-muted)]">sem configuração fiscal</span>}
-                    {pendenciasPorProduto.has(String(p.id)) && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[var(--pp-laranja)]">falta: {pendenciasPorProduto.get(String(p.id)).join(", ")}</span>}
+                    {pendenciasPorProduto.has(String(p.id)) && <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 font-semibold text-[#012E46]">falta: {pendenciasPorProduto.get(String(p.id)).join(", ")}</span>}
                   </div>
                 </div>
               </div>
