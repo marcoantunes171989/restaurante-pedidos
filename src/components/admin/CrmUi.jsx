@@ -5,26 +5,22 @@ import { Check, TriangleAlert } from "lucide-react";
 
 export const CRM_CAMPO = "min-h-[44px] w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]";
 export const CRM_TEXTAREA = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm leading-5 text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-export const CRM_ROTULO = "text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]";
+export const CRM_ROTULO = "text-[13px] font-semibold text-[#012E46]";
 
-const TONS = {
-  neutro: "border-[var(--pp-border)] bg-white",
-  alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.07)]",
-  verde: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.06)]",
-  critico: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.05)]",
-};
+const PONTO_DO_TOM = { alerta: "bg-[var(--pp-laranja)]", verde: "bg-[#1F7A3D]", critico: "bg-[#C81E4A]" };
 
-export function Indicador({ rotulo, valor, detalhe, tom = "neutro", ativo = false, onClick, naGrade = false }) {
-  const Tag = onClick ? "button" : "div";
+/** Número do CRM. A cor fica só no ponto ao lado do nome. */
+export function Indicador({ rotulo, valor, detalhe, tom = "neutro" }) {
   return (
-    <Tag {...(onClick ? { type: "button", onClick, "aria-pressed": ativo } : {})}
-      className={`min-h-[44px] ${naGrade ? "pp-cartao-valor min-w-0" : "min-w-[9.5rem] shrink-0 sm:min-w-0"} rounded-xl border px-3.5 py-2.5 text-left transition ${TONS[tom]} ${onClick ? "" : ""} ${ativo ? "ring-2 ring-[#012E46]/70" : ""}`}>
-      <span className="block text-xs font-semibold leading-tight text-[var(--pp-text-muted)]">{rotulo}</span>
-      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-        <span className={`${naGrade ? "pp-valor-cartao" : "text-[20px]"} font-semibold leading-none tabular-nums text-[var(--pp-text)]`}>{valor}</span>
-        {detalhe && <span className="text-xs font-medium text-[var(--pp-text-muted)]">{detalhe}</span>}
+    <div className="pp-cartao-valor min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-left">
+      <span className="flex items-center gap-1.5 text-[13px] leading-tight text-[var(--pp-text-muted)]">
+        {PONTO_DO_TOM[tom] && <span className={`h-2 w-2 shrink-0 rounded-full ${PONTO_DO_TOM[tom]}`} aria-hidden="true" />}{rotulo}
       </span>
-    </Tag>
+      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+        <span className="pp-valor-cartao font-semibold leading-none tabular-nums text-[#012E46]">{valor}</span>
+        {detalhe && <span className="text-[13px] text-[var(--pp-text-muted)]">{detalhe}</span>}
+      </span>
+    </div>
   );
 }
 
@@ -33,7 +29,7 @@ export function AvisoCrm({ aviso }) {
   if (!aviso) return null;
   const erro = aviso.tipo === "erro";
   return (
-    <p role={erro ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-xs font-semibold ${erro ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
+    <p role={erro ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-[13px] font-semibold ${erro ? "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>
       {erro ? <TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <Check className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{aviso.texto}
     </p>
   );

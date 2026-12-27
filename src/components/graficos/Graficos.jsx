@@ -5,7 +5,7 @@
  * Os gráficos medem a própria largura e desenham em pixels reais, para o
  * texto não encolher no celular. Todos aceitam toque e teclado.
  */
-import { useState, useId, useEffect } from "react";
+import { Children, useState, useId, useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Minus, RefreshCw, Table2 } from "lucide-react";
 import { EmptyState } from "../Estados.jsx";
@@ -44,8 +44,8 @@ export function Cartao({ titulo, descricao = null, acao = null, children, classN
       {titulo && (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="min-w-0 flex-[1_1_12rem]">
-            <h3 id={id} className="page-title text-[15px] font-semibold leading-snug text-[#012E46]">{titulo}</h3>
-            {descricao && <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{descricao}</p>}
+            <h3 id={id} className="page-title text-base font-semibold leading-snug text-[#012E46]">{titulo}</h3>
+            {descricao && <p className="mt-0.5 text-[13px] leading-snug text-[var(--pp-text-muted)]">{descricao}</p>}
           </div>
           {acao}
         </header>
@@ -68,7 +68,7 @@ export function BotaoAcao({ icone: Icone = null, children, ativo = false, onClic
   return (
     <button type="button" onClick={onClick} disabled={disabled} {...resto}
       className={cx(
-        "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition sm:min-h-[40px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:opacity-40",
         ativo
           ? perigo ? "border-[#C81E4A] bg-[#FDF2F5] text-[#C81E4A]" : "border-[#012E46] bg-[#E8EDF0] text-[#012E46]"
           : "border-[var(--pp-border)] bg-white text-[#344054] hover:bg-[#F8FAFC]",
@@ -80,18 +80,18 @@ export function BotaoAcao({ icone: Icone = null, children, ativo = false, onClic
 }
 
 export function BarraDeAcoes({ children }) {
-  return <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">{children}</div>;
+  return <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">{children}</div>;
 }
 
 // ── Indicadores ───────────────────────────────────────────────
-export function Variacao({ valor, comparadoA = "", inverter = false }) {
+export function Variacao({ valor, comparadoA = "", inverter = false, dica = "" }) {
   if (valor == null || !Number.isFinite(valor)) return null;
   const arredondado = Math.round(valor);
   const bom = inverter ? arredondado < 0 : arredondado > 0;
   const Icone = arredondado === 0 ? Minus : arredondado > 0 ? ArrowUpRight : ArrowDownRight;
   const cor = arredondado === 0 ? "#667085" : bom ? "#1F7A3D" : CORES.perigo;
   return (
-    <p className="flex flex-wrap items-center gap-x-1 text-[11px] font-semibold leading-snug" style={{ color: cor }}>
+    <p className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold leading-snug" style={{ color: cor }} title={dica || undefined}>
       <span className="inline-flex items-center gap-0.5">
         <Icone className="h-3.5 w-3.5" aria-hidden="true" />
         {arredondado > 0 ? "+" : ""}{arredondado}%
@@ -114,27 +114,22 @@ export function Minigrafico({ valores = [], cor = CORES.petroleo }) {
   );
 }
 
-/** Selo pequeno de participação (ex.: "108% do período anterior"). tom: "bom" | "neutro". */
-export function SeloParticipacao({ texto, tom = "neutro" }) {
-  const classe = tom === "bom" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]";
-  return <span className={cx("inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", classe)}>{texto}</span>;
-}
-
-export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comparadoA = "", inverter = false, serie = null, selo = null, icone: Icone = null, alerta = false }) {
+/** Um número do período. Fica dentro de GradeIndicadores, que desenha a borda única da faixa. */
+export function Indicador({ rotulo, valor, detalhe = null, variacao = null, comparadoA = "", inverter = false, serie = null, alerta = false }) {
   return (
-    <article className={cx("pp-cartao-valor flex min-w-0 flex-col gap-1 rounded-xl border bg-white p-3 sm:p-4", alerta ? "border-[#F38525]" : "border-[var(--pp-border)]")}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="pp-cabe text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[var(--pp-text-muted)] max-sm:tracking-normal">{rotulo}</p>
-        {Icone && <Icone className="hidden h-4 w-4 shrink-0 text-[#012E46] min-[360px]:block" aria-hidden="true" />}
-      </div>
+    <article className="pp-cartao-valor flex min-w-0 flex-col gap-0.5">
+      <p className="pp-cabe text-[13px] leading-snug text-[var(--pp-text-muted)]">
+        {alerta && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[var(--pp-laranja)] align-[1px]" aria-hidden="true" />}{rotulo}
+      </p>
       <p className="pp-valor-cartao font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]">{valor}</p>
-      <Variacao valor={variacao} comparadoA={comparadoA} inverter={inverter} />
-      {detalhe && <p className="text-[11px] leading-snug text-[var(--pp-text-muted)]">{detalhe}</p>}
-      {selo ? <div className="mt-auto pt-1">{selo}</div> : serie && <div className="mt-auto pt-1"><Minigrafico valores={serie} /></div>}
+      <Variacao valor={variacao} inverter={inverter} dica={comparadoA && `Comparado com ${comparadoA}`} />
+      {detalhe && <p className="text-[13px] leading-snug text-[var(--pp-text-muted)]">{detalhe}</p>}
+      {serie && <div className="mt-auto pt-1"><Minigrafico valores={serie} /></div>}
     </article>
   );
 }
 
+/** Os números da tela em uma faixa só. Com variação, diz uma vez com o que ela é comparada. */
 export function GradeIndicadores({ children, colunas = 4 }) {
   const classes = {
     3: "sm:grid-cols-3",
@@ -142,7 +137,13 @@ export function GradeIndicadores({ children, colunas = 4 }) {
     5: "sm:grid-cols-3 xl:grid-cols-5",
     6: "sm:grid-cols-3 2xl:grid-cols-6",
   };
-  return <div className={cx("grid grid-cols-2 gap-2.5 sm:gap-3", classes[colunas])}>{children}</div>;
+  const comparado = Children.toArray(children).find((c) => c?.props?.comparadoA && Number.isFinite(c.props.variacao))?.props.comparadoA;
+  return (
+    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
+      <div className={cx("grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-8", classes[colunas])}>{children}</div>
+      {comparado && <p className="mt-4 text-[13px] text-[var(--pp-text-muted)]">Variação em relação a: {comparado}.</p>}
+    </div>
+  );
 }
 
 // ── Estados ───────────────────────────────────────────────────
@@ -188,7 +189,7 @@ export function SituacaoDados({ dados }) {
   return (
     <div className="flex items-center gap-2">
       {atualizadoEm && (
-        <p className="text-[11px] text-[var(--pp-text-muted)]" aria-live="polite">
+        <p className="hidden text-xs text-[var(--pp-text-muted)] sm:block" aria-live="polite">
           Atualizado às {atualizadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
         </p>
       )}
@@ -239,7 +240,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[var(--pp-text-muted)]">
           {temAnterior && (
             <>
               <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: CORES.petroleo }} />{rotuloAtual}</span>
@@ -248,7 +249,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
           )}
         </div>
         <button type="button" onClick={() => setTabela((t) => !t)} aria-pressed={tabela}
-          className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[#F8FAFC]">
+          className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#F8FAFC]">
           <Table2 className="h-3.5 w-3.5" aria-hidden="true" />{tabela ? "Ver gráfico" : "Ver tabela"}
         </button>
       </div>
@@ -256,7 +257,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
       {tabela ? (
         <div className="max-h-[260px] overflow-auto rounded-xl border border-[var(--pp-border)]">
           <table className="w-full min-w-[360px] table-fixed border-collapse text-xs">
-            <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] uppercase tracking-wide text-[var(--pp-text-muted)]">
+            <thead className="sticky top-0 bg-[#F8FAFC] text-xs text-[var(--pp-text-muted)]">
               <tr>
                 <th className="px-2 py-2 text-left">Quando</th>
                 <th className="px-2 py-2 text-right">Atual</th>
@@ -314,7 +315,7 @@ export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = 
             </svg>
           )}
           {sel && largura > 0 && (
-            <div role="status" className="pointer-events-none absolute top-1 z-10 w-40 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[11px]"
+            <div role="status" className="pointer-events-none absolute top-1 z-10 w-40 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs"
               style={{ left: Math.max(0, Math.min(largura - 160, x(ativo) > largura / 2 ? x(ativo) - 172 : x(ativo) + 12)) }}>
               <p className="font-semibold text-[var(--pp-text-muted)]">{sel.rotulo}</p>
               <p className="text-sm font-semibold text-[#012E46]">{formatar(sel.valor)}</p>
@@ -412,7 +413,7 @@ export function Ranking({ itens = [], formatar = moeda, numerar = true, destacar
           <>
             <span className="flex items-baseline justify-between gap-3">
               <span className="flex min-w-0 items-baseline gap-2">
-                {numerar && <span className="w-4 shrink-0 text-right text-[11px] font-semibold text-[#98A2B3]">{i + 1}</span>}
+                {numerar && <span className="w-4 shrink-0 text-right text-xs font-semibold text-[#98A2B3]">{i + 1}</span>}
                 <span className="min-w-0 text-[13px] font-semibold leading-snug text-[var(--pp-text)] [overflow-wrap:anywhere]">{item.rotulo}</span>
               </span>
               <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[#012E46]">{item.texto ?? formatar(item.valor)}</span>
@@ -425,7 +426,7 @@ export function Ranking({ itens = [], formatar = moeda, numerar = true, destacar
                 transition={{ duration: 0.5, delay: Math.min(i * 0.03, 0.3) }} />
             </span>
             {(item.detalhe || item.variacao != null) && (
-              <span className={cx("mt-1 flex flex-wrap items-center gap-x-3 text-[11px] text-[var(--pp-text-muted)]", numerar && "ml-6")}>
+              <span className={cx("mt-1 flex flex-wrap items-center gap-x-3 text-xs text-[var(--pp-text-muted)]", numerar && "ml-6")}>
                 {item.detalhe && <span>{item.detalhe}</span>}
                 {item.variacao != null && <Variacao valor={item.variacao} comparadoA={comparadoA} />}
               </span>
@@ -473,12 +474,12 @@ export function Composicao({ partes = [], formatar = moeda, vazio = "Sem dados n
               <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.cor }} />
               <span className="min-w-0">
                 <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{p.rotulo}</span>
-                {p.detalhe && <span className="block text-[11px] text-[var(--pp-text-muted)]">{p.detalhe}</span>}
+                {p.detalhe && <span className="block text-xs text-[var(--pp-text-muted)]">{p.detalhe}</span>}
               </span>
             </span>
             <span className="shrink-0 text-right tabular-nums">
               <span className="block text-[13px] font-semibold text-[#012E46]">{formatar(p.valor)}</span>
-              <span className="block text-[11px] text-[var(--pp-text-muted)]">{pct(p.valor)}</span>
+              <span className="block text-xs text-[var(--pp-text-muted)]">{pct(p.valor)}</span>
             </span>
           </li>
         ))}
@@ -508,11 +509,11 @@ export function MapaCalor({ dados, formatar = moeda }) {
       <div className="grid gap-0.5" style={{ gridTemplateColumns: `34px repeat(${colunas.length}, minmax(0, 1fr))` }}>
         <span />
         {colunas.map((c, i) => (
-          <span key={c} className="overflow-visible whitespace-nowrap text-center text-[10px] font-semibold text-[var(--pp-text-muted)]">{rotulos.has(i) ? c : ""}</span>
+          <span key={c} className="overflow-visible whitespace-nowrap text-center text-xs text-[var(--pp-text-muted)]">{rotulos.has(i) ? c : ""}</span>
         ))}
         {linhas.map((rotuloLinha, l) => (
           <div key={rotuloLinha} className="contents">
-            <span className="flex items-center text-[10px] font-semibold text-[var(--pp-text-muted)]">{rotuloLinha}</span>
+            <span className="flex items-center text-xs text-[var(--pp-text-muted)]">{rotuloLinha}</span>
             {colunas.map((_, c) => {
               const { di, hi } = celula(l, c);
               const v = celulas[di][hi];
@@ -535,7 +536,7 @@ export function MapaCalor({ dados, formatar = moeda }) {
           </div>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pp-text-muted)]">
         <p aria-live="polite" className="text-xs text-[var(--pp-text-muted)]">
           {sel ? (
             <><span className="font-semibold text-[#012E46]">{dias[sel.di]} · {horas[sel.hi]}</span> — {formatar(celulas[sel.di][sel.hi].valor)} · {celulas[sel.di][sel.hi].qtd} pedido(s)</>
@@ -563,7 +564,7 @@ export function Paginador({ total, porPagina, ...resto }) {
 export function Dado({ rotulo, children }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] font-semibold uppercase tracking-normal text-[var(--pp-text-muted)]">{rotulo}</dt>
+      <dt className="text-xs text-[var(--pp-text-muted)]">{rotulo}</dt>
       <dd className="text-[13px] font-semibold text-[var(--pp-text)] [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );

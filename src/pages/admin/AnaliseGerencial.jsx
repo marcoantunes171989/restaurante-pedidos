@@ -25,7 +25,7 @@ function Diferenca({ dado, formatar, inverter = false }) {
   const cor = igual ? NEUTRO : subiu !== inverter ? BOM : CORES.perigo;
   const Icone = igual ? Minus : subiu ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-1 rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums" style={{ color: cor, background: `${cor}14` }}>
+    <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-1 text-[13px] font-semibold tabular-nums" style={{ color: cor }}>
       <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {igual ? "Igual" : <>{subiu ? "+" : "−"}{formatar(Math.abs(diferenca))}</>}
       {!igual && pct != null && <span>({subiu ? "+" : ""}{Math.round(pct)}%)</span>}
@@ -37,10 +37,10 @@ function Diferenca({ dado, formatar, inverter = false }) {
 function CartaoComparado({ rotulo, dado, formatar, inverter }) {
   const texto = (v) => (v == null ? "—" : formatar(v));
   return (
-    <article className="pp-cartao-valor flex min-w-0 flex-col gap-1.5 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
-      <h3 className="text-xs font-semibold uppercase leading-snug tracking-wider text-[var(--pp-text-muted)]">{rotulo}</h3>
+    <article className="pp-cartao-valor flex min-w-0 flex-col gap-0.5">
+      <p className="text-[13px] leading-snug text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className="pp-valor-cartao font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]">{texto(dado.atual)}</p>
-      <p className="text-xs tabular-nums text-[var(--pp-text-muted)]">Antes: {texto(dado.anterior)}</p>
+      <p className="text-[13px] tabular-nums text-[var(--pp-text-muted)]">Antes: {texto(dado.anterior)}</p>
       <div className="mt-auto"><Diferenca dado={dado} formatar={formatar} inverter={inverter} /></div>
     </article>
   );
@@ -119,8 +119,8 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
   } else {
     conteudo = (
       <>
-        <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
-          <p className="text-[13px] font-semibold text-[#012E46]" data-testid="periodos-comparados">
+        <div>
+          <p className="text-base font-semibold text-[#012E46]" data-testid="periodos-comparados">
             {textoDoIntervalo(intervalos.atual)} comparado com {textoDoIntervalo(intervalos.anterior)}
             {intervalos.anterior[1].getHours() < 23 && " (até esta hora)"}
           </p>
@@ -131,7 +131,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
 
         <section>
           <Titulo>Resultado</Titulo>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:gap-x-8 sm:p-5 lg:grid-cols-4">
             {cartoes.map((c) => <CartaoComparado key={c.rotulo} {...c} />)}
           </div>
         </section>

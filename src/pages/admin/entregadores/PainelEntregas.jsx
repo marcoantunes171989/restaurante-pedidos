@@ -3,7 +3,7 @@
 // entrega com o código do cliente. Tudo lido dos pedidos já carregados no app —
 // nada é gravado aqui além da própria confirmação (app_entrega_confirmar, 292).
 import { useEffect, useMemo, useState } from "react";
-import { Bike, Clock, Download, Route, Timer } from "lucide-react";
+import { Download } from "lucide-react";
 import FiltroPeriodo from "../../../components/FiltroPeriodo.jsx";
 import { BarraDeAcoes, BotaoAcao, Cartao, GradeIndicadores, Indicador, Vazio } from "../../../components/graficos/Graficos.jsx";
 import { formatarMinutos, minhasEntregas } from "../../../lib/entregadoresApi";
@@ -170,11 +170,11 @@ export function DesempenhoEntregadores({ orders = [] }) {
       <div className="space-y-3">
         {(atuaisBase.length > 0 || busca.trim()) && <OrdersBusca valor={busca} onChange={setBusca} className="" chips={false} placeholder="Buscar entregas por Pedido Nº, entregador, cliente, pix, externo, item…" />}
         {r.entregas > 0 && <GradeIndicadores colunas={4}>
-          <Indicador rotulo="Entregas" valor={inteiro(r.entregas)} icone={Bike} variacao={delta("entregas")} comparadoA={comparadoA}
+          <Indicador rotulo="Entregas" valor={inteiro(r.entregas)} variacao={delta("entregas")} comparadoA={comparadoA}
             detalhe={`${inteiro(r.confirmadas)} confirmadas${pctConfirmadas != null ? ` (${pctConfirmadas}%)` : ""}${r.semConfirmar ? ` · ${inteiro(r.semConfirmar)} sem código` : ""}`} />
-          <Indicador rotulo="Pedido até a saída" valor={formatarMinutos(r.mediaSaidaMin)} icone={Clock} variacao={delta("mediaSaidaMin")} comparadoA={comparadoA} inverter detalhe="Preparo e espera na loja" />
-          <Indicador rotulo="Rota média" valor={formatarMinutos(r.mediaRotaMin)} icone={Route} variacao={delta("mediaRotaMin")} comparadoA={comparadoA} inverter detalhe="Saída até a entrega" />
-          <Indicador rotulo="Tempo total médio" valor={formatarMinutos(r.mediaTotalMin)} icone={Timer} variacao={delta("mediaTotalMin")} comparadoA={comparadoA} inverter detalhe="O que o cliente espera" />
+          <Indicador rotulo="Pedido até a saída" valor={formatarMinutos(r.mediaSaidaMin)} variacao={delta("mediaSaidaMin")} comparadoA={comparadoA} inverter detalhe="Preparo e espera na loja" />
+          <Indicador rotulo="Rota média" valor={formatarMinutos(r.mediaRotaMin)} variacao={delta("mediaRotaMin")} comparadoA={comparadoA} inverter detalhe="Saída até a entrega" />
+          <Indicador rotulo="Tempo total médio" valor={formatarMinutos(r.mediaTotalMin)} variacao={delta("mediaTotalMin")} comparadoA={comparadoA} inverter detalhe="O que o cliente espera" />
         </GradeIndicadores>}
         {grupos.length === 0 ? <Vazio titulo="Nenhuma entrega despachada neste período." compactoAltura /> : (
           <>

@@ -1,14 +1,14 @@
-// Emblemas (pílulas coloridas) e pequenos botões dos relatórios: indicadores do
+// Emblemas (ponto de cor e palavra) e pequenos botões dos relatórios: indicadores do
 // cupom, anomalias, status de estoque e classificação do cliente. As cores se
 // limitam à paleta oficial do projeto.
 import { BOTAO_ICONE_PERMANENCIA_BASE, LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
 import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
 
-// Pílula com fundo translúcido (cor + "1A") e texto na cor cheia.
-function Pilula({ cor, antes = "", children }) {
+// Ponto de cor + palavra: a cor nunca fica no texto, para manter o contraste.
+function Pilula({ cor, children }) {
   return (
-    <span className={`${antes}rounded-full px-2 py-0.5 text-xs font-semibold`} style={{ background: `${cor}1A`, color: cor }}>
-      {children}
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-[var(--pp-text)]">
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: cor }} aria-hidden="true" />{children}
     </span>
   );
 }
@@ -25,11 +25,7 @@ const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#C81E4A
 
 export function BadgeAnomalia({ cor, children }) {
   const hex = ANOMALIA_CORES[cor] || ANOMALIA_CORES.laranja;
-  return (
-    <Pilula cor={hex} antes="flex items-center gap-1 ">
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: hex }} />{children}
-    </Pilula>
-  );
+  return <Pilula cor={hex}>{children}</Pilula>;
 }
 
 export function BadgeEstoque({ status }) {

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, KanbanSquare, MessageCircle, SatelliteDish, Search, Send, Sparkles, Users } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
+import { BarraDaLista, CampoBusca, FiltroContado, Numeros, Situacao } from "../../components/Lista.jsx";
 import ModalCentral from "../../components/ModalCentral";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
-import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import CrmPassivoAdmin from "./CrmPassivoAdmin";
 import CrmFunilAdmin from "./CrmFunilAdmin";
@@ -32,26 +33,10 @@ const CORES_AVATAR = ["#012E46", "#3F6420", "#8A5200", "#3B5B7A", "#7A3B69", "#2
 const iniciais = (c) => (nomeDoContato(c) || "?").replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "#";
 const corAvatar = (c) => CORES_AVATAR[Number(String(c.telefone).slice(-2)) % CORES_AVATAR.length];
 
-function SeloEtapa({ etapa }) {
-  const e = ETAPA_POR_ID[etapa];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${e?.cor || ""}`}>{e?.rotulo || etapa}</span>;
-}
+const TOM_DA_ETAPA = { interessado: "destaque", primeira_compra: "ok", recorrente: "ok", vip: "ok", inativo: "erro", perdido: "erro" };
 
-// Cartão de etapa do funil: clica para filtrar; a barra mostra a proporção do total.
-function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
-  const largura = total ? Math.max(n ? 6 : 0, Math.round((n / total) * 100)) : 0;
-  return (
-    <button type="button" role="tab" aria-selected={ativo} title={etapa.dica} onClick={onClick}
-      className={`min-h-[64px] rounded-xl border bg-white p-3 text-left transition active:scale-[0.98] ${ativo ? "border-[#012E46] ring-2 ring-[#012E46]/60" : "border-[var(--pp-border)]"}`}>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="pp-cabe text-xs font-semibold text-[var(--pp-text-body)]">{etapa.rotulo}</span>
-        <span className="text-[20px] font-semibold leading-none tabular-nums text-[var(--pp-text)]">{n}</span>
-      </span>
-      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" aria-hidden="true">
-        <span className="block h-full rounded-full bg-[#012E46] transition-all" style={{ width: `${largura}%` }} />
-      </span>
-    </button>
-  );
+function SeloEtapa({ etapa }) {
+  return <Situacao tom={TOM_DA_ETAPA[etapa] || "neutro"}>{ETAPA_POR_ID[etapa]?.rotulo || etapa}</Situacao>;
 }
 
 function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAtendimento, onCriarOportunidade, funilApi, naJanela = false }) {
@@ -244,38 +229,34 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
     );
   }
 
+  // Etapas sem ninguém ficam de fora do filtro.
+  const opcoesDeEtapa = [
+    ["todas", "Todos", contatos.length],
+    ...(nAbordar || soAbordar ? [["abordar", "Para abordar", nAbordar]] : []),
+    ...ETAPAS.filter((e) => resumo.porEtapa[e.id] || etapa === e.id).map((e) => [e.id, e.rotulo, resumo.porEtapa[e.id] || 0]),
+  ];
   const receitaClientes = ETAPAS.filter((e) => e.grupo === "cliente").reduce((s, e) => s + resumo.receita[e.id], 0);
   return (
     <main className="flex flex-col gap-3" data-testid="crm-whatsapp">
-      <header className="space-y-3">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0" aria-label="Resumo">
-          <Indicador rotulo="Contatos" valor={resumo.total} ativo={etapa === "todas" && !soAbordar} onClick={() => { setEtapa("todas"); setSoAbordar(false); }} />
-          <Indicador rotulo="Leads" valor={resumo.leads} />
-          <Indicador rotulo="Clientes" valor={resumo.clientes} tom="verde" detalhe={brl(receitaClientes)} />
-          <Indicador rotulo="Conversão" valor={pct(resumo.conversao)} detalhe="lead → cliente" />
-          <Indicador rotulo="Para abordar" valor={nAbordar} tom={nAbordar ? "alerta" : "neutro"} ativo={soAbordar} onClick={() => { setSoAbordar((v) => !v); setEtapa("todas"); }} />
-        </div>
-      </header>
+      <Numeros rotulo="Resumo" itens={[
+        { rotulo: "Leads", valor: resumo.leads },
+        { rotulo: "Clientes", valor: resumo.clientes, apoio: `${brl(receitaClientes)} em pedidos` },
+        { rotulo: "Conversão", valor: pct(resumo.conversao), apoio: "de lead para cliente" },
+      ]} />
 
-      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8`} role="tablist" aria-label="Etapas do funil">
-        {ETAPAS.map((e) => (
-          <CartaoEtapa key={e.id} etapa={e} n={resumo.porEtapa[e.id] || 0} total={contatos.length} ativo={etapa === e.id}
-            onClick={() => { setEtapa(etapa === e.id ? "todas" : e.id); setSoAbordar(false); }} />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone ou etiqueta" aria-label="Buscar contato" type="search" className={`${campo} sm:max-w-xs`} />
+      <BarraDaLista>
+        <CampoBusca rotulo="Buscar contato" placeholder="Nome, telefone ou etiqueta" valor={busca} onMudar={setBusca} />
         {todasTags.length > 0 && (
           <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Filtrar por etiqueta" className={`${campo} sm:max-w-[12rem]`}>
             <option value="">Todas as etiquetas</option>
             {todasTags.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         )}
-        <p className="ml-auto text-xs text-[var(--pp-text-muted)]" aria-live="polite">{lista.length} contato(s){etapa !== "todas" ? ` · ${ETAPA_POR_ID[etapa]?.rotulo}` : ""}{soAbordar ? " · para abordar" : ""}</p>
-      </div>
+      </BarraDaLista>
+      <FiltroContado rotulo="Etapa" valor={soAbordar ? "abordar" : etapa} opcoes={opcoesDeEtapa}
+        onMudar={(id) => { setSoAbordar(id === "abordar"); setEtapa(id === "abordar" ? "todas" : id); }} />
 
-      <div className="grid min-h-[320px] grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className={`grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white ${sel ? "xl:grid-cols-[1fr_380px]" : ""}`}>
         <ul className="max-h-[65vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[70vh]" aria-label="Contatos">
           {lista.length === 0 && (
             <li className="p-3">
@@ -292,30 +273,26 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
                 className={`flex min-h-[44px] w-full items-start gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.telefone === selTel ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
                 <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-[#FFFFFF]" style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
                     <SeloEtapa etapa={c.etapa} />
-                    {c.nao_contatar && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Não contatar</span>}
+                    {c.nao_contatar && <Situacao tom="erro">Não contatar</Situacao>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(telefoneWhats(c.telefone))}
                     {c.pedidos_qtd > 0 ? ` · ${c.pedidos_qtd} pedido(s) · ${brl(c.pedidos_total)}` : ""}
-                    {c.ultima_msg_em ? ` · msg ${haQuanto(c.ultima_msg_em)}` : ""}
+                    {c.ultima_msg_em ? ` · mensagem ${haQuanto(c.ultima_msg_em)}` : ""}
+                    {(c.tags || []).length > 0 ? ` · ${c.tags.join(", ")}` : ""}
                   </span>
-                  {c.abordar && <span className="mt-1 block text-xs font-semibold text-[#8A5200]"><ArrowRight className="mr-1 inline h-3 w-3" aria-hidden="true" />{c.abordar.motivo}</span>}
-                  {(c.tags || []).length > 0 && (
-                    <span className="mt-1 flex flex-wrap gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-xs font-medium text-[var(--pp-text-body)]">{t}</span>)}</span>
-                  )}
+                  {c.abordar && <span className="mt-0.5 block text-[13px] text-[#8A5200]"><ArrowRight className="mr-1 inline h-3 w-3" aria-hidden="true" />{c.abordar.motivo}</span>}
                 </span>
               </button>
             </li>
           ))}
         </ul>
 
-        <aside className="hidden max-h-[70vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Contato selecionado">
-          {sel && aoLado
-            ? <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} funilApi={funilApi} />
-            : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha um contato para classificar, anotar e conversar.</p>}
+        <aside className={`hidden max-h-[70vh] overflow-y-auto border-l border-[var(--pp-border)] ${sel ? "xl:block" : ""}`} aria-label="Contato selecionado">
+          {sel && aoLado && <PainelContato key={sel.telefone} c={sel} loja={nomeLoja || "nossa loja"} linkCardapio={linkCardapio} api={api} lojaId={lojaId} onSalvo={aoSalvar} onAbrirAtendimento={onAbrirAtendimento} onCriarOportunidade={onCriarOportunidade} funilApi={funilApi} />}
         </aside>
       </div>
 

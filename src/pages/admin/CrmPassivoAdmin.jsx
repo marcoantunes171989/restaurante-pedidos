@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Bot, Check, Clock, MessageCircle, Moon, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User } from "lucide-react";
+import { Bot, Check, Clock, MessageCircle, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User } from "lucide-react";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import { BarraDaLista, CampoBusca, FiltroContado, Numeros, Situacao } from "../../components/Lista.jsx";
 import ModalCentral from "../../components/ModalCentral";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import {
-  STATUS, STATUS_POR_ID, MOTIVOS, MOTIVO_POR_ID, SLA_OPCOES, PERIODOS, intervaloDoPeriodo, enriquecer, filaAtendimento, resumoPassivo,
+  STATUS, STATUS_POR_ID, MOTIVOS, MOTIVO_POR_ID, SLA_OPCOES, PERIODOS, intervaloDoPeriodo, enriquecer, resumoPassivo,
   filtrarPassivo, formatarDuracao, tomEspera,
 } from "../../lib/crmPassivo";
 import { textoForaHorario, estaAberto, MENSAGEM_PADRAO } from "../../lib/horarioAtendimento";
@@ -28,9 +29,11 @@ const nomeDe = (c) => c.nome_preferido || c.nome || formatarNumeroWhats(c.telefo
 const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A5200]", critico: "text-[#C81E4A]" };
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
 
+const TOM_DO_STATUS = { aberta: "destaque", em_atendimento: "acao", resolvida: "ok" };
+
 function SeloStatus({ status }) {
   const s = STATUS_POR_ID[status] || STATUS[0];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${s.cor}`}>{s.rotulo}</span>;
+  return <Situacao tom={TOM_DO_STATUS[s.id] || "neutro"}>{s.rotulo}</Situacao>;
 }
 
 function Barra({ rotulo, n, max }) {
@@ -68,7 +71,7 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Horário de atendimento</p>
+          <h2 className="text-base font-semibold text-[#012E46]">Horário de atendimento</h2>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Fora do horário o cliente recebe uma mensagem automática (no máximo 1 a cada 6 h) e o robô não responde. O CRM marca o que chegou fora do expediente.</p>
         </div>
         <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
@@ -129,7 +132,7 @@ function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Pesquisa de satisfação</p>
+          <h2 className="text-base font-semibold text-[#012E46]">Pesquisa de satisfação</h2>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Depois do aviso de pedido entregue, o cliente recebe uma mensagem pedindo nota de 1 a 5. Uma pergunta por pedido, nunca para quem pediu para parar. Nota baixa chama a equipe.</p>
         </div>
         <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
@@ -180,7 +183,7 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
     <section className="space-y-3" aria-label="Satisfação dos clientes" data-testid="secao-satisfacao">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--pp-text)]">Satisfação dos clientes</h3>
+          <h2 className="text-lg font-semibold text-[#012E46]">Satisfação dos clientes</h2>
           <p className="text-xs text-[var(--pp-text-muted)]">Notas dadas pelo WhatsApp depois da entrega, no período escolhido.</p>
         </div>
       </div>
@@ -340,7 +343,6 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     return enriquecer((dados || []).filter((c) => !proprio || String(c.telefone || "").replace(/\D/g, "") !== proprio), relogio, horario);
   }, [dados, numeroProprio, relogio, horario]);
   const resumo = useMemo(() => resumoPassivo(linhas, { slaMin: sla }), [linhas, sla]);
-  const fila = useMemo(() => filaAtendimento(linhas), [linhas]);
   const contagem = useMemo(() => ({
     todas: linhas.length, aguardando: resumo.aguardando, equipe: linhas.filter((c) => c.precisa_equipe && c.m.status !== "resolvida").length,
     em_atendimento: resumo.emAtendimento, resolvida: resumo.resolvidas,
@@ -413,9 +415,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     <main className="flex flex-col gap-3" data-testid="crm-passivo">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
-            {PERIODOS.map((p) => <FilterChip key={p.id} size="sm" selected={periodo === p.id} label={p.rotulo} onClick={() => setPeriodo(p.id)} />)}
-          </div>
+          <FiltroContado rotulo="Período" valor={periodo} onMudar={setPeriodo} opcoes={PERIODOS.map((p) => [p.id, p.rotulo])} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">Meta de resposta
               <select value={sla} onChange={(e) => salvarSla(Number(e.target.value))} aria-label="Meta de resposta" className={`${campo} w-auto`}>
@@ -428,14 +428,12 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           </div>
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6" aria-label="Resumo do atendimento">
-          <Indicador rotulo="Conversas no período" valor={resumo.total} detalhe={resumo.foraHorario ? `${resumo.foraHorario} fora do horário` : ""} ativo={aba === "todas"} onClick={() => setAba("todas")} />
-          <Indicador rotulo="Aguardando resposta" valor={resumo.aguardando} detalhe={resumo.foraDoSla ? `${resumo.foraDoSla} fora da meta` : ""} tom={resumo.foraDoSla ? "critico" : resumo.aguardando ? "alerta" : "verde"} ativo={aba === "aguardando"} onClick={() => setAba("aguardando")} />
-          <Indicador rotulo="1ª resposta (mediana)" valor={formatarDuracao(resumo.medianaPrimeiraResposta)} detalhe={dentroPct == null ? "" : `${pct(dentroPct)} na meta`} tom={dentroPct == null ? "neutro" : dentroPct >= 0.8 ? "verde" : "alerta"} />
-          <Indicador rotulo="Resposta da equipe (mediana)" valor={formatarDuracao(resumo.medianaRespostaHumana)} />
-          <Indicador rotulo="Robô/IA resolveu sozinho" valor={pct(resumo.roboPct)} detalhe={`${resumo.roboResolveu} conversa(s)`} />
-          <Indicador rotulo="Equipe atendeu" valor={pct(resumo.equipePct)} detalhe={`${resumo.equipeAtendeu} conversa(s)`} />
-        </div>
+        <Numeros rotulo="Resumo do atendimento" itens={[
+          { rotulo: "1ª resposta (mediana)", valor: formatarDuracao(resumo.medianaPrimeiraResposta), apoio: dentroPct == null ? "" : `${pct(dentroPct)} na meta` },
+          { rotulo: "Resposta da equipe (mediana)", valor: formatarDuracao(resumo.medianaRespostaHumana) },
+          { rotulo: "Robô/IA resolveu sozinho", valor: pct(resumo.roboPct), apoio: `${resumo.roboResolveu} conversa(s)` },
+          { rotulo: "Equipe atendeu", valor: pct(resumo.equipePct), apoio: `${resumo.equipeAtendeu} conversa(s)` },
+        ]} />
         <IndicadoresIa r={ia} />
       </header>
 
@@ -445,14 +443,18 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
 
       <AvisoCrm aviso={aviso} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Filtrar conversas">
-          {ABAS.map((a) => <FilterChip key={a.id} role="tab" size="sm" selected={aba === a.id} label={a.rotulo} badge={contagem[a.id]} onClick={() => setAba(a.id)} />)}
-        </div>
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone ou responsável" aria-label="Buscar conversa" type="search" className={`${campo} sm:ml-auto sm:max-w-xs`} />
-      </div>
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtrar conversas" valor={aba} onMudar={setAba} opcoes={ABAS.map((a) => [a.id, a.rotulo, contagem[a.id]])} />
+        <CampoBusca rotulo="Buscar conversa" placeholder="Nome, telefone ou responsável" valor={busca} onMudar={setBusca} />
+      </BarraDaLista>
+      {(resumo.foraDoSla > 0 || resumo.foraHorario > 0) && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {resumo.foraDoSla > 0 && <Situacao tom="erro">{resumo.foraDoSla} fora da meta</Situacao>}
+          {resumo.foraHorario > 0 && <Situacao>{resumo.foraHorario} fora do horário</Situacao>}
+        </p>
+      )}
 
-      <div className="grid min-h-[300px] grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className={`grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white ${sel ? "xl:grid-cols-[1fr_380px]" : ""}`}>
         <ul className="max-h-[60vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[65vh]" aria-label="Conversas">
           {lista.length === 0 && (
             <li className="p-3">
@@ -466,12 +468,12 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
               <button type="button" onClick={() => setSelId(c.conversa_id)} aria-current={c.conversa_id === selId ? "true" : undefined}
                 className={`flex min-h-[44px] w-full items-start justify-between gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.conversa_id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
                     <SeloStatus status={c.m.status} />
-                    {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-xs font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
-                    {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-xs font-semibold text-[#3B5B7A]"><Moon className="mr-1 inline h-3 w-3" aria-hidden="true" />Fora do horário</span>}
-                    {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-xs font-semibold text-[#8A5200]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</span>}
+                    {c.motivo && <span className="text-[13px] text-[var(--pp-text-muted)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
+                    {c.m.foraHorario && <Situacao>Fora do horário</Situacao>}
+                    {c.precisa_equipe && c.m.status !== "resolvida" && <Situacao tom="destaque">Precisa da equipe</Situacao>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>
                   <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">
@@ -487,10 +489,8 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
             </li>
           ))}
         </ul>
-        <aside className="hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Conversa selecionada">
-          {sel && aoLado
-            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
-            : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha uma conversa para definir status, motivo e responsável.</p>}
+        <aside className={`hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] ${sel ? "xl:block" : ""}`} aria-label="Conversa selecionada">
+          {sel && aoLado && <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />}
         </aside>
       </div>
 
@@ -526,7 +526,6 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
         </div>
       </section>
       {pesquisa && <SecaoSatisfacao linhas={avaliacoes} onAbrirAtendimento={onAbrirAtendimento} />}
-      {fila.length > 0 && <p className="text-xs text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
 
       {sel && !aoLado && (
         <ModalCentral ariaLabel="Conversa" tamanho="md" rodape={null} onFechar={() => setSelId(null)} titulo={nomeDe(sel)} subtitulo={formatarNumeroWhats(sel.telefone)}>

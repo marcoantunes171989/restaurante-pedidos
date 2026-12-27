@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Clock, Download, Printer, Scale, Tag, UtensilsCrossed, Wallet } from "lucide-react";
+import { Clock, Download, Printer } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, GradeIndicadores, GraficoColunas, Indicador, Ranking, Vazio } from "../../../components/graficos/Graficos.jsx";
 import { rotuloComparacao } from "../../../lib/relatorios/analiseVendas.js";
 import { baixarCsv, escHtml } from "../../../lib/relatorios/exportacao.js";
@@ -84,15 +84,15 @@ export default function RelatorioVendasPorQuilo({ orders, periodo, ini, fim, rot
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={5}>
-        <Indicador rotulo="Quilos vendidos" valor={formatarKg(r.kg)} icone={Scale}
+        <Indicador rotulo="Quilos vendidos" valor={formatarKg(r.kg)}
           variacao={r.variacao.kg} comparadoA={comparadoA} />
-        <Indicador rotulo="Pratos" valor={inteiro(r.pratos)} icone={UtensilsCrossed}
+        <Indicador rotulo="Pratos" valor={inteiro(r.pratos)}
           variacao={r.variacao.pratos} comparadoA={comparadoA} detalhe="Cada pesagem é um prato" />
-        <Indicador rotulo="Peso médio do prato" valor={formatarPesoPrato(r.pesoMedioKg)} icone={Scale}
+        <Indicador rotulo="Peso médio do prato" valor={formatarPesoPrato(r.pesoMedioKg)}
           detalhe={r.anterior ? `Antes: ${formatarPesoPrato(r.anterior.pesoMedioKg)}` : null} />
-        <Indicador rotulo="Faturamento do buffet" valor={formatCurrency(r.faturamento)} icone={Wallet}
+        <Indicador rotulo="Faturamento do buffet" valor={formatCurrency(r.faturamento)}
           variacao={r.variacao.faturamento} comparadoA={comparadoA} detalhe="Só os pratos, sem taxa e bebidas" />
-        <Indicador rotulo="Preço médio por kg" valor={porKg(r.precoMedioKg)} icone={Tag}
+        <Indicador rotulo="Preço médio por kg" valor={porKg(r.precoMedioKg)}
           detalhe="Faturamento ÷ quilos" />
       </GradeIndicadores>
 

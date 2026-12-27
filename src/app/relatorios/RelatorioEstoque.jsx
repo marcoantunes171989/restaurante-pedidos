@@ -2,7 +2,7 @@
 // reposição sugerida, capital parado e a lista de produtos com busca, filtros,
 // ordenação e detalhe de cada um.
 import { useEffect, useState } from "react";
-import { AlertTriangle, Clock, Download, Package, Printer, Receipt, Repeat, SlidersHorizontal, Snowflake, Wallet } from "lucide-react";
+import { AlertTriangle, Download, Package, Printer, SlidersHorizontal } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, Indicador, Paginador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
 import { haCusto } from "../../lib/custoDaVenda.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -173,17 +173,17 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Unidades em estoque" valor={comControle ? unidades.toLocaleString("pt-BR") : "—"} icone={Package}
+        <Indicador rotulo="Unidades em estoque" valor={comControle ? unidades.toLocaleString("pt-BR") : "—"}
           detalhe={`${controladas.length} de ${linhas.length} produto(s) com controle`} />
-        <Indicador rotulo="Valor em estoque" valor={temCusto && comControle ? formatCurrency(valorTotal) : "—"} icone={Wallet}
+        <Indicador rotulo="Valor em estoque" valor={temCusto && comControle ? formatCurrency(valorTotal) : "—"}
           detalhe={comControle ? "Estoque × custo cadastrado" : "Ligue o controle de estoque no produto"} />
-        <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"} icone={Receipt}
+        <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"}
           variacao={temAnterior ? variacaoPct(cmv, custoDasVendas(pagosAntes, products)) : null} comparadoA={rotuloComparacao(periodo)} inverter
           detalhe={temCusto ? "Unidades vendidas × custo" : "Cadastre o custo dos produtos"} />
-        <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} icone={Clock} detalhe="Mediana, no ritmo do período" />
-        <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`} icone={Repeat}
+        <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} detalhe="Mediana, no ritmo do período" />
+        <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`}
           detalhe="Saídas ÷ estoque médio" />
-        <Indicador rotulo="Capital parado" valor={temCusto && comControle ? formatCurrency(parado) : "—"} icone={Snowflake} alerta={parado > 0} detalhe="Estoque sem nenhuma venda" />
+        <Indicador rotulo="Capital parado" valor={temCusto && comControle ? formatCurrency(parado) : "—"} alerta={parado > 0} detalhe="Estoque sem nenhuma venda" />
       </GradeIndicadores>
 
       <div className="grid gap-3 lg:grid-cols-2">

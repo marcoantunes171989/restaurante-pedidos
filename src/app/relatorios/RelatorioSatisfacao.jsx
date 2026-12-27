@@ -2,8 +2,9 @@
 // assuntos dos comentários, insights e a lista de comentários dos clientes.
 import { PrimeButton } from "../../components/Prime.jsx";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Download, MessageCircle, MessageSquare, Printer, SlidersHorizontal, Star, ThumbsUp, X } from "lucide-react";
+import { AlertTriangle, Download, Printer, SlidersHorizontal, X } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, GradeIndicadores, GraficoTendencia, Indicador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
+import { BarraDaLista, CampoBusca } from "../../components/Lista.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
 import { REMOVER_FILTRO } from "../../lib/estilosAdmin.js";
 import { rotulosDasEtiquetas } from "../../lib/etiquetasAvaliacao";
@@ -178,26 +179,19 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
   const variacaoDe = (m) => variacaoPct(m.media, comparativo?.mediasPorPergunta?.[m.key]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <BarraDeAcoes>
         <BotaoAcao icone={Download} onClick={exportarCsv} disabled={lista.length === 0}>Exportar CSV</BotaoAcao>
         <BotaoAcao icone={Printer} onClick={exportarPdf} disabled={lista.length === 0}>PDF / Imprimir</BotaoAcao>
         <BotaoAcao icone={AlertTriangle} ativo={filtros.somenteDetratores} perigo aria-pressed={filtros.somenteDetratores} onClick={() => setFiltros((cur) => ({ ...cur, somenteDetratores: !cur.somenteDetratores }))}>Só detratores</BotaoAcao>
-        <BotaoAcao icone={MessageSquare} onClick={irParaOsComentarios}>Comentários</BotaoAcao>
       </BarraDeAcoes>
 
-      {/* Filtros */}
-      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input aria-label="Buscar por telefone, Pedido Nº, comentário, externo, pix" value={filtros.busca} onChange={(e) => definirFiltro("busca", e.target.value)} placeholder="Buscar por telefone, Pedido Nº, comentário, externo, pix…"
-            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
-          <button onClick={() => setMostrarFiltros((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltros || chips.length > 0 ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
-            <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{chips.length > 0 ? ` • ${chips.length}` : ""}
-          </button>
-        </div>
+      <BarraDaLista>
+        <CampoBusca rotulo="Buscar por telefone, Pedido Nº, comentário, externo, pix" placeholder="Telefone, pedido ou comentário" valor={filtros.busca} onMudar={(v) => definirFiltro("busca", v)} />
+        <PrimeButton variante="ghost" aria-expanded={mostrarFiltros} onClick={() => setMostrarFiltros((v) => !v)}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Filtros{chips.length > 0 ? ` (${chips.length})` : ""}</PrimeButton>
+      </BarraDaLista>
         {mostrarFiltros && (
-          <div className="pp-anim-fade mt-3 grid gap-3 border-t border-[#F1F5F9] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
             <CampoDoFiltro rotulo="Canal" valor={filtros.canal} aoEscolher={(v) => definirFiltro("canal", v)}
               opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "mesa", rotulo: "Mesa" }, { valor: "externo", rotulo: "Delivery" }]} />
             <CampoDoFiltro rotulo="Pergunta" valor={filtros.pergunta} aoEscolher={(v) => definirFiltro("pergunta", v)}
@@ -209,17 +203,16 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
           </div>
         )}
         {chips.length > 0 && <ChipsDosFiltros chips={chips} aoLimparTodos={limparFiltros} />}
-      </div>
 
       <GradeIndicadores>
-        <Indicador rotulo="Respostas" valor={lista.length.toLocaleString("pt-BR")} icone={MessageSquare}
+        <Indicador rotulo="Respostas" valor={lista.length.toLocaleString("pt-BR")}
           variacao={comparativo?.variacaoRespostas} comparadoA={rotuloComparacao(periodo)}
           detalhe={taxaResposta == null ? null : `${taxaResposta.toFixed(0)}% de ${pagosNoPeriodo} pedido(s) pagos`} />
-        <Indicador rotulo="Média geral" valor={mediaGeral ? `${virgula(mediaGeral)} de 5` : "—"} icone={Star}
+        <Indicador rotulo="Média geral" valor={mediaGeral ? `${virgula(mediaGeral)} de 5` : "—"}
           variacao={comparativo?.variacaoMedia} comparadoA={rotuloComparacao(periodo)} detalhe={classificacaoDaMedia(mediaGeral || null)?.label} />
-        <Indicador rotulo="NPS" valor={nps ?? "—"} icone={ThumbsUp}
+        <Indicador rotulo="NPS" valor={nps ?? "—"}
           detalhe={comparativo?.variacaoNps != null ? `${comparativo.variacaoNps >= 0 ? "+" : ""}${comparativo.variacaoNps} ponto(s) vs. ${rotuloComparacao(periodo)}` : "De −100 a 100"} />
-        <Indicador rotulo="Com comentário" valor={comentarios.length.toLocaleString("pt-BR")} icone={MessageCircle}
+        <Indicador rotulo="Com comentário" valor={comentarios.length.toLocaleString("pt-BR")}
           detalhe={lista.length ? `${((comentarios.length / lista.length) * 100).toFixed(0)}% das respostas` : null} />
       </GradeIndicadores>
 
@@ -266,34 +259,28 @@ export function RelatorioSatisfacao({ pesquisas = [], todasPesquisas = [], pedid
         <Cartao titulo="Evolução da satisfação" descricao="Média das notas por dia">
           <GraficoTendencia pontos={evolucao} formatar={virgula} descricaoQtd="resposta(s)" rotuloColunaQtd="Resp." titulo="Média das notas por dia" />
         </Cartao>
-        <Cartao titulo="Assuntos dos comentários" descricao="Classificação por palavras-chave, feita no próprio navegador">
+        <Cartao titulo="Assuntos dos comentários" descricao="Classificados por palavras-chave">
           <Ranking vazio="Nenhum comentário no filtro selecionado." formatar={(v) => `${v}`}
             itens={distribuicaoDosTemas.slice(0, 6).map((t) => ({ chave: t.label, rotulo: t.label, valor: t.valor }))} />
         </Cartao>
       </div>
 
-      {/* Insights e oportunidades */}
-      <div>
-        <h3 className="page-title mb-3 text-base font-semibold text-[var(--pp-text)]">Insights e oportunidades</h3>
-        {insights.length === 0 ? (
-          <p className="rounded-xl border border-[var(--pp-border)] bg-white px-5 py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhum insight disponível para o período.</p>
-        ) : (
+      {insights.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-[#012E46]">O que chama a atenção</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {insights.map((ins, i) => (
               <InsightCardVendas key={i} tom={ins.tom} titulo={ins.titulo} texto={ins.texto}
                 acaoLabel="Ver comentários" onAcao={irParaOsComentarios} />
             ))}
           </div>
-        )}
-      </div>
+        </section>
+      )}
 
       {/* Comentários dos clientes */}
       <div ref={comentariosRef} className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-5 py-3.5">
-          <div>
-            <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Comentários dos clientes</h3>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{comentarios.length} comentário(s) · status de tratamento não disponível (sem coluna no banco hoje)</p>
-          </div>
+          <h2 className="text-base font-semibold text-[#012E46]">Comentários dos clientes</h2>
           <DropdownSelect ariaLabel="Ordenar comentários" valor={ordemDosComentarios} onSelecionar={setOrdemDosComentarios} opcoes={OPCOES_DE_ORDEM}
             className="flex items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text-body)]" />
         </div>

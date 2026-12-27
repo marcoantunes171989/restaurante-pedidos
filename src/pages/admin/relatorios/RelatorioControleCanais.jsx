@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Ban, Banknote, CircleCheck, Download, Printer, Receipt } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import {
   BarraDeAcoes,
   BotaoAcao,
   Cartao,
-  Composicao,
   GradeIndicadores,
   Indicador,
   Variacao,
@@ -124,36 +123,25 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={4}>
-        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.pedidos)} icone={CircleCheck}
+        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.pedidos)}
           variacao={delta("pedidos")} comparadoA={comparadoA}
           detalhe={atual.abertos ? `${inteiro(atual.abertos)} em aberto` : null} />
-        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.valor)} icone={Banknote}
+        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.valor)}
           variacao={delta("valor")} comparadoA={comparadoA}
           detalhe={antes ? `Antes: ${formatCurrency(antes.valor)}` : "Sem período anterior para comparar"} />
-        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)} icone={Receipt}
+        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)}
           variacao={delta("ticket")} comparadoA={comparadoA} />
-        <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados)} icone={Ban}
+        <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados)}
           variacao={delta("cancelados")} comparadoA={comparadoA} inverter
           detalhe={atual.pctCancelados == null ? null : `${formatarPct(atual.pctCancelados)} dos pedidos · ${formatCurrency(atual.valorCancelado)}`} />
       </GradeIndicadores>
 
       {semDados ? <Cartao><Vazio titulo="Nenhum pedido no período." /></Cartao> : (
-        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <Cartao titulo="Participação no faturamento" descricao={maior ? `${maior.rotulo} lidera com ${formatarPct(maior.pctValor)} do valor` : "Vendas pagas do período"}>
-            <Composicao vazio="Nenhuma venda paga no período."
-              partes={canais.linhas.map((l) => ({
-                rotulo: l.rotulo,
-                valor: l.valor,
-                cor: COR_CANAL[l.id],
-                detalhe: `${inteiro(l.pedidos)} pedido(s) · ${formatarPct(l.pctPedidos)} dos pedidos`,
-              }))} />
-          </Cartao>
-
-          <Cartao titulo="Canais no período" descricao={temAnterior ? `Comparado com ${comparadoA}` : "Sem período anterior para comparar"}>
+          <Cartao titulo="Canais no período" descricao={maior ? `${maior.rotulo} lidera com ${formatarPct(maior.pctValor)} do valor` : "Vendas pagas do período"}>
             {/* Celular: um cartão por canal */}
-            <ul className="space-y-2 md:hidden" aria-label="Canais">
+            <ul className="[&>*+*]:border-t [&>*+*]:border-[var(--pp-border)] md:hidden" aria-label="Canais">
               {canais.linhas.map((l) => (
-                <li key={l.id} className={`rounded-xl border p-3 ${maior?.id === l.id ? "border-[var(--pp-destaque)] bg-[var(--pp-destaque-soft)]" : "border-[var(--pp-border)]"}`}>
+                <li key={l.id} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
                     <p className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</p>
                     <p className="shrink-0 text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</p>
@@ -183,16 +171,15 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                     <th className="text-right">Valor</th>
                     <th className="text-right">% valor</th>
                     <th className="text-right">Ticket</th>
-                    <th>vs. anterior</th>
-                    <th className="text-right">Cancel.</th>
+                    <th>Variação</th>
+                    <th className="text-right">Cancelados</th>
                   </tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {canais.linhas.map((l) => (
-                    <tr key={l.id} className={maior?.id === l.id ? "bg-[var(--pp-destaque-soft)]" : ""}>
+                    <tr key={l.id}>
                       <td>
-                        <span className="flex items-center gap-2 font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</span>
-                        <span className="block pl-[18px] text-xs text-[var(--pp-text-muted)]">{l.descricao}</span>
+                        <span title={l.descricao} className="flex items-center gap-2 whitespace-nowrap font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</span>
                       </td>
                       <td className="text-right">{inteiro(l.pedidos)}</td>
                       <td className="text-right">{formatarPct(l.pctPedidos)}</td>
@@ -204,7 +191,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                         </span>
                       </td>
                       <td className="text-right">{moedaOuTraco(l.ticket)}</td>
-                      <td>{l.varValor == null ? <span className="text-xs text-[#98A2B3]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
+                      <td>{l.varValor == null ? <span className="text-xs text-[var(--pp-text-muted)]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
                       <td className="text-right">{inteiro(l.cancelados)}</td>
                     </tr>
                   ))}
@@ -223,9 +210,8 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                 </tfoot>
               </table>
             </div>
-            <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Pedidos e valor contam as vendas pagas. A linha em destaque é o canal que mais faturou.</p>
+            <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Pedidos e valor contam as vendas pagas.</p>
           </Cartao>
-        </div>
       )}
     </div>
   );

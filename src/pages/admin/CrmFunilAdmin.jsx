@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmClock, ArrowDown, ArrowUp, KanbanSquare, Plus, SatelliteDish, Settings2, Trash2 } from "lucide-react";
 import { EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
+import { BarraDaLista, CampoBusca, FiltroContado, Numeros } from "../../components/Lista.jsx";
 import ModalCentral from "../../components/ModalCentral";
-import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { FormularioCaptacao, RelatorioFunil } from "../../components/admin/CrmGestao";
 import { AutomacoesDasEtapas, HistoricoCrm, ListaTarefas, TarefasDaOportunidade } from "../../components/admin/CrmRotina";
 import {
@@ -292,24 +293,26 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, rascun
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Visão do funil">
-        {[["quadro", "Quadro"], ["relatorio", "Relatório e metas"], ["formulario", "Formulário de captação"]].map(([id, nome]) => <FilterChip key={id} size="sm" selected={secao === id} label={nome} onClick={() => { setSecao(id); if (id === "quadro") carregar(); }} />)}
-      </div>
+      <FiltroContado rotulo="Visão do funil" valor={secao} onMudar={(id) => { setSecao(id); if (id === "quadro") carregar(); }}
+        opcoes={[["quadro", "Quadro"], ["relatorio", "Relatório e metas"], ["formulario", "Formulário de captação"]]} />
 
       {secao === "relatorio" && api.relatorio && <RelatorioFunil key={funil.id} lojaId={lojaId} funilId={funil.id} api={api} agora={hoje} />}
       {secao === "formulario" && api.formularioLer && <FormularioCaptacao lojaId={lojaId} funis={quadro.funis} api={api} />}
 
       {secao === "quadro" && (<>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 2xl:grid-cols-6" aria-label="Resumo do funil">
-        <Indicador rotulo="Em aberto" valor={resumo.abertas} detalhe={brl(resumo.valorAberto)} ativo={ver === "abertas"} onClick={() => setVer("abertas")} />
-        <Indicador rotulo="Previsão de venda" valor={brl(resumo.previsao)} />
-        <Indicador rotulo="Ganhas (90 dias)" valor={resumo.ganhas} detalhe={brl(resumo.valorGanho)} tom="verde" ativo={ver === "ganha"} onClick={() => setVer("ganha")} />
-        <Indicador rotulo="Perdidas (90 dias)" valor={resumo.perdidas} detalhe={`${Math.round(resumo.conversao * 100)}% de ganho`} ativo={ver === "perdida"} onClick={() => setVer("perdida")} />
-        <Indicador rotulo="Paradas" valor={resumo.paradas} tom={resumo.paradas ? "alerta" : "neutro"} />
-        {rotina && <Indicador rotulo="Tarefas para hoje" valor={urgentes} detalhe={`${pendentes.length} pendente(s)`} tom={urgentes ? "alerta" : "neutro"} ativo={ver === "tarefas"} onClick={() => setVer("tarefas")} />}
-      </div>
+      <Numeros rotulo="Resumo do funil" itens={[
+        { rotulo: "Valor em aberto", valor: brl(resumo.valorAberto), apoio: resumo.paradas ? `${resumo.paradas} parada(s)` : "", corDoApoio: "#C81E4A" },
+        { rotulo: "Previsão de venda", valor: brl(resumo.previsao) },
+        { rotulo: "Ganho em 90 dias", valor: brl(resumo.valorGanho), apoio: `${Math.round(resumo.conversao * 100)}% de ganho` },
+      ]} />
 
-      <input value={busca} onChange={(e) => setBusca(e.target.value)} type="search" placeholder="Buscar título, contato ou telefone" aria-label="Buscar oportunidade" className={`${campo} sm:max-w-xs`} />
+      <BarraDaLista>
+        <FiltroContado rotulo="Situação" valor={ver} onMudar={setVer} opcoes={[
+          ["abertas", "Em aberto", resumo.abertas], ["ganha", "Ganhas", resumo.ganhas], ["perdida", "Perdidas", resumo.perdidas],
+          ...(rotina ? [["tarefas", "Tarefas para hoje", urgentes]] : []),
+        ]} />
+        <CampoBusca rotulo="Buscar oportunidade" placeholder="Título, contato ou telefone" valor={busca} onMudar={setBusca} />
+      </BarraDaLista>
       {erro && <AvisoCrm aviso={{ tipo: "erro", texto: erro }} />}
       {rotinaErro && <AvisoCrm aviso={{ tipo: "erro", texto: `Tarefas indisponíveis: ${rotinaErro}` }} />}
 
@@ -323,7 +326,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, rascun
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSobre(null); }}
               onDrop={(e) => { e.preventDefault(); setSobre(null); if (arrastando) mover(arrastando, etapa.id); setArrastando(null); }}
               className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
-              <header className="rounded-t-2xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
+              <header className="rounded-t-xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
                 <p className="flex items-center justify-between gap-2">
                   <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
                   <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{cartoes.length}</span>
@@ -340,7 +343,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, rascun
                       <button type="button" draggable onClick={() => setAberta(o)}
                         onDragStart={(e) => { e.dataTransfer?.setData("text/plain", String(o.id)); setArrastando(o.id); }}
                         onDragEnd={() => { setArrastando(null); setSobre(null); }}
-                        className={`w-full cursor-grab rounded-xl border p-3 text-left transition active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
+                        className={`w-full cursor-grab rounded-xl border p-3 text-left transition active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-white" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
                         {o.contato_nome && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
                         {tarefa && <span className={`mt-1 block pp-cabe text-xs font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A5200]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}

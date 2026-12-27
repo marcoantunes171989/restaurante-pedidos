@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { Banknote, CircleCheck, HandCoins, Percent, Receipt, ShoppingBag } from "lucide-react";
 import {
   Cartao,
   Composicao,
@@ -9,7 +8,6 @@ import {
   LinkCartao,
   MapaCalor,
   Ranking,
-  SeloParticipacao,
 } from "../../../components/graficos/Graficos.jsx";
 import { CORES } from "../../../components/graficos/cores.js";
 import {
@@ -38,7 +36,7 @@ const moedaOuTraco = (v) => (v == null ? "—" : formatCurrency(v));
  * Visão geral: resultado do período, quando e por onde se vende.
  * Produtos e categorias ficam no relatório de Vendas.
  */
-export default function RelatorioVisaoGeral({ orders, filtrados, products, periodo, ini, fim, irParaVendas, irParaMesas }) {
+export default function RelatorioVisaoGeral({ orders, filtrados, products, periodo, ini, fim, irParaMesas }) {
   const atual = useMemo(() => resumoVendas(filtrados, products), [filtrados, products]);
   const anterior = useMemo(() => {
     const lista = pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim));
@@ -54,31 +52,27 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
   const comparadoA = rotuloComparacao(periodo);
   const delta = (campo) => (anterior ? variacaoPct(atual[campo], anterior[campo]) : null);
   const composicao = composicaoDoFaturamento(atual);
-  const participacaoAnterior = anterior && anterior.faturamento > 0 ? (atual.faturamento / anterior.faturamento) * 100 : null;
 
   return (
     <div className="space-y-3">
       <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.faturamento)} icone={Banknote}
+        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.faturamento)}
           variacao={delta("faturamento")} comparadoA={comparadoA}
-          detalhe={`Produtos: ${formatCurrency(atual.subtotal)}`}
-          selo={participacaoAnterior != null && (
-            <SeloParticipacao tom={participacaoAnterior >= 100 ? "bom" : "neutro"} texto={`${Math.round(participacaoAnterior)}% do período anterior`} />
-          )} />
-        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck}
+          detalhe={`Produtos: ${formatCurrency(atual.subtotal)}`} />
+        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)}
           variacao={delta("qtdPagos")} comparadoA={comparadoA}
           detalhe={atual.pctPagos == null ? null : `${Math.round(atual.pctPagos)}% de ${inteiro(atual.totalPedidos)} pedido(s)`} />
-        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)} icone={Receipt}
+        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)}
           variacao={delta("ticket")} comparadoA={comparadoA} />
-        <Indicador rotulo="Itens vendidos" valor={inteiro(atual.itens)} icone={ShoppingBag}
+        <Indicador rotulo="Itens vendidos" valor={inteiro(atual.itens)}
           variacao={delta("itens")} comparadoA={comparadoA}
           detalhe={atual.itensPorPedido == null ? null : `${atual.itensPorPedido.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por pedido`} />
-        <Indicador rotulo="Margem estimada" valor={moedaOuTraco(atual.margem)} icone={Percent}
+        <Indicador rotulo="Margem estimada" valor={moedaOuTraco(atual.margem)}
           variacao={delta("margem")} comparadoA={comparadoA}
           detalhe={atual.margem == null
             ? "Cadastre o custo dos produtos"
             : `${atual.margemPct.toFixed(0)}% · calculada sobre ${Math.round(atual.cobertura)}% das vendas (com custo)`} />
-        <Indicador rotulo="Taxa de serviço" valor={formatCurrency(atual.taxa)} icone={HandCoins}
+        <Indicador rotulo="Taxa de serviço" valor={formatCurrency(atual.taxa)}
           variacao={delta("taxa")} comparadoA={comparadoA} detalhe="Somada nas vendas pagas do período" />
       </GradeIndicadores>
 
@@ -100,15 +94,15 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
         descricao={serie.granularidade === "hora" ? "Hora a hora" : serie.granularidade === "mes" ? "Mês a mês" : "Dia a dia"}>
         <GraficoTendencia pontos={serie.pontos} temAnterior={serie.temAnterior} />
         {diario && (
-          <dl className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-[var(--pp-border)] pt-3 min-[400px]:grid-cols-3">
             {[
               ["Melhor dia", diario.melhor.rotulo, formatCurrency(diario.melhor.valor)],
               ["Média por dia", formatCurrency(diario.mediaDiaria), `em ${diario.dias} dia(s)`],
               ["Dias com venda", inteiro(diario.diasComVenda), `de ${diario.dias}`],
             ].map(([rotulo, valor, sub]) => (
-              <div key={rotulo} className="rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
-                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{sub}</span></dd>
+              <div key={rotulo}>
+                <dt className="text-[13px] text-[var(--pp-text-muted)]">{rotulo}</dt>
+                <dd className="text-base font-semibold text-[#012E46]">{valor} <span className="text-[13px] font-normal text-[var(--pp-text-muted)]">{sub}</span></dd>
               </div>
             ))}
           </dl>
@@ -151,10 +145,6 @@ export default function RelatorioVisaoGeral({ orders, filtrados, products, perio
             }))} />
         </Cartao>
       </div>
-
-      <p className="text-center text-xs text-[var(--pp-text-muted)]">
-        Produtos, categorias e curva ABC estão no <LinkCartao onClick={irParaVendas}>relatório de Vendas</LinkCartao>
-      </p>
     </div>
   );
 }

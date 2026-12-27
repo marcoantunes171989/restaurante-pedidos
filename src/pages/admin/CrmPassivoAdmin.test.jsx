@@ -62,7 +62,7 @@ describe("CRM passivo", () => {
 
   it("filtra por aba: resolvidas", async () => {
     await montar(apiFalsa());
-    await act(async () => { [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith("Resolvidas")).click(); });
+    await act(async () => { botao("Resolvidas").click(); });
     expect(itens()).toHaveLength(1);
     expect(itens()[0]).toContain("Ana Costa");
   });

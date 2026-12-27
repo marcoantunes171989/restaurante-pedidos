@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from "react";
-import { ArrowRight, Bot, Copy, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Copy, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
+import { PageHeader } from "../../components/Prime.jsx";
 import { AvisoErro, BotaoAcao, Cartao, SituacaoDados } from "../../components/graficos/Graficos.jsx";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { PERGUNTAS, interpretar, naoEntendida, responder, resumoParaIA } from "../../lib/copiloto/motor.js";
@@ -103,19 +104,11 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#012E46]" style={{ color: "#FFFFFF" }}><Bot className="h-5 w-5" aria-hidden="true" /></span>
-            <div className="min-w-0">
-              <h1 className="page-title text-xl font-semibold tracking-tight text-[#012E46]">Copiloto IA</h1>
-              <p className="pp-cabe text-xs text-[var(--pp-text-muted)]" data-testid="copiloto-loja">Respostas com os dados de <b className="font-semibold text-[#012E46]">{lojaNome || "sua loja"}</b></p>
-            </div>
-          </div>
-          <SituacaoDados dados={dados} />
-        </div>
-        <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
-      </header>
+      <div className="flex flex-col gap-3">
+        <PageHeader titulo="Copiloto IA" acao={<SituacaoDados dados={dados} />}
+          descricao={<span data-testid="copiloto-loja">Respostas com os dados de {lojaNome || "sua loja"}</span>} />
+        <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="lg:w-fit" />
+      </div>
 
       {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
 
@@ -135,7 +128,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Perguntas prontas">
           {PERGUNTAS.map((p) => (
             <button key={p.id} type="button" onClick={() => perguntarPronta(p)}
-              className="min-h-9 rounded-full border border-[var(--pp-border)] bg-white px-3.5 text-xs font-semibold text-[#012E46] transition-colors hover:border-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">
+              className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 text-[13px] font-semibold text-[#012E46] transition-colors hover:border-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">
               {p.rotulo}
             </button>
           ))}
@@ -167,7 +160,7 @@ export default function CopilotoIA({ orders = [], products = [], pesquisas = [],
             {m.erroIA && <p className="mt-2 text-sm text-[#012E46]">{m.erroIA}</p>}
             {m.ia && (
               <div className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] p-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Análise da IA</p>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-muted)]"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Análise da IA</p>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--pp-text)]">{m.ia.summary}</p>
                 {m.ia.recommendations?.length > 0 && (
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-[13px] text-[var(--pp-text-body)]">{m.ia.recommendations.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>

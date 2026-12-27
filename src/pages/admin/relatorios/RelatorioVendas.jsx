@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Download, Package, Printer, Search, Share2, Star, Tag } from "lucide-react";
+import { Download, Printer, Search, Share2 } from "lucide-react";
 import {
   BarraDeAcoes,
   BotaoAcao,
@@ -148,11 +148,11 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={3}>
-        <Indicador rotulo="Produtos com venda" valor={inteiro(ranking.length)} icone={Package}
+        <Indicador rotulo="Produtos com venda" valor={inteiro(ranking.length)}
           detalhe={ativos.length ? `${ativosComVenda} de ${ativos.length} ativos no cardápio` : null} />
-        <Indicador rotulo="Preço médio por item" valor={atual.itens ? formatCurrency(atual.subtotal / atual.itens) : "—"} icone={Tag}
+        <Indicador rotulo="Preço médio por item" valor={atual.itens ? formatCurrency(atual.subtotal / atual.itens) : "—"}
           detalhe="Valor dos produtos ÷ unidades" />
-        <Indicador rotulo="Produtos classe A" valor={ranking.length ? inteiro(classeA.produtos) : "—"} icone={Star}
+        <Indicador rotulo="Produtos classe A" valor={ranking.length ? inteiro(classeA.produtos) : "—"}
           detalhe={ranking.length && atual.subtotal ? `Somam ${Math.round((classeA.valor / atual.subtotal) * 100)}% das vendas` : null} />
       </GradeIndicadores>
 

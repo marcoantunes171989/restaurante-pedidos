@@ -2,8 +2,9 @@
 // ficou aberto até o pagamento, por faixa, dia da semana e horário, com busca,
 // filtros, ordenação e a janela de detalhe de cada comanda.
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Clock, Download, Hourglass, Printer, Repeat, SlidersHorizontal, Snowflake, Wallet, X } from "lucide-react";
+import { AlertTriangle, Download, Printer, SlidersHorizontal, X } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Dado, GradeIndicadores, GraficoColunas, Indicador } from "../../components/graficos/Graficos.jsx";
+import { BarraDaLista, CampoBusca } from "../../components/Lista.jsx";
 import Paginacao from "../../components/Paginacao.jsx";
 import { chaveDoCliente } from "../../lib/chaveDoCliente.js";
 import { ORDENAR_CABECALHO } from "../../lib/estilosAdmin.js";
@@ -34,7 +35,7 @@ const COLUNAS_DA_TABELA = [
   ["minutos", "Permanência"], ["valor", "Valor"], ["ticketMedio", "Ticket médio"], ["itens", "Itens"], ["status", "Status"],
 ];
 const OPCOES_DE_STATUS = [{ valor: "todos", rotulo: "Todos" }, { valor: "normal", rotulo: "Normal" }, { valor: "atencao", rotulo: "Atenção" }, { valor: "critico", rotulo: "Crítico" }];
-const COR_DO_TEMPO = { critico: "#C81E4A", atencao: "#F38525" };
+const COR_DO_TEMPO = { critico: "#C81E4A" };
 
 const arredondado = (min) => formatarDuracaoMin(Math.round(min));
 const eixoDoTempo = (v) => (v >= 120 ? `${Math.round(v / 60)}h` : `${v}min`);
@@ -68,14 +69,14 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, mesas, canais }) {
 function IndicadoresDePermanencia({ lista, mediaGeral, mediana: medianaMin, p90, medianaAtePagamento, giro, comparativo, periodo, fechadosOutroDia }) {
   return (
     <GradeIndicadores colunas={6}>
-      <Indicador rotulo="Permanência média" valor={lista.length ? arredondado(mediaGeral) : "—"} icone={Clock}
+      <Indicador rotulo="Permanência média" valor={lista.length ? arredondado(mediaGeral) : "—"}
         variacao={comparativo?.variacaoMedia} comparadoA={rotuloComparacao(periodo)} inverter detalhe={`${lista.length} atendimento(s) pagos`} />
-      <Indicador rotulo="Mediana" valor={medianaMin == null ? "—" : arredondado(medianaMin)} icone={Hourglass}
+      <Indicador rotulo="Mediana" valor={medianaMin == null ? "—" : arredondado(medianaMin)}
         detalhe={p90 == null ? null : `9 em cada 10 fecham em até ${arredondado(p90)}`} />
-      <Indicador rotulo="Do pronto ao pagamento" valor={medianaAtePagamento != null ? arredondado(medianaAtePagamento) : "—"} icone={Wallet} detalhe="Mediana por atendimento" />
-      <Indicador rotulo="Giro por mesa" valor={giro.giroMedio != null ? `${giro.giroMedio.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}×` : "—"} icone={Repeat} detalhe="Atendimentos por mesa usada" />
-      <Indicador rotulo="Intervalo entre atendimentos" valor={giro.intervaloMedio != null ? arredondado(giro.intervaloMedio) : "—"} icone={Snowflake} detalhe="Mesma mesa, no mesmo dia" />
-      <Indicador rotulo="Pagos em outro dia" valor={fechadosOutroDia.toLocaleString("pt-BR")} icone={AlertTriangle} alerta={fechadosOutroDia > 0}
+      <Indicador rotulo="Do pronto ao pagamento" valor={medianaAtePagamento != null ? arredondado(medianaAtePagamento) : "—"} detalhe="Mediana por atendimento" />
+      <Indicador rotulo="Giro por mesa" valor={giro.giroMedio != null ? `${giro.giroMedio.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}×` : "—"} detalhe="Atendimentos por mesa usada" />
+      <Indicador rotulo="Intervalo entre atendimentos" valor={giro.intervaloMedio != null ? arredondado(giro.intervaloMedio) : "—"} detalhe="Mesma mesa, no mesmo dia" />
+      <Indicador rotulo="Pagos em outro dia" valor={fechadosOutroDia.toLocaleString("pt-BR")} alerta={fechadosOutroDia > 0}
         detalhe={fechadosOutroDia ? "Contas que ficaram abertas e aumentam a média" : "Todos pagos no mesmo dia"} />
     </GradeIndicadores>
   );
@@ -251,7 +252,7 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
   const vazioDaTabela = lista.length === 0 ? "Nenhuma comanda paga no período." : "Nenhuma comanda encontrada para os filtros aplicados.";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <BarraDeAcoes>
         <BotaoAcao icone={Download} onClick={exportarCsv} disabled={!ordenada.length}>Exportar CSV</BotaoAcao>
         <BotaoAcao icone={Printer} onClick={exportarPdf} disabled={!ordenada.length}>PDF / Imprimir</BotaoAcao>
@@ -264,27 +265,19 @@ export function RelatorioPermanencia({ pedidos, orders = [], products = [], peri
       <GraficosDePermanencia distribuicao={distribuicao} dias={permanenciaPorDiaDaSemana(lista)} horarios={permanenciaPorHora(horarios, mediaGeral)}
         textoPico={textoPicoDeFaturamento(pedidos, maisDemorado)} />
 
-      {/* Busca + filtros */}
-      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input aria-label="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente…"
-            className="pp-busca-pedidos min-w-[220px] flex-1 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--pp-text-body)] outline-none transition focus:border-[#012E46]" />
-          <button onClick={() => setMostrarFiltros((v) => !v)}
-            className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${mostrarFiltros || ativos ? "border-[#012E46] bg-[rgba(1,46,70,0.06)] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[#F1F5F9]"}`}>
-            <SlidersHorizontal className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Filtros{ativos ? " •" : ""}
-          </button>
-        </div>
-        {mostrarFiltros && (
+      <BarraDaLista>
+        <CampoBusca rotulo="Buscar por Pedido Nº, comanda, mesa, externo, pix, cliente" placeholder="Pedido, comanda, mesa ou cliente" valor={busca} onMudar={setBusca} />
+        <PrimeButton variante="ghost" aria-expanded={mostrarFiltros} onClick={() => setMostrarFiltros((v) => !v)}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Filtros{ativos ? " (ativos)" : ""}</PrimeButton>
+      </BarraDaLista>
+      {mostrarFiltros && (
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
           <PainelDeFiltros filtros={filtros} definir={definirFiltro} limpar={limparFiltros} ativos={ativos} mesas={mesasDisponiveis} canais={canaisDisponiveis} />
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Detalhe por comanda */}
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
-        <div className="border-b border-[var(--pp-border)] px-5 py-3.5">
-          <h3 className="page-title text-sm font-semibold uppercase tracking-wider text-[var(--pp-text)]">Detalhe por comanda</h3>
-          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{ordenada.length} comanda(s) · "Responsável" não existe no modelo de dados atual</p>
-        </div>
+        <h2 className="border-b border-[var(--pp-border)] px-4 py-3 text-base font-semibold text-[#012E46]">Atendimentos</h2>
         {visiveis.length === 0 && <p className="px-5 py-8 text-center text-sm text-[var(--pp-text-muted)] xl:hidden">{vazioDaLista}</p>}
         {visiveis.length > 0 && <ListaEmCartoes itens={visiveis} ordenacao={ordenacao} aoOrdenar={setOrdenacao} aoAbrir={setComandaAberta} />}
         <TabelaDeAtendimentos itens={visiveis} vazio={vazioDaTabela} ordenacao={ordenacao} aoOrdenar={alternarOrdem} aoAbrir={setComandaAberta} />

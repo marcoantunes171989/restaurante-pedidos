@@ -1,17 +1,14 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Banknote, Download, Monitor, Printer, Receipt, Trophy } from "lucide-react";
-import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, GradeIndicadores, Indicador, Vazio } from "../../../components/graficos/Graficos.jsx";
-import { CORES } from "../../../components/graficos/cores.js";
+import { Download, Printer } from "lucide-react";
+import { BarraDeAcoes, BotaoAcao, Cartao, GradeIndicadores, Indicador, Vazio } from "../../../components/graficos/Graficos.jsx";
 import { baixarCsv, escHtml } from "../../../lib/relatorios/exportacao.js";
-import { SEM_PDV, vendasPorPdv } from "../../../lib/relatorios/vendasPorPdv.js";
+import { vendasPorPdv } from "../../../lib/relatorios/vendasPorPdv.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 
 const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 const pct = (v) => `${(Number(v) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 const moedaOuTraco = (v) => (v == null ? "—" : formatCurrency(v));
-const COR_SEM_PDV = CORES.neutro;
-const corDaLinha = (l, i) => (l.id === SEM_PDV ? COR_SEM_PDV : [CORES.petroleo, CORES.laranja, ...CORES.rampa][i % (CORES.rampa.length + 2)]);
 
 /**
  * Relatório "Vendas por PDV": quanto cada ponto de venda faturou no período (pedidos pagos, ticket médio,
@@ -78,27 +75,22 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={4}>
-        <Indicador rotulo="Faturamento" valor={formatCurrency(r.totalValor)} icone={Banknote} detalhe={`${inteiro(r.totalPedidos)} pedido(s) pago(s)`} />
-        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(r.ticket)} icone={Receipt} />
-        <Indicador rotulo="PDVs com venda" valor={inteiro(r.pdvsComVenda)} icone={Monitor} detalhe={`${inteiro(pdvs.length)} cadastrado(s)`} />
-        <Indicador rotulo="Maior faturamento" valor={r.maior ? r.maior.rotulo : "—"} icone={Trophy} detalhe={r.maior ? `${formatCurrency(r.maior.valor)} · ${pct(r.maior.pctValor)}` : null} />
+        <Indicador rotulo="Faturamento" valor={formatCurrency(r.totalValor)} detalhe={`${inteiro(r.totalPedidos)} pedido(s) pago(s)`} />
+        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(r.ticket)} />
+        <Indicador rotulo="PDVs com venda" valor={inteiro(r.pdvsComVenda)} detalhe={`${inteiro(pdvs.length)} cadastrado(s)`} />
+        <Indicador rotulo="Maior faturamento" valor={r.maior ? r.maior.rotulo : "—"} detalhe={r.maior ? `${formatCurrency(r.maior.valor)} · ${pct(r.maior.pctValor)}` : null} />
       </GradeIndicadores>
 
       {semDados ? (
         <Cartao><Vazio titulo="Nenhuma venda no período." dica="Cada pedido guarda o PDV em que foi vendido. Altere o período para ver outros dias." /></Cartao>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <Cartao titulo="Participação no faturamento" descricao={r.maior ? `${r.maior.rotulo} lidera com ${pct(r.maior.pctValor)} do valor` : "Vendas pagas do período"}>
-            <Composicao vazio="Nenhuma venda paga no período."
-              partes={r.linhas.map((l, i) => ({ rotulo: l.rotulo, valor: l.valor, cor: corDaLinha(l, i), detalhe: `${inteiro(l.pedidos)} pedido(s) · ${pct(l.pctPedidos)} dos pedidos` }))} />
-          </Cartao>
-          <Cartao titulo="Detalhe por PDV" descricao="Ordenado pelo faturamento.">
+          <Cartao titulo="Vendas de cada PDV">
             <div className="overflow-x-auto">
               <table className="pp-tabela min-w-[640px]">
                 <thead>
                   <tr>
-                    <th>PDV</th><th className="text-right">Pedidos</th><th className="text-right">Valor</th>
-                    <th className="text-right">Ticket</th><th className="text-right">Cancel.</th><th>Formas de pagamento</th>
+                    <th>PDV</th><th className="text-right">Pedidos</th><th className="text-right">Valor</th><th className="text-right">% do valor</th>
+                    <th className="text-right">Ticket</th><th className="text-right">Cancelados</th><th>Formas de pagamento</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -107,6 +99,7 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
                       <td className="font-semibold text-[#012E46]">{l.rotulo}</td>
                       <td className="text-right tabular-nums">{inteiro(l.pedidos)}</td>
                       <td className="text-right font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</td>
+                      <td className="text-right tabular-nums">{pct(l.pctValor)}</td>
                       <td className="text-right tabular-nums">{moedaOuTraco(l.ticket)}</td>
                       <td className="text-right tabular-nums">{inteiro(l.cancelados)}</td>
                       <td className="text-xs text-[var(--pp-text-muted)]">{l.formas.length ? l.formas.map((f) => `${f.forma} ${formatCurrency(f.valor)}`).join(" · ") : "—"}</td>
@@ -116,7 +109,7 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
                 <tfoot>
                   <tr className="border-t-2 border-[#012E46] font-semibold text-[#012E46]">
                     <td>Total</td><td className="text-right tabular-nums">{inteiro(r.totalPedidos)}</td>
-                    <td className="text-right tabular-nums">{formatCurrency(r.totalValor)}</td><td className="text-right tabular-nums">{moedaOuTraco(r.ticket)}</td>
+                    <td className="text-right tabular-nums">{formatCurrency(r.totalValor)}</td><td className="text-right tabular-nums">100%</td><td className="text-right tabular-nums">{moedaOuTraco(r.ticket)}</td>
                     <td className="text-right tabular-nums">{inteiro(r.cancelados)}</td><td />
                   </tr>
                 </tfoot>
@@ -124,7 +117,6 @@ export default function RelatorioVendasPorPdv({ filtrados = [], pdvs = [], perio
             </div>
             {r.semPdvPedidos > 0 && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">"Sem PDV": {inteiro(r.semPdvPedidos)} pedido(s) anteriores ao controle por PDV ou de loja sem o parâmetro definido.</p>}
           </Cartao>
-        </div>
       )}
     </div>
   );

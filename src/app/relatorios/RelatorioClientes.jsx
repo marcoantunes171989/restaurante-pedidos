@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Copy, Crown, Download, Eye, MessageCircle, Phone, Repeat, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { Copy, Download, Eye, MessageCircle, Phone, SlidersHorizontal } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador, Paginador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
@@ -318,12 +318,12 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
       {aviso.texto && <AvisoFlutuante aviso={aviso} />}
 
       <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Clientes identificados" valor={ranking.length.toLocaleString("pt-BR")} icone={Users} detalhe="Com nome ou telefone no pedido" />
-        <Indicador rotulo="Clientes novos" valor={semPeriodo ? "—" : contar((c) => c.status === "novo")} icone={UserPlus} detalhe={semPeriodo ? "Escolha um período" : "Primeira compra no período"} />
-        <Indicador rotulo="Fidelização" valor={ranking.length ? `${Math.round((recorrentes.length / ranking.length) * 100)}%` : "—"} icone={Repeat} detalhe={`${recorrentes.length} compraram mais de uma vez`} />
-        <Indicador rotulo="Valor médio por cliente" valor={ranking.length ? formatCurrency(ranking.reduce((s, c) => s + c.faturamentoTotal, 0) / ranking.length) : "—"} icone={Wallet} detalhe="Histórico completo" />
-        <Indicador rotulo="Intervalo entre compras" valor={intervalosEntreCompras.length ? `${Math.round(mediana(intervalosEntreCompras))} dia(s)` : "—"} icone={Clock} detalhe="Mediana de quem voltou" />
-        <Indicador rotulo="Concentração" valor={topo ? `${Math.round(topo.participacao)}%` : "—"} icone={Crown} detalhe={topo ? `das vendas vêm de ${topo.clientes} cliente(s) (top 20%)` : "Sem vendas identificadas"} />
+        <Indicador rotulo="Clientes identificados" valor={ranking.length.toLocaleString("pt-BR")} detalhe="Com nome ou telefone no pedido" />
+        <Indicador rotulo="Clientes novos" valor={semPeriodo ? "—" : contar((c) => c.status === "novo")} detalhe={semPeriodo ? "Escolha um período" : "Primeira compra no período"} />
+        <Indicador rotulo="Fidelização" valor={ranking.length ? `${Math.round((recorrentes.length / ranking.length) * 100)}%` : "—"} detalhe={`${recorrentes.length} compraram mais de uma vez`} />
+        <Indicador rotulo="Valor médio por cliente" valor={ranking.length ? formatCurrency(ranking.reduce((s, c) => s + c.faturamentoTotal, 0) / ranking.length) : "—"} detalhe="Histórico completo" />
+        <Indicador rotulo="Intervalo entre compras" valor={intervalosEntreCompras.length ? `${Math.round(mediana(intervalosEntreCompras))} dia(s)` : "—"} detalhe="Mediana de quem voltou" />
+        <Indicador rotulo="Concentração" valor={topo ? `${Math.round(topo.participacao)}%` : "—"} detalhe={topo ? `das vendas vêm de ${topo.clientes} cliente(s) (top 20%)` : "Sem vendas identificadas"} />
       </GradeIndicadores>
 
       <div className="grid gap-3 lg:grid-cols-2">

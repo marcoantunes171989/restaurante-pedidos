@@ -40,7 +40,7 @@ describe("CrmWhatsAppAdmin", () => {
     expect(t).toContain("Maria Souza");
     expect(t).not.toContain("Loja ·");
     expect(container.querySelectorAll('ul[aria-label="Contatos"] li')).toHaveLength(3);
-    const cartao = (nome) => [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith(nome));
+    const cartao = (nome) => [...container.querySelectorAll('[aria-label="Etapa"] button')].find((b) => b.textContent.startsWith(nome));
     expect(cartao("Interessado").textContent).toMatch(/Interessado1$/);
     expect(cartao("VIP").textContent).toMatch(/VIP1$/);
     expect(cartao("Inativo").textContent).toMatch(/Inativo1$/);
@@ -57,7 +57,7 @@ describe("CrmWhatsAppAdmin", () => {
 
   it("filtra por etapa", async () => {
     await montar(apiFalsa());
-    await act(async () => { [...container.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith("VIP")).click(); });
+    await act(async () => { [...container.querySelectorAll('[aria-label="Etapa"] button')].find((b) => b.textContent.startsWith("VIP")).click(); });
     expect(container.querySelectorAll('ul[aria-label="Contatos"] li')).toHaveLength(1);
     expect(container.textContent).toContain("João Lima");
   });

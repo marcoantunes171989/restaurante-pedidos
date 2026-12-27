@@ -196,6 +196,6 @@ describe('ritmo de resposta do robô', () => {
     await montar({ api })
     await aba('Robô e IA')
     expect(container.querySelector('[data-testid=lembrete-5]').disabled).toBe(true)
-    expect(container.textContent).toContain('atualização 252')
+    expect(container.textContent).toContain('Ainda não disponível neste ambiente')
   })
 })
