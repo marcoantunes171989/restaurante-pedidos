@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { X, Calendar, CalendarDays, Check, Clock, FolderOpen, Pencil, Plus, Trash2, TriangleAlert, UtensilsCrossed } from "lucide-react";
+import { X, Check, Plus, Trash2, TriangleAlert } from "lucide-react";
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import SeletorDiasSemana from "../components/common/SeletorDiasSemana.jsx";
-import { IconBusca, IconPromocao } from "../components/PrimeIcons";
+import { IconPromocao } from "../components/PrimeIcons";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, Situacao } from "../components/Lista.jsx";
 import {
   CAMPO_INPUT_CLS,
   CAMPO_LABEL_CLS,
   CAMPO_SELECT_CLS,
   EmptyState,
-  FilterChip,
   PageHeader,
   PrimeButton,
   PrimeModal,
-  BotaoIcone,
 } from "../components/Prime";
-import { CARTAO_USUARIO } from "../lib/estilosAdmin.js";
 import { dataLocal, horaCurta } from "../lib/periodos.js";
 import { DIAS_CURTOS, TIPOS_PROMOCAO, promoResumoDesconto, promocaoVigente, relogioDaLoja, rotuloDoTipo } from "./promocaoRegras.js";
 
@@ -32,39 +30,35 @@ const CLASSE_ALERTA_VERMELHO = "rounded-xl border border-[rgba(200,30,74,0.3)] b
 
 // ── Lista ───────────────────────────────────────────────────
 
-function CartaoPromocao({ promocao: p, vigente, nomesProdutos, nomeCategoria, aoAlternar, aoEditar, aoExcluir }) {
+function LinhaDaPromocao({ promocao: p, vigente, nomesProdutos, nomeCategoria, aoAlternar, aoEditar, aoExcluir }) {
   const temDias = Array.isArray(p.diasSemana) && p.diasSemana.length > 0 && p.diasSemana.length < 7;
-  const canais = [p.mostrarCardapio && "Cardápio", p.mostrarTablet && "Tablet"].filter(Boolean).join(" · ");
+  const canais = [p.mostrarCardapio && "Cardápio", p.mostrarTablet && "Tablet"].filter(Boolean).join(" e ");
   const formatarData = (iso) => (iso ? dataLocal(iso).toLocaleDateString("pt-BR") : "—");
+  const quando = [
+    (p.dataInicio || p.dataFim) && `${formatarData(p.dataInicio)} a ${formatarData(p.dataFim)}`,
+    (p.horaInicio || p.horaFim) && `${horaCurta(p.horaInicio) || "—"} às ${horaCurta(p.horaFim) || "—"}`,
+    temDias && p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", "),
+  ].filter(Boolean).join(" · ");
+  const onde = [nomesProdutos.join(", "), nomeCategoria && `Categoria ${nomeCategoria}`, canais || "Oculta no cardápio e no tablet"].filter(Boolean).join(" · ");
+  const situacao = !p.ativo ? "Inativa" : vigente ? "Valendo agora" : "Fora do período";
+  const resumo = promoResumoDesconto(p);
+  const tipo = rotuloDoTipo(p.tipo);
 
   return (
-    <article className={`flex flex-col rounded-xl border border-[var(--pp-border)] bg-white p-5 ${p.ativo ? "" : "opacity-70"}`}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#012E46]">{rotuloDoTipo(p.tipo)}</span>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${p.ativo ? "bg-[rgba(47,158,82,0.12)] text-[#1F7A3D]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{p.ativo ? "Ativa" : "Inativa"}</span>
+    <li className={CLASSE_LINHA}>
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{p.nome} <span className="font-normal text-[var(--pp-text-muted)]">· {resumo.startsWith(tipo) ? resumo : `${tipo}, ${resumo}`}</span></p>
+        {quando && <p className="pp-cabe text-[13px] text-[var(--pp-text)]">{quando}</p>}
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{onde}</p>
+        {p.descricao && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{p.descricao}</p>}
       </div>
-      <h3 className="page-title mt-3 text-base font-semibold tracking-tight text-[#012E46]">{p.nome}</h3>
-      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        <span className="rounded-lg bg-[#F38525]/10 px-2.5 py-1 text-sm font-semibold text-[#012E46]">{promoResumoDesconto(p)}</span>
-        {p.ativo && (vigente
-          ? <span className="text-xs font-semibold text-[#1F7A3D]">vigente agora</span>
-          : <span className="text-xs font-semibold text-[var(--pp-text-muted)]">fora de vigência</span>)}
-      </div>
-      {p.descricao && <p className="mt-1.5 line-clamp-2 text-xs text-[var(--pp-text-muted)]">{p.descricao}</p>}
-      <ul className="mt-3 flex-1 space-y-1 text-xs leading-5 text-[var(--pp-text-muted)]">
-        {(p.dataInicio || p.dataFim) && <li><Calendar className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{formatarData(p.dataInicio)} a {formatarData(p.dataFim)}</li>}
-        {(p.horaInicio || p.horaFim) && <li><Clock className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{horaCurta(p.horaInicio) || "—"} às {horaCurta(p.horaFim) || "—"}</li>}
-        {temDias && <li><CalendarDays className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{p.diasSemana.map((d) => DIAS_CURTOS[d]).join(", ")}</li>}
-        {nomesProdutos.length > 0 && <li className="pp-cabe"><UtensilsCrossed className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{nomesProdutos.join(", ")}</li>}
-        {nomeCategoria && <li><FolderOpen className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{nomeCategoria}</li>}
-        <li>{canais || "Oculta no cardápio e no tablet"}</li>
-      </ul>
-      <div className="mt-4 flex items-center gap-2 border-t border-[var(--pp-border)] pt-3">
-        <PrimeButton variante="ghost" onClick={aoAlternar} className="flex-1">{p.ativo ? "Pausar" : "Ativar"}</PrimeButton>
-        <BotaoIcone onClick={aoEditar} aria-label={`Editar promoção ${p.nome}`} title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-        <BotaoIcone perigo onClick={aoExcluir} aria-label={`Excluir promoção ${p.nome}`} title="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-      </div>
-    </article>
+      <span className="w-36 shrink-0"><Situacao tom={p.ativo ? (vigente ? "ok" : "destaque") : "neutro"}>{situacao}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha onClick={aoEditar} aria-label={`Editar promoção ${p.nome}`}>Editar</AcaoDaLinha>
+        <AcaoDaLinha onClick={aoAlternar} aria-label={`${p.ativo ? "Pausar" : "Ativar"} promoção ${p.nome}`} className="sm:w-16">{p.ativo ? "Pausar" : "Ativar"}</AcaoDaLinha>
+        <AcaoDaLinha perigo onClick={aoExcluir} aria-label={`Excluir promoção ${p.nome}`} title="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></AcaoDaLinha>
+      </AcoesDaLinha>
+    </li>
   );
 }
 
@@ -73,7 +67,7 @@ function BotaoNovaPromocao({ aoClicar }) {
 }
 
 export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categoriasDb = [], addPromocao, editarPromocao, togglePromocao, removerPromocao }) {
-  const [filtroStatus, setFiltroStatus] = useState("todas"); // todas | ativas | inativas
+  const [filtroStatus, setFiltroStatus] = useState("todas"); // todas | vigentes | ativas | inativas
   const [filtroTipo, setFiltroTipo] = useState("todos");
   const [busca, setBusca] = useState("");
   const [emEdicao, setEmEdicao] = useState(null); // promoção | "novo"
@@ -81,16 +75,16 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
   const [excluindo, setExcluindo] = useState(false);
 
   const termo = busca.trim().toLowerCase();
-  const passaNoStatus = (p) => filtroStatus === "todas" || (filtroStatus === "ativas" ? p.ativo : !p.ativo);
+  const agora = new Date();
+  const estaVigente = (p) => Boolean(p.ativo && promocaoVigente(p, agora, fuso));
+  const PASSA_NO_STATUS = { todas: () => true, vigentes: estaVigente, ativas: (p) => p.ativo, inativas: (p) => !p.ativo };
+  const passaNoStatus = PASSA_NO_STATUS[filtroStatus];
   const passaNoTipo = (p) => filtroTipo === "todos" || p.tipo === filtroTipo;
   const passaNaBusca = (p) => !termo || `${p.nome} ${p.descricao || ""} ${rotuloDoTipo(p.tipo)}`.toLowerCase().includes(termo);
   const visiveis = promocoes
     .filter((p) => passaNoStatus(p) && passaNoTipo(p) && passaNaBusca(p))
     .sort((a, b) => Number(b.ativo) - Number(a.ativo) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 
-  const totalAtivas = promocoes.filter((p) => p.ativo).length;
-  const totalInativas = promocoes.length - totalAtivas;
-  const totalVigentes = promocoes.filter((p) => promocaoVigente(p, new Date(), fuso)).length;
   const semFiltro = filtroStatus === "todas" && filtroTipo === "todos" && !termo;
 
   const nomeDoProduto = (id) => produtos.find((x) => x.id === id)?.name || null;
@@ -109,69 +103,27 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
     if (gravou) setEmEdicao(null);
   }
 
-  const indicadores = [
-    { l: "Total de promoções", v: promocoes.length, cor: "#012E46" },
-    { l: "Ativas", v: totalAtivas, cor: "#1F7A3D" },
-    { l: "Vigentes agora", v: totalVigentes, cor: "#012E46" },
-    { l: "Inativas", v: totalInativas, cor: "#5B6577" },
-  ];
-
   return (
     <main className="space-y-5">
       <PageHeader
-        icone={<IconPromocao />}
         titulo="Promoções"
         descricao="Planeje campanhas, destaque produtos e acompanhe onde cada oferta será exibida."
-        indicadores={[
-          { valor: promocoes.length, rotulo: promocoes.length === 1 ? "promoção" : "promoções" },
-          { valor: totalAtivas, rotulo: "ativas", tom: "ok" },
-          { valor: totalVigentes, rotulo: "vigentes agora" },
-          { valor: totalInativas, rotulo: "inativas" },
-        ]}
         acao={<BotaoNovaPromocao aoClicar={() => setEmEdicao("novo")} />}
       />
 
-      {/* KPIs — superfícies brancas, acento na paleta oficial */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {indicadores.map(({ l, v, cor }) => (
-          <div key={l} className={CARTAO_USUARIO}>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{l}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: cor }}>{v}</p>
+      {promocoes.length > 0 && (
+        <BarraDaLista>
+          <CampoBusca rotulo="Buscar promoção" placeholder="Buscar promoção" valor={busca} onMudar={setBusca} />
+          <FiltroContado valor={filtroStatus} onMudar={setFiltroStatus}
+            opcoes={[["todas", "Todas"], ["vigentes", "Valendo agora"], ["ativas", "Ativas"], ["inativas", "Inativas"]].map(([id, nome]) => [id, nome, promocoes.filter(PASSA_NO_STATUS[id]).length])} />
+          <div className="w-full sm:w-44">
+            <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} aria-label="Filtrar por tipo de promoção" className={CAMPO_SELECT_CLS}>
+              <option value="todos">Todos os tipos</option>
+              {TIPOS_PROMOCAO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
           </div>
-        ))}
-      </div>
-
-      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Pesquisa e filtros de promoções">
-        <div className="relative mb-4">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar promoção por nome, descrição ou tipo..."
-            aria-label="Buscar promoção"
-            className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-11 pr-16 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]"
-          />
-          {busca && (
-            <button type="button" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.05)]">Limpar</button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {[["todas", "Todas"], ["ativas", "Ativas"], ["inativas", "Inativas"]].map(([valor, texto]) => (
-            <FilterChip key={valor} size="sm" selected={filtroStatus === valor} label={texto} onClick={() => setFiltroStatus(valor)} />
-          ))}
-          <span className="mx-1 hidden h-5 w-px bg-[var(--pp-border)] sm:block" />
-          <select
-            value={filtroTipo}
-            onChange={(e) => setFiltroTipo(e.target.value)}
-            aria-label="Filtrar por tipo de promoção"
-            className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--pp-text)] outline-none transition focus:border-[#012E46]"
-          >
-            <option value="todos">Todos os tipos</option>
-            {TIPOS_PROMOCAO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-          <span className="ml-auto text-xs font-semibold text-[var(--pp-text-muted)]">{visiveis.length} {visiveis.length === 1 ? "resultado" : "resultados"}</span>
-        </div>
-      </section>
+        </BarraDaLista>
+      )}
 
       {visiveis.length === 0 ? (
         <EmptyState
@@ -181,12 +133,12 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
           acao={semFiltro ? <BotaoNovaPromocao aoClicar={() => setEmEdicao("novo")} /> : null}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className={CLASSE_LISTA} aria-label="Promoções">
           {visiveis.map((p) => (
-            <CartaoPromocao
+            <LinhaDaPromocao
               key={p.id}
               promocao={p}
-              vigente={p.ativo && promocaoVigente(p, new Date(), fuso)}
+              vigente={estaVigente(p)}
               nomesProdutos={idsDeProdutos(p).map(nomeDoProduto).filter(Boolean)}
               nomeCategoria={nomeDaCategoria(p.categoriaId)}
               aoAlternar={() => togglePromocao(p.id)}
@@ -194,7 +146,7 @@ export function PromocoesAdmin({ fuso, promocoes = [], produtos = [], categorias
               aoExcluir={() => setParaExcluir(p)}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       {emEdicao && (

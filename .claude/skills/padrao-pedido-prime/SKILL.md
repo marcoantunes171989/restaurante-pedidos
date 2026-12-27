@@ -42,6 +42,7 @@ Referência de acabamento: Dashboard e Relatórios de venda.
 - **Componentes oficiais:** `PageHeader`, `PrimeButton`, `FilterChip`, `EmptyState` (`components/Prime.jsx`); gráficos, `Indicador`, `Dado`, `BotaoAcao`, `Paginador` (`components/graficos/Graficos.jsx`).
 - **Rótulo de campo:** todo campo tem nome acessível. Use `CampoTexto`, `CampoSelect`, `CampoMoeda` ou `CampoRotulado` (`components/Prime.jsx`), que já ligam o rótulo; fora deles, `htmlFor` + `id` ou `aria-label`. Placeholder não substitui rótulo.
 - **Cabeçalho:** `PageHeader` em uma linha (título e ação), sem cartão em volta. A descrição abre no botão de ajuda; aviso, prazo ou horário usa `descricaoVisivel`.
+- **Lista de cadastro:** `components/Lista.jsx`: `BarraDaLista` com `CampoBusca` e `FiltroContado` (a quantidade aparece só no filtro, sem cartões de total), lista em linhas com `CLASSE_LISTA`/`CLASSE_LINHA`, `Situacao` e `AcaoDaLinha`. Vermelho só para excluir e cancelar. Referência: Mesas.
 - **Cartão:** `Cartao` (`graficos/Graficos.jsx`) ou `rounded-xl border border-[var(--pp-border)] bg-white`, sem sombra. Sombra só no que flutua (menu, aviso, janela).
 - **Tabela:** `<table className="pp-tabela">` dentro de `overflow-x-auto`. Espaço, bordas e cabeçalho vêm da classe; na célula, só alinhamento e cor. Páginas: `Paginacao` ou `Paginador`.
 - **Vazio e espera:** `EmptyState` (`compacto` em coluna ou lista curta) e `CarregandoTexto` (`components/Estados.jsx`); esqueleto `Carregando` e erro `AvisoErro` em `graficos/Graficos.jsx`.

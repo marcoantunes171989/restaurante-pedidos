@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FlaskConical, HardDrive, Printer, Share2, Wifi } from "lucide-react";
+import { Printer } from "lucide-react";
 import { PageHeader, PrimeButton, CampoRotulado, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeModal } from "../../components/Prime";
-import { IconBusca as IconeLupa } from "../../components/PrimeIcons";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../components/Lista.jsx";
 import { TIPOS_IMPRESSORA, htmlTesteImpressora, rotuloTipoImpressora } from "../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../pdv/pdvCuponsTermicos";
 import { listarImpressorasDoSistema } from "../../lib/fiscal/qzTray";
@@ -14,7 +14,7 @@ const OBSERVACAO_MAX = 300;
 
 const ESPACAMENTO_DA_TELA = "space-y-5";
 const TITULO_DA_TELA = "Setor Impressoras";
-const DESCRICAO_DA_TELA = "Cadastre o apontamento do driver (instalado na máquina ou compartilhamento na rede), teste a impressão e vincule nas categorias/produtos.";
+const DESCRICAO_DA_TELA = "Cadastre a impressora instalada nesta máquina ou na rede, teste a impressão e vincule nas categorias e nos produtos.";
 
 const FORM_VAZIO = { nome: "", destino: "", tipo: "local", observacao: "", impressaoAuto: true, ativo: true };
 
@@ -59,8 +59,6 @@ const DOCUMENTOS_AUTO = [
     ].join(" "),
   },
 ];
-
-const ICONE_DO_TIPO = { rede: Wifi, compartilhada: Share2 };
 
 const estaAtiva = (imp) => imp.ativo !== false;
 const categoriaSemImpressora = (c) => !c.impressoraId && c.active !== false;
@@ -213,58 +211,33 @@ function SemImpressoras({ onCadastrar }) {
   );
 }
 
-function CartaoImpressora({ imp, categorias, produtos, onTestar, onEditar, onInativar, onAtivar }) {
+function LinhaDaImpressora({ imp, categorias, produtos, onTestar, onEditar, onInativar, onAtivar }) {
   const ativo = estaAtiva(imp);
-  const Icone = ICONE_DO_TIPO[imp.tipo] || HardDrive;
-  const moldura = ativo
-    ? "border-[var(--pp-border)] bg-white hover:border-[rgba(1,46,70,0.24)]"
-    : "border-[var(--pp-border)] bg-white opacity-70";
-  const selo = ativo
-    ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]"
-    : "border-[var(--pp-border)] bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]";
-
+  const documentos = DOCUMENTOS_AUTO.filter((d) => imp[d.campo]).map((d) => d.rotulo);
+  const produtosProprios = vinculadosA(produtos, imp.id);
+  const detalhes = [
+    `Impressão ${imp.impressaoAuto === false ? "manual" : "automática"}`,
+    `${vinculadosA(categorias, imp.id)} categoria(s)`,
+    produtosProprios > 0 ? `${produtosProprios} produto(s) só nesta impressora` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <div className={`rounded-xl border p-3.5 transition sm:p-4 ${moldura}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.06)] text-[#012E46] sm:h-11 sm:w-11">
-            <Icone className="h-4 w-4" />
-          </span>
-          <div
-            className="min-w-0"
-          >
-            <div
-              className="flex flex-wrap items-center gap-2"
-            >
-              <p className="page-title pp-cabe text-sm font-semibold text-[var(--pp-text)]">{imp.nome}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${selo}`}>{ativo ? "Ativa" : "Inativa"}</span>
-              <span className="rounded-full border border-[var(--pp-border)] bg-[rgba(1,46,70,0.05)] px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-body)]">{rotuloTipoImpressora(imp.tipo)}</span>
-              {DOCUMENTOS_AUTO.filter((d) => imp[d.campo]).map((d) => (
-                <span key={d.campo} className="rounded-full border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.1)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">
-                  Auto: {d.rotulo}
-                </span>
-              ))}
-            </div>
-            <p className="mt-1 break-all font-mono text-xs text-[var(--pp-text-body)]">{imp.destino || "—"}</p>
-            {imp.observacao ? <p className="mt-0.5 break-words text-xs text-[var(--pp-text-muted)]">{imp.observacao}</p> : null}
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-              <span>{`Impressão ${imp.impressaoAuto === false ? "manual" : "automática"}`}</span>
-              <span><b className="font-semibold text-[#012E46]">{vinculadosA(categorias, imp.id)}</b> categoria(s)</span>
-              <span><b className="font-semibold text-[#012E46]">{vinculadosA(produtos, imp.id)}</b> produto(s) com override</span>
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:flex-wrap">
-          <PrimeButton onClick={() => onTestar(imp)} variante="ghost" compacto className="col-span-2 sm:col-span-1">
-            <FlaskConical className="h-3.5 w-3.5" />{" Testar impressão"}
-          </PrimeButton>
-          <PrimeButton onClick={() => onEditar(imp)} variante="ghost" compacto>Editar</PrimeButton>
-          {ativo
-            ? <PrimeButton onClick={() => onInativar(imp)} variante="danger" compacto>Inativar</PrimeButton>
-            : <PrimeButton onClick={() => onAtivar(imp)} variante="ghost" compacto>Ativar</PrimeButton>}
-        </div>
+    <li className={CLASSE_LINHA}>
+      <div className="min-w-0 flex-[1_1_14rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{imp.nome}</p>
+        <p className="break-words text-[13px] text-[var(--pp-text-muted)]">{rotuloTipoImpressora(imp.tipo)}: <span className="break-all">{imp.destino || "—"}</span></p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{detalhes}</p>
+        {documentos.length > 0 && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">Imprime sozinha: {documentos.join(", ")}</p>}
+        {imp.observacao ? <p className="break-words text-[13px] text-[var(--pp-text-muted)]">{imp.observacao}</p> : null}
       </div>
-    </div>
+      <span className="w-20 shrink-0"><Situacao tom={ativo ? "ok" : "neutro"}>{ativo ? "Ativa" : "Inativa"}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha onClick={() => onTestar(imp)}>Testar impressão</AcaoDaLinha>
+        <AcaoDaLinha onClick={() => onEditar(imp)}>Editar</AcaoDaLinha>
+        {ativo
+          ? <AcaoDaLinha onClick={() => onInativar(imp)} className="sm:w-16">Inativar</AcaoDaLinha>
+          : <AcaoDaLinha onClick={() => onAtivar(imp)} className="sm:w-16">Ativar</AcaoDaLinha>}
+      </AcoesDaLinha>
+    </li>
   );
 }
 
@@ -274,7 +247,7 @@ function AvisoCategorias({ categorias }) {
   if (pendentes.length === 0) return null;
   return (
     <p
-      className="mt-4 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-xs text-[#012E46]"
+      className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-4 py-3 text-[13px] text-[#012E46]"
     >
       Há categorias ativas sem impressora. Vincule em <b className="font-semibold">Gestão → Categorias</b> para a impressão automática funcionar.
       {pendentes.slice(0, 3).map((c) => ` “${c.nome}”`).join(",")}
@@ -289,13 +262,15 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
       <h4
         className="page-title text-base font-semibold text-[var(--pp-text)]"
       >Impressão automática de NFC-e, NF-e, Venda Balcão e Comprovante</h4>
-      <p className="text-xs text-[var(--pp-text-muted)]">
-        Marque, para cada documento, qual(is) impressora(s) cadastrada(s) recebem a venda assim que ela fecha no caixa — sem
-        precisar clicar em &quot;Imprimir&quot;. Pode marcar mais de uma: cada impressora marcada recebe a sua própria cópia, útil
-        com mais de um caixa/estação com impressora própria. Sem nenhuma marcada, mantém o comportamento de sempre: o operador
-        imprime pelo botão na tela de sucesso. A impressora também precisa estar com &quot;Impressão automática&quot; ligada
-        (toggle do cadastro).
-      </p>
+      <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">Marque quais impressoras recebem uma cópia assim que a venda fecha no caixa.</p>
+      <details className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
+        <summary className="cursor-pointer py-2 font-semibold text-[#012E46]">Como funciona</summary>
+        <p className="max-w-3xl leading-5">
+          Pode marcar mais de uma: cada impressora marcada recebe a sua própria cópia, útil com mais de um caixa. Sem nenhuma
+          marcada, o operador imprime pelo botão na tela de sucesso. A impressora também precisa estar com &quot;Impressão
+          automática&quot; ligada no cadastro.
+        </p>
+      </details>
       {impressoras.length === 0 ? (
         <p className="mt-4 text-sm text-[var(--pp-text-muted)]">Cadastre uma impressora acima para liberar esta configuração.</p>
       ) : (
@@ -315,7 +290,7 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
                     <label key={i.id} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] transition ${marcada ? "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.08)]" : "border-[var(--pp-border)] bg-white"} ${ocupado ? "opacity-60" : "cursor-pointer hover:border-[rgba(1,46,70,0.24)]"}`}>
                       <input type="checkbox" checked={marcada} disabled={ocupado} onChange={() => onAlternar(d.campo, i)} className="h-4 w-4 accent-[#F38525]" />
                       <span className="min-w-0 flex-1 pp-cabe font-semibold text-[var(--pp-text)]">{i.nome}</span>
-                      {i.impressaoAuto === false && <span className="shrink-0 text-xs font-semibold text-[#012E46]">ligue o toggle</span>}
+                      {i.impressaoAuto === false && <span className="shrink-0 text-xs font-semibold text-[#012E46]">ligue a impressão automática</span>}
                     </label>
                   );
                 })}
@@ -330,11 +305,9 @@ function ImpressaoAutomaticaDocumentos({ impressoras, salvandoFiscal, onAlternar
 
 function ComoConfigurar() {
   return (
-    <div className="rounded-xl border border-[rgba(243,133,37,0.25)] bg-white p-4 sm:p-5">
-      <h4
-        className="page-title text-sm font-semibold text-[#012E46]"
-      >Como configurar rápido</h4>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-5 text-[var(--pp-text-body)]">
+    <details className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2 sm:px-5">
+      <summary className="cursor-pointer py-3 text-sm font-semibold text-[#012E46]">Como configurar rápido</summary>
+      <ol className="mb-3 list-decimal space-y-1.5 pl-4 text-[13px] leading-5 text-[var(--pp-text-body)]">
         <li>
           Instale ou compartilhe a impressora no Windows/Linux da estação.
         </li>
@@ -345,7 +318,7 @@ function ComoConfigurar() {
         <li>Vincule a impressora na <b className="font-semibold">categoria</b> (obrigatório) e, se precisar, no produto (opcional).</li>
         <li>Acompanhe pendentes/reimpressão em <b className="font-semibold">Impressões Setores</b>.</li>
       </ol>
-    </div>
+    </details>
   );
 }
 
@@ -375,6 +348,7 @@ export default function SetorImpressorasAdmin(props) {
   const [form, setForm] = useState(null); // { modo: "criar"|"editar", id?, nome, destino, tipo, observacao, impressaoAuto, ativo }
   const [gravando, setGravando] = useState(false);
   const [textoBusca, setTextoBusca] = useState("");
+  const [filtro, setFiltro] = useState("todas");
   const [paraInativar, setParaInativar] = useState(null);
   const [salvandoFiscal, setSalvandoFiscal] = useState(null); // campo em gravação (nfce|nfe|balcao) para desabilitar o checkbox
 
@@ -386,9 +360,8 @@ export default function SetorImpressorasAdmin(props) {
   const lista = [...impressoras].sort(porOrdemENome);
   const termo = textoBusca.trim().toLowerCase();
   const bateComBusca = (i) => `${i.nome} ${i.destino} ${i.tipo} ${i.observacao || ""}`.toLowerCase().includes(termo);
-  const filtrados = termo ? lista.filter(bateComBusca) : lista;
+  const filtrados = lista.filter((i) => (filtro === "todas" || (filtro === "ativas") === estaAtiva(i)) && (!termo || bateComBusca(i)));
   const ativas = lista.filter(estaAtiva).length;
-  const comAuto = lista.filter((i) => estaAtiva(i) && i.impressaoAuto !== false).length;
 
   async function alternarImpressoraFiscal(campo, imp) {
     setSalvandoFiscal(`${campo}:${imp.id}`);
@@ -465,19 +438,9 @@ export default function SetorImpressorasAdmin(props) {
 
   const abrirCriar = () => setForm({ modo: "criar", ...FORM_VAZIO });
 
-  const categoriasVinculadas = categorias.filter((categoria) => categoria.impressoraId).length;
-  const indicadoresDoTopo = [
-    { valor: lista.length, rotulo: lista.length !== 1 ? "impressoras" : "impressora" },
-    { rotulo: "ativas", valor: ativas, tom: "ok" },
-    { rotulo: "com auto-print", valor: comAuto, tom: "gold" },
-    { valor: categoriasVinculadas, rotulo: "categorias vinculadas" },
-  ];
-
   const cabecalhoDaTela = {
-    icone: <Printer className="h-6 w-6" />,
     titulo: TITULO_DA_TELA,
     descricao: DESCRICAO_DA_TELA,
-    indicadores: indicadoresDoTopo,
     acao: <PrimeButton onClick={abrirCriar}><span className="text-lg leading-none">+</span> Cadastrar impressora</PrimeButton>,
   };
 
@@ -485,35 +448,21 @@ export default function SetorImpressorasAdmin(props) {
     <main className={ESPACAMENTO_DA_TELA}>
       <PageHeader {...cabecalhoDaTela} />
 
-      {/* Listagem (largura total) — cadastro e edição abrem na mesma tela (ImpressoraFormModal) */}
-      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h4 className="page-title text-base font-semibold text-[var(--pp-text)]">Impressoras cadastradas</h4>
-            <p className="text-xs text-[var(--pp-text-muted)]">Gerencie apontamentos e testes.</p>
-          </div>
-          <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{filtrados.length} de {lista.length}</span>
-        </div>
-
-        <div
-          className="relative mt-4"
-        >
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]">
-            <IconeLupa />
-          </span>
-          <input aria-label="Buscar impressora, destino ou tipo" value={textoBusca} onChange={(e) => setTextoBusca(e.target.value)} placeholder="Buscar impressora, destino ou tipo..." className={`${inp} pl-11`} />
-        </div>
-
-        {lista.length === 0 && <SemImpressoras onCadastrar={abrirCriar} />}
-        {lista.length > 0 && filtrados.length === 0 && (
-          <p className="mt-6 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma impressora encontrada para &quot;{textoBusca}&quot;.</p>
-        )}
-        {filtrados.length > 0 && (
-          <div
-            className="mt-4 space-y-3"
-          >
+      {/* Cadastro e edição abrem na mesma tela (ImpressoraFormModal) */}
+      {lista.length === 0 ? <SemImpressoras onCadastrar={abrirCriar} /> : (
+        <>
+          <BarraDaLista>
+            <CampoBusca rotulo="Buscar impressora, destino ou tipo" placeholder="Buscar impressora, destino ou tipo" valor={textoBusca} onMudar={setTextoBusca} />
+            <FiltroContado valor={filtro} onMudar={setFiltro} opcoes={[
+              ["todas", "Todas", lista.length],
+              ["ativas", "Ativas", ativas],
+              ["inativas", "Inativas", lista.length - ativas],
+            ]} />
+          </BarraDaLista>
+          <ul className={CLASSE_LISTA} aria-label="Impressoras">
+            {filtrados.length === 0 && <li><SemResultado>Nenhuma impressora encontrada.</SemResultado></li>}
             {filtrados.map((imp) => (
-              <CartaoImpressora
+              <LinhaDaImpressora
                 key={imp.id}
                 imp={imp}
                 categorias={categorias}
@@ -524,11 +473,10 @@ export default function SetorImpressorasAdmin(props) {
                 onAtivar={(alvo) => mudarStatus(alvo, true)}
               />
             ))}
-          </div>
-        )}
-
-        <AvisoCategorias categorias={categorias} />
-      </div>
+          </ul>
+        </>
+      )}
+      <AvisoCategorias categorias={categorias} />
 
       <ImpressaoAutomaticaDocumentos impressoras={lista} salvandoFiscal={salvandoFiscal} onAlternar={alternarImpressoraFiscal} />
 
