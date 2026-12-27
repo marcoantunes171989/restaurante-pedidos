@@ -4059,11 +4059,11 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     const pagamento = g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.taxa > 0 ? `${formatCurrency(g.total)} + taxa` : null;
                     return (
                       <li key={g.chave} className={CLASSE_LINHA}>
-                        <div className="min-w-0 flex-[1_1_14rem]">
+                        <div className="min-w-0 flex-[1_1_14rem] max-sm:basis-full">
                           <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{quem}</p>
                           <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]" title={itensPed.join(", ")}>{fmtHoraComanda(g.iso)} · {itensPed.slice(0, 2).join(", ") || "Sem itens"}{itensPed.length > 2 && ` e mais ${itensPed.length - 2}`}</p>
                         </div>
-                        <div className="min-w-0 max-sm:flex-1 sm:w-64">
+                        <div className="min-w-0 max-sm:flex-[1_1_7rem] sm:w-64">
                           <Situacao tom={sit.tom}>{sit.nome}</Situacao>
                           <p className="text-[13px] text-[var(--pp-text-muted)]">{g.finalizado ? `Durou ${fmtTempoNaTela(g.duracao)}` : <>há {fmtTempoNaTela(g.mins)}{acimaMedia && <span className="font-semibold text-[#8A5200]">, acima da média</span>}</>}</p>
                         </div>
