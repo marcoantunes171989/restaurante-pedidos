@@ -23,7 +23,8 @@
 --  Decisões do Marco em 26/12/2026: a loja pode ter vários caixas abertos, e o
 --  dinheiro do estorno sai do caixa do computador que está estornando.
 --
---  Requer 226, 291, 345 e 361; idempotente. O app antigo continua funcionando
+--  Requer 226, 291 e 361; idempotente. O iFood (345) é opcional: sem ele, a parte do
+--  iFood é pulada. Se a 345 entrar depois, rode esta de novo. O app antigo continua funcionando
 --  enquanto a loja tiver um caixa aberto por vez.
 --
 --  Desfazer: bloco "Rollback" no fim.
@@ -35,9 +36,8 @@ do $pre$
 begin
   if to_regprocedure('public.app_fechar_conta(text[],jsonb,numeric,numeric,boolean,text,text,text,boolean,bigint,boolean)') is null
      or to_regprocedure('public.tg_pedido_grava_pdv()') is null
-     or (to_regprocedure('public.app_venda_estornar(bigint,text)') is null and to_regprocedure('public.app_venda_estornar(bigint,text,bigint)') is null)
-     or (to_regprocedure('public.app_ifood_baixar(bigint)') is null and to_regprocedure('public.app_ifood_baixar(bigint,bigint)') is null) then
-    raise exception 'precheck 394: aplique antes as migrations 226, 291, 345 e 361.';
+     or (to_regprocedure('public.app_venda_estornar(bigint,text)') is null and to_regprocedure('public.app_venda_estornar(bigint,text,bigint)') is null) then
+    raise exception 'precheck 394: aplique antes as migrations 226, 291 e 361.';
   end if;
 end;
 $pre$;
@@ -268,6 +268,8 @@ $b$;
   v_nome  constant text := 'app_ifood_baixar(p_ifood_pedido_id bigint)';
 begin
   if to_regprocedure('public.app_ifood_baixar(bigint,bigint)') is not null then return; end if;
+  -- Banco sem o iFood (345): não há o que ajustar.
+  if to_regprocedure('public.app_ifood_baixar(bigint)') is null then return; end if;
   v_def := replace(pg_get_functiondef('public.app_ifood_baixar(bigint)'::regprocedure), chr(13), '');
   if (length(v_def) - length(replace(v_def, v_pago, ''))) <> length(v_pago)
      or (length(v_def) - length(replace(v_def, v_velho, ''))) <> length(v_velho)
@@ -280,8 +282,13 @@ begin
   execute v_def;
 end;
 $ifood$;
-revoke all on function public.app_ifood_baixar(bigint, bigint) from public, anon;
-grant execute on function public.app_ifood_baixar(bigint, bigint) to authenticated, service_role;
+do $ifood_acesso$
+begin
+  if to_regprocedure('public.app_ifood_baixar(bigint,bigint)') is null then return; end if;
+  revoke all on function public.app_ifood_baixar(bigint, bigint) from public, anon;
+  grant execute on function public.app_ifood_baixar(bigint, bigint) to authenticated, service_role;
+end;
+$ifood_acesso$;
 
 -- ── Fechamento da conta: ajuste na função instalada ──
 do $patch$
@@ -346,10 +353,10 @@ notify pgrst, 'reload schema';
 
 commit;
 
--- Conferência (não altera nada). Esperado: true | true | true | false | 1
+-- Conferência (não altera nada). Esperado: true | true (vazio em banco sem o iFood) | true | false | 1
 select
   has_function_privilege('authenticated', 'public.app_venda_estornar(bigint,text,bigint)', 'execute') as estorno_com_caixa,
-  has_function_privilege('authenticated', 'public.app_ifood_baixar(bigint,bigint)', 'execute')        as ifood_com_caixa,
+  has_function_privilege('authenticated', to_regprocedure('public.app_ifood_baixar(bigint,bigint)'), 'execute') as ifood_com_caixa,
   position('394 fim' in pg_get_functiondef('public.app_fechar_conta(text[],jsonb,numeric,numeric,boolean,text,text,text,boolean,bigint,boolean)'::regprocedure)) > 0 as conta_exige_caixa,
   has_function_privilege('authenticated', 'public.app_pp_caixa_unico_aberto(bigint)', 'execute')      as ajudante_exposto,
   (select count(*) from pg_trigger where tgname = 'tg_pedido_pdv_que_recebeu' and not tgisinternal)   as gatilho;
@@ -401,8 +408,13 @@ select
 --   execute v_def;
 -- end;
 -- $volta_ifood$;
--- revoke all on function public.app_ifood_baixar(bigint) from public, anon;
--- grant execute on function public.app_ifood_baixar(bigint) to authenticated, service_role;
+-- do $volta_ifood_acesso$
+-- begin
+--   if to_regprocedure('public.app_ifood_baixar(bigint)') is null then return; end if;
+--   revoke all on function public.app_ifood_baixar(bigint) from public, anon;
+--   grant execute on function public.app_ifood_baixar(bigint) to authenticated, service_role;
+-- end;
+-- $volta_ifood_acesso$;
 -- drop function if exists public.app_venda_estornar(bigint, text, bigint);
 -- drop function if exists public.app_venda_estorno_previa(bigint, bigint);
 -- drop function if exists public.app_pp_estorno_plano(bigint, bigint);

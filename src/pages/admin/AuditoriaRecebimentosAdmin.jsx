@@ -1,14 +1,14 @@
 /**
- * Auditoria de recebimentos (migration 404): depois da tesouraria, o financeiro valida cada recebimento.
- * Os sem alerta podem ir juntos, por caixa; os com alerta são um a um e com observação. Quem decide é o banco.
+ * Auditoria de recebimentos (migrations 404 e 409): depois da tesouraria, o financeiro valida cada recebimento.
+ * Os sem alerta podem ir juntos, por caixa. Se a tesouraria não bateu, vão juntos com uma observação; os outros alertas são um a um. Quem decide é o banco.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Download, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
 import {
-  CABECALHO_CSV, FILTROS, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, linhaCsv, mensagemDaAuditoria, resumoDosAlertas, textoDaSequencia,
+  CABECALHO_CSV, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, filtrosNaTela, fraseDaDiferenca, itensDoCaixa, linhaCsv, mensagemDaAuditoria, minuscula, resumoDosAlertas, textoDaDiferenca, textoDaSequencia,
   textoDasFormas, textoDoTipo, textoValido, validarRecebimentos,
 } from "../../lib/auditoriaRecebimentos.js";
 import { FiltroContado, Numeros } from "../../components/Lista.jsx";
@@ -16,7 +16,7 @@ import { confirmar } from "../../lib/confirmar.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
 import { dataHora, todasAsLinhas } from "../../lib/relatorios/historicos.js";
-import DetalheDoRecebimento from "./financeiro/DetalheDoRecebimento.jsx";
+import DetalheDoRecebimento, { AvisoDaAuditoria } from "./financeiro/DetalheDoRecebimento.jsx";
 import { useConsulta } from "./relatorios/useConsulta.js";
 
 const COLUNAS = "xl:grid-cols-[7.5rem_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_6.5rem_8.5rem]";
@@ -35,7 +35,7 @@ function Situacao({ r, ocupado, onValidar }) {
   );
 }
 
-function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onTesouraria }) {
+function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onValidarComObservacao, onVerResto, onTesouraria }) {
   const [todos, setTodos] = useState(false);
   if (!caixas.length) return null;
   const naTela = todos ? caixas : caixas.slice(0, 4);
@@ -46,14 +46,21 @@ function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onTesouraria }) {
           <li key={c.id} data-testid="auditoria-caixa" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-[13px]">
             <div className="min-w-0 flex-[1_1_11rem]">
               <p className="font-semibold text-[var(--pp-text)]">{c.nome}</p>
-              <p className="text-xs text-[var(--pp-text-muted)]">{c.aberto ? "Ainda aberto" : `Fechado em ${dataHora(c.fechadoEm)}, ${Number(c.diferenca) ? `diferença de ${formatCurrency(c.diferenca)}` : "sem diferença"}`}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{c.aberto ? "Ainda aberto" : `Fechado em ${dataHora(c.fechadoEm)}${Number(c.diferenca) ? `, com diferença de ${formatCurrency(c.diferenca)} no fechamento` : ""}`}</p>
             </div>
             <div className="min-w-0 flex-[2_1_14rem]">
               {c.conferido
-                ? <><p className="font-semibold text-[#1F7A3D]">Tesouraria conferida</p><p className="text-xs text-[var(--pp-text-muted)]">{[c.conferidoPor && `Por ${c.conferidoPor}`, dataHora(c.conferidoEm)].filter(Boolean).join(", ")}</p></>
+                ? <>
+                  {c.tesouraria
+                    ? <><p className="font-semibold text-[#A0173B]">Tesouraria não bateu. {textoDaDiferenca(c.tesouraria)}</p>{c.tesouraria.justificativa && <p className="break-words text-[var(--pp-text)]">Justificativa: {c.tesouraria.justificativa}</p>}</>
+                    : <p className="font-semibold text-[#1F7A3D]">Tesouraria conferida</p>}
+                  <p className="text-xs text-[var(--pp-text-muted)]">{[c.conferidoPor && `Por ${c.conferidoPor}`, dataHora(c.conferidoEm)].filter(Boolean).join(", ")}</p>
+                </>
                 : <><p className="font-semibold text-[var(--pp-text)]">{c.aberto ? "Aguardando o fechamento" : "Aguardando a tesouraria"}</p><p className="text-xs text-[var(--pp-text-muted)]">A validação libera depois da conferência</p></>}
             </div>
             {c.conferido && c.juntos.length > 0 && <PrimeButton className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarJuntos(c)}>{c.juntos.length === 1 ? "Validar o sem pendência" : `Validar os ${c.juntos.length} sem pendência`}</PrimeButton>}
+            {c.conferido && c.comDiferenca?.length > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarComObservacao(c)}>{c.comDiferenca.length === 1 ? "Validar com observação" : `Validar os ${c.comDiferenca.length} com observação`}</PrimeButton>}
+            {c.conferido && c.umAUm > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={() => onVerResto(c)}>Ver {c.umAUm} para conferir um a um</PrimeButton>}
             {!c.conferido && !c.aberto && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={onTesouraria}>Ir para a tesouraria</PrimeButton>}
           </li>
         ))}
@@ -98,6 +105,13 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
   const [ocupado, setOcupado] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const lista = useRef(null);
+  // O "deu certo" some sozinho; o erro fica até a próxima ação.
+  useEffect(() => {
+    if (aviso?.tipo !== "ok") return undefined;
+    const espera = setTimeout(() => setAviso(null), 8000);
+    return () => clearTimeout(espera);
+  }, [aviso]);
 
   // A busca espera a pessoa parar de digitar.
   useEffect(() => {
@@ -122,19 +136,30 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
     const alertas = alertasDoRecebimento(r);
     const observacao = await confirmar({
       titulo: `Validar ${r.referencia}`, confirmar: "Marcar como conferido", desistir: "Cancelar", perigo: false,
-      mensagem: `${[r.mesa, textoDasFormas(r.formas), formatCurrency(r.valor)].filter(Boolean).join(" · ")}.${alertas.length ? ` Atenção: ${resumoDosAlertas(r)}.` : ""} Fica gravado o seu nome, com data e hora.`,
+      mensagem: `${[r.mesa, textoDasFormas(r.formas), formatCurrency(r.valor)].filter(Boolean).join(" · ")}.${alertas.length ? ` Atenção: ${resumoDosAlertas(r)}.${r.tesourariaResultado ? ` No caixa: ${minuscula(fraseDaDiferenca(r.tesourariaResultado))}` : ""}` : ""} Fica gravado o seu nome, com data e hora.`,
       campo: { rotulo: alertas.length ? `Observação (pelo menos ${TEXTO_MINIMO} letras)` : "Observação (opcional)", obrigatorio: alertas.length > 0, valido: alertas.length ? textoValido : undefined },
     });
-    return observacao === null ? false : fazer(() => validarRecebimentos(supabase, lojaId, [r.referencia], observacao), () => `${r.referencia} validado.`);
+    return observacao === null ? false : fazer(() => validarRecebimentos(supabase, lojaId, [r], observacao), () => `${r.referencia} validado.`);
   }
 
+  const textoDoLote = (r) => `${plural(r.validados, "recebimento validado", "recebimentos validados")}.${r.pulados ? ` ${plural(r.pulados, "não entrou: mudou ou já estava validado", "não entraram: mudaram ou já estavam validados")}. Confira a lista.` : ""}`;
   async function validarJuntos(c) {
     const n = c.juntos.length;
     const sim = await confirmar({
       titulo: `Validar ${plural(n, "recebimento", "recebimentos")}`, confirmar: "Marcar como conferidos", desistir: "Cancelar", perigo: false,
       mensagem: `São os recebimentos de ${c.nome} sem nenhuma pendência no período escolhido. Os que têm algo a conferir continuam na lista. Fica gravado o seu nome, com data e hora.`,
     });
-    if (sim !== null) await fazer(() => validarRecebimentos(supabase, lojaId, c.juntos), (r) => `${plural(r.validados, "recebimento validado", "recebimentos validados")}.${r.pulados ? ` ${plural(r.pulados, "mudou e ficou", "mudaram e ficaram")} para conferir um a um.` : ""}`);
+    if (sim !== null) await fazer(() => validarRecebimentos(supabase, lojaId, itensDoCaixa(c, c.juntos)), textoDoLote);
+  }
+
+  // A diferença é do caixa, não de uma venda: uma observação vale para todos os que só têm esse alerta.
+  async function validarComObservacao(c) {
+    const observacao = await confirmar({
+      titulo: `Validar ${plural(c.comDiferenca.length, "recebimento", "recebimentos")}`, confirmar: "Marcar como conferidos", desistir: "Cancelar", perigo: false,
+      mensagem: `A tesouraria de ${c.nome} não bateu. ${fraseDaDiferenca(c.tesouraria)}${c.umAUm > 0 ? ` ${c.umAUm === 1 ? "Outro 1 fica" : `Outros ${c.umAUm} ficam`} para conferir um a um.` : ""} A sua observação fica gravada em cada recebimento, com o seu nome, data e hora.`,
+      campo: { rotulo: `Observação (pelo menos ${TEXTO_MINIMO} letras)`, obrigatorio: true, valido: textoValido },
+    });
+    if (observacao !== null) await fazer(() => validarRecebimentos(supabase, lojaId, itensDoCaixa(c, c.comDiferenca), observacao), textoDoLote);
   }
 
   async function desfazer(r) {
@@ -144,6 +169,11 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
       campo: { rotulo: `Motivo (pelo menos ${TEXTO_MINIMO} letras)`, obrigatorio: true, valido: textoValido },
     });
     return motivo === null ? false : fazer(() => desfazerValidacao(supabase, lojaId, r.referencia, motivo), () => `Validação de ${r.referencia} desfeita.`);
+  }
+
+  function verResto(c) {
+    setCaixa(String(c.id)); setFiltro("um_a_um"); setPagina(1); setDigitado(""); setBusca("");
+    lista.current?.scrollIntoView?.({ block: "start" });
   }
 
   async function exportar() {
@@ -165,7 +195,6 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
     <main className="space-y-3">
       <PageHeader titulo="Auditoria de recebimentos" descricao="Validação do financeiro, depois da conferência da tesouraria. Cada recebimento tem uma referência própria, que não muda."
         acao={<FiltroPeriodo valor={periodo} onMudar={mudarPeriodo(setPeriodo)} ini={ini} fim={fim} onIni={mudarPeriodo(setIni)} onFim={mudarPeriodo(setFim)} />} />
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${aviso.tipo === "erro" ? "border-[#C81E4A]/40 bg-[#FDF2F5] text-[#7A1230]" : "border-[#1F7A3D]/30 bg-[#ECFDF3] text-[#1F7A3D]"}`}>{aviso.texto}</p>}
       {semDados || (
         <div className="space-y-3" aria-busy={carregando}>
           <Numeros rotulo="Recebimentos do período" itens={[
@@ -174,7 +203,8 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
             { rotulo: "Aguardam a tesouraria", valor: formatCurrency(r.aguarda.valor), apoio: plural(r.aguarda.qtd, "recebimento", "recebimentos") },
             { rotulo: "Validados", valor: formatCurrency(r.validado.valor), apoio: plural(r.validado.qtd, "recebimento", "recebimentos") },
           ]} />
-          <CaixasDoPeriodo caixas={dados.caixas} ocupado={ocupado} onValidarJuntos={validarJuntos} onTesouraria={onTesouraria} />
+          <CaixasDoPeriodo caixas={dados.caixas} ocupado={ocupado} onValidarJuntos={validarJuntos} onValidarComObservacao={validarComObservacao} onVerResto={verResto} onTesouraria={onTesouraria} />
+          <div ref={lista}>
           <Cartao titulo="Recebimentos" descricao="Pagamento parcial e fechamento da conta aparecem separados, cada um com o que entrou naquele momento."
             acao={sequencia && (
               <p data-testid="auditoria-sequencia" role={sequencia.completa ? undefined : "alert"} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold ${sequencia.completa ? "bg-[#ECFDF3] text-[#1F7A3D]" : "bg-[#FDECEF] text-[#A0173B]"}`}>
@@ -198,22 +228,24 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
                 </BarraDeAcoes>
               </div>
             </div>
-            <div className="mb-3"><FiltroContado valor={filtro} onMudar={escolher(setFiltro)} opcoes={FILTROS.map((f) => [f.id, f.rotulo, dados.filtros[f.conta]])} /></div>
+            <div className="mb-3"><FiltroContado valor={filtro} onMudar={escolher(setFiltro)} opcoes={filtrosNaTela(dados.filtros, filtro).map((f) => [f.id, f.rotulo, dados.filtros[f.conta]])} /></div>
             {dados.linhas.length === 0 ? <Vazio titulo="Nenhum recebimento neste filtro." dica="Altere o período, a busca ou a situação." /> : (
               <div className="overflow-hidden rounded-xl border border-[var(--pp-border)]">
                 <div aria-hidden="true" className={`hidden gap-x-3 bg-[#F4F7F8] px-4 py-2 text-xs font-semibold text-[var(--pp-text-muted)] xl:grid ${COLUNAS}`}>
                   <span>Referência</span><span>Conta</span><span>Caixa e operador</span><span>Forma</span><span>O que conferir</span><span className="text-right">Valor</span><span>Auditoria</span>
                 </div>
                 <ul className="divide-y divide-[var(--pp-border)] xl:border-t xl:border-[var(--pp-border)]">
-                  {dados.linhas.map((l) => <Linha key={l.referencia} r={l} ocupado={ocupado} onValidar={validar} onAbrir={setAberto} />)}
+                  {dados.linhas.map((l) => <Linha key={l.referencia} r={l} ocupado={ocupado} onValidar={validar} onAbrir={(ref) => { setAviso(null); setAberto(ref); }} />)}
                 </ul>
               </div>
             )}
             <Paginador pagina={pagina} total={Number(dados.total) || 0} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="recebimento(s)" />
           </Cartao>
+          </div>
         </div>
       )}
-      {aberto && <DetalheDoRecebimento supabase={supabase} lojaId={lojaId} referencia={aberto} ocupado={ocupado} onFechar={() => setAberto(null)} onValidar={validar} onDesfazer={desfazer} />}
+      {!aberto && <div className="sticky bottom-3 z-20"><AvisoDaAuditoria aviso={aviso} /></div>}
+      {aberto && <DetalheDoRecebimento supabase={supabase} lojaId={lojaId} referencia={aberto} ocupado={ocupado} aviso={aviso} onFechar={() => { setAberto(null); setAviso(null); }} onValidar={validar} onDesfazer={desfazer} />}
     </main>
   );
 }

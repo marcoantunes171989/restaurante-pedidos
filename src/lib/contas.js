@@ -104,10 +104,14 @@ export function movimentoDoPeriodo(pagos, lancamentos, [inicio, fim] = [null, nu
 const SITUACAO = { pendente: "Pendente", pago: "Pago", cancelado: "Cancelado" };
 const CABECALHO = ["Data", "Descrição", "Tipo", "Categoria", "Valor", "Situação", "Forma", "Vencimento", "Pagamento", "Motivo do cancelamento", "Repetição"];
 
-/** Cabeçalho e linhas para `baixarCsv`, que cuida de vírgula decimal, aspas, ponto e vírgula e fórmulas. */
-export function planilhaDosLancamentos(lista) {
-  return [CABECALHO, lista.map((l) => [
+/**
+ * Cabeçalho e linhas para `baixarCsv`, que cuida de vírgula decimal, aspas, ponto e vírgula e fórmulas.
+ * `fornecedores`: { nomeDe(l), compras }, para as duas colunas da migration 407; sem ele, a planilha sai como antes.
+ */
+export function planilhaDosLancamentos(lista, fornecedores = null) {
+  const daCompra = (l) => (!fornecedores ? [] : l.tipo !== "despesa" ? ["", ""] : [fornecedores.nomeDe(l) || "Sem fornecedor", dataBR(fornecedores.compras[l.serieId])]);
+  return [fornecedores ? [...CABECALHO, "Fornecedor", "Data da compra"] : CABECALHO, lista.map((l) => [
     dataBR(l.data), l.descricao, l.tipo === "receita" ? "Receita" : "Despesa", l.categoria || "", Math.round((Number(l.valor) || 0) * 100) / 100,
-    SITUACAO[l.status] || l.status, l.formaPagamento || "", dataBR(l.vencimento), dataBR(l.dataPagamento), l.motivoCancelamento || "", textoDaSerie(l),
+    SITUACAO[l.status] || l.status, l.formaPagamento || "", dataBR(l.vencimento), dataBR(l.dataPagamento), l.motivoCancelamento || "", textoDaSerie(l), ...daCompra(l),
   ])];
 }

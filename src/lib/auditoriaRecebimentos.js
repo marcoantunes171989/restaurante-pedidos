@@ -1,4 +1,4 @@
-/** Auditoria de recebimentos (migration 404): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
+/** Auditoria de recebimentos (migrations 404 e 409): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
 import { formatCurrency } from "./formatCurrency.js";
 import { funcaoAusente } from "./parametrosCaixa";
 import { intervaloIso } from "./relatorios/historicos.js";
@@ -10,6 +10,7 @@ export const textoValido = (texto) => String(texto || "").replace(/[^\p{L}\p{N}]
 
 const RECUSAS = [
   ["auditoria_aguarda_tesouraria", "A tesouraria ainda não conferiu o caixa deste recebimento."],
+  ["auditoria_mudou", "Este recebimento mudou depois que a tela foi aberta. A lista já foi atualizada: confira de novo."],
   ["auditoria_ja_validado", "Este recebimento já foi validado. Atualize a lista para ver."],
   ["auditoria_nao_validado", "Este recebimento não está validado. Atualize a lista para ver."],
   ["auditoria_propria", "Você recebeu ou conferiu a tesouraria deste recebimento. Outra pessoa precisa validar."],
@@ -45,8 +46,13 @@ export async function buscarRecebimentos(supabase, { lojaId, periodo, ini, fim, 
   }
 }
 export const buscarRecebimento = (supabase, lojaId, referencia) => chamar(supabase, "app_auditoria_recebimento", { p_loja_id: lojaId, p_referencia: referencia });
-export const validarRecebimentos = (supabase, lojaId, referencias, observacao = "") =>
-  chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: referencias, p_observacao: observacao.trim() || null });
+/** `itens`: { referencia, visto }. O `visto` é o que estava na tela: se mudou, o banco recusa. Banco sem a 409 não tem `visto`. */
+export function validarRecebimentos(supabase, lojaId, itens, observacao = "") {
+  const p_observacao = observacao.trim() || null;
+  if (itens.some((i) => !i.visto)) return chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: itens.map((i) => i.referencia), p_observacao });
+  return chamar(supabase, "app_auditoria_conferir", { p_loja_id: lojaId, p_itens: itens.map(({ referencia, visto }) => ({ referencia, visto })), p_observacao });
+}
+export const itensDoCaixa = (c, referencias) => referencias.map((referencia) => ({ referencia, visto: c.vistos?.[referencia] }));
 export const desfazerValidacao = (supabase, lojaId, referencia, motivo) => chamar(supabase, "app_auditoria_reabrir", { p_loja_id: lojaId, p_referencia: referencia, p_motivo: motivo });
 
 /** Sem `permitir`, só consulta. Banco sem a 404: null. */
@@ -61,11 +67,25 @@ export async function mesmaPessoa(supabase, lojaId, permitir = null) {
 
 export const FILTROS = [
   ["", "Todos", "todos"], ["validar", "A validar"], ["aguarda", "Aguardam tesouraria"], ["validado", "Validados"],
-  ["sem_caixa", "Sem caixa"], ["estornado", "Estornados"], ["autorizado", "Com autorização"], ["parcial", "Parciais"],
+  ["sem_caixa", "Sem caixa"], ["estornado", "Estornados"], ["autorizado", "Com autorização"], ["parcial", "Parciais"], ["diferenca", "Tesouraria não bateu"], ["um_a_um", "Conferir um a um"],
 ].map(([id, rotulo, conta = id]) => ({ id, rotulo, conta }));
+/** As quatro situações sempre aparecem; os outros filtros, só quando têm o que mostrar. "Um a um" só aparece pelo botão do caixa. */
+export const filtrosNaTela = (contas, escolhido) => FILTROS.filter((f, i) => i < 4 || f.id === escolhido || (f.id !== "um_a_um" && contas[f.conta] > 0));
 
 const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);
+
+export const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+/** `t`: { diferenca, justificativa, formas } da tesouraria que não bateu (409). Falta em uma forma e sobra igual em outra dão zero. */
+export function textoDaDiferenca(t) {
+  const d = Number(t?.diferenca) || 0;
+  if (!d) return "Total certo, mas com valores trocados entre as formas";
+  return `${d < 0 ? "Faltaram" : "Sobraram"} ${formatCurrency(Math.abs(d))}`;
+}
+const diferencaPorForma = (t) => (t.formas || []).map((f) => `${f.forma}: ${Number(f.diferenca) < 0 ? "faltaram" : "sobraram"} ${formatCurrency(Math.abs(Number(f.diferenca)))}`);
+
+/** "Faltaram R$ 86,80. Justificativa: Sangria não lançada." */
+export const fraseDaDiferenca = (t) => `${textoDaDiferenca(t)}.${t?.justificativa ? ` Justificativa: ${t.justificativa.replace(/[.\s]+$/, "")}.` : ""}`;
 
 /** O que merece atenção, em frases: { chave, texto, detalhe, tom }. */
 export function alertasDoRecebimento(r) {
@@ -84,12 +104,13 @@ export function alertasDoRecebimento(r) {
     acrescimo_autorizado: () => ajuste("acrescimo", "Acréscimo"),
     forma_corrigida: () => ({ texto: "Forma corrigida", detalhe: "Trocada pela tesouraria" }),
     conta_aberta: () => ({ texto: "Conta ainda aberta", detalhe: "Falta fechar a conta" }),
+    tesouraria_diferenca: () => ({ texto: "Tesouraria não bateu", detalhe: `No caixa: ${minuscula(textoDaDiferenca(r.tesourariaResultado))}`, tom: "atencao" }),
   };
   return (r.alertas || []).filter((a) => textos[a]).map((a) => ({ chave: a, tom: "neutro", detalhe: "", ...textos[a]() }));
 }
 
 /** Os alertas em uma frase: "desconto de R$ 30,00, conta ainda aberta". */
-export const resumoDosAlertas = (r) => alertasDoRecebimento(r).map((a) => a.texto.charAt(0).toLowerCase() + a.texto.slice(1)).join(", ");
+export const resumoDosAlertas = (r) => alertasDoRecebimento(r).map((a) => minuscula(a.texto)).join(", ");
 
 export function textoDoTipo(r) {
   if (r.tipo === "parcial") return r.fechadoEm ? `Parcial do ${r.fechadoEm}` : "Pagamento parcial";
@@ -117,8 +138,10 @@ export function trilhaDoRecebimento(d) {
   const c = d.tesouraria;
   if (c && !c.aberto) {
     const dif = Number(c.diferenca) || 0;
-    poe(c.fechadoEm, `Caixa fechado ${dif ? `com diferença de ${formatCurrency(dif)}` : "sem diferença"}`, [d.caixa]);
-    if (c.conferido) poe(c.conferidoEm, `Tesouraria conferida${c.conferidoPor ? ` por ${c.conferidoPor}` : ""}`);
+    poe(c.fechadoEm, `Caixa fechado pelo operador ${dif ? `com diferença de ${formatCurrency(dif)}` : "sem diferença"}`, [d.caixa]);
+    const t = d.tesourariaResultado;
+    if (c.conferido) poe(c.conferidoEm, `Tesouraria conferida${t ? " com diferença" : ""}${c.conferidoPor ? ` por ${c.conferidoPor}` : ""}`,
+      t ? [`No total do caixa: ${minuscula(textoDaDiferenca(t))}.`, ...diferencaPorForma(t), t.justificativa && `Justificativa: ${t.justificativa}`] : [], t ? "perigo" : "feito");
   }
   (d.historico || []).forEach((h) => poe(h.quando, `${h.acao === "validado" ? "Validado" : "Validação desfeita"} por ${h.por || "—"}`, [h.observacao], h.acao === "validado" ? "ok" : "perigo"));
   t.sort((a, b) => new Date(a.quando) - new Date(b.quando));

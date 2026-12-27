@@ -225,7 +225,7 @@ import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { IconProdutos, IconBusca, IconCarteira, IconRecibo, IconImpressora } from "./components/PrimeIcons";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, CampoSelect, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
 import TesourariaAdmin from "./pages/admin/TesourariaAdmin";
@@ -264,6 +264,10 @@ import { novaIdempotencyKey } from "./lib/paymentService.js";
 import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
 import { PERIODOS_DAS_CONTAS, diaNaLista, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
 import { baixarCsv } from "./lib/relatorios/exportacao.js";
+import { avisoDoQueFaltou, avisoForaDaLista, buscarFornecedores, conferirDataDaCompra, nomeComSituacao, passaNoFornecedor } from "./lib/fornecedores.js";
+import { carregarFornecedores } from "./lib/fornecedoresApi.js";
+import CampoFornecedor from "./components/admin/fornecedores/CampoFornecedor.jsx";
+import { CampoDataDaCompra, DataDaCompraDaParcela } from "./components/admin/fornecedores/DataDaCompra.jsx";
 import ListaDeLancamentos from "./pages/admin/financeiro/ListaDeLancamentos.jsx";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { emDias, hojeISO as hojeLocal } from "./lib/periodos.js";
@@ -335,6 +339,7 @@ const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/Tabe
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
 const MonitorSefaz = preguicoso(() => import("./components/admin/fiscal/MonitorSefaz.jsx"));
 const AtualizacoesFiscais = preguicoso(() => import("./components/admin/fiscal/AtualizacoesFiscais.jsx"));
+const FornecedoresAdmin = preguicoso(() => import("./pages/admin/FornecedoresAdmin.jsx"));
 const IfoodAdmin = preguicoso(() => import("./pages/admin/IfoodAdmin.jsx"));
 const IfoodAlerta = preguicoso(() => import("./components/admin/IfoodAlerta.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
@@ -2104,6 +2109,8 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
   return arvoreDaTela1967;
 }
 
+// Fornecedores e data da compra (migration 407): "desligado" enquanto lê, sem a função no banco ou sem Contas a Pagar liberada.
+const SEM_FORNECEDORES = { situacao: "desligado", lista: [], compras: {} };
 // ── Financeiro → Lançamentos (CRUD) — migration 063, front tolerante ──
 function LancamentoModal({
   inicial,
@@ -2113,6 +2120,9 @@ function LancamentoModal({
   onFechar,
   onSalvar,
   salvando,
+  forn = SEM_FORNECEDORES,
+  onFornecedor,
+  onCompra,
 }) {
   const [f, setF] = useState(() => ({ ...inicial, valor: (inicial.valor !== "" && inicial.valor != null) ? rawParaMoeda(String(Math.round(Number(inicial.valor) * 100))) : "" }));
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
@@ -2132,7 +2142,12 @@ function LancamentoModal({
   const previa = f.repeticao === "parcelada" ? previaDasParcelas({ ...f, valor: moedaParaNum(String(f.valor)) }) : null;
   const vencimentoValido = !emSerie || (!!f.id && !!f.vencimento && f.vencimento === inicial.vencimento) || vencimentoDeSerieValido(f.vencimento);
   const nascem = f.repeticao === "recorrente" && vencimentoValido ? previaDaRecorrente(f.vencimento, f.intervalo) : null;
-  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
+  const temFornecedor = forn.situacao === "ok" && f.tipo === "despesa";
+  const pedeCompra = temFornecedor && !f.id && f.repeticao === "parcelada";
+  // Só vai o que a pessoa mudou: assim um fornecedor inativado continua na conta.
+  const envio = () => ({ ...f, valor: moedaParaNum(String(f.valor)), categoria: categoriaPadrao(f.categoria), dataCompra: pedeCompra ? f.dataCompra : null,
+    enviaFornecedor: temFornecedor && (f.fornecedorId ?? null) !== (inicial.fornecedorId ?? null) });
+  const valido = f.descricao.trim() && (!pedeCompra || !conferirDataDaCompra(f.dataCompra, hoje).erro) && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
   // Conta nova já paga: sugere a data do lançamento, para a despesa antiga não cair no mês de hoje. Na baixa, sugere hoje.
   const diaSugerido = (c) => (!c.id && diaDePagamentoValido(c.data, hoje) ? c.data : hoje);
   const mudarSituacao = (status) => setF((c) => ({ ...c, status, dataPagamento: status === "pago" ? c.dataPagamento || diaSugerido(c) : null }));
@@ -2160,7 +2175,7 @@ function LancamentoModal({
       footer={<>
         {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
-        <PrimeButton onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)), categoria: categoriaPadrao(f.categoria) })} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar(envio())} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
       </>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div
@@ -2171,10 +2186,16 @@ function LancamentoModal({
               autoFocus
               value={f.descricao}
               onChange={(e) => set("descricao", e.target.value)}
-              placeholder={contextoReceber ? "Ex.: Serviço prestado ou venda faturada" : contextoPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"}
+              placeholder={contextoReceber ? "Ex.: Serviço prestado ou venda faturada" : contextoPagar ? "Ex.: Compra de bebidas ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"}
               className={inp}
             />
           </div>
+          {temFornecedor && (
+            <div className="sm:col-span-2">
+              <CampoFornecedor lojaId={forn.lojaId} lista={forn.lista} valor={f.fornecedorId ?? null} onMudar={(id) => set("fornecedorId", id)} onCadastro={onFornecedor} />
+            </div>
+          )}
+          {forn.situacao === "falhou" && f.tipo === "despesa" && <p role="status" className="text-[12px] font-semibold text-[#012E46] sm:col-span-2">Não foi possível carregar os fornecedores. Você pode salvar a conta: o fornecedor dela não muda.</p>}
           <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos" || f.alcance === "proximas"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
           {podeEscolherAlcance && (
@@ -2205,6 +2226,8 @@ function LancamentoModal({
             </div>
             <Segmentado rotulo="O valor informado é" opcoes={[["total", "O total"], ["parcela", "Cada parcela"]]} valor={f.valorDe} onMudar={(v) => set("valorDe", v)} />
           </>}
+          {pedeCompra && <CampoDataDaCompra valor={f.dataCompra} onMudar={(v) => set("dataCompra", v)} hoje={hoje} primeiroVencimento={f.vencimento} />}
+          {temFornecedor && inicial.tipo === "despesa" && !!f.id && !!f.serieId && !!f.parcelas && <DataDaCompraDaParcela lojaId={forn.lojaId} serieId={f.serieId} data={forn.compras[f.serieId]} hoje={hoje} onSalva={(data) => onCompra(f.serieId, data)} />}
           {!emSerie && <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
             <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => mudarData(e.target.value)} className={inp} />
           </div>}
@@ -2262,7 +2285,7 @@ function LancamentoModal({
     </PrimeModal>
   );
 }
-function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
+function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comFornecedores = false }) {
   const deContas = modo !== "todos"; // Contas a Pagar e a Receber: por vencimento, com cartões próprios
   const meta = modo === "receber" ? { t: "Contas a receber", d: "O que a empresa tem a receber, por vencimento." }
     : modo === "pagar" ? { t: "Contas a pagar", d: "O que a empresa tem a pagar, por vencimento." }
@@ -2282,6 +2305,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const [falhaAoLer, setFalhaAoLer] = useState(false); // separado de `msg`, que some em 2 segundos
   const [series, setSeries] = useState("ausente"); // "ok", "falhou" ou "ausente" (banco sem a migration 399)
   const temSerie = series !== "ausente";
+  const [lido, setForn] = useState(SEM_FORNECEDORES);
+  const forn = comFornecedores && lido.lojaId === lojaId ? lido : SEM_FORNECEDORES; // de outra empresa não vale
+  const [filtroFornecedor, setFiltroFornecedor] = useState(""); // só em Contas a Pagar: "", "sem" ou o número
   const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
@@ -2290,13 +2316,21 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
     return () => { vivo = false; };
   }, [lojaId]);
 
+  const lerFornecedores = useCallback(() => carregarFornecedores(lojaId).then((r) => ({ ...r, lojaId })), [lojaId]);
+  useEffect(() => {
+    let vivo = true;
+    if (comFornecedores) lerFornecedores().then((r) => { if (vivo) setForn(r); });
+    return () => { vivo = false; };
+  }, [comFornecedores, lerFornecedores]);
+
   const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), t === "error" ? 6000 : 2000); };
   // A repetição já foi gravada: se esta leitura falhar, o aviso é para recarregar, não para tentar de novo.
   async function relerSerie(serieId, feito) {
     try {
       const contas = (await fetchLancamentosDaSerie(serieId)).map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }));
       setLista((c) => [...contas, ...c.filter((x) => x.serieId !== serieId)]);
-      flash("success", feito(contas));
+      const resultado = await feito(contas);
+      if (resultado?.erro) flash("error", resultado.erro); else flash("success", resultado);
     } catch { flash("error", "Gravado, mas a lista não foi atualizada. Recarregue a página."); }
   }
   // Paga ou cancelada uma conta que repete, a seguinte já aparece: é dela que se encerra a repetição.
@@ -2308,12 +2342,21 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   async function salvar(form) {
     setSalvando(true); setErroAoSalvar("");
     try {
-      if (form.alcance === "proximas") { const n = await alterarSerie(form.id, form); await relerSerie(form.serieId, () => (n === 1 ? "1 conta atualizada." : `${n} contas atualizadas.`)); }
+      if (form.alcance === "proximas") { const n = await alterarSerie(form.id, form); await relerSerie(form.serieId, (contas) => (form.enviaFornecedor && contas.some((c) => c.id === form.id && c.fornecedorId !== form.fornecedorId)
+        ? { erro: "As contas foram atualizadas, mas o fornecedor não mudou: falta uma atualização do banco." } : n === 1 ? "1 conta atualizada." : `${n} contas atualizadas.`)); }
       else if (!form.id && ["parcelada", "recorrente"].includes(form.repeticao)) {
-        await relerSerie(await criarSerie(lojaId, form.chave, form), (contas) => `${contas.length === 1 ? "1 conta criada." : `${contas.length} contas criadas.`}${semPeriodo || contas.every(noPeriodo) ? "" : " Parte delas está fora do período escolhido na lista."}`);
+        await relerSerie(await criarSerie(lojaId, form.chave, form), async (contas) => {
+          if (form.enviaFornecedor || form.dataCompra) {
+            const r = await lerFornecedores(); // a função do banco pode ter sido desfeita com a página aberta
+            if (r.situacao !== "falhou") setForn(r);
+            const faltou = avisoDoQueFaltou(form, contas, r.situacao === "falhou" ? null : r.compras);
+            if (faltou) return { erro: faltou };
+          }
+          return `${contas.length === 1 ? "1 conta criada." : `${contas.length} contas criadas.`}${avisoForaDaLista(contas, (l) => semPeriodo || noPeriodo(l), filtraFornecedor)}`;
+        });
       }
       else if (form.id) { await trocarNaLista(await atualizarLancamento(form.id, form), "Lançamento atualizado."); }
-      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", semPeriodo || noPeriodo(novo) ? "Lançamento adicionado." : "Lançamento adicionado. Ele está fora do período escolhido na lista."); }
+      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", `Lançamento adicionado.${avisoForaDaLista([novo], (l) => semPeriodo || noPeriodo(l), filtraFornecedor)}`); }
       setModalAberto(null);
     } catch (e) { setErroAoSalvar(motivoDaRecusa(e, "Não foi possível salvar o lançamento. Tente de novo.")); }
     setSalvando(false);
@@ -2380,8 +2423,13 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
   const q = termoBusca.trim().toLowerCase();
-  const base = deContas ? lista.filter((l) => !l.documentoFiscalId && l.tipo === (modo === "receber" ? "receita" : "despesa")) : mostrarVendas ? [...autoRows, ...lista] : lista;
-  const recorte = base.filter((l) => (filtroTipo === "todos" || l.tipo === filtroTipo) && (!q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q)));
+  const temFornecedores = forn.situacao === "ok";
+  const porId = useMemo(() => new Map(forn.lista.map((x) => [x.id, x])), [forn.lista]);
+  const fornecedorDe = (l) => (temFornecedores && l.fornecedorId ? nomeComSituacao(porId.get(l.fornecedorId)) : "");
+  const filtraFornecedor = modo === "pagar" && temFornecedores && (filtroFornecedor === "sem" || porId.has(Number(filtroFornecedor))) ? filtroFornecedor : ""; // vale para cartões, lista e planilha
+  const base = deContas ? lista.filter((l) => !l.documentoFiscalId && l.tipo === (modo === "receber" ? "receita" : "despesa") && passaNoFornecedor(l, filtraFornecedor)) : mostrarVendas ? [...autoRows, ...lista] : lista;
+  const achados = new Set(q ? buscarFornecedores(forn.lista, q, { soNome: true }).map((x) => x.id) : []);
+  const recorte = base.filter((l) => (filtroTipo === "todos" || l.tipo === filtroTipo) && (!q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q) || achados.has(l.fornecedorId)));
   // A lista e a quantidade de cada situação usam a mesma regra, período incluído.
   const daSituacao = (situacao) => recorte.filter((l) => {
     const okStatus = situacao === "todos" ? true
@@ -2394,8 +2442,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
   const grupos = deContas && soPendentes ? gruposPorVencimento(filtrada) : filtrada.length ? [{ id: "unico", linhas: filtrada }] : [];
   const linhasNaTela = grupos.flatMap((g) => g.linhas);
 
-  const exportarPlanilha = () => baixarCsv(`${modo === "receber" ? "contas-a-receber" : modo === "pagar" ? "contas-a-pagar" : "lancamentos"}-${hoje}.csv`, ...planilhaDosLancamentos(linhasNaTela));
-  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "", chave: novaIdempotencyKey() });
+  const exportarPlanilha = () => baixarCsv(`${modo === "receber" ? "contas-a-receber" : modo === "pagar" ? "contas-a-pagar" : "lancamentos"}-${hoje}.csv`, ...planilhaDosLancamentos(linhasNaTela, temFornecedores ? { nomeDe: fornecedorDe, compras: forn.compras } : null));
+  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "", dataCompra: hoje, chave: novaIdempotencyKey() });
+  const rotuloDaBusca = temFornecedores ? "Buscar descrição, categoria ou fornecedor" : "Buscar descrição ou categoria";
   const rotuloNovo = deContas ? "Nova conta" : "Novo lançamento";
   const qtdDeContas = (n) => (n === 0 ? "nenhuma conta" : `${n} ${n === 1 ? "conta" : "contas"}`);
   const cartoesDeContas = () => {
@@ -2440,6 +2489,22 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
       {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
       {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
+      {modo === "pagar" && temFornecedores && (
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <CampoSelect rotulo="Fornecedor" className="w-full sm:w-80" value={filtraFornecedor} onChange={(e) => setFiltroFornecedor(e.target.value)}>
+            <option value="">Todos os fornecedores</option>
+            <option value="sem">Sem fornecedor</option>
+            {forn.lista.map((x) => <option key={x.id} value={String(x.id)}>{nomeComSituacao(x)}</option>)}
+          </CampoSelect>
+          {filtraFornecedor && (
+            <div className="flex min-h-11 w-full items-center justify-between gap-3 sm:w-auto">
+              <p role="status" data-testid="filtro-fornecedor" className="min-w-0 break-words text-[13px] text-[var(--pp-text-muted)]">{filtraFornecedor === "sem" ? "Valores só das contas sem fornecedor." : `Valores só de ${nomeComSituacao(porId.get(Number(filtraFornecedor)))}.`}</p>
+              <PrimeButton variante="ghost" compacto className="shrink-0 whitespace-nowrap" onClick={() => setFiltroFornecedor("")}>Limpar filtro</PrimeButton>
+            </div>
+          )}
+        </div>
+      )}
+
       <Numeros rotulo={deContas ? "Resumo das contas" : "Movimento do período"} itens={numeros.map((n) => ({ ...n, valor: formatCurrency(n.valor) }))} />
       {modo === "receber" && cartaoACair > 0 && (
         <p data-testid="cartao-a-cair" className="text-sm text-[var(--pp-text-body)]">
@@ -2449,7 +2514,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
 
       <div className="space-y-3">
         <BarraDaLista>
-          <CampoBusca rotulo="Buscar descrição ou categoria" placeholder="Descrição ou categoria" valor={termoBusca} onMudar={setTermoBusca} />
+          <CampoBusca rotulo={rotuloDaBusca} placeholder={rotuloDaBusca.replace("Buscar d", "D")} valor={termoBusca} onMudar={setTermoBusca} />
           <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim}
             {...(deContas ? { opcoes: PERIODOS_DAS_CONTAS, futuro: true, rotulo: filtroStatus === "pago" ? (modo === "receber" ? "Recebimento" : "Pagamento") : filtroStatus === "todos" ? "Período" : "Vencimento" } : {})} />
           {!deContas && <MaisFiltros onLimpar={() => { setFiltroTipo("todos"); setMostrarVendas(false); }} campos={[
@@ -2466,9 +2531,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         {carregando ? (
           <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 ? `Use ${rotuloNovo} para cadastrar.` : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} />
+          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 && !filtraFornecedor ? `Use ${rotuloNovo} para cadastrar.` : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} />
         ) : (
-          <ListaDeLancamentos grupos={grupos} porVencimento={deContas} onBaixar={darBaixa} onEditar={(l) => setModalAberto({ ...l })} onCancelar={cancelar} />
+          <ListaDeLancamentos grupos={grupos} porVencimento={deContas} fornecedorDe={fornecedorDe} onBaixar={darBaixa} onEditar={(l) => setModalAberto({ ...l })} onCancelar={cancelar} />
         )}
       </div>
 
@@ -2504,6 +2569,9 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
           erro={erroAoSalvar}
           onFechar={() => { setModalAberto(null); setErroAoSalvar(""); }}
           onSalvar={salvar}
+          forn={forn}
+          onFornecedor={(x) => setForn((c) => ({ ...c, lista: [...c.lista.filter((y) => y.id !== x.id), x].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) }))}
+          onCompra={(serieId, data) => { setForn((c) => ({ ...c, compras: { ...c.compras, [serieId]: data } })); flash("success", "Data da compra salva."); }}
         />
       )}
     </main>
@@ -4454,9 +4522,10 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "controle-acessos" && <ControleAcessosSecao isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} lojas={lojas} lojaContexto={lojaContexto} onLojaContextoChange={setLojaContexto} />}
           {isSuperAdmin && ativo === "audiencia-landing" && <LandingAnalyticsAdmin />}
           {ativo === "financeiro" && (precisaEmpresa ? avisoEmpresa : <FinanceiroVisaoAdmin orders={filtraLoja(orders)} fidRegra={fidRegra} fidTransacoes={fidTransacoes} />)}
-          {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} />)}
+          {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} comFornecedores={canAccessModule("contas-pagar", planoCtx)} />)}
           {ativo === "contas-receber" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="receber" />)}
-          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" />)}
+          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" comFornecedores />)}
+          {ativo === "fornecedores" && (precisaEmpresa ? avisoEmpresa : <FornecedoresAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "convenio-empresas" && (precisaEmpresa ? avisoEmpresa : <EmpresasConvenioAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "convenio" && (precisaEmpresa ? avisoEmpresa : <ConvenioAdmin lojaId={lojaInfo?.id} lojaInfo={lojaInfo}
             onCadastrarEmpresa={() => setAdminSection("convenio-empresas")}

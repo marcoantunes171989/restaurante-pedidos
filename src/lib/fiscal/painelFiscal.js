@@ -46,7 +46,12 @@ export function dataBr(txt) {
  */
 export function alertaIbpt(resumo, agora = new Date(), api = null) {
   const alerta = (texto) => ({ id: "ibpt-api", nivel: "alerta", destino: "ibpt", texto });
-  if (api?.integrar && !api.temToken) return alerta("A integração com a tabela IBPT está em Sim, mas falta o token da loja.");
+  if (api?.integrar && !api.temToken) {
+    // Sem o token vale a tabela do estado: se ela também tem problema, os dois avisos saem juntos.
+    const doEstado = alertaIbpt(resumo, agora);
+    return doEstado ? { ...doEstado, texto: `${doEstado.texto} Ou informe o token da loja para atualizar pela API.` }
+      : alerta("Informe o token do IBPT da loja para os tributos aproximados se atualizarem sozinhos.");
+  }
   if (api?.ligado) {
     if (api.erro === "TOKEN_RECUSADO") return alerta("O IBPT recusou o token da loja: troque o token para os tributos aproximados continuarem atualizados.");
     if (api.emUso > 0 && !api.faltando?.length) return null; // tudo coberto pela API: a tabela do estado não faz falta

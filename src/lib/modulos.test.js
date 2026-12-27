@@ -45,6 +45,13 @@ describe("acesso por módulo e tela", () => {
     expect(getBlockedModuleMessage("lancamentos", vencida.liberacoes).titulo).toBe("Demonstração encerrada");
   });
 
+  it("Fornecedores acompanha Contas a Pagar, no plano e nos ajustes", () => {
+    expect(canAccessModule("fornecedores", base)).toBe(false);
+    expect(canAccessModule("fornecedores", com(aj("tela", "contas-pagar", "contratado")))).toBe(true);
+    expect(canAccessModule("fornecedores", { liberacoes: [aj("modulo", "financeiro", "removido")] })).toBe(false);
+    expect(getBlockedModuleMessage("fornecedores", [aj("modulo", "financeiro", "removido")])).toMatchObject({ titulo: "Módulo não liberado", descricao: expect.stringContaining("Contas a Pagar") });
+  });
+
   it("essenciais nunca fecham e o administrador geral passa", () => {
     for (const t of MODULOS_SEMPRE_LIVRES) expect(canAccessModule(t, com(aj("tela", t, "removido")))).toBe(true);
     expect(canAccessModule("fiscal", { ...com(aj("modulo", "fiscal", "removido")), isSuperAdmin: true })).toBe(true);

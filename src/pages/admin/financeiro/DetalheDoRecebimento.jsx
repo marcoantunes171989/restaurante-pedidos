@@ -10,9 +10,20 @@ import { useConsulta } from "../relatorios/useConsulta.js";
 const PONTOS = { feito: "bg-[#012E46]", ok: "bg-[#1F7A3D]", perigo: "bg-[#C81E4A]", falta: "border-2 border-[#F38525] bg-white" };
 const SELOS = { validar: ["A validar", "bg-[#E8EDF0] text-[#012E46]"], aguarda: ["Aguarda tesouraria", "bg-[#FFF4E5] text-[#012E46]"], validado: ["Validado", "bg-[#ECFDF3] text-[#1F7A3D]"] };
 
-export default function DetalheDoRecebimento({ supabase, lojaId, referencia, ocupado, onFechar, onValidar, onDesfazer }) {
+/** O resultado da última ação, sempre à vista: no pé da lista ou da janela. */
+export function AvisoDaAuditoria({ aviso }) {
+  const erro = aviso?.tipo === "erro";
+  return (
+    <>
+      <div role="status">{aviso && !erro && <p className="rounded-xl border border-[#1F7A3D]/30 bg-[#ECFDF3] px-4 py-2.5 text-[13px] font-semibold text-[#1F7A3D]">{aviso.texto}</p>}</div>
+      {erro && <p role="alert" className="rounded-xl border border-[#C81E4A]/40 bg-[#FDF2F5] px-4 py-2.5 text-[13px] font-semibold text-[#7A1230]">{aviso.texto}</p>}
+    </>
+  );
+}
+
+export default function DetalheDoRecebimento({ supabase, lojaId, referencia, ocupado, aviso, onFechar, onValidar, onDesfazer }) {
   const { dados: d, erro, atualizar } = useConsulta(() => buscarRecebimento(supabase, lojaId, referencia), `${lojaId}|${referencia}`);
-  const agir = (acao) => async () => { if (await acao(d)) atualizar(); };
+  const agir = (acao) => async () => { await acao(d); atualizar(); };
   const [selo, corDoSelo] = SELOS[d?.situacao] || [];
   const trilha = d ? trilhaDoRecebimento(d) : [];
   const v = d?.venda;
@@ -20,11 +31,14 @@ export default function DetalheDoRecebimento({ supabase, lojaId, referencia, ocu
     <ModalCentral ariaLabel={`Recebimento ${referencia}`} titulo={referencia} subtitulo={d ? `Recebido em ${dataHora(d.quando)}` : null} tamanho="md" onFechar={onFechar}
       badges={selo ? <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${corDoSelo}`}>{selo}</span> : null}
       rodape={(
+        <>
+        <div className={aviso ? "mb-3" : ""}><AvisoDaAuditoria aviso={aviso} /></div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {d?.situacao === "validado" && d.gestao && <PrimeButton variante="danger" className="min-h-11 sm:mr-auto" disabled={ocupado} onClick={agir(onDesfazer)}>Desfazer a validação</PrimeButton>}
           <PrimeButton variante="ghost" className="min-h-11" onClick={onFechar}>Fechar</PrimeButton>
           {d?.situacao === "validar" && !d.proprio && <PrimeButton className="min-h-11" disabled={ocupado} onClick={agir(onValidar)}>Marcar como conferido</PrimeButton>}
         </div>
+        </>
       )}>
       {erro ? <AvisoErro mensagem={mensagemDaAuditoria(erro)} onTentar={atualizar} /> : !d ? <Carregando rotulo="Carregando o recebimento…" /> : (
         <div className="space-y-3">

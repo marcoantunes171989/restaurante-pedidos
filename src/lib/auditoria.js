@@ -42,22 +42,30 @@ function dispositivoDoUA(ua = "") {
   return { dispositivo, navegador };
 }
 
-const CAMPOS_DO_LANCAMENTO = { status: "situação", data: "data do lançamento", vencimento: "vencimento", descricao: "descrição", valor: "valor", tipo: "natureza", categoria: "categoria", forma_pagamento: "forma de pagamento", data_pagamento: "data do pagamento" };
+const CAMPOS_DO_LANCAMENTO = { status: "situação", data: "data do lançamento", vencimento: "vencimento", descricao: "descrição", valor: "valor", tipo: "natureza", categoria: "categoria", forma_pagamento: "forma de pagamento", data_pagamento: "data do pagamento", fornecedor: "fornecedor", data_compra: "data da compra" };
+const VAZIO_DO_CAMPO = { fornecedor: "sem fornecedor", data_compra: "não informada" };
 const valorDoLancamento = (campo, v) => {
-  if (v == null || v === "") return "vazio";
+  if (v == null || v === "") return VAZIO_DO_CAMPO[campo] || "vazio";
   if (campo === "valor") return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split("-").reverse().join("/") : String(v);
 };
 /** Lançamento do Financeiro (migration 390): diz qual conta é e o que mudou, em português. */
 function resumoDoLancamento({ acao, dados: d, dadosAnteriores: antes, dadosNovos: novos }) {
-  const conta = `${d.descricao} (${valorDoLancamento("valor", d.valor)})`;
+  const conta = d.valor == null ? d.descricao : `${d.descricao} (${valorDoLancamento("valor", d.valor)})`; // sem valor: mudou a compra inteira, não uma conta
   if (acao === "cancelar") return `${conta} · motivo: ${d.motivo || "não informado"}`;
-  if (!novos || !antes) return `${conta} · ${d.tipo}, ${d.situacao}`;
+  if (!novos || !antes) return [`${conta} · ${d.tipo}, ${d.situacao}`, d.fornecedor && `fornecedor: ${d.fornecedor}`, d.data_compra && `data da compra: ${valorDoLancamento("data_compra", d.data_compra)}`].filter(Boolean).join(" · ");
   const motivo = d.motivo ? [`motivo: ${d.motivo}`] : [];
   return [conta, ...Object.keys(novos).filter((k) => CAMPOS_DO_LANCAMENTO[k]).map((k) => `${CAMPOS_DO_LANCAMENTO[k]}: de ${valorDoLancamento(k, antes[k])} para ${valorDoLancamento(k, novos[k])}`), ...motivo].join(" · ");
 }
 
+// Fornecedor (migration 407): documento, telefone e e-mail já chegam mascarados do banco.
+const ACAO_DO_FORNECEDOR = { criar: "Fornecedor cadastrado", editar: "Fornecedor alterado", inativar: "Fornecedor inativado", reativar: "Fornecedor reativado" };
+const CAMPOS_DO_FORNECEDOR = { nome: "nome", documento: "CNPJ ou CPF", telefone: "telefone", email: "e-mail", contato: "contato", observacao: "observação" };
+const resumoDoFornecedor = ({ dados: d, dadosAnteriores: antes, dadosNovos: novos }) =>
+  [d.nome, ...Object.keys(novos || {}).filter((k) => CAMPOS_DO_FORNECEDOR[k]).map((k) => `${CAMPOS_DO_FORNECEDOR[k]}: de ${antes?.[k] || "vazio"} para ${novos[k] || "vazio"}`)].join(" · ");
+
 function resumoAuditoria(log) {
+  if (log.entidade === "fornecedor" && log.dados?.nome) return resumoDoFornecedor(log);
   if (log.entidade === "lancamento" && log.dados?.descricao) return resumoDoLancamento(log);
   if (log.resumoDados) return log.resumoDados;
   if (log.dadosNovos && log.dadosAnteriores && typeof log.dadosNovos === "object") {
@@ -77,7 +85,7 @@ function codigoAuditoria(log) {
 
 // Converte um registro do banco no modelo de exibição da Auditoria Gerencial
 export function mapearEvento(log, lojas = []) {
-  const acaoTxt = AUDIT_ACAO[log.acao]?.l || log.acao || "Ação";
+  const acaoTxt = (log.entidade === "fornecedor" && ACAO_DO_FORNECEDOR[log.acao]) || AUDIT_ACAO[log.acao]?.l || log.acao || "Ação";
   const resumo = resumoAuditoria(log);
   const risco = log.nivelRisco && AUDIT_RISCO[log.nivelRisco]
     ? log.nivelRisco
@@ -97,7 +105,7 @@ export function mapearEvento(log, lojas = []) {
     perfil: log.usuarioPerfil || "—",
     entidade: log.entidade || "—",
     entidadeId: log.entidadeId,
-    entidadeLabel: log.entidade === "lancamento" ? `Lançamento #${log.entidadeId}` : `${log.entidade || "—"}${log.entidadeId ? ` #${log.entidadeId}` : ""}`,
+    entidadeLabel: log.entidade === "lancamento" ? `Lançamento #${log.entidadeId}` : log.entidade === "fornecedor" ? `Fornecedor #${log.entidadeId}` : `${log.entidade || "—"}${log.entidadeId ? ` #${log.entidadeId}` : ""}`,
     resumo,
     dadosAnteriores: log.dadosAnteriores,
     dadosNovos: log.dadosNovos,

@@ -79,7 +79,9 @@ describe("alerta do IBPT com a loja conectada à API", () => {
     expect(alertaIbpt(vencida, hoje, { ligado: true, emUso: 2, faltando: ["22021000"], erro: null }).id).toBe("ibpt-vencida");
   });
   it("integração em Sim sem token: avisa; em Não, vale a regra da tabela do estado", () => {
-    expect(alertaIbpt(vencida, hoje, { ligado: false, integrar: true, temToken: false }).texto).toContain("falta o token");
+    const semToken = { ligado: false, integrar: true, temToken: false };
+    expect(alertaIbpt(vencida, hoje, semToken).texto).toMatch(/vencida em 20\/12\/2026.*informe o token/);
+    expect(alertaIbpt({ ufLoja: "SP", tabelas: [{ uf: "SP", vigenciaFim: "20/12/2027" }] }, hoje, semToken)).toMatchObject({ id: "ibpt-api" });
     expect(alertaIbpt(vencida, hoje, { ligado: false, integrar: false, temToken: true }).id).toBe("ibpt-vencida");
   });
   it("token recusado: pede a troca", () => {
