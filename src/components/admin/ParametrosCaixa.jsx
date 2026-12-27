@@ -5,6 +5,7 @@ import {
 } from "../../lib/parametrosCaixa";
 import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
 import ExigirPinSupervisor from "./ExigirPinSupervisor";
+import RegrasDaTesouraria from "./RegrasDaTesouraria";
 import ImpressaoComprovante from "./ImpressaoComprovante";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
 import { CarregandoTexto } from "../Estados.jsx";
@@ -114,6 +115,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
       <GrupoConfig titulo="Operação do caixa">
         {financeiro}
         <ExigirPinSupervisor supabase={supabase} lojaId={lojaId} />
+        <RegrasDaTesouraria supabase={supabase} lojaId={lojaId} />
         <ImpressaoComprovante supabase={supabase} lojaId={lojaId} />
       </GrupoConfig>
       <form onSubmit={salvar} className="space-y-3" data-testid="parametros-caixa">

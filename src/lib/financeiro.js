@@ -1,5 +1,5 @@
 import { ehTituloDeConvenio } from "./convenioControle.js";
-import { porFormaPagamento, resumoVendas, totalPedido } from "./relatorios/analiseVendas.js";
+import { chaveDia, porFormaPagamento, resumoVendas, totalPedido } from "./relatorios/analiseVendas.js";
 
 /** Categorias oferecidas no Financeiro. "Insumos" e "Impostos" têm conta própria no resultado (Dashboard e Análise Gerencial). */
 export const CATEGORIAS = Object.freeze({
@@ -23,8 +23,36 @@ export const vendasComConvenioInformado = (pedidos = []) => new Set(
   pedidos.filter((o) => o.cobrado?.convenio != null && o.cobrado.pagamentoId != null).map((o) => String(o.cobrado.pagamentoId)),
 );
 
-/** Dinheiro que entrou na hora da venda: o total cobrado, menos a parte em convênio, que entra quando o fechamento é pago. */
-export const recebidoNaVenda = (o) => totalPedido(o) - (Number(o.cobrado?.convenio) || 0);
+/**
+ * Dinheiro que entrou na hora da venda: o total cobrado, menos o que entra depois (convênio, quando o fechamento é pago; cartão e
+ * outras formas com taxa ou prazo, no dia em que caem) e menos a parte paga com pontos, que não é dinheiro.
+ */
+export const recebidoNaVenda = (o) => {
+  const c = o.cobrado;
+  if (!c) return totalPedido(o);
+  return Math.round((totalPedido(o) - (Number(c.convenio) || 0) - (c.pontos || 0) - (c.recebimentos || []).reduce((s, r) => s + r.valor, 0)) * 100) / 100;
+};
+
+/** O que cai em outro dia ou com taxa descontada, venda a venda: [{ forma, dia, valor, taxa, liquido }] (migration 398). */
+export const recebimentosDasVendas = (pagos) => pagos.flatMap((o) => (o.cobrado?.recebimentos || []).map((r) => ({ ...r, liquido: Math.round((r.valor - r.taxa) * 100) / 100 })));
+
+/** Quanto das vendas já feitas ainda vai cair depois de hoje, já sem a taxa. */
+export function aCair(pagos, hoje, ateODia = null) {
+  return recebimentosDasVendas(pagos).filter((r) => r.dia > hoje && (!ateODia || r.dia <= ateODia)).reduce((s, r) => s + r.liquido, 0);
+}
+
+/**
+ * Há venda do período com título de convênio, mas sem a parte dele informada pelo banco: ela conta inteira, e a tela avisa.
+ * O título pode ter o dia seguinte ao da venda, quando a conta fecha depois da meia-noite.
+ */
+export function haConvenioNaoConferido(pagosDoPeriodo, lancamentos, informadas) {
+  const diaSeguinte = (iso) => { const d = new Date(iso); d.setDate(d.getDate() + 1); return d; };
+  const dias = new Set(pagosDoPeriodo.filter((o) => o.createdAtISO && o.cobrado?.convenio == null).flatMap((o) => [chaveDia(o.createdAtISO), chaveDia(diaSeguinte(o.createdAtISO))]));
+  return lancamentos.some((l) => l.empresaConvenioId && l.pagamentoId && !informadas.has(String(l.pagamentoId)) && l.data && dias.has(l.data));
+}
+
+/** Lançamento que repete uma venda já contada nos pedidos: o da nota fiscal e o título de convênio. */
+export const jaEhVenda = (l) => !!(l.documentoFiscalId || l.pagamentoId || l.empresaConvenioId || l.fechamentoConvenioId);
 
 /** Título de convênio já pago pela empresa conveniada, de uma venda em que o convênio ficou fora do dinheiro do dia. */
 export const convenioRecebido = (l, informadas) => l.tipo === "receita" && l.status === "pago" && !l.documentoFiscalId
@@ -93,11 +121,18 @@ const RECUSAS = [
   ["convenio_titulo_protegido", "Este título é de convênio. A mudança é feita na tela Convênio."],
   ["lancamento_vinculo_reservado", "A empresa e o vínculo com nota ou convênio não podem ser alterados."],
   ["lancamento_valor_invalido", "Informe um valor maior que zero."],
+  ["serie_vencimento_invalido", "Confira o vencimento: a data está vazia ou muito distante."],
+  ["serie_parcelas_invalidas", "Informe de 2 a 60 parcelas."],
+  ["serie_dados_invalidos", "Preencha a descrição e confira os dados da repetição."],
+  ["serie_ja_criada", "Estas contas já foram criadas na tentativa anterior, com os dados de antes. Recarregue a página para ver."],
+  ["serie_conta_nao_pendente", "Esta conta já foi paga ou cancelada. Recarregue a página."],
+  ["serie_nao_encontrada", "Esta conta não faz parte de uma repetição. Recarregue a página."],
   ["lancamento_pagamento_futuro", "A data do pagamento não pode ser depois de hoje."],
   ["lancamento_pagamento_antigo", "A data do pagamento está muito antiga. Confira o ano."],
   ["data_pagamento", "Falta uma atualização do banco (391) para guardar a data do pagamento."],
   ["motivo_cancelamento", "Falta uma atualização do banco (390) para cancelar lançamentos."],
   ["row-level security", "Seu usuário não tem permissão para mexer no Financeiro."],
+  ["forbidden", "Seu usuário não tem permissão para mexer no Financeiro."],
   ["permission denied", "Seu usuário não tem permissão para mexer no Financeiro."],
 ];
 

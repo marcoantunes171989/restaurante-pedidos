@@ -1,6 +1,6 @@
 // Auditoria Gerencial (migrations 045 + 053): transforma o registro do banco no que a tela mostra.
 
-const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout realizado" }, criar: { l: "Cadastro criado" }, editar: { l: "Registro alterado" }, excluir: { l: "Exclusão" }, cancelar: { l: "Cancelamento" }, baixar: { l: "Baixa de conta" }, abrir_caixa: { l: "Caixa aberto" }, fechar_caixa: { l: "Caixa fechado" }, alterar_plano: { l: "Plano alterado" }, alterar_licenca: { l: "Alteração de licença" } };
+const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout realizado" }, criar: { l: "Cadastro criado" }, editar: { l: "Registro alterado" }, excluir: { l: "Exclusão" }, cancelar: { l: "Cancelamento" }, baixar: { l: "Baixa de conta" }, abrir_caixa: { l: "Caixa aberto" }, fechar_caixa: { l: "Caixa fechado" }, tesouraria_contar: { l: "Contagem da tesouraria" }, conferir_tesouraria: { l: "Tesouraria conferida" }, reabrir_tesouraria: { l: "Conferência reaberta" }, corrigir_forma_pagamento: { l: "Forma de pagamento corrigida" }, regra_da_tesouraria: { l: "Regra da tesouraria alterada" }, ver_valores_antes_da_conferencia: { l: "Viu valores do caixa antes da conferência" }, alterar_plano: { l: "Plano alterado" }, alterar_licenca: { l: "Alteração de licença" } };
 
 // Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 export const AUDIT_RISCO = {

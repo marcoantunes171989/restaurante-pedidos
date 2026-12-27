@@ -85,7 +85,8 @@ describe("migration 221 e telas", () => {
   });
   it("o painel anota os pedidos num único ponto e não sobra percentual fixo nos cupons", () => {
     const app = ler("src/App.jsx");
-    expect(app).toContain("const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);");
+    expect(app).toContain("const pedidosCobrados = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto, versaoDasTaxas);");
+    expect(app).toContain("const orders = useCustosDasVendas(supabase, pedidosCobrados,"); // o custo do dia da venda entra em seguida
     expect(app).not.toMatch(/servi[cç]o \(?10%/i);
     expect(app).not.toMatch(/\?\s*1\.1\s*:\s*1/);
     expect(ler("src/pages/admin/relatorios/RelatorioVisaoGeral.jsx")).not.toContain("10%");

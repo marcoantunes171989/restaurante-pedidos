@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-// Só a partir de 1280px o detalhe fica ao lado da lista; abaixo disso abre na janela central (ModalCentral).
-export function useDetalheAoLado() {
-  const consulta = "(min-width: 1280px)";
+/** A janela tem pelo menos `minimo` px de largura? Para montar só a versão da tela que será vista. */
+export function useLarguraMinima(minimo) {
+  const consulta = `(min-width: ${minimo}px)`;
   const [largo, setLargo] = useState(() => (typeof window.matchMedia === "function" ? window.matchMedia(consulta).matches : true));
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined;
@@ -11,6 +11,9 @@ export function useDetalheAoLado() {
     mudou();
     mq.addEventListener?.("change", mudou);
     return () => mq.removeEventListener?.("change", mudou);
-  }, []);
+  }, [consulta]);
   return largo;
 }
+
+// Só a partir de 1280px o detalhe fica ao lado da lista; abaixo disso abre na janela central (ModalCentral).
+export const useDetalheAoLado = () => useLarguraMinima(1280);

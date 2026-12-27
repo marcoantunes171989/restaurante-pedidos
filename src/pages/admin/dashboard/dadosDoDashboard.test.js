@@ -60,13 +60,18 @@ describe("dados do Dashboard", () => {
     expect(faixas.map((f) => [f.receber, f.pagar])).toEqual([[0, 10], [0, 10], [0, 10], [0, 10], [10, 0]]);
   });
 
+  it("conta sem vencimento não aparece como vencida: tem linha própria", () => {
+    const faixas = contasPorVencimento([lanc({ status: "pendente", data: "2026-12-01", vencimento: null })], AGORA);
+    expect([faixas[0].pagar, faixas.at(-1)]).toEqual([0, { rotulo: "Sem vencimento", receber: 0, pagar: 10 }]);
+  });
+
   it("o lucro não desconta os insumos duas vezes e o fluxo não soma venda repetida", () => {
     const lancamentos = [
       lanc({ categoria: "Insumos", valor: 30 }), lanc({ categoria: "Impostos", valor: 5 }), lanc({ valor: 20 }),
       lanc({ tipo: "receita", valor: 7 }), lanc({ tipo: "receita", valor: 999, pagamentoId: 1 }),
     ];
     const d = montar({ orders: [pedido(22)], products: [{ name: "X", cost: 40 }], financeiro: { situacao: "ok", lancamentos } });
-    expect(d.resultado.atual).toEqual({ receita: 100, vendaComCusto: 100, produtos: 40, margem: 60, margemPct: 60, semCusto: 0, taxas: 0, impostos: 5, despesas: 20, resultado: 35 });
+    expect(d.resultado.atual).toEqual({ receita: 100, vendaComCusto: 100, produtos: 40, margem: 60, margemPct: 60, semCusto: 0, taxas: 0, tarifas: 0, impostos: 5, despesas: 20, resultado: 35 });
     expect(d.despesas).toEqual([{ rotulo: "Aluguel", valor: 20 }]); // soma igual à linha de despesas do resultado
     expect(d.indicadores.resultado[0]).toBe(35);
     const dia22 = d.fluxo[d.fluxo.length - 2];

@@ -29,10 +29,11 @@ function Numero({ rotulo, par, texto = reais, explica, semBase, avisos = [], aoV
 }
 
 /** O que falta para o "Sobrou" ser confiável. */
-function avisosDoResultado({ cobertura, semDespesas }) {
+function avisosDoResultado({ cobertura, semDespesas, resultado }) {
+  const semCusto = resultado?.atual?.semCusto ?? 0;
   if (cobertura != null && cobertura <= 0) return ["Cadastre o custo dos produtos para ver este número."];
   return [
-    cobertura != null && cobertura < 99.95 && `Só ${Math.floor(cobertura)}% das vendas têm custo cadastrado: sobrou menos do que isto.`,
+    cobertura != null && cobertura < 99.95 && `Só ${Math.floor(cobertura)}% das vendas têm custo cadastrado: ${semCusto > 0.005 ? `os ${reais(semCusto)} vendidos sem custo entram inteiros, e ` : ""}sobrou menos do que isto.`,
     semDespesas && "Nenhum gasto do dia a dia pago no período (fora impostos e insumos): pode ter sobrado menos.",
   ].filter(Boolean);
 }

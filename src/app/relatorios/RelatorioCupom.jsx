@@ -9,6 +9,7 @@ import Paginacao from "../../components/Paginacao.jsx";
 import { CampoRotulado, PrimeButton } from "../../components/Prime.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
+import { haCusto } from "../../lib/custoDaVenda.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { pedidoSeguro } from "../../lib/impressaoSegura.js";
 import { comandaVisivel, numeroPedidoDia, rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
@@ -316,7 +317,7 @@ export function RelatorioCupom({ pedidos, products = [], lojaInfo, periodo, ini,
   // Custo e margem vêm de products (já carregado pelo pai, sem consulta nova).
   const custoPorNome = mapaDeCustos(products);
   const margemDe = (o) => margemDoCupom(o, custoPorNome);
-  const temCusto = products.some((p) => Number(p.cost) > 0);
+  const temCusto = haCusto(products, pagos);
 
   const tempos = {
     preparo: mediaDoTempo(pagos, tempoDePreparo),

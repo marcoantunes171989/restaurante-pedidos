@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, Download, Package, Printer, Receipt, Repeat, SlidersHorizontal, Snowflake, Wallet } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, Indicador, Paginador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
+import { haCusto } from "../../lib/custoDaVenda.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { ehPago, intervaloAnterior, mediana, pedidosNoIntervalo, rotuloComparacao, variacaoPct } from "../../lib/relatorios/analiseVendas.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
@@ -117,14 +118,15 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
 
   const pagos = filtrados.filter(ehPago);
   const vendido = unidadesVendidas(pagos);
-  const vendidoAntes = unidadesVendidas(pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)).filter(ehPago));
+  const pagosAntes = pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)).filter(ehPago);
+  const vendidoAntes = unidadesVendidas(pagosAntes);
   const temAnterior = Object.keys(vendidoAntes).length > 0;
   const dias = diasDoPeriodo(pagos, periodo, ini, fim);
 
   const linhas = linhasDoEstoque(products, vendido, dias);
   const { controladas, unidades, valorTotal, parado, giroGeral, semCusto } = resumoDoEstoque(linhas);
-  const temCusto = products.some((p) => Number(p.cost) > 0);
-  const cmv = custoDasVendas(vendido, products);
+  const temCusto = haCusto(products, pagos);
+  const cmv = custoDasVendas(pagos, products);
   const coberturaMediana = mediana(controladas.filter((l) => l.cobertura != null).map((l) => l.cobertura));
 
   const menorCobertura = controladas.filter((l) => l.cobertura != null).sort((a, b) => a.cobertura - b.cobertura).slice(0, 6);
@@ -176,7 +178,7 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
         <Indicador rotulo="Valor em estoque" valor={temCusto && comControle ? formatCurrency(valorTotal) : "—"} icone={Wallet}
           detalhe={comControle ? "Estoque × custo cadastrado" : "Ligue o controle de estoque no produto"} />
         <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"} icone={Receipt}
-          variacao={temAnterior ? variacaoPct(cmv, custoDasVendas(vendidoAntes, products)) : null} comparadoA={rotuloComparacao(periodo)} inverter
+          variacao={temAnterior ? variacaoPct(cmv, custoDasVendas(pagosAntes, products)) : null} comparadoA={rotuloComparacao(periodo)} inverter
           detalhe={temCusto ? "Unidades vendidas × custo" : "Cadastre o custo dos produtos"} />
         <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} icone={Clock} detalhe="Mediana, no ritmo do período" />
         <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`} icone={Repeat}
