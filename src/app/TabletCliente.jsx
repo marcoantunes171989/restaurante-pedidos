@@ -14,6 +14,7 @@ import TabletTableAccess from "../components/tablet/TabletTableAccess";
 import { obterDeviceIdEstavel } from "../lib/accessControl/deviceInfo.js";
 import { infoAparelhoAtual } from "../lib/deviceLifecycle";
 import { formatCurrency } from "../lib/formatCurrency.js";
+import { temFoto } from "../lib/fallbackImage.js";
 import { pontosPor } from "../lib/fidelidade";
 import { rotuloNumeroPedido } from "../lib/numeroPedido";
 import { registrarDispositivo } from "../lib/supabase";
@@ -37,6 +38,10 @@ import {
 } from "./tabletLogica";
 
 // A mesa do tablet não é mais gravada no aparelho (ver efeito de limpeza abaixo).
+const FOLGA_DO_TITULO_PX = 60;
+const TEMPO_DA_ROLAGEM_MS = 900;
+// Produto que não está à venda hoje não ocupa o lugar de destaque.
+const aVendaHoje = (item) => item.disponivelHoje !== false;
 const GRADE_DE_PRODUTOS =
   "grid grid-cols-1 gap-4 lg:gap-4 lg:[grid-template-columns:repeat(auto-fill,minmax(360px,1fr))]";
 
@@ -159,7 +164,7 @@ function CabecalhoDaSecao({ titulo, quantidade }) {
 // Em telas <1024px é 1 produto por linha; de lg em diante vira grade
 // auto-fill, porque o card horizontal precisa de bastante largura.
 function VitrineDeProdutos({ itens, categoriasVisiveis, renderizarCard }) {
-  const destaques = produtosEmDestaque(itens);
+  const destaques = produtosEmDestaque(itens.filter(aVendaHoje));
   return (
     <div className="space-y-8">
       {destaques.length > 0 && (
@@ -248,30 +253,39 @@ export default function TabletCliente({
   // Categoria em destaque no menu lateral (scroll-spy): não filtra os produtos,
   // só indica qual grupo está visível enquanto o cliente rola.
   const [categoriaAtiva, setCategoriaAtiva] = useState("Todos");
+  const areaRef = useRef(null);
+  const travaDoToqueRef = useRef(0); // até quando ignorar a rolagem causada pelo próprio toque
   useEffect(() => {
-    const secoes = Array.from(document.querySelectorAll("[data-cat-section]"));
-    if (!secoes.length) return;
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        const visiveis = entradas
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visiveis[0]) setCategoriaAtiva(visiveis[0].target.getAttribute("data-cat-section"));
-      },
-      { rootMargin: "-88px 0px -70% 0px", threshold: 0 },
-    );
-    secoes.forEach((secao) => observador.observe(secao));
-    return () => observador.disconnect();
+    const area = areaRef.current;
+    if (!area) return undefined;
+    const acompanhar = () => {
+      if (Date.now() < travaDoToqueRef.current) return;
+      const secoes = Array.from(area.querySelectorAll("[data-cat-section]"));
+      if (!secoes.length) return;
+      const topo = area.getBoundingClientRect().top;
+      const passaram = secoes.filter((secao) => secao.getBoundingClientRect().top - topo <= FOLGA_DO_TITULO_PX);
+      // No fim da lista a última categoria nunca chega ao topo: vale ela.
+      const noFim = area.scrollTop > 0 && area.scrollHeight - area.scrollTop - area.clientHeight <= 4;
+      const atual = noFim ? secoes[secoes.length - 1] : passaram[passaram.length - 1] || secoes[0];
+      setCategoriaAtiva(atual.getAttribute("data-cat-section"));
+    };
+    const quadro = requestAnimationFrame(acompanhar);
+    area.addEventListener("scroll", acompanhar, { passive: true });
+    return () => {
+      cancelAnimationFrame(quadro);
+      area.removeEventListener("scroll", acompanhar);
+    };
   }, [filteredItems, categories]);
 
   function irParaCategoria(categoria) {
+    travaDoToqueRef.current = Date.now() + TEMPO_DA_ROLAGEM_MS;
     setCategoriaAtiva(categoria);
     document.getElementById(`cat-${categoria}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Só aparecem no menu lateral as categorias com produto visível; "Todos"
   // (Destaques) só se houver produto realmente marcado como destaque.
-  const temDestaquesReais = filteredItems.some((i) => (i.isFeatured && i.showOnHome !== false) || i.badge);
+  const temDestaquesReais = filteredItems.filter(aVendaHoje).some((i) => (i.isFeatured && i.showOnHome !== false) || i.badge);
   const categoriasVisiveis = categories.filter((c) =>
     c === "Todos" ? temDestaquesReais : filteredItems.some((i) => i.category === c),
   );
@@ -279,7 +293,7 @@ export default function TabletCliente({
   const produtosDestaqueAcesso = useMemo(
     () =>
       filteredItems
-        .filter((i) => i.isFeatured && i.showOnHome !== false && i.imageUrl)
+        .filter((i) => i.isFeatured && i.showOnHome !== false && temFoto(i.imageUrl) && aVendaHoje(i))
         .sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0))
         .slice(0, 6),
     [filteredItems],
@@ -527,7 +541,7 @@ export default function TabletCliente({
             iconeCategoria={iconeCategoria}
           />
 
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
+          <div ref={areaRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
             {promocoes.length > 0 && (
               <FaixaDeOfertas promocoes={promocoes} resumoDesconto={resumoDesconto} aoClicar={aoClicarOferta} />
             )}
@@ -562,7 +576,7 @@ export default function TabletCliente({
       {/* Gaveta do carrinho (tablet na vertical e celular) */}
       {carrinhoAberto && (
         <div
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(1,46,70,0.45)] backdrop-blur-sm sm:items-center sm:p-4 lg:hidden"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(1,46,70,0.45)] sm:items-center sm:p-4 lg:hidden"
           onClick={() => setCarrinhoAberto(false)}
         >
           <div

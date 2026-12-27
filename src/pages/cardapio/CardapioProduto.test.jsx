@@ -50,9 +50,13 @@ describe("Detalhe do produto (cardápio externo Premium)", () => {
 
   it("grupo obrigatório trava o Adicionar até escolher", () => {
     const p = montar();
-    expect(cta().disabled).toBe(true);
+    expect(cta().getAttribute("aria-disabled")).toBe("true");
+    clicar(cta()); // não adiciona: mostra o que falta
+    act(() => vi.advanceTimersByTime(400));
+    expect(p.onAdicionar).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Falta escolher: Ponto da carne");
     clicar(botao("Ao ponto"));
-    expect(cta().disabled).toBe(false);
+    expect(cta().getAttribute("aria-disabled")).toBeNull();
     expect(botao("Ao ponto").getAttribute("aria-checked")).toBe("true");
     clicar(botao("Mal passada")); // escolha única: troca
     expect(botao("Ao ponto").getAttribute("aria-checked")).toBe("false");

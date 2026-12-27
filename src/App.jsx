@@ -302,7 +302,7 @@ import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Banknote, Building2, Clock, Minus, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, Users, Gift, Settings, ArrowRight } from "lucide-react";
 import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
 
@@ -579,10 +579,10 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     // de login, `message` também carrega os avisos de sessão perdida/sem
     // conexão (MSG_SESSAO_SEM_CONEXAO, MSG_SESSAO_ENCERRADA, "Usuário
     // inativo..."), que precisam ficar visíveis até o usuário recarregar —
-    // sem essa guarda, eles somem sozinhos em 2s e a tela de login fica em
+    // sem essa guarda, eles somem sozinhos e a tela de login fica em
     // branco sem explicação nenhuma.
     if (!message.text || !currentUser) return;
-    mensagemTimerRef.current = setTimeout(() => setMessage(MENSAGEM_VAZIA), 2000);
+    mensagemTimerRef.current = setTimeout(() => setMessage(MENSAGEM_VAZIA), message.type === "error" ? 8000 : 4000);
     return () => clearTimeout(mensagemTimerRef.current);
   }, [message, currentUser]);
 
@@ -1107,7 +1107,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // A fila de impressão e os chamados vêm de blocos mais abaixo: entram por funções, lidas só quando a ação roda.
   const { addToCart, addConfiguredToCart, removeFromCart, adicionarComboTablet, desfazerComboTablet, handleSendOrder, requestBill } = criarAcoesTablet({
     currentUser, canAccess, notify, clearMessage, dbReady, lojaAtual, lojaInfo, cart, setCart, tableNumber, currentTable, commandCode, setCommandCode,
-    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet,
     enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
     registrarChamadoFn: (...args) => registrarChamadoFn(...args),
     servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa, mensagemDeItemRecusado, ORIGEM_FILA_TABLET },
@@ -1822,16 +1822,19 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           <div
             role="alert"
             aria-live="assertive"
-            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b p-4 shadow-2xl ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}
+            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b-2 bg-white px-4 py-3 text-[var(--pp-text)] ${message.type === "error" ? "border-[#C81E4A]" : "border-[#1F7A3D]"}`}
           >
             <div
-              className="mx-auto flex max-w-5xl items-start justify-between gap-3"
+              className="mx-auto flex max-w-5xl items-center gap-3"
             >
-              <div>
+              {message.type === "error"
+                ? <AlertTriangle aria-hidden="true" size={22} className="shrink-0 text-[#C81E4A]" />
+                : <CheckCircle2 aria-hidden="true" size={22} className="shrink-0 text-[#1F7A3D]" />}
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
-                <p className="text-sm opacity-90">{message.text}</p>
+                <p className="text-sm">{message.text}</p>
               </div>
-              <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold opacity-70 hover:opacity-100">✕</button>
+              <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"><X aria-hidden="true" size={18} /></button>
             </div>
           </div>
         )}

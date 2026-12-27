@@ -3,7 +3,8 @@
 // adicionais, remoção de ingredientes, observação, favorito e quantidade.
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Clock, Heart, Loader2, Minus, Plus, Star, TriangleAlert, X } from "lucide-react";
-import { fallbackImage } from "../lib/fallbackImage.js";
+import { fotoDoProduto, imagemSemFoto } from "../lib/fallbackImage.js";
+import { descricaoDoProduto, ingredientesRetiraveis } from "../lib/descricaoDoProduto.js";
 import { formatCurrency } from "../lib/formatCurrency.js";
 import { useScrollLock } from "../lib/scrollLock";
 
@@ -130,7 +131,7 @@ function textoDoBotao(indisponivel, statusEnvio, podeAdicionar) {
   if (statusEnvio === "enviando") return "Adicionando…";
   if (statusEnvio === "sucesso") return "Adicionado!";
   if (statusEnvio === "erro") return "Tentar novamente";
-  return podeAdicionar ? "Adicionar" : "Escolha as opções";
+  return podeAdicionar ? "Adicionar" : "Escolher opção";
 }
 
 export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opcoes = [] }) {
@@ -152,7 +153,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   // Imagem: esqueleto enquanto carrega e imagem padrão se falhar (mesmo padrão
   // do CardapioPublico — nunca deixa a tela sem imagem).
   const [imagemPronta, setImagemPronta] = useState(false);
-  const [imagemSrc, setImagemSrc] = useState(produto.imageUrl || fallbackImage);
+  const [imagemSrc, setImagemSrc] = useState(fotoDoProduto(produto.imageUrl));
 
   // A observação cresce com o texto até um teto (160px), sem empurrar o botão
   // de ação para fora da tela.
@@ -224,7 +225,14 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
   const temporizadorRef = useRef(null);
   useEffect(() => () => clearTimeout(temporizadorRef.current), []);
 
+  // Falta uma escolha obrigatória: em vez de um botão morto, leva até ela.
+  const [mostrarFalta, setMostrarFalta] = useState(false);
   function confirmar() {
+    if (grupoFaltando && !indisponivel) {
+      setMostrarFalta(true);
+      document.getElementById(`pm-grupo-${grupoFaltando.id}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!podeAdicionar || enviandoRef.current) return;
     enviandoRef.current = true;
     setStatusEnvio("enviando");
@@ -264,8 +272,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
 
   const totalDoItem = (produto.price + totalAdicionais + totalOpcoes) * quantidade;
   const aoFalhaDaImagem = () => {
-    if (imagemSrc !== fallbackImage) {
-      setImagemSrc(fallbackImage);
+    if (imagemSrc !== imagemSemFoto) {
+      setImagemSrc(imagemSemFoto);
       setImagemPronta(false);
     } else {
       setImagemPronta(true);
@@ -274,7 +282,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-[rgba(1,46,70,0.5)] backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-[rgba(1,46,70,0.5)] p-0 sm:p-4"
       style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" }}
       onClick={onFechar}
     >
@@ -387,7 +395,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             <p className="mt-1 text-lg font-semibold text-[var(--client-text-primary)]">
               {formatCurrency(produto.price)}
             </p>
-            {produto.description && (
+            {descricaoDoProduto(produto) && (
               <p className="mt-1 text-sm leading-5 text-[var(--client-text-secondary)]">{produto.description}</p>
             )}
           </div>
@@ -407,7 +415,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
                   : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success)]", texto: "Concluído", icone: <Check aria-hidden="true" size={13} strokeWidth={3} /> };
               }
               return (
-                <div key={grupo.id}>
+                <div key={grupo.id} id={`pm-grupo-${grupo.id}`}>
                   <TituloDeSecao
                     titulo={grupo.nome}
                     subtitulo={escolhaUnica ? "Escolha 1 opção" : `Escolha até ${grupo.maxSelect ?? 1} opções`}
@@ -453,7 +461,7 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             )}
 
             {/* Remover ingredientes */}
-            {(produto.ingredients || []).length > 0 && (
+            {ingredientesRetiraveis(produto).length > 0 && (
               <div>
                 <TituloDeSecao
                   titulo="Retirar ingredientes"
@@ -505,8 +513,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
             style={{ paddingBottom: "max(0.625rem, calc(env(safe-area-inset-bottom) + 0.35rem))" }}
           >
             {!podeAdicionar && !indisponivel && (
-              <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--client-error)]">
-                <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> Escolha uma opção em "{grupoFaltando?.nome}" para continuar
+              <p role="status" className={`mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold ${mostrarFalta ? "text-[var(--client-error)]" : "text-[var(--client-text-secondary)]"}`}>
+                <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> Falta escolher: {grupoFaltando?.nome}
               </p>
             )}
             <div className="flex items-stretch gap-2">
@@ -542,7 +550,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
               <button
                 type="button"
                 onClick={confirmar}
-                disabled={!podeAdicionar || statusEnvio === "enviando"}
+                disabled={indisponivel || statusEnvio === "enviando"}
+                aria-disabled={!podeAdicionar || undefined}
                 className={`flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-base font-semibold text-white transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed ${
                   statusEnvio === "erro"
                     ? "bg-[var(--client-error)]"

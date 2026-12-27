@@ -4,7 +4,7 @@
 //
 // ctx = { currentUser, canAccess(user, id), notify(tipo, texto), clearMessage(), dbReady, lojaAtual, lojaInfo,
 //         cart, setCart, tableNumber, currentTable, commandCode, setCommandCode, customerName, setCustomerName,
-//         comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+//         comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet,
 //         enfileirarImpressaoPedido(pedido, origem), registrarChamadoFn(tipo),
 //         servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa,
 //                     mensagemDeItemRecusado, ORIGEM_FILA_TABLET } }
@@ -185,7 +185,7 @@ export function criarAcoesTablet(ctx) {
     const idsDaConta = new Set(pedidosDaMesa.map((o) => o.id));
     ctx.setOrders((lista) => lista.map((o) => (idsDaConta.has(o.id) ? { ...o, paymentStatus: "requested" } : o)));
     ctx.registrarChamadoFn("conta");
-    if (ctx.canAccess(ctx.currentUser, "cashier")) ctx.setActiveTab("cashier");
+    // O tablet fica na mesa, com o cliente: nunca muda para o caixa, mesmo que o usuário tenha acesso a ele.
     ctx.notify("success", "Conta solicitada ao caixa. Aguarde a conferência dos itens da mesa.");
   }
 

@@ -7,6 +7,12 @@ const INICIOS_DE_QR_LOGIN = ["PPLOGIN2:", "PPLOGIN1:"];
 
 export const comandaValida = (codigo) => FORMATO_COMANDA.test(String(codigo || "").trim().toUpperCase());
 
+/** Na digitação basta o número: "30" vira "HAM-000030". Código completo passa como está. */
+export const completarComanda = (texto, prefixoLoja) => {
+  const limpo = String(texto || "").trim().toUpperCase();
+  return /^\d{1,8}$/.test(limpo) ? `${String(prefixoLoja).toUpperCase()}-${limpo.padStart(6, "0")}` : limpo;
+};
+
 export const qrDeLogin = (texto) => {
   const limpo = String(texto || "").trim();
   return INICIOS_DE_QR_LOGIN.some((inicio) => limpo.startsWith(inicio));

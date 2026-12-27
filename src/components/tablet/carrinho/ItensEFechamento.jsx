@@ -138,19 +138,21 @@ export function AvisoDoCarrinho({ message }) {
   );
 }
 
-export function BotaoDeConta({ podeFecharConta, contaSolicitada, onFecharConta }) {
+export function BotaoDeConta({ podeFecharConta, contaSolicitada, onFecharConta, principal = false }) {
   let dica = "Disponível quando os pedidos forem entregues";
   if (podeFecharConta) dica = contaSolicitada ? "Reenviar a conta ao caixa" : "Solicitar fechamento ao caixa";
-  const classeCor = contaSolicitada
+  let classeCor = contaSolicitada
     ? "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)] hover:brightness-95"
     : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-background-soft)]";
+  // Tudo entregue e nada novo no pedido: fechar a conta é o próximo passo.
+  if (principal && podeFecharConta && !contaSolicitada) classeCor = "btn-petroleo border-transparent text-white";
   return (
     <button
       type="button"
       onClick={onFecharConta}
       disabled={!podeFecharConta}
       title={dica}
-      className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${classeCor}`}
+      className={`flex h-12 w-full items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${classeCor}`}
     >
       {contaSolicitada
         ? <><RefreshCcw aria-hidden="true" size={16} /> Reenviar conta ao caixa</>

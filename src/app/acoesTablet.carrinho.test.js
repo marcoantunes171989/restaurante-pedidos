@@ -56,3 +56,18 @@ describe("carrinho do tablet com o mesmo produto personalizado de formas diferen
     expect(cart()).toEqual([combo]);
   });
 });
+
+describe("pedir a conta no tablet", () => {
+  it("avisa o caixa e continua no cardápio, mesmo com usuário que também acessa o caixa", async () => {
+    const chamadas = [];
+    const { requestBill } = criarAcoesTablet({
+      currentUser: { id: 1 }, canAccess: () => true, dbReady: true, currentTable: "Mesa 07", lojaAtual: 9,
+      currentTableOrders: [{ id: "P1", status: "delivered" }],
+      notify: (tipo) => chamadas.push(tipo), setOrders: () => chamadas.push("pedidos"), registrarChamadoFn: (tipo) => chamadas.push(`chamado:${tipo}`),
+      setActiveTab: (tela) => chamadas.push(`tela:${tela}`),
+      servicos: { solicitarContaMesa: async (mesa, loja) => chamadas.push(`${mesa}/${loja}`) },
+    });
+    await requestBill();
+    expect(chamadas).toEqual(["Mesa 07/9", "pedidos", "chamado:conta", "success"]);
+  });
+});

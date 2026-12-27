@@ -65,7 +65,7 @@ function agruparPorArea(visiveis, temAreas) {
 function ConfirmacaoMesaOcupada({ mesa, onVoltar, onContinuar }) {
   const numeroFmt = String(mesa.numero).padStart(2, "0");
   return (
-    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[rgba(1,46,70,0.32)] p-4" style={{ backdropFilter: "blur(2px)" }} onClick={onVoltar}>
+    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[rgba(1,46,70,0.45)] p-4" onClick={onVoltar}>
       <div
         role="alertdialog"
         aria-modal="true"

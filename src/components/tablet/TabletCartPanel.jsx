@@ -134,7 +134,7 @@ export default function TabletCartPanel({
             />
           )}
 
-          {temContaAberta && <BotaoDeConta podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={onFecharConta} />}
+          {temContaAberta && <BotaoDeConta podeFecharConta={podeFecharConta} contaSolicitada={contaSolicitada} onFecharConta={onFecharConta} principal={!temItens} />}
           {contaSolicitada ? <p className="text-center text-[13px] font-semibold text-[var(--client-warning)]">Conta já enviada ao caixa — reenvie se necessário</p> : null}
           {!podeFecharConta && temPedidoNaMesa ? <p className="text-center text-[13px] text-[var(--client-text-secondary)]">A conta libera quando tudo for entregue</p> : null}
         </div>

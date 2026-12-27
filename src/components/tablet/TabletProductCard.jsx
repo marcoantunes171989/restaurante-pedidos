@@ -1,6 +1,7 @@
 import { Plus, Minus, Sparkles, Clock } from "lucide-react";
+import { descricaoDoProduto } from "../../lib/descricaoDoProduto.js";
 import { formatCurrency } from "../../App";
-import { fallbackImage } from "../../lib/fallbackImage.js";
+import { fotoDoProduto } from "../../lib/fallbackImage.js";
 
 // Percentual de desconto recalculado a partir de promo.original e promo.preco;
 // null quando não há promoção ou o resultado não é um número positivo.
@@ -19,7 +20,7 @@ function ImagemDoProduto({ item, aoAbrir, indisponivel, promo, etiqueta, noCarri
       className="group relative block w-[120px] shrink-0 overflow-hidden bg-[var(--client-background-soft)] text-left disabled:cursor-not-allowed sm:w-[38%] lg:w-[40%]"
     >
       <img
-        src={item.imageUrl || fallbackImage}
+        src={fotoDoProduto(item.imageUrl)}
         alt={item.name}
         loading="lazy"
         decoding="async"
@@ -132,7 +133,7 @@ export default function TabletProductCard({ item, onAbrir, onRemover, promo, eti
         className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5"
       >
         <h3 title={item.name} className="pp-titulo-item pp-cabe text-sm font-semibold leading-tight text-[var(--client-text-primary)] sm:text-base">{item.name}</h3>
-        {item.description && (
+        {descricaoDoProduto(item) && (
           <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-[var(--client-text-secondary)]">{item.description}</p>
         )}
         {item.time && (

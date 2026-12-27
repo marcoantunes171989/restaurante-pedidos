@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatCurrency } from "../../App";
-import { fallbackImage } from "../../lib/fallbackImage.js";
+import { descricaoDoProduto, ingredientesRetiraveis } from "../../lib/descricaoDoProduto.js";
+import { fotoDoProduto, imagemSemFoto } from "../../lib/fallbackImage.js";
 import { useScrollLock } from "../../lib/scrollLock";
 import { CkIconFechar, CkIconCoracao, CkIconRelogio, CkIconCheck, CkIconMais, CkIconMenos, CkIconAlerta, CkIconSpinner } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
@@ -37,7 +38,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
     setAvisoFav(novo ? "Produto adicionado aos favoritos" : "Produto removido dos favoritos");
   }
 
-  const [imgSrc, setImgSrc] = useState(produto.imageUrl || fallbackImage);
+  const [imgSrc, setImgSrc] = useState(fotoDoProduto(produto.imageUrl));
 
   const adicionais = (produto.adicionais || []).filter((a) => a && a.nome);
   const extrasTotal = adicionais.filter((a) => extras.includes(a.nome)).reduce((s, a) => s + (Number(a.preco) || 0), 0);
@@ -77,7 +78,14 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
   const timeoutRef = useRef(null);
   useEffect(() => () => clearTimeout(timeoutRef.current), []);
 
+  // Falta uma escolha obrigatória: em vez de um botão morto, leva até ela.
+  const [mostrarFalta, setMostrarFalta] = useState(false);
   function confirmar() {
+    if (grupoFaltando && !indisponivel) {
+      setMostrarFalta(true);
+      document.getElementById(`cx-grupo-${grupoFaltando.id}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!podeAdicionar || enviandoRef.current) return;
     enviandoRef.current = true;
     setStatusEnvio("enviando");
@@ -110,6 +118,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
     : statusEnvio === "enviando" ? "Adicionando…"
     : statusEnvio === "sucesso" ? "Adicionado"
     : statusEnvio === "erro" ? "Tentar novamente"
+    : grupoFaltando ? "Escolher opção"
     : "Adicionar";
 
   const marca = (tipo, ligado) => (tipo === "rd"
@@ -122,7 +131,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
         <div className="cx-pm-rolo">
           <div className="cx-pm-media">
             <img className="cx-pm-foto" src={imgSrc} alt={produto.name} decoding="async"
-              onError={() => { if (imgSrc !== fallbackImage) setImgSrc(fallbackImage); }} />
+              onError={() => { if (imgSrc !== imagemSemFoto) setImgSrc(imagemSemFoto); }} />
             <button type="button" className="cx-pm-btn cx-pm-btn--fechar" aria-label="Fechar" onClick={onFechar}><CkIconFechar width={20} height={20} /></button>
             <button type="button" className={`cx-pm-btn cx-pm-btn--fav ${favorito ? "cx-on" : ""}`} aria-pressed={favorito}
               aria-label={favorito ? "Remover dos favoritos" : "Adicionar aos favoritos"} onClick={alternarFavorito}>
@@ -133,7 +142,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
 
           <div className="cx-pm-info">
             <h1 id="cx-pm-titulo" className="cx-display cx-pm-nome">{produto.name}</h1>
-            {produto.description && <p className="cx-pm-desc">{produto.description}</p>}
+            {descricaoDoProduto(produto) && <p className="cx-pm-desc">{produto.description}</p>}
             <div className="cx-row cx-pm-linha">
               <span className="cx-pm-preco">{formatCurrency(produto.price)}</span>
               {indisponivel
@@ -149,7 +158,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
               const unico = max <= 1;
               const lista = opcoesDoGrupo(g.id);
               return (
-                <section key={g.id} className="cx-pm-sec" role={unico ? "radiogroup" : "group"} aria-label={g.nome}>
+                <section key={g.id} id={`cx-grupo-${g.id}`} className="cx-pm-sec" role={unico ? "radiogroup" : "group"} aria-label={g.nome}>
                   <div className="cx-row cx-pm-sec-cab">
                     <h2 className="cx-display cx-pm-sec-titulo">{g.nome}</h2>
                     {g.obrigatorio
@@ -193,7 +202,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
               </section>
             )}
 
-            {(produto.ingredients || []).length > 0 && (
+            {ingredientesRetiraveis(produto).length > 0 && (
               <section className="cx-pm-sec" role="group" aria-label="Retirar ingredientes">
                 <h2 className="cx-display cx-pm-sec-titulo">Retirar ingredientes</h2>
                 {produto.ingredients.map((ing) => {
@@ -216,7 +225,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
 
         <div className="cx-rodape cx-pm-rodape">
           {grupoFaltando && !indisponivel && (
-            <p className="cx-pm-falta" role="status"><CkIconAlerta width={16} height={16} /> Escolha uma opção em “{grupoFaltando.nome}” para continuar</p>
+            <p className={`cx-pm-falta ${mostrarFalta ? "cx-on" : ""}`} role="status">{mostrarFalta && <CkIconAlerta width={16} height={16} />} Falta escolher: {grupoFaltando.nome}</p>
           )}
           <div className="cx-pm-acoes">
             <div className="cx-pm-qtd">
@@ -224,7 +233,7 @@ export default function CardapioProduto({ produto, onFechar, onAdicionar, grupos
               <span aria-live="polite" aria-atomic="true">{quantidade}</span>
               <button type="button" aria-label="Aumentar quantidade" onClick={() => setQuantidade((q) => q + 1)}><CkIconMais width={18} height={18} /></button>
             </div>
-            <button type="button" className={`cx-cta cx-cta--valor ${statusEnvio === "erro" ? "cx-cta--erro" : ""}`} disabled={!podeAdicionar || statusEnvio === "enviando"} onClick={confirmar}>
+            <button type="button" className={`cx-cta cx-cta--valor ${statusEnvio === "erro" ? "cx-cta--erro" : ""}`} disabled={indisponivel || statusEnvio === "enviando"} aria-disabled={!podeAdicionar || undefined} onClick={confirmar}>
               <span className="cx-pm-cta-txt">{statusEnvio === "enviando" && <CkIconSpinner />}{statusEnvio === "sucesso" && <CkIconCheck />}{rotuloBotao}</span>
               <span className="cx-cta-valor">{formatCurrency(totalItem)}</span>
             </button>

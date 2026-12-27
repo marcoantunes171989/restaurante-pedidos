@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatCurrency } from "../../App";
-import { fallbackImage } from "../../lib/fallbackImage.js";
+import { fotoDoProduto, imagemSemFoto, temFoto } from "../../lib/fallbackImage.js";
 import CardapioProduto from "./CardapioProduto.jsx";
 import { CkIconRelogio, CkIconSino, CkIconAjuda, CkIconLimpeza, CkIconSpinner } from "../../components/cardapio/CkIcons.jsx";
 import "../../styles/cardapio-premium.css";
@@ -19,7 +19,10 @@ const ACOES_DA_MESA = [
 // Primeiro os marcados como destaque (na ordem definida), depois os com selo
 // e por fim o resto do cardápio; só disponíveis.
 function montarDestaques(produtos) {
-  const disponiveis = produtos.filter((p) => p.disponivel !== false);
+  const aVenda = produtos.filter((p) => p.disponivel !== false);
+  // A vitrine é a foto: produto sem foto só entra se nenhum tiver.
+  const comFoto = aVenda.filter((p) => temFoto(p.imageUrl));
+  const disponiveis = comFoto.length ? comFoto : aVenda;
   const marcados = disponiveis
     .filter((p) => p.isFeatured)
     .sort((a, b) => (Number(a.featuredOrder) || 0) - (Number(b.featuredOrder) || 0));
@@ -143,8 +146,8 @@ export default function CardapioBoasVindas({
           {produtoAtivo && (
             <section className="cx-card cx-bv-dest" aria-label="Destaques da casa" {...toque}>
               <button type="button" className="cx-bv-dest-abrir" onClick={() => onAbrirProduto(produtoAtivo)} aria-label={`Ver ${produtoAtivo.name}`}>
-                <img key={produtoAtivo.id} className="cx-bv-foto" src={produtoAtivo.imageUrl || fallbackImage} alt="" loading="eager" decoding="async"
-                  onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
+                <img key={produtoAtivo.id} className="cx-bv-foto" src={fotoDoProduto(produtoAtivo.imageUrl)} alt="" loading="eager" decoding="async"
+                  onError={(e) => { if (e.currentTarget.src !== imagemSemFoto) e.currentTarget.src = imagemSemFoto; }} />
                 <span className="cx-bv-dest-txt">
                   <span className="cx-cap" style={{ color: "var(--client-copper-text)" }}>DESTAQUE DA CASA</span>
                   <span className="cx-row" style={{ gap: 12 }}>
