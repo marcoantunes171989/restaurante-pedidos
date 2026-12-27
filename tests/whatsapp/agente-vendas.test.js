@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   decidir, proximaAcao, lembreteDevido, horariosLivres, sugerirHorarios, escolherHorario, sanearConfig,
   horarioDeEnvio, ehFeriadoNacional, variantesTelefone, rotuloHorario, limparDuvida, NAO_SEI,
-  detectarMesas, detectarCanais, textoPrimeiroContatoFrio,
+  detectarMesas, detectarCanais,
 } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
 // segunda-feira, 14/12/2026, 11h de Brasília
@@ -219,23 +219,12 @@ describe("perfil colhido na conversa", () => {
   });
 });
 
-describe("1º contato da captação (lista fria)", () => {
+describe("contato da base de CNPJ", () => {
   const frio = (extra) => ({ estado: "a_contatar", origem: "captacao", estabelecimento: "PIZZARIA DO ZE LTDA - ME", cidade: "Presidente Prudente", segmento: "pizzaria", followups: 0, liberado_em: "2026-12-14T08:00:00Z", proxima_acao_em: "2026-12-14T09:00:00-03:00", ...extra });
-  const ligado = { ativo: true, frio_ativo: true };
+  const ligado = { ativo: true };
 
-  it("nasce desligado e só sai em dia útil, horário comercial", () => {
-    expect(sanearConfig({}).frio_ativo).toBe(false);
-    expect(proximaAcao({ lead: frio(), config, agora: AGORA })).toBeNull();
-    expect(proximaAcao({ lead: frio(), config: ligado, agora: new Date("2026-12-19T11:00:00-03:00") })).toBeNull(); // sábado
-    expect(proximaAcao({ lead: frio({ liberado_em: null }), config: ligado, agora: AGORA })).toBeNull();
-  });
-  it("diz quem é, de onde veio o número e como sair, sem retomada", () => {
-    const a = proximaAcao({ lead: frio(), config: ligado, agora: AGORA });
-    expect(a.texto).toContain("*Pizzaria do Ze*");
-    expect(a.texto).toContain("CNPJ");
-    expect(a.texto).toContain("PARAR");
-    expect(a.campos.proxima_acao_em).toBeNull();
-    expect(textoPrimeiroContatoFrio("Bella", "Olá {estabelecimento}!")).toContain("PARAR");
+  it("não há 1º contato automático sem autorização, nem retomada de quem nunca respondeu", () => {
+    expect(proximaAcao({ lead: frio(), config: { ...ligado, frio_ativo: true }, agora: AGORA })).toBeNull();
     const semResposta = frio({ estado: "apresentado", proxima_acao_em: "2026-12-14T09:00:00-03:00" });
     expect(proximaAcao({ lead: semResposta, config: ligado, agora: AGORA }).texto).toBeNull();
   });

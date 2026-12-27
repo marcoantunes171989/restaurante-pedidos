@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Copy, Download, KanbanSquare, MessageCircle, SatelliteDish, Search, Send, Sparkles, Target, Users } from "lucide-react";
+import { ArrowRight, KanbanSquare, MessageCircle, SatelliteDish, Search, Send, Sparkles, Users } from "lucide-react";
 import { EmptyState, FilterChip, PageHeader, PrimeButton } from "../../components/Prime";
 import ModalCentral from "../../components/ModalCentral";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
@@ -10,7 +10,7 @@ import CrmFunilAdmin from "./CrmFunilAdmin";
 import { HistoricoCrm } from "../../components/admin/CrmRotina";
 import { crmFunilApi } from "../../lib/crmFunil";
 import {
-  FUNIS, ETAPA_POR_ID, ORIGENS, TAGS_SUGERIDAS, etapasDoFunil, classificarTodos, filaAbordagem, resumoFunil, resumoCaptacao, filtrarContatos,
+  ETAPAS, ETAPA_POR_ID, ORIGENS, TAGS_SUGERIDAS, classificarTodos, filaAbordagem, resumoFunil, contatosDaLoja, filtrarContatos,
   mensagemSugerida, nomeDoContato, telefoneWhats, haQuanto,
 } from "../../lib/crmWhatsapp";
 
@@ -51,78 +51,6 @@ function CartaoEtapa({ etapa, n, total, ativo, onClick }) {
         <span className="block h-full rounded-full bg-[#012E46] transition-all" style={{ width: `${largura}%` }} />
       </span>
     </button>
-  );
-}
-
-// Painel da captação: liga/desliga, link para divulgar (wa.me + QR) e texto da apresentação.
-function PainelCaptacao({ lojaId, api, cap, onMudou }) {
-  const [aberto, setAberto] = useState(false);
-  const [texto, setTexto] = useState(cap.apresentacao || "");
-  const [qr, setQr] = useState("");
-  const [copiado, setCopiado] = useState(false);
-  const [ocupado, setOcupado] = useState("");
-  const [aviso, setAviso] = useState(null);
-  const link = cap.link;
-
-  useEffect(() => {
-    let vivo = true;
-    if (!aberto || !link) return undefined;
-    import("qrcode").then((m) => (m.default || m).toDataURL(link, { margin: 1, width: 240 })).then((u) => { if (vivo) setQr(u); }).catch(() => {});
-    return () => { vivo = false; };
-  }, [aberto, link]);
-
-  async function salvar(dados, ok) {
-    setOcupado("salvar"); setAviso(null);
-    try { await api.captacaoSalvar(lojaId, dados); onMudou(dados); setAviso({ tipo: "ok", texto: ok }); }
-    catch (e) { setAviso({ tipo: "erro", texto: e.message || "Não foi possível salvar." }); }
-    finally { setOcupado(""); }
-  }
-  const copiar = () => { try { navigator.clipboard?.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
-
-  return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white" aria-label="Captação automática" data-testid="captacao-painel">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Captação automática <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${cap.ativa ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{cap.ativa ? "Ligada" : "Desligada"}</span></p>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Quem escrever para este número recebe a apresentação do Pedido Prime sozinho e entra no funil. O robô de cardápio fica pausado nesta linha.</p>
-        </div>
-        <div className="flex gap-2">
-          <PrimeButton variante="ghost" onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>{aberto ? "Recolher" : "Link, QR e texto"}</PrimeButton>
-          <PrimeButton disabled={!!ocupado || !cap.conectado} onClick={() => salvar({ ativa: !cap.ativa }, cap.ativa ? "Captação desligada." : "Captação ligada.")}>{cap.ativa ? "Desligar" : "Ligar captação"}</PrimeButton>
-        </div>
-      </div>
-      {!cap.conectado && <p className="mx-3 mb-3 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A5200] sm:mx-4">Conecte o WhatsApp da loja (WhatsApp → Configurações) para ligar a captação.</p>}
-      {aberto && (
-        <div className="grid gap-4 border-t border-[var(--pp-border)] p-3 sm:p-4 lg:grid-cols-[1fr_auto]">
-          <div className="space-y-3">
-            <div>
-              <p className={rotuloSecao}>Link para divulgar</p>
-              <p className="mt-1 text-xs leading-5 text-[var(--pp-text-muted)]">Coloque na bio do Instagram, em anúncios, no site e nos materiais. Quem clicar abre a conversa já com a mensagem pronta.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input readOnly value={link || "Conecte o número para gerar o link"} aria-label="Link da captação" className={`${campo} min-w-0 flex-1`} onFocus={(e) => e.target.select()} />
-                <PrimeButton variante="ghost" disabled={!link} onClick={copiar}><Copy className="h-4 w-4" aria-hidden="true" />{copiado ? "Copiado" : "Copiar link"}</PrimeButton>
-              </div>
-            </div>
-            <div>
-              <p className={rotuloSecao}>Texto da apresentação</p>
-              <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 1500))} rows={7} aria-label="Texto da apresentação" placeholder="Vazio = texto padrão do Pedido Prime. Use {nome} para o nome do contato."
-                className={`${CRM_TEXTAREA} mt-2`} />
-              <div className="mt-2 flex flex-wrap gap-2">
-                <PrimeButton disabled={!!ocupado} onClick={() => salvar({ apresentacao: texto }, "Texto salvo.")}>Salvar texto</PrimeButton>
-                <PrimeButton variante="ghost" disabled={!!ocupado || !texto} onClick={() => { setTexto(""); salvar({ apresentacao: "" }, "Voltou ao texto padrão."); }}>Usar texto padrão</PrimeButton>
-              </div>
-            </div>
-            <AvisoCrm aviso={aviso} />
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <p className={rotuloSecao}>QR Code</p>
-            {qr ? <img src={qr} alt="QR Code da captação" className="h-40 w-40 rounded-xl border border-[var(--pp-border)] sm:h-48 sm:w-48" /> : <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[var(--pp-border)] text-center text-xs text-[var(--pp-text-muted)] sm:h-48 sm:w-48">{link ? "Gerando…" : "Sem número conectado"}</div>}
-            {qr && <a href={qr} download="qr-captacao-pedido-prime.png" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)]"><Download className="h-4 w-4" aria-hidden="true" />Baixar QR Code</a>}
-          </div>
-        </div>
-      )}
-      <p className="border-t border-[var(--pp-border)] px-3 py-2 text-xs leading-4 text-[var(--pp-text-muted)] sm:px-4">Só entra no funil quem escreveu primeiro. “PARAR” ou “sem interesse” encerra na hora. Acompanhamento de quem não respondeu é uma mensagem por vez, feita pela equipe.</p>
-    </section>
   );
 }
 
@@ -170,7 +98,6 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
     finally { setOcupado(""); }
   }
 
-  const captacao = c.funil === "captacao";
   return (
     <div className={naJanela ? "space-y-4" : "space-y-4 p-4"} data-testid="crm-painel">
       {!naJanela && <div className="flex items-start gap-3">
@@ -185,21 +112,10 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
         <div className="flex items-center gap-2"><SeloEtapa etapa={c.etapa} /><span className="text-xs text-[var(--pp-text-muted)]">{c.etapaAuto ? "automática" : "definida pela equipe"}</span></div>
         <p className="mt-1.5 text-xs leading-5 text-[var(--pp-text-body)]">{c.etapaMotivo}</p>
         <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-[var(--pp-text-muted)]">
-          {captacao ? (
-            <>
-              <div><dt>Captado</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.captado_em ? haQuanto(c.captado_em) : "—"}</dd></div>
-              <div><dt>Apresentação</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.apresentado_em ? haQuanto(c.apresentado_em) : "—"}</dd></div>
-              <div><dt>Última mensagem</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.ultima_msg_em ? haQuanto(c.ultima_msg_em) : "—"}</dd></div>
-              <div><dt>Próximo contato</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.proximo_contato_em ? new Date(c.proximo_contato_em).toLocaleDateString("pt-BR") : "—"}</dd></div>
-            </>
-          ) : (
-            <>
-              <div><dt>Pedidos</dt><dd className="text-sm font-semibold text-[var(--pp-text)]">{c.pedidos_qtd}</dd></div>
-              <div><dt>Total gasto</dt><dd className="text-sm font-semibold text-[var(--pp-text)]">{brl(c.pedidos_total)}</dd></div>
-              <div><dt>Último pedido</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.ultimo_pedido_em ? haQuanto(c.ultimo_pedido_em) : "—"}</dd></div>
-              <div><dt>Última mensagem</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.ultima_msg_em ? haQuanto(c.ultima_msg_em) : "—"}</dd></div>
-            </>
-          )}
+          <div><dt>Pedidos</dt><dd className="text-sm font-semibold text-[var(--pp-text)]">{c.pedidos_qtd}</dd></div>
+          <div><dt>Total gasto</dt><dd className="text-sm font-semibold text-[var(--pp-text)]">{brl(c.pedidos_total)}</dd></div>
+          <div><dt>Último pedido</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.ultimo_pedido_em ? haQuanto(c.ultimo_pedido_em) : "—"}</dd></div>
+          <div><dt>Última mensagem</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.ultima_msg_em ? haQuanto(c.ultima_msg_em) : "—"}</dd></div>
         </dl>
       </div>
 
@@ -230,7 +146,7 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
         <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Etapa
           <select value={etapaManual} onChange={(e) => setEtapaManual(e.target.value)} className={`${campo} mt-1`}>
             <option value="">Automática</option>
-            {etapasDoFunil(c.funil || "loja").map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
+            {ETAPAS.map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
           </select>
         </label>
         <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Como chegou até a loja
@@ -274,7 +190,6 @@ function PainelContato({ c, loja, linkCardapio, api, lojaId, onSalvo, onAbrirAte
 function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAutomaticoApi, numeroProprio = "", onAbrirAtendimento, onCriarOportunidade, funilApi, agora }) {
   const [brutos, setBrutos] = useState(null);
   const [erro, setErro] = useState("");
-  const [funil, setFunil] = useState("loja");
   const [etapa, setEtapa] = useState("todas");
   const [soAbordar, setSoAbordar] = useState(false);
   const [busca, setBusca] = useState("");
@@ -282,7 +197,6 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
   const [selTel, setSelTel] = useState(null);
   const aoLado = useDetalheAoLado();
   const [tentativa, setTentativa] = useState(0);
-  const [cap, setCap] = useState(null); // { disponivel, ativa, apresentacao, numero, conectado }
   const vivo = useRef(true);
 
   useEffect(() => {
@@ -290,33 +204,25 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
     Promise.resolve(api.crmContatos(lojaId))
       .then((lista) => { if (vivo.current) { setBrutos(lista); setErro(""); } })
       .catch((e) => { if (vivo.current) setErro(e?.message || "Não foi possível carregar o CRM."); });
-    Promise.resolve(api.crmCaptacao?.(lojaId)).then((r) => { if (vivo.current && r) setCap(r); }).catch(() => {});
     return () => { vivo.current = false; };
   }, [api, lojaId, tentativa]);
 
   const hoje = useMemo(() => agora || new Date(), [agora, brutos]); // eslint-disable-line react-hooks/exhaustive-deps
   const contatos = useMemo(() => {
     const proprio = String(numeroProprio || "").replace(/\D/g, "").replace(/^55/, "");
-    const base = classificarTodos((brutos || []).filter((c) => !proprio || c.telefone !== proprio), hoje);
+    const base = classificarTodos(contatosDaLoja(brutos).filter((c) => !proprio || c.telefone !== proprio), hoje);
     const fila = new Map(filaAbordagem(base, hoje).map((c) => [c.telefone, c.abordar]));
     return base.map((c) => (fila.has(c.telefone) ? { ...c, abordar: fila.get(c.telefone) } : c));
   }, [brutos, numeroProprio, hoje]);
 
-  const doFunil = useMemo(() => contatos.filter((c) => (c.funil || "loja") === funil), [contatos, funil]);
-  const qtdCaptacao = useMemo(() => contatos.filter((c) => c.funil === "captacao").length, [contatos]);
-  const mostrarCaptacao = Boolean(cap?.disponivel) || qtdCaptacao > 0;
-  const resumo = useMemo(() => resumoFunil(doFunil), [doFunil]);
-  const resCap = useMemo(() => resumoCaptacao(contatos), [contatos]);
-  const nAbordar = useMemo(() => doFunil.filter((c) => c.abordar).length, [doFunil]);
-  const todasTags = useMemo(() => [...new Set(doFunil.flatMap((c) => c.tags || []))].sort((a, b) => a.localeCompare(b, "pt-BR")), [doFunil]);
-  const lista = useMemo(() => filtrarContatos(doFunil, { etapa, busca, tag, soAbordar })
-    .sort((a, b) => (soAbordar ? a.abordar.prioridade - b.abordar.prioridade : 0)), [doFunil, etapa, busca, tag, soAbordar]);
+  const resumo = useMemo(() => resumoFunil(contatos), [contatos]);
+  const nAbordar = useMemo(() => contatos.filter((c) => c.abordar).length, [contatos]);
+  const todasTags = useMemo(() => [...new Set(contatos.flatMap((c) => c.tags || []))].sort((a, b) => a.localeCompare(b, "pt-BR")), [contatos]);
+  const lista = useMemo(() => filtrarContatos(contatos, { etapa, busca, tag, soAbordar })
+    .sort((a, b) => (soAbordar ? a.abordar.prioridade - b.abordar.prioridade : 0)), [contatos, etapa, busca, tag, soAbordar]);
   const sel = contatos.find((c) => c.telefone === selTel) || null;
-  const etapasVisiveis = etapasDoFunil(funil);
-  const capComLink = useMemo(() => (cap ? { ...cap, link: cap.numero ? `https://wa.me/${String(cap.numero).replace(/\D/g, "")}?text=${encodeURIComponent("Olá! Quero conhecer o Pedido Prime.")}` : "" } : null), [cap]);
 
   const aoSalvar = (novo) => setBrutos((bs) => (bs || []).map((b) => (b.telefone === novo.telefone ? { ...b, ...novo } : b)));
-  const trocarFunil = (id) => { setFunil(id); setEtapa("todas"); setSoAbordar(false); setTag(""); setSelTel(null); };
 
   if (!lojaId) return null;
   if (erro && !brutos) {
@@ -338,45 +244,22 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
     );
   }
 
-  const captacaoAtual = funil === "captacao";
-  const receitaClientes = etapasVisiveis.filter((e) => e.grupo === "cliente").reduce((s, e) => s + resumo.receita[e.id], 0);
+  const receitaClientes = ETAPAS.filter((e) => e.grupo === "cliente").reduce((s, e) => s + resumo.receita[e.id], 0);
   return (
     <main className="flex flex-col gap-3" data-testid="crm-whatsapp">
       <header className="space-y-3">
-        {mostrarCaptacao && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Funil">
-            {FUNIS.map((f) => (
-              <FilterChip key={f.id} size="sm" selected={funil === f.id} label={f.rotulo} badge={f.id === "captacao" && qtdCaptacao > 0 ? qtdCaptacao : null} onClick={() => trocarFunil(f.id)} />
-            ))}
-          </div>
-        )}
-
-        {captacaoAtual && capComLink && cap.disponivel && <PainelCaptacao key={String(cap.ativa)} lojaId={lojaId} api={api} cap={capComLink} onMudou={(d) => setCap((c) => ({ ...c, ...("ativa" in d ? { ativa: d.ativa } : {}), ...("apresentacao" in d ? { apresentacao: d.apresentacao } : {}) }))} />}
-
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0" aria-label="Resumo">
-          {captacaoAtual ? (
-            <>
-              <Indicador rotulo="Leads captados" valor={resCap.total} ativo={etapa === "todas" && !soAbordar} onClick={() => { setEtapa("todas"); setSoAbordar(false); }} />
-              <Indicador rotulo="Interessados" valor={resCap.interessado} tom="verde" detalhe={pct(resCap.taxaInteresse)} />
-              <Indicador rotulo="Aguardando retorno" valor={resCap.aguardando} />
-              <Indicador rotulo="Sem interesse" valor={resCap.semInteresse} />
-              <Indicador rotulo="Para abordar" valor={nAbordar} tom={nAbordar ? "alerta" : "neutro"} ativo={soAbordar} onClick={() => { setSoAbordar((v) => !v); setEtapa("todas"); }} />
-            </>
-          ) : (
-            <>
-              <Indicador rotulo="Contatos" valor={resumo.total} ativo={etapa === "todas" && !soAbordar} onClick={() => { setEtapa("todas"); setSoAbordar(false); }} />
-              <Indicador rotulo="Leads" valor={resumo.leads} />
-              <Indicador rotulo="Clientes" valor={resumo.clientes} tom="verde" detalhe={brl(receitaClientes)} />
-              <Indicador rotulo="Conversão" valor={pct(resumo.conversao)} detalhe="lead → cliente" />
-              <Indicador rotulo="Para abordar" valor={nAbordar} tom={nAbordar ? "alerta" : "neutro"} ativo={soAbordar} onClick={() => { setSoAbordar((v) => !v); setEtapa("todas"); }} />
-            </>
-          )}
+          <Indicador rotulo="Contatos" valor={resumo.total} ativo={etapa === "todas" && !soAbordar} onClick={() => { setEtapa("todas"); setSoAbordar(false); }} />
+          <Indicador rotulo="Leads" valor={resumo.leads} />
+          <Indicador rotulo="Clientes" valor={resumo.clientes} tom="verde" detalhe={brl(receitaClientes)} />
+          <Indicador rotulo="Conversão" valor={pct(resumo.conversao)} detalhe="lead → cliente" />
+          <Indicador rotulo="Para abordar" valor={nAbordar} tom={nAbordar ? "alerta" : "neutro"} ativo={soAbordar} onClick={() => { setSoAbordar((v) => !v); setEtapa("todas"); }} />
         </div>
       </header>
 
-      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 ${etapasVisiveis.length > 4 ? "2xl:grid-cols-8" : ""}`} role="tablist" aria-label="Etapas do funil">
-        {etapasVisiveis.map((e) => (
-          <CartaoEtapa key={e.id} etapa={e} n={resumo.porEtapa[e.id] || 0} total={doFunil.length} ativo={etapa === e.id}
+      <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8`} role="tablist" aria-label="Etapas do funil">
+        {ETAPAS.map((e) => (
+          <CartaoEtapa key={e.id} etapa={e} n={resumo.porEtapa[e.id] || 0} total={contatos.length} ativo={etapa === e.id}
             onClick={() => { setEtapa(etapa === e.id ? "todas" : e.id); setSoAbordar(false); }} />
         ))}
       </div>
@@ -396,10 +279,10 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
         <ul className="max-h-[65vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[70vh]" aria-label="Contatos">
           {lista.length === 0 && (
             <li className="p-3">
-              <EmptyState icone={doFunil.length !== 0 ? <Search /> : captacaoAtual ? <Target /> : <MessageCircle />}
-                titulo={doFunil.length === 0 ? (captacaoAtual ? "Nenhum lead captado ainda" : "Nenhum contato ainda") : "Nada neste filtro"}
-                dica={doFunil.length === 0
-                  ? (captacaoAtual ? "Ligue a captação, divulgue o link ou o QR Code e os leads aparecem aqui." : "Quando clientes falarem com o WhatsApp da loja ou fizerem pedidos, eles aparecem aqui.")
+              <EmptyState icone={contatos.length !== 0 ? <Search /> : <MessageCircle />}
+                titulo={contatos.length === 0 ? "Nenhum contato ainda" : "Nada neste filtro"}
+                dica={contatos.length === 0
+                  ? "Quando clientes falarem com o WhatsApp da loja ou fizerem pedidos, eles aparecem aqui."
                   : "Troque a etapa, a busca ou a etiqueta."} />
             </li>
           )}
@@ -412,7 +295,7 @@ function CrmAtivo({ lojaId, nomeLoja = "", linkCardapio = "", api = whatsappAuto
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone))}</span>
                     <SeloEtapa etapa={c.etapa} />
-                    {c.nao_contatar && c.etapa !== "sem_interesse" && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Não contatar</span>}
+                    {c.nao_contatar && <span className="rounded-full bg-[rgba(200,30,74,0.1)] px-2 py-0.5 text-xs font-semibold text-[#C81E4A]">Não contatar</span>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(telefoneWhats(c.telefone))}
@@ -452,7 +335,7 @@ const ABAS_CRM = [
   { id: "funil", rotulo: "Funil de vendas", detalhe: "Negócios em andamento, por etapa: arraste o cartão conforme a conversa avança." },
 ];
 
-export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", superAdmin = false, funilApi = crmFunilApi, ...props }) {
+export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaInicial = "ativo", funilApi = crmFunilApi, ...props }) {
   const [aba, setAba] = useState(abaInicial);
   const [rascunho, setRascunho] = useState(null);
   const criarOportunidade = (dados) => { setRascunho(dados); setAba("funil"); };
@@ -472,7 +355,7 @@ export default function CrmWhatsAppAdmin({ nomeUsuario = "", intervaloMs, abaIni
       </div>
       {aba === "ativo" && <CrmAtivo {...props} funilApi={funilApi} onCriarOportunidade={criarOportunidade} />}
       {aba === "passivo" && <CrmPassivoAdmin lojaId={props.lojaId} api={props.api} nomeUsuario={nomeUsuario} nomeLoja={props.nomeLoja} onAbrirAtendimento={props.onAbrirAtendimento} agora={props.agora} {...(intervaloMs !== undefined ? { intervaloMs } : {})} />}
-      {aba === "funil" && props.lojaId && <CrmFunilAdmin lojaId={props.lojaId} api={funilApi} agora={props.agora} podeCaptacao={superAdmin} rascunho={rascunho} onRascunhoUsado={() => setRascunho(null)} onPendencias={contarPendencias} />}
+      {aba === "funil" && props.lojaId && <CrmFunilAdmin lojaId={props.lojaId} api={funilApi} agora={props.agora} rascunho={rascunho} onRascunhoUsado={() => setRascunho(null)} onPendencias={contarPendencias} />}
     </div>
   );
 }

@@ -40,3 +40,11 @@ export function lembreteDoLink(lead, inicio) {
   const link = lead.perfil?.reuniao?.link;
   return `Oi${pessoa ? `, ${pessoa}` : ""}! Sua apresentação do Pedido Prime continua marcada: *${rotuloHorario(inicio)}*.${link ? `\n📍 ${link}` : ""}\n\nSe precisar mudar, escreva *remarcar* ou *cancelar*.`;
 }
+
+/** 1ª mensagem a quem pediu contato no formulário do site. "" se não veio do site. */
+export function mensagemDoSite(lead) {
+  if (lead?.origem !== "site") return "";
+  const pessoa = String(lead.nome || "").trim().split(/\s+/)[0];
+  const casa = nomeAmigavel(lead.estabelecimento);
+  return `Oi${pessoa ? `, ${pessoa}` : ""}! Sou o assistente virtual do Marco Antônio, do Pedido Prime. 😊 Você pediu nosso contato pelo site.\n\nQuer ver o sistema funcionando${casa ? `, já pensando na rotina de ${casa}` : ""}? A apresentação é online.\n\nSe não quiser receber mensagens, é só avisar.`;
+}

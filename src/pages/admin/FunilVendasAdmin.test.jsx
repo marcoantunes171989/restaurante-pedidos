@@ -248,6 +248,30 @@ describe("funil de vendas", () => {
     expect(api.perder).toHaveBeenCalledWith(5, 2, "Já usa outro sistema");
     expect(api.mover).not.toHaveBeenCalled();
   });
+  it("pediu para não receber contato: bloqueia o número, pelo cartão ou digitando", async () => {
+    api.bloquear = vi.fn(async () => null); api.perder = vi.fn(async () => null);
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    await digitar("Etapa do funil", "encerrado");
+    await digitar("Motivo da perda", "Pediu para não receber contato");
+    await clicar(botao("Confirmar"));
+    expect(api.bloquear).toHaveBeenLastCalledWith(5, "18999990002");
+    expect(api.perder).not.toHaveBeenCalled();
+    await clicar(botao("Captar clientes"));
+    expect(botao("Bloquear").disabled).toBe(true);
+    await digitar("Número para bloquear", "(18) 98888-7777");
+    await clicar(botao("Bloquear"));
+    expect(api.bloquear).toHaveBeenLastCalledWith(5, "18988887777");
+    expect(container.textContent).toContain("Número bloqueado");
+  });
+  it("a configuração traz a antecedência e o prazo da agenda", async () => {
+    await montar();
+    await clicar(botao("Configuração"));
+    await digitar("Antecedência mínima (horas)", "24");
+    await digitar("Oferecer até (dias à frente)", "15");
+    await clicar(botao("Salvar configuração"));
+    expect(api.configSalvar).toHaveBeenCalledWith(5, expect.objectContaining({ antecedencia_h: 24, dias_a_frente: 15, duracao_min: 30 }));
+  });
   it("apresentação que já passou pede o resultado; a futura só pode ser cancelada", async () => {
     leads[1] = { ...leads[1], estado: "agendado", motivo_equipe: null };
     let inicio = "2026-12-01T12:00:00Z";

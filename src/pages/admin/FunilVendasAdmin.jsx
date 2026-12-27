@@ -162,6 +162,22 @@ function Captar({ ocupado, onAdicionar }) {
   );
 }
 
+// Pedido feito por telefone ou pessoalmente. Vale também para quem ainda não está no funil.
+function BloquearNumero({ ocupado, onBloquear }) {
+  const [telefone, setTelefone] = useState("");
+  const enviar = async (e) => { e.preventDefault(); if (await onBloquear(limparTelefone(telefone))) setTelefone(""); };
+  return (
+    <form onSubmit={enviar} aria-label="Bloquear um número" className={`${cartao} flex flex-wrap items-end gap-3`}>
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <h3 className="text-sm font-semibold text-[var(--pp-text)]">Não receber mais contato</h3>
+        <p className="text-xs text-[var(--pp-text-muted)]">Alguém pediu para não ser procurado? O número sai da fila, da base e dos retornos.</p>
+      </div>
+      <label className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1"><span className={CRM_ROTULO}>WhatsApp com DDD</span><input className={campo} aria-label="Número para bloquear" inputMode="tel" maxLength={20} value={telefone} onChange={(e) => setTelefone(e.target.value)} /></label>
+      <PrimeButton type="submit" variante="danger" disabled={ocupado || !limparTelefone(telefone)}>Bloquear</PrimeButton>
+    </form>
+  );
+}
+
 function Ajustes({ inicial, ocupado, onSalvar }) {
   const [c, setC] = useState(inicial);
   const alternar = (k, v) => setC((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
@@ -170,7 +186,11 @@ function Ajustes({ inicial, ocupado, onSalvar }) {
     <form aria-label="Configuração do funil" className={`${cartao} flex flex-col gap-4`} onSubmit={(e) => { e.preventDefault(); onSalvar(sanearConfig(c)); }}>
       <div><span className={CRM_ROTULO}>Dias de apresentação</span><div className="mt-1 flex flex-wrap gap-2">{DIAS.map((r, d) => <FilterChip key={r} size="sm" selected={c.dias.includes(d)} label={r} onClick={() => alternar("dias", d)} />)}</div></div>
       <div><span className={CRM_ROTULO}>Horários de início</span><div className="mt-1 flex flex-wrap gap-2">{horas.map((h) => <FilterChip key={h} size="sm" selected={c.horarios.includes(h)} label={h} onClick={() => alternar("horarios", h)} />)}</div></div>
-      <label className="flex max-w-[12rem] flex-col gap-1"><span className={CRM_ROTULO}>Duração (minutos)</span><input type="number" min={10} max={240} className={campo} value={c.duracao_min} onChange={(e) => setC((v) => ({ ...v, duracao_min: e.target.value }))} /></label>
+      <div className="flex flex-wrap items-end gap-3">
+        {[["duracao_min", "Duração (minutos)", 10, 240], ["antecedencia_h", "Antecedência mínima (horas)", 0, 168], ["dias_a_frente", "Oferecer até (dias à frente)", 1, 60]].map(([k, r, min, max]) => (
+          <label key={k} className="flex max-w-[14rem] flex-col gap-1"><span className={CRM_ROTULO}>{r}</span><input type="number" aria-label={r} min={min} max={max} className={campo} value={c[k]} onChange={(e) => setC((v) => ({ ...v, [k]: e.target.value }))} /></label>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-3">
         <label className="flex max-w-[14rem] flex-col gap-1"><span className={CRM_ROTULO}>Envios automáticos por dia (até 15)</span><input type="number" min={1} max={15} className={campo} value={c.auto_limite_dia} onChange={(e) => setC((v) => ({ ...v, auto_limite_dia: e.target.value }))} /></label>
         <label className="flex max-w-[14rem] flex-col gap-1"><span className={CRM_ROTULO}>Minutos entre um e outro (mínimo 10)</span><input type="number" min={10} max={120} className={campo} value={c.auto_intervalo_min} onChange={(e) => setC((v) => ({ ...v, auto_intervalo_min: e.target.value }))} /></label>
@@ -271,6 +291,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
       {aba === "captar" && <LinkVendasFunil numero={zap?.status === "conectado" ? zap.numero : ""} roboLigado={roboFunil} />}
       {aba === "captar" && <LoteDiarioFunil lojaId={lojaId} api={api} config={config} ocupado={ocupado} onSalvar={salvarConfig} />}
       {aba === "captar" && <Captar ocupado={ocupado} onAdicionar={adicionar} />}
+      {aba === "captar" && <BloquearNumero ocupado={ocupado} onBloquear={(t) => executar(() => api.bloquear(lojaId, t), "Número bloqueado: ninguém mais escreve para ele.")} />}
       {aba === "config" && <Ajustes key={JSON.stringify(config)} inicial={config} ocupado={ocupado} onSalvar={(c) => salvarConfig(c, "Configuração salva.")} />}
     </main>
   );

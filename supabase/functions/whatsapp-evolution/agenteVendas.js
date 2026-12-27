@@ -4,12 +4,10 @@
 //   apresentação → estabelecimento → cidade → segmento → mesas → pedidos por link
 //   → como controla hoje → horário → marcado (pula o que já se sabe)
 // A Edge Function (agente.js) lê o lead, chama decidir()/proximaAcao() e grava o resultado.
-// A tela usa as mesmas funções no simulador, então o que se testa é o que roda.
 //
 // Quem pode entrar: quem ESCREVEU para o número, preencheu um formulário com aceite, foi
-// cadastrado com o consentimento registrado, ou veio da captação (base pública de CNPJ,
-// migration 340). A captação é contato SEM autorização prévia: só sai com "frio_ativo"
-// ligado, com teto próprio, sem retomada e dizendo de onde veio o número.
+// cadastrado pela equipe, ou veio da base pública de CNPJ (migration 376). Sem autorização
+// registrada, a 1ª mensagem só sai no clique de uma pessoa.
 
 import { detectarOptOut } from "./crm.js";
 import { classificarRespostaLead, textoApresentacao } from "./captacao.js";
@@ -39,7 +37,6 @@ export const ESTADOS = [
   { id: "encerrado", rotulo: "Sem interesse" },
   { id: "parado", rotulo: "Voltar depois" },
 ];
-export const ESTADO_POR_ID = Object.fromEntries(ESTADOS.map((e) => [e.id, e]));
 
 // ── configuração ─────────────────────────────────────────────
 export const CONFIG_PADRAO = {
@@ -55,12 +52,6 @@ export const CONFIG_PADRAO = {
   followup_horas: 24,
   max_followups: 2,
   limite_contato_dia: 20,
-  // 1º contato da captação (sem autorização prévia): nasce desligado.
-  frio_ativo: false,
-  frio_limite_dia: 10,
-  frio_intervalo_min: 5,
-  apresentacao_frio: "",
-  frio_pausa_motivo: "",
   // Envio automático da 1ª mensagem do funil, só para quem autorizou (migration 374): nasce desligado.
   auto_ativo: false,
   auto_limite_dia: 15,
@@ -101,10 +92,6 @@ export function sanearConfig(c = {}) {
     followup_horas: inteiro(c.followup_horas, 2, 168, P.followup_horas),
     max_followups: inteiro(c.max_followups, 0, 3, P.max_followups),
     limite_contato_dia: inteiro(c.limite_contato_dia, 0, 50, P.limite_contato_dia),
-    frio_ativo: c.frio_ativo === true,
-    frio_limite_dia: inteiro(c.frio_limite_dia, 0, 20, P.frio_limite_dia),
-    frio_intervalo_min: inteiro(c.frio_intervalo_min, 2, 60, P.frio_intervalo_min),
-    apresentacao_frio: String(c.apresentacao_frio ?? "").trim().slice(0, 900),
     auto_ativo: c.auto_ativo === true,
     auto_limite_dia: inteiro(c.auto_limite_dia, 1, 15, P.auto_limite_dia),
     auto_intervalo_min: inteiro(c.auto_intervalo_min, 10, 120, P.auto_intervalo_min),
@@ -114,7 +101,6 @@ export function sanearConfig(c = {}) {
     captacao_cidades: Array.isArray(c.captacao_cidades) ? [...new Set(c.captacao_cidades.map((x) => String(x).trim()).filter(Boolean))].slice(0, 40) : P.captacao_cidades,
     retorno_ativo: c.retorno_ativo === true,
     retorno_pausa_motivo: c.retorno_ativo === true ? "" : String(c.retorno_pausa_motivo ?? "").slice(0, 200),
-    frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),
   };
 }
 
@@ -250,12 +236,6 @@ export function textoPrimeiroContato(nome, custom) {
 }
 
 // ── 1º contato da captação (lista fria) ──────────────────────
-export const APRESENTACAO_FRIA = `Olá, pessoal da *{estabelecimento}*! Tudo bem? 👋
-
-Aqui é do *Pedido Prime*, um sistema para quem trabalha com alimentação: cardápio digital, pedidos pelo WhatsApp e por link, mesas e comandas, cozinha, caixa e entregas num lugar só.
-
-Posso te mostrar numa apresentação rápida e prática, de poucos minutos?`;
-export const RODAPE_FRIO = "_Encontrei este número nos dados públicos do CNPJ. Se não quiser receber mensagens, responda PARAR._";
 
 /** "PIZZARIA DO ZE LTDA - ME" → "Pizzaria do Ze". */
 export function nomeAmigavel(nome) {
@@ -263,13 +243,6 @@ export function nomeAmigavel(nome) {
     .replace(/[\s\-–.,]+$/g, "").replace(/\s+/g, " ").trim();
   if (n && n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\S)/g, (_m, e, l) => e + l.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
   return n.slice(0, 80);
-}
-
-/** Texto do 1º contato frio. A origem do número e o "PARAR" sempre vão junto. */
-export function textoPrimeiroContatoFrio(estabelecimento, custom) {
-  const nome = nomeAmigavel(estabelecimento) || "sua empresa";
-  const base = (String(custom || "").trim() || APRESENTACAO_FRIA).replace(/{estabelecimento}/gi, nome);
-  return /\bparar\b/i.test(base) && /cnpj/i.test(base) ? base : `${base}\n\n${RODAPE_FRIO}`;
 }
 
 const HOSTIL = /\b(pare|parem|spam|denunci\w*)\b|^(quero )?parar\b|\bparar? de (me |nos )?(mandar|enviar|escrever|chamar|incomodar)\b|\bme (remov|exclu|retir)\w*|\bme tir\w* (da|do|dessa|desta|disso)\b|\bnao (me |nos )?(mande|mandem|envie|enviem|chame|chamem|perturbe|perturbem|incomode|incomodem)\b|\bnao (me |nos )?(manda|envia|chama) (mais|nada|mensagem)\b/;
@@ -645,8 +618,8 @@ export function horarioDeEnvio(agora = new Date()) {
   return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 19;
 }
 
-/** 1º contato frio: só dia útil, das 9h às 17h (Brasília). */
-export function horarioDeContatoFrio(agora = new Date()) {
+/** Mensagem que a empresa inicia: só dia útil, das 9h às 17h (Brasília). */
+export function horarioComercial(agora = new Date()) {
   const h = Number(horaLocal(agora).slice(0, 2));
   return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 17;
 }
@@ -660,15 +633,6 @@ export function proximaAcao({ lead, config, ocupados = [], agora = new Date() })
   if (!lead?.proxima_acao_em || new Date(lead.proxima_acao_em) > agora || !horarioDeEnvio(agora)) return null;
   const frio = lead.origem === "captacao";
   if (lead.estado === "a_contatar") {
-    if (frio) {
-      if (!c.frio_ativo || !lead.liberado_em || !horarioDeContatoFrio(agora)) return null;
-      return {
-        primeiroContato: true, frio: true,
-        texto: textoPrimeiroContatoFrio(lead.estabelecimento, c.apresentacao_frio),
-        // Sem retomada: se não responder, o agente não insiste.
-        campos: { estado: "apresentado", apresentado_em: agora.toISOString(), proxima_acao_em: null },
-      };
-    }
     if (!lead.consentimento_em) return null;
     return {
       primeiroContato: true,
