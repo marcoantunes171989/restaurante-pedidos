@@ -245,6 +245,7 @@
 .cx .cx-prod.cx-off { opacity: 0.5; }
 .cx .cx-prod-info { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
 .cx .cx-prod-abrir {
+  min-height: 44px;
   display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: transparent;
   color: inherit; text-align: left;
 }
@@ -300,7 +301,7 @@
 .cx .cx-carrinho-itens { display: none; }
 .cx .cx-carrinho-total {
   display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 10px;
-  background: rgba(255, 255, 255, 0.10); color: var(--client-accent-light); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.10); color: var(--client-on-navy); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
 /* Elementos só de desktop ficam ocultos abaixo de 1024px */
@@ -626,7 +627,8 @@
 .cx .cx-pm-sec-cab .cx-selo { align-self: center; padding: 3px 9px; }
 .cx .cx-opt-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cx .cx-opt-preco { flex-shrink: 0; font-size: 14px; color: var(--client-text-secondary); }
-.cx .cx-pm-falta { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; color: var(--client-error-text); }
+.cx .cx-pm-falta { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; color: var(--client-text-label); }
+.cx .cx-pm-falta.cx-on { color: var(--client-error-text); }
 .cx .cx-pm-acoes { display: flex; align-items: center; gap: 12px; }
 .cx .cx-pm-qtd {
   display: flex; align-items: center; gap: 4px; flex-shrink: 0; height: 52px; padding: 0 4px;
@@ -729,6 +731,7 @@
 .cx .cx-ck-opt-desc { font-size: 14px; color: var(--client-text-secondary); }
 .cx .cx-ck-ajuda { margin: 0; font-size: 14px; font-weight: 400; color: var(--client-text-secondary); }
 .cx .cx-ck-ajuda--maior { font-size: 14px; }
+.cx .cx-in[aria-invalid="true"] { border-color: var(--client-error); }
 .cx .cx-ck-erro { margin: 0; font-size: 14px; font-weight: 600; color: var(--client-error-text); }
 .cx .cx-ck-ok { margin: 0; font-size: 14px; font-weight: 600; color: var(--client-success); }
 .cx .cx-ck-alerta {

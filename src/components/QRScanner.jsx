@@ -5,6 +5,7 @@ import {
   barraDeMensagem,
   bordaDoModal,
   comandaValida,
+  completarComanda,
   ESPERA_APOS_LER_COMANDA_MS,
   ESPERA_APOS_LER_LOGIN_MS,
   FONTE_DO_MODAL,
@@ -25,7 +26,7 @@ import {
 
 // Motivo da recusa da comanda digitada à mão, ou "" quando ela pode seguir.
 function recusaDaComandaDigitada(texto, prefixoLoja, lojaNome) {
-  if (!comandaValida(texto)) return "Formato inválido. Use o padrão LOJA-000001 (ex.: " + prefixoLoja + "-000001).";
+  if (!comandaValida(texto)) return "Não reconhecemos esse código. Digite só o número da comanda, por exemplo 1.";
   if (prefixoDaComanda(texto) !== String(prefixoLoja).toUpperCase()) return mensagemDeComandaDeOutraLoja(texto, prefixoLoja, lojaNome);
   return "";
 }
@@ -83,7 +84,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
   // Confirma a comanda digitada à mão (sem câmera).
   const confirmarManual = useCallback(() => {
-    const texto = String(manual || "").trim().toUpperCase();
+    const texto = completarComanda(manual, prefixoLoja);
     const recusa = recusaDaComandaDigitada(texto, prefixoLoja, lojaNome);
     if (recusa) {
       setErroManual(recusa);
@@ -252,7 +253,6 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         {/* Digitação manual só no modo comanda: o login usa um payload codificado. */}
         {!ehLogin && (
           <DigitacaoManual
-            prefixoLoja={prefixoLoja}
             valor={leitor.manual}
             erro={leitor.erroManual}
             aoDigitar={leitor.setManual}

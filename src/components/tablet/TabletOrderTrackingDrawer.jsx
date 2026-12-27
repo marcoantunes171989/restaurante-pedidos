@@ -45,9 +45,9 @@ function EstadoSemPedidos() {
 }
 
 function EtapaDoAndamento({ etapa, indice, orderStage }) {
-  const concluida = indice < orderStage;
-  const atual = indice === orderStage;
   const ultima = indice === ETAPAS_DO_PEDIDO.length - 1;
+  const concluida = indice < orderStage || (ultima && indice === orderStage);
+  const atual = indice === orderStage && !concluida;
   const marcador = atual
     ? "bg-[var(--pp-destaque)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]"
     : concluida
@@ -309,7 +309,7 @@ export default function TabletOrderTrackingDrawer({
   const semNada = comandas.length === 0 && currentTableCancelled.length === 0;
 
   return (
-    <div onClick={onFechar} className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(1,46,70,0.45)] backdrop-blur-sm sm:items-center sm:p-4">
+    <div onClick={onFechar} className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(1,46,70,0.45)] sm:items-center sm:p-4">
       <div
         ref={recipienteRef}
         onClick={(e) => e.stopPropagation()}

@@ -1,5 +1,6 @@
 import { formatCurrency } from "../../App";
-import { fallbackImage } from "../../lib/fallbackImage.js";
+import { descricaoDoProduto } from "../../lib/descricaoDoProduto.js";
+import { fotoDoProduto, imagemSemFoto } from "../../lib/fallbackImage.js";
 import { CkIconCoracao, CkIconMais } from "../../components/cardapio/CkIcons.jsx";
 
 // ════════════════════════════════════════════════════════════
@@ -22,7 +23,7 @@ export default function CardapioProdutoCard({ item, promo, favorito, onAbrir, se
             {item.name}
             {favorito && !indisponivel && <span className="cx-prod-fav" role="img" aria-label="Favorito" title="Favorito"><CkIconCoracao width={13} height={13} /></span>}
           </h3>
-          {item.description && <p className="cx-prod-desc">{item.description}</p>}
+          {descricaoDoProduto(item) && <p className="cx-prod-desc">{item.description}</p>}
         </button>
         <div className="cx-prod-pe">
           {promo ? (
@@ -40,8 +41,8 @@ export default function CardapioProdutoCard({ item, promo, favorito, onAbrir, se
       <div className="cx-prod-media">
         <div className="cx-prod-foto" onClick={abrir}>
           {indisponivel ? "Esgotado" : (
-            <img src={item.imageUrl || fallbackImage} alt="" loading="lazy" decoding="async"
-              onError={(e) => { if (e.currentTarget.src !== fallbackImage) e.currentTarget.src = fallbackImage; }} />
+            <img src={fotoDoProduto(item.imageUrl)} alt="" loading="lazy" decoding="async"
+              onError={(e) => { if (e.currentTarget.src !== imagemSemFoto) e.currentTarget.src = imagemSemFoto; }} />
           )}
         </div>
         {!indisponivel && !semAdicionar && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}

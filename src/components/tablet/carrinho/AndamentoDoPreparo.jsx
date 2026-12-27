@@ -25,14 +25,18 @@ export function FaixaDoAndamento({ orderStage, statusConta, tomConta, aoAbrir })
   );
 }
 
+// "Entregue" é o fim: aparece concluída, e não como etapa em andamento.
+const ULTIMA_FASE = FASES_DO_PREPARO.length - 1;
+const faseFeita = (posicao, faseAtual) => posicao < faseAtual || (posicao === faseAtual && posicao === ULTIMA_FASE);
+
 function classesDaFase(posicao, faseAtual) {
-  if (posicao === faseAtual) {
+  if (posicao === faseAtual && posicao !== ULTIMA_FASE) {
     return {
       marcador: "bg-[var(--pp-destaque)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]",
       texto: "text-[var(--client-primary-hover)]",
     };
   }
-  if (posicao < faseAtual) {
+  if (faseFeita(posicao, faseAtual)) {
     return { marcador: "bg-[var(--client-success)] text-white", texto: "text-[var(--client-text-primary)]" };
   }
   return { marcador: "bg-[var(--client-background-soft)] text-[var(--client-text-muted)]", texto: "text-[var(--client-text-muted)]" };
@@ -40,7 +44,7 @@ function classesDaFase(posicao, faseAtual) {
 
 function FaseDoPreparo({ nome, posicao, faseAtual }) {
   const { marcador, texto } = classesDaFase(posicao, faseAtual);
-  const feita = posicao < faseAtual;
+  const feita = faseFeita(posicao, faseAtual);
   return (
     <li className="flex items-stretch gap-3">
       <div className="flex flex-col items-center">
@@ -53,7 +57,7 @@ function FaseDoPreparo({ nome, posicao, faseAtual }) {
       </div>
       <span className={`pb-5 pt-1.5 text-sm font-semibold ${texto}`}>
         {nome}
-        {posicao === faseAtual && <span className="ml-1.5 rounded-full bg-[var(--client-primary-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--client-primary-hover)]">agora</span>}
+        {posicao === faseAtual && !feita && <span className="ml-1.5 rounded-full bg-[var(--client-primary-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--client-primary-hover)]">agora</span>}
       </span>
     </li>
   );

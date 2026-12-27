@@ -2,6 +2,7 @@
 // categoria, promoções por produto, combos, validade de ofertas e o resumo da
 // conta da mesa. Nada aqui toca em React nem em rede.
 import { CakeSlice, Coffee, CupSoda, Drumstick, Gift, Hamburger, IceCreamBowl, Pizza, Salad, Soup, Star, Tag, UtensilsCrossed } from "lucide-react";
+import { ingredientesRetiraveis } from "../lib/descricaoDoProduto.js";
 import { formatCurrency } from "../lib/formatCurrency.js";
 import { somaDosItens } from "../lib/valorDoItem.js";
 
@@ -123,7 +124,7 @@ export function validadeDaOferta(promo) {
 export function produtoPersonalizavel(item, gruposOpcoes) {
   const temGrupo = (gruposOpcoes || []).some((g) => g.produtoId === item.id && g.ativo !== false);
   const temAdicional = (item.adicionais || []).some((a) => a && a.nome);
-  const temIngrediente = (item.ingredients || []).length > 0;
+  const temIngrediente = ingredientesRetiraveis(item).length > 0;
   return temGrupo || temAdicional || temIngrediente;
 }
 

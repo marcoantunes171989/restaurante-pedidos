@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatCurrency } from "../../App";
-import { fallbackImage } from "../../lib/fallbackImage.js";
+import { fotoDoProduto, imagemSemFoto } from "../../lib/fallbackImage.js";
 import { resumoDoItem } from "../../lib/resumoDoItem";
 import { useScrollLock } from "../../lib/scrollLock";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
@@ -8,8 +8,8 @@ import { CkIconMais, CkIconMenos, CkIconPresente, CkIconCadeado } from "../../co
 import "../../styles/cardapio-premium.css";
 
 function FotoItem({ item }) {
-  const [src, setSrc] = useState(item.imageUrl || fallbackImage);
-  return <img className="cx-cart-foto" src={src} alt="" loading="lazy" onError={() => { if (src !== fallbackImage) setSrc(fallbackImage); }} />;
+  const [src, setSrc] = useState(fotoDoProduto(item.imageUrl));
+  return <img className="cx-cart-foto" src={src} alt="" loading="lazy" onError={() => { if (src !== imagemSemFoto) setSrc(imagemSemFoto); }} />;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -48,7 +48,7 @@ export default function CardapioCarrinho({
                     <FotoItem item={i} />
                     <div className="cx-cart-info">
                       <p className="cx-cart-nome">{i.name}</p>
-                      <p className="cx-cart-det">{resumoDoItem(i)}</p>
+                      {resumoDoItem(i, "") && <p className="cx-cart-det">{resumoDoItem(i, "")}</p>}
                       <div className="cx-row">
                         <span className="cx-cart-preco">{formatCurrency(i.price * i.quantity)}</span>
                         <div className="cx-cart-qtd">

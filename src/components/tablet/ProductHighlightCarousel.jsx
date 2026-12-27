@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { descricaoDoProduto } from "../../lib/descricaoDoProduto.js";
 
 const INTERVALO_MS = 6000; // 5-7s recomendado
 
@@ -67,12 +68,12 @@ export default function ProductHighlightCarousel({ produtos = [] }) {
       {/* Overlay suave só para garantir leitura do texto sobre a imagem */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "linear-gradient(to top, rgba(1,46,70,0.72), rgba(1,46,70,0.05) 70%, transparent)" }} />
 
-      <div className="pp-sobre-foto absolute inset-x-0 bottom-0 p-5 sm:p-6">
+      <div className="pp-sobre-foto absolute inset-x-0 bottom-0 p-5 pb-16 sm:p-6 sm:pb-16">
         {p.isFeatured && (
           <span className="mb-2 inline-flex items-center rounded-full bg-[var(--pp-destaque)] px-2.5 py-1 text-xs font-semibold text-[var(--client-info)]">Destaque</span>
         )}
         <h3 className="text-xl font-semibold leading-tight text-white sm:text-2xl">{p.name}</h3>
-        {p.description && <p className="mt-1 max-w-md text-sm leading-snug text-white/85">{p.description}</p>}
+        {descricaoDoProduto(p) && <p className="mt-1 max-w-md text-sm leading-snug text-white/85">{p.description}</p>}
         <div className="mt-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/70">
           {p.category && <span>{p.category}</span>}
           {typeof p.price === "number" && p.price > 0 && <span className="text-white">{p.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>}

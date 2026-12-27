@@ -131,17 +131,18 @@ export function PainelDeEstado({ status, mensagem, ehLogin, codigo, aoTentarDeNo
   );
 }
 
-export function DigitacaoManual({ prefixoLoja, valor, erro, aoDigitar, aoConfirmar }) {
+export function DigitacaoManual({ valor, erro, aoDigitar, aoConfirmar }) {
   return (
     <div className="border-t border-[var(--pp-border)] px-5 py-4">
-      <p className="mb-2 text-[13px] font-medium text-[var(--pp-text)]">Ou digite a comanda</p>
+      <p className="mb-2 text-[13px] font-medium text-[var(--pp-text)]">Ou digite o número da comanda</p>
       <div className="flex gap-2">
         <input
           aria-label="Código da comanda"
           value={valor}
           onChange={(e) => aoDigitar(e.target.value.toUpperCase())}
           onKeyDown={(e) => { if (e.key === "Enter") aoConfirmar(); }}
-          placeholder={`Ex.: ${prefixoLoja}-000001`}
+          inputMode="numeric"
+          placeholder="Ex.: 1"
           className="w-full min-h-11 min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[var(--pp-petroleo)] placeholder:font-normal placeholder:text-[#667085]"
         />
         <button
@@ -159,7 +160,7 @@ export function DigitacaoManual({ prefixoLoja, valor, erro, aoDigitar, aoConfirm
 export function Rodape({ ehLogin, prefixoLoja, lendo }) {
   const dica = ehLogin
     ? <>Leia o <span className="font-semibold text-[var(--pp-text)]">QR de login</span> (gerado em Usuário × Acesso)</>
-    : <>Padrão aceito: <span className="font-semibold text-[var(--pp-text)]">{prefixoLoja}-000001</span></>;
+    : <>O número fica embaixo do QR Code, como em <span className="font-semibold text-[var(--pp-text)]">{prefixoLoja}-000001</span></>;
   return (
     <div className="border-t border-[var(--pp-border)] px-5 py-3 flex items-center justify-between">
       <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>

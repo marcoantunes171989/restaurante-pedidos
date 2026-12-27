@@ -72,7 +72,7 @@ import {
   qrMesaEnabled,
   externalOrderingEnabled,
 } from "./App";
-import { fallbackImage } from "./lib/fallbackImage.js";
+import { fotoDoProduto, imagemSemFoto } from "./lib/fallbackImage.js";
 import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
 import { criarUrlPedidoWhatsApp, numeroWhatsAppValido, normalizarNumeroWhatsApp } from "./lib/whatsappPedido";
@@ -243,6 +243,7 @@ export default function CardapioPublico() {
 
   // -- Escolhas do pedido (config_externo) ---------------------------------
   const [tipoPedido, setTipoPedido] = useState(""); // pedido externo: local | retirada | entrega
+  const [recebimentoJaEscolhido, setRecebimentoJaEscolhido] = useState(false); // tocou na opção no topo
   const [formaPagto, setFormaPagto] = useState(""); // pix | cartao | dinheiro
   // Endereço de entrega (migration 207): só quando a loja pede; fica na
   // memória da página, não no aparelho, salvo se o cliente pedir.
@@ -1540,7 +1541,7 @@ export default function CardapioPublico() {
   const tabsTipo = mostrarTabs ? (
     <div role="tablist" aria-label="Tipo de pedido" className="cx-tabs">
       {["entrega", "retirada", "local"].map((id) => opcoesRecebimento.find((opcao) => opcao.id === id)).filter(Boolean).map((opcao) => (
-        <button key={opcao.id} type="button" role="tab" aria-selected={tipoPedido === opcao.id} onClick={() => selecionarTipoPedido(opcao.id)}
+        <button key={opcao.id} type="button" role="tab" aria-selected={tipoPedido === opcao.id} onClick={() => { setRecebimentoJaEscolhido(true); selecionarTipoPedido(opcao.id); }}
           className={`cx-tab ${tipoPedido === opcao.id ? "cx-on" : ""}`}>{ROTULO_TIPO[opcao.id] || opcao.label}</button>
       ))}
     </div>
@@ -1726,8 +1727,8 @@ export default function CardapioPublico() {
                       <article key={item.id} className="cx-destaque">
                         <div className="cx-destaque-media">
                           <button type="button" className="cx-destaque-foto" onClick={abrir} aria-label={`Ver ${item.name}`}>
-                            <img src={item.imageUrl || fallbackImage} alt="" loading="lazy" decoding="async"
-                              onError={(evento) => { if (evento.currentTarget.src !== fallbackImage) evento.currentTarget.src = fallbackImage; }} />
+                            <img src={fotoDoProduto(item.imageUrl)} alt="" loading="lazy" decoding="async"
+                              onError={(evento) => { if (evento.currentTarget.src !== imagemSemFoto) evento.currentTarget.src = imagemSemFoto; }} />
                           </button>
                           <span className="cx-selo">{item.featuredLabel || "Destaque"}</span>
                           {!bloqueioHorario && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
@@ -1917,7 +1918,7 @@ export default function CardapioPublico() {
         <CardapioCheckout
           loja={loja} modoExterno={modoExterno} validarPasso={validarPasso} onErro={(mensagem) => setMsg({ t: "error", m: mensagem })}
           onSair={() => setAba(carrinho.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
-          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={selecionarTipoPedido}
+          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={selecionarTipoPedido} recebimentoJaEscolhido={recebimentoJaEscolhido}
           pedeEndereco={pedeEnderecoAgora} endereco={endereco} onEndereco={setEndereco} enderecoResumo={enderecoCurto(endereco)}
           salvarEndereco={salvarEndereco} onSalvarEndereco={(v) => { setSalvarEndereco(v); if (!v) apagarEnderecoSalvo(loja.id); }}
           mesaConfirmada={!!mesaURL} mesa={mesa} onMesa={(v) => setMesa(v.replace(/\D/g, "").slice(0, 2))}

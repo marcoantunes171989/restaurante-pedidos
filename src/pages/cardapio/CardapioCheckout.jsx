@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatCurrency } from "../../App";
 import { useScrollLock } from "../../lib/scrollLock";
 import { resumoDoItem } from "../../lib/resumoDoItem";
@@ -49,7 +49,7 @@ function Etapas({ passos, atual }) {
 export default function CardapioCheckout({
   loja, modoExterno, onSair, onEditarItens, validarPasso, onErro,
   // Entrega
-  aceitaExterno = true, opcoesEntrega = [], tipoPedido, onTipoPedido, pedeEndereco = false, endereco, onEndereco, enderecoResumo = "", salvarEndereco = false, onSalvarEndereco,
+  aceitaExterno = true, opcoesEntrega = [], tipoPedido, onTipoPedido, recebimentoJaEscolhido = false, pedeEndereco = false, endereco, onEndereco, enderecoResumo = "", salvarEndereco = false, onSalvarEndereco,
   // Mesa (QR)
   mesaConfirmada = false, mesa = "", onMesa, comandaFixa = false, comanda = "", onComanda,
   // Dados
@@ -65,26 +65,44 @@ export default function CardapioCheckout({
   const passos = modoExterno
     ? [{ id: "entrega", rotulo: "Entrega" }, { id: "dados", rotulo: "Seus dados" }, { id: "pagamento", rotulo: "Pagamento" }]
     : [{ id: "mesa", rotulo: "Sua mesa" }, { id: "confirmar", rotulo: "Confirmação" }];
-  const [idx, setIdx] = useState(0);
+  // Quem já escolheu retirada ou consumo no topo do cardápio não responde de novo
+  // (a etapa continua ali para trocar). Entrega com endereço sempre passa por ela.
+  const [idx, setIdx] = useState(() => (modoExterno && recebimentoJaEscolhido && !pedeEndereco && !validarPasso?.("entrega") ? 1 : 0));
+  const [campoComErro, setCampoComErro] = useState(null); // { campo: "nome" | "telefone", texto }
+  const nomeRef = useRef(null);
+  const telefoneRef = useRef(null);
   const passo = passos[idx].id;
   const ultimo = idx === passos.length - 1;
 
   const voltar = () => (idx === 0 ? onSair() : setIdx(idx - 1));
   function continuar() {
     const erro = validarPasso?.(passo);
+    if (erro && passo === "dados") {
+      // O aviso fica no próprio campo, que já recebe o cursor.
+      const campo = cliente.trim() ? "telefone" : "nome";
+      setCampoComErro({ campo, texto: erro });
+      (campo === "nome" ? nomeRef : telefoneRef).current?.focus();
+      return;
+    }
     if (erro) { onErro?.(erro); return; }
+    setCampoComErro(null);
     setIdx(idx + 1);
   }
   const opcaoSel = opcoesEntrega.find((o) => o.id === tipoPedido);
 
+  const erroDe = (campo) => (campoComErro?.campo === campo ? campoComErro.texto : "");
   const camposContato = (opcional) => (
     <>
-      <label className="cx-lbl">Celular (WhatsApp)
-        <input className="cx-in" type="tel" inputMode="numeric" autoComplete="tel" value={telefone} onChange={(e) => onTelefone(e.target.value)} placeholder="(11) 98765-4321" maxLength={16} />
-        <span className="cx-ck-ajuda">{opcional ? "Opcional. Informe para somar pontos." : "Usamos para avisar sobre o pedido e somar seus pontos."}</span>
+      <label className="cx-lbl">{opcional ? "Seu nome (opcional)" : "Seu nome"}
+        <input ref={nomeRef} className="cx-in" autoComplete="name" value={cliente} aria-invalid={erroDe("nome") ? true : undefined}
+          onChange={(e) => { setCampoComErro(null); onCliente(e.target.value); }} placeholder="Ex.: Ana Souza" />
+        {erroDe("nome") && <span className="cx-ck-erro" role="alert">{erroDe("nome")}</span>}
       </label>
-      <label className="cx-lbl">{opcional ? "Seu nome (opcional)" : "Nome completo"}
-        <input className="cx-in" autoComplete="name" value={cliente} onChange={(e) => onCliente(e.target.value)} placeholder={opcional ? "Nome" : "Nome completo"} />
+      <label className="cx-lbl">Celular (WhatsApp)
+        <input ref={telefoneRef} className="cx-in" type="tel" inputMode="numeric" autoComplete="tel" value={telefone} aria-invalid={erroDe("telefone") ? true : undefined}
+          onChange={(e) => { setCampoComErro(null); onTelefone(e.target.value); }} placeholder="(11) 98765-4321" maxLength={16} />
+        {erroDe("telefone") && <span className="cx-ck-erro" role="alert">{erroDe("telefone")}</span>}
+        <span className="cx-ck-ajuda">{opcional ? "Opcional. Informe para somar pontos." : "Usamos para avisar sobre o pedido e somar seus pontos."}</span>
       </label>
     </>
   );
@@ -152,13 +170,13 @@ export default function CardapioCheckout({
           {passo === "dados" && (
             <>
               <section className="cx-card cx-ck-bloco">
-                <h2 className="cx-display cx-h2">Quem vai receber?</h2>
+                <h2 className="cx-display cx-h2">{tipoPedido === "entrega" ? "Quem vai receber?" : "Quem está pedindo?"}</h2>
                 {camposContato(false)}
               </section>
               <section className="cx-card cx-ck-bloco">
                 <h2 className="cx-display cx-h2">Alguma orientação?</h2>
                 <label className="cx-lbl">Observação do pedido (opcional)
-                  <textarea className="cx-in" value={observacao} onChange={(e) => onObservacao(e.target.value.slice(0, 500))} maxLength={500} placeholder="Ex.: interfone quebrado, ligar ao chegar" />
+                  <textarea className="cx-in" value={observacao} onChange={(e) => onObservacao(e.target.value.slice(0, 500))} maxLength={500} placeholder={tipoPedido === "entrega" ? "Ex.: interfone quebrado, ligar ao chegar" : "Ex.: mandar guardanapos"} />
                 </label>
               </section>
               {saldoPontos > 0 && (
