@@ -9,10 +9,10 @@ export const CLASSE_FAIXA_POR_TOM = {
   success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]",
 };
 
-// Botão principal laranja (enviar/escanear).
+// Botão principal (enviar/escanear).
 export const CLASSE_ACAO_PRINCIPAL =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl btn-laranja bg-[var(--client-primary-hover)] text-sm font-semibold text-[var(--client-info)] transition active:scale-[0.98] hover:bg-[var(--client-primary)] disabled:cursor-not-allowed disabled:bg-[var(--client-disabled-background)] disabled:text-[var(--client-disabled-text)]";
-export const CLASSE_TITULO_DE_CAMPO = "text-[11px] font-semibold uppercase tracking-widest text-[var(--client-text-muted)]";
+  "flex h-14 w-full items-center justify-center gap-2 rounded-xl btn-petroleo text-base font-semibold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[var(--client-disabled-background)] disabled:text-[var(--client-disabled-text)]";
+export const CLASSE_ROTULO_DE_CAMPO = "mb-1 block text-[13px] font-medium text-[var(--client-text-primary)]";
 
 // Nome da mesa exibido no cabeçalho do carrinho.
 export function rotuloDaMesa({ mesaSelecionada, dadosCompletos, tableNumber }) {

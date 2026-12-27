@@ -1,3 +1,5 @@
+import { createElement } from "react";
+
 // Navegação de categorias: menu lateral claro em desktop/tablet em paisagem
 // (>= lg) e tira horizontal fixa em tablet em retrato/celular (< lg). As duas
 // só indicam a seção visível (scroll-spy do TabletView); não disparam nova
@@ -8,8 +10,8 @@ const rotuloDaCategoria = (categoria) => (categoria === "Todos" ? "Destaques" : 
 
 const CLASSE_ITEM_LATERAL_ATIVO = "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]";
 const CLASSE_ITEM_LATERAL_INATIVO = "border-transparent text-[var(--client-text-secondary)] hover:bg-[var(--client-background-soft)]";
-const CLASSE_ITEM_TIRA_ATIVO = "border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]";
-const CLASSE_ITEM_TIRA_INATIVO = "border-[var(--client-border)] text-[var(--client-text-secondary)]";
+const CLASSE_ITEM_TIRA_ATIVO = "btn-petroleo border-transparent text-white";
+const CLASSE_ITEM_TIRA_INATIVO = "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)]";
 
 export function TabletCategorySidebar({ categoriaAtiva, categorias, iconeCategoria, onSelecionar }) {
   return (
@@ -23,10 +25,10 @@ export function TabletCategorySidebar({ categoriaAtiva, categorias, iconeCategor
               type="button"
               onClick={() => onSelecionar(categoria)}
               aria-pressed={selecionada}
-              className={`relative flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold transition ${selecionada ? CLASSE_ITEM_LATERAL_ATIVO : CLASSE_ITEM_LATERAL_INATIVO}`}
+              className={`relative flex w-full items-center gap-3 rounded-xl border px-3.5 py-3.5 text-left text-sm font-semibold transition ${selecionada ? CLASSE_ITEM_LATERAL_ATIVO : CLASSE_ITEM_LATERAL_INATIVO}`}
             >
-              {selecionada && <span aria-hidden="true" className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-[var(--client-primary)]" />}
-              <span aria-hidden="true" className="text-base leading-none">{iconeCategoria(categoria)}</span>
+              {selecionada && <span aria-hidden="true" className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-[var(--pp-destaque)]" />}
+              {createElement(iconeCategoria(categoria), { "aria-hidden": true, size: 18, className: "shrink-0" })}
               <span className="min-w-0 pp-cabe">{rotuloDaCategoria(categoria)}</span>
             </button>
           );
@@ -50,9 +52,9 @@ export function TabletCategoryStrip({ categoriaAtiva, categorias, iconeCategoria
             type="button"
             onClick={() => onSelecionar(categoria)}
             aria-pressed={selecionada}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${selecionada ? CLASSE_ITEM_TIRA_ATIVO : CLASSE_ITEM_TIRA_INATIVO}`}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${selecionada ? CLASSE_ITEM_TIRA_ATIVO : CLASSE_ITEM_TIRA_INATIVO}`}
           >
-            <span aria-hidden="true">{iconeCategoria(categoria)}</span> {rotuloDaCategoria(categoria)}
+            {createElement(iconeCategoria(categoria), { "aria-hidden": true, size: 16, className: "shrink-0" })} {rotuloDaCategoria(categoria)}
           </button>
         );
       })}

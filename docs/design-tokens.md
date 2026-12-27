@@ -24,9 +24,10 @@ fundos tingidos, onde o oficial fica abaixo de 4,5:1.
 
 ## Ação
 
-`--pp-primary` é petróleo no painel (`.pp-admin-module`) e no caixa (`.pdv-tema`). No `:root` ele e o
-`--client-primary` ainda são laranja, porque cozinha, tablet e parte das telas do cliente escrevem
-texto petróleo sobre esse fundo. A troca é feita por tela, fundo e texto juntos.
+`--pp-primary` é petróleo no painel (`.pp-admin-module`) e no caixa (`.pdv-tema`). No `:root` ele ainda é
+laranja, porque parte das telas escreve texto petróleo sobre esse fundo; a troca é feita por tela,
+fundo e texto juntos. O `--client-primary` (tablet da mesa) já é petróleo, com texto branco; as
+ofertas usam `--client-offer` (laranja de destaque).
 
 ## Cores de status
 
