@@ -29,7 +29,7 @@ import {
   resumoPorFinalizadora,
 } from "../../lib/caixaResumo";
 import { fimDoPeriodoCaixa, montarRelatorioFechamento, notasDoCaixa, registrosDaSessaoDoCaixa } from "../../lib/relatorioFechamentoCaixa";
-import { verificarPinSupervisor } from "../../lib/supervisorPdv";
+import { autorizarAjuste, verificarPinSupervisor } from "../../lib/supervisorPdv";
 import { useAtualizacaoCaixa } from "../../lib/useAtualizacaoCaixa";
 import { AvisoVersaoNovaCaixa } from "../../components/AvisoVersaoNova";
 import {
@@ -666,6 +666,10 @@ function CashierPdv({
         return;
       }
       if (pend.tipo === "ajuste") {
+        const autorizacao = await autorizarAjuste(supabase, { pedidoIds: contaAtual?.pedidosIds || [], tipo: ajusteAberto, valor: pend.valor, motivo: pend.motivo, pin });
+        if (!autorizacao.ok) { erroDaAutorizacao(pendenciaDireta, autorizacao.motivo); return; }
+        // Banco sem a 395 não libera acima do limite: segue como antes, sem prometer o que será recusado.
+        if (!autorizacao.ausente) patchAjuste({ autorizado: { ...ajusteDaConta.autorizado, [ajusteAberto]: pend.valor } });
         aplicarAjusteConfirmado(ajusteAberto, pend.valor, pend.motivo, r.usuario);
         definirAjusteAberto(null);
       } else if (pend.tipo === "excluirItem") {
@@ -1133,6 +1137,7 @@ function CashierPdv({
     const impedimento = impedimentoDoFechamento({
       recebido: totalRecebido, totalCobrar: valorACobrar, desconto: descontoDaConta, limiteDesconto: limiteDescontoSel,
       acrescimo: acrescimoDaConta, limiteAcrescimo: limiteAcrescimoSel, motivo: motivoAjusteSel,
+      autorizado: ajusteDaConta.autorizado,
     });
     if (impedimento) {
       notify("error", impedimento.erro);
@@ -1434,20 +1439,21 @@ function CashierPdv({
   }
   // ── Pagamento parcial (a mesa continua aberta) ──────────────────────────
   function abrirPagamentoParcial() {
-    const motivo = motivoSemPagamentoParcial({ conta: contaAtual, pedidos: pedidosDaConta, caixaAberto, restante: restanteDaConta });
+    const motivo = motivoSemPagamentoParcial({ conta: contaAtual, pedidos: pedidosDaConta, caixaAberto, restante: restanteDaConta, semControle: semControleDeCaixa(politicaCaixa) });
     if (motivo) { notify("error", motivo); return; }
     definirJanela("parcial");
   }
   async function confirmarPagamentoParcial({ troco, ...dados }) {
     const conta = contaAtual;
     const gravado = await receberParcial(supabase, { ...dados, pedidoIds: conta.pedidosIds, caixaId: caixaAberto?.id ?? null });
-    auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length });
+    auditar("receber_pagamento_parcial", "comanda", null, { mesa: conta.mesa, valor: dados.valor, forma: dados.forma, itens: dados.itens.length, referencia: gravado?.referencia || null });
     definirJanela(null);
     await recarregarParciais();
     recarregarMovimentosCaixa();
+    const referenciaNoAviso = gravado?.referencia ? ` (${gravado.referencia})` : "";
     notify("success", troco > 0
-      ? `${formatCurrency(dados.valor)} recebido · troco ${formatCurrency(troco)}. A mesa continua aberta.`
-      : `${formatCurrency(dados.valor)} recebido. A mesa continua aberta.`);
+      ? `${formatCurrency(dados.valor)} recebido${referenciaNoAviso} · troco ${formatCurrency(troco)}. A mesa continua aberta.`
+      : `${formatCurrency(dados.valor)} recebido${referenciaNoAviso}. A mesa continua aberta.`);
     // Abre o demonstrativo já atualizado, pronto para entregar a quem pagou.
     const ctx = contextoCupomDaConta();
     const pagamentos = [...pagamentosDaConta, gravado];

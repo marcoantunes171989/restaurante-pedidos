@@ -18,6 +18,26 @@ export function pinValido(pin) {
 /** Recusa da migration 378: PINs errados demais neste login. */
 export const PIN_BLOQUEADO = "Muitas tentativas de PIN. Aguarde 15 minutos e tente de novo.";
 
+const RECUSAS_DA_AUTORIZACAO = {
+  TOO_MANY_ATTEMPTS: PIN_BLOQUEADO,
+  NO_SUPERVISOR: "Nenhum supervisor ou fiscal de caixa com PIN cadastrado. Cadastre em Financeiro › Fiscal de Caixa ou mude o parâmetro para Não.",
+  FORBIDDEN: "Seu usuário não tem permissão de caixa nesta empresa.",
+};
+
+/**
+ * Desconto ou acréscimo acima do limite (migration 395): o banco confere o PIN e grava quem autorizou, quanto e para
+ * quais pedidos. É essa autorização que libera a venda no fechamento. Banco sem a 395: { ok: true, ausente: true }.
+ */
+export async function autorizarAjuste(supabase, { pedidoIds, tipo, valor, motivo, pin }) {
+  const { data, error } = await supabase.rpc("app_ajuste_autorizar", {
+    p_pedido_ids: pedidoIds, p_tipo: tipo, p_valor: valor, p_motivo: motivo, p_pin: pin || null,
+  });
+  if (error?.code === "PGRST202" || error?.code === "42883") return { ok: true, ausente: true };
+  if (error) return { ok: false, motivo: "Não foi possível registrar a autorização. Tente de novo." };
+  if (!data?.ok) return { ok: false, motivo: RECUSAS_DA_AUTORIZACAO[data?.code] || "PIN incorreto." };
+  return { ok: true, autorizadoPor: data.autorizadoPor };
+}
+
 /**
  * @returns {Promise<{ ok: boolean, usuario?: { id: number, nome: string, cargo?: string }, motivo?: string }>}
  */

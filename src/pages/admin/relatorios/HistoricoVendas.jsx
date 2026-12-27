@@ -71,7 +71,7 @@ export default function HistoricoVendas({ supabase, lojaId, periodo, ini, fim })
         <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_auto]">
           <label className="relative block min-w-0">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
-            <input aria-label="Buscar venda" value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Cliente, produto, pedido, cupom ou operador" className={`${CAMPO} pl-9`} />
+            <input aria-label="Buscar venda" value={digitado} onChange={(e) => setDigitado(e.target.value)} placeholder="Cliente, produto, pedido, referência ou operador" className={`${CAMPO} pl-9`} />
           </label>
           <select aria-label="Forma de pagamento" value={forma} onChange={(e) => { setForma(e.target.value); setPagina(1); }} className={CAMPO}>
             <option value="">Todas as formas</option>

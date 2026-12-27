@@ -36,10 +36,11 @@ export function desfechoDaReemissao(nota) {
 }
 
 /** Por que o pagamento parcial não pode abrir agora (texto para o operador), ou null quando pode. */
-export function motivoSemPagamentoParcial({ conta, pedidos, caixaAberto, restante }) {
+export function motivoSemPagamentoParcial({ conta, pedidos, caixaAberto, restante, semControle = false }) {
   if (!conta || pedidos.length === 0) return "Selecione uma conta com produtos.";
   if (conta.multiPagamento) return "Pagamento parcial é por conta: desmarque \"Pagar vários\".";
-  if (!caixaAberto) return "Abra o caixa para receber um pagamento parcial.";
+  // Loja sem controle de caixa recebe sem caixa: a referência do recebimento é o registro (migration 396).
+  if (!caixaAberto && !semControle) return "Abra o caixa para receber um pagamento parcial.";
   if (restante <= 0.001) return "Conta já quitada. Feche a conta para concluir.";
   return null;
 }
