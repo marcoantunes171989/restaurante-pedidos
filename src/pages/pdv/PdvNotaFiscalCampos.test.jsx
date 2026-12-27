@@ -133,6 +133,15 @@ describe("PdvNotaFiscalCampos — Buscar CNPJ (NF-e)", () => {
     expect(tem("campos-destinatario")).toBe(true);
     expect(el.textContent).toContain("Falta preencher: número.");
   });
+  it("MEI: a Receita não informa a rua; ela vem do CEP e só falta o número", async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ logradouro: "Rua das Acácias", bairro: "Centro", localidade: "Guararapes", uf: "SP", ibge: "3518206" }) }));
+    consultarCnpj.mockResolvedValue(EMPRESA({ logradouro: "", numero: "" })); consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "" });
+    const h = montar();
+    await digitar(documento(), "11222333000181");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); // três consultas em sequência
+    expect(h.valor.xLgr).toBe("Rua das Acácias");
+    expect(el.textContent).toContain("Falta preencher: número.");
+  });
   it("trocar a cidade à mão desfaz o código do município antigo e pede o novo", async () => {
     consultarCnpj.mockResolvedValue(EMPRESA()); consultarInscricaoEstadual.mockResolvedValue({ ok: true, ie: "" });
     const h = montar();
