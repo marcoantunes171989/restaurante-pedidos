@@ -1,11 +1,10 @@
+import { CircleX, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { buscarEmitenteFiscal, resumoTabelasIbpt, importarTabelaIbpt } from "../../../lib/fiscal/fiscalApi";
 import { decodificarCsvIbpt, parseCsvIbpt, ufDoNomeArquivo, conferirTabelaIbpt, situacaoTabelaIbpt, UFS_BR } from "../../../lib/fiscal/ibpt";
-import {
-  CAMPO_INPUT_CLS as CLASSE_CAMPO,
+import { CAMPO_INPUT_CLS as CLASSE_CAMPO,
   CAMPO_LABEL_CLS as CLASSE_ROTULO,
-  CAMPO_SELECT_CLS as CLASSE_SELECT,
-} from "../../Prime";
+  CAMPO_SELECT_CLS as CLASSE_SELECT, PrimeButton } from "../../Prime";
 import { CarregandoTexto } from "../../Estados.jsx";
 
 // ════════════════════════════════════════════════════════════
@@ -15,13 +14,12 @@ import { CarregandoTexto } from "../../Estados.jsx";
 //  da mesma UF. Admin de loja só importa a UF da própria loja; super admin, qualquer UF.
 // ════════════════════════════════════════════════════════════
 
-const botao = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45";
 const cartao = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const ESTADO = {
   vigente: { texto: "Vigente", cls: "bg-[#E8F5EC] text-[#1F7A3D]" },
-  vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[var(--pp-laranja)]" },
+  vencendo: { texto: "Vencendo", cls: "bg-[#FEF3E2] text-[#012E46]" },
   vencida: { texto: "VENCIDA", cls: "bg-[#FDE8EE] text-[#C81E4A]" },
-  sem_data: { texto: "Sem vigência", cls: "bg-[#F3F4F6] text-[#6B7280]" },
+  sem_data: { texto: "Sem vigência", cls: "bg-[#F3F4F6] text-[var(--pp-text-muted)]" },
 };
 const pct = (v) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 
@@ -29,7 +27,7 @@ function Selo({ meta }) {
   const s = situacaoTabelaIbpt(meta);
   const e = ESTADO[s.estado] || ESTADO.sem_data;
   const extra = s.estado === "vencendo" ? ` · ${s.dias} dia(s)` : s.estado === "vencida" ? ` · há ${Math.abs(s.dias)} dia(s)` : "";
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${e.cls}`}>{e.texto}{extra}</span>;
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${e.cls}`}>{e.texto}{extra}</span>;
 }
 
 export default function TabelaIbptConfig({ supabase, lojaInfo }) {
@@ -105,15 +103,15 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   return (
     <div className="space-y-3">
       <div className={cartao}>
-        <p className="text-[12px] text-[var(--pp-text-muted)]">
+        <p className="text-xs text-[var(--pp-text-muted)]">
           A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. O sistema calcula pela tabela do IBPT da UF da loja e
           imprime no cupom da NFC-e. A tabela vale para <b>todas as lojas da mesma UF</b> e tem vigência (normalmente semestral): sem tabela
           vigente, a nota sai <b>sem</b> o valor.
         </p>
         {carregando && <CarregandoTexto className="mt-3" />}
-        {erro && <p role="alert" className="mt-3 text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="mt-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
         {!carregando && !erro && semTabelaDaLoja && (
-          <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
+          <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
           </p>
         )}
@@ -142,14 +140,14 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
 
       <div className={cartao}>
         <h3 className="text-base font-semibold tracking-tight text-[#012E46]">Importar tabela</h3>
-        <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">
+        <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
           Baixe o CSV da UF no portal do IBPT (“De Olho no Imposto”) e selecione abaixo. Você poderá conferir tudo antes de gravar.
           {!resumo.ehSuper && ufLoja ? ` Você pode importar a tabela de ${ufLoja} (UF da sua loja).` : ""}
         </p>
         <div className="mt-3">
           <label className={CLASSE_ROTULO} htmlFor="ibpt-arquivo">Arquivo CSV do IBPT</label>
           <input id="ibpt-arquivo" type="file" accept=".csv,text/csv" onChange={escolherArquivo} disabled={lendo || enviando} className={CLASSE_CAMPO} />
-          {lendo && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Lendo o arquivo…</p>}
+          {lendo && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Lendo o arquivo…</p>}
         </div>
 
         {arquivo && conferencia && (
@@ -161,11 +159,11 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
                   <option value="">Escolha…</option>
                   {UFS_BR.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
-                <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">
+                <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
                   {arquivo.ufSugerida ? `Sugerida pelo nome do arquivo (${arquivo.nome}). ` : "O arquivo não indica a UF. "}Confira: a UF errada gera valores errados.
                 </p>
               </div>
-              <div className="sm:col-span-2 rounded-xl bg-[#F8FAFC] p-3 text-[12px]">
+              <div className="sm:col-span-2 rounded-xl bg-[#F8FAFC] p-3 text-xs">
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1">
                   <span className="text-[var(--pp-text-muted)]">Versão</span><b>{conferencia.resumo.versao || "—"} · {conferencia.resumo.chave || "—"}</b>
                   <span className="text-[var(--pp-text-muted)]">Fonte</span><b>{conferencia.resumo.fonte || "—"}</b>
@@ -177,7 +175,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
 
             {conferencia.resumo.exemplos.length > 0 && (
               <div className="overflow-x-auto">
-                <p className="mb-1 text-[11px] font-semibold uppercase text-[var(--pp-text-muted)]">Exemplos de alíquotas (federal nacional · estadual · municipal)</p>
+                <p className="mb-1 text-xs font-semibold uppercase text-[var(--pp-text-muted)]">Exemplos de alíquotas (federal nacional · estadual · municipal)</p>
                 <table className="pp-tabela">
                   <tbody>
                     {conferencia.resumo.exemplos.map((x) => (
@@ -191,27 +189,27 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             )}
 
             {conferencia.bloqueios.length > 0 && (
-              <ul role="alert" className="space-y-1 rounded-xl bg-[#FDE8EE] p-3 text-[12px] font-semibold text-[#C81E4A]">
-                {conferencia.bloqueios.map((b) => <li key={b}>⛔ {b}</li>)}
+              <ul role="alert" className="space-y-1 rounded-xl bg-[#FDE8EE] p-3 text-xs font-semibold text-[#C81E4A]">
+                {conferencia.bloqueios.map((b) => <li key={b}><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{b}</li>)}
               </ul>
             )}
             {conferencia.avisos.length > 0 && (
-              <ul className="space-y-1 rounded-xl bg-[#FEF3E2] p-3 text-[12px] font-semibold text-[var(--pp-laranja)]">
-                {conferencia.avisos.map((a) => <li key={a}>⚠ {a}</li>)}
+              <ul className="space-y-1 rounded-xl bg-[#FEF3E2] p-3 text-xs font-semibold text-[#012E46]">
+                {conferencia.avisos.map((a) => <li key={a}><TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{a}</li>)}
               </ul>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={botao} onClick={importar} disabled={!conferencia.ok || enviando}>
+              <PrimeButton onClick={importar} disabled={!conferencia.ok} carregando={enviando}>
                 {enviando ? "Importando…" : `Importar tabela de ${uf || "…"}`}
-              </button>
-              <button type="button" className="min-h-10 rounded-xl border border-[var(--pp-border)] px-4 py-2 text-[13px] font-semibold" onClick={() => { setArquivo(null); setUf(""); setMsg(null); }} disabled={enviando}>
+              </PrimeButton>
+              <PrimeButton variante="ghost" onClick={() => { setArquivo(null); setUf(""); setMsg(null); }} disabled={enviando}>
                 Cancelar
-              </button>
+              </PrimeButton>
             </div>
           </div>
         )}
-        {msg && <p role="status" className={`mt-3 text-[12px] font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>}
+        {msg && <p role="status" className={`mt-3 text-xs font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>}
       </div>
     </div>
   );

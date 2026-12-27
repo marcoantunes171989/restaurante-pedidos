@@ -1,5 +1,6 @@
+import { ArrowRight, ChevronRight, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { EmptyState } from "../../../Prime";
+import { EmptyState, PrimeButton } from "../../../Prime";
 import Paginacao from "../../../Paginacao.jsx";
 import Confirmacao from "../../Confirmacao.jsx";
 
@@ -46,7 +47,7 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
   return (
     <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
       <div className="mb-4"><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Histórico de atualizações em lote</h3>
-        <p className="mt-0.5 text-[12px] text-[var(--pp-text-muted)]">Cada lote registra valor anterior → posterior, com data e usuário. Reverta o lote inteiro ou item a item.</p></div>
+        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Cada lote registra valor anterior → posterior, com data e usuário. Reverta o lote inteiro ou item a item.</p></div>
       {grupos.length === 0 ? (
         <EmptyState titulo="Nenhuma atualização em lote registrada" dica="As alterações feitas na aba “Atualização em lote” aparecem aqui. Requer a migration 084 aplicada no Supabase." />
       ) : (<>
@@ -55,30 +56,30 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
             const pend = g.itens.filter((l) => !l.revertido);
             const exp = aberto === g.loteId;
             return (
-              <div key={g.loteId} className="rounded-2xl border border-[var(--pp-border)] p-4">
+              <div key={g.loteId} className="rounded-xl border border-[var(--pp-border)] p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <button onClick={() => setAberto(exp ? null : g.loteId)} className="flex min-w-[160px] flex-1 items-center gap-2 text-left">
-                    <span className="text-[var(--pp-text-muted)]">{exp ? "▾" : "▸"}</span>
+                  <button type="button" aria-expanded={exp} onClick={() => setAberto(exp ? null : g.loteId)} className="flex min-w-[160px] flex-1 items-center gap-2 text-left">
+                    <ChevronRight className={`h-4 w-4 shrink-0 text-[var(--pp-text-muted)] transition ${exp ? "rotate-90" : ""}`} aria-hidden="true" />
                     <div>
-                      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtData(g.criadoEm)} <span className="ml-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">· {g.usuario}</span></p>
-                      <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões){g.itens[0]?.justificativa ? ` · Motivo: ${g.itens[0].justificativa}` : ""} {pend.length === 0 && <span className="text-[var(--pp-laranja)]">· revertido</span>}</p>
+                      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtData(g.criadoEm)} <span className="ml-1 text-xs font-semibold text-[var(--pp-text-muted)]">· {g.usuario}</span></p>
+                      <p className="text-xs text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões){g.itens[0]?.justificativa ? ` · Motivo: ${g.itens[0].justificativa}` : ""} {pend.length === 0 && <span className="text-[#012E46]">· revertido</span>}</p>
                     </div>
                   </button>
-                  {pend.length > 0 && reverter && <button disabled={conferindo} onClick={() => pedirReversao(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
+                  {pend.length > 0 && reverter && <PrimeButton disabled={conferindo} onClick={() => pedirReversao(pend)} variante="ghost" compacto><Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Reverter lote</PrimeButton>}
                 </div>
                 {exp && (
                   <div className="mt-3 space-y-1.5">
                     {g.itens.map((l) => (
                       <div key={l.id} className={`flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 ${l.revertido ? "opacity-60" : ""}`}>
                         <span className="min-w-[120px] flex-1 pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{l.produtoNome}</span>
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--pp-text-body)]">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
                           <span className="text-[var(--pp-text-muted)]">{CAMPO_ROT[l.campo] || l.campo}:</span>
                           <span className="text-[#C81E4A] line-through">{rotulo(l.campo, l.valorAnterior)}</span>
-                          <span className="text-[var(--pp-text-muted)]">→</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
                           <span className="text-[#1F7A3D]">{rotulo(l.campo, l.valorPosterior)}</span>
                         </span>
-                        {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">revertido</span>
-                          : (reverter && <button disabled={conferindo} onClick={() => pedirReversao([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
+                        {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">revertido</span>
+                          : (reverter && <PrimeButton disabled={conferindo} onClick={() => pedirReversao([l])} variante="ghost" compacto><Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Reverter</PrimeButton>)}
                       </div>
                     ))}
                   </div>

@@ -13,7 +13,7 @@ import {
 // Uma célula: campo editável ou, quando travada, só o valor em cinza.
 function CelulaDeCampo({ cel, valor, erro, mudou, onMudar }) {
   const largura = cel.tipo === "xProd" ? "min-w-[200px]" : "min-w-[84px]";
-  const base = `w-full ${largura} rounded-md border px-2 py-1 text-[12px] outline-none`;
+  const base = `w-full ${largura} rounded-md border px-2 py-1 text-xs outline-none`;
 
   if (!cel.editavel) {
     return (
@@ -61,7 +61,7 @@ function TabelaDaSecao({ secao, celulas, ...estado }) {
   const colunas = [...new Set(daSecao.map(tituloDaColuna))];
   return (
     <div className={CLASSE_MOLDURA_DA_TABELA}>
-      <table className="w-full text-left text-[12px]">
+      <table className="w-full text-left text-xs">
         <thead>
           <tr className="bg-[var(--pp-bg)]">
             <th className={CLASSE_TITULO_DE_COLUNA}>{secao === "Itens" ? "Item" : "Pagamento"}</th>
@@ -96,7 +96,7 @@ function ListaDaSecao({ secao, celulas: todasAsCelulas, ...estado }) {
           <label key={cel.caminho} className="block min-w-0">
             <span className={CLASSE_ROTULO_MINUSCULO}>{prefixo}{cel.rotulo}</span>
             {celulaDoEstado(cel, estado)}
-            {mensagemDeErro && <span className={`mt-0.5 block text-[11px] font-semibold ${CLASSE_COR_ERRO}`}>{mensagemDeErro}</span>}
+            {mensagemDeErro && <span className={`mt-0.5 block text-xs font-semibold ${CLASSE_COR_ERRO}`}>{mensagemDeErro}</span>}
           </label>
         );
       })}

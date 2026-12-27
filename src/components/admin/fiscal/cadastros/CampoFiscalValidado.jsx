@@ -3,8 +3,8 @@ import { PP_INP, PP_LBL } from "../../../../lib/classesCampoAdmin.js";
 import { mascaraNcm, mascaraCest, validarNcmNacional } from "../../../../lib/fiscal/ncm.js";
 import { soDigitos } from "../../../../lib/soDigitosTexto.js";
 
-const VERDE = "#2F9E52";
-const LARANJA = "#F38525";
+const VERDE = "#1F7A3D";
+const LARANJA = "#8A5200";
 const COR_DO_ESTADO = { valido: VERDE, formato: VERDE, invalido: "#C81E4A", incompleto: LARANJA, validando: "#012E46", erro: LARANJA };
 const ICONE_DO_ESTADO = { valido: "✅", formato: "✅", invalido: "❌", incompleto: "…", validando: "⏳", erro: "ⓘ" };
 
@@ -33,14 +33,14 @@ export default function CampoFiscalValidado({ tipo, valor, onChange, label, obri
 
   const cor = COR_DO_ESTADO[status?.estado] || "";
   const icone = ICONE_DO_ESTADO[status?.estado] || "";
-  const borda = status?.estado === "invalido" ? "border-[#C81E4A]" : status?.estado === "valido" || status?.estado === "formato" ? "border-[#2F9E52]" : "border-[var(--pp-border)]";
+  const borda = status?.estado === "invalido" ? "border-[#C81E4A]" : status?.estado === "valido" || status?.estado === "formato" ? "border-[#1F7A3D]" : "border-[var(--pp-border)]";
 
   return (
     <div>
       <label className={PP_LBL}>{label}{obrigatorio ? " *" : ""}</label>
       <input aria-label={label} aria-required={obrigatorio} aria-invalid={status?.estado === "invalido"} value={valor || ""} onChange={(e) => handle(e.target.value)} placeholder={ph} inputMode="numeric"
         className={`${PP_INP.replace("border-[var(--pp-border)]", borda)}`} />
-      {status && <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold" style={{ color: cor }}>{icone} {status.msg}</p>}
+      {status && <p className="mt-1 flex items-center gap-1 text-xs font-semibold" style={{ color: cor }}>{icone} {status.msg}</p>}
     </div>
   );
 }

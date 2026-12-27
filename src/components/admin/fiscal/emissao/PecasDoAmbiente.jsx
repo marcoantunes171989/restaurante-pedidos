@@ -13,7 +13,7 @@ export function BlocoAmbiente({ ambiente, children, ...rest }) {
   const estilo = ESTILO_DO_AMBIENTE[ambiente === "producao" ? "producao" : "homologacao"];
   return (
     <div {...rest} className={`rounded-xl border p-3 sm:p-4 ${estilo.bloco}`}>
-      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${estilo.selo}`}>
+      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${estilo.selo}`}>
         {estilo.rotulo}
       </span>
       <div className="mt-2">{children}</div>
@@ -35,13 +35,13 @@ function LinhaDaSerie({ serie }) {
 /** Tabela compacta de séries de UM ambiente (o ambiente já está implícito no BlocoAmbiente). */
 export function TabelaSeries({ series }) {
   const semSeries = series.length === 0;
-  if (semSeries) return <p className={`text-[12px] ${TEXTO_MUDO}`}>Nenhuma série cadastrada.</p>;
+  if (semSeries) return <p className={`text-xs ${TEXTO_MUDO}`}>Nenhuma série cadastrada.</p>;
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[260px] text-left text-[13px]">
         <thead>
-          <tr className={`text-[11px] uppercase tracking-wide ${TEXTO_MUDO}`}>
+          <tr className={`text-xs uppercase tracking-wide ${TEXTO_MUDO}`}>
             <th className="py-1.5">Documento</th><th>Série</th><th>Próximo nº</th><th>Situação</th>
           </tr>
         </thead>

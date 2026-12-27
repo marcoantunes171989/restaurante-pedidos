@@ -21,7 +21,7 @@ export default function AoVivoSefaz({ ultimaLeitura, recebidoEm, intervaloMs }) 
   const haTexto = ha == null ? "" : ha < 120 ? ` (há ${ha} s)` : ` (há ${Math.floor(ha / 60)} min)`;
 
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[var(--pp-text-muted)]" data-testid="monitor-atualizado">
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--pp-text-muted)]" data-testid="monitor-atualizado">
       <span className={`inline-flex items-center gap-1 font-semibold ${vivo ? "text-[#1F7A3D]" : "text-[#8A5300]"}`}>
         <span className={`h-2 w-2 rounded-full ${vivo ? "animate-pulse bg-[#1F7A3D]" : "bg-[#E59A0B]"}`} aria-hidden="true" />
         {vivo ? "Ao vivo" : "Atrasado"}
