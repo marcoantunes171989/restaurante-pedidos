@@ -15,13 +15,13 @@ const MODOS = [
 export default function CheckoutSplit({ total, pessoas, onPessoas }) {
   const valorPorPessoa = pessoas > 0 ? cotaPorPessoa(total, pessoas) : total;
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4">
       <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Divisão da conta</h2>
 
       <div className="grid grid-cols-2 gap-2.5">
         {MODOS.map(({ id, label, icon: Icon, ativoPadrao }) => {
           const corDoModo = ativoPadrao
-            ? "btn-laranja border-transparent text-[#012E46]"
+            ? "btn-petroleo border-transparent text-white"
             : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] opacity-70";
           return (
             <button key={id} type="button" disabled={!ativoPadrao} aria-pressed={ativoPadrao} title={ativoPadrao ? undefined : "Em breve"}
@@ -40,7 +40,7 @@ export default function CheckoutSplit({ total, pessoas, onPessoas }) {
             {[2, 3, 4].map((n) => {
               const on = n === pessoas;
               const corDoBotao = on
-                ? "btn-laranja border-transparent text-[#012E46]"
+                ? "btn-petroleo border-transparent text-white"
                 : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] hover:bg-[var(--pp-bg)]";
               return (
                 <button key={n} type="button" onClick={() => onPessoas(n)} aria-pressed={on}

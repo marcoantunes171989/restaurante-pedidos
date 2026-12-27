@@ -17,7 +17,7 @@ export default function OrderOriginBadge({ origem, tempoTexto }) {
   else if (rotuloDaOrigem === "Delivery") Icone = Bike;
 
   const seloDaOrigem = rotuloDaOrigem === "iFood" ? (
-    <SeloIfood className="!text-[11px]" />
+    <SeloIfood />
   ) : (
     <span className={whatsapp ? CLASSE_ORIGEM_WHATSAPP : CLASSE_ORIGEM_COMUM} data-origem={whatsapp ? "whatsapp" : undefined}>
       <Icone size={13} aria-hidden="true" />

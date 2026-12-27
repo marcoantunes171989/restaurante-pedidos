@@ -26,7 +26,7 @@ function LinhaDoPedido({
   const variante = deriveVariant(o);
   const setores = setoresPresentes(o);
   return (
-    <tr className="rounded-xl bg-[var(--pp-surface)] shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
+    <tr className="rounded-xl bg-[var(--pp-surface)]">
       <td
         className="rounded-l-xl px-3 py-3 align-top"
       >

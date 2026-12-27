@@ -1,4 +1,4 @@
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { formatCurrency } from "../../../lib/formatCurrency";
 
 export const CLASSE_FOCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -6,7 +6,7 @@ export const CLASSE_BOTAO_VERDE = `rounded-xl btn-verde bg-[var(--pp-success)] t
 
 /** Quanto falta ou sobra, com a cor do estado. */
 function descreverDiferenca(restante) {
-  if (Math.abs(restante) < 0.01) return { texto: "Valor confere ✓", cor: "text-[var(--pp-success-text)]" };
+  if (Math.abs(restante) < 0.01) return { texto: "Valor confere", confere: true, cor: "text-[var(--pp-success-text)]" };
   if (restante > 0) return { texto: `Falta ${formatCurrency(restante)}`, cor: "text-[var(--pp-warning-text)]" };
   return { texto: `Excede ${formatCurrency(-restante)}`, cor: "text-[var(--pp-danger)]" };
 }
@@ -56,7 +56,7 @@ function ValorDaForma({ linha, fmtMoeda, editarValor }) {
 function ConferenciaDosValores({ pagamento, total }) {
   const { linhas, soma, restante, fmtMoeda, editarValor } = pagamento;
   const diferenca = descreverDiferenca(restante);
-  const situacaoDaDiferenca = <span className={`min-w-0 break-words font-semibold ${diferenca.cor}`}>{diferenca.texto}</span>;
+  const situacaoDaDiferenca = <span className={`min-w-0 break-words font-semibold ${diferenca.cor}`}>{diferenca.texto}{diferenca.confere && <Check size={12} aria-hidden="true" className="ml-1 inline" />}</span>;
   return (
     <div className="space-y-1.5">
       {linhas.map((linha) => <ValorDaForma key={linha.forma} linha={linha} fmtMoeda={fmtMoeda} editarValor={editarValor} />)}
@@ -72,8 +72,8 @@ export function PagamentoNoCard({ opcoes, pagamento, total, aviso, pagando, onFi
   const { linhas, valido, toggleForma } = pagamento;
   const tituloDasFormas = <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Forma(s) de pagamento</p>;
   const avisoDoPagamento = aviso ? (
-    <p className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">
-      ⚠️ {aviso}
+    <p className="flex items-start gap-1.5 rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--pp-warning-text)]">
+      <TriangleAlert size={14} aria-hidden="true" className="mt-px shrink-0" /> <span className="min-w-0">{aviso}</span>
     </p>
   ) : null;
   return (

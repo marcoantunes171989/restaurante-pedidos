@@ -1,5 +1,6 @@
 // Painel público de pedidos (TV do salão): três colunas — Aguardando,
 // Preparando e Pronto — com relógio, contadores de preparo e senha do pedido.
+import { ChefHat, CircleCheck, Clock, Hourglass, MessageCircle, Timer, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LogoPP } from "../components/BrandLogo";
 import { formatarDuracaoMin } from "../lib/duracaoMin.js";
@@ -15,9 +16,9 @@ const COLUNAS_DO_PAINEL = [
 
 // Aparência de cada coluna (a cor semântica vem do fluxo de pedidos).
 const VISUAL_DA_COLUNA = {
-  received: { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: TEXTO_PETROLEO, num: "bg-[#012E46]", bar: "bg-[#012E46]", icon: "⏳", progress: 25 },
-  preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#9A6A00]", num: FUNDO_LARANJA, bar: FUNDO_LARANJA, icon: "👨‍🍳", progress: 65 },
-  ready: { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[#16A34A]", bar: "bg-[#16A34A]", icon: "✅", progress: 100 },
+  received: { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: TEXTO_PETROLEO, num: "bg-[#012E46] text-white", bar: "bg-[#012E46]", Icone: Hourglass, progress: 25 },
+  preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#7A5200]", num: "bg-[#F38525] text-[#012E46]", bar: FUNDO_LARANJA, Icone: ChefHat, progress: 65 },
+  ready: { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[#1F7A3D] text-white", bar: "bg-[#1F7A3D]", Icone: CircleCheck, progress: 100 },
 };
 
 const horaAgora = () =>
@@ -100,7 +101,7 @@ function tempoMedioDoProduto(produtos, nome) {
 
 function CabecalhoDoPainel({ nomeLoja, hora, total }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-white px-[2vw] py-[1vh]">
+    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-white px-[2vw] py-[1vh]">
       <div className="flex items-center gap-[1vw]">
         <div
           className="flex items-center justify-center"
@@ -110,18 +111,18 @@ function CabecalhoDoPainel({ nomeLoja, hora, total }) {
         </div>
         <div>
           <p
-            className="font-semibold uppercase tracking-[0.25em] text-[#F38525] leading-none"
+            className="font-semibold uppercase tracking-[0.25em] text-[#012E46] leading-none"
             style={{ fontSize: "clamp(13px,1.2vw,18px)" }}
           >
             Painel de Pedidos
           </p>
           <h1
-            className="font-semibold tracking-tight text-[#182230] leading-tight"
+            className="font-semibold tracking-tight text-[var(--pp-text)] leading-tight"
             style={{ fontSize: "clamp(18px,2.2vw,34px)" }}
           >
             {nomeLoja || "Pedido Prime"}
           </h1>
-          <p className="text-[#667085] font-semibold" style={{ fontSize: "clamp(14px,1.25vw,18px)" }}>
+          <p className="text-[var(--pp-text-muted)] font-semibold" style={{ fontSize: "clamp(14px,1.25vw,18px)" }}>
             Acompanhe o status do seu pedido em tempo real
           </p>
         </div>
@@ -130,22 +131,22 @@ function CabecalhoDoPainel({ nomeLoja, hora, total }) {
       <div className="flex min-w-0 flex-1 items-center justify-end gap-[2vw]">
         {/* Legenda das senhas (some só nas telas muito estreitas) */}
         <p
-          className="hidden sm:block min-w-0 text-right text-[#98A2B3] font-semibold"
+          className="hidden sm:block min-w-0 text-right text-[var(--pp-text-muted)] font-semibold"
           style={{ fontSize: "clamp(12px,0.9vw,16px)" }}
         >
-          🔢 Senha = letra + número do pedido · R retirada · D entrega · M mesa · L no local · B balcão
+          Senha = letra + número do pedido · R retirada · D entrega · M mesa · L no local · B balcão
         </p>
         <div
-          className="shrink-0 rounded-2xl bg-[#F8FAFC] text-right"
+          className="shrink-0 rounded-xl border border-[var(--pp-border)] bg-white text-right"
           style={{ padding: "clamp(4px,0.6vw,10px) clamp(8px,1vw,16px)" }}
         >
           <p
-            className="font-semibold uppercase tracking-widest text-[#667085]"
+            className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]"
             style={{ fontSize: "clamp(12px,1vw,16px)" }}
           >
             Horário
           </p>
-          <p className="font-semibold tabular-nums text-[#182230]" style={{ fontSize: "clamp(18px,3vw,42px)" }}>
+          <p className="font-semibold tabular-nums text-[var(--pp-text)]" style={{ fontSize: "clamp(18px,3vw,42px)" }}>
             {hora}
           </p>
         </div>
@@ -156,7 +157,7 @@ function CabecalhoDoPainel({ nomeLoja, hora, total }) {
           <p className="font-semibold text-[#047857]" style={{ fontSize: "clamp(12px,1vw,16px)" }}>
             Total ativo
           </p>
-          <p className="font-semibold text-[#16A34A]" style={{ fontSize: "clamp(18px,2.5vw,36px)" }}>
+          <p className="font-semibold text-[#1F7A3D]" style={{ fontSize: "clamp(18px,2.5vw,36px)" }}>
             {total}
           </p>
         </div>
@@ -173,7 +174,7 @@ function FaixaDeTempo({ coluna, pedido, agora, estimativaMin }) {
     const decorrido = agora - new Date(pedido.preparoEmISO).getTime();
     const noPrazo = decorrido <= estimativaMs;
     const restante = estimativaMs - decorrido;
-    const corTexto = noPrazo ? "#9A6A00" : "#B42318";
+    const corTexto = noPrazo ? "#7A5200" : "#B42318";
     return (
       <div
         className={`mb-[0.8vh] flex items-center justify-between rounded-[0.8vw] px-[1vw] py-[0.5vh] border ${noPrazo ? "bg-[#FFF7E0] border-[#F4D27A]" : "bg-[#FFF1F2] border-[#FDA4AF]"}`}
@@ -182,7 +183,7 @@ function FaixaDeTempo({ coluna, pedido, agora, estimativaMin }) {
           className="font-semibold uppercase tracking-widest"
           style={{ fontSize: "clamp(12px,0.9vw,14px)", color: corTexto }}
         >
-          ⏱ {noPrazo ? "No prazo" : "Atrasado"} {estimativaMin > 0 && `• média ${formatarDuracaoMin(estimativaMin)}`}
+          <Timer className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> {noPrazo ? "No prazo" : "Atrasado"} {estimativaMin > 0 && `• média ${formatarDuracaoMin(estimativaMin)}`}
         </span>
         <span
           className="font-semibold tabular-nums"
@@ -201,7 +202,7 @@ function FaixaDeTempo({ coluna, pedido, agora, estimativaMin }) {
           className="font-semibold uppercase tracking-widest text-[#012E46]"
           style={{ fontSize: "clamp(12px,0.9vw,14px)" }}
         >
-          ⏳ Na fila
+          <Hourglass className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> Na fila
         </span>
         {estimativaMin > 0 && (
           <span className="font-semibold text-[#012E46]" style={{ fontSize: "clamp(14px,1.35vw,20px)" }}>
@@ -221,7 +222,7 @@ function FaixaDeTempo({ coluna, pedido, agora, estimativaMin }) {
           className="font-semibold uppercase tracking-widest text-[#047857]"
           style={{ fontSize: "clamp(12px,0.9vw,14px)" }}
         >
-          ✅ Pronto em {formatarCronometro(gastoMs)} {estimativaMin > 0 && (noPrazo ? "• no prazo" : "• acima da média")}
+          <CircleCheck className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> Pronto em {formatarCronometro(gastoMs)} {estimativaMin > 0 && (noPrazo ? "• no prazo" : "• acima da média")}
         </span>
       </div>
     );
@@ -237,32 +238,32 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
 
   return (
     <article
-      className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[#E5E7EB] bg-white transition-all duration-300 shadow-[0_8px_24px_rgba(16,24,40,0.06)] ${prontoParaRetirar ? "ring-2 ring-[#16A34A]/50" : ""}`}
+      className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[var(--pp-border)] bg-white transition-all duration-300 ${prontoParaRetirar ? "ring-2 ring-[#16A34A]/50" : ""}`}
       style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.2vw,18px)" }}
     >
       {/* Linha superior: senha + horário + selo RETIRAR */}
       <div className="mb-[1vh] flex items-center gap-[1vw]">
         <div
-          className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold text-white shadow-sm ${visual.num}`}
+          className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold ${visual.num}`}
           style={{ minWidth: "clamp(32px,4vw,64px)", height: "clamp(32px,4vw,64px)", padding: "0 0.6vw", fontSize: "clamp(18px,2.2vw,34px)" }}
         >
           {senha}
         </div>
         <div className="min-w-0 flex-1">
           <p
-            className="font-semibold uppercase tracking-widest text-[#98A2B3] truncate"
+            className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)] truncate"
             style={{ fontSize: "clamp(12px,0.9vw,14px)" }}
           >
             Pedido Nº
           </p>
-          <p className="text-[#667085] truncate" style={{ fontSize: "clamp(12px,1vw,16px)" }}>
+          <p className="text-[var(--pp-text-muted)] truncate" style={{ fontSize: "clamp(12px,1vw,16px)" }}>
             {pedido.createdAt}
-            {pedidoDoWhatsapp(pedido) ? " • 💬 WhatsApp" : ""}
+            {pedidoDoWhatsapp(pedido) && <> • <MessageCircle className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> WhatsApp</>}
           </p>
         </div>
         {prontoParaRetirar && (
           <span
-            className="shrink-0 animate-pulse rounded-full bg-[#16A34A] font-semibold text-white"
+            className="shrink-0 animate-pulse rounded-full bg-[#1F7A3D] font-semibold text-white"
             style={{ padding: "clamp(2px,0.4vh,6px) clamp(6px,0.8vw,12px)", fontSize: "clamp(12px,1.05vw,16px)" }}
           >
             RETIRAR
@@ -274,12 +275,12 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
       <div className="mb-[0.8vh] flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p
-            className="font-semibold uppercase tracking-widest text-[#98A2B3]"
+            className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]"
             style={{ fontSize: "clamp(12px,0.9vw,14px)" }}
           >
             {/^Mesa/i.test(pedido.table || "") ? "Mesa Nº" : "Local"}
           </p>
-          <p className="font-semibold leading-none text-[#182230]" style={{ fontSize: "clamp(24px,4vw,64px)" }}>
+          <p className="font-semibold leading-none text-[var(--pp-text)]" style={{ fontSize: "clamp(24px,4vw,64px)" }}>
             {pedido.table.replace("Mesa ", "")}
           </p>
           {pedido.customer && (
@@ -287,19 +288,19 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
               className="mt-[0.3vh] font-semibold text-[#012E46] truncate"
               style={{ fontSize: "clamp(14px,1.4vw,20px)" }}
             >
-              👤 {pedido.customer}
+              <User className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> {pedido.customer}
             </p>
           )}
         </div>
         {comanda && (
           <div className="text-right shrink-0">
             <p
-              className="font-semibold uppercase tracking-widest text-[#98A2B3]"
+              className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]"
               style={{ fontSize: "clamp(12px,0.9vw,14px)" }}
             >
               Comanda Nº
             </p>
-            <p className="font-mono font-semibold text-[#475467]" style={{ fontSize: "clamp(13px,1.2vw,18px)" }}>
+            <p className="font-mono font-semibold text-[var(--pp-text)]" style={{ fontSize: "clamp(13px,1.2vw,18px)" }}>
               {comanda}
             </p>
           </div>
@@ -314,10 +315,10 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
         {pedido.items.map((item, i) => (
           <p
             key={i}
-            className="text-[#667085] truncate"
+            className="text-[var(--pp-text-muted)] truncate"
             style={{ fontSize: "clamp(13px,1.1vw,17px)" }}
           >
-            <span className="font-semibold text-[#475467]">{item.quantity}x</span> {item.name}
+            <span className="font-semibold text-[var(--pp-text)]">{item.quantity}x</span> {item.name}
           </p>
         ))}
       </div>
@@ -339,7 +340,7 @@ function ColunaDoPainel({ coluna, titulo, sub, pedidos, agora, estimativaDoPedid
   const visual = VISUAL_DA_COLUNA[coluna];
 
   return (
-    <div className="flex flex-1 flex-col border-r border-[#E5E7EB] last:border-r-0 min-w-[260px]">
+    <div className="flex flex-1 flex-col border-r border-[var(--pp-border)] last:border-r-0 min-w-[260px]">
       {/* Cabeçalho da coluna */}
       <div
         className={`shrink-0 border-b ${visual.col}`}
@@ -347,7 +348,7 @@ function ColunaDoPainel({ coluna, titulo, sub, pedidos, agora, estimativaDoPedid
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p
-              className={`font-semibold uppercase tracking-widest truncate ${visual.text}/80`}
+              className={`font-semibold uppercase tracking-widest truncate ${visual.text}`}
               style={{ fontSize: "clamp(12px,1vw,16px)" }}
             >
               {sub}
@@ -356,11 +357,11 @@ function ColunaDoPainel({ coluna, titulo, sub, pedidos, agora, estimativaDoPedid
               className={`font-semibold leading-tight ${visual.text}`}
               style={{ fontSize: "clamp(16px,2.1vw,32px)" }}
             >
-              {visual.icon} {titulo}
+              <visual.Icone className="inline h-[1em] w-[1em] align-[-0.14em]" aria-hidden="true" /> {titulo}
             </h2>
           </div>
           <span
-            className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold text-white ${visual.num}`}
+            className={`shrink-0 flex items-center justify-center rounded-[0.8vw] font-semibold ${visual.num}`}
             style={{ width: "clamp(28px,3vw,48px)", height: "clamp(28px,3vw,48px)", fontSize: "clamp(16px,1.6vw,24px)" }}
           >
             {pedidos.length}
@@ -383,9 +384,9 @@ function ColunaDoPainel({ coluna, titulo, sub, pedidos, agora, estimativaDoPedid
         style={{ padding: "clamp(6px,1vh,16px) clamp(6px,1vw,16px)", gap: "clamp(6px,1vh,14px)", display: "flex", flexDirection: "column" }}
       >
         {pedidos.length === 0 && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 opacity-70">
-            <span style={{ fontSize: "clamp(24px,4vw,56px)" }}>🕐</span>
-            <p className="font-semibold text-[#98A2B3]" style={{ fontSize: "clamp(14px,1.25vw,18px)" }}>
+          <div className="flex flex-1 flex-col items-center justify-center gap-2">
+            <Clock className="text-[#012E46]/40" style={{ width: "clamp(28px,4vw,56px)", height: "clamp(28px,4vw,56px)" }} aria-hidden="true" />
+            <p className="font-semibold text-[var(--pp-text-muted)]" style={{ fontSize: "clamp(14px,1.25vw,18px)" }}>
               Nenhum pedido no momento
             </p>
           </div>
