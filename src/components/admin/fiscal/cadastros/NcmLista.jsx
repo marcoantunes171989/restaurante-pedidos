@@ -1,16 +1,13 @@
 import { useState } from "react";
-import { Pencil, Trash2, Plus } from "lucide-react";
-import { EmptyState, PrimeButton, BotaoIcone } from "../../../Prime";
-import ChaveSituacao from "../../ChaveSituacao";
+import { EmptyState, PrimeButton } from "../../../Prime";
+import { AcaoDaLinha, CLASSE_LISTA } from "../../../Lista.jsx";
 import Confirmacao from "../../Confirmacao.jsx";
 import Paginacao from "../../../Paginacao.jsx";
-import { BulkBar, FiltroSituacaoBusca } from "./BarrasDeLista.jsx";
-import { useFiltroLista } from "./useFiltroLista.js";
+import { CabecalhoDaLista, FiltroSituacaoBusca, LinhaDoCadastro, SelecaoEmLote } from "./BarrasDeLista.jsx";
+import { produtosEmUso, useFiltroLista } from "./useFiltroLista.js";
 import { VinculosNcmModal, NcmModal } from "./NcmModais.jsx";
 import ImportarNcmModal from "./ImportarNcmModal.jsx";
 import { CarregandoTexto } from "../../../Estados.jsx";
-
-const CLASSE_ACOES_DO_CABECALHO = "flex flex-wrap gap-2";
 
 // ── Lista de NCM ─────────────────────────────────────────────
 export default function FiscalNcmLista({ ncm, carregando = false, icms, api, produtos = [], produtosPorNcm }) {
@@ -64,62 +61,33 @@ export default function FiscalNcmLista({ ncm, carregando = false, icms, api, pro
   }
 
   return (
-    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Cadastro de NCM</h3>
-          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Cadastre manualmente ou importe a Tabela TIPI (XLSX). Cada NCM guarda descrição, tipo, CEST e regra de ICMS.</p></div>
-        <div className={CLASSE_ACOES_DO_CABECALHO}>
-          <PrimeButton onClick={() => setImportar(true)} disabled={carregando} variante="ghost">Importar TIPI (XLSX)</PrimeButton>
-          <PrimeButton onClick={() => setCadastroAberto(true)} disabled={carregando} ><Plus size={16} aria-hidden="true" /> Cadastrar NCM</PrimeButton>
-        </div>
-      </div>
-      <FiltroSituacaoBusca f={f} placeholder="Buscar NCM por código ou descrição..." />
-      <BulkBar n={sel.size} onAtivar={() => emLote("ativar")} onInativar={() => emLote("inativar")} onExcluir={() => emLote("excluir")} onLimpar={() => setSel(new Set())} />
+    <div className="space-y-4">
+      <CabecalhoDaLista titulo="NCM" apoio="Cadastre um a um ou importe a tabela TIPI em Excel.">
+        <PrimeButton onClick={() => setImportar(true)} disabled={carregando} variante="ghost">Importar TIPI (XLSX)</PrimeButton>
+        <PrimeButton onClick={() => setCadastroAberto(true)} disabled={carregando}>Cadastrar NCM</PrimeButton>
+      </CabecalhoDaLista>
+      <FiltroSituacaoBusca f={f} placeholder="Código ou descrição" />
 
       {carregando ? (
         <CarregandoTexto rotulo="Carregando NCMs…" />
       ) : f.filtrados.length === 0 ? (
         <EmptyState titulo={ncm.length === 0 ? "Nenhum NCM cadastrado" : "Nenhum NCM encontrado"}
-          dica={ncm.length === 0 ? "Cadastre o primeiro NCM e vincule uma regra de ICMS. Requer a migration 081 aplicada no Supabase." : "Ajuste a busca ou o filtro de situação."}
-          acao={ncm.length === 0 ? <PrimeButton onClick={() => setCadastroAberto(true)} disabled={carregando} ><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar NCM</PrimeButton> : null} />
+          dica={ncm.length === 0 ? "Cadastre o primeiro NCM e vincule uma regra de ICMS." : "Ajuste a busca ou o filtro de situação."}
+          acao={ncm.length === 0 ? <PrimeButton onClick={() => setCadastroAberto(true)} disabled={carregando}>Cadastrar NCM</PrimeButton> : null} />
       ) : (<>
-        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-muted)]">
-            <input type="checkbox" checked={todosMarcados} onChange={marcarTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar os desta página
-          </label>
-          {f.filtrados.length > f.visiveis.length && (
-            <button type="button" onClick={() => setSel(todosFiltradosMarcados ? new Set() : new Set(f.filtrados.map((n) => n.id)))} className="text-xs font-semibold text-[#012E46] underline-offset-2 hover:underline">
-              {todosFiltradosMarcados ? "Limpar seleção" : `Selecionar todos os ${f.filtrados.length} do filtro`}
-            </button>
-          )}
-          {sel.size > 0 && <span className="text-xs font-semibold text-[#1F7A3D]">{sel.size} selecionado(s)</span>}
-        </div>
-        <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
-          {f.visiveis.map((n) => {
-            const uso = produtosPorNcm(n.id); const rIcms = nomeIcms(n.icmsId);
-            return (
-              <div key={n.id} className={`flex flex-wrap items-center gap-3 px-3 py-3 ${n.ativo === false ? "opacity-60" : ""}`}>
-                <input aria-label={`Selecionar ${n.codigo || n.descricao || n.id}`} type="checkbox" checked={sel.has(n.id)} onChange={() => toggleSel(n.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
-                <span className="flex h-11 w-9 shrink-0 items-center justify-center text-xs font-semibold uppercase tracking-wide text-[#012E46]">NCM</span>
-                <div className="min-w-[160px] flex-1">
-                  <p className="text-[15px] font-semibold tabular-nums text-[var(--pp-text)]">{n.codigo}{n.exTipi ? <span className="ml-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">EX {n.exTipi}</span> : null}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-                    {n.descricao && <span className="pp-cabe">{n.descricao}</span>}
-                    {n.tipo && <span className="rounded bg-[rgba(243,133,37,0.12)] px-1.5 py-0.5 font-semibold text-[#8A5200]">{n.tipo}</span>}
-                    {rIcms ? <span className="rounded-full bg-[var(--pp-bg)] px-2 py-0.5">ICMS: {rIcms}</span> : <span className="text-[#012E46]">sem regra de ICMS</span>}
-                    {n.cest && <span>CEST {n.cest}</span>}
-                    <span className={uso > 0 ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]"}>{uso} produto{uso === 1 ? "" : "s"}</span>
-                  </div>
-                </div>
-                <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <ChaveSituacao ligada={n.ativo !== false} rotulo={`NCM ${n.codigo} ativo`} onAlternar={() => inativarUm(n)} />
-                  <BotaoIcone onClick={() => setNcmEmEdicao(n)} title="Editar"  aria-label="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-                  <BotaoIcone onClick={() => excluirUm(n)} title="Excluir" perigo aria-label="Excluir"><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <SelecaoEmLote n={sel.size} todosMarcados={todosMarcados} onMarcarTodos={marcarTodos} naPagina={f.visiveis.length} totalDoFiltro={f.filtrados.length} filtroMarcado={todosFiltradosMarcados}
+          onMarcarFiltro={() => setSel(new Set(f.filtrados.map((n) => n.id)))} onLimpar={() => setSel(new Set())}>
+          <AcaoDaLinha onClick={() => emLote("ativar")}>Ativar</AcaoDaLinha>
+          <AcaoDaLinha onClick={() => emLote("inativar")}>Inativar</AcaoDaLinha>
+          <AcaoDaLinha perigo onClick={() => emLote("excluir")}>Excluir</AcaoDaLinha>
+        </SelecaoEmLote>
+        <ul className={CLASSE_LISTA}>
+          {f.visiveis.map((n) => (
+            <LinhaDoCadastro key={n.id} nome={`${n.codigo}${n.exTipi ? ` EX ${n.exTipi}` : ""}`} ativo={n.ativo !== false} uso={produtosEmUso(produtosPorNcm(n.id))}
+              detalhes={[n.descricao, n.tipo, nomeIcms(n.icmsId) ? `ICMS ${nomeIcms(n.icmsId)}` : "sem regra de ICMS", n.cest && `CEST ${n.cest}`]}
+              marcado={sel.has(n.id)} onMarcar={() => toggleSel(n.id)} onEditar={() => setNcmEmEdicao(n)} onAlternar={() => inativarUm(n)} onExcluir={() => excluirUm(n)} />
+          ))}
+        </ul>
         <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="NCM(s)" />
       </>)}
 

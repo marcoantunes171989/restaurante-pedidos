@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CircleHelp, Landmark } from "lucide-react";
-import { PageHeader, PrimeButton, FilterChip } from "../../components/Prime";
+import { PageHeader, PrimeButton } from "../../components/Prime";
+import { FiltroContado } from "../../components/Lista.jsx";
 import AlertasFiscais from "../../components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
 import FiscalNcmLista from "../../components/admin/fiscal/cadastros/NcmLista.jsx";
@@ -41,28 +41,17 @@ export default function FiscalAdmin({ supabase = null, ncm = [], carregandoNcm =
   ];
 
   return (
-    <main className="space-y-3">
+    <main className="space-y-5">
       <PageHeader
-        icone={<Landmark />}
         titulo="Cadastros Fiscais"
         descricao="Cadastros fiscais modulares e reutilizáveis. Configure a tributação uma vez e vincule aos produtos por NCM (Produto → NCM → Regra de ICMS)."
-        indicadores={[
-          { valor: carregandoNcm ? "—" : ncm.length, rotulo: ncm.length === 1 ? "NCM" : "NCMs" },
-          { valor: icms.length, rotulo: "regras de ICMS" },
-          { valor: produtos.filter((p) => p.ncmId).length, rotulo: "produtos vinculados", tom: "ok" },
-        ]}
-        acao={<PrimeButton variante="ghost" onClick={() => setAjuda(true)}><CircleHelp className="h-4 w-4" aria-hidden="true" /> Como usar</PrimeButton>}
+        acao={<PrimeButton variante="ghost" onClick={() => setAjuda(true)}>Como usar</PrimeButton>}
       />
 
       <AlertasFiscais alertas={alertasSefaz} onIr={(destino) => onIr?.(destino)} />
 
       {/* Sub-navegação dos cadastros fiscais */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Cadastros fiscais">
-        {abas.map((t) => (
-          <FilterChip key={t.id} size="sm" selected={aba === t.id} onClick={() => setAba(t.id)}
-            label={t.badge ? `${t.label} (${t.badge})` : t.label} />
-        ))}
-      </div>
+      <FiltroContado rotulo="Cadastros fiscais" valor={aba} onMudar={setAba} opcoes={abas.map((t) => [t.id, t.label, t.badge])} />
 
       {aba === "ncm"    && <FiscalNcmLista ncm={ncm} carregando={carregandoNcm} icms={icms} api={api} produtos={produtos} produtosPorNcm={produtosPorNcm} />}
       {aba === "icms"   && <FiscalIcmsLista icms={icms} api={api} ncmsPorIcms={ncmsPorIcms} produtosPorIcms={produtosPorIcms} />}

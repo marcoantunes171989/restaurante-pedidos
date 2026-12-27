@@ -1,6 +1,7 @@
-import { ArrowRight, ChevronRight, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { EmptyState, PrimeButton } from "../../../Prime";
+import { EmptyState } from "../../../Prime";
+import { AcaoDaLinha, AcoesDaLinha, CLASSE_LINHA, CLASSE_LISTA, Situacao } from "../../../Lista.jsx";
+import { CabecalhoDaLista } from "./BarrasDeLista.jsx";
 import Paginacao from "../../../Paginacao.jsx";
 import Confirmacao from "../../Confirmacao.jsx";
 
@@ -45,49 +46,43 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
   const fmtData = (iso) => { try { return new Date(iso).toLocaleString("pt-BR"); } catch { return iso; } };
 
   return (
-    <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-      <div className="mb-4"><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Histórico de atualizações em lote</h3>
-        <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Cada lote registra valor anterior → posterior, com data e usuário. Reverta o lote inteiro ou item a item.</p></div>
+    <div className="space-y-4">
+      <CabecalhoDaLista titulo="Histórico das atualizações em lote" apoio="Dá para desfazer o lote inteiro ou um item de cada vez." />
       {grupos.length === 0 ? (
-        <EmptyState titulo="Nenhuma atualização em lote registrada" dica="As alterações feitas na aba “Atualização em lote” aparecem aqui. Requer a migration 084 aplicada no Supabase." />
+        <EmptyState titulo="Nenhuma atualização em lote registrada" dica="As alterações feitas na aba “Atualização em lote” aparecem aqui." />
       ) : (<>
-        <div className="space-y-2">
+        <ul className={CLASSE_LISTA}>
           {vis.map((g) => {
             const pend = g.itens.filter((l) => !l.revertido);
             const exp = aberto === g.loteId;
+            const n = g.itens.length;
             return (
-              <div key={g.loteId} className="rounded-xl border border-[var(--pp-border)] p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" aria-expanded={exp} onClick={() => setAberto(exp ? null : g.loteId)} className="flex min-w-[160px] flex-1 items-center gap-2 text-left">
-                    <ChevronRight className={`h-4 w-4 shrink-0 text-[var(--pp-text-muted)] transition ${exp ? "rotate-90" : ""}`} aria-hidden="true" />
-                    <div>
-                      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtData(g.criadoEm)} <span className="ml-1 text-xs font-semibold text-[var(--pp-text-muted)]">· {g.usuario}</span></p>
-                      <p className="text-xs text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões){g.itens[0]?.justificativa ? ` · Motivo: ${g.itens[0].justificativa}` : ""} {pend.length === 0 && <span className="text-[#012E46]">· revertido</span>}</p>
-                    </div>
-                  </button>
-                  {pend.length > 0 && reverter && <PrimeButton disabled={conferindo} onClick={() => pedirReversao(pend)} variante="ghost" compacto><Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Reverter lote</PrimeButton>}
+              <li key={g.loteId}>
+                <div className={CLASSE_LINHA}>
+                  <div className="min-w-0 flex-[1_1_16rem]">
+                    <p className="text-sm font-medium text-[var(--pp-text)]">{fmtData(g.criadoEm)}</p>
+                    <p className="text-[13px] text-[var(--pp-text-muted)]">{[g.usuario, `${n} ${n === 1 ? "alteração" : "alterações"}`, g.itens[0]?.justificativa && `Motivo: ${g.itens[0].justificativa}`].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  {pend.length === 0 && <Situacao>Revertido</Situacao>}
+                  <AcoesDaLinha>
+                    <AcaoDaLinha aria-expanded={exp} onClick={() => setAberto(exp ? null : g.loteId)}>{exp ? "Esconder itens" : "Ver itens"}</AcaoDaLinha>
+                    {pend.length > 0 && reverter && <AcaoDaLinha disabled={conferindo} onClick={() => pedirReversao(pend)}>Reverter lote</AcaoDaLinha>}
+                  </AcoesDaLinha>
                 </div>
                 {exp && (
-                  <div className="mt-3 space-y-1.5">
+                  <ul className="border-t border-[var(--pp-border)] bg-[#F4F7F8] [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                     {g.itens.map((l) => (
-                      <div key={l.id} className={`flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 ${l.revertido ? "opacity-60" : ""}`}>
-                        <span className="min-w-[120px] flex-1 pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{l.produtoNome}</span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pp-text-body)]">
-                          <span className="text-[var(--pp-text-muted)]">{CAMPO_ROT[l.campo] || l.campo}:</span>
-                          <span className="text-[#C81E4A] line-through">{rotulo(l.campo, l.valorAnterior)}</span>
-                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
-                          <span className="text-[#1F7A3D]">{rotulo(l.campo, l.valorPosterior)}</span>
-                        </span>
-                        {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">revertido</span>
-                          : (reverter && <PrimeButton disabled={conferindo} onClick={() => pedirReversao([l])} variante="ghost" compacto><Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Reverter</PrimeButton>)}
-                      </div>
+                      <li key={l.id} className={CLASSE_LINHA}>
+                        <p className="min-w-0 flex-[1_1_16rem] break-words text-[13px] text-[var(--pp-text)]"><b className="font-medium">{l.produtoNome}</b>, {CAMPO_ROT[l.campo] || l.campo}: {rotulo(l.campo, l.valorAnterior)} → <b className="font-semibold text-[#012E46]">{rotulo(l.campo, l.valorPosterior)}</b></p>
+                        {l.revertido ? <Situacao>Revertido</Situacao> : (reverter && <AcaoDaLinha disabled={conferindo} onClick={() => pedirReversao([l])} aria-label={`Reverter ${l.produtoNome}`}>Reverter</AcaoDaLinha>)}
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
         <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={grupos.length} porPagina={POR} onMudar={setPag} rotulo="lote(s)" />
       </>)}
       {pergunta && (pergunta.conflitos.length ? (

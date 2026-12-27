@@ -14,6 +14,9 @@ import {
 
 export const FALHA_AUTO = "O envio automático falhou. Confira o número e envie por aqui.";
 
+export const FALHA_LEMBRETE = "O lembrete da apresentação não foi enviado. Avise o cliente por aqui.";
+const LEMBRETE_TENTATIVAS = 3;
+
 const ABERTOS = ["marcado", "confirmado"];
 const ETAPA_CRM = {
   apresentado: "apresentacao", nome: "interessado", cidade: "interessado", sistema: "interessado", horario: "interessado",
@@ -130,8 +133,9 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return (data || []).map((a) => a.inicio);
   }
   async function acharLead(lojaId, telefone) {
-    const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).in("telefone", variantesTelefone(telefone)).limit(1);
-    return data?.[0] || null;
+    const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).in("telefone", variantesTelefone(telefone)).limit(2);
+    // Dois cartões do mesmo celular (com e sem o 9): vale o que já está em conversa.
+    return data?.find((l) => !["para_contatar", "a_contatar"].includes(l.estado)) || data?.[0] || null;
   }
   async function bloqueado(lojaId, telefone) {
     const { data } = await db.from("tab_whatsapp_crm_contato").select("telefone").eq("loja_id", lojaId)
@@ -254,12 +258,19 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       r.campos.perfil = perfil;
     }
     if (r.agendar) {
-      await cancelarAgenda(lead.id);
-      const { error } = await db.from("tab_agente_agendamento").insert(
-        { loja_id: lojaId, lead_id: lead.id, inicio: r.agendar, duracao_min: config.duracao_min });
-      // Outra pessoa pegou o horário no mesmo instante: oferece outros.
+      const { data: novo, error } = await db.from("tab_agente_agendamento").insert(
+        { loja_id: lojaId, lead_id: lead.id, inicio: r.agendar, duracao_min: config.duracao_min }).select("id").single();
+      // Outra pessoa pegou o horário no mesmo instante: oferece outros, e o que já estava marcado continua.
       if (error) r = await pensar();
       if (r.agendar && error) return { acao: "falha_agenda" };
+      if (!error) {
+        await db.from("tab_agente_agendamento").update({ status: "cancelado" }).eq("lead_id", lead.id).neq("id", novo.id).in("status", ABERTOS);
+        if (lead.perfil?.reuniao) {
+          await apagarReuniao(lead);
+          const { reuniao: _antiga, ...perfil } = r.campos.perfil || lead.perfil;
+          r.campos.perfil = perfil;
+        }
+      }
     }
     let semLink = false;
     if (r.agendar) {
@@ -366,13 +377,22 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       if (!travou) continue;
       const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", ag.lead_id).maybeSingle();
       if (!lead || (await bloqueado(config.loja_id, lead.telefone))) continue;
-      await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, linkDe(lead, ag.inicio) || config.local), "robo");
-      enviados += 1;
+      try {
+        await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, linkDe(lead, ag.inicio) || config.local), "robo", null, { semReenvio: true });
+        enviados += 1;
+      } catch (e) {
+        // Tenta de novo na próxima rotina, até 3 vezes; depois avisa no cartão. O de um cliente não impede o dos outros.
+        console.error("lembrete do funil falhou:", lead.id, e?.message);
+        const chave = `${ag.id}-${tipo}`;
+        const vezes = (lead.perfil?.lembrete_falha?.chave === chave ? lead.perfil.lembrete_falha.vezes : 0) + 1;
+        await gravarLead(lead.id, { perfil: { ...lead.perfil, lembrete_falha: { chave, vezes } }, ...(vezes >= LEMBRETE_TENTATIVAS ? { motivo_equipe: FALHA_LEMBRETE } : {}) }, agora);
+        if (vezes < LEMBRETE_TENTATIVAS) await db.from("tab_agente_agendamento").update({ [coluna]: null }).eq("id", ag.id);
+      }
     }
     return enviados;
   }
 
-  /** 1ª mensagem automática: só quem autorizou, pela tela (migration 374) ou no formulário do site (406). Um por vez. */
+  /** 1ª mensagem automática: só quem autorizou, pela tela (migration 374) ou no formulário do site (411). Um por vez. */
   async function contatoAutorizado(cfg, config, agora) {
     if (!config.numero_loja_id || !config.auto_ativo || !horarioComercial(agora)) return 0;
     const lojaId = config.loja_id;

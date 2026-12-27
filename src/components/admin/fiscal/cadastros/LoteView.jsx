@@ -1,11 +1,9 @@
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
-import { IconBusca } from "../../../PrimeIcons";
+import { CampoBusca, CLASSE_LISTA } from "../../../Lista.jsx";
 import Confirmacao from "../../Confirmacao.jsx";
 import { fallbackImage } from "../../../../lib/fallbackImage.js";
-import { PP_INP, PP_LBL } from "../../../../lib/classesCampoAdmin.js";
+import { CAMPO_LABEL_CLS as PP_LBL, CAMPO_SELECT_CLS as PP_INP, PrimeButton } from "../../../Prime.jsx";
 import Paginacao from "../../../Paginacao.jsx";
-import { PrimeButton } from "../../../Prime.jsx";
 
 // ── Atualização fiscal em lote (Fase 3) ─────────────────────
 // Filtra produtos (categoria, NCM, ICMS, CFOP, situação), mostra o impacto
@@ -77,13 +75,10 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-7">
       {/* 1 — Filtros */}
-      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(1,46,70,0.12)] text-sm font-semibold text-[#012E46]">1</span>
-          <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Selecione os produtos</h3><p className="text-xs text-[var(--pp-text-muted)]">Combine os filtros para atingir só os produtos desejados.</p></div>
-        </div>
+      <section className="space-y-3">
+        <div><h2 className="text-lg font-semibold text-[#012E46]">1. Escolha os produtos</h2><p className="text-[13px] text-[var(--pp-text-muted)]">Combine os filtros e desmarque os que não devem mudar.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><label htmlFor="lote-view-categoria" className={PP_LBL}>Categoria</label>
             <select id="lote-view-categoria" value={filtros.categoriaId} onChange={(e) => setFil("categoriaId", e.target.value)} className={PP_INP}><option value="">Todas</option>{categoriasDb.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
@@ -99,69 +94,60 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
             <PrimeButton onClick={() => setFiltros({ categoriaId: "", ncmId: "", cfopId: "", icmsId: "", situacao: "todos" })} variante="ghost">Limpar filtros</PrimeButton>
           </div>
         </div>
-        <p className="mt-3 text-[13px] font-semibold text-[var(--pp-text-body)]"><b className="text-[var(--pp-text)]">{filtrados.length}</b> produto(s) no filtro{temFiltro ? "" : " (todos)"} · <b className="text-[#1F7A3D]">{alvo.length}</b> marcado(s) para receber a alteração.</p>
+        <p className="text-sm text-[var(--pp-text)]"><b className="font-semibold text-[#012E46]">{alvo.length}</b> de {filtrados.length} produtos marcados{temFiltro ? " neste filtro" : ""}.</p>
 
         {/* Lista de seleção — marque todos ou escolha produto a produto */}
         {filtrados.length > 0 && (
-          <div className="mt-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
-                <input type="checkbox" checked={todosMarcados} onChange={toggleTodos} className="h-4 w-4 accent-[#012E46]" /> Selecionar todos ({filtrados.length})
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 pl-4 text-[13px] font-semibold text-[#012E46]">
+                <input type="checkbox" checked={todosMarcados} onChange={toggleTodos} className="h-5 w-5 accent-[#012E46]" />Selecionar todos
               </label>
-              <div className="relative ml-auto min-w-[180px] flex-1 sm:max-w-xs">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]"><IconBusca /></span>
-                <input aria-label="Filtrar por nome nesta lista" value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder="Filtrar por nome nesta lista..." className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2 pl-8 pr-3 text-xs text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
-              </div>
+              <CampoBusca rotulo="Filtrar por nome nesta lista" placeholder="Nome ou categoria" valor={buscaProd} onMudar={setBuscaProd} />
             </div>
-            <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+            <div className={`${CLASSE_LISTA} max-h-80 !overflow-y-auto`}>
               {visiveisProd.map((p) => (
-                <label key={p.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 transition ${excluidos.has(p.id) ? "border-[var(--pp-border)] bg-transparent opacity-60" : "border-[var(--pp-border)] bg-white"}`}>
-                  <input type="checkbox" checked={!excluidos.has(p.id)} onChange={() => toggleProd(p.id)} className="h-4 w-4 shrink-0 accent-[#012E46]" />
-                  <img src={p.imageUrl || fallbackImage} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <p className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-xs font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
-                    <div className="flex flex-wrap gap-1">
-                      {chipsFiscais(p).length ? chipsFiscais(p).map((c, i) => <span key={i} className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">{c}</span>) : <span className="text-xs text-[#012E46]">sem vínculos fiscais</span>}
-                    </div>
-                  </div>
+                <label key={p.id} className="flex cursor-pointer items-center gap-3 px-4 py-2">
+                  <input type="checkbox" checked={!excluidos.has(p.id)} onChange={() => toggleProd(p.id)} className="h-5 w-5 shrink-0 accent-[#012E46]" />
+                  <img src={p.imageUrl || fallbackImage} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+                  <span className="min-w-0">
+                    <span className="block break-words text-sm font-medium text-[var(--pp-text)]">{p.name}</span>
+                    <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">{[catNome(p.categoriaId), ...(chipsFiscais(p).length ? chipsFiscais(p) : ["sem vínculos fiscais"])].join(" · ")}</span>
+                  </span>
                 </label>
               ))}
               {visiveisProd.length === 0 && <p className="py-3 text-center text-xs text-[var(--pp-text-muted)]">Nenhum produto neste filtro/busca.</p>}
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* 2 — Alterações */}
-      <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">2</span>
-          <div><h3 className="text-base font-semibold tracking-tight text-[#012E46]">Defina o que alterar</h3><p className="text-xs text-[var(--pp-text-muted)]">Deixe em “Não alterar” os vínculos que devem permanecer como estão.</p></div>
-        </div>
+      <section className="space-y-3">
+        <div><h2 className="text-lg font-semibold text-[#012E46]">2. Defina o que alterar</h2><p className="text-[13px] text-[var(--pp-text-muted)]">O que ficar em “Não alterar” permanece como está.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {LOTE_CAMPOS.map(({ campo, rot, lista, texto }) => (
             <div key={campo}><label className={PP_LBL}>{rot}</label>
-              <select aria-label={rot} value={valorSelect(campo)} onChange={(e) => setAlterCampo(campo, e.target.value)} className={`${PP_INP} ${campo in alter ? "border-[#F38525] bg-[rgba(243,133,37,0.06)]" : ""}`}>
+              <select aria-label={rot} value={valorSelect(campo)} onChange={(e) => setAlterCampo(campo, e.target.value)} className={`${PP_INP} ${campo in alter ? "!border-[#012E46] font-semibold" : ""}`}>
                 <option value="">— Não alterar —</option>
                 <option value="__clear__">Remover vínculo</option>
                 {(listas[lista] || []).filter((x) => x.ativo !== false).map((x) => <option key={x.id} value={x.id}>{texto(x)}</option>)}
               </select></div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* 3 — Impacto e ação */}
-      <div className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(243,133,37,0.15)] text-sm font-semibold text-[#8A5200]">3</span>
-          <p className="text-base font-semibold tracking-tight text-[#012E46]">Esta alteração afetará <span className="text-[#8A5200]">{afetados.length}</span> produto(s).</p>
-          <div className="ml-auto flex flex-wrap gap-2">
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-[#012E46]">3. {afetados.length === 1 ? "1 produto vai mudar" : `${afetados.length} produtos vão mudar`}</h2>
+          <div className="flex flex-wrap gap-2">
             <PrimeButton onClick={() => setSimular((s) => !s)} disabled={chaves.length === 0} variante="ghost">{simular ? "Ocultar prévia" : "Ver prévia"}</PrimeButton>
-            <PrimeButton onClick={() => setConfirmar(true)} disabled={!simular || salvando || chaves.length === 0 || afetados.length === 0} >Confirmar atualização</PrimeButton>
+            <PrimeButton onClick={() => setConfirmar(true)} disabled={!simular || salvando || chaves.length === 0 || afetados.length === 0}>Confirmar atualização</PrimeButton>
           </div>
         </div>
-        {chaves.length > 0 && !simular && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Veja a prévia do que muda em cada produto para liberar a confirmação.</p>}
-        {chaves.length === 0 && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Escolha ao menos um vínculo para alterar (passo 2).</p>}
+        {chaves.length > 0 && !simular && <p className="text-[13px] text-[var(--pp-text-muted)]">Veja a prévia do que muda em cada produto para liberar a confirmação.</p>}
+        {chaves.length === 0 && <p className="text-[13px] text-[var(--pp-text-muted)]">Escolha ao menos um vínculo para alterar (passo 2).</p>}
 
         {simular && chaves.length > 0 && (() => {
           const POR = 10;
@@ -169,29 +155,24 @@ export default function FiscalLoteView({ produtos = [], categoriasDb = [], ncm =
           const pag = Math.min(pagSim, totalPag);
           const vis = afetados.slice((pag - 1) * POR, pag * POR);
           return (
-            <div className="mt-4 space-y-2">
+            <div className="space-y-3">
               {afetados.length === 0 ? <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum produto seria alterado — os selecionados já possuem esses vínculos.</p> : (<>
-                {vis.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                    <p className="text-[13px] font-semibold text-[var(--pp-text)]">{p.name} <span className="text-xs font-semibold text-[var(--pp-text-muted)]">· {catNome(p.categoriaId)}</span></p>
-                    <div className="mt-1 flex flex-wrap gap-2">
+                <ul className={CLASSE_LISTA}>
+                  {vis.map((p) => (
+                    <li key={p.id} className="px-4 py-2.5">
+                      <p className="text-sm font-medium text-[var(--pp-text)]">{p.name}</p>
                       {LOTE_CAMPOS.filter(({ campo }) => campo in alter && String(p[campo] ?? "") !== String(alter[campo] ?? "")).map(({ campo, rot, lista }) => (
-                        <span key={campo} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--pp-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-text-body)]">
-                          <span className="text-[var(--pp-text-muted)]">{rot}:</span>
-                          <span className="text-[#C81E4A] line-through">{p[campo] ? labelDe(lista, p[campo]) : "vazio"}</span>
-                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" aria-hidden="true" />
-                          <span className="text-[#1F7A3D]">{alter[campo] == null ? "vazio" : labelDe(lista, alter[campo])}</span>
-                        </span>
+                        <p key={campo} className="break-words text-[13px] text-[var(--pp-text-muted)]">{rot}: {p[campo] ? labelDe(lista, p[campo]) : "vazio"} → <b className="font-semibold text-[#012E46]">{alter[campo] == null ? "vazio" : labelDe(lista, alter[campo])}</b></p>
                       ))}
-                    </div>
-                  </div>
-                ))}
+                    </li>
+                  ))}
+                </ul>
                 <Paginacao pagina={pag} totalPaginas={totalPag} total={afetados.length} porPagina={POR} onMudar={setPagSim} rotulo="produto(s) afetado(s)" />
               </>)}
             </div>
           );
         })()}
-      </div>
+      </section>
 
       {confirmar && (
         <Confirmacao titulo="Aplicar atualização em lote?" perigo={false}
