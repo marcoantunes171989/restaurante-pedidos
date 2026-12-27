@@ -2,6 +2,7 @@
 import { ChevronDown, CircleX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { PrimeButton } from "../Prime.jsx";
+import { CLASSE_LINHA, CLASSE_LISTA } from "../Lista.jsx";
 
 const TOM = {
   erro: "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]",
@@ -12,11 +13,10 @@ const TOM = {
 export default function AlertasFiscais({ alertas = [], onIr = null }) {
   if (!alertas.length) return null;
   return (
-    <div role="alert" aria-label="Alertas fiscais" className="space-y-2" data-testid="alertas-fiscais">
+    <div role="alert" aria-label="Alertas fiscais" className={CLASSE_LISTA} data-testid="alertas-fiscais">
       {alertas.map((a) => (
-        <div key={a.id} className={`flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${TOM[a.nivel]}`}>
-          {a.nivel === "erro" ? <CircleX className="h-4 w-4 shrink-0" aria-hidden="true" /> : <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />}
-          <span className="min-w-0 flex-[1_1_12rem]">{a.texto}</span>
+        <div key={a.id} className={CLASSE_LINHA}>
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[#C81E4A]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[#C81E4A]">Urgente: </b>}{a.texto}</p>
           {onIr && (
             <PrimeButton onClick={() => onIr(a.destino)} variante="ghost" compacto>
               {a.destino === "emissao" ? "Abrir Emissão" : "Ver notas"}

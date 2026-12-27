@@ -4483,7 +4483,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "testes-fiscais" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testes (homologação)" descricaoVisivel descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
+              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testar nota" descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
               {emitenteFiscalApi
                 ? <LojaNfcePreValidacao lojaInfo={lojaInfo} produtos={products} importadas={lojaFiscalRegras} ctxFiscalBase={ctxFiscalAdmin} emitenteApi={emitenteFiscalApi} />
                 : <EmptyState titulo="Testes indisponíveis" dica="O cadastro fiscal da empresa ainda não está disponível neste ambiente." />}
