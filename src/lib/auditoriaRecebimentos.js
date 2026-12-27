@@ -1,4 +1,4 @@
-/** Auditoria de recebimentos (migration 402): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
+/** Auditoria de recebimentos (migration 404): a validação do financeiro, depois da tesouraria. Quem decide é o banco. */
 import { formatCurrency } from "./formatCurrency.js";
 import { funcaoAusente } from "./parametrosCaixa";
 import { intervaloIso } from "./relatorios/historicos.js";
@@ -32,7 +32,7 @@ async function chamar(supabase, nome, argumentos) {
   return data;
 }
 
-/** `caixa`: "" = todos; "0" = recebidos sem caixa. `ausente`: o banco ainda não tem a 402. */
+/** `caixa`: "" = todos; "0" = recebidos sem caixa. `ausente`: o banco ainda não tem a 404. */
 export async function buscarRecebimentos(supabase, { lojaId, periodo, ini, fim, busca = "", caixa = "", filtro = "", pagina = 1, porPagina = POR_PAGINA }) {
   const { de, ate } = intervaloIso(periodo, ini, fim);
   try {
@@ -49,7 +49,7 @@ export const validarRecebimentos = (supabase, lojaId, referencias, observacao = 
   chamar(supabase, "app_auditoria_validar", { p_loja_id: lojaId, p_referencias: referencias, p_observacao: observacao.trim() || null });
 export const desfazerValidacao = (supabase, lojaId, referencia, motivo) => chamar(supabase, "app_auditoria_reabrir", { p_loja_id: lojaId, p_referencia: referencia, p_motivo: motivo });
 
-/** Sem `permitir`, só consulta. Banco sem a 402: null. */
+/** Sem `permitir`, só consulta. Banco sem a 404: null. */
 export async function mesmaPessoa(supabase, lojaId, permitir = null) {
   try {
     return await chamar(supabase, "app_auditoria_mesma_pessoa", { p_loja_id: lojaId, p_permitir: permitir });

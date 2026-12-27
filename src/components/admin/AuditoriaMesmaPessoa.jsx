@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { mensagemDaAuditoria, mesmaPessoa } from "../../lib/auditoriaRecebimentos.js";
 import { LinhaConfig } from "./LayoutConfig";
 
-// Parâmetros do caixa: quem recebeu pode validar o próprio recebimento? Sim/Não (migration 402). Nasce em Não. Grava na hora.
+// Parâmetros do caixa: quem recebeu pode validar o próprio recebimento? Sim/Não (migration 404). Nasce em Não. Grava na hora.
 const OPCOES = [{ valor: true, rotulo: "Sim" }, { valor: false, rotulo: "Não" }];
 
 export default function AuditoriaMesmaPessoa({ supabase, lojaId }) {
-  const [cfg, setCfg] = useState(null); // null = carregando, sem acesso ou banco sem a 402
+  const [cfg, setCfg] = useState(null); // null = carregando, sem acesso ou banco sem a 404
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
 

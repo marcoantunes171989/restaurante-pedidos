@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════
---  402 — Auditoria de recebimentos: a validação do financeiro, depois da tesouraria
+--  404 — Auditoria de recebimentos: a validação do financeiro, depois da tesouraria
 --
 --  Escopo-release: prod
 --
@@ -40,13 +40,13 @@ begin
      or to_regclass('public.tab_venda_estorno') is null or to_regclass('public.tab_conta_parciais') is null
      or to_regclass('public.tab_ajuste_autorizado') is null or to_regclass('public.tab_recebimento_numero') is null
      or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tab_caixas' and column_name = 'tesouraria_conferido_em') then
-    raise exception 'precheck 402: aplique antes as migrations 226, 278, 324, 390, 395 e 396. Nada foi alterado.';
+    raise exception 'precheck 404: aplique antes as migrations 226, 278, 324, 390, 395 e 396. Nada foi alterado.';
   end if;
 end;
 $pre$;
 
 alter table public.tab_lojas add column if not exists auditoria_mesma_pessoa boolean not null default false;
-comment on column public.tab_lojas.auditoria_mesma_pessoa is 'Quem recebeu ou conferiu a tesouraria pode validar o próprio recebimento (402).';
+comment on column public.tab_lojas.auditoria_mesma_pessoa is 'Quem recebeu ou conferiu a tesouraria pode validar o próprio recebimento (404).';
 
 create table if not exists public.tab_recebimento_auditoria (
   id           bigint generated always as identity primary key,

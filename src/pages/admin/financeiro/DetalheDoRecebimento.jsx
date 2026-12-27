@@ -1,4 +1,4 @@
-// Um recebimento por inteiro: valores, o que aconteceu em ordem e a validação do financeiro (migration 402).
+// Um recebimento por inteiro: valores, o que aconteceu em ordem e a validação do financeiro (migration 404).
 import ModalCentral from "../../../components/ModalCentral.jsx";
 import { PrimeButton } from "../../../components/Prime.jsx";
 import { AvisoErro, Carregando, Cartao, Dado } from "../../../components/graficos/Graficos.jsx";

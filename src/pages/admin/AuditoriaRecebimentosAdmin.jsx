@@ -1,5 +1,5 @@
 /**
- * Auditoria de recebimentos (migration 402): depois da tesouraria, o financeiro valida cada recebimento.
+ * Auditoria de recebimentos (migration 404): depois da tesouraria, o financeiro valida cada recebimento.
  * Os sem alerta podem ir juntos, por caixa; os com alerta são um a um e com observação. Quem decide é o banco.
  */
 import { useEffect, useState } from "react";
@@ -158,7 +158,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
   const r = dados?.resumo;
   const semDados = erro ? <AvisoErro mensagem={mensagemDaAuditoria(erro)} onTentar={atualizar} />
     : !dados ? <Carregando rotulo="Carregando os recebimentos…" />
-      : dados.ausente ? <Vazio titulo="Auditoria ainda não disponível." dica="Ela aparece depois da atualização do banco de dados (402)." /> : null;
+      : dados.ausente ? <Vazio titulo="Auditoria ainda não disponível." dica="Ela aparece depois da atualização do banco de dados (404)." /> : null;
 
   return (
     <main className="space-y-3">

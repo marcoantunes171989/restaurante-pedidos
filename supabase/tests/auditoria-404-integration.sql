@@ -1,5 +1,5 @@
--- Teste da 402 em Postgres local descartável (nunca em HML/PROD), com TODAS as migrations aplicadas em ordem.
--- psql -v ON_ERROR_STOP=1 -f supabase/tests/auditoria-402-integration.sql   (nada fica gravado: termina em rollback)
+-- Teste da 404 em Postgres local descartável (nunca em HML/PROD), com TODAS as migrations aplicadas em ordem.
+-- psql -v ON_ERROR_STOP=1 -f supabase/tests/auditoria-404-integration.sql   (nada fica gravado: termina em rollback)
 begin;
 create function pg_temp.vale(o_que text, ok boolean) returns void language plpgsql as $$
 begin if ok is not true then raise exception 'FALHOU: %', o_que; end if; raise notice 'ok - %', o_que; end $$;

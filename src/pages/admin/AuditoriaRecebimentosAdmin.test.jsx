@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Auditoria de recebimentos (migration 402): tela, janela de detalhe, parâmetro e textos.
-// As regras do banco são provadas em supabase/tests/auditoria-402-integration.sql.
+// Auditoria de recebimentos (migration 404): tela, janela de detalhe, parâmetro e textos.
+// As regras do banco são provadas em supabase/tests/auditoria-404-integration.sql.
 import { readdirSync, readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -120,7 +120,7 @@ describe("tela", () => {
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(seletor, "0"); seletor.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_filtro: "estornado", p_caixa: 0, p_pagina: 1 });
   });
-  it("banco sem a 402, sem acesso e sequência com falta", async () => {
+  it("banco sem a 404, sem acesso e sequência com falta", async () => {
     await abre(banco({ app_auditoria_recebimentos: { data: null, error: { code: "PGRST202" } } }));
     expect(document.body.textContent).toContain("Auditoria ainda não disponível");
     act(() => root.unmount()); root = createRoot(el);
@@ -178,7 +178,7 @@ describe("textos", () => {
 describe("parâmetro da mesma pessoa", () => {
   const cfg = async (data, erro = null) => { const s = { rpc: vi.fn(async (_, a) => ({ data: a.p_permitir == null ? data : { ...data, permitir: a.p_permitir }, error: erro })) }; await act(async () => { root.render(<AuditoriaMesmaPessoa supabase={s} lojaId={9} />); }); return s; };
   const sim = () => document.querySelector('[data-testid="auditoria-mesma-sim"]');
-  it("a gestão muda; os outros só veem; sem a 402 some", async () => {
+  it("a gestão muda; os outros só veem; sem a 404 some", async () => {
     const s = await cfg({ permitir: false, gestao: true });
     await clica(sim());
     expect(s.rpc).toHaveBeenLastCalledWith("app_auditoria_mesma_pessoa", { p_loja_id: 9, p_permitir: true });
@@ -199,8 +199,8 @@ describe("encaixe no sistema", () => {
     expect(planoIncluiTela("auditoria-recebimentos", ctx(["dashboard"]))).toBe(false);
     expect(SECOES_ADMIN_RECONHECIDAS).toEqual(expect.arrayContaining(["auditoria-recebimentos", TELA_DA_TESOURARIA]));
   });
-  it("migration 402 é única, fecha o visitante e não expõe a tabela", () => {
-    const arquivos = readdirSync("supabase/migrations").filter((a) => a.startsWith("402_"));
+  it("migration 404 é única, fecha o visitante e não expõe a tabela", () => {
+    const arquivos = readdirSync("supabase/migrations").filter((a) => a.startsWith("404_"));
     expect(arquivos).toHaveLength(1);
     const sql = readFileSync(`supabase/migrations/${arquivos[0]}`, "utf8");
     const criadas = [...sql.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1]);
