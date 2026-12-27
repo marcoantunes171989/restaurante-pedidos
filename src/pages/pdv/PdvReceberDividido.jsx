@@ -141,7 +141,6 @@ export default function PdvReceberDividido({
 }) {
   const [modo, setModo] = useState("partesIguais");
   const [pessoas, setPessoas] = useState(4);
-  const [taxaPorPessoa, setTaxaPorPessoa] = useState(true);
   const [parteSelecionada, setParteSelecionada] = useState(0);
   const [formaSel, setFormaSel] = useState(formasPagamento[0] || null);
   const [valorRecebidoTxt, setValorRecebidoTxt] = useState("");
@@ -193,7 +192,7 @@ export default function PdvReceberDividido({
     const base = { modo, valor: valorAReceber };
     switch (modo) {
       case "partesIguais":
-        return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas, taxaPorPessoa };
+        return { ...base, numeroParte: parteAtual.numero, totalPartes: pessoas };
       case "porPercentual":
         return { ...base, percentual };
       case "itemCompartilhado":
@@ -288,10 +287,6 @@ export default function PdvReceberDividido({
                       </span>
                     </div>
                     <GradeDePartes partes={partes} selecionada={parteSelecionada} onSelecionar={setParteSelecionada} />
-                    <label className="flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[var(--pp-text-body)]">
-                      <input checked={taxaPorPessoa} type="checkbox" onChange={(evento) => setTaxaPorPessoa(evento.target.checked)} className="h-5 w-5 shrink-0 accent-[#012E46]" />
-                      Taxa de serviço por pessoa (pode recusar)
-                    </label>
                   </div>
                 )}
 
