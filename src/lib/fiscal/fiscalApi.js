@@ -292,6 +292,11 @@ export async function resumoIbptApi(supabase, lojaId) {
   try { return await chamar(supabase, "app_fiscal_ibpt_api_resumo", { p_loja_id: lojaId }); }
   catch (e) { if (e?.code === "MIGRACAO_PENDENTE") return null; throw e; }
 }
+/** Parâmetro Sim/Não da loja (migration 406). Devolve { integrar, temToken }. */
+export async function definirIntegracaoIbpt(supabase, lojaId, integrar) {
+  try { return await chamar(supabase, "app_fiscal_ibpt_integrar", { p_loja_id: lojaId, p_integrar: integrar }); }
+  catch (e) { throw e?.code === "MIGRACAO_PENDENTE" ? Object.assign(new Error("O parâmetro ainda não foi instalado no banco (migration 406 pendente)."), { code: e.code }) : e; }
+}
 export const conectarIbpt = (supabase, lojaId, token) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_conectar", lojaId, token });
 export const atualizarIbpt = (supabase, lojaId) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_atualizar", lojaId });
 export const desconectarIbpt = (supabase, lojaId) => chamarApiFiscal(supabase, "/api/fiscal-emitir", { acao: "ibpt_desconectar", lojaId });

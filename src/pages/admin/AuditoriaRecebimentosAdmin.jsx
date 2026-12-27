@@ -193,8 +193,8 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
 
   return (
     <main className="space-y-3">
-      <PageHeader titulo="Auditoria de recebimentos" descricao="Validação do financeiro, depois da conferência da tesouraria. Cada recebimento tem uma referência própria, que não muda." />
-      <FiltroPeriodo valor={periodo} onMudar={mudarPeriodo(setPeriodo)} ini={ini} fim={fim} onIni={mudarPeriodo(setIni)} onFim={mudarPeriodo(setFim)} />
+      <PageHeader titulo="Auditoria de recebimentos" descricao="Validação do financeiro, depois da conferência da tesouraria. Cada recebimento tem uma referência própria, que não muda."
+        acao={<FiltroPeriodo valor={periodo} onMudar={mudarPeriodo(setPeriodo)} ini={ini} fim={fim} onIni={mudarPeriodo(setIni)} onFim={mudarPeriodo(setFim)} />} />
       {semDados || (
         <div className="space-y-3" aria-busy={carregando}>
           <Numeros rotulo="Recebimentos do período" itens={[

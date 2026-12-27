@@ -11,6 +11,7 @@ import { buscarRegras } from "../../lib/tesouraria.js";
 // empresa permitir (Parâmetros do caixa), um botão os mostra e o uso vai para a Auditoria.
 
 const POR_PAGINA = 20;
+const diaEHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = [], supabase = null, lojaId = null, onTesouraria, onMostrarValores }) {
   const [filtro, setFiltro] = useState("todos");
@@ -54,13 +55,14 @@ export default function HistoricoCaixasAdmin({ caixas = [], api, operadores = []
             <ul className={CLASSE_LISTA}>
               {naTela.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA).map((c) => {
                 const diferenca = c.diferenca ?? 0;
-                const quem = [nomeOperador(c.operadorAberturaId) && `abriu ${nomeOperador(c.operadorAberturaId)}`, nomeOperador(c.operadorFechamentoId) && `fechou ${nomeOperador(c.operadorFechamentoId)}`].filter(Boolean).join(", ");
+const abriu = nomeOperador(c.operadorAberturaId), fechou = nomeOperador(c.operadorFechamentoId);
+                const quem = [c.abertoEmISO && `Abriu em ${diaEHora(c.abertoEmISO)}${abriu ? ` com ${abriu}` : ""}`, fechou && fechou !== abriu && `fechou com ${fechou}`].filter(Boolean).join(", ");
                 const valor = (rotulo, v, cor = "text-[var(--pp-text)]") => <div className="min-w-[6.5rem] sm:w-28 sm:text-right"><p className="text-[13px] text-[var(--pp-text-muted)]">{rotulo}</p><p className={`text-sm font-semibold tabular-nums ${escondido(c) ? "text-[var(--pp-text-muted)]" : cor}`}>{escondido(c) ? "•••" : v != null ? formatCurrency(v) : "—"}</p></div>;
                 return (
                   <li key={c.id} className={CLASSE_LINHA}>
                     <div className="min-w-0 flex-[1_1_13rem]">
-                      <p className="text-sm font-medium text-[var(--pp-text)]">{c.abertoEmISO ? new Date(c.abertoEmISO).toLocaleDateString("pt-BR") : "—"}{c.fechadoEmISO ? `, fechou às ${new Date(c.fechadoEmISO).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</p>
-                      {quem && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)] first-letter:uppercase">{quem}</p>}
+                      <p className="text-sm font-medium text-[var(--pp-text)]">{c.fechadoEmISO ? `Fechou em ${diaEHora(c.fechadoEmISO)}` : "—"}</p>
+                      {quem && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{quem}</p>}
                     </div>
                     {valor("Esperado", c.valorEsperado)}
                     {valor("Contado", c.valorFechamento)}

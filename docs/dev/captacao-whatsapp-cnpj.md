@@ -1,5 +1,7 @@
 # Captação de clientes pelo WhatsApp (base pública de CNPJ)
 
+> **Atualização (migration 406):** o painel, a simulação de fila e o envio frio foram removidos. Ficaram a base de CNPJ, a importação e a lista de bloqueio, usadas pelo Funil de vendas (`agente-vendas.md`). O restante deste documento é histórico.
+
 Estado: **proposta + código local em modo SIMULAÇÃO** (12/2026). Nada enviado, nada ligado, migration **319 não aplicada**.
 Branch: `feat/captacao-whatsapp-cnpj` (a partir de `origin/homologacao`).
 
@@ -122,8 +124,6 @@ Se mesmo assim a decisão for o contato frio direto, tratar como **risco aceito 
 | Regras puras: segmentos, telefone, CNPJ, lead, dedup, config saneada, aquecimento, janela, planejador de fila, modelos, disjuntor, classificação de resposta fria, indicadores | `src/lib/captacaoFria.js` (+ `.test.js`, 44 testes) |
 | Filtro local da base da Receita | `scripts/captacao/importar-cnpj.mjs` |
 | Migration **319** (tabelas, trigger de opt-out, RPCs; sem envio) | `supabase/migrations/319_captacao_fria_leads.sql` |
-| API do painel | `src/lib/captacaoFriaApi.js` |
-| Painel **WhatsApp → Captação ativa** (só super admin): indicadores, leads por segmento, importar, simulação da fila, limites, modelos, lista de leads | `src/pages/admin/CaptacaoFriaAdmin.jsx` (+ teste) |
 
 **Não construído de propósito:** o *worker* que de fato envia (Edge Function). Ele só deve existir depois das decisões da seção 7; o desenho está pronto: lê `tab_captacao_fila` do dia, confere bloqueio + janela + teto + disjuntor **no momento do envio**, envia 1 por vez com o intervalo sorteado, e começa só em modo `teste` (número 18 99699-2216, HML).
 

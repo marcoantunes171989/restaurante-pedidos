@@ -181,7 +181,6 @@ import { CardapioExternoAdmin } from "./app/CardapioExternoAdmin.jsx";
 import { qrMesaEnabled, externalOrderingEnabled } from "./app/modoDeUsoEmpresa.js";
 export { qrMesaEnabled, externalOrderingEnabled };
 import { RelatoriosAdmin, AlternarVisao } from "./app/RelatoriosAdmin.jsx";
-import { CardMetrica } from "./app/CardMetrica.jsx";
 import { SecaoErrorBoundary } from "./app/SecaoErrorBoundary.jsx";
 import { criarAcoesTablet } from "./app/acoesTablet.js";
 import { criarBaixaDeComandas, criarAcoesComandas } from "./app/acoesComandas.js";
@@ -315,8 +314,6 @@ const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnal
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const CrmClientesAdmin = React.lazy(() => import("./pages/admin/CrmClientesAdmin"));
 const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
-const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
-const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
 const FunilVendasAdmin = React.lazy(() => import("./pages/admin/FunilVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
@@ -2083,7 +2080,7 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
             {formas.map((forma) => (
               <li key={forma.nome} className="text-sm">
                 <p className="mb-1 flex justify-between gap-3"><span className="text-[var(--pp-text)]">{forma.nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{formatCurrency(forma.valor)}</span></p>
-                <div className="h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={BARRA_PETROLEO} style={{ width: `${(forma.valor / maxForma) * 100}%` }} /></div>
+                <div className="h-2 overflow-hidden rounded-full bg-[#E5EAED]"><div className={BARRA_PETROLEO} style={{ width: `${(forma.valor / maxForma) * 100}%` }} /></div>
               </li>
             ))}
           </ul>
@@ -2469,7 +2466,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         {carregando ? (
           <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 ? deContas ? "Cadastre a primeira pelo botão abaixo." : "Cadastre o primeiro pelo botão abaixo." : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><Plus className="h-4 w-4" aria-hidden="true" /> {rotuloNovo}</PrimeButton>} />
+          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 ? `Use ${rotuloNovo} para cadastrar.` : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} />
         ) : (
           <ListaDeLancamentos grupos={grupos} porVencimento={deContas} onBaixar={darBaixa} onEditar={(l) => setModalAberto({ ...l })} onCancelar={cancelar} />
         )}
@@ -3297,7 +3294,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                           </div>
                           <div className="w-full sm:w-52">
                             <p className="text-[13px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "sem limite"}<span className="text-[var(--pp-text-muted)]">, {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</span></p>
-                            {resumoCli.limite != null && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? "#C81E4A" : pct >= 70 ? "#F38525" : "#012E46" }} /></div>}
+                            {resumoCli.limite != null && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5EAED]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? "#C81E4A" : pct >= 70 ? "#F38525" : "#012E46" }} /></div>}
                           </div>
                           <div className="sm:w-36"><Situacao tom={tom}>{nomeSituacao}{situacao === "bloqueado" && c.motivoBloqueioConvenio ? `: ${c.motivoBloqueioConvenio}` : ""}</Situacao></div>
                           <AcoesDaLinha>
@@ -4062,19 +4059,21 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     const pagamento = g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.taxa > 0 ? `${formatCurrency(g.total)} + taxa` : null;
                     return (
                       <li key={g.chave} className={CLASSE_LINHA}>
-                        <div className="min-w-0 flex-[1_1_14rem]">
+                        <div className="min-w-0 flex-[1_1_14rem] max-sm:basis-full">
                           <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{quem}</p>
                           <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]" title={itensPed.join(", ")}>{fmtHoraComanda(g.iso)} · {itensPed.slice(0, 2).join(", ") || "Sem itens"}{itensPed.length > 2 && ` e mais ${itensPed.length - 2}`}</p>
                         </div>
-                        <div className="min-w-0 sm:w-48">
+                        <div className="min-w-0 max-sm:flex-[1_1_7rem] sm:w-64">
                           <Situacao tom={sit.tom}>{sit.nome}</Situacao>
                           <p className="text-[13px] text-[var(--pp-text-muted)]">{g.finalizado ? `Durou ${fmtTempoNaTela(g.duracao)}` : <>há {fmtTempoNaTela(g.mins)}{acimaMedia && <span className="font-semibold text-[#8A5200]">, acima da média</span>}</>}</p>
                         </div>
-                        <div className="ml-auto text-right sm:w-36">
+                        <div className="ml-auto flex items-center gap-2">
+                        <div className="text-right sm:w-32">
                           <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(g.totalComTaxa)}</p>
                           {pagamento && <p className="text-[13px] text-[var(--pp-text-muted)]">{pagamento}</p>}
                         </div>
                         <AcaoDaLinha onClick={(e) => abrirMenu(e, g.chave)} aria-label={`Ações do pedido ${quem}`} aria-haspopup="menu" aria-expanded={menu?.chave === g.chave} className="w-11"><EllipsisVertical className="h-5 w-5" aria-hidden="true" /></AcaoDaLinha>
+                        </div>
                       </li>
                     );
                   })}
@@ -4440,10 +4439,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
           {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
-          {ativo === "whatsapp-captacao" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <CaptacaoFriaAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
-          {ativo === "whatsapp-agente" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <AgenteVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} lojaNome={lojaInfo?.nome || lojaInfo?.name || ""} onConfigurarWhatsApp={() => setAdminSection("whatsapp-config")} />)}
-          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} superAdmin={isSuperAdmin} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
@@ -5082,7 +5079,7 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
       {itens.map(({ nome, n, apoio }) => (
         <li key={nome} className="text-[13px]">
           <p className="mb-1 flex justify-between gap-2"><span className="text-[var(--pp-text)]">{nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{n}{apoio && <span className="ml-1 font-normal text-[var(--pp-text-muted)]">{apoio}</span>}</span></p>
-          <div className="h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={BARRA_PETROLEO} style={{ width: `${maior ? (n / maior) * 100 : 0}%` }} /></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#E5EAED]"><div className={BARRA_PETROLEO} style={{ width: `${maior ? (n / maior) * 100 : 0}%` }} /></div>
         </li>
       ))}
     </ul>

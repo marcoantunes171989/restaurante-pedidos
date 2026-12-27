@@ -32,7 +32,7 @@ export function BarraDeLimite({ resumo }) {
         {formatCurrency(resumo.usadoCiclo)} {resumo.limite != null ? `de ${formatCurrency(resumo.limite)}` : "sem limite"}
       </p>
       {resumo.limite != null && (
-        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-bg)]">
+        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#E5EAED]">
           <div className={`h-full rounded-full ${cor}`} style={{ width: `${pct}%` }} />
         </div>
       )}

@@ -1,12 +1,13 @@
 import { supabase } from "./supabase";
 import { whatsappAutomaticoApi } from "./whatsappAutomatico";
-import { captacaoFriaApi } from "./captacaoFriaApi";
+
+const LOTE_IMPORTACAO = 500;
 
 // RPCs do funil de vendas (migrations 334, 372 e 373). Nenhuma envia mensagem ao cliente.
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) {
-    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${["app_funil_fechar", "app_funil_perder", "app_funil_apresentacao"].includes(nome) ? "402" : nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
+    if (error.code === "PGRST202") throw new Error(`Falta a atualização ${["app_funil_fechar", "app_funil_perder", "app_funil_apresentacao"].includes(nome) ? "402" : nome === "app_funil_bloquear" ? "406" : nome === "app_funil_lote_resumo" ? "376" : nome === "app_funil_autorizar" ? "374" : nome === "app_funil_demonstracao" ? "373" : nome.startsWith("app_funil") ? "372" : "334"} do banco neste ambiente.`);
     throw new Error(error.message || "Falha ao falar com o servidor.");
   }
   return data;
@@ -16,7 +17,18 @@ export const funilVendasApi = {
   painel: (lojaId) => rpc("app_agente_painel", { p_loja_id: lojaId }),
   /** Lote diário da base de CNPJ: estoque por cidade e último lote. */
   loteResumo: (lojaId) => rpc("app_funil_lote_resumo", { p_loja_id: lojaId }),
-  loteImportar: (lojaId, doc) => captacaoFriaApi.importar(lojaId, doc),
+  /** Arquivo gerado por scripts/captacao/importar-cnpj.mjs, em lotes. */
+  async loteImportar(lojaId, doc) {
+    const leads = Array.isArray(doc?.leads) ? doc.leads : [];
+    const total = { recebidos: 0, inseridos: 0, duplicados: 0, bloqueados: 0, invalidos: 0 };
+    for (let i = 0; i < leads.length; i += LOTE_IMPORTACAO) {
+      const r = await rpc("app_captacao_importar", { p_loja_id: lojaId, p_fonte_data: doc.fonte_data || null, p_leads: leads.slice(i, i + LOTE_IMPORTACAO) });
+      for (const k of Object.keys(total)) total[k] += Number(r?.[k]) || 0;
+    }
+    return total;
+  },
+  /** Nunca mais escrever para este número, esteja ou não no funil. */
+  bloquear: (lojaId, telefone) => rpc("app_funil_bloquear", { p_loja_id: lojaId, p_telefone: telefone }),
   adicionar: (lojaId, itens) => rpc("app_funil_adicionar", { p_loja_id: lojaId, p_itens: itens }),
   editar: (lojaId, leadId, dados) => rpc("app_funil_editar", { p_loja_id: lojaId, p_lead_id: leadId, p_dados: dados }),
   mover: (lojaId, leadId, estado) => rpc("app_funil_mover", { p_loja_id: lojaId, p_lead_id: leadId, p_estado: estado }),

@@ -91,7 +91,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
   const empresaDeVendas = prefixoLoja === PREFIXO_EMPRESA_DE_VENDAS;
   const whatsapp = [
     entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
-    // Captação ativa e Agente de vendas deram lugar ao funil simplificado; o CRM segue para os restaurantes.
+    // O Funil de vendas é só do Pedido Prime; o CRM é dos restaurantes.
     ...(empresaDeVendas ? [] : [entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" })]),
     ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas", { badge: naoLidasFunil })] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),

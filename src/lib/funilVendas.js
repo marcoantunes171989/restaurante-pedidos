@@ -1,6 +1,7 @@
 // Funil de vendas simplificado: colunas, 1ª mensagem e leitura da lista. Sem rede e sem banco.
 import { nomeAmigavel, variantesTelefone } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 import { estaNaLoja } from "../../supabase/functions/whatsapp-evolution/assunto.js";
+import { mensagemDoSite } from "../../supabase/functions/whatsapp-evolution/linkVendas.js";
 import { encerradoPorSilencio, situacaoRetorno, textoRetorno, RETORNO_MANUAL } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 export const COLUNAS = [
@@ -17,6 +18,8 @@ export const COLUNAS = [
 /** Colunas para onde dá para mover à mão ("agendado" depende da agenda). */
 export const DESTINOS = COLUNAS.filter((c) => c.id !== "agendado");
 export const MOTIVOS_PERDA = ["Preço", "Já usa outro sistema", "Fechou com outro", "Não é o momento", "Só queria informação", "Não respondeu", "Sem interesse"];
+/** Escolher este motivo também bloqueia o número: ninguém mais escreve para ele. */
+export const MOTIVO_BLOQUEIO = "Pediu para não receber contato";
 /** Apresentação ainda aberta deste cliente: { ...agendamento, passou } ou null. */
 export function apresentacaoAberta(lead, agenda, agora = new Date()) {
   const a = (agenda || []).find((x) => x.lead_id === lead.id && ["marcado", "confirmado"].includes(x.status));
@@ -97,6 +100,7 @@ export function primeiraMensagem({ nome, estabelecimento, segmento, telefone, de
 }
 /** Texto guardado no cartão, a não ser que seja o modelo automático antigo. */
 export const mensagemPronta = (lead) => {
+  if (!lead.mensagem_inicial && lead.origem === "site") return mensagemDoSite(lead);
   const guardada = lead.mensagem_inicial;
   // Modelos automáticos antigos são refeitos; texto escrito à mão fica como está.
   const antiga = /consultor de automação comercial (aqui )?de Guararapes/.test(guardada || "")

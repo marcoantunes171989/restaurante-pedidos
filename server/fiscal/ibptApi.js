@@ -19,6 +19,7 @@ const MENSAGENS = {
   TOKEN_INVALIDO: "Cole o token completo, como aparece no site De Olho no Imposto.",
   TOKEN_RECUSADO: "O IBPT recusou o token: ele é inválido, venceu ou é de outro CNPJ.",
   SEM_TOKEN: "Esta loja ainda não está conectada ao IBPT.",
+  INTEGRACAO_DESLIGADA: "A integração com a tabela IBPT está em Não nesta loja.",
   SEM_CADASTRO: "Preencha o CNPJ e o estado da loja no cadastro fiscal antes de conectar.",
   INDISPONIVEL: "O IBPT não respondeu agora. Tente de novo em alguns minutos.",
   MIGRACAO_PENDENTE: "O banco ainda não tem a migration 405 (IBPT por estabelecimento).",
