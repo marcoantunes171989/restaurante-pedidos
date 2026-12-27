@@ -48,6 +48,7 @@ function Indicador({ valor, rotulo, tom, Icone }) {
 export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [], produtos = [], regrasLoja = [], ctxFiscal = {}, emitenteLegado = null, onIr = () => {} }) {
   const lojaId = lojaInfo?.id ?? null;
   const [estado, setEstado] = useState({ carregando: true, erro: "", dados: null });
+  const [verPassos, setVerPassos] = useState(false);
 
   useEffect(() => {
     if (lojaId == null) return undefined;
@@ -95,6 +96,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
   const amb = estado.dados.emitente?.nfceAmbiente;
   const proximo = ativacao.passos.find((p) => !p.ok);
 
+  const tudoPronto = !proximo; // nada a fazer: os passos concluídos ficam recolhidos
   const IconeStatus = ICONE_STATUS[status.tom] || Receipt;
 
   return (
@@ -141,12 +143,14 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
       <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-labelledby="painel-passos">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="painel-passos" className="text-base font-semibold tracking-tight text-[#012E46]">{ativacao.ligada && ativacao.prontos ? "Nota fiscal ativada" : "Ativar nota fiscal"}</h3>
-          <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>
+          {tudoPronto
+            ? <PrimeButton variante="ghost" compacto aria-expanded={verPassos} onClick={() => setVerPassos((v) => !v)}>{verPassos ? "Ocultar passos" : `Ver os ${ativacao.total} passos`}</PrimeButton>
+            : <span className="text-xs font-semibold text-[var(--pp-text-muted)]">{ativacao.feitos} de {ativacao.total} passos</span>}
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
+        {!tudoPronto && <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true">
           <div className="h-full rounded-full bg-[#1F7A3D]" style={{ width: `${Math.round((ativacao.feitos / ativacao.total) * 100)}%` }} />
-        </div>
-        <ol className="mt-3 space-y-2">
+        </div>}
+        {(!tudoPronto || verPassos) && <ol className="mt-3 space-y-2" data-testid="painel-lista-passos">
           {ativacao.passos.map((p, i) => {
             const atual = proximo?.id === p.id;
             return (
@@ -171,8 +175,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
               </li>
             );
           })}
-        </ol>
-        <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Este painel só mostra a situação. As ações (cadastrar certificado, ligar a emissão, corrigir produtos) são feitas nas telas indicadas pelos botões.</p>
+        </ol>}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label="Atalhos">

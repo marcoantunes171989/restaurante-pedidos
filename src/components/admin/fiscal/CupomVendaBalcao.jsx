@@ -4,7 +4,7 @@ import ModalCentral from "../../ModalCentral.jsx";
 import { documentoCupomSemValorFiscal, AVISO_CUPOM_NAO_FISCAL } from "../../../lib/fiscal/danfeNfceHtml";
 import { PrimeButton } from "../../Prime.jsx";
 
-// "Cupom fiscal" da tela Venda Balcão: consulta dos produtos e valores ANTES de efetivar a nota. Usa o mesmo layout do cupom da NFC-e
+// "Ver venda" da tela Venda Balcão: consulta dos produtos e valores ANTES de efetivar a nota. Usa o mesmo layout do cupom da NFC-e
 // (80 mm), sem as informações fiscais (chave, QR Code, número, protocolo e tributos).
 export const AVISO_PREVIA = AVISO_CUPOM_NAO_FISCAL;
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
@@ -56,8 +56,8 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
     j.document.close();
   };
   return (
-    <ModalCentral ariaLabel="Cupom fiscal" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
-      titulo="Cupom fiscal" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
+    <ModalCentral ariaLabel="Conferência da venda" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
+      titulo="Conferência da venda" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
       rodape={(
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <PrimeButton onClick={onFechar} variante="ghost">Fechar</PrimeButton>

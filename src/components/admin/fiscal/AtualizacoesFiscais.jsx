@@ -115,7 +115,7 @@ export default function AtualizacoesFiscais({ supabase, lojaId = null }) {
       <section className={`${CARTAO} flex flex-wrap items-center justify-between gap-3`}>
         <div className="text-sm text-[var(--pp-text)]">
           <p>{ultima ? `Fontes oficiais lidas em ${diaHora(ultima)}.` : "As fontes oficiais ainda não foram lidas."}</p>
-          {falhas.length > 0 && <p className="font-semibold text-[#9A4A00]" data-testid="fontes-nao-lidas">Fonte não lida: {falhas.join("; ")}. Pode haver novidade que ainda não aparece aqui.</p>}
+          {falhas.length > 0 && <p className="font-semibold text-[#9A4A00]" data-testid="fontes-nao-lidas">{admin ? `Fonte não lida: ${falhas.join("; ")}.` : "Alguma fonte oficial não respondeu."} Pode haver novidade que ainda não aparece aqui.</p>}
         </div>
         {admin && (
           <button type="button" disabled={ocupado} onClick={() => fazer(() => verificarFontes(supabase), (r) => (r.novas ? `${r.novas} publicação(ões) nova(s).` : "Nenhuma publicação nova nas fontes lidas."))} className={BOTAO}>
@@ -135,9 +135,19 @@ export default function AtualizacoesFiscais({ supabase, lojaId = null }) {
         {lista.slice(0, limite).map((p) => (
           <li key={p.id} className={CARTAO} data-testid="publicacao">
             {p.status === "aprovada" && lojaId != null && <span className={`inline-block rounded-lg px-2.5 py-1 text-[13px] font-semibold ${SELO[p.efeito][1]}`}>{SELO[p.efeito][0]}</span>}
-            <h3 className="mt-1 text-base font-semibold text-[#012E46]">{p.titulo}</h3>
-            <p className="mt-1 text-sm text-[var(--pp-text)]">{p.resumo || p.ementa}</p>
-            <p className="mt-1 text-[13px] text-[#4B5563]">{nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}{p.vigencia ? `. Vale a partir de ${dia(p.vigencia)}` : ""}.</p>
+            {p.resumo ? (
+              <>
+                <h3 className="mt-1 whitespace-pre-line text-base font-semibold text-[#012E46]">{p.resumo}</h3>
+                {p.vigencia && <p className="mt-1 text-sm font-semibold text-[var(--pp-text)]">Vale a partir de {dia(p.vigencia)}.</p>}
+                <p className="mt-1 text-[13px] text-[#4B5563]">{p.titulo}. {nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-1 text-base font-semibold text-[#012E46]">{p.titulo}</h3>
+                <p className="mt-1 text-sm text-[var(--pp-text)]">{p.ementa}</p>
+                <p className="mt-1 text-[13px] text-[#4B5563]">{nomeFonte(p.fonte)}, publicado em {dia(p.publicadoEm)}.</p>
+              </>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={p.link} target="_blank" rel="noopener noreferrer" className={BOTAO_CLARO}><ExternalLink size={16} aria-hidden="true" />Ver texto oficial</a>
               {admin && <button type="button" aria-expanded={aberta === p.id} onClick={() => setAberta(aberta === p.id ? null : p.id)} className={BOTAO_CLARO}>{p.status === "a_revisar" ? "Revisar" : "Mudar revisão"}</button>}

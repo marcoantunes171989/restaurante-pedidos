@@ -31,6 +31,14 @@ const mudar = (el, v) => act(async () => { el.value = String(v); el.dispatchEven
 const escolher = (el, v) => act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, String(v)); el.dispatchEvent(new Event("change", { bubbles: true })); });
 
 describe("Notas emitidas: lista compacta, ambiente e paginação", () => {
+  it("todas as notas do mesmo ambiente: o filtro de ambiente não aparece; com os dois, aparece", async () => {
+    await montar(DOCS.filter((d) => d.ambiente === "homologacao"));
+    expect(q("amb-todos")).toBeNull();
+    expect(q("notas-filtros")).not.toBeNull();
+    act(() => root.unmount()); container.remove();
+    await montar();
+    expect(q("amb-todos")).not.toBeNull();
+  });
   it("abre com 10 notas por página, linhas recolhidas (sem chave, botões nem protocolo) e o intervalo mostrado", async () => {
     await montar();
     expect(qa("nota-linha")).toHaveLength(10);
