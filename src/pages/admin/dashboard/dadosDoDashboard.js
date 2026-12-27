@@ -329,15 +329,14 @@ function falhasDeLeitura(financeiro, fiscal) {
 // ── Comparação justa ──────────────────────────────────────────
 /**
  * Com o que o período pode ser comparado. Loja que ainda não vendia no primeiro dia do período anterior não tem base
- * completa: comparar daria um crescimento que não existiu. Em "Hoje", ontem vai só até a mesma hora de agora.
+ * completa: comparar daria um crescimento que não existiu. Período em andamento vai só até o mesmo dia e hora.
  */
 export function baseDeComparacao({ orders, periodo, ini, fim, agora = new Date() }) {
   const janela = intervaloAnterior(periodo, ini, fim, agora);
   if (!janela) return { pedidos: [], janela: null, semHistorico: false };
   const limite = ultimoInstante(janela[0]).getTime();
   if (!orders.some((o) => o.createdAtISO && new Date(o.createdAtISO).getTime() <= limite)) return { pedidos: [], janela, semHistorico: true };
-  const corte = periodo === "hoje" ? mais(agora, -1) : janela[1];
-  return { pedidos: pedidosNoIntervalo(orders, [janela[0], corte]), janela, semHistorico: false };
+  return { pedidos: pedidosNoIntervalo(orders, janela), janela, semHistorico: false };
 }
 
 // ── Montagem ──────────────────────────────────────────────────
@@ -420,8 +419,8 @@ export function montarDadosDoDashboard({
   return {
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: intervaloEmTexto(janela),
-    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : intervaloEmTexto(janelaAnterior)}`
-      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, janelaAnterior).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
+    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : `${intervaloEmTexto(janelaAnterior)}${janelaAnterior[1].getTime() < ultimoInstante(janelaAnterior[1]).getTime() ? " até esta mesma hora" : ""}`}`
+      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim, agora, { inteiro: true })).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
     avisos,
     faturamento: atual.faturamento,

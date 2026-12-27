@@ -122,7 +122,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
         <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-4 py-3">
           <p className="text-[13px] font-semibold text-[#012E46]" data-testid="periodos-comparados">
             {textoDoIntervalo(intervalos.atual)} comparado com {textoDoIntervalo(intervalos.anterior)}
-            {periodo === "hoje" && " (ontem, dia inteiro)"}
+            {periodo === "hoje" && " (ontem até esta hora)"}
           </p>
           <p className="mt-0.5 text-[13px] text-[#475467]">
             {pedidos.anterior.length ? frase(faturamento) : "Não há pedidos no período anterior, por isso não há percentual."}
