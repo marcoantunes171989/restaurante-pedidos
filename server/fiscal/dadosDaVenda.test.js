@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { somaItensPedidos, conferirVenda, dadosDaNota } from "./dadosDaVenda.js";
+import { somaItensPedidos, conferirVenda, dadosDaNota, vendaComFiscalDoBanco } from "./dadosDaVenda.js";
 import { processarEmissao } from "./emissaoService.js";
 import { montarVendaFiscal } from "../../src/lib/fiscal/vendaFiscal.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
@@ -239,5 +239,33 @@ describe("pagamento em cartão (rejeição 391: grupo <card>)", () => {
   });
   it("dinheiro (01) não leva <card>", async () => {
     expect((await emitirCom("Dinheiro", "dinheiro", "01")).nfe).not.toContain("<card>");
+  });
+});
+
+describe("fiscal dos itens lido do banco (migration 385)", () => {
+  const cadastro = (regra = {}, produtos = [10, 11]) => ({
+    produtos: produtos.map((id) => ({ id, lojaId: 7, fiscal: {}, lojaFiscalRegraId: 50 })), ctx: { lojaFiscalRegras: [{ ...REGRA, ...regra }] },
+  });
+  it("NCM e CSOSN trocados no navegador não chegam à nota: vale o cadastro", async () => {
+    const adulterada = { ...VENDA, itens: VENDA.itens.map((it) => ({ ...it, fiscal: { ...it.fiscal, ncm: "99999999", csosn: "400" } })) };
+    const d = deps({ cadastroFiscal: vi.fn().mockResolvedValue(cadastro()) });
+    const r = await dadosDaNota({ ...DOC, rascunho: { ...DOC.rascunho, venda: adulterada } }, d, AGORA);
+    expect(r.dados.itens.map((i) => [i.NCM, i.icms.CSOSN])).toEqual([["21069090", "102"], ["21069090", "102"]]);
+    expect(d.cadastroFiscal).toHaveBeenCalledWith("d1");
+  });
+  it("sem a função no banco, segue como antes", async () => {
+    const r = await dadosDaNota(DOC, deps({ cadastroFiscal: vi.fn().mockResolvedValue(null) }), AGORA);
+    expect(r.dados.itens[0].NCM).toBe("21069090");
+  });
+  it("valores não mudam; produto excluído mantém o fiscal da venda", () => {
+    const v = vendaComFiscalDoBanco(VENDA, cadastro({ ncmCodigo: "22021000" }, [10]));
+    expect(v.itens.map((i) => i.fiscal.ncm)).toEqual(["22021000", "21069090"]);
+    expect(v.totais).toEqual(VENDA.totais);
+    expect(v.apto).toBe(true);
+  });
+  it("cadastro sem NCM: a nota é recusada com o motivo", async () => {
+    const r = await dadosDaNota(DOC, deps({ cadastroFiscal: vi.fn().mockResolvedValue(cadastro({ ncmCodigo: "" })) }), AGORA);
+    expect(r).toMatchObject({ code: "XML_INVALIDO" });
+    expect(r.detalhe).toContain("NCM ausente");
   });
 });

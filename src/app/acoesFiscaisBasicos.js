@@ -259,7 +259,13 @@ export function criarAcoesIcmsNcm(ctx) {
 }
 
 // ── Atualização fiscal em lote (Fase 3 e 5) ─────────────────
-const COLUNA_DO_CAMPO_FISCAL = { ncmId: "ncm_id", cfopId: "cfop_id", pisId: "pis_id", cofinsId: "cofins_id", ipiId: "ipi_id", cestId: "cest_id" };
+const COLUNA_DO_CAMPO_FISCAL = { ncmId: "ncm_id", cfopId: "cfop_id", pisId: "pis_id", cofinsId: "cofins_id", ipiId: "ipi_id", cestId: "cest_id", lojaFiscalRegraId: "loja_fiscal_regra_id" };
+const ERROS_DO_LOTE = {
+  SEM_JUSTIFICATIVA: "Escreva o motivo da alteração (pelo menos 5 letras).",
+  NADA_A_ALTERAR: "Nenhum produto desta loja para alterar.",
+  NADA_A_REVERTER: "Esta alteração já foi revertida.",
+  CONFLITO: "Nada foi revertido: um dos produtos mudou depois deste lote. Confira a lista e revise.",
+};
 
 // ctx extra: auditar, setProducts, setFiscalLoteLog,
 //   servicos: { atualizarProdutosFiscalLote, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, gerarTid }
@@ -272,13 +278,30 @@ export function criarAcoesFiscalLote(ctx) {
   // Aplica os vínculos escolhidos aos produtos informados (objetos), registra cada
   // alteração (valor anterior → posterior, data, usuário) no histórico e na
   // auditoria, permitindo reverter.
-  async function aplicarFiscalLote(afetados, alteracoes) {
+  async function aplicarFiscalLote(afetados, alteracoes, justificativa = "") {
     if (semPermissao()) return negar();
     if (!afetados?.length || !Object.keys(alteracoes || {}).length) return ctx.notify("error", "Selecione produtos e ao menos uma alteração.");
     const campos = Object.keys(alteracoes);
     const patch = {};
     for (const campo of campos) patch[COLUNA_DO_CAMPO_FISCAL[campo]] = alteracoes[campo] != null ? alteracoes[campo] : null;
     const ids = afetados.map((p) => p.id);
+    if (ctx.dbReady && servicos.aplicarFiscalLoteSeguro) {
+      let r;
+      try {
+        r = await servicos.aplicarFiscalLoteSeguro({ lojaId: ctx.lojaAtual, ids, patch, justificativa });
+      } catch (e) {
+        ctx.notify("error", "Nada foi alterado. Erro na atualização em lote: " + mensagemDe(e));
+        return;
+      }
+      if (r && !r.ok) return ctx.notify("error", ERROS_DO_LOTE[r.code] || "Nada foi alterado: não foi possível aplicar o lote.");
+      if (r) {
+        mesclarNosProdutos(new Set(ids.map(String)), () => alteracoes);
+        ctx.setFiscalLoteLog((lista) => [...r.registros, ...lista]);
+        ctx.auditar("editar_lote", "produto", null, { loteId: r.lote_id, qtd: r.produtos, campos, alteracoes: r.registros.length, justificativa });
+        ctx.notify("success", `Atualização aplicada a ${r.produtos} produto(s).`);
+        return true;
+      }
+    }
     const loteId = `L${Date.now().toString(36)}-${servicos.gerarTid()}`;
     // Histórico: só os campos que realmente mudam em cada produto.
     const registros = [];
@@ -335,7 +358,27 @@ export function criarAcoesFiscalLote(ctx) {
     if (semPermissao()) return negar();
     const alvo = (logs || []).filter((l) => !l.revertido);
     if (!alvo.length) return;
-    // Um patch por produto, com os valores anteriores.
+    if (ctx.dbReady && servicos.reverterFiscalLoteSeguro) {
+      let r;
+      try {
+        r = await servicos.reverterFiscalLoteSeguro({ lojaId: ctx.lojaAtual, logIds: alvo.map((l) => l.id), confirmar: true });
+      } catch (e) {
+        ctx.notify("error", "Nada foi revertido: " + mensagemDe(e));
+        return;
+      }
+      if (r && !r.ok) return ctx.notify("error", ERROS_DO_LOTE[r.code] || "Nada foi revertido.");
+      if (r) {
+        const volta = new Map();
+        for (const l of alvo) volta.set(String(l.produtoId), { ...volta.get(String(l.produtoId)), [l.campo]: l.valorAnterior ?? null });
+        mesclarNosProdutos(new Set(volta.keys()), (p) => volta.get(String(p.id)));
+        const revertidos = new Set(alvo.map((l) => l.id));
+        ctx.setFiscalLoteLog((lista) => lista.map((l) => (revertidos.has(l.id) ? { ...l, revertido: true, revertidoEm: new Date().toISOString() } : l)));
+        ctx.auditar("reverter_lote", "produto", null, { qtd: volta.size, alteracoes: alvo.length });
+        ctx.notify("success", `${r.revertidos} alteração(ões) revertida(s).`);
+        return true;
+      }
+    }
+    // Banco sem a migration 385: um patch por produto, com os valores anteriores.
     const porProduto = new Map();
     for (const registro of alvo) {
       const campos = porProduto.get(registro.produtoId) || {};
@@ -367,5 +410,17 @@ export function criarAcoesFiscalLote(ctx) {
     return true;
   }
 
-  return { aplicarFiscalLote, vincularProdutosConfigFiscal, reverterFiscalLote };
+  // Prévia da reversão: o que volta e o que mudou depois do lote. null = banco sem a migration 385 ou falha na consulta.
+  async function preverReversaoFiscal(logs) {
+    const ids = (logs || []).filter((l) => !l.revertido).map((l) => l.id);
+    if (!ctx.dbReady || !servicos.reverterFiscalLoteSeguro || !ids.length) return null;
+    try {
+      const r = await servicos.reverterFiscalLoteSeguro({ lojaId: ctx.lojaAtual, logIds: ids, confirmar: false });
+      return r?.ok ? r : null;
+    } catch {
+      return null;
+    }
+  }
+
+  return { aplicarFiscalLote, vincularProdutosConfigFiscal, reverterFiscalLote, preverReversaoFiscal };
 }

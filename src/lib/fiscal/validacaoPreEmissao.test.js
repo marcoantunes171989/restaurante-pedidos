@@ -73,6 +73,24 @@ describe('validação do certificado e do CSC', () => {
 })
 
 describe('validação dos itens', () => {
+  it.each(['10', '20', '40', '60', '90'])('regime normal com CST %s é barrado antes de reservar número (o emissor só monta o 00)', (cstIcms) => {
+    expect(codigosDe(problemasDosItens([itemComFiscal({ csosn: '', cstIcms })], { crt: '3', modelo: 65 }))).toContain('ICMS_NAO_SUPORTADO')
+  })
+  it('regime normal com CST 00 passa', () => {
+    expect(problemasDosItens([itemComFiscal({ csosn: '', cstIcms: '00' })], { crt: '3', modelo: 65 })).toEqual([])
+  })
+  it('Simples: CSOSN 201, 202, 203 e 900 com ST são barrados; 900 sem ST passa', () => {
+    const codigos = (fiscal) => codigosDe(problemasDosItens([itemComFiscal(fiscal)], { crt: '1', modelo: 65 }))
+    for (const csosn of ['201', '202', '203']) expect(codigos({ csosn })).toContain('ICMS_NAO_SUPORTADO')
+    expect(codigos({ csosn: '900', icmsSt: true })).toContain('ICMS_NAO_SUPORTADO')
+    expect(codigos({ csosn: '900' })).toEqual([])
+  })
+  it('CSOSN 500 sem CEST: barra na NF-e e não na NFC-e', () => {
+    const codigos = (modelo, cest) => codigosDe(problemasDosItens([itemComFiscal({ csosn: '500', cest })], { crt: '1', modelo }))
+    expect(codigos(55, '')).toContain('CEST_FALTA')
+    expect(codigos(55, '03.007.00')).toEqual([])
+    expect(codigos(65, '')).toEqual([])
+  })
   it('produto correto não gera problemas', () => expect(problemasDosItens([ITEM_VALIDO], { crt: '1', modelo: 65 })).toEqual([]))
 
   it('MEI (CRT 4) na NFC-e só aceita CFOP 5102: barra o 5101 antes de reservar o número', () => {

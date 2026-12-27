@@ -13,6 +13,7 @@
 
 import { dadosNFeDaVenda } from "../../src/lib/fiscal/nfeDaVenda.js";
 import { tabelaIbpt } from "./ibptTabela.js";
+import { resolverFiscalProduto, pendenciasFiscais } from "../../src/lib/fiscalService.js";
 
 const CANCELADOS = new Set(["cancelado", "cancelled", "canceled"]);
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
@@ -50,19 +51,37 @@ export function conferirVenda(doc, venda, pedidos, { permissivo = false } = {}) 
 }
 
 /**
+ * Troca o fiscal de cada item (NCM, CFOP, CEST, CST/CSOSN, alíquotas) pelo do cadastro lido do BANCO: o que veio do navegador pode
+ * estar desatualizado ou adulterado. Valores, quantidades e pagamentos não mudam. Sem o cadastro (migration 385 não aplicada)
+ * ou para produto já excluído, mantém o que veio na venda.
+ */
+export function vendaComFiscalDoBanco(venda, cadastro) {
+  if (!cadastro || !Array.isArray(cadastro.produtos)) return venda;
+  const porId = new Map(cadastro.produtos.map((p) => [String(p.id), p]));
+  const itens = venda.itens.map((it) => {
+    const produto = porId.get(String(it.produtoId));
+    if (!produto) return it;
+    const fiscal = resolverFiscalProduto(produto, cadastro.ctx || {});
+    return { ...it, fiscal, pendencias: pendenciasFiscais(fiscal) };
+  });
+  return { ...venda, itens, apto: venda.apto && itens.every((it) => !it.pendencias?.length) };
+}
+
+/**
  * Devolve os dados gravados da nota, montando-os na primeira vez.
  * @returns {Promise<{ dados?: object, code?: string, detalhe?: string }>}
  */
 export async function dadosDaNota(doc, deps, agora = new Date(), { permissivo = false } = {}) {
   const gravados = doc.rascunho?.dados;
   if (gravados?.ide) return { dados: gravados };
-  const venda = doc.rascunho?.venda;
+  let venda = doc.rascunho?.venda;
   if (!venda) return { code: "SEM_DADOS_NOTA" };
   if (doc.status !== "reservado") return { code: "STATUS_NAO_PERMITE" };
 
   const pedidos = await deps.pedidosDaNota(doc.id);
   const divergencia = conferirVenda(doc, venda, pedidos, { permissivo });
   if (divergencia) return { code: divergencia };
+  venda = vendaComFiscalDoBanco(venda, deps.cadastroFiscal ? await deps.cadastroFiscal(doc.id) : null);
 
   const emitente = await deps.emitente(doc.loja_id);
   if (!emitente?.cnpj) return { code: "SEM_EMITENTE" };

@@ -81,12 +81,18 @@ function dosCadastros(produto, ctx) {
   };
 }
 
+// A tela do produto tem um campo só ("CST / CSOSN ICMS") e grava os dois em `cstIcms`. CSOSN tem 3 números e CST tem 2:
+// é pelo tamanho que se sabe qual foi escolhido. Sem isso, o CSOSN informado virava CST e a nota do Simples era barrada.
+const ehCsosn = (codigo) => /^\d{3}$/.test(codigo);
+
 // Fonte 3 — JSONB fiscal legado do produto.
 function doJsonb(fis) {
+  const situacaoIcms = soCodigo(fis.cst || fis.cstIcms);
   return {
     ...BASE_FISCAL,
     ncm: str(fis.ncm), cest: str(fis.cest), cfop: str(fis.cfop),
-    cstIcms: soCodigo(fis.cst || fis.cstIcms), csosn: soCodigo(fis.csosn),
+    cstIcms: ehCsosn(situacaoIcms) ? "" : situacaoIcms,
+    csosn: soCodigo(fis.csosn) || (ehCsosn(situacaoIcms) ? situacaoIcms : ""),
     icmsAliquota: num(fis.aliquotaIcms ?? fis.icms), icmsReducao: num(fis.reducaoBase),
     fcpAliquota: num(fis.fcp), icmsSt: !!fis.icmsSt, mva: num(fis.mva),
     cstPis: soCodigo(fis.cstPis), pisAliquota: num(fis.aliquotaPis ?? fis.pis),
@@ -104,6 +110,38 @@ function identificacaoDoProduto(produto, ctx) {
   const cad = dosCadastros(produto, ctx);
   const fis = produto.fiscal && typeof produto.fiscal === "object" ? doJsonb(produto.fiscal) : BASE_FISCAL;
   return { ncm: cad.ncm || fis.ncm, cfop: cad.cfop || fis.cfop, cest: cad.cest || fis.cest };
+}
+
+/**
+ * Prioridade do dado individual: com ela ligada, NCM, CFOP e CEST válidos do PRODUTO valem sobre os da regra da loja.
+ * DESLIGADA até o dono aprovar a lista de produtos cuja nota mudaria (impactoPrioridadeDoProduto). A tributação
+ * (CST/CSOSN e alíquotas) continua só da regra, para não misturar combinações de impostos.
+ */
+export const PRIORIDADE_DO_PRODUTO_ATIVA = false;
+
+const digitos = (v) => str(v).replace(/\D/g, "");
+const TAMANHO_DA_IDENTIFICACAO = { ncm: 8, cfop: 4, cest: 7 };
+const identificacaoValida = (campo, valor) => digitos(valor).length === TAMANHO_DA_IDENTIFICACAO[campo];
+
+/** Junta a identificação da regra com a do produto e diz quais campos vieram do produto. */
+function combinarIdentificacao(daRegra, doProduto, produtoPrimeiro) {
+  const final = {};
+  const completados = [];
+  const individuais = [];
+  for (const campo of Object.keys(TAMANHO_DA_IDENTIFICACAO)) {
+    const regra = daRegra[campo];
+    const produto = doProduto[campo];
+    if (!regra) {
+      final[campo] = produto;
+      if (produto) completados.push(campo);
+    } else if (produtoPrimeiro && identificacaoValida(campo, produto) && digitos(produto) !== digitos(regra)) {
+      final[campo] = produto;
+      individuais.push(campo);
+    } else {
+      final[campo] = regra;
+    }
+  }
+  return { final, completados, individuais };
 }
 
 // true quando o objeto de cadastros/JSONB tem ao menos um dado fiscal útil.
@@ -138,10 +176,12 @@ export function resolverFiscalProduto(produto, ctx = {}) {
   // CST e cClassTrib de IBS/CBS informados no produto (quando no formato) valem sobre o padrão da loja (Simples, NT 2026.005).
   const cstIbsProd = fisProd ? soCodigo(fisProd.cstIbsCbs) : "";
   const classProd = fisProd ? soCodigo(fisProd.cClassTrib) : "";
+  const ativProd = fisProd ? soCodigo(fisProd.cAtivSN) : "";
   const comOrigem = (r) => ({
     ...r,
     ...(/^\d{3}$/.test(cstIbsProd) ? { cstIbsCbs: cstIbsProd } : {}),
     ...(/^\d{6}$/.test(classProd) ? { cClassTrib: classProd } : {}),
+    ...(/^\d{2}$/.test(ativProd) ? { cAtivSN: ativProd } : {}),
     ...(creditoProd > 0 ? { creditoSnAliquota: creditoProd } : {}),
     ...(/^[0-8]$/.test(origemProd) ? { origemMercadoria: origemProd } : {}),
     ...(uComProd ? { unidadeComercial: uComProd } : {}),
@@ -152,17 +192,12 @@ export function resolverFiscalProduto(produto, ctx = {}) {
   const cfg = porId(ctx.lojaFiscalRegras, produto.lojaFiscalRegraId);
   if (cfg) {
     const daRegra = daConfigLoja(cfg);
-    // A regra da loja manda, mas NÃO apaga o que o cadastro do produto já informa: se a regra vem sem NCM,
-    // CFOP ou CEST, completa com o que foi vinculado ao produto (cadastro, "Atualização em lote" ou dados do
-    // produto). Só preenche lacuna; nunca troca um valor que a regra tem. Campos de tributação (CST/CSOSN,
-    // alíquotas) continuam só da regra, para não misturar combinações de impostos.
-    const lacunas = !daRegra.ncm || !daRegra.cfop || !daRegra.cest ? identificacaoDoProduto(produto, ctx) : null;
-    const completa = lacunas ? {
-      ...daRegra,
-      ncm: daRegra.ncm || lacunas.ncm, cfop: daRegra.cfop || lacunas.cfop, cest: daRegra.cest || lacunas.cest,
-    } : daRegra;
-    const preenchidos = lacunas ? ["ncm", "cfop", "cest"].filter((k) => !daRegra[k] && completa[k]) : [];
-    return comOrigem({ ...completa, fonte: "config-loja", origem: { id: cfg.id, nome: cfg.regraNome || null, versao: cfg.versaoImportada ?? null, customizada: !!cfg.customizada, ...(preenchidos.length ? { completadoPeloProduto: preenchidos } : {}) } });
+    // A regra da loja NÃO apaga o que o cadastro do produto informa: sem NCM, CFOP ou CEST na regra, completa com o do
+    // produto (cadastro, "Atualização em lote" ou dados do produto). Com a prioridade do produto ligada, o valor válido
+    // dele também vence o da regra. Os campos de tributação (CST/CSOSN, alíquotas) continuam só da regra.
+    const produtoPrimeiro = ctx.prioridadeDoProduto ?? PRIORIDADE_DO_PRODUTO_ATIVA;
+    const { final, completados, individuais } = combinarIdentificacao(daRegra, identificacaoDoProduto(produto, ctx), produtoPrimeiro);
+    return comOrigem({ ...daRegra, ...final, fonte: "config-loja", origem: { id: cfg.id, nome: cfg.regraNome || null, versao: cfg.versaoImportada ?? null, customizada: !!cfg.customizada, ...(completados.length ? { completadoPeloProduto: completados } : {}), ...(individuais.length ? { individualDoProduto: individuais } : {}) } });
   }
 
   // 2) Vínculos por FK (NCM→ICMS, CFOP, PIS, COFINS, IPI, CEST).
@@ -180,6 +215,21 @@ export function resolverFiscalProduto(produto, ctx = {}) {
 
   // 4) Nada configurado.
   return { ...BASE_FISCAL, fonte: "indefinido", origem: null };
+}
+
+/**
+ * Produtos cuja nota mudaria ao ligar a prioridade do produto: { id, nome, mudancas: [{ campo, naNotaHoje, passariaA }] }.
+ * Só compara; não altera nada.
+ */
+export function impactoPrioridadeDoProduto(produtos = [], ctx = {}) {
+  const lista = [];
+  for (const produto of produtos) {
+    const hoje = resolverFiscalProduto(produto, { ...ctx, prioridadeDoProduto: false });
+    const depois = resolverFiscalProduto(produto, { ...ctx, prioridadeDoProduto: true });
+    const mudancas = (depois.origem?.individualDoProduto || []).map((campo) => ({ campo, naNotaHoje: hoje[campo], passariaA: depois[campo] }));
+    if (mudancas.length) lista.push({ id: produto.id, nome: produto.name ?? produto.nome ?? "", mudancas });
+  }
+  return lista;
 }
 
 // Rótulo amigável da fonte (para UI/prévia).

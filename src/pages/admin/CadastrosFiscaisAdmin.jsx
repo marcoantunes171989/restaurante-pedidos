@@ -72,7 +72,7 @@ export default function FiscalAdmin({ supabase = null, ncm = [], carregandoNcm =
       {aba === "ipi"    && <FiscalTribLista tipo="IPI" itens={ipi} api={{ add: api.addIpi, editar: api.editarIpi, remover: api.removerIpi }} usoDe={(id) => produtosPorCampo("ipiId", id)} />}
       {aba === "cest"   && <FiscalCestLista cest={cest} api={api} usoDe={(id) => produtosPorCampo("cestId", id)} />}
       {aba === "lote"   && <FiscalLoteView produtos={produtos} categoriasDb={categoriasDb} ncm={ncm} icms={icms} cfop={cfop} pis={pis} cofins={cofins} ipi={ipi} cest={cest} aplicarLote={api.aplicarLote} />}
-      {aba === "historico" && <FiscalHistoricoView loteLog={loteLog} listas={{ ncm, cfop, cest, pis, cofins, ipi }} reverter={api.reverterLote} />}
+      {aba === "historico" && <FiscalHistoricoView loteLog={loteLog} listas={{ ncm, cfop, cest, pis, cofins, ipi }} reverter={api.reverterLote} prever={api.preverReversao} />}
 
       {ajuda && <FiscalAjuda contexto={{ empresa: lojaInfo?.nome, ncm: ncm.length, icms: icms.length, produtos: produtos.length }} onFechar={() => setAjuda(false)} />}
     </main>

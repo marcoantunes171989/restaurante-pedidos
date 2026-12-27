@@ -12,6 +12,7 @@ import { tributosAproximados } from "./ibpt.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
+import { dataHoraFiscal } from "./nfeXml.js";
 import { UFS, codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
@@ -32,6 +33,15 @@ export function dvChave(chave43) {
   }
   const dv = 11 - (soma % 11);
   return dv >= 10 ? 0 : dv;
+}
+
+/**
+ * Ano e mês (AAMM) que a chave de acesso carrega: os mesmos do dhEmi escrito no XML, no mesmo fuso. Pelo relógio UTC, a venda
+ * das 21h à meia-noite (Brasília) do último dia do mês saía com o mês seguinte na chave, e a SEFAZ rejeita (502).
+ */
+export function anoMesDaChave(data, fuso) {
+  const dh = dataHoraFiscal(data, fuso);
+  return dh.slice(2, 4) + dh.slice(5, 7);
 }
 
 const pad = (v, n) => String(v).padStart(n, "0").slice(-n);
@@ -333,8 +343,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   const intermed = emEntrega ? intermediadorDaEntrega(entregaNfce, entregaOpcoes?.intermediador) : null;
   if (intermed?.erro) return falha(intermed.erro);
   const dh = dhEmi || new Date().toISOString();
-  const d = new Date(dh);
-  const aamm = String(d.getUTCFullYear()).slice(-2) + String(d.getUTCMonth() + 1).padStart(2, "0");
+  const aamm = anoMesDaChave(dh);
   const cUF = codigoUf(e.uf);
   if (!cUF) return falha("UF do emitente inválida.");
   const cnf = cNF || gerarCNF(numero);

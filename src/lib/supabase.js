@@ -381,13 +381,35 @@ async function atualizarProdutosFiscalLote(ids, patch, lojaId = null) {
   })
 }
 
+// Lote e reversão numa transação só (migration 385). Função ausente no banco → null, e quem chama usa o caminho antigo.
+const rpcFiscalAusente = (erro) => erro?.code === 'PGRST202' || erro?.code === '42883'
+async function chamarRpcSeExistir(nome, parametros) {
+  try { return await chamarRpc(nome, parametros) } catch (erro) { if (rpcFiscalAusente(erro)) return null; throw erro }
+}
+export async function aplicarFiscalLoteSeguro({ lojaId, ids, patch, justificativa }) {
+  const r = await chamarRpcSeExistir('app_fiscal_lote_aplicar', { p_loja_id: lojaId, p_produto_ids: ids, p_patch: patch, p_justificativa: justificativa })
+  return r && { ...r, registros: (r.registros || []).map(dbParaLoteLog) }
+}
+export async function reverterFiscalLoteSeguro({ lojaId, logIds, confirmar }) {
+  return chamarRpcSeExistir('app_fiscal_lote_reverter', { p_loja_id: lojaId, p_log_ids: logIds, p_confirmar: confirmar === true })
+}
+
+// Histórico fiscal do produto, com antes e depois (migration 385). Tabela ausente ou sem permissão → lista vazia.
+export async function fetchHistoricoFiscalProduto(produtoId) {
+  if (produtoId == null) return []
+  const { data, error } = await supabase.from('tab_fiscal_historico').select('id, antes, depois, usuario_email, criado_em')
+    .eq('entidade', 'produto').eq('entidade_id', produtoId).order('criado_em', { ascending: false }).limit(20)
+  if (error) return []
+  return (data || []).map((r) => ({ id: r.id, antes: r.antes || {}, depois: r.depois || {}, usuario: r.usuario_email || '', criadoEm: r.criado_em }))
+}
+
 // ── Histórico das atualizações fiscais em lote (migration 084) ──
 function dbParaLoteLog(r) {
   return {
     id: r.id, lojaId: r.loja_id ?? null, loteId: r.lote_id, produtoId: r.produto_id,
     produtoNome: r.produto_nome ?? '', campo: r.campo,
     valorAnterior: r.valor_anterior ?? null, valorPosterior: r.valor_posterior ?? null,
-    usuarioId: r.usuario_id ?? null, usuarioNome: r.usuario_nome ?? '—',
+    usuarioId: r.usuario_id ?? null, usuarioNome: r.usuario_nome ?? '—', justificativa: r.justificativa ?? '',
     criadoEm: r.criado_em, revertido: r.revertido === true, revertidoEm: r.revertido_em ?? null,
   }
 }

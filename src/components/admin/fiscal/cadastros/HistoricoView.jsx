@@ -1,16 +1,27 @@
 import { useMemo, useState } from "react";
 import { EmptyState } from "../../../Prime";
 import Paginacao from "../../../Paginacao.jsx";
+import Confirmacao from "../../Confirmacao.jsx";
 
 // ── Histórico das atualizações em lote (com reversão) ───────
 const CAMPO_LISTA = { ncmId: "ncm", cfopId: "cfop", cestId: "cest", pisId: "pis", cofinsId: "cofins", ipiId: "ipi" };
 
-const CAMPO_ROT = { ncmId: "NCM", cfopId: "CFOP", cestId: "CEST", pisId: "PIS", cofinsId: "COFINS", ipiId: "IPI" };
+const CAMPO_ROT = { ncmId: "NCM", cfopId: "CFOP", cestId: "CEST", pisId: "PIS", cofinsId: "COFINS", ipiId: "IPI", lojaFiscalRegraId: "Parâmetro fiscal" };
 
-export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverter }) {
+export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverter, prever = null }) {
   const [pag, setPag] = useState(1);
   const [aberto, setAberto] = useState(null); // loteId expandido
+  const [pergunta, setPergunta] = useState(null); // { logs, conflitos }
+  const [conferindo, setConferindo] = useState(false);
   const POR = 8;
+  // Antes de reverter, confere no banco se algum produto mudou depois do lote: havendo conflito, só mostra; não reverte.
+  async function pedirReversao(logs) {
+    if (conferindo) return;
+    setConferindo(true);
+    const previa = prever ? await prever(logs) : null;
+    setConferindo(false);
+    setPergunta({ logs, conflitos: (previa?.itens || []).filter((i) => i.conflito) });
+  }
   const rotulo = (campo, id) => {
     if (id == null) return "vazio";
     const lista = listas[CAMPO_LISTA[campo]] || [];
@@ -50,10 +61,10 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
                     <span className="text-[var(--pp-text-muted)]">{exp ? "▾" : "▸"}</span>
                     <div>
                       <p className="text-[13px] font-semibold text-[var(--pp-text)]">{fmtData(g.criadoEm)} <span className="ml-1 text-[12px] font-semibold text-[var(--pp-text-muted)]">· {g.usuario}</span></p>
-                      <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões) {pend.length === 0 && <span className="text-[var(--pp-laranja)]">· revertido</span>}</p>
+                      <p className="text-[12px] text-[var(--pp-text-muted)]">{g.itens.length} alteração(ões){g.itens[0]?.justificativa ? ` · Motivo: ${g.itens[0].justificativa}` : ""} {pend.length === 0 && <span className="text-[var(--pp-laranja)]">· revertido</span>}</p>
                     </div>
                   </button>
-                  {pend.length > 0 && reverter && <button onClick={() => reverter(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
+                  {pend.length > 0 && reverter && <button disabled={conferindo} onClick={() => pedirReversao(pend)} className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-1.5 text-[12px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ Reverter lote</button>}
                 </div>
                 {exp && (
                   <div className="mt-3 space-y-1.5">
@@ -67,7 +78,7 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
                           <span className="text-[#1F7A3D]">{rotulo(l.campo, l.valorPosterior)}</span>
                         </span>
                         {l.revertido ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]">revertido</span>
-                          : (reverter && <button onClick={() => reverter([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
+                          : (reverter && <button disabled={conferindo} onClick={() => pedirReversao([l])} className="rounded-lg border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pp-laranja)] transition hover:bg-[rgba(243,133,37,0.16)]">↩ reverter</button>)}
                       </div>
                     ))}
                   </div>
@@ -78,6 +89,15 @@ export default function FiscalHistoricoView({ loteLog = [], listas = {}, reverte
         </div>
         <Paginacao pagina={pagAtual} totalPaginas={totalPag} total={grupos.length} porPagina={POR} onMudar={setPag} rotulo="lote(s)" />
       </>)}
+      {pergunta && (pergunta.conflitos.length ? (
+        <Confirmacao titulo="Não dá para reverter agora" perigo={false} confirmar="Entendi"
+          mensagem={`Nada foi alterado. Estes produtos mudaram depois do lote: ${pergunta.conflitos.map((c) => `${c.produto_nome} (${CAMPO_ROT[c.campo] || c.campo})`).join(", ")}. Reverta os outros itens um a um ou ajuste estes no cadastro do produto.`}
+          onConfirmar={() => {}} onFechar={() => setPergunta(null)} />
+      ) : (
+        <Confirmacao titulo="Reverter alteração?" perigo={false} confirmar={`Sim, reverter ${pergunta.logs.length}`}
+          mensagem={`Voltam ao valor anterior: ${pergunta.logs.slice(0, 5).map((l) => `${l.produtoNome}, ${CAMPO_ROT[l.campo] || l.campo} ${rotulo(l.campo, l.valorPosterior)} → ${rotulo(l.campo, l.valorAnterior)}`).join("; ")}${pergunta.logs.length > 5 ? ` e mais ${pergunta.logs.length - 5}` : ""}. Notas já emitidas não mudam.`}
+          onConfirmar={() => reverter(pergunta.logs)} onFechar={() => setPergunta(null)} />
+      ))}
     </div>
   );
 }
